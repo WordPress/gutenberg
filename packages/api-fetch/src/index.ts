@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { __ } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
 import { lock } from './lock-unlock';
 import createNonceMiddleware from './middlewares/nonce';
 import createRootURLMiddleware from './middlewares/root-url';
@@ -65,6 +58,21 @@ function registerMiddleware( middleware: APIFetchMiddleware ) {
 	middlewares.unshift( middleware );
 }
 
+/**
+ * Unregister a middleware
+ *
+ * @param middleware
+ * @return Whether the middleware was registered.
+ */
+function unregisterMiddleware( middleware: APIFetchMiddleware ) {
+	const index = middlewares.indexOf( middleware );
+	if ( index === -1 ) {
+		return false;
+	}
+	middlewares.splice( index, 1 );
+	return true;
+}
+
 function enablePreloadMultiUse() {
 	for ( const middleware of middlewares ) {
 		( middleware as any )[ PRELOADING_ENABLE_MULTI_USE ]?.();
@@ -77,9 +85,52 @@ function clearPreloadedData() {
 	}
 }
 
-const defaultFetchHandler: FetchHandler = ( nextOptions ) => {
-	const { url, path, data, parse = true, ...remainingOptions } = nextOptions;
-	let { body, headers } = nextOptions;
+/**
+ * Rejects with an error for a request that failed without a response.
+ *
+ * @param err The error `window.fetch` rejected with.
+ */
+function throwFetchError( err: any ): never {
+	// Re-throw AbortError for the users to handle it themselves.
+	if ( err && err.name === 'AbortError' ) {
+		throw err;
+	}
+
+	// The request's `signal` came from `AbortSignal.timeout()`.
+	if ( err && err.name === 'TimeoutError' ) {
+		throw {
+			code: 'timeout_error',
+			message: __( 'The request timed out.' ),
+		};
+	}
+
+	// If the browser reports being offline, we'll just assume that
+	// this is why the request failed.
+	if ( ! globalThis.navigator.onLine ) {
+		throw {
+			code: 'offline_error',
+			message: __(
+				'Unable to connect. Please check your Internet connection.'
+			),
+		};
+	}
+
+	// Hard to diagnose further due to how Window.fetch reports errors.
+	throw {
+		code: 'fetch_error',
+		message: __( 'Could not get a valid response from the server.' ),
+	};
+}
+
+/**
+ * The default fetch handler, using `window.fetch`. Exposed so it can be
+ * restored after `setFetchHandler` overrides it.
+ *
+ * @param options The options for the fetch.
+ */
+const defaultFetchHandler: FetchHandler = ( options ) => {
+	const { url, path, data, parse = true, ...remainingOptions } = options;
+	let { body, headers } = options;
 
 	// Merge explicitly-provided headers with default values.
 	headers = { ...DEFAULT_HEADERS, ...headers };
@@ -101,42 +152,15 @@ const defaultFetchHandler: FetchHandler = ( nextOptions ) => {
 		}
 	);
 
-	return responsePromise.then(
-		( response ) => {
-			// If the response is not 2xx, still parse the response body as JSON
-			// but throw the JSON as error.
-			if ( ! response.ok ) {
-				return parseAndThrowError( response, parse );
-			}
-
-			return parseResponseAndNormalizeError( response, parse );
-		},
-		( err ) => {
-			// Re-throw AbortError for the users to handle it themselves.
-			if ( err && err.name === 'AbortError' ) {
-				throw err;
-			}
-
-			// If the browser reports being offline, we'll just assume that
-			// this is why the request failed.
-			if ( ! globalThis.navigator.onLine ) {
-				throw {
-					code: 'offline_error',
-					message: __(
-						'Unable to connect. Please check your Internet connection.'
-					),
-				};
-			}
-
-			// Hard to diagnose further due to how Window.fetch reports errors.
-			throw {
-				code: 'fetch_error',
-				message: __(
-					'Could not get a valid response from the server.'
-				),
-			};
+	return responsePromise.then( ( response ) => {
+		// If the response is not 2xx, still parse the response body as JSON
+		// but throw the JSON as error.
+		if ( ! response.ok ) {
+			return parseAndThrowError( response, parse );
 		}
-	);
+
+		return parseResponseAndNormalizeError( response, parse );
+	}, throwFetchError );
 };
 
 let fetchHandler = defaultFetchHandler;
@@ -158,11 +182,14 @@ export interface ApiFetch {
 	nonceEndpoint?: string;
 	nonceMiddleware?: ReturnType< typeof createNonceMiddleware >;
 	use: ( middleware: APIFetchMiddleware ) => void;
+	unregister: ( middleware: APIFetchMiddleware ) => boolean;
 	setFetchHandler: ( newFetchHandler: FetchHandler ) => void;
+	defaultFetchHandler: FetchHandler;
 	createNonceMiddleware: typeof createNonceMiddleware;
 	createPreloadingMiddleware: typeof createPreloadingMiddleware;
 	createRootURLMiddleware: typeof createRootURLMiddleware;
 	fetchAllMiddleware: typeof fetchAllMiddleware;
+	httpV1Middleware: typeof httpV1Middleware;
 	mediaUploadMiddleware: typeof mediaUploadMiddleware;
 	createThemePreviewMiddleware: typeof createThemePreviewMiddleware;
 	privateApis: object;
@@ -192,9 +219,11 @@ const apiFetch: ApiFetch = ( options ) => {
 			return Promise.reject( error );
 		}
 
-		// If the nonce is invalid, refresh it and try again.
+		// If the nonce is invalid, refresh it and try again. The refresh shares
+		// the request's `signal`, so it can't outlast its time limit.
 		return globalThis
-			.fetch( apiFetch.nonceEndpoint! )
+			.fetch( apiFetch.nonceEndpoint!, { signal: options.signal } )
+			.catch( throwFetchError )
 			.then( ( response ) => {
 				// If the nonce refresh fails, it means we failed to recover from the original
 				// `rest_cookie_invalid_nonce` error and that it's time to finally re-throw it.
@@ -212,7 +241,9 @@ const apiFetch: ApiFetch = ( options ) => {
 };
 
 apiFetch.use = registerMiddleware;
+apiFetch.unregister = unregisterMiddleware;
 apiFetch.setFetchHandler = setFetchHandler;
+apiFetch.defaultFetchHandler = defaultFetchHandler;
 
 // Attached to the function (rather than a named export) because
 // `wpScriptDefaultExport: true` flattens this module to its default
@@ -229,6 +260,7 @@ apiFetch.createNonceMiddleware = createNonceMiddleware;
 apiFetch.createPreloadingMiddleware = createPreloadingMiddleware;
 apiFetch.createRootURLMiddleware = createRootURLMiddleware;
 apiFetch.fetchAllMiddleware = fetchAllMiddleware;
+apiFetch.httpV1Middleware = httpV1Middleware;
 apiFetch.mediaUploadMiddleware = mediaUploadMiddleware;
 apiFetch.createThemePreviewMiddleware = createThemePreviewMiddleware;
 

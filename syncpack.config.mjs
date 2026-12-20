@@ -29,7 +29,21 @@ export default {
 			dependencies: [ 'react', 'react-dom' ],
 			dependencyTypes: [ 'prod', 'dev' ],
 			// Bump this literal when upgrading React.
-			pinVersion: '^18.3.1',
+			pinVersion: '^19.3.0',
+		},
+		{
+			label: 'Check published Node tools against the Node 22 APIs they support.',
+			dependencies: [ '@types/node' ],
+			dependencyTypes: [ 'dev' ],
+			packages: [
+				'@wordpress/build',
+				'@wordpress/dependency-extraction-rolldown-plugin',
+				'@wordpress/design-system-mcp',
+				'@wordpress/e2e-test-utils-playwright',
+				'@wordpress/prettier-config',
+				'@wordpress/theme-build-tools',
+			],
+			pinVersion: '^22.20.5',
 		},
 		{
 			label: 'All dependencies must use the same version across the repo.',
@@ -39,13 +53,6 @@ export default {
 		},
 	],
 	semverGroups: [
-		{
-			label: 'Prerelease dependencies (e.g. alpha or beta) should be pinned to exact versions to avoid auto-upgrades that can include breaking changes. Remove entries once the dependency reaches a stable release.',
-			dependencies: [ '@modelcontextprotocol/server' ],
-			packages: [ '**' ],
-			dependencyTypes: [ 'prod', 'dev' ],
-			range: '',
-		},
 		{
 			label: 'All dependencies must use caret ranges.',
 			packages: [ '**' ],

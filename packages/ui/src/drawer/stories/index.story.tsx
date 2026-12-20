@@ -2,10 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useState } from '@wordpress/element';
 import type { ComponentProps } from 'react';
 import { Stack } from '../../stack';
+import { VisuallyHidden } from '../../visually-hidden';
 import * as Drawer from '../index';
 
 const meta: Meta< typeof Drawer.Root > = {
-	title: 'Design System/Components/Drawer',
+	title: 'Components/@wordpress-ui/Drawer',
+	id: 'design-system-components-drawer',
 	component: Drawer.Root,
 	subcomponents: {
 		'Drawer.Trigger': Drawer.Trigger,
@@ -15,7 +17,7 @@ const meta: Meta< typeof Drawer.Root > = {
 		'Drawer.Title': Drawer.Title,
 		'Drawer.Description': Drawer.Description,
 		'Drawer.Content': Drawer.Content,
-		'Drawer.CloseIcon': Drawer.CloseIcon,
+		'Drawer.CloseIconButton': Drawer.CloseIconButton,
 		'Drawer.Action': Drawer.Action,
 		'Drawer.Footer': Drawer.Footer,
 	},
@@ -48,11 +50,45 @@ export const _Default: Story = {
 			<Drawer.Popup key="popup">
 				<Drawer.Header>
 					<Drawer.Title>Navigation</Drawer.Title>
-					<Drawer.CloseIcon />
+					<Drawer.CloseIconButton />
 				</Drawer.Header>
 				<Drawer.Content>
 					<Drawer.Description>
 						Browse through the available sections below.
+					</Drawer.Description>
+				</Drawer.Content>
+				<Drawer.Footer>
+					<Drawer.Action>Done</Drawer.Action>
+				</Drawer.Footer>
+			</Drawer.Popup>,
+		],
+	},
+};
+
+/**
+ * A drawer with a visually hidden title. The title stays in the DOM and
+ * still labels the drawer through `aria-labelledby`, but sighted users do
+ * not see it.
+ *
+ * Render `VisuallyHidden` with `<Drawer.Title />` as its `render` prop, so
+ * that `Drawer.Title` keeps its `<h2>` element.
+ */
+export const WithVisuallyHiddenTitle: Story = {
+	args: {
+		children: [
+			<Drawer.Trigger key="trigger">Open Drawer</Drawer.Trigger>,
+			<Drawer.Popup key="popup">
+				<Drawer.Header>
+					<VisuallyHidden render={ <Drawer.Title /> }>
+						Navigation
+					</VisuallyHidden>
+					<Drawer.CloseIconButton />
+				</Drawer.Header>
+				<Drawer.Content>
+					<Drawer.Description>
+						This drawer has a visually hidden title. Inspect the DOM
+						or use a screen reader to check that the heading is
+						present.
 					</Drawer.Description>
 				</Drawer.Content>
 				<Drawer.Footer>
@@ -95,7 +131,7 @@ export const AllSides: Story = {
 						<Drawer.Popup>
 							<Drawer.Header>
 								<Drawer.Title>{ title }</Drawer.Title>
-								<Drawer.CloseIcon />
+								<Drawer.CloseIconButton />
 							</Drawer.Header>
 							<Drawer.Content>
 								<Drawer.Description>
@@ -138,7 +174,7 @@ export const Controlled: Story = {
 			<Drawer.Popup key="popup">
 				<Drawer.Header>
 					<Drawer.Title>Controlled Drawer</Drawer.Title>
-					<Drawer.CloseIcon />
+					<Drawer.CloseIconButton />
 				</Drawer.Header>
 				<Drawer.Content>
 					<Drawer.Description>
@@ -175,7 +211,7 @@ export const NonModal: Story = {
 			<Drawer.Popup key="popup">
 				<Drawer.Header>
 					<Drawer.Title>Non-Modal</Drawer.Title>
-					<Drawer.CloseIcon />
+					<Drawer.CloseIconButton />
 				</Drawer.Header>
 				<Drawer.Content>
 					<Drawer.Description>
@@ -296,7 +332,7 @@ export const WithCustomZIndex: Story = {
 			>
 				<Drawer.Header>
 					<Drawer.Title>Custom z-index</Drawer.Title>
-					<Drawer.CloseIcon />
+					<Drawer.CloseIconButton />
 				</Drawer.Header>
 				<Drawer.Content>
 					<Drawer.Description>
@@ -346,7 +382,7 @@ export const SizePlayground: Story = {
 				<Drawer.Popup size={ size }>
 					<Drawer.Header>
 						<Drawer.Title>Size Playground</Drawer.Title>
-						<Drawer.CloseIcon />
+						<Drawer.CloseIconButton />
 					</Drawer.Header>
 					<Drawer.Content>
 						<Stack direction="column" gap="lg">
@@ -502,7 +538,7 @@ export const Scrollable: Story = {
 		const header = (
 			<Drawer.Header>
 				<Drawer.Title>Terms of service</Drawer.Title>
-				<Drawer.CloseIcon />
+				<Drawer.CloseIconButton />
 			</Drawer.Header>
 		);
 

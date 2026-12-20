@@ -1,16 +1,8 @@
-/**
- * External dependencies
- */
 import clsx from 'clsx';
-
-/**
- * WordPress dependencies
- */
 import { useInstanceId, usePrevious } from '@wordpress/compose';
 import {
-	Button,
-	privateApis as componentsPrivateApis,
-	Spinner,
+	Button as WCButton,
+	Spinner as WCSpinner,
 	Composite,
 } from '@wordpress/components';
 import {
@@ -24,12 +16,13 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
 import { useRegistry } from '@wordpress/data';
-import { Stack, VisuallyHidden } from '@wordpress/ui';
-
-/**
- * Internal dependencies
- */
-import { unlock } from '../../../lock-unlock';
+import { inertValue } from '@wordpress/react-inert-value';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
+	Menu,
+	Stack,
+	VisuallyHidden,
+} from '@wordpress/ui';
 import { ActionsMenuGroup, ActionModal } from '../../dataviews-item-actions';
 import DataViewsContext from '../../dataviews-context';
 import { useDelayedLoading } from '../../../hooks/use-delayed-loading';
@@ -43,6 +36,7 @@ import type {
 import getDataByGroup from '../utils/get-data-by-group';
 import useSelectionProps from '../utils/use-selection-props';
 import type { SelectionProps } from '../utils/use-selection-props';
+import getActionLabel from '../../../utils/get-action-label';
 
 interface ListViewItemProps< Item > {
 	view: ViewListType;
@@ -58,8 +52,6 @@ interface ListViewItemProps< Item > {
 	onDropdownTriggerKeyDown: React.KeyboardEventHandler< HTMLButtonElement >;
 	posinset?: number;
 }
-
-const { Menu } = unlock( componentsPrivateApis );
 
 function generateItemWrapperCompositeId( idPrefix: string ) {
 	return `${ idPrefix }-item-wrapper`;
@@ -91,21 +83,19 @@ function PrimaryActionGridCell< Item >( {
 		primaryAction.id
 	);
 
-	const label =
-		typeof primaryAction.label === 'string'
-			? primaryAction.label
-			: primaryAction.label( [ item ] );
+	const label = getActionLabel( primaryAction, [ item ] );
 
 	return 'RenderModal' in primaryAction ? (
 		<div role="gridcell" key={ primaryAction.id }>
 			<Composite.Item
 				id={ compositeItemId }
 				render={
-					<Button
+					<WCButton
 						disabled={ !! primaryAction.disabled }
 						accessibleWhenDisabled
 						text={ label }
 						size="small"
+						aria-haspopup="dialog"
 						onClick={ () => setIsModalOpen( true ) }
 					/>
 				}
@@ -124,7 +114,7 @@ function PrimaryActionGridCell< Item >( {
 			<Composite.Item
 				id={ compositeItemId }
 				render={
-					<Button
+					<WCButton
 						disabled={ !! primaryAction.disabled }
 						accessibleWhenDisabled
 						size="small"
@@ -133,7 +123,7 @@ function PrimaryActionGridCell< Item >( {
 						} }
 					>
 						{ label }
-					</Button>
+					</WCButton>
 				}
 			/>
 		</div>
@@ -163,6 +153,7 @@ function ListItem< Item >( {
 	const itemRef = useRef< HTMLDivElement >( null );
 	const labelId = `${ idPrefix }-label`;
 	const descriptionId = `${ idPrefix }-description`;
+	const descriptionFieldId = `${ idPrefix }-description-field`;
 
 	const registry = useRegistry();
 	const [ isHovered, setIsHovered ] = useState( false );
@@ -237,21 +228,22 @@ function ListItem< Item >( {
 			) }
 			{ ! hasOnlyOnePrimaryAction && (
 				<div role="gridcell">
-					<Menu placement="bottom-end">
-						<Menu.TriggerButton
+					<Menu.Root>
+						<Menu.Trigger
+							disabled={ ! actions.length }
 							render={
 								<Composite.Item
 									id={ generateDropdownTriggerCompositeId(
 										idPrefix
 									) }
+									accessibleWhenDisabled
 									render={
-										<Button
+										<WCButton
 											size="small"
 											icon={ moreVertical }
 											label={ __( 'Actions' ) }
 											accessibleWhenDisabled
-											disabled={ ! actions.length }
-											onKeyDown={
+											onKeyDownCapture={
 												onDropdownTriggerKeyDown
 											}
 										/>
@@ -259,15 +251,17 @@ function ListItem< Item >( {
 								/>
 							}
 						/>
-						<Menu.Popover>
+						<Menu.Popup
+							positioner={ <Menu.Positioner align="end" /> }
+						>
 							<ActionsMenuGroup
 								actions={ eligibleActions }
 								item={ item }
 								registry={ registry }
 								setActiveModalAction={ setActiveModalAction }
 							/>
-						</Menu.Popover>
-					</Menu>
+						</Menu.Popup>
+					</Menu.Root>
 					{ !! activeModalAction && (
 						<ActionModal
 							action={ activeModalAction }
@@ -311,7 +305,11 @@ function ListItem< Item >( {
 						id={ generateItemWrapperCompositeId( idPrefix ) }
 						aria-pressed={ isSelected }
 						aria-labelledby={ labelId }
-						aria-describedby={ descriptionId }
+						aria-describedby={
+							renderDescription
+								? `${ descriptionFieldId } ${ descriptionId }`
+								: descriptionId
+						}
 						className="dataviews-view-list__item"
 						{ ...selectionProps }
 					/>
@@ -339,7 +337,10 @@ function ListItem< Item >( {
 							{ usedActions }
 						</Stack>
 						{ renderDescription && (
-							<div className="dataviews-view-list__field">
+							<div
+								className="dataviews-view-list__field"
+								id={ descriptionFieldId }
+							>
 								<descriptionField.render
 									item={ item }
 									field={ descriptionField }
@@ -427,12 +428,21 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 
 	const isActiveCompositeItem = useCallback(
 		( item: Item, idToCheck: string ) => {
-			// All composite items use the same prefix in their IDs.
-			return idToCheck.startsWith(
-				generateCompositeItemIdPrefix( item )
+			// Compare against the exact composite item IDs of the row. A
+			// prefix check would also match other rows whose ID starts with
+			// this row's ID (e.g. `1` and `12`).
+			const idPrefix = generateCompositeItemIdPrefix( item );
+			return (
+				idToCheck === generateItemWrapperCompositeId( idPrefix ) ||
+				idToCheck === generateDropdownTriggerCompositeId( idPrefix ) ||
+				actions.some(
+					( action ) =>
+						idToCheck ===
+						generatePrimaryActionCompositeId( idPrefix, action.id )
+				)
 			);
 		},
-		[ generateCompositeItemIdPrefix ]
+		[ actions, generateCompositeItemIdPrefix ]
 	);
 
 	// Controlled state for the active composite item.
@@ -514,13 +524,15 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	}, [ isActiveIdInList, selectCompositeItem, previousActiveItemIndex ] );
 
 	// Prevent the default behavior (open dropdown menu) and instead select the
-	// dropdown menu trigger on the previous/next row.
-	// https://github.com/ariakit/ariakit/issues/3768
+	// dropdown menu trigger on the previous/next row. Runs in the capture
+	// phase and stops propagation because the menu's open-on-arrow-key
+	// behavior doesn't check whether the event's default was prevented.
 	const onDropdownTriggerKeyDown = useCallback(
 		( event: React.KeyboardEvent< HTMLButtonElement > ) => {
 			if ( event.key === 'ArrowDown' ) {
 				// Select the dropdown menu trigger item in the next row.
 				event.preventDefault();
+				event.stopPropagation();
 				selectCompositeItem(
 					activeItemIndex + 1,
 					generateDropdownTriggerCompositeId
@@ -529,6 +541,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 			if ( event.key === 'ArrowUp' ) {
 				// Select the dropdown menu trigger item in the previous row.
 				event.preventDefault();
+				event.stopPropagation();
 				selectCompositeItem(
 					activeItemIndex - 1,
 					generateDropdownTriggerCompositeId
@@ -562,7 +575,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 		render: <div />,
 		activeId: activeCompositeId,
 		setActiveId: setActiveCompositeId,
-		inert: ! isInfiniteScroll && !! isLoading ? 'true' : undefined,
+		inert: inertValue( ! isInfiniteScroll && isLoading ),
 	};
 	if ( ! hasData ) {
 		return (
@@ -596,7 +609,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 												__( '%1$s: %2$s' ),
 												groupField.label,
 												groupName
-										  ) }
+											) }
 								</h3>
 								{ groupItems.map( ( item ) => {
 									const id =
@@ -677,7 +690,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 					className="dataviews-loading-more"
 					aria-hidden={ ! isLoading }
 				>
-					<Spinner />
+					<WCSpinner />
 				</p>
 			) }
 		</>

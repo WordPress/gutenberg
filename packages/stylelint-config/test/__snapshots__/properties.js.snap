@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`flags warnings with invalid properties css snapshot matches warnings 1`] = `
+exports[`flags warnings with invalid properties css > snapshot matches warnings 1`] = `
 [
   {
     "column": 13,
@@ -12,15 +12,6 @@ exports[`flags warnings with invalid properties css snapshot matches warnings 1`
     "text": "Expected "#FFFFFF" to be "#ffffff" (@stylistic/color-hex-case)",
   },
   {
-    "column": 13,
-    "endColumn": 14,
-    "endLine": 2,
-    "line": 2,
-    "rule": "@stylistic/declaration-colon-space-after",
-    "severity": "error",
-    "text": "Expected single space after ":" with a single-line declaration (@stylistic/declaration-colon-space-after)",
-  },
-  {
     "column": 17,
     "endColumn": 19,
     "endLine": 4,
@@ -28,6 +19,15 @@ exports[`flags warnings with invalid properties css snapshot matches warnings 1`
     "rule": "@stylistic/unit-case",
     "severity": "error",
     "text": "Expected "PX" to be "px" (@stylistic/unit-case)",
+  },
+  {
+    "column": 13,
+    "endColumn": 14,
+    "endLine": 2,
+    "line": 2,
+    "rule": "@stylistic/declaration-colon-space-after",
+    "severity": "error",
+    "text": "Expected single space after ":" with a single-line declaration (@stylistic/declaration-colon-space-after)",
   },
   {
     "column": 13,
@@ -45,7 +45,7 @@ exports[`flags warnings with invalid properties css snapshot matches warnings 1`
     "line": 5,
     "rule": "declaration-block-no-shorthand-property-overrides",
     "severity": "error",
-    "text": "Unexpected shorthand "margin" after "margin-left" (declaration-block-no-shorthand-property-overrides)",
+    "text": "Overridden property "margin-left" by shorthand "margin" (declaration-block-no-shorthand-property-overrides)",
   },
   {
     "column": 2,
@@ -54,7 +54,7 @@ exports[`flags warnings with invalid properties css snapshot matches warnings 1`
     "line": 6,
     "rule": "property-no-unknown",
     "severity": "error",
-    "text": "Unexpected unknown property "argin" (property-no-unknown)",
+    "text": "Unknown property "argin" (property-no-unknown)",
   },
   {
     "column": 11,
