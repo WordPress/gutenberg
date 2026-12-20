@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   RSS: Use the public change feed when an editor applies a shared Tensorust watch link.
+-   RSS: Use the public change feed when an editor applies a shared Tensorust watch link ([#88870](https://github.com/WordPress/gutenberg/pull/88870)).
 
 ### Bug Fixes
 
