@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 45.2.0 (2026-12-16)
+
 ### Enhancements
 
 -   `PanelBody`: Type the `title` prop as `ReactNode`, which it already renders. Pass only text or inline elements ([#88153](https://github.com/WordPress/gutenberg/pull/88153)).
@@ -29,6 +31,7 @@
 -   `Autocomplete`: Close the suggestions popover when focus moves outside it, such as with the region navigation shortcut ([#88170](https://github.com/WordPress/gutenberg/pull/88170)).
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
 -   `AnglePickerControl`: Improve the indicator contrast on colored backgrounds and in forced colors mode ([#88045](https://github.com/WordPress/gutenberg/pull/88045)).
+-   `CircularOptionPicker`, `ColorPalette`, `GradientPicker`, `DuotonePicker`: Show the swatch colors in forced colors mode instead of empty circles ([#88043](https://github.com/WordPress/gutenberg/pull/88043)).
 
 ### Internal
 

@@ -370,7 +370,7 @@
 	},
 	"packages/block-library/src/accordion-heading/edit.tsx": {
 		"no-restricted-syntax": {
-			"count": 1
+			"count": 2
 		}
 	},
 	"packages/block-library/src/accordion-item/edit.tsx": {
@@ -1578,11 +1578,6 @@
 			"count": 2
 		}
 	},
-	"packages/edit-site/src/components/post-list/quick-edit-modal.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/edit-site/src/components/resizable-frame/index.tsx": {
 		"react-hooks/refs": {
 			"count": 4
@@ -1743,7 +1738,7 @@
 	},
 	"packages/editor/src/components/post-publish-panel/postpublish.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 1
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/revisions-canvas.tsx": {
@@ -1793,7 +1788,7 @@
 	},
 	"packages/editor/src/components/post-url/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 3
+			"count": 2
 		}
 	},
 	"packages/editor/src/components/post-visibility/index.tsx": {
@@ -2478,11 +2473,6 @@
 		"@wordpress/no-non-module-stylesheet-imports": {
 			"count": 1
 		},
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"routes/post-list/quick-edit-modal.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		}
