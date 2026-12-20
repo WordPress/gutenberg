@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Skip stale screen reader loading announcements when navigation finishes before `@wordpress/a11y` resolves, preventing `"Loading page, please wait."` from being spoken after `"Page Loaded."`.
+-   Skip stale screen reader loading announcements when navigation finishes before `@wordpress/a11y` resolves, preventing `"Loading page, please wait."` from being spoken after `"Page Loaded."` ([#88874](https://github.com/WordPress/gutenberg/pull/88874)).
 
 ## 3.4.0 (2026-12-16)
 
