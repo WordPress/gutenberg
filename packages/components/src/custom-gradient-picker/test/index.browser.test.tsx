@@ -237,28 +237,36 @@ describe( 'CustomGradientPicker', () => {
 		it( 'does not restore a control point removed during a drag', async () => {
 			const user = userEvent.setup();
 			const onChange = vi.fn();
-			await render(
+			const { container } = await render(
 				<ControlledCustomGradientPicker
 					initialValue={ THREE_POINTS }
 					onChange={ onChange }
 				/>
 			);
 
+			// eslint-disable-next-line testing-library/no-node-access
+			const bar = container.querySelector(
+				'.components-custom-gradient-picker__gradient-bar'
+			) as HTMLElement;
+			const { width, height } = bar.getBoundingClientRect();
 			const point = screen.getByRole( 'button', {
 				name: /position 50%/,
 			} );
 			point.focus();
-			const { x } = point.getBoundingClientRect();
+			// `userEvent` cannot press the mouse button without releasing it.
 			fireEvent.mouseDown( point );
-			fireEvent.mouseMove( window, { clientX: x + 20 } );
-			expect( onChange ).toHaveBeenCalledTimes( 1 );
+			await user.hover( bar, {
+				position: { x: width * 0.7, y: height / 2 },
+			} );
+			expect( onChange ).toHaveBeenCalled();
 
+			onChange.mockClear();
 			await user.keyboard( '{Delete}' );
-			fireEvent.mouseMove( window, { clientX: x + 40 } );
-			fireEvent.mouseUp( window );
+			await user.hover( bar, {
+				position: { x: width * 0.3, y: height / 2 },
+			} );
 
-			expect( onChange ).toHaveBeenCalledTimes( 2 );
-			expect( onChange ).toHaveBeenLastCalledWith(
+			expect( onChange ).toHaveBeenCalledExactlyOnceWith(
 				'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,255) 100%)'
 			);
 		} );
