@@ -12,7 +12,7 @@ const a11yImportPromise = new Promise< void >( ( resolve ) => {
 	resolveA11yImport = resolve;
 } );
 
-vi.mock( '@wordpress/a11y', async () => {
+vi.mock( import( '@wordpress/a11y' ), async () => {
 	await a11yImportPromise;
 	return { speak };
 } );
