@@ -17,6 +17,7 @@ export type ViewOverrides = Partial< Omit< View, 'type' | 'layout' > > & {
 export interface ViewListEntry {
 	title: string;
 	slug: string;
+	count?: number | null;
 	view?: ViewOverrides;
 }
 

@@ -556,6 +556,8 @@ test( 'loads the button stylesheet', async () => {
 } );
 ```
 
+Browser Mode keeps the pointer where an earlier test left it, so an element can render under it in a `:hover` state. This is more likely in a shuffled run. Before you assert a resting style, such as a default color, move the pointer off the element under test.
+
 ### Debugging Vitest unit tests
 
 For a Node or jsdom test, run the focused `npm run test:unit:debug -- path/to/test` command. It uses `--inspect-brk --no-file-parallelism --watch=false`, pauses the worker before test execution, and prints its inspector address. Open `chrome://inspect` or attach a [Node inspector client](https://nodejs.org/en/learn/getting-started/debugging#inspector-clients). Resume execution, then use breakpoints or `debugger;` in the test. See the [scripts debugger instructions](/packages/scripts/README.md#debugging-tests).

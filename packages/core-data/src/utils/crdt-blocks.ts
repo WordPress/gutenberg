@@ -13,6 +13,7 @@ import { Y } from '@wordpress/sync';
 import {
 	asRichTextOffset,
 	createYMap,
+	isRecord,
 	richTextOffsetToHtmlIndex,
 	splitHtmlTag,
 	tokenizeHtml,
@@ -21,6 +22,12 @@ import {
 	type YMapWrap,
 } from './crdt-utils';
 import { getCachedRichTextData } from './crdt-text';
+import {
+	collapseUniqueLists,
+	expandUniqueLists,
+	findUniqueLists,
+	type UniqueList,
+} from './crdt-unique-lists';
 import { Delta } from '../sync';
 import { type WPBlockSelection } from '../types';
 
@@ -126,13 +133,16 @@ function makeBlockAttributesSerializable(
 
 		newAttributes[ key ] = serializeAttributeValue( value );
 	}
-	return newAttributes;
+
+	// Store each item of a list of unique items under its own key, so that
+	// collaborators who change the list at the same time do not conflict.
+	return expandUniqueLists( newAttributes, getBlockUniqueLists( blockName ) );
 }
 
 /**
  * Recursively removes properties which cannot be serialized from a list of block objects.
  *
- * @param blocks Eemove unserializable properties from each block object in this set.
+ * @param blocks Remove unserializable properties from each block object in this set.
  * @return Copies of the provided blocks without the unserializable properties.
  */
 function makeBlocksSerializable( blocks: Block[] ): Block[] {
@@ -215,8 +225,13 @@ function deserializeAttributeValue(
  */
 export function deserializeBlockAttributes( blocks: Block[] ): Block[] {
 	return blocks.map( ( block: Block ) => {
-		const { name, innerBlocks, attributes, ...rest } = block;
+		const { name, innerBlocks, ...rest } = block;
 
+		// Put the items of lists of unique items back into their attributes.
+		const attributes = collapseUniqueLists(
+			block.attributes,
+			getBlockUniqueLists( name )
+		);
 		const newAttributes = { ...attributes };
 
 		for ( const [ key, value ] of Object.entries( attributes ) ) {
@@ -302,6 +317,35 @@ function isBlockValidNow( block: Block ): boolean {
 }
 
 /**
+ * Remove the attributes that are set to undefined.
+ *
+ * @param attributes The block attributes.
+ * @return The attributes that have a value.
+ */
+function omitUndefinedAttributes( attributes: object | undefined ) {
+	return Object.fromEntries(
+		Object.entries( attributes ?? {} ).filter(
+			( [ , value ] ) => undefined !== value
+		)
+	);
+}
+
+/**
+ * Check whether a block from the editor has the same data as a stored block.
+ *
+ * Two differences are ignored. Both appear when a saved post is loaded again:
+ *
+ * - The `originalContent` of a valid block. The parser sets it to the saved
+ *   HTML. It does not change while a user types, and a block added in the
+ *   editor has none, so the stored value is often out of date. An invalid
+ *   block is saved from its `originalContent`, so there it does count.
+ * - An attribute set to undefined, such as a text color that was cleared. The
+ *   parser leaves the attribute out.
+ *
+ * If these counted as changes, adding or removing a block would rewrite every
+ * block between it and the next block with such a difference. The caller
+ * stores the new `originalContent` with `updateOriginalContent()`.
+ *
  * @param {any}   gblock
  * @param {Y.Map} yblock
  */
@@ -310,13 +354,26 @@ function areBlocksEqual( gblock: Block, yblock: YBlock ): boolean {
 
 	// we must not sync clientId, as this can't be generated consistently and
 	// hence will lead to merge conflicts.
-	const overwrites = {
+	const overwrites: Record< string, null > = {
 		innerBlocks: null,
 		clientId: null,
 	};
+
+	if ( gblock.isValid && yblockAsJson.isValid ) {
+		overwrites.originalContent = null;
+	}
+
 	const res = fastDeepEqual(
-		Object.assign( {}, gblock, overwrites ),
-		Object.assign( {}, yblockAsJson, overwrites )
+		{
+			...gblock,
+			...overwrites,
+			attributes: omitUndefinedAttributes( gblock.attributes ),
+		},
+		{
+			...yblockAsJson,
+			...overwrites,
+			attributes: omitUndefinedAttributes( yblockAsJson.attributes ),
+		}
 	);
 	const inners = gblock.innerBlocks || [];
 	const yinners = yblock.get( 'innerBlocks' );
@@ -327,6 +384,31 @@ function areBlocksEqual( gblock: Block, yblock: YBlock ): boolean {
 			areBlocksEqual( block, yinners.get( i ) )
 		)
 	);
+}
+
+/**
+ * Store the `originalContent` of a block that `areBlocksEqual()` found equal,
+ * and of its inner blocks.
+ *
+ * @param gblock The block from the editor.
+ * @param yblock The stored block.
+ */
+function updateOriginalContent( gblock: Block, yblock: YBlock ): void {
+	if ( gblock.originalContent !== yblock.get( 'originalContent' ) ) {
+		if ( undefined === gblock.originalContent ) {
+			yblock.delete( 'originalContent' );
+		} else {
+			yblock.set( 'originalContent', gblock.originalContent );
+		}
+	}
+
+	const yinners = yblock.get( 'innerBlocks' );
+
+	gblock.innerBlocks?.forEach( ( innerBlock, index ) => {
+		if ( yinners ) {
+			updateOriginalContent( innerBlock, yinners.get( index ) );
+		}
+	} );
 }
 
 function createNewYAttributeMap(
@@ -400,16 +482,6 @@ function createYValueFromSchema(
 	}
 
 	return value;
-}
-
-/**
- * Type guard that narrows `unknown` to `Record< string, unknown >`.
- *
- * @param value Value to check.
- * @return True if `value` is a non-null, non-array object.
- */
-function isRecord( value: unknown ): value is Record< string, unknown > {
-	return !! value && typeof value === 'object' && ! Array.isArray( value );
 }
 
 /**
@@ -532,7 +604,10 @@ export function mergeCrdtBlocks(
 		areBlocksEqual( incomingBlocksToSync[ left ], yblocks.get( left ) );
 		left++
 	) {
-		/* nop */
+		updateOriginalContent(
+			incomingBlocksToSync[ left ],
+			yblocks.get( left )
+		);
 	}
 
 	// skip equal blocks from right
@@ -545,7 +620,10 @@ export function mergeCrdtBlocks(
 		);
 		right++
 	) {
-		/* nop */
+		updateOriginalContent(
+			incomingBlocksToSync[ incomingBlocksToSync.length - right - 1 ],
+			yblocks.get( yblocks.length - right - 1 )
+		);
 	}
 
 	const numOfUpdatesNeeded = numOfCommonEntries - left - right;
@@ -1068,11 +1146,53 @@ function resolveRichTextCursorPosition(
 		: null;
 }
 
+// What is cached for each block type.
+interface CachedBlockAttributeSchema {
+	// The type definition of each attribute, by attribute name.
+	attributes: Map< string, BlockAttributeSchema >;
+
+	// The lists of unique items that the block type declares.
+	uniqueLists: UniqueList[];
+}
+
 // Cached block attribute types, populated once from getBlockTypes().
-let cachedBlockAttributeSchemas: Map<
-	string,
-	Map< string, BlockAttributeSchema >
->;
+let cachedBlockAttributeSchemas:
+	Map< string, CachedBlockAttributeSchema > | undefined;
+
+/**
+ * Get the cached attribute definitions of a block type. The definitions of
+ * all block types are read once, the first time this is called.
+ *
+ * @param blockName The name of the block, e.g. 'core/paragraph'.
+ * @return The cached definitions. Undefined when the block type is not registered.
+ */
+function getCachedBlockAttributeSchema(
+	blockName: string
+): CachedBlockAttributeSchema | undefined {
+	if ( ! cachedBlockAttributeSchemas ) {
+		const schemas = new Map< string, CachedBlockAttributeSchema >();
+
+		for ( const blockType of getBlockTypes() as BlockType[] ) {
+			const attributes = blockType.attributes ?? {};
+
+			schemas.set( blockType.name, {
+				attributes: new Map< string, BlockAttributeSchema >(
+					Object.entries( attributes ).map(
+						( [ name, definition ] ) => {
+							const { role, type, query } = definition;
+							return [ name, { role, type, query } ];
+						}
+					)
+				),
+				uniqueLists: findUniqueLists( attributes ),
+			} );
+		}
+
+		cachedBlockAttributeSchemas = schemas;
+	}
+
+	return cachedBlockAttributeSchemas.get( blockName );
+}
 
 /**
  * Get the attribute type definition for a block attribute.
@@ -1085,26 +1205,19 @@ function getBlockAttributeSchema(
 	blockName: string,
 	attributeName: string
 ): BlockAttributeSchema | undefined {
-	if ( ! cachedBlockAttributeSchemas ) {
-		// Parse the attributes for all blocks once.
-		cachedBlockAttributeSchemas = new Map();
+	return getCachedBlockAttributeSchema( blockName )?.attributes.get(
+		attributeName
+	);
+}
 
-		for ( const blockType of getBlockTypes() as BlockType[] ) {
-			cachedBlockAttributeSchemas.set(
-				blockType.name,
-				new Map< string, BlockAttributeSchema >(
-					Object.entries( blockType.attributes ?? {} ).map(
-						( [ name, definition ] ) => {
-							const { role, type, query } = definition;
-							return [ name, { role, type, query } ];
-						}
-					)
-				)
-			);
-		}
-	}
-
-	return cachedBlockAttributeSchemas.get( blockName )?.get( attributeName );
+/**
+ * Get the lists of unique items that a block type declares in its attributes.
+ *
+ * @param blockName The name of the block, e.g. 'core/paragraph'.
+ * @return The lists of unique items. Empty when the block type has none.
+ */
+function getBlockUniqueLists( blockName: string ): UniqueList[] {
+	return getCachedBlockAttributeSchema( blockName )?.uniqueLists ?? [];
 }
 
 /**

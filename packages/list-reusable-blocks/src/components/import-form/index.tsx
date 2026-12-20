@@ -1,4 +1,4 @@
-import { Button, Notice as WCNotice } from '@wordpress/components';
+import { Button as WCButton, Notice as WCNotice } from '@wordpress/components';
 import { withInstanceId } from '@wordpress/compose';
 import { useRef, useState } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
@@ -77,7 +77,7 @@ function ImportForm( { instanceId, onUpload }: ImportFormProps ) {
 				{ __( 'File' ) }
 			</label>
 			<input id={ inputId } type="file" onChange={ onChangeFile } />
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				type="submit"
 				isBusy={ isLoading }
@@ -87,7 +87,7 @@ function ImportForm( { instanceId, onUpload }: ImportFormProps ) {
 				className="list-reusable-blocks-import-form__button"
 			>
 				{ _x( 'Import', 'button label' ) }
-			</Button>
+			</WCButton>
 		</form>
 	);
 }

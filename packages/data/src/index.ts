@@ -81,8 +81,7 @@ export { plugins };
  * @return {Function} A reducer that invokes every reducer inside the reducers
  *                    object, and constructs a state object with the same shape.
  */
-export const combineReducers =
-	combineReducersModule as unknown as CombineReducers;
+export const combineReducers = combineReducersModule as CombineReducers;
 
 /**
  * Given a store descriptor, returns an object containing the store's selectors
