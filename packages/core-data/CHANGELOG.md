@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Save records one request at a time when the server blocks the `/batch/v1` route, so widgets can still be saved ([#88778](https://github.com/WordPress/gutenberg/issues/88778)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements
