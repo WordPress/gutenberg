@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { Suspense, startTransition, useState } from '@wordpress/element';
 import '../../button/style.scss';
@@ -155,6 +155,144 @@ describe( 'CustomGradientPicker', () => {
 			expect( onChange ).toHaveBeenLastCalledWith(
 				'linear-gradient(90deg,rgb(255,0,0) 30%,rgb(255,0,0) 40%,rgb(0,0,255) 40%,rgb(0,128,0) 50%)'
 			);
+		} );
+	} );
+
+	describe( 'control point keyboard removal', () => {
+		const THREE_POINTS =
+			'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,255,0) 50%,rgb(0,0,255) 100%)';
+
+		it.each( [ 'Delete', 'Backspace' ] )(
+			'removes the focused control point with %s and focuses the next one',
+			async ( key ) => {
+				const user = userEvent.setup();
+				const onChange = vi.fn();
+				const onKeyDown = vi.fn();
+				await render(
+					// eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Stands in for an ancestor with its own key handling.
+					<div onKeyDown={ onKeyDown }>
+						<ControlledCustomGradientPicker
+							initialValue={ THREE_POINTS }
+							onChange={ onChange }
+						/>
+					</div>
+				);
+
+				screen.getByRole( 'button', { name: /position 50%/ } ).focus();
+				await user.keyboard( `{${ key }}` );
+
+				expect( onChange ).toHaveBeenCalledExactlyOnceWith(
+					'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,255) 100%)'
+				);
+				expect(
+					screen.getByRole( 'button', { name: /position 100%/ } )
+				).toHaveFocus();
+				expect( onKeyDown ).not.toHaveBeenCalled();
+			}
+		);
+
+		it( 'focuses the new last control point after removing the last one', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue={ THREE_POINTS } />
+			);
+
+			screen.getByRole( 'button', { name: /position 100%/ } ).focus();
+			await user.keyboard( '{Delete}' );
+
+			expect(
+				screen.queryByRole( 'button', { name: /position 100%/ } )
+			).not.toBeInTheDocument();
+			expect(
+				screen.getByRole( 'button', { name: /position 50%/ } )
+			).toHaveFocus();
+		} );
+
+		it( 'closes the color picker of the removed control point', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue={ THREE_POINTS } />
+			);
+
+			const point = screen.getByRole( 'button', {
+				name: /position 50%/,
+			} );
+			await user.click( point );
+			expect(
+				screen.getByRole( 'slider', { name: 'Color' } )
+			).toBeVisible();
+			point.focus();
+			await user.keyboard( '{Delete}' );
+
+			await waitFor( () => {
+				expect(
+					screen.queryByRole( 'slider', { name: 'Color' } )
+				).not.toBeInTheDocument();
+			} );
+			expect(
+				screen.getByRole( 'button', { name: /position 100%/ } )
+			).toHaveFocus();
+		} );
+
+		it( 'does not restore a control point removed during a drag', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			await render(
+				<ControlledCustomGradientPicker
+					initialValue={ THREE_POINTS }
+					onChange={ onChange }
+				/>
+			);
+
+			const point = screen.getByRole( 'button', {
+				name: /position 50%/,
+			} );
+			point.focus();
+			const { x } = point.getBoundingClientRect();
+			fireEvent.mouseDown( point );
+			fireEvent.mouseMove( window, { clientX: x + 20 } );
+			expect( onChange ).toHaveBeenCalledTimes( 1 );
+
+			await user.keyboard( '{Delete}' );
+			fireEvent.mouseMove( window, { clientX: x + 40 } );
+			fireEvent.mouseUp( window );
+
+			expect( onChange ).toHaveBeenCalledTimes( 2 );
+			expect( onChange ).toHaveBeenLastCalledWith(
+				'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,255) 100%)'
+			);
+		} );
+
+		it( 'describes the removal keys only while a control point can be removed', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue={ THREE_POINTS } />
+			);
+
+			const point = screen.getByRole( 'button', { name: /position 0%/ } );
+			expect( point ).toHaveAccessibleDescription(
+				/Press Delete or Backspace to remove the control point/
+			);
+
+			point.focus();
+			await user.keyboard( '{Delete}' );
+
+			expect(
+				screen.getByRole( 'button', { name: /position 50%/ } )
+			).not.toHaveAccessibleDescription( /Delete or Backspace/ );
+		} );
+
+		it( 'keeps the last two control points', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			await render(
+				<ControlledCustomGradientPicker onChange={ onChange } />
+			);
+
+			screen.getByRole( 'button', { name: /position 0%/ } ).focus();
+			await user.keyboard( '{Delete}{Backspace}' );
+
+			expect( onChange ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -474,10 +612,10 @@ describe( 'CustomGradientBar', () => {
 			name: /Gradient control point/,
 		} );
 
-		// The description still offers positioning and removal, which the
-		// duotone bar's shorter one drops.
+		// The description still offers positioning, which the duotone bar's
+		// shorter one drops.
 		expect( firstPoint ).toHaveAccessibleDescription(
-			/change the gradient position.+remove the control point/
+			/change the gradient position/
 		);
 
 		firstPoint.focus();
@@ -583,6 +721,29 @@ describe( 'CustomGradientBar', () => {
 		} );
 		firstPoint.focus();
 		await user.keyboard( '[ArrowRight]' );
+
+		expect( onChange ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does not remove a control point when the inserter is disabled', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+
+		await render(
+			<CustomGradientBar
+				{ ...BAR_PROPS }
+				disableInserter
+				value={ [
+					POINTS[ 0 ],
+					{ position: 50, color: 'rgb(0,255,0)' },
+					POINTS[ 1 ],
+				] }
+				onChange={ onChange }
+			/>
+		);
+
+		screen.getByRole( 'button', { name: /position 50%/ } ).focus();
+		await user.keyboard( '{Delete}{Backspace}' );
 
 		expect( onChange ).not.toHaveBeenCalled();
 	} );

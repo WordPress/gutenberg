@@ -44,6 +44,7 @@ function UnforwardedControlPointButton(
 		isOpen,
 		position,
 		color,
+		canRemove,
 		disablePositioning,
 		...additionalProps
 	}: WordPressComponentProps< ControlPointButtonProps, 'button', true >,
@@ -51,6 +52,18 @@ function UnforwardedControlPointButton(
 ) {
 	const instanceId = useInstanceId( UnforwardedControlPointButton );
 	const descriptionId = `components-custom-gradient-picker__control-point-button-description-${ instanceId }`;
+
+	let description: string = __( 'Press the button to change the color.' );
+	if ( ! disablePositioning ) {
+		description = canRemove
+			? __(
+					'Use your left or right arrow keys or drag and drop with the mouse to change the gradient position. Press the button to change the color. Press Delete or Backspace to remove the control point.'
+				)
+			: __(
+					'Use your left or right arrow keys or drag and drop with the mouse to change the gradient position. Press the button to change the color.'
+				);
+	}
+
 	return (
 		<>
 			<Button
@@ -76,11 +89,7 @@ function UnforwardedControlPointButton(
 				{ ...additionalProps }
 			/>
 			<VisuallyHidden id={ descriptionId }>
-				{ disablePositioning
-					? __( 'Press the button to change the color.' )
-					: __(
-							'Use your left or right arrow keys or drag and drop with the mouse to change the gradient position. Press the button to change the color or remove the control point.'
-						) }
+				{ description }
 			</VisuallyHidden>
 		</>
 	);
@@ -232,6 +241,18 @@ function ControlPoints( {
 		}
 	}, [ controlPoints ] );
 
+	const canRemove = ! disableRemove && controlPoints.length > 2;
+
+	const removeControlPointWithKeyboard = ( index: number ) => {
+		// Stop any active drag.
+		cleanEventListenersRef.current?.();
+		// The last point's button unmounts, so focus the previous one.
+		if ( index === controlPoints.length - 1 ) {
+			buttonsRef.current[ index - 1 ]?.focus();
+		}
+		onChange( removeControlPoint( controlPoints, index ) );
+	};
+
 	return (
 		<>
 			{ controlPoints.map( ( point, index ) => {
@@ -244,7 +265,11 @@ function ControlPoints( {
 							}
 							key={ index }
 							onClose={ onStopControlPointChange }
-							renderToggle={ ( { isOpen, onToggle } ) => (
+							renderToggle={ ( {
+								isOpen,
+								onToggle,
+								onClose,
+							} ) => (
 								<ControlPointButton
 									key={ index }
 									ref={ ( button ) => {
@@ -294,6 +319,23 @@ function ControlPoints( {
 										}
 									} }
 									onKeyDown={ ( event ) => {
+										if (
+											! disableRemove &&
+											( event.key === 'Delete' ||
+												event.key === 'Backspace' )
+										) {
+											// Keep the key press inside the picker.
+											event.stopPropagation();
+											if ( canRemove ) {
+												if ( isOpen ) {
+													onClose();
+												}
+												removeControlPointWithKeyboard(
+													index
+												);
+											}
+											return;
+										}
 										if ( disablePositioning ) {
 											// The point cannot move, but the
 											// arrow keys are still consumed so
@@ -338,6 +380,7 @@ function ControlPoints( {
 									isOpen={ isOpen }
 									position={ point.position }
 									color={ point.color }
+									canRemove={ canRemove }
 									disablePositioning={ disablePositioning }
 								/>
 							) }
