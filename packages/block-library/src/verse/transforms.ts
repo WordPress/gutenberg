@@ -6,7 +6,7 @@ import type { VerseAttributes } from './types';
 // A newline after a `<br>` (as classic content has) renders as a second line
 // break inside the preformatted verse block. Only the original markup keeps
 // it, so rebuild the content from that markup.
-function stripNewlinesAfterBreaks( content: unknown ) {
+function stripNewlinesAfterBreaks< T >( content: T ): T | RichTextData {
 	if ( content === undefined || content === null ) {
 		return content;
 	}
