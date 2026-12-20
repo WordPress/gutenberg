@@ -34,6 +34,7 @@
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
 -   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
 -   Verse: Drop newlines that follow a `<br>` when transforming a Paragraph, so classic content no longer gains a blank line between verses ([#88868](https://github.com/WordPress/gutenberg/issues/88868)).
+-   Verse: Drop newlines that follow a `<br>` when transforming a Paragraph, so classic content no longer gains a blank line between verses ([#88871](https://github.com/WordPress/gutenberg/pull/88871)).
 
 ## 12.4.0 (2026-12-16)
 
