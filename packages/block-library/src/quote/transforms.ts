@@ -5,6 +5,7 @@ import {
 	switchToBlockType,
 } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
+import { normalizeSourceNewlines } from '../utils/normalize-source-newlines';
 import type { QuoteAttributes } from './types';
 
 const transforms = {
@@ -156,19 +157,21 @@ const transforms = {
 				_attributes: QuoteAttributes,
 				innerBlocks: Block[]
 			) => {
-				const paragraphs = innerBlocks.flatMap( ( innerBlock ) => {
-					// If already a paragraph, use it directly
+				const contents = innerBlocks.flatMap( ( innerBlock ) => {
+					// Source newlines in a paragraph are not line breaks.
 					if ( innerBlock.name === 'core/paragraph' ) {
-						return innerBlock;
+						return normalizeSourceNewlines(
+							innerBlock.attributes.content as string | undefined
+						);
 					}
-					// Otherwise convert to paragraph
+					// Otherwise convert to paragraph, keeping any newlines.
 					return (
 						switchToBlockType( innerBlock, 'core/paragraph' ) || []
-					);
+					).map( ( { attributes } ) => attributes.content );
 				} );
-				const content = paragraphs
-					.map( ( { attributes } ) => attributes.content || '' )
-					.filter( Boolean )
+				const content = contents
+					// Keep empty paragraphs, which separate stanzas.
+					.filter( ( value ) => value !== undefined )
 					.join( '<br>' );
 				return createBlock( 'core/verse', { content } );
 			},
