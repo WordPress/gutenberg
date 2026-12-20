@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `GradientPicker`, `CustomGradientPicker`: Remove the focused control point with the Delete or Backspace key ([#50521](https://github.com/WordPress/gutenberg/issues/50521)).
+-   `GradientPicker`, `CustomGradientPicker`: Remove the focused control point with the Delete or Backspace key ([#88875](https://github.com/WordPress/gutenberg/pull/88875)).
 
 ## 45.2.0 (2026-12-16)
 
