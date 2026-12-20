@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Save records one request at a time when the server blocks the `/batch/v1` route, so widgets can still be saved ([#88778](https://github.com/WordPress/gutenberg/issues/88778)).
+-   Save records one request at a time when the server blocks the `/batch/v1` route, so widgets can still be saved ([#88873](https://github.com/WordPress/gutenberg/pull/88873)).
 
 ## 9.4.0 (2026-12-16)
 
