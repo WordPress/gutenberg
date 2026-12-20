@@ -1,10 +1,27 @@
+@use "@wordpress/base-styles/variables" as *;
 @use "@wordpress/base-styles/z-index" as *;
 
+// The fixed block toolbar, rendered right after the header in top toolbar mode
+// and on small screens.
+.customize-widgets-header + .block-editor-block-contextual-toolbar {
+	// Offset the customizer's sidebar padding, like the header.
+	margin-inline: -$grid-unit-15;
+	width: auto;
+}
+
+// stylelint-disable selector-class-pattern -- WordPress Customizer control class names use underscores by convention.
 .customize-control-sidebar_block_editor .block-editor-block-list__block-popover {
 	// FloatingUI library used in Popover component forces us to have an "absolute" inline style.
 	// We need to override this in the customizer.
 	position: fixed !important;
 	z-index: z-index(".customize-widgets__block-toolbar");
+}
+
+// Core places an invisible 3px strip along the sidebar's right edge, above
+// everything in the sidebar. The block toolbar can run past that edge, so let
+// clicks through to the toolbar buttons under the strip.
+#customize-controls::after {
+	pointer-events: none;
 }
 
 .customize-widgets-popover .components-popover,
@@ -13,3 +30,4 @@
 	// We need to override this in the customizer.
 	position: fixed !important;
 }
+// stylelint-enable selector-class-pattern

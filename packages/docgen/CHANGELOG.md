@@ -2,6 +2,79 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   The CLI parses its options with Node.js's `util.parseArgs` instead of Commander ([#88706](https://github.com/WordPress/gutenberg/pull/88706)):
+    -   Boolean options no longer take a value. `--debug=true`, `--debug=false`, `--no-debug=true`, `--no-debug=false` and the same forms of `--to-token` fail. Use `--debug`, `--no-debug`, `--to-token` or `--no-to-token`.
+    -   A value that starts with `-` and is longer than one character fails when given as a separate argument, as in `--ignore '-|^speak$'`. Give it inline instead: `--ignore='-|^speak$'`. A lone `-` is still accepted.
+    -   An empty value given as a separate argument, as in `--output ''`, fails. Previously `--output`, `--formatter`, `--to-section` and `--use-token` accepted it.
+    -   Error messages changed. Node.js's messages report unknown options, missing values and ambiguous values. The exit status is still 1.
+
+### Bug Fixes
+
+-   Resolve absolute entry point, `--output` and `--formatter` paths instead of reading them as relative to the working directory ([#88721](https://github.com/WordPress/gutenberg/pull/88721)).
+
+## 4.3.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Render list items in a Parameters, Returns or Properties description as a list nested under the tag's item ([#88419](https://github.com/WordPress/gutenberg/pull/88419)).
+-   Interpret bare `--ignore` patterns as JavaScript regular expressions ([#88256](https://github.com/WordPress/gutenberg/pull/88256)).
+
+## 4.2.0 (2026-12-02)
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
+## 4.1.0 (2026-11-18)
+
+### Internal
+
+-   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).
+
+## 4.0.0 (2026-11-04)
+
+### Breaking Changes
+
+-   Stop loading project Babel configuration. JavaScript, JSX, and TypeScript remain supported; custom parser plugins are no longer supported ([#85183](https://github.com/WordPress/gutenberg/pull/85183)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.0.5 ([#86173](https://github.com/WordPress/gutenberg/pull/86173)).
+
+## 3.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+### Enhancements
+
+-   Parse JSX and TypeScript without requiring project Babel configuration, while retaining support for custom Babel configuration ([#84707](https://github.com/WordPress/gutenberg/pull/84707)).
+
+## 2.57.0 (2026-10-07)
+
+## 2.56.0 (2026-09-23)
+
+### Enhancements
+
+-   Resolve relative imports through `.mjs`, `.cjs`, `.mts` and `.cts` ([#83071](https://github.com/WordPress/gutenberg/pull/83071)).
+
+## 2.55.0 (2026-09-10)
+
+### Enhancements
+
+-   Resolve `.jsx` modules when generating package documentation ([#80990](https://github.com/WordPress/gutenberg/pull/80990)).
+
+## 2.54.0 (2026-08-26)
+
+## 2.53.0 (2026-08-12)
+
+## 2.52.0 (2026-07-29)
+
+## 2.51.0 (2026-07-14)
+
 ## 2.50.0 (2026-07-01)
 
 ## 2.49.0 (2026-06-24)

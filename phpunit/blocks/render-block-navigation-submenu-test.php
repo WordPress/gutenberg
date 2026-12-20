@@ -2,7 +2,7 @@
 /**
  * Tests server side rendering of core/navigation-submenu
  *
- * @package    Gutenberg
+ * @package    gutenberg
  * @subpackage block-library
  */
 
@@ -47,6 +47,8 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
 
 	public function tear_down() {
 		WP_Block_Supports::$block_to_render = $this->original_block_supports;
+		// Block visibility adds its CSS rules to the style engine store.
+		WP_Style_Engine_CSS_Rules_Store_Gutenberg::remove_all_stores();
 		parent::tear_down();
 	}
 
@@ -63,7 +65,7 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
         <!-- /wp:navigation-submenu -->'
 		);
 
-		$this->assertEquals( 1, count( $parsed_blocks ), 'Submenu block not parsable.' );
+		$this->assertCount( 1, $parsed_blocks, 'Submenu block not parsable.' );
 
 		$block = $parsed_blocks[0];
 
@@ -90,7 +92,7 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
 		);
 		$tags->get_attribute( 'class' );
 
-		$this->assertEquals(
+		$this->assertSame(
 			'wp-block-navigation__submenu-container has-text-color has-purple-color has-background has-yellow-background-color',
 			$tags->get_attribute( 'class' ),
 			'Submenu block colors inherited from context not applied correctly'
@@ -110,7 +112,7 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
         <!-- /wp:navigation-submenu -->'
 		);
 
-		$this->assertEquals( 1, count( $parsed_blocks ), 'Submenu block not parsable.' );
+		$this->assertCount( 1, $parsed_blocks, 'Submenu block not parsable.' );
 
 		$block = $parsed_blocks[0];
 
@@ -122,29 +124,15 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
 
 		$navigation_submenu_block = new WP_Block( $block, $context );
 
-		if ( is_wp_version_compatible( '7.0' ) ) {
-			$this->assertStringContainsString(
-				'<ul style="color:' . $context['customOverlayTextColor'] . ';background-color:' . $context['customOverlayBackgroundColor'] . '" class="wp-block-navigation__submenu-container has-text-color has-background">',
-				gutenberg_render_block_core_navigation_submenu(
-					$navigation_submenu_block->attributes,
-					array(),
-					$navigation_submenu_block
-				),
-				'Submenu block colors inherited from context not applied correctly'
-			);
-		} else {
-			// Block markup for WP 6.9 (semicolon in style attribute)
-			// TODO: Remove the second expected markup after WP 6.9 support is dropped and the old markup is no longer generated.
-			$this->assertStringContainsString(
-				'<ul style="color:' . $context['customOverlayTextColor'] . ';background-color:' . $context['customOverlayBackgroundColor'] . ';" class="wp-block-navigation__submenu-container has-text-color has-background">',
-				gutenberg_render_block_core_navigation_submenu(
-					$navigation_submenu_block->attributes,
-					array(),
-					$navigation_submenu_block
-				),
-				'Submenu block colors inherited from context not applied correctly'
-			);
-		}
+		$this->assertStringContainsString(
+			'<ul style="color:' . $context['customOverlayTextColor'] . ';background-color:' . $context['customOverlayBackgroundColor'] . '" class="wp-block-navigation__submenu-container has-text-color has-background">',
+			gutenberg_render_block_core_navigation_submenu(
+				$navigation_submenu_block->attributes,
+				array(),
+				$navigation_submenu_block
+			),
+			'Submenu block colors inherited from context not applied correctly'
+		);
 	}
 
 	/**
@@ -160,7 +148,7 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
         <!-- /wp:navigation-submenu -->'
 		);
 
-		$this->assertEquals( 1, count( $parsed_blocks ), 'Submenu block not parsable.' );
+		$this->assertCount( 1, $parsed_blocks, 'Submenu block not parsable.' );
 
 		$block = $parsed_blocks[0];
 
@@ -172,29 +160,15 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
 
 		$navigation_submenu_block = new WP_Block( $block, $context );
 
-		if ( is_wp_version_compatible( '7.0' ) ) {
-			$this->assertStringContainsString(
-				'<ul style="background-color:' . $context['customOverlayBackgroundColor'] . '" class="wp-block-navigation__submenu-container has-text-color has-' . $context['overlayTextColor'] . '-color has-background">',
-				gutenberg_render_block_core_navigation_submenu(
-					$navigation_submenu_block->attributes,
-					array(),
-					$navigation_submenu_block
-				),
-				'Submenu block colors inherited from context not applied correctly'
-			);
-		} else {
-			// Block markup for WP 6.9 (semicolon in style attribute)
-			// TODO: Remove the second expected markup after WP 6.9 support is dropped and the old markup is no longer generated.
-			$this->assertStringContainsString(
-				'<ul style="background-color:' . $context['customOverlayBackgroundColor'] . ';" class="wp-block-navigation__submenu-container has-text-color has-' . $context['overlayTextColor'] . '-color has-background">',
-				gutenberg_render_block_core_navigation_submenu(
-					$navigation_submenu_block->attributes,
-					array(),
-					$navigation_submenu_block
-				),
-				'Submenu block colors inherited from context not applied correctly'
-			);
-		}
+		$this->assertStringContainsString(
+			'<ul style="background-color:' . $context['customOverlayBackgroundColor'] . '" class="wp-block-navigation__submenu-container has-text-color has-' . $context['overlayTextColor'] . '-color has-background">',
+			gutenberg_render_block_core_navigation_submenu(
+				$navigation_submenu_block->attributes,
+				array(),
+				$navigation_submenu_block
+			),
+			'Submenu block colors inherited from context not applied correctly'
+		);
 	}
 
 	/**
@@ -210,7 +184,7 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
         <!-- /wp:navigation-submenu -->'
 		);
 
-		$this->assertEquals( 1, count( $parsed_blocks ), 'Submenu block not parsable.' );
+		$this->assertCount( 1, $parsed_blocks, 'Submenu block not parsable.' );
 
 		$block = $parsed_blocks[0];
 
@@ -229,12 +203,6 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
 			'<ul class="wp-block-navigation__submenu-container">',
 			$actual,
 			'Submenu block should not apply colors if missing from context'
-		);
-
-		$this->assertStringNotContainsString(
-			$actual,
-			'has-text-color has-background',
-			'Submenu block should not apply "has-*" color classes if missing from context'
 		);
 	}
 
@@ -275,5 +243,115 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
 			$rendered_html,
 			'Submenu should not have "open-on-hover-click" class when legacy openSubmenusOnClick was true'
 		);
+	}
+
+	/**
+	 * @covers ::gutenberg_render_block_core_navigation_submenu
+	 */
+	public function test_should_apply_shadow_to_the_submenu_container() {
+		$page_id = self::$page->ID;
+
+		$parsed_blocks = parse_blocks(
+			'<!-- wp:navigation-submenu {"label":"Submenu Label","type":"page","id":' . $page_id . ',"url":"http://localhost:8888/?page_id=' . $page_id . '","kind":"post-type","style":{"shadow":"var:preset|shadow|natural"}} -->
+            <!-- wp:navigation-link {"label":"Submenu Item Link Label","type":"page","id":' . $page_id . ',"url":"http://localhost:8888/?page_id=' . $page_id . '","kind":"post-type"} /-->
+        <!-- /wp:navigation-submenu -->'
+		);
+
+		$navigation_submenu_block = new WP_Block( $parsed_blocks[0], array( 'overlayTextColor' => 'purple' ) );
+
+		$tags = new WP_HTML_Tag_Processor(
+			gutenberg_render_block_core_navigation_submenu(
+				$navigation_submenu_block->attributes,
+				array(),
+				$navigation_submenu_block
+			)
+		);
+		$this->assertTrue(
+			$tags->next_tag(
+				array(
+					'tag_name'   => 'ul',
+					'class_name' => 'wp-block-navigation__submenu-container',
+				)
+			)
+		);
+		$this->assertSame( 'box-shadow:var(--wp--preset--shadow--natural)', $tags->get_attribute( 'style' ) );
+	}
+
+	/**
+	 * Test that Login/out is wrapped in a list item, so the submenu stays a
+	 * valid list, while a Navigation Link keeps its own list item.
+	 *
+	 * @covers ::gutenberg_render_block_core_navigation_submenu
+	 */
+	public function test_should_wrap_loginout_in_a_list_item() {
+		$html = do_blocks(
+			'<!-- wp:navigation-submenu {"label":"Submenu"} -->
+			<!-- wp:navigation-link {"label":"Link","url":"https://example.com"} /-->
+			<!-- wp:loginout /-->
+			<!-- /wp:navigation-submenu -->'
+		);
+
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$tags->next_tag( array( 'class_name' => 'wp-block-navigation__submenu-container' ) );
+
+		$tags->next_tag();
+		$this->assertTrue( $tags->has_class( 'wp-block-navigation-link' ), 'The Navigation Link should not be wrapped in another list item.' );
+
+		$tags->next_tag( 'li' );
+		$this->assertSame( 'wp-block-navigation-item', $tags->get_attribute( 'class' ), 'Login/out should be wrapped in a list item.' );
+
+		$tags->next_tag();
+		$this->assertTrue( $tags->has_class( 'wp-block-loginout' ), 'The list item should contain the Login/out block.' );
+	}
+
+	/**
+	 * Test that blocks added to the `block_core_navigation_listable_blocks`
+	 * filter are wrapped in a list item inside a submenu too.
+	 *
+	 * @covers ::gutenberg_render_block_core_navigation_submenu
+	 */
+	public function test_should_wrap_blocks_added_through_the_listable_blocks_filter() {
+		add_filter(
+			'block_core_navigation_listable_blocks',
+			static function ( $blocks ) {
+				$blocks[] = 'core/paragraph';
+				return $blocks;
+			}
+		);
+
+		$html = do_blocks(
+			'<!-- wp:navigation-submenu {"label":"Submenu"} -->
+			<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->
+			<!-- /wp:navigation-submenu -->'
+		);
+
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$tags->next_tag( array( 'class_name' => 'wp-block-navigation__submenu-container' ) );
+
+		$tags->next_tag();
+		$this->assertSame( 'wp-block-navigation-item', $tags->get_attribute( 'class' ), 'The paragraph should be wrapped in a list item.' );
+
+		$tags->next_tag();
+		$this->assertSame( 'P', $tags->get_tag(), 'The list item should contain the paragraph.' );
+	}
+
+	/**
+	 * Test that a block hidden on a viewport hides its list item too, so it
+	 * doesn't leave an empty list item in the submenu.
+	 *
+	 * @covers ::gutenberg_render_block_core_navigation_submenu
+	 */
+	public function test_should_add_block_visibility_classes_to_the_list_item() {
+		$html = do_blocks(
+			'<!-- wp:navigation-submenu {"label":"Submenu"} -->
+			<!-- wp:loginout {"metadata":{"blockVisibility":{"viewport":{"mobile":false}}}} /-->
+			<!-- /wp:navigation-submenu -->'
+		);
+
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$tags->next_tag( array( 'class_name' => 'wp-block-navigation__submenu-container' ) );
+
+		$tags->next_tag();
+		$this->assertSame( 'wp-block-navigation-item wp-block-hidden-mobile', $tags->get_attribute( 'class' ), 'The list item should be hidden on mobile, like the block.' );
 	}
 }

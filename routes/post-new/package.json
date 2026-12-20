@@ -8,6 +8,12 @@
 	},
 	"dependencies": {
 		"@wordpress/core-data": "file:../../packages/core-data",
-		"@wordpress/data": "file:../../packages/data"
+		"@wordpress/data": "file:../../packages/data",
+		"@wordpress/i18n": "file:../../packages/i18n",
+		"@wordpress/notices": "file:../../packages/notices",
+		"@wordpress/route": "file:../../packages/route"
+	},
+	"devDependencies": {
+		"vitest": "^5.1.1"
 	}
 }
