@@ -17,6 +17,12 @@ import type { WarningSecondaryAction } from '../warning/types';
 
 const { getInsertableBlocks } = unlock( blocksPrivateApis );
 
+const blockToBlocks = ( block: Block ) =>
+	rawHandler( {
+		// Invalid blocks keep their original content.
+		HTML: block.originalContent as string,
+	} );
+
 export default function BlockInvalidWarning( {
 	clientId,
 }: {
@@ -48,28 +54,6 @@ export default function BlockInvalidWarning( {
 	const [ compare, setCompare ] = useState( false );
 	const onCompareClose = useCallback( () => setCompare( false ), [] );
 
-	const blockToBlocks = useCallback(
-		( blockToConvert: Block ) => {
-			const rootClientId = getBlockRootClientId(
-				blockToConvert.clientId
-			);
-			const blocks = rawHandler( {
-				// Invalid blocks keep their original content.
-				HTML: blockToConvert.originalContent as string,
-			} );
-
-			return (
-				getInsertableBlocks(
-					blocks,
-					getBlockName( rootClientId ),
-					( { name }: Block ) =>
-						canInsertBlockType( name, rootClientId )
-				) ?? blocks
-			);
-		},
-		[ canInsertBlockType, getBlockName, getBlockRootClientId ]
-	);
-
 	const convert = useMemo(
 		() => ( {
 			toHTML() {
@@ -82,8 +66,17 @@ export default function BlockInvalidWarning( {
 				return replaceBlock( block.clientId, htmlBlock );
 			},
 			toBlocks() {
-				const newBlocks = blockToBlocks( block );
-				return replaceBlock( block.clientId, newBlocks );
+				const rootClientId = getBlockRootClientId( block.clientId );
+				const newBlocks = getInsertableBlocks(
+					blockToBlocks( block ),
+					getBlockName( rootClientId ),
+					( { name }: Block ) =>
+						canInsertBlockType( name, rootClientId )
+				);
+
+				if ( newBlocks ) {
+					replaceBlock( block.clientId, newBlocks );
+				}
 			},
 			toRecoveredBlock() {
 				const recoveredBlock = createBlock(
@@ -94,7 +87,13 @@ export default function BlockInvalidWarning( {
 				return replaceBlock( block.clientId, recoveredBlock );
 			},
 		} ),
-		[ block, replaceBlock, blockToBlocks ]
+		[
+			block,
+			replaceBlock,
+			canInsertBlockType,
+			getBlockName,
+			getBlockRootClientId,
+		]
 	);
 
 	const secondaryActions = useMemo(

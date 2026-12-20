@@ -37,7 +37,8 @@ export function getInsertableBlocks(
 			? parents.flatMap( ( parent ) => parent.innerBlocks )
 			: [ block ];
 
-		if ( innerBlocks.every( canInsert ) ) {
+		// A parent form with no inner blocks would drop the content.
+		if ( innerBlocks.length && innerBlocks.every( canInsert ) ) {
 			insertableBlocks.push( ...innerBlocks );
 			continue;
 		}
