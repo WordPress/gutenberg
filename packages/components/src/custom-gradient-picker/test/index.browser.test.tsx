@@ -50,6 +50,10 @@ describe( 'CustomGradientPicker', () => {
 					/>
 				);
 
+				// A previous test may have left the pointer over the gradient bar.
+				await user.hover(
+					screen.getByRole( 'combobox', { name: 'Type' } )
+				);
 				screen.getByRole( 'button', { name: /position 0%/ } ).focus();
 				await user.tab( { shift: true } );
 				const add = screen.getByRole( 'button', {
