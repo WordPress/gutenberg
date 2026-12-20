@@ -1,3 +1,5 @@
+import { describe, expect, it } from 'vitest';
+import '../store';
 import { create } from '../create';
 import { toHTMLString } from '../to-html-string';
 import {
@@ -6,11 +8,9 @@ import {
 	removeEmptyLinkFormats,
 } from '../remove-empty-link-formats';
 import { OBJECT_REPLACEMENT_CHARACTER } from '../special-characters';
+import { freezeValue } from './helpers';
 
 describe( 'removeEmptyLinkFormats', () => {
-	beforeAll( () => {
-		require( '../store' );
-	} );
 	it( 'removes empty link object replacements', () => {
 		const value = {
 			text: `hello${ OBJECT_REPLACEMENT_CHARACTER }world`,
@@ -34,10 +34,10 @@ describe( 'removeEmptyLinkFormats', () => {
 			],
 		};
 
-		expect( removeEmptyLinkFormats( value ) ).toEqual( {
+		expect( removeEmptyLinkFormats( freezeValue( value ) ) ).toEqual( {
 			text: 'helloworld',
-			formats: [ , , , , , , , , , ],
-			replacements: [ , , , , , , , , , ],
+			formats: [ , , , , , , , , , , ],
+			replacements: [ , , , , , , , , , , , ],
 		} );
 	} );
 
@@ -53,7 +53,9 @@ describe( 'removeEmptyLinkFormats', () => {
 			],
 		};
 
-		expect( removeEmptyLinkFormats( value ) ).toEqual( value );
+		expect( removeEmptyLinkFormats( freezeValue( value ) ) ).toEqual(
+			value
+		);
 	} );
 
 	it( 'preserves non-editable link replacements with inner HTML', () => {
@@ -69,7 +71,9 @@ describe( 'removeEmptyLinkFormats', () => {
 			],
 		};
 
-		expect( removeEmptyLinkFormats( value ) ).toEqual( value );
+		expect( removeEmptyLinkFormats( freezeValue( value ) ) ).toEqual(
+			value
+		);
 	} );
 
 	it( 'adjusts selection after removing empty links', () => {
@@ -86,10 +90,10 @@ describe( 'removeEmptyLinkFormats', () => {
 			end: 2,
 		};
 
-		expect( removeEmptyLinkFormats( value ) ).toEqual( {
+		expect( removeEmptyLinkFormats( freezeValue( value ) ) ).toEqual( {
 			text: 'ab',
 			formats: [ , , ],
-			replacements: [ , , ],
+			replacements: [ , , , ],
 			start: 1,
 			end: 1,
 		} );

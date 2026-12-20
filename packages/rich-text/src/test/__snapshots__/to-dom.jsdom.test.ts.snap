@@ -119,7 +119,6 @@ exports[`recordToDom > should create an empty value from empty tags 1`] = `
 
 exports[`recordToDom > should create an empty value from empty anchor tags 1`] = `
 <body>
-  
   ﻿
 </body>
 `;

@@ -158,7 +158,7 @@ function useRichTextBase( {
 	 * @param {Object} newRecord The record to sync and apply.
 	 */
 	function handleChange( newRecord: RichTextRecord ) {
-		newRecord = removeEmptyLinkFormats( newRecord ) as RichTextRecord;
+		newRecord = removeEmptyLinkFormats( newRecord );
 		recordRef.current = newRecord;
 		applyRecord( newRecord );
 
