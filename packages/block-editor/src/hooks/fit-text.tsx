@@ -17,6 +17,7 @@ import { store as blockEditorStore } from '../store';
 import { useBlockElement } from '../components/block-list/use-block-props/use-block-refs';
 import InspectorControls from '../components/inspector-controls';
 import FitTextSizeWarning from '../components/fit-text-size-warning';
+import { useBlockEditingMode } from '../components/block-editing-mode';
 import type { BlockAttributes } from '../store/types';
 import type {
 	BlockEditHookProps,
@@ -398,7 +399,13 @@ function FitTextFontSize( {
 	isSelected,
 }: FitTextFontSizeProps ) {
 	const { fontSize } = useFitText( { fitText, name, clientId } );
-	if ( isSelected && fontSize && fontSize < MIN_FONT_SIZE_FOR_WARNING ) {
+	const blockEditingMode = useBlockEditingMode();
+	if (
+		blockEditingMode === 'default' &&
+		isSelected &&
+		fontSize &&
+		fontSize < MIN_FONT_SIZE_FOR_WARNING
+	) {
 		return (
 			<InspectorControls group="typography">
 				<FitTextSizeWarning />
@@ -406,6 +413,24 @@ function FitTextFontSize( {
 		);
 	}
 	return null;
+}
+
+/**
+ * Fills the typography panel with the fit text control.
+ *
+ * @param props Component props, passed through to `FitTextControl`.
+ * @return The inspector controls fill, or null.
+ */
+function FitTextInspectorControl( props: FitTextControlProps ) {
+	const blockEditingMode = useBlockEditingMode();
+	if ( blockEditingMode !== 'default' ) {
+		return null;
+	}
+	return (
+		<InspectorControls group="typography">
+			<FitTextControl { ...props } />
+		</InspectorControls>
+	);
 }
 
 /*
@@ -426,18 +451,14 @@ const addFitTextControl = createHigherOrderComponent( ( BlockEdit ) => {
 		return (
 			<>
 				<BlockEdit { ...props } />
-				<InspectorControls group="typography">
-					<FitTextControl
-						clientId={ clientId }
-						fitText={ fitText }
-						setAttributes={ setAttributes }
-						name={ name }
-						fontSize={
-							( attributes as FitTextAttributes ).fontSize
-						}
-						style={ ( attributes as FitTextAttributes ).style }
-					/>
-				</InspectorControls>
+				<FitTextInspectorControl
+					clientId={ clientId }
+					fitText={ fitText }
+					setAttributes={ setAttributes }
+					name={ name }
+					fontSize={ ( attributes as FitTextAttributes ).fontSize }
+					style={ ( attributes as FitTextAttributes ).style }
+				/>
 				{ fitText && (
 					<FitTextFontSize
 						fitText={ fitText }

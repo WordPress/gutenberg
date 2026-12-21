@@ -11,7 +11,7 @@ import { store as editorStore } from '../../store';
  *
  * @return The rendered child components or null if page attributes are not supported.
  */
-export function PageAttributesCheck( { children }: { children: ReactNode } ) {
+function PageAttributesCheck( { children }: { children: ReactNode } ) {
 	const supportsPageAttributes = useSelect( ( select ) => {
 		const { getEditedPostAttribute } = select( editorStore );
 		const { getPostType } = select( coreStore );
