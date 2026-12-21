@@ -264,8 +264,10 @@ export const List = forwardRef< HTMLDivElement, ListProps >(
 		] );
 
 		const liveRegions = (
-			// Modals can exempt an explicit aria-live container. The child roles
-			// set the urgency of each message.
+			// Modals can leave explicit aria-live content visible to assistive
+			// technology. Some modals only check the container, and others skip
+			// aria-live="off", so both the container and each region declare it.
+			// Each region's value matches the implicit value of its role.
 			<VisuallyHidden
 				aria-live={ liveRegionContainer ? 'off' : undefined }
 			>
@@ -275,6 +277,9 @@ export const List = forwardRef< HTMLDivElement, ListProps >(
 							key={ politeness }
 							role={
 								politeness === 'polite' ? 'status' : 'alert'
+							}
+							aria-live={
+								liveRegionContainer ? politeness : undefined
 							}
 							aria-atomic={ false }
 							aria-relevant="additions text"

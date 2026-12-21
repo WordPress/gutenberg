@@ -50,7 +50,7 @@
 	"sideEffects": false,
 	"dependencies": {
 		"@ariakit/react": "^0.4.44",
-		"@base-ui/react": "^1.9.0",
+		"@base-ui/react": "^1.10.0",
 		"@date-fns/tz": "^1.5.0",
 		"@daypicker/react": "^10.0.2",
 		"@floating-ui/react-dom": "^2.1.9",

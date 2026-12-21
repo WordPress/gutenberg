@@ -63,7 +63,11 @@ export interface SubmenuRootProps extends Pick<
 	children?: ReactNode;
 }
 
-export type RadioGroupProps = ComponentProps< typeof _Menu.RadioGroup > & {
+export type RadioGroupProps = ComponentProps<
+	// Base UI's group takes a generic value type, and `ComponentProps` would
+	// instantiate it as `unknown`. Keep the untyped value it had before.
+	typeof _Menu.RadioGroup< any >
+> & {
 	/**
 	 * The radio menu items in the group.
 	 */
