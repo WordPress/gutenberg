@@ -26,8 +26,6 @@ import type {
 	PositionCSSOptions,
 	PositionPanelProps,
 	PositionStyle,
-	PositionValueProps,
-	ResetPositionProps,
 	ResponsivePositionCSSOptions,
 } from './types';
 
@@ -326,17 +324,6 @@ export function hasPositionSupport( blockType: string | BlockType ): boolean {
 }
 
 /**
- * Checks if there is a current value in the position block support attributes.
- *
- * @param props            Block props.
- * @param props.attributes Block attributes.
- * @return Whether or not the block has a position value set.
- */
-export function hasPositionValue( props: PositionValueProps ): boolean {
-	return props.attributes.style?.position?.type !== undefined;
-}
-
-/**
  * Checks if the block is currently set to a sticky or fixed position.
  * This check is helpful for determining how to position block toolbars or other elements.
  *
@@ -348,35 +335,6 @@ export function hasStickyOrFixedPositionValue(
 ): boolean {
 	const positionType = attributes?.style?.position?.type;
 	return positionType === 'sticky' || positionType === 'fixed';
-}
-
-/**
- * Resets the position block support attributes. This can be used when disabling
- * the position support controls for a block via a `ToolsPanel`.
- *
- * @param props               Block props.
- * @param props.attributes    Block's attributes.
- * @param props.setAttributes Function to set block's attributes.
- */
-export function resetPosition( {
-	attributes = {},
-	setAttributes,
-}: ResetPositionProps ) {
-	const { style = {} }: { style?: PositionBlockStyle } = attributes;
-
-	setAttributes( {
-		style: cleanEmptyObject( {
-			...style,
-			position: {
-				...style?.position,
-				type: undefined,
-				top: undefined,
-				right: undefined,
-				bottom: undefined,
-				left: undefined,
-			},
-		} ),
-	} );
 }
 
 /**
