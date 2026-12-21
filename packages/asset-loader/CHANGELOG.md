@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Skip a classic script the page has already printed, so it doesn't run a second time when the editor assets are loaded ([#87083](https://github.com/WordPress/gutenberg/pull/87083)).
+
 ## 2.4.0 (2026-12-16)
 
 ## 2.3.0 (2026-12-02)
