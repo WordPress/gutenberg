@@ -24,10 +24,10 @@ vi.mock( import( 'fs/promises' ), async ( importOriginal ) => {
 
 	return {
 		...original,
-		mkdir: mockMkdir as unknown as typeof original.mkdir,
+		mkdir: mockMkdir,
 		readFile: mockReadFile as unknown as typeof original.readFile,
 		readdir: mockReaddir as unknown as typeof original.readdir,
-		writeFile: mockWriteFile as unknown as typeof original.writeFile,
+		writeFile: mockWriteFile,
 	};
 } );
 

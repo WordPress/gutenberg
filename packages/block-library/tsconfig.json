@@ -2,7 +2,11 @@
 	"$schema": "https://json.schemastore.org/tsconfig.json",
 	"extends": "@wordpress/monorepo-tools/tsconfig/dev.base.json",
 	"compilerOptions": {
-		"types": [ "gutenberg-env", "gutenberg-vitest-test-env" ]
+		"types": [
+			"gutenberg-env",
+			"gutenberg-vitest-test-env",
+			"style-imports"
+		]
 	},
 	"references": [
 		{ "path": "./tsconfig.build.json" },
@@ -11,11 +15,11 @@
 		{ "path": "../autop/tsconfig.build.json" },
 		{ "path": "../blob/tsconfig.build.json" },
 		{ "path": "../block-editor/tsconfig.build.json" },
-		{ "path": "../blocks" },
+		{ "path": "../blocks/tsconfig.build.json" },
 		{ "path": "../components/tsconfig.build.json" },
 		{ "path": "../compose/tsconfig.build.json" },
 		{ "path": "../core-data/tsconfig.build.json" },
-		{ "path": "../data" },
+		{ "path": "../data/tsconfig.build.json" },
 		{ "path": "../date/tsconfig.build.json" },
 		{ "path": "../deprecated/tsconfig.build.json" },
 		{ "path": "../dom/tsconfig.build.json" },
@@ -34,9 +38,9 @@
 		{ "path": "../notices/tsconfig.build.json" },
 		{ "path": "../kebab-case/tsconfig.build.json" },
 		{ "path": "../keycodes/tsconfig.build.json" },
-		{ "path": "../primitives" },
+		{ "path": "../primitives/tsconfig.build.json" },
 		{ "path": "../react-inert-value/tsconfig.build.json" },
-		{ "path": "../rich-text" },
+		{ "path": "../rich-text/tsconfig.build.json" },
 		{ "path": "../server-side-render/tsconfig.build.json" },
 		{ "path": "../shortcode/tsconfig.build.json" },
 		{ "path": "../ui/tsconfig.build.json" },

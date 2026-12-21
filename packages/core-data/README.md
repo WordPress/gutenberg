@@ -607,7 +607,7 @@ _Parameters_
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
 - _recordId_ `EntityRecordKey`: Is omitted for keyless entities.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available "Retrieve a [Entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available "Retrieve a \[Entity kind]".
 
 _Returns_
 
@@ -654,7 +654,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -669,7 +669,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -684,7 +684,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -779,7 +779,7 @@ _Parameters_
 - _name_ `string`: Entity name.
 - _recordKey_ `EntityRecordKey`: The key of the entity record whose revisions you want to fetch.
 - _revisionKey_ `EntityRecordKey`: The revision's key.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a [entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a \[entity kind]".
 
 _Returns_
 
@@ -795,7 +795,7 @@ _Parameters_
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
 - _recordKey_ `EntityRecordKey`: The key of the entity record whose revisions you want to fetch.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a [Entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a \[Entity kind]".
 
 _Returns_
 
@@ -894,7 +894,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -1166,7 +1166,7 @@ _Parameters_
 
 - _kind_ `string`: Kind of the entity, e.g. `root` or a `postType`. See rootEntitiesConfig in ../entities.ts for a list of available kinds.
 - _name_ `string`: Name of the entity, e.g. `plugin` or a `post`. See rootEntitiesConfig in ../entities.ts for a list of available names.
-- _recordId_ `string | number`: ID of the requested entity record.
+- _recordId_ `string | number`: ID of the requested entity record. Is omitted for keyless entities.
 - _options_ `Options`: Optional hook options.
 
 _Returns_
@@ -1229,20 +1229,18 @@ _Changelog_
 
 Resolves resource permissions.
 
+Note: New code should call the `canUser` selector with `useSelect` instead, checking only the actions it needs.
+
 _Usage_
 
 ```js
 import { useResourcePermissions } from '@wordpress/core-data';
 
 function PagesList() {
-	const { canCreate, isResolving } = useResourcePermissions( {
+	const { canCreate } = useResourcePermissions( {
 		kind: 'postType',
 		name: 'page',
 	} );
-
-	if ( isResolving ) {
-		return 'Loading ...';
-	}
 
 	return (
 		<div>
@@ -1260,16 +1258,11 @@ function PagesList() {
 import { useResourcePermissions } from '@wordpress/core-data';
 
 function Page( { pageId } ) {
-	const { canCreate, canUpdate, canDelete, isResolving } =
-		useResourcePermissions( {
-			kind: 'postType',
-			name: 'page',
-			id: pageId,
-		} );
-
-	if ( isResolving ) {
-		return 'Loading ...';
-	}
+	const { canCreate, canUpdate, canDelete } = useResourcePermissions( {
+		kind: 'postType',
+		name: 'page',
+		id: pageId,
+	} );
 
 	return (
 		<div>
@@ -1286,7 +1279,7 @@ function Page( { pageId } ) {
 ```
 
 In the above example, when `PagesList` is rendered into an
-application, the appropriate permissions and the resolution details will be retrieved from
+application, the appropriate permissions will be retrieved from
 the store state using `canUser()`, or resolved if missing.
 
 _Parameters_
@@ -1296,7 +1289,7 @@ _Parameters_
 
 _Returns_
 
-- `ResourcePermissionsResolution< IdType >`: Entity records data.
+- `ResourcePermissionsResolution< IdType >`: Resource permissions.
 
 _Changelog_
 
