@@ -2,7 +2,7 @@
 /**
  * Tests for editing attachments in place over the REST API: the commit
  * primitive, a file sent with an attachment update, the `mode` argument of
- * `/edit`, and the `backup_original` field.
+ * `/edit`, and the restore link.
  *
  * `IMAGE_EDIT_OVERWRITE` is a constant, so only the default path, which keeps
  * every previous file, is covered here.
@@ -42,7 +42,7 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		// The base class restores the hooks after each test to a snapshot taken
 		// in the first `set_up()` of the run, which may predate this class, so
 		// the file's hooks are (re-)added here rather than relied on from load.
-		add_action( 'rest_api_init', 'gutenberg_media_editor_register_backup_original_field' );
+		add_filter( 'rest_prepare_attachment', 'gutenberg_media_editor_add_restore_link', 10, 3 );
 		add_filter( 'rest_endpoints', 'gutenberg_media_editor_filter_rest_endpoints' );
 
 		// A fresh server per test, so the routes register through `rest_api_init`.
@@ -90,10 +90,10 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		return rest_do_request( $request );
 	}
 
-	private function get_item( $id ) {
+	private function get_item_links( $id, $context = 'edit' ) {
 		$request = new WP_REST_Request( 'GET', '/wp/v2/media/' . $id );
-		$request->set_param( 'context', 'edit' );
-		return rest_do_request( $request )->get_data();
+		$request->set_param( 'context', $context );
+		return rest_do_request( $request )->get_links();
 	}
 
 	private function edit_request( $id, $params ) {
@@ -171,31 +171,52 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertCount( 1, $superseded );
 	}
 
-	public function test_backup_original_field_reports_the_backed_up_original() {
-		$id       = $this->make_attachment();
-		$old_meta = wp_get_attachment_metadata( $id );
-		$old_url  = wp_get_attachment_url( $id );
-		$this->assertNull( $this->get_item( $id )['backup_original'] );
+	public function test_restore_link_marks_an_attachment_with_a_backed_up_original() {
+		$id  = $this->make_attachment();
+		$rel = GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL;
+		$this->assertArrayNotHasKey( $rel, $this->get_item_links( $id ) );
 
 		gutenberg_media_editor_commit_image_file( $id, $this->stage_edit_file( $id ) );
-		$backup = $this->get_item( $id )['backup_original'];
-		$this->assertSame( $old_url, $backup['source_url'] );
-		$this->assertSame( $old_meta['width'], $backup['width'] );
-		$this->assertSame( $old_meta['height'], $backup['height'] );
+		$links = $this->get_item_links( $id );
+		$this->assertCount( 1, $links[ $rel ] );
+		$this->assertStringEndsWith( '/wp/v2/media/' . $id . '/edit', $links[ $rel ][0]['href'] );
 
-		// Once the original file is current again there is nothing to restore,
-		// as with the classic screen's own restore.
-		require_once ABSPATH . 'wp-admin/includes/image-edit.php';
-		wp_restore_image( $id );
-		$this->assertNull( $this->get_item( $id )['backup_original'] );
+		// Not in the view context, and not for a user who cannot edit.
+		$this->assertArrayNotHasKey( $rel, $this->get_item_links( $id, 'view' ) );
+		wp_set_current_user( self::$subscriber_id );
+		$this->assertArrayNotHasKey( $rel, $this->get_item_links( $id ) );
 	}
 
-	public function test_backup_original_field_is_only_in_the_edit_context() {
-		$id = $this->make_attachment();
-		gutenberg_media_editor_commit_image_file( $id, $this->stage_edit_file( $id ) );
+	public function test_edit_in_restore_mode_brings_back_the_original_file_and_metadata() {
+		$id       = $this->make_attachment();
+		$old_path = get_attached_file( $id );
+		$old_meta = wp_get_attachment_metadata( $id );
+		$this->edit_request( $id, array( 'mode' => 'replace' ) );
+		$edited = wp_basename( get_attached_file( $id ) );
 
-		$response = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/media/' . $id ) );
-		$this->assertArrayNotHasKey( 'backup_original', $response->get_data() );
+		$response = $this->edit_request( $id, array( 'mode' => 'restore' ) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertSame( $id, $data['id'] );
+		$this->assertSame( $old_meta['width'], $data['media_details']['width'] );
+		$this->assertSame( $old_path, get_attached_file( $id ) );
+		$meta = wp_get_attachment_metadata( $id );
+		$this->assertSame( $old_meta['sizes']['thumbnail']['file'], $meta['sizes']['thumbnail']['file'] );
+
+		// The edited file is kept, listed under a suffixed key, and the
+		// original file is current again so nothing is left to restore.
+		$backup_sizes = get_post_meta( $id, '_wp_attachment_backup_sizes', true );
+		$this->assertContains( $edited, array_column( $backup_sizes, 'file' ) );
+		$this->assertArrayNotHasKey( GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL, $response->get_links() );
+	}
+
+	public function test_edit_in_restore_mode_without_a_backup_is_a_400() {
+		$id       = $this->make_attachment();
+		$response = $this->edit_request( $id, array( 'mode' => 'restore' ) );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'rest_no_image_backup', $response->as_error()->get_error_code() );
 	}
 
 	public function test_routes_are_registered() {
@@ -203,7 +224,7 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 
 		$edit = $routes['/wp/v2/media/(?P<id>[\d]+)/edit'][0]['args'];
 		$this->assertArrayHasKey( 'modifiers', $edit );
-		$this->assertSame( array( 'copy', 'replace' ), $edit['mode']['enum'] );
+		$this->assertSame( array( 'copy', 'replace', 'restore' ), $edit['mode']['enum'] );
 
 		// Only the update handler of the item route gains `generate_sub_sizes`.
 		foreach ( $routes['/wp/v2/media/(?P<id>[\d]+)'] as $handler ) {
@@ -324,28 +345,6 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertSame( 'Cropped', $data['alt_text'] );
 		$this->assertSame( 0, $data['edit_root'] );
 		$this->assertFileExists( get_attached_file( $id ) );
-	}
-
-	public function test_edit_in_replace_mode_can_crop_from_the_backup_original() {
-		$id       = $this->make_attachment();
-		$old_meta = wp_get_attachment_metadata( $id );
-		$this->edit_request( $id, array( 'mode' => 'replace' ) );
-		$backup = $this->get_item( $id )['backup_original'];
-
-		$response = $this->edit_request(
-			$id,
-			array(
-				'mode' => 'replace',
-				'src'  => $backup['source_url'],
-			)
-		);
-
-		$this->assertSame( 200, $response->get_status() );
-		// Half of the original, not half of the first crop.
-		$data = $response->get_data();
-		$this->assertSame( $id, $data['id'] );
-		$this->assertSame( (int) round( $old_meta['width'] / 2 ), $data['media_details']['width'] );
-		$this->assertSame( (int) round( $old_meta['height'] / 2 ), $data['media_details']['height'] );
 	}
 
 	public function test_edit_in_replace_mode_rejects_an_unknown_src() {

@@ -74,6 +74,8 @@ import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorKeyboardShortcutsModal from '../media-editor-keyboard-shortcuts-modal';
 import {
 	MEDIA_EDITOR_NOTICES_CONTEXT,
+	getErrorMessage,
+	restoreOriginalImage,
 	useSaveMediaEditor,
 	type MediaEditorSaveMode,
 	type MediaEditorSaveResult,
@@ -783,8 +785,12 @@ function MediaEditorContent( {
 		[ id ]
 	);
 
-	const { clearEntityRecordEdits, editEntityRecord, invalidateResolution } =
-		useDispatch( coreStore );
+	const {
+		clearEntityRecordEdits,
+		editEntityRecord,
+		invalidateResolution,
+		receiveEntityRecords,
+	} = useDispatch( coreStore );
 	const { createErrorNotice, removeAllNotices } = useDispatch( noticesStore );
 	// `PluginArea` drops a plugin whose render throws; tell the user.
 	const handlePluginError = useCallback(
@@ -873,35 +879,21 @@ function MediaEditorContent( {
 					media: originalRecord,
 				}
 			: undefined;
-	// In replace mode the original to restore is this attachment's own
-	// backed-up file, exposed as `backup_original` once an in-place edit has
-	// happened. It takes precedence over the edit root; without one, a copy
-	// opened in replace mode can still go to its root.
-	const backupOriginal = sourceMedia?.backup_original;
-	const backupSource =
-		saveMode === 'replace' && backupOriginal && sourceMedia?.id
-			? {
-					id: sourceMedia.id,
-					url: backupOriginal.source_url,
-					media: {
-						...sourceMedia,
-						source_url: backupOriginal.source_url,
-						media_details: {
-							...sourceMedia.media_details,
-							width: backupOriginal.width,
-							height: backupOriginal.height,
-						},
-					},
-				}
-			: undefined;
-	const restoreSource = backupSource ?? originalSource;
-	const canRestoreOriginal = !! restoreSource;
+	// In replace mode an attachment whose file an in-place edit replaced
+	// carries the `wp:action-restore-original` link, and "Restore original"
+	// asks the server to put the backed-up file back. That takes precedence
+	// over the edit root; without it, a copy opened in replace mode can still
+	// go to its root.
+	const canRestoreInPlace =
+		saveMode === 'replace' &&
+		!! sourceMedia?._links?.[ 'wp:action-restore-original' ];
+	const canRestoreOriginal = canRestoreInPlace || !! originalSource;
 	const replacementSource =
-		isSourceReplaced && restoreSource
+		isSourceReplaced && originalSource
 			? {
-					id: restoreSource.id,
-					url: restoreSource.url,
-					media: restoreSource.media,
+					id: originalSource.id,
+					url: originalSource.url,
+					media: originalSource.media,
 				}
 			: undefined;
 	// Details and pending edits follow the attachment shown on the canvas.
@@ -945,24 +937,60 @@ function MediaEditorContent( {
 			ATTACHMENT_EMBED_QUERY,
 		] );
 	}, [ activeId, invalidateResolution ] );
-	// The frame opens the edit root itself when it can; the backed-up
-	// original is this attachment, so it is always shown in place.
-	const opensOriginal = !! onEditOriginal && ! backupSource;
-	const handleRestoreOriginal = useCallback( () => {
+	// The frame opens the edit root itself when it can; an in-place restore
+	// changes this attachment, so it happens here.
+	const opensOriginal = !! onEditOriginal && ! canRestoreInPlace;
+	const [ isRestoring, setIsRestoring ] = useState( false );
+	const handleRestoreOriginal = useCallback( async () => {
 		// Restoring discards every pending edit, as the menu item says, so
 		// nothing staged against the attachment being replaced reaches a save.
 		clearEntityRecordEdits( 'postType', 'attachment', id );
-		if ( opensOriginal && onEditOriginal && originalId ) {
+		if ( canRestoreInPlace ) {
+			// Immediate, as the classic screen's "Restore original image" is:
+			// the file the server would show first is not exposed, so there is
+			// nothing to preview before saving. The canvas reloads from the
+			// restored record's URL.
+			setIsRestoring( true );
+			try {
+				const restored = await restoreOriginalImage(
+					id,
+					sourceMedia?.source_url
+				);
+				receiveEntityRecords(
+					'postType',
+					'attachment',
+					restored,
+					undefined,
+					true
+				);
+			} catch ( error ) {
+				createErrorNotice(
+					sprintf(
+						/* translators: %s: Error message. */
+						__( 'Could not restore the original image. %s' ),
+						getErrorMessage( error )
+					),
+					{ type: 'snackbar', context: MEDIA_EDITOR_NOTICES_CONTEXT }
+				);
+			} finally {
+				setIsRestoring( false );
+			}
+			return;
+		}
+		if ( onEditOriginal && originalId ) {
 			onEditOriginal( originalId );
 			return;
 		}
 		setIsSourceReplaced( true );
 	}, [
+		canRestoreInPlace,
 		clearEntityRecordEdits,
+		createErrorNotice,
 		id,
 		onEditOriginal,
-		opensOriginal,
 		originalId,
+		receiveEntityRecords,
+		sourceMedia?.source_url,
 	] );
 
 	// A bare replacement has no image editor change, so OR the flag in explicitly.
@@ -997,24 +1025,19 @@ function MediaEditorContent( {
 	const togglePanel = useCallback( () => {
 		setChosenPanel( activePanel ? null : currentTab );
 	}, [ activePanel, currentTab ] );
-	// In replace mode a save keeps the id, so this stays mounted: drop the
-	// replacement flag, or the restored canvas and Save would outlive it.
-	const handleSaved = useCallback(
-		( result: MediaEditorSaveResult ) => {
-			setIsSourceReplaced( false );
-			onSaved?.( result );
-		},
-		[ onSaved ]
-	);
-	const { isSaving, save: saveMediaEditor } = useSaveMediaEditor( {
-		session,
-		id,
-		isImage,
-		media: sourceMedia,
-		onSaved: handleSaved,
-		saveMode,
-		replacementSource,
-	} );
+	const { isSaving: isSavingEdits, save: saveMediaEditor } =
+		useSaveMediaEditor( {
+			session,
+			id,
+			isImage,
+			media: sourceMedia,
+			onSaved,
+			saveMode,
+			replacementSource,
+		} );
+	// A restore changes the attachment like a save does, so it freezes the
+	// editor the same way.
+	const isSaving = isSavingEdits || isRestoring;
 
 	const handleChange = ( updates: Partial< Media > ) => {
 		// A save reads the pending edits once and then waits. An edit
@@ -1276,15 +1299,7 @@ function MediaEditorContent( {
 			{ renderFrame( {
 				children: (
 					<MediaEditorProvider
-						// In copy mode the replacement is another record, which
-						// `activeId` already selects. In replace mode it is this
-						// record with the backed-up file, so the canvas shows the
-						// original and Details preview its dimensions.
-						value={
-							replacementSource && replacementSource.id === id
-								? { ...media, ...replacementSource.media }
-								: ( media ?? undefined )
-						}
+						value={ media ?? undefined }
 						onChange={ handleChange }
 						settings={ {
 							// Disable the fields while saving, so the guard in

@@ -76,15 +76,13 @@ interface UseSaveMediaEditorArgs {
 	/** @default 'copy' */
 	saveMode?: MediaEditorSaveMode;
 	/**
-	 * When another image has replaced the edited one via "Restore original",
-	 * the save targets the replacement. In `copy` mode that is the edit root,
-	 * another attachment:
+	 * When another attachment has replaced the edited one (the edit root, via
+	 * "Restore original" in `copy` mode), the save targets the replacement:
 	 * - with no fresh crop, the block is repointed at it and any changed
 	 *   details are saved there (no `/edit`);
 	 * - with a fresh crop, `/edit` runs against its id and url.
-	 * In `replace` mode it is this attachment's backed-up original file:
-	 * - with no fresh crop, its bytes are sent back as the attachment's file;
-	 * - with a fresh crop, `/edit` crops from it.
+	 * In `replace` mode restoring is a request of its own, see
+	 * `restoreOriginalImage()`, so there is never a replacement.
 	 */
 	replacementSource?: {
 		id: number;
@@ -150,35 +148,37 @@ function getMetadataEdits(
 }
 
 /**
- * Sends a file's bytes back as the attachment's own file, the in-place
- * equivalent of "Restore original": the same raw-body request as creating an
- * attachment, on the item route.
+ * Puts back the original that an in-place edit replaced, through `/edit`'s
+ * `restore` mode. Available when the attachment carries the
+ * `wp:action-restore-original` link.
  *
- * @param id  The attachment to replace the file of.
- * @param url URL of the file to send back, the backed-up original.
- * @return The updated attachment, in the edit context.
+ * @param id  The attachment to restore.
+ * @param src The attachment's current file URL; `/edit` requires one.
+ * @return The restored attachment, in the edit context.
  */
-async function replaceAttachmentFile(
+export async function restoreOriginalImage(
 	id: number,
-	url: string
+	src: string | undefined
 ): Promise< Media > {
-	const response = await window.fetch( url, { cache: 'no-store' } );
-	if ( ! response.ok ) {
-		throw new Error( __( 'The original image could not be loaded.' ) );
-	}
-	const blob = await response.blob();
-	const filename = new URL( url, window.location.href ).pathname
-		.split( '/' )
-		.pop();
 	return ( await apiFetch( {
-		path: `/wp/v2/media/${ id }`,
-		method: 'PUT',
-		body: blob,
-		headers: {
-			'Content-Type': blob.type,
-			'Content-Disposition': `attachment; filename=${ filename }`,
-		},
+		path: `/wp/v2/media/${ id }/edit`,
+		method: 'POST',
+		data: { src, mode: 'restore' },
 	} ) ) as Media;
+}
+
+/**
+ * The message of a failed request, for a notice. A REST error is a plain
+ * object, not an `Error`.
+ *
+ * @param error The rejection.
+ * @return The message to show.
+ */
+export function getErrorMessage( error: unknown ): string {
+	return error instanceof Error
+		? error.message
+		: ( ( error as { message?: string } )?.message ??
+				__( 'An unknown error occurred.' ) );
 }
 
 export function useSaveMediaEditor( {
@@ -267,37 +267,6 @@ export function useSaveMediaEditor( {
 						targetId
 					);
 				}
-			} else if ( replacementSource && saveMode === 'replace' ) {
-				// Restoring the backed-up original with no crop: send its
-				// bytes back as this attachment's file, then save any changed
-				// details separately, since a raw body carries no fields.
-				saved = await replaceAttachmentFile(
-					targetId,
-					replacementSource.url ?? ''
-				);
-				receiveEntityRecords(
-					'postType',
-					'attachment',
-					saved,
-					undefined,
-					true
-				);
-				if (
-					registry
-						.select( coreStore )
-						.hasEditsForEntityRecord(
-							'postType',
-							'attachment',
-							targetId
-						)
-				) {
-					saved = ( await saveEditedEntityRecord(
-						'postType',
-						'attachment',
-						targetId,
-						{ throwOnError: true }
-					) ) as Media | undefined;
-				}
 			} else if (
 				replacementSource &&
 				! registry
@@ -334,11 +303,7 @@ export function useSaveMediaEditor( {
 				} );
 			}
 		} catch ( error ) {
-			const message =
-				error instanceof Error
-					? error.message
-					: ( ( error as { message?: string } )?.message ??
-						__( 'An unknown error occurred.' ) );
+			const message = getErrorMessage( error );
 			createErrorNotice(
 				isImage
 					? sprintf(

@@ -25,12 +25,12 @@
  *   `generate_sub_sizes=false` the server records the new full-size file and
  *   leaves the sub-sizes to the existing `/sideload` and `/finalize` routes,
  *   as for a new upload.
- * - A `backup_original` field on the attachment (edit context) exposes the
- *   original the first in-place edit backed up, so a client can show it and
- *   restore it: with no further edits by sending its bytes back through the
- *   update above, or by naming it as the `src` of a `replace` edit to crop
- *   from the original. There is no restore route; `wp_restore_image()` stays
- *   the classic screen's.
+ * - `mode=restore` on the same route wraps `wp_restore_image()`, which puts
+ *   the backed-up original and its sizes back under their own names. Core's
+ *   image editor AJAX action has the same `restore` beside `save`. An
+ *   attachment that can be restored carries a `wp:action-restore-original`
+ *   link in the edit context, the way core advertises other available
+ *   actions; nothing about the backup itself is exposed.
  *
  * Together with core's `/edit` and the plugin's `POST /wp/v2/media` plus
  * sideload, that covers every combination of where the pixels are processed
@@ -39,11 +39,11 @@
  * Which attachments controller class is active depends on a filter, so nothing
  * here subclasses it: the changes to core's item and `/edit` routes
  * (arguments, callbacks) are made on `rest_endpoints`, so the arguments are
- * validated and described like any other, and the field is registered with
- * `register_rest_field()`. In core they are changes to the controller's
+ * validated and described like any other, and the link rides
+ * `rest_prepare_attachment`. In core they are changes to the controller's
  * `register_routes()`, `update_item()`, `edit_media_item()` and
- * `prepare_item_for_response()`, and the commit and modifier functions would be
- * shared with `wp_save_image()`. Moving this out of the experiment means a
+ * `prepare_links()`, and the commit and modifier functions would be shared
+ * with `wp_save_image()`. Moving this out of the experiment means a
  * `lib/compat/wordpress-7.x/` home and a backport entry.
  *
  * @package gutenberg
@@ -368,75 +368,73 @@ function gutenberg_media_editor_get_backup_original( $attachment_id ) {
 }
 
 /**
- * Absolute path of a backed-up file, which sits next to the current one.
+ * Restores the backed-up original and its sizes.
  *
- * @param int    $attachment_id Attachment ID.
- * @param string $file          File name from `_wp_attachment_backup_sizes`.
- * @return string
+ * @param int $attachment_id Attachment ID.
+ * @return true|WP_Error True when restored.
  */
-function gutenberg_media_editor_get_backup_file_path( $attachment_id, $file ) {
-	return path_join( dirname( get_attached_file( $attachment_id ) ), $file );
+function gutenberg_media_editor_restore_image( $attachment_id ) {
+	if ( ! gutenberg_media_editor_get_backup_original( $attachment_id ) ) {
+		return new WP_Error(
+			'rest_no_image_backup',
+			__( 'There is no original image to restore.', 'gutenberg' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	require_once ABSPATH . 'wp-admin/includes/image-edit.php';
+	$result = wp_restore_image( $attachment_id );
+	if ( ! empty( $result->error ) ) {
+		return new WP_Error(
+			'rest_cannot_restore_image',
+			$result->error,
+			array( 'status' => 500 )
+		);
+	}
+
+	return true;
 }
 
 /**
- * Resolves the `backup_original` field for a REST response.
- *
- * @param array $attachment Prepared attachment response data.
- * @return array|null `source_url`, `width` and `height` of the backed-up
- *                    original, or null when there is none to restore.
+ * The relation of the link that marks an attachment as restorable.
  */
-function gutenberg_media_editor_get_backup_original_field( $attachment ) {
-	$attachment_id = isset( $attachment['id'] ) ? (int) $attachment['id'] : 0;
-	$backup        = $attachment_id > 0 ? gutenberg_media_editor_get_backup_original( $attachment_id ) : null;
-	if ( ! $backup ) {
-		return null;
-	}
-
-	$url = wp_get_attachment_url( $attachment_id );
-	if ( ! $url ) {
-		return null;
-	}
-
-	return array(
-		'source_url' => path_join( dirname( $url ), $backup['file'] ),
-		'width'      => (int) $backup['width'],
-		'height'     => (int) $backup['height'],
-	);
-}
+const GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL = 'https://api.w.org/action-restore-original';
 
 /**
- * Registers `backup_original` on the attachment schema, in the edit context
- * like `edit_root`.
+ * Adds the `wp:action-restore-original` link to an attachment that has a
+ * backed-up original, for a user who may edit it. Edit context only, like
+ * core's other `wp:action-*` links; its href is the `/edit` route the
+ * `restore` mode is sent to.
+ *
+ * @param WP_REST_Response $response REST response.
+ * @param WP_Post          $post     Attachment post.
+ * @param WP_REST_Request  $request  REST request.
+ * @return WP_REST_Response
  */
-function gutenberg_media_editor_register_backup_original_field() {
-	register_rest_field(
-		'attachment',
-		'backup_original',
-		array(
-			'get_callback' => 'gutenberg_media_editor_get_backup_original_field',
-			'schema'       => array(
-				'description' => __( 'The original full-size image that the first in-place edit backed up, or null when there is none or the attachment is serving it again.', 'gutenberg' ),
-				'type'        => array( 'object', 'null' ),
-				'properties'  => array(
-					'source_url' => array(
-						'description' => __( 'URL of the backed-up original.', 'gutenberg' ),
-						'type'        => 'string',
-						'format'      => 'uri',
-					),
-					'width'      => array(
-						'description' => __( 'Width of the backed-up original in pixels.', 'gutenberg' ),
-						'type'        => 'integer',
-					),
-					'height'     => array(
-						'description' => __( 'Height of the backed-up original in pixels.', 'gutenberg' ),
-						'type'        => 'integer',
-					),
-				),
-				'context'     => array( 'edit' ),
-				'readonly'    => true,
-			),
-		)
+function gutenberg_media_editor_add_restore_link( $response, $post, $request ) {
+	if ( 'edit' !== $request['context'] ) {
+		return $response;
+	}
+	// `rest_prepare_attachment` runs twice per attachment (the posts
+	// controller's `prepare_item_for_response()` and the attachments
+	// controller wrapping it) and `add_link()` appends unconditionally.
+	$links = $response->get_links();
+	if ( isset( $links[ GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL ] ) ) {
+		return $response;
+	}
+	if ( ! current_user_can( 'upload_files' ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+		return $response;
+	}
+	if ( ! gutenberg_media_editor_get_backup_original( $post->ID ) ) {
+		return $response;
+	}
+
+	$response->add_link(
+		GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL,
+		rest_url( 'wp/v2/media/' . $post->ID . '/edit' )
 	);
+
+	return $response;
 }
 
 /**
@@ -688,16 +686,26 @@ function gutenberg_media_editor_update_item_with_file( WP_REST_Request $request,
  * Handles `POST /wp/v2/media/<id>/edit` with the `mode` argument.
  *
  * `copy` is core's handler, unchanged. `replace` applies the modifiers to the
- * current full-size file, or to the backed-up original when `src` names it,
- * and commits the result in place, then saves the post fields `/edit` accepts
- * (`title`, `caption`, `description`, `post`, `alt_text`) on the attachment
- * itself.
+ * current full-size file and commits the result in place, then saves the post
+ * fields `/edit` accepts (`title`, `caption`, `description`, `post`,
+ * `alt_text`) on the attachment itself. `restore` puts the backed-up original
+ * back; it takes no modifiers.
  *
  * @param WP_REST_Request $request  The request.
  * @param callable        $original The route's callback, the controller's `edit_media_item()`.
  * @return WP_REST_Response|WP_Error
  */
 function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, callable $original ) {
+	$attachment_id = (int) $request['id'];
+
+	if ( 'restore' === $request['mode'] ) {
+		$restored = gutenberg_media_editor_restore_image( $attachment_id );
+		if ( is_wp_error( $restored ) ) {
+			return $restored;
+		}
+		return gutenberg_media_editor_prepare_attachment_response( $attachment_id );
+	}
+
 	if ( 'replace' !== $request['mode'] ) {
 		return call_user_func( $original, $request );
 	}
@@ -705,28 +713,13 @@ function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, calla
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	require_once ABSPATH . 'wp-admin/includes/image-edit.php';
 
-	$attachment_id = (int) $request['id'];
-
 	$editable = gutenberg_media_editor_check_editable_image( $attachment_id );
 	if ( is_wp_error( $editable ) ) {
 		return $editable;
 	}
 
-	// The current full-size file, not the pre-scaling original: an in-place
-	// edit replaces what the attachment serves, as the classic screen does.
-	// `src` may instead name the original an earlier edit backed up, to crop
-	// from that rather than from the current edit.
-	$image_meta  = wp_get_attachment_metadata( $attachment_id );
-	$source_path = null;
-	if ( wp_image_file_matches_image_meta( $request['src'], $image_meta, $attachment_id ) ) {
-		$source_path = _load_image_to_edit_path( $attachment_id );
-	} else {
-		$backup = gutenberg_media_editor_get_backup_original( $attachment_id );
-		if ( $backup && wp_basename( strtok( (string) $request['src'], '?' ) ) === $backup['file'] ) {
-			$source_path = gutenberg_media_editor_get_backup_file_path( $attachment_id, $backup['file'] );
-		}
-	}
-	if ( ! $source_path || ! file_exists( $source_path ) ) {
+	$image_meta = wp_get_attachment_metadata( $attachment_id );
+	if ( ! wp_image_file_matches_image_meta( $request['src'], $image_meta, $attachment_id ) ) {
 		return new WP_Error(
 			'rest_unknown_attachment',
 			__( 'Unable to get meta information for file.', 'gutenberg' ),
@@ -743,7 +736,9 @@ function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, calla
 		);
 	}
 
-	$editor = wp_get_image_editor( $source_path );
+	// The current full-size file, not the pre-scaling original: an in-place
+	// edit replaces what the attachment serves, as the classic screen does.
+	$editor = wp_get_image_editor( _load_image_to_edit_path( $attachment_id ) );
 	if ( is_wp_error( $editor ) ) {
 		return new WP_Error(
 			'rest_unknown_image_file_type',
@@ -902,9 +897,9 @@ function gutenberg_media_editor_filter_rest_endpoints( $endpoints ) {
 				continue;
 			}
 			$handler['args']['mode'] = array(
-				'description' => __( 'Whether to save the edited image as a new attachment, or in place of this attachment\'s file.', 'gutenberg' ),
+				'description' => __( 'Whether to save the edited image as a new attachment, in place of this attachment\'s file, or to restore the original this attachment\'s file replaced.', 'gutenberg' ),
 				'type'        => 'string',
-				'enum'        => array( 'copy', 'replace' ),
+				'enum'        => array( 'copy', 'replace', 'restore' ),
 				'default'     => 'copy',
 			);
 			$handler                 = gutenberg_media_editor_wrap_handler_callback( $handler, 'callback', 'gutenberg_media_editor_edit_media_item' );
@@ -916,5 +911,5 @@ function gutenberg_media_editor_filter_rest_endpoints( $endpoints ) {
 	return $endpoints;
 }
 
-add_action( 'rest_api_init', 'gutenberg_media_editor_register_backup_original_field' );
+add_filter( 'rest_prepare_attachment', 'gutenberg_media_editor_add_restore_link', 10, 3 );
 add_filter( 'rest_endpoints', 'gutenberg_media_editor_filter_rest_endpoints' );
