@@ -161,6 +161,29 @@ describe( 'WidgetDashboard widget settings', () => {
 		expect( screen.getByTestId( 'greeting' ) ).toHaveTextContent( 'hello' );
 	} );
 
+	it( 'tells assistive technology whether the drawer is open', async () => {
+		const user = userEvent.setup();
+		render( <Harness /> );
+		await screen.findByTestId( 'greeting' );
+
+		const button = screen.getByRole( 'button', {
+			name: 'Widget settings',
+		} );
+		expect( button ).toHaveAttribute( 'aria-expanded', 'false' );
+
+		await user.click( button );
+		await screen.findByRole( 'dialog', { name: 'Greet settings' } );
+		expect( button ).toHaveAttribute( 'aria-expanded', 'true' );
+
+		await user.click( button );
+		await waitFor( () =>
+			expect(
+				screen.queryByRole( 'dialog', { name: 'Greet settings' } )
+			).not.toBeInTheDocument()
+		);
+		expect( button ).toHaveAttribute( 'aria-expanded', 'false' );
+	} );
+
 	it( 'shows no gear for a type that declares no attributes', async () => {
 		render(
 			<WidgetDashboard
