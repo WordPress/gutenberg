@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Text`: Heading variants set their own color, `--wpds-color-foreground-content-neutral-strong`, instead of inheriting it. Overlay titles use the same token ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ### Bug Fixes
 
 -   `Link`, `Menu.LinkItem`: Remove the new-tab indicator and notice when `target` is `"_self"`, `"_parent"`, or `"_top"`, even with `openInNewTab`. Keep the notice as the accessible description when the link has an `aria-label` or `aria-labelledby` ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
