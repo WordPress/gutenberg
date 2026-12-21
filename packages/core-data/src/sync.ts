@@ -248,9 +248,9 @@ export function createDefaultEntitySyncManager(
 		},
 
 		isLoaded( kind, name, recordId ) {
-			// Nothing is loaded before a sync manager exists, so do not
-			// create one just to answer.
-			if ( ! hasSyncManager() ) {
+			// A keyless record is never loaded, and nothing is loaded before
+			// a sync manager exists, so do not create one just to answer.
+			if ( undefined === recordId || ! hasSyncManager() ) {
 				return false;
 			}
 
@@ -302,7 +302,7 @@ export function createDefaultEntitySyncManager(
 		},
 
 		update( kind, name, recordId, edits, options ) {
-			if ( ! getSyncConfig( kind, name ) ) {
+			if ( undefined === recordId || ! getSyncConfig( kind, name ) ) {
 				return;
 			}
 
@@ -316,7 +316,7 @@ export function createDefaultEntitySyncManager(
 		},
 
 		beforeSave( kind, name, recordId, edits, context ) {
-			if ( ! getSyncConfig( kind, name ) ) {
+			if ( undefined === recordId || ! getSyncConfig( kind, name ) ) {
 				return;
 			}
 
