@@ -286,12 +286,12 @@ describe( 'Markdown output', () => {
 	const apiSection =
 		'## API\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->';
 
-	const generate = ( options, description = 'Does a.' ) => {
+	const generate = ( options ) => {
 		markdown(
 			{ ...options, output: doc },
 			dir,
 			doc,
-			[ { name: 'a', description, tags: [] } ],
+			[ { name: 'a', description: 'Does a.', tags: [] } ],
 			null
 		);
 		return readFileSync( doc, 'utf8' );
@@ -314,33 +314,6 @@ describe( 'Markdown output', () => {
 
 		expect( generate( toToken ) ).toContain(
 			'https\\://example.org and <https://example.org>'
-		);
-	} );
-
-	it( 'preserves GitHub alerts after a BOM', () => {
-		const alert = '> [!NOTE]\n> Keep **this** alert.';
-		writeFileSync( doc, `\uFEFF${ alert }\n\n${ apiSection }\n` );
-
-		expect( generate( toToken ) ).toContain( alert );
-	} );
-
-	it.each( [
-		[ 'standalone', {} ],
-		[ '--to-token', toToken ],
-	] )( 'preserves generated GitHub alerts with %s', ( _, options ) => {
-		writeFileSync( doc, apiSection + '\n' );
-
-		const description = [
-			'> [!NOTE]\n> Read the inter-\n> national\n> news.',
-			'> \\[!WARNING]\n> Keep this literal marker.',
-		].join( '\n\n' );
-
-		const result = generate( options, description );
-		expect( result ).toContain(
-			'> [!NOTE]\n> Read the international news.'
-		);
-		expect( result ).toContain(
-			'> \\[!WARNING] Keep this literal marker.'
 		);
 	} );
 } );

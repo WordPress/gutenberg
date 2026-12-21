@@ -39,11 +39,7 @@ module.exports = ( options, processDir, doc, filteredIR, headingTitle ) => {
 	if ( options.toSection || options.toToken ) {
 		const currentReadmeFile = fs.readFileSync( options.output, 'utf8' );
 		const markdown = formatter( processDir, doc, filteredIR, null );
-		const parser = createProcessor();
-		const newContents = parser.runSync(
-			parser.parse( markdown ),
-			markdown
-		);
+		const newContents = createProcessor().parse( markdown );
 		createProcessor()
 			.use( appendOrEmbedContents, { options, newContents } )
 			.process( currentReadmeFile, ( err, file ) => {

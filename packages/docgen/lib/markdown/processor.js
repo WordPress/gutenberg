@@ -43,33 +43,6 @@ function remarkEscapedUrls() {
 	} );
 }
 
-const githubAlertMarker =
-	/^>[ \t]*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?=\r|\n|$)/i;
-
-const remarkGitHubAlerts = () => ( tree, file ) => {
-	// Remark positions exclude the leading BOM.
-	const source = String( file ).replace( /^\uFEFF/, '' );
-	for ( const node of tree.children ) {
-		if (
-			node.type !== 'blockquote' ||
-			node.children[ 0 ]?.type !== 'paragraph'
-		) {
-			continue;
-		}
-
-		// An escaped marker has the same parsed text as an alert marker.
-		const quote = source.slice(
-			node.position.start.offset,
-			node.position.end.offset
-		);
-		const marker = githubAlertMarker.exec( quote );
-		if ( marker ) {
-			node.type = 'githubAlert';
-			node.marker = marker[ 0 ];
-		}
-	}
-};
-
 const settings = {
 	bullet: '-',
 	emphasis: '_',
@@ -80,11 +53,6 @@ const settings = {
 	handlers: {
 		escapedUrl( node, parent, state, info ) {
 			return state.handlers.text( node, parent, state, info );
-		},
-		githubAlert( node, parent, state, info ) {
-			return state.handlers
-				.blockquote( node, parent, state, info )
-				.replace( /^[^\r\n]*/, node.marker );
 		},
 		// Preserve headings deeper than six as runs of hashes.
 		deepHeading( node, parent, state, info ) {
@@ -97,16 +65,12 @@ const settings = {
 };
 
 /**
- * Creates a remark processor with GFM syntax, GitHub alert marking and the
- * stringify settings used by docgen.
+ * Creates a remark processor with GFM syntax and the stringify settings used
+ * by docgen.
  *
  * @return {Object} Unfrozen remark processor.
  */
 const createProcessor = () =>
-	remark()
-		.use( remarkGfm )
-		.use( remarkEscapedUrls )
-		.use( remarkGitHubAlerts )
-		.use( { settings } );
+	remark().use( remarkGfm ).use( remarkEscapedUrls ).use( { settings } );
 
 module.exports = { createProcessor };

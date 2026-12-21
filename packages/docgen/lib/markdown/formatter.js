@@ -100,28 +100,13 @@ const formatDeprecated = ( tags, docs ) => {
 	}
 };
 
-const normalizeDescription = ( node, alertLineBreak ) => {
-	if ( node.type === 'githubAlert' ) {
-		alertLineBreak = node.children[ 0 ].children.find(
-			( child ) =>
-				child.type === 'break' ||
-				( child.type === 'text' && child.value.includes( '\n' ) )
-		);
-	}
-	node.children?.forEach( ( child ) =>
-		normalizeDescription( child, alertLineBreak )
-	);
+const normalizeDescription = ( node ) => {
+	node.children?.forEach( normalizeDescription );
 	if ( node.type === 'text' && node.value ) {
-		// Keep the alert marker on its own line.
-		const bodyStart =
-			node === alertLineBreak ? node.value.indexOf( '\n' ) + 1 : 0;
 		// Replace line breaks with spaces and remove line-ending hyphens.
-		node.value =
-			node.value.slice( 0, bodyStart ) +
-			node.value
-				.slice( bodyStart )
-				.replace( /([A-Za-z])-\n([A-Za-z])/g, '$1$2' )
-				.replace( /\n/g, ' ' );
+		node.value = node.value
+			.replace( /([A-Za-z])-\n([A-Za-z])/g, '$1$2' )
+			.replace( /\n/g, ' ' );
 	}
 };
 
