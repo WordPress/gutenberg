@@ -391,6 +391,50 @@ test.describe( 'Search', () => {
 		).toBeLessThanOrEqual( 1 );
 	} );
 
+	test( 'stops dragging at a border-box maximum width, inside the padding', async ( {
+		page,
+		editor,
+	} ) => {
+		// With `border-box`, the block's 290px `max-width` includes its 40px of
+		// padding, so the wrapper can only reach 250px.
+		await editor.insertBlock( {
+			name: 'core/search',
+			attributes: {
+				align: 'left',
+				style: {
+					dimensions: { width: '220px' },
+					spacing: { padding: { left: '20px', right: '20px' } },
+				},
+			},
+		} );
+		await editor.canvas.locator( 'body' ).evaluate( ( body ) => {
+			const style = body.ownerDocument.createElement( 'style' );
+			style.textContent =
+				'.wp-block-search.wp-block-search { box-sizing: border-box; max-width: 290px; }';
+			body.ownerDocument.head.appendChild( style );
+		} );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Search' } )
+			.click();
+
+		const handle = editor.canvas.locator(
+			'.components-resizable-box__handle-right'
+		);
+		const box = await handle.boundingBox();
+		await page.mouse.move( box.x + box.width / 2, box.y + box.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move(
+			box.x + box.width / 2 + 300,
+			box.y + box.height / 2,
+			{ steps: 10 }
+		);
+		await page.mouse.up();
+
+		const [ block ] = await editor.getBlocks();
+		expect( block.attributes.style.dimensions.width ).toBe( '250px' );
+	} );
+
 	test( 'drags wider in a Row', async ( { page, editor } ) => {
 		// A Row item sized to fit shrinks to its wrapper.
 		await editor.insertBlock( {
