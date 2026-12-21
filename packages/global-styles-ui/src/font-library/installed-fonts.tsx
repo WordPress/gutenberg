@@ -17,6 +17,7 @@ import { useEntityRecord, store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useContext, useEffect, useMemo, useState } from '@wordpress/element';
 import { __, _x, sprintf, isRTL } from '@wordpress/i18n';
+import { speak } from '@wordpress/a11y';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import type {
 	FontFamilyPreset,
@@ -129,6 +130,15 @@ function InstalledFonts() {
 					.sort( ( a, b ) => a.name.localeCompare( b.name ) )
 			)
 		: [];
+
+	// Announce the font whose details are shown, as focus moves to the "Back"
+	// button, which doesn't tell screen reader users which font they opened.
+	const selectedFontName = libraryFontSelected?.name;
+	useEffect( () => {
+		if ( selectedFontName ) {
+			speak( selectedFontName );
+		}
+	}, [ selectedFontName ] );
 
 	const customFontFamilyId =
 		libraryFontSelected?.source === 'custom' && libraryFontSelected?.id;

@@ -15,8 +15,8 @@ vi.mock( import( '@wordpress/core-data' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	useEntityRecord: vi.fn() as never,
 } ) );
-vi.mock( import( '../font-card' ), () => ( {
-	default: ( () => null ) as never,
+vi.mock( import( '../font-demo' ), () => ( {
+	default: ( ( { font }: { font: { name: string } } ) => font.name ) as never,
 } ) );
 
 function makeFont( name: string, category: string ) {
@@ -103,5 +103,15 @@ describe( 'FontCollection', () => {
 				'No fonts found. Try with a different search term.'
 			)
 		);
+	} );
+
+	it( 'announces the font name when opening its details', async () => {
+		renderFontCollection();
+
+		fireEvent.click( screen.getByRole( 'button', { name: /Noto Serif/ } ) );
+
+		await screen.findByRole( 'heading', { name: 'Noto Serif' } );
+		expect( speak ).toHaveBeenCalledTimes( 1 );
+		expect( speak ).toHaveBeenCalledWith( 'Noto Serif' );
 	} );
 } );

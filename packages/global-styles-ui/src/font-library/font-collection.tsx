@@ -125,6 +125,15 @@ function FontCollection( { slug }: { slug: string } ) {
 		setFontsToInstall( [] );
 	}, [ selectedFont ] );
 
+	// Announce the font whose details are shown, as focus moves to the "Back"
+	// button, which doesn't tell screen reader users which font they opened.
+	const selectedFontName = selectedFont?.name;
+	useEffect( () => {
+		if ( selectedFontName ) {
+			speak( selectedFontName );
+		}
+	}, [ selectedFontName ] );
+
 	const collectionFonts = useMemo(
 		() =>
 			( selectedCollection?.font_families as
