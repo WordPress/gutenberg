@@ -67,8 +67,8 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 					static::add_diagnostic( 'theme_json_unknown_key', array( $key ) );
 				}
 			}
-			// The schema built below only contains registered names. Report unregistered names first, or they are reported as unknown keys.
-			$input = self::report_unregistered_names( $input, $valid_block_names, $valid_variations );
+			// The schema built below only contains registered names. Report unregistered names first, so remove_keys_not_in_schema() does not report them as unknown keys.
+			self::report_unregistered_names( $input, $valid_block_names, $valid_variations );
 		}
 
 		$styles_non_top_level = WP_Theme_JSON_Gutenberg::VALID_STYLES;
@@ -391,7 +391,10 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 
 			// Remove keys not in the schema or with null/empty values.
 			if ( ! array_key_exists( $key, $schema ) ) {
-				static::add_diagnostic( 'theme_json_unknown_key', $key_path );
+				// report_unregistered_names() has already reported unregistered block and block style variation names at this path.
+				if ( null !== self::$diagnostics && ! in_array( $key_path, array_column( self::$diagnostics, 'path' ), true ) ) {
+					static::add_diagnostic( 'theme_json_unknown_key', $key_path );
+				}
 				unset( $tree[ $key ] );
 				continue;
 			}
@@ -654,19 +657,17 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 	}
 
 	/**
-	 * Reports and removes block names and block style variation names that are not registered.
+	 * Reports block names and block style variation names that are not registered.
 	 *
-	 * The schema only contains registered names. Without this step, `remove_keys_not_in_schema()`
-	 * would report an unregistered name as an unknown key. This method removes the same keys, and
-	 * the same objects left empty, as `remove_keys_not_in_schema()` would, so the sanitized output
-	 * does not change. Numeric lists are skipped because `remove_keys_not_in_schema()` keeps them as they are.
+	 * The input is not changed. `remove_keys_not_in_schema()` removes these names and skips its
+	 * own unknown-key report for them. Numeric lists are skipped because `remove_keys_not_in_schema()`
+	 * keeps them as they are.
 	 *
 	 * @since 7.3.0
 	 *
 	 * @param array $input             Structure to sanitize.
 	 * @param array $valid_block_names List of valid block names.
 	 * @param array $valid_variations  List of valid variations per block.
-	 * @return array The structure without the unregistered names.
 	 */
 	private static function report_unregistered_names( $input, $valid_block_names, $valid_variations ) {
 		foreach ( array( 'settings', 'styles' ) as $subtree ) {
@@ -677,7 +678,6 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 			foreach ( array_keys( $input[ $subtree ]['blocks'] ) as $block_name ) {
 				if ( ! in_array( $block_name, $valid_block_names, true ) ) {
 					static::add_diagnostic( 'theme_json_unregistered_block', array( $subtree, 'blocks', $block_name ) );
-					unset( $input[ $subtree ]['blocks'][ $block_name ] );
 					continue;
 				}
 
@@ -688,24 +688,10 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 				foreach ( array_keys( $input['styles']['blocks'][ $block_name ]['variations'] ) as $variation_name ) {
 					if ( ! in_array( $variation_name, $valid_variations[ $block_name ] ?? array(), true ) ) {
 						static::add_diagnostic( 'theme_json_unregistered_variation', array( 'styles', 'blocks', $block_name, 'variations', $variation_name ) );
-						unset( $input['styles']['blocks'][ $block_name ]['variations'][ $variation_name ] );
 					}
 				}
-
-				if ( empty( $input['styles']['blocks'][ $block_name ]['variations'] ) ) {
-					unset( $input['styles']['blocks'][ $block_name ]['variations'] );
-				}
-				if ( empty( $input['styles']['blocks'][ $block_name ] ) ) {
-					unset( $input['styles']['blocks'][ $block_name ] );
-				}
-			}
-
-			if ( empty( $input[ $subtree ]['blocks'] ) ) {
-				unset( $input[ $subtree ]['blocks'] );
 			}
 		}
-
-		return $input;
 	}
 
 	/**

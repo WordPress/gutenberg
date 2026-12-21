@@ -261,6 +261,46 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame( $not_collecting, $while_collecting );
 	}
 
+	public function test_numeric_variation_beside_an_unregistered_name_keeps_the_same_sanitized_output() {
+		$theme_json = array(
+			'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+			'styles'  => array(
+				'blocks' => array(
+					'core/button' => array(
+						'variations' => array(
+							'2026'            => array(
+								'color'     => array( 'text' => 'red' ),
+								'invention' => true,
+							),
+							'not-a-variation' => array(),
+						),
+					),
+				),
+			),
+		);
+		// Numeric style names become integer keys in block metadata before array_keys() collects them.
+		$valid_variations = array( 'core/button' => array( 2026 ) );
+		$not_collecting   = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( $theme_json, array( 'core/button' ), array(), $valid_variations );
+		$while_collecting = null;
+		$diagnostics      = WP_Theme_JSON_Sanitizer_Gutenberg::collect(
+			static function () use ( &$while_collecting, $theme_json, $valid_variations ) {
+				$while_collecting = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( $theme_json, array( 'core/button' ), array(), $valid_variations );
+			}
+		);
+
+		$expected = $theme_json;
+		unset(
+			$expected['styles']['blocks']['core/button']['variations']['2026']['invention'],
+			$expected['styles']['blocks']['core/button']['variations']['not-a-variation']
+		);
+		$this->assertSame( $expected, $not_collecting );
+		$this->assertSame( $not_collecting, $while_collecting );
+		$this->assertCount( 2, $diagnostics );
+		$paths = array_column( $diagnostics, 'path', 'code' );
+		$this->assertSame( array( 'styles', 'blocks', 'core/button', 'variations', 2026, 'invention' ), $paths['theme_json_unknown_key'] );
+		$this->assertSame( array( 'styles', 'blocks', 'core/button', 'variations', 'not-a-variation' ), $paths['theme_json_unregistered_variation'] );
+	}
+
 	public function test_nothing_is_collected_outside_collect() {
 		$outside = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( array( 'invention' => true ), array(), array(), array() );
 		$inside  = WP_Theme_JSON_Sanitizer_Gutenberg::collect( static function () {} );
