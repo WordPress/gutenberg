@@ -232,6 +232,15 @@ function ControlPoints( {
 		}
 	}, [ controlPoints ] );
 
+	const removePoint = ( index: number ) => {
+		// Closing the dropdown returns focus to its toggle, which then shows the
+		// next point. The last point's toggle unmounts, so focus the previous one.
+		if ( index === controlPoints.length - 1 ) {
+			buttonsRef.current[ index - 1 ]?.focus();
+		}
+		onChange( removeControlPoint( controlPoints, index ) );
+	};
+
 	return (
 		<>
 			{ controlPoints.map( ( point, index ) => {
@@ -366,12 +375,7 @@ function ControlPoints( {
 											>
 												<Button
 													onClick={ () => {
-														onChange(
-															removeControlPoint(
-																controlPoints,
-																index
-															)
-														);
+														removePoint( index );
 														onClose();
 													} }
 													variant="link"

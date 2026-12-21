@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `CustomGradientPicker`: Keep focus on the gradient bar when the last control point is removed with the "Remove Control Point" link ([#88906](https://github.com/WordPress/gutenberg/pull/88906)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements
