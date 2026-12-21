@@ -94,8 +94,11 @@
 				linear-gradient(to left, var(--fade-gradient-composed));
 		}
 
+		// Paint above the tabs, so the indicator covers the hover indicator of
+		// the tab it moves to.
 		&::before {
 			bottom: 0;
+			z-index: 1;
 			height: 0;
 			width: calc(var(--antialiasing-factor) * 1px);
 			transform:
@@ -223,7 +226,9 @@
 			background-color: var(--wpds-color-stroke-interactive-neutral);
 		}
 
-		&:not([aria-disabled="true"], [aria-selected="true"]):is(:hover, :active)::before {
+		// A selected tab keeps its hover indicator, so a click doesn't hide it
+		// before the selection indicator has moved over it.
+		&:not([aria-disabled="true"]):is(:hover, :active)::before {
 			opacity: 1;
 		}
 

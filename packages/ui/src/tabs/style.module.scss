@@ -241,7 +241,10 @@
 					background-color: var(--wpds-color-stroke-interactive-neutral);
 				}
 
-				&:not([data-disabled], [aria-selected="true"]):is(:hover, :active)::before {
+				/* A selected tab keeps its hover indicator, so a click doesn't
+				 * hide it before the selection indicator, which paints above the
+				 * tabs, has moved over it. */
+				&:not([data-disabled]):is(:hover, :active)::before {
 					opacity: 1;
 				}
 
