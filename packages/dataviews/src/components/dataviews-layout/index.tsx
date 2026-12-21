@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { useContext } from '@wordpress/element';
+import { memo, useContext } from '@wordpress/element';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import DataViewsContext from '../dataviews-context';
@@ -11,7 +11,7 @@ type DataViewsLayoutProps = {
 	className?: string;
 };
 
-export default function DataViewsLayout( { className }: DataViewsLayoutProps ) {
+function DataViewsLayout( { className }: DataViewsLayoutProps ) {
 	const {
 		actions = [],
 		data,
@@ -81,3 +81,5 @@ export default function DataViewsLayout( { className }: DataViewsLayoutProps ) {
 		</div>
 	);
 }
+
+export default memo( DataViewsLayout );

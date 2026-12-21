@@ -43,7 +43,6 @@ interface TableRowProps< Item > {
 	mediaField?: NormalizedField< Item >;
 	descriptionField?: NormalizedField< Item >;
 	selection: string[];
-	getItemId: ( item: Item ) => string;
 	onChangeSelection: SetSelection;
 	selectionProps: SelectionProps;
 	posinset?: number;
@@ -82,7 +81,6 @@ function TableRow< Item >( {
 	mediaField,
 	descriptionField,
 	selection,
-	getItemId,
 	onChangeSelection,
 	selectionProps,
 	posinset,
@@ -161,9 +159,9 @@ function TableRow< Item >( {
 				<div className="dataviews-view-table__cell-content-wrapper">
 					<DataViewsSelectionCheckbox
 						item={ item }
-						selection={ selection }
+						id={ id }
+						isSelected={ isSelected }
 						onChangeSelection={ onChangeSelection }
-						getItemId={ getItemId }
 						titleField={ titleField }
 						disabled={ false }
 						aria-hidden
@@ -454,7 +452,6 @@ function ViewPickerTable< Item >( {
 												descriptionField
 											}
 											selection={ selection }
-											getItemId={ getItemId }
 											onChangeSelection={
 												onChangeSelection
 											}
@@ -491,7 +488,6 @@ function ViewPickerTable< Item >( {
 										mediaField={ mediaField }
 										descriptionField={ descriptionField }
 										selection={ selection }
-										getItemId={ getItemId }
 										onChangeSelection={ onChangeSelection }
 										selectionProps={ getSelectionProps(
 											id

@@ -7,6 +7,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
+import { useEvent } from '@wordpress/compose';
 import { Stack, useEnableWpCompatOverlaySlot } from '@wordpress/ui';
 import DataViewsContext from '../components/dataviews-context';
 import { VIEW_LAYOUTS } from '../components/dataviews-layouts';
@@ -181,6 +182,7 @@ type DataViewsPickerProps< Item > = {
 
 const defaultGetItemId = ( item: ItemWithId ) => item.id;
 const EMPTY_ARRAY: any[] = [];
+const DEFAULT_CONFIG = { perPageSizes: [ 10, 20, 50, 100 ] };
 const DEFAULT_PICKER_LAYOUTS: SupportedLayouts = {
 	pickerGrid: true,
 	pickerTable: true,
@@ -244,7 +246,7 @@ function DataViewsPicker< Item >( {
 	selection,
 	onChangeSelection,
 	children,
-	config = { perPageSizes: [ 10, 20, 50, 100 ] },
+	config = DEFAULT_CONFIG,
 	itemListLabel,
 	empty,
 	onReset,
@@ -264,13 +266,13 @@ function DataViewsPicker< Item >( {
 	const containerRef = useRef< HTMLDivElement >( null );
 	const [ containerWidth, resizeObserverRef ] = useContainerWidth();
 	const [ openedFilter, setOpenedFilter ] = useState< string | null >( null );
-	function setSelectionWithChange( value: SelectionOrUpdater ) {
+	const setSelectionWithChange = useEvent( ( value: SelectionOrUpdater ) => {
 		const newValue =
 			typeof value === 'function' ? value( selection ) : value;
 		if ( onChangeSelection ) {
 			onChangeSelection( newValue );
 		}
-	}
+	} );
 	const _fields = useMemo( () => normalizeFields( fields ), [ fields ] );
 	const filters = useFilters( _fields, view );
 
@@ -325,41 +327,73 @@ function DataViewsPicker< Item >( {
 		[ defaultLayoutsProperty ]
 	);
 
+	// Consumers commonly pass a new `paginationInfo` object on every render.
+	const { totalItems, totalPages } = paginationInfo;
+	const contextPaginationInfo = useMemo(
+		() => ( { totalItems, totalPages } ),
+		[ totalItems, totalPages ]
+	);
+
+	const contextValue = useMemo(
+		() => ( {
+			view,
+			onChangeView,
+			fields: _fields,
+			actions,
+			data: displayData,
+			isLoading,
+			paginationInfo: contextPaginationInfo,
+			isItemClickable,
+			selection,
+			onChangeSelection: setSelectionWithChange,
+			openedFilter,
+			setOpenedFilter,
+			getItemId,
+			containerWidth,
+			containerRef,
+			resizeObserverRef,
+			defaultLayouts,
+			filters,
+			isShowingFilter,
+			setIsShowingFilter,
+			config,
+			itemListLabel,
+			empty,
+			onReset,
+			hasInitiallyLoaded: true,
+			intersectionObserver,
+		} ),
+		[
+			view,
+			onChangeView,
+			_fields,
+			actions,
+			displayData,
+			isLoading,
+			contextPaginationInfo,
+			selection,
+			setSelectionWithChange,
+			openedFilter,
+			getItemId,
+			containerWidth,
+			resizeObserverRef,
+			defaultLayouts,
+			filters,
+			isShowingFilter,
+			config,
+			itemListLabel,
+			empty,
+			onReset,
+			intersectionObserver,
+		]
+	);
+
 	if ( ! defaultLayouts[ view.type ] ) {
 		return null;
 	}
 
 	return (
-		<DataViewsContext.Provider
-			value={ {
-				view,
-				onChangeView,
-				fields: _fields,
-				actions,
-				data: displayData,
-				isLoading,
-				paginationInfo,
-				isItemClickable,
-				selection,
-				onChangeSelection: setSelectionWithChange,
-				openedFilter,
-				setOpenedFilter,
-				getItemId,
-				containerWidth,
-				containerRef,
-				resizeObserverRef,
-				defaultLayouts,
-				filters,
-				isShowingFilter,
-				setIsShowingFilter,
-				config,
-				itemListLabel,
-				empty,
-				onReset,
-				hasInitiallyLoaded: true,
-				intersectionObserver,
-			} }
-		>
+		<DataViewsContext.Provider value={ contextValue }>
 			<div className="dataviews-picker-wrapper">
 				{ children ?? (
 					<DefaultUI search={ search } searchLabel={ searchLabel } />

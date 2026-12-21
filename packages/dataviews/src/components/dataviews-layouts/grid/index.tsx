@@ -53,7 +53,7 @@ function ViewGrid< Item >( {
 	const orderedData = dataByGroup
 		? Array.from( dataByGroup.values() ).flat()
 		: data;
-	const { getSelectionProps } = useSelectionProps( {
+	const { onItemMouseDown, onItemClickCapture } = useSelectionProps( {
 		data: orderedData,
 		getItemId,
 		isItemSelectable: ( item ) => hasAPossibleBulkAction( actions, item ),
@@ -89,7 +89,8 @@ function ViewGrid< Item >( {
 		renderItemLink,
 		getItemId,
 		actions,
-		getSelectionProps,
+		onItemMouseDown,
+		onItemClickCapture,
 	};
 	return (
 		<>
