@@ -3,6 +3,7 @@ import {
 	MenuItem,
 	MenuItemsChoice,
 	DropdownMenu,
+	__experimentalConfirmDialog as ConfirmDialog,
 } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
 import { __, sprintf } from '@wordpress/i18n';
@@ -11,6 +12,8 @@ import { useMemo, useState } from '@wordpress/element';
 import type { ComponentProps } from 'react';
 import { useEntityRecords } from '@wordpress/core-data';
 import useNavigationMenu from '../use-navigation-menu';
+import useNavigationMenuActions from './use-navigation-menu-actions';
+import NavigationMenuRenameModal from './navigation-menu-rename-modal';
 import type { ClassicMenuRecord, NavigationMenuSelectorProps } from '../types';
 
 function buildMenuLabel(
@@ -40,12 +43,15 @@ function NavigationMenuSelector( {
 	onSelectNavigationMenu,
 	onSelectClassicMenu,
 	onCreateNew,
+	onDeleteNavigationMenu,
 	actionLabel,
 }: NavigationMenuSelectorProps ) {
 	/* translators: %s: The name of a menu. */
 	const createActionLabel = __( "Create from '%s'" );
 
 	const [ isUpdatingMenuRef, setIsUpdatingMenuRef ] = useState( false );
+	const [ isRenameModalOpen, setIsRenameModalOpen ] = useState( false );
+	const [ isDeleteDialogOpen, setIsDeleteDialogOpen ] = useState( false );
 
 	const {
 		navigationMenu,
@@ -66,6 +72,15 @@ function NavigationMenuSelector( {
 		},
 		{ enabled: !! canUserCreateNavigationMenus }
 	);
+
+	// Actions only apply to a menu that exists.
+	const hasCurrentMenu =
+		!! currentMenuId && !! navigationMenu && ! isNavigationMenuMissing;
+	const { canRename, canDelete, renameMenu, duplicateMenu, deleteMenu } =
+		useNavigationMenuActions( hasCurrentMenu ? currentMenuId : null );
+	const canDuplicate = hasCurrentMenu && !! canUserCreateNavigationMenus;
+	const showCurrentMenuActions =
+		hasCurrentMenu && ( canRename || canDuplicate || canDelete );
 
 	// `navigationMenu.title` is a plain string: the raw title of an editable
 	// menu, or the decoded rendered title of a read-only menu.
@@ -184,6 +199,53 @@ function NavigationMenuSelector( {
 						</MenuGroup>
 					) }
 
+					{ showCurrentMenuActions && (
+						<MenuGroup label={ __( 'Current Menu' ) }>
+							{ canRename && (
+								<MenuItem
+									onClick={ () => {
+										setIsRenameModalOpen( true );
+										onClose();
+									} }
+								>
+									{ __( 'Rename' ) }
+								</MenuItem>
+							) }
+							{ canDuplicate && (
+								<MenuItem
+									onClick={ async () => {
+										setIsUpdatingMenuRef( true );
+										try {
+											const duplicateId =
+												await duplicateMenu();
+											if ( duplicateId ) {
+												onSelectNavigationMenu?.(
+													duplicateId
+												);
+											}
+										} finally {
+											setIsUpdatingMenuRef( false );
+										}
+										onClose();
+									} }
+									disabled={ isUpdatingMenuRef }
+								>
+									{ __( 'Duplicate' ) }
+								</MenuItem>
+							) }
+							{ canDelete && (
+								<MenuItem
+									isDestructive
+									onClick={ () => {
+										setIsDeleteDialogOpen( true );
+										onClose();
+									} }
+								>
+									{ __( 'Delete' ) }
+								</MenuItem>
+							) }
+						</MenuGroup>
+					) }
 					{ canUserCreateNavigationMenus && (
 						<MenuGroup label={ __( 'Tools' ) }>
 							<MenuItem
@@ -212,7 +274,37 @@ function NavigationMenuSelector( {
 		</DropdownMenu>
 	);
 
-	return NavigationMenuSelectorDropdown;
+	return (
+		<>
+			{ NavigationMenuSelectorDropdown }
+			{ isRenameModalOpen && (
+				<NavigationMenuRenameModal
+					menuTitle={ currentTitle }
+					onClose={ () => setIsRenameModalOpen( false ) }
+					onSave={ renameMenu }
+				/>
+			) }
+			{ isDeleteDialogOpen && (
+				<ConfirmDialog
+					isOpen
+					onConfirm={ async () => {
+						// Closing at once prevents deleting the menu twice.
+						setIsDeleteDialogOpen( false );
+						if ( await deleteMenu() ) {
+							onDeleteNavigationMenu?.();
+						}
+					} }
+					onCancel={ () => setIsDeleteDialogOpen( false ) }
+					confirmButtonText={ __( 'Delete' ) }
+					size="medium"
+				>
+					{ __(
+						'Are you sure you want to delete this Navigation Menu?'
+					) }
+				</ConfirmDialog>
+			) }
+		</>
+	);
 }
 
 export default NavigationMenuSelector;

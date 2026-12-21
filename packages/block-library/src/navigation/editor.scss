@@ -556,19 +556,6 @@ body.editor-styles-wrapper .wp-block-navigation__responsive-container.is-menu-op
 	}
 }
 
-.wp-block-navigation-delete-menu-button {
-	width: 100%;
-	justify-content: center;
-	margin-bottom: $grid-unit-20;
-}
-
-// increased specificity to override button variant
-// for the manage menus button in the advanced area
-// of the navigation block
-.components-button.is-link.wp-block-navigation-manage-menus-button {
-	margin-bottom: $grid-unit-20;
-}
-
 .wp-block-navigation__overlay-menu-preview {
 	display: flex;
 	align-items: center;
