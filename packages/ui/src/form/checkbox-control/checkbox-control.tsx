@@ -54,7 +54,6 @@ export const CheckboxControl = forwardRef<
 				</div>
 				<TextContainer isStack={ hasSupportingText }>
 					<Field.Label
-						variant="plain"
 						hideFromVision={ hideLabelFromVision }
 						className={ styles.label }
 					>

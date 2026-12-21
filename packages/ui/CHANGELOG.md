@@ -5,6 +5,11 @@
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for overlay, `Card`, and `EmptyState` titles, and for the month titles in `Calendar` and `RangeCalendar`. `Card` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Field labels: `Field.Label`, `Field.VisualLabel` and `Fieldset.Legend` show labels in sentence case at the body size and default weight, instead of small bold uppercase text, so every label shares the style that checkbox, radio and switch labels already used ([#77202](https://github.com/WordPress/gutenberg/pull/77202)).
+
+### Deprecations
+
+-   `Field.Label` and `Field.VisualLabel`: The `variant` prop is deprecated and no longer changes the label, since all labels now share one style ([#77202](https://github.com/WordPress/gutenberg/pull/77202)).
 
 ### Bug Fixes
 
