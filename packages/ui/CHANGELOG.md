@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `Notice.List`: Keep announcements in a `liveRegionContainer` exposed to assistive technology while a `Dialog` or another Base UI modal is open ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+-   `Menu.RadioGroup`: Keep accepting typed `onValueChange` handlers with Base UI 1.10, which made the group value generic ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+
+### Internal
+
+-   Update Base UI to 1.10.0 ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+
 ## 0.29.0 (2026-12-16)
 
 ### New Features

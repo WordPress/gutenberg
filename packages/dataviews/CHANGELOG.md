@@ -6,6 +6,10 @@
 
 -   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll ([#88729](https://github.com/WordPress/gutenberg/pull/88729)).
 
+### Internal
+
+-   Update Base UI to 1.10.0 ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+
 ## 22.3.0 (2026-12-16)
 
 ### Enhancements
