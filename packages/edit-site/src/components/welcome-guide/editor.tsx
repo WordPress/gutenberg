@@ -5,6 +5,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as coreStore } from '@wordpress/core-data';
 import WelcomeGuideImage from './image';
+import useRegisterWelcomeGuide from './use-register-welcome-guide';
 
 export default function WelcomeGuideEditor() {
 	const { set: setPreference } = useDispatch( preferencesStore );
@@ -19,6 +20,8 @@ export default function WelcomeGuideEditor() {
 				select( coreStore ).getCurrentTheme()?.is_block_theme,
 		};
 	}, [] );
+
+	useRegisterWelcomeGuide( isActive && !! isBlockBasedTheme );
 
 	if ( ! isActive || ! isBlockBasedTheme ) {
 		return null;

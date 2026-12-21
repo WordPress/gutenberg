@@ -2,6 +2,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { Guide } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { store as preferencesStore } from '@wordpress/preferences';
+import useRegisterWelcomeGuide from './use-register-welcome-guide';
 
 export default function WelcomeGuidePage() {
 	const { set: setPreference } = useDispatch( preferencesStore );
@@ -17,6 +18,8 @@ export default function WelcomeGuidePage() {
 		);
 		return isPageActive && ! isEditorActive;
 	}, [] );
+
+	useRegisterWelcomeGuide( isVisible );
 
 	if ( ! isVisible ) {
 		return null;
