@@ -65,6 +65,75 @@ const searchBlockIcon = (
 	</SVG>
 );
 
+// The content box, which `clientWidth` overstates by the horizontal padding.
+const getContentWidth = ( element: HTMLElement, style: CSSStyleDeclaration ) =>
+	element.clientWidth -
+	parseFloat( style.paddingLeft ) -
+	parseFloat( style.paddingRight );
+
+// A computed `min-width` or `max-width` comes back in pixels for every unit
+// except a percentage, which stays a percentage.
+const toPixels = ( length: string, base: number ) =>
+	length.endsWith( '%' )
+		? ( parseFloat( length ) / 100 ) * base
+		: parseFloat( length );
+
+// The overlay has to mirror the limits the wrapper will honour, not just its
+// size, or a drag runs past them and the handle leaves the block. The resolved
+// `min-width` already covers both the editor's default floor and a smaller
+// minimum set on the block, and `max-width: 100%` caps the wrapper to the
+// block. ResizableBox cannot be handed a percentage as it is, because it
+// resolves one against the overlay's parent, which is the wrapper itself.
+function getWidthLimits( wrapper: HTMLElement ) {
+	const view = wrapper.ownerDocument.defaultView!;
+	const block = wrapper.parentElement;
+	const layoutParent = block?.parentElement;
+	if ( ! block || ! layoutParent ) {
+		return {};
+	}
+	const blockStyle = view.getComputedStyle( block );
+	const parentStyle = view.getComputedStyle( layoutParent );
+	const blockWidth = getContentWidth( block, blockStyle );
+
+	let maxWidth = blockWidth;
+	// A floated block, or a Row item that neither fills the Row nor has a fixed
+	// width, shrinks to fit the wrapper, so the block's width is no limit. The
+	// wrapper can grow into the room the block has in its own container, up to
+	// the block's `max-width`.
+	if (
+		blockStyle.float !== 'none' ||
+		( parentStyle.display.endsWith( 'flex' ) &&
+			blockStyle.flexGrow === '0' &&
+			blockStyle.flexBasis === 'auto' )
+	) {
+		const parentWidth = getContentWidth( layoutParent, parentStyle );
+		maxWidth = [
+			blockStyle.marginLeft,
+			blockStyle.marginRight,
+			blockStyle.paddingLeft,
+			blockStyle.paddingRight,
+			blockStyle.borderLeftWidth,
+			blockStyle.borderRightWidth,
+		].reduce(
+			( room, length ) => room - parseFloat( length ),
+			parentWidth
+		);
+		const blockMaxWidth = toPixels( blockStyle.maxWidth, parentWidth );
+		if ( blockMaxWidth < maxWidth ) {
+			maxWidth = blockMaxWidth;
+		}
+	}
+
+	const minWidth = toPixels(
+		view.getComputedStyle( wrapper ).minWidth,
+		blockWidth
+	);
+	return {
+		minWidth: Number.isNaN( minWidth ) ? undefined : minWidth,
+		maxWidth: Number.isNaN( maxWidth ) ? undefined : maxWidth,
+	};
+}
+
 export default function SearchEdit( {
 	className,
 	attributes,
@@ -165,36 +234,9 @@ export default function SearchEdit( {
 	const observeWrapper = useResizeObserver(
 		( [ entry ] ) => {
 			const wrapper = entry.target as HTMLElement;
-			const { offsetWidth, offsetHeight, parentElement } = wrapper;
-			const view = wrapper.ownerDocument.defaultView!;
-			// The width a percentage resolves against: the content box of the
-			// wrapper's containing block, which `clientWidth` overstates by the
-			// parent's horizontal padding.
-			let containerWidth = NaN;
-			if ( parentElement ) {
-				const { paddingLeft, paddingRight } =
-					view.getComputedStyle( parentElement );
-				containerWidth =
-					parentElement.clientWidth -
-					parseFloat( paddingLeft ) -
-					parseFloat( paddingRight );
-			}
-			// The overlay has to mirror the limits the wrapper will honour, not
-			// just its size, or a drag runs past them and the handle leaves the
-			// block. The resolved `min-width` already covers both the editor's
-			// default floor and a smaller minimum set on the block, and
-			// `max-width: 100%` caps the wrapper to its container.
-			//
-			// A computed `min-width` comes back in pixels for every unit except
-			// a percentage, which stays a percentage. ResizableBox cannot be
-			// handed that percentage as it is, because it resolves one against
-			// the overlay's parent, and here that parent is the very element
-			// being resized.
-			const wrapperStyle = view.getComputedStyle( wrapper );
-			const computedMinWidth = wrapperStyle.minWidth;
-			const minWidth = computedMinWidth.endsWith( '%' )
-				? ( parseFloat( computedMinWidth ) / 100 ) * containerWidth
-				: parseFloat( computedMinWidth );
+			const { offsetWidth, offsetHeight } = wrapper;
+			const wrapperStyle =
+				wrapper.ownerDocument.defaultView!.getComputedStyle( wrapper );
 			setWrapperBox( {
 				width: offsetWidth,
 				height: offsetHeight,
@@ -202,10 +244,7 @@ export default function SearchEdit( {
 				borderInlineStart: parseFloat(
 					wrapperStyle.borderInlineStartWidth
 				),
-				minWidth: Number.isNaN( minWidth ) ? undefined : minWidth,
-				maxWidth: Number.isNaN( containerWidth )
-					? undefined
-					: containerWidth,
+				...getWidthLimits( wrapper ),
 			} );
 		},
 		{ box: 'border-box' }
@@ -662,7 +701,17 @@ export default function SearchEdit( {
 							minWidth={ wrapperBox.minWidth }
 							maxWidth={ wrapperBox.maxWidth }
 							enable={ getResizableSides() }
-							onResizeStart={ () => toggleSelection!( false ) }
+							onResizeStart={ ( event, direction, elt ) => {
+								toggleSelection!( false );
+								// The observer only sees the wrapper, so a
+								// container that grew around it left stale limits.
+								const limits = getWidthLimits(
+									elt.parentElement!
+								);
+								setWrapperBox(
+									( box ) => box && { ...box, ...limits }
+								);
+							} }
 							onResize={ ( event, direction, elt ) =>
 								setTemporaryWidth( `${ elt.offsetWidth }px` )
 							}
