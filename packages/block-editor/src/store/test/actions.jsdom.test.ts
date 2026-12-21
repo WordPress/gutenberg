@@ -75,7 +75,6 @@ const {
 	replaceInnerBlocks,
 	resetBlocks,
 	selectBlock,
-	selectPreviousBlock,
 	showInsertionPoint,
 	startMultiSelect,
 	startTyping,
@@ -105,46 +104,6 @@ describe( 'actions', () => {
 		save: () => 'Saved',
 		category: 'text',
 		title: 'block title',
-	} );
-
-	describe( 'selectPreviousBlock', () => {
-		it( 'selects the next sibling instead of a disabled parent', () => {
-			const select = {
-				getPreviousBlockClientId: () => null,
-				getBlockRootClientId: () => 'parent',
-				getBlockEditingMode: ( id: string ) =>
-					id === 'parent' ? 'disabled' : 'default',
-				getNextBlockClientId: () => 'next',
-			};
-			const dispatch = {
-				selectBlock: vi.fn(),
-				clearSelectedBlock: vi.fn(),
-			};
-			selectPreviousBlock(
-				'child',
-				true
-			)( thunkArgs( { select, dispatch } ) );
-			expect( dispatch.selectBlock ).toHaveBeenCalledWith( 'next', 0 );
-		} );
-
-		it( 'clears selection when a disabled parent has no selectable sibling', () => {
-			const select = {
-				getPreviousBlockClientId: () => null,
-				getBlockRootClientId: () => 'parent',
-				getBlockEditingMode: () => 'disabled',
-				getNextBlockClientId: () => null,
-			};
-			const dispatch = {
-				selectBlock: vi.fn(),
-				clearSelectedBlock: vi.fn(),
-			};
-			selectPreviousBlock(
-				'child',
-				true
-			)( thunkArgs( { select, dispatch } ) );
-			expect( dispatch.selectBlock ).not.toHaveBeenCalled();
-			expect( dispatch.clearSelectedBlock ).toHaveBeenCalled();
-		} );
 	} );
 
 	describe( 'resetBlocks', () => {

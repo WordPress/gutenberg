@@ -19,6 +19,7 @@ import {
 	isInSameBlock,
 } from '../../utils/dom';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { setContentEditableWrapper } from './utils';
 
 const DISABLED_WRAPPER_SELECTOR = '.is-editing-disabled-non-inherited';
@@ -192,6 +193,8 @@ export function getClosestTabbable(
 }
 
 export default function useArrowNav() {
+	const selectors = useSelect( blockEditorStore );
+	const { getInheritedBlockEditingMode } = unlock( selectors );
 	const {
 		getMultiSelectedBlocksStartClientId,
 		getMultiSelectedBlocksEndClientId,
@@ -204,7 +207,7 @@ export default function useArrowNav() {
 		getSettings,
 		hasMultiSelection,
 		__unstableIsFullySelected,
-	} = useSelect( blockEditorStore );
+	} = selectors;
 	const { selectBlock, multiSelect } = useDispatch( blockEditorStore );
 	return useRefEffect< HTMLElement >( ( node ) => {
 		// Firefox extends horizontal selection in logical order by default,
@@ -222,6 +225,13 @@ export default function useArrowNav() {
 			verticalRect = null;
 		}
 
+		function isDisabledWrapper( clientId: string ) {
+			return (
+				getBlockEditingMode( clientId ) === 'disabled' &&
+				getInheritedBlockEditingMode( clientId ) !== 'disabled'
+			);
+		}
+
 		function isClosestTabbableABlock(
 			target: Element,
 			isReverse: boolean,
@@ -235,10 +245,11 @@ export default function useArrowNav() {
 			const clientId = getBlockClientId( closestTabbable ?? null );
 			return (
 				clientId &&
-				getBlockEditingMode( clientId ) !== 'disabled' &&
 				( container === node ||
-					closestTabbable?.closest( DISABLED_WRAPPER_SELECTOR ) ===
-						container )
+					( getBlockEditingMode( clientId ) !== 'disabled' &&
+						closestTabbable?.closest(
+							DISABLED_WRAPPER_SELECTOR
+						) === container ) )
 			);
 		}
 
@@ -313,10 +324,7 @@ export default function useArrowNav() {
 
 						if ( nextClientId ) {
 							event.preventDefault();
-							if (
-								getBlockEditingMode( nextClientId ) !==
-								'disabled'
-							) {
+							if ( ! isDisabledWrapper( nextClientId ) ) {
 								multiSelect( anchorClientId!, nextClientId );
 							}
 						}
@@ -386,10 +394,7 @@ export default function useArrowNav() {
 				let clientId = isReverse
 					? getMultiSelectedBlocksStartClientId()
 					: getMultiSelectedBlocksEndClientId();
-				if (
-					clientId &&
-					getBlockEditingMode( clientId ) === 'disabled'
-				) {
+				if ( clientId && isDisabledWrapper( clientId ) ) {
 					const selected = getSelectedBlockClientIds();
 					const candidates =
 						selected[ 0 ] === clientId
@@ -433,7 +438,7 @@ export default function useArrowNav() {
 
 				if ( nextClientId ) {
 					event.preventDefault();
-					if ( getBlockEditingMode( nextClientId ) !== 'disabled' ) {
+					if ( ! isDisabledWrapper( nextClientId ) ) {
 						multiSelect( selectedClientId!, nextClientId );
 					}
 				}
@@ -458,19 +463,16 @@ export default function useArrowNav() {
 			const isReverseDir = isRTL( target ) ? ! isReverse : isReverse;
 
 			if ( shiftKey ) {
+				// Only use the disabled wrapper as a boundary when it belongs
+				// to this canvas.
+				const boundary = target.closest( DISABLED_WRAPPER_SELECTOR );
+				const container =
+					boundary && node.contains( boundary ) ? boundary : node;
 				const towardStart =
-					isHorizontal && ! usesLogicalSelection
+					container !== node && isHorizontal && ! usesLogicalSelection
 						? isReverseDir
 						: isReverse;
 				if ( isNavEdge( target, towardStart ) ) {
-					// A disabled wrapper is not a selectable block. Keep native
-					// selection in its editable list so it cannot be promoted to
-					// the wrapper when it crosses into another part of the canvas.
-					const boundary = target.closest(
-						DISABLED_WRAPPER_SELECTOR
-					);
-					const container =
-						boundary && node.contains( boundary ) ? boundary : node;
 					const selection = defaultView!.getSelection()!;
 					if (
 						container !== node &&

@@ -206,7 +206,7 @@
 }
 
 .is-outline-mode .block-editor-block-list__block:not(.remove-outline) {
-	&.is-hovered:not(.is-selected):not(.is-editing-disabled),
+	&.is-hovered:not(.is-selected):not(.is-editing-disabled-non-inherited),
 	&:not(.rich-text):not([contenteditable="true"]).is-selected {
 
 		&::after {

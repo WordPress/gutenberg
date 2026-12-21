@@ -99,6 +99,47 @@ test.describe( 'Post Content focus mode', () => {
 		).toHaveText( 'New paragraph' );
 	} );
 
+	test( 'keeps an editable target after removing the last paragraph and its Group', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/group',
+			innerBlocks: [
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'Last paragraph in Group' },
+				},
+			],
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'Last paragraph in Group' ).click();
+		await pageUtils.pressKeys( 'access+z' );
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Group' } )
+		).toHaveCount( 0 );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store.getBlockName(
+						store.getSelectedBlockClientId()
+					);
+				} )
+			)
+			.toBe( 'core/paragraph' );
+		await page.keyboard.type( 'New paragraph' );
+
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		).toHaveText( 'New paragraph' );
+	} );
+
 	test( 'stops block selection at Title before disabled Post Content', async ( {
 		admin,
 		editor,
@@ -261,6 +302,42 @@ test.describe( 'Post Content focus mode', () => {
 				)
 			)
 			.toBe( 'ם' );
+	} );
+
+	test( 'keeps the selection when a shift-click ends on the disabled Post Content wrapper', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		const postContent = editor.canvas.getByRole( 'document', {
+			name: 'Block: Content',
+			exact: true,
+		} );
+		await editor.canvas.getByText( 'Page paragraph' ).click();
+		await page.keyboard.press( 'Home' );
+		await page.keyboard.press( 'Shift+End' );
+		// Exercise the mouseup path with the native range still in the paragraph.
+		await postContent.dispatchEvent( 'mouseup', {
+			shiftKey: true,
+		} );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph' ] );
 	} );
 
 	test( 'hides the hover outline on the disabled Post Content wrapper', async ( {

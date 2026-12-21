@@ -243,23 +243,14 @@ export const selectPreviousBlock =
 			dispatch.selectBlock( previousBlockClientId, -1 );
 		} else if ( fallbackToParent ) {
 			const firstParentClientId = select.getBlockRootClientId( clientId );
-			if (
-				firstParentClientId &&
-				select.getBlockEditingMode( firstParentClientId ) !== 'disabled'
-			) {
+			if ( firstParentClientId ) {
 				dispatch.selectBlock( firstParentClientId, -1 );
 			} else {
-				// A disabled parent cannot take selection; try the next sibling.
+				// Fallback to next block when no previous block and no parent
 				const nextBlockClientId =
 					select.getNextBlockClientId( clientId );
-				if (
-					nextBlockClientId &&
-					select.getBlockEditingMode( nextBlockClientId ) !==
-						'disabled'
-				) {
+				if ( nextBlockClientId ) {
 					dispatch.selectBlock( nextBlockClientId, 0 );
-				} else if ( firstParentClientId ) {
-					dispatch.clearSelectedBlock();
 				}
 			}
 		}

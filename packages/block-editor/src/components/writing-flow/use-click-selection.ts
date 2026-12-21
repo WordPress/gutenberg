@@ -30,6 +30,7 @@ export default function useClickSelection() {
 		getSelectedBlockClientIds,
 		canHostEditableRoot,
 		getBlockEditingMode,
+		getInheritedBlockEditingMode,
 	} = unlock( useSelect( blockEditorStore ) );
 	return useRefEffect< HTMLElement >(
 		( node ) => {
@@ -61,7 +62,9 @@ export default function useClickSelection() {
 				);
 				if (
 					clickedClientId &&
-					getBlockEditingMode( clickedClientId ) === 'disabled'
+					getBlockEditingMode( clickedClientId ) === 'disabled' &&
+					getInheritedBlockEditingMode( clickedClientId ) !==
+						'disabled'
 				) {
 					return;
 				}
@@ -271,6 +274,7 @@ export default function useClickSelection() {
 			getSelectedBlockClientIds,
 			canHostEditableRoot,
 			getBlockEditingMode,
+			getInheritedBlockEditingMode,
 		]
 	);
 }

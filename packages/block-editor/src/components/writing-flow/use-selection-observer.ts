@@ -115,8 +115,10 @@ export default function useSelectionObserver() {
 		stopMultiSelect,
 	} = useDispatch( blockEditorStore );
 	const {
+		getBlockEditingMode,
 		getBlockParents,
 		getBlockSelectionStart,
+		getInheritedBlockEditingMode,
 		isDraggingBlocks,
 		isMultiSelecting,
 		getSelectionStart,
@@ -131,8 +133,26 @@ export default function useSelectionObserver() {
 
 			let isTripleClick = false;
 
+			function isShiftClickOnDisabledWrapper( event: MouseEvent ) {
+				const clientId = getBlockClientId(
+					event.target as Node | null
+				);
+				return (
+					event.shiftKey &&
+					clientId &&
+					getBlockEditingMode( clientId ) === 'disabled' &&
+					getInheritedBlockEditingMode( clientId ) !== 'disabled'
+				);
+			}
+
 			function onMouseDown( event: MouseEvent ) {
 				isTripleClick = event.detail === 3;
+				if ( isShiftClickOnDisabledWrapper( event ) ) {
+					// The wrapper can receive pointer events, but cannot be an
+					// endpoint for the browser's selection or the store's.
+					event.preventDefault();
+					return;
+				}
 				// A shift+click makes a multi-selection: mark the gesture as
 				// in progress so the clicked block's focus handler does not
 				// select it (collapsing the native range being made), and so
@@ -527,7 +547,9 @@ export default function useSelectionObserver() {
 				onSelectionChange
 			);
 			function onMouseUp( event: MouseEvent ) {
-				onSelectionChange( event );
+				if ( ! isShiftClickOnDisabledWrapper( event ) ) {
+					onSelectionChange( event );
+				}
 				stopMultiSelect();
 			}
 
@@ -586,6 +608,13 @@ export default function useSelectionObserver() {
 				);
 			};
 		},
-		[ multiSelect, selectBlock, selectionChange, getBlockParents ]
+		[
+			multiSelect,
+			selectBlock,
+			selectionChange,
+			getBlockParents,
+			getBlockEditingMode,
+			getInheritedBlockEditingMode,
+		]
 	);
 }

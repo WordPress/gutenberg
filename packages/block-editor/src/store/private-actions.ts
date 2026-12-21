@@ -198,14 +198,15 @@ export const privateRemoveBlocks =
 		// husk requiring a second removal is never the intention.
 		let removeRoot = false;
 		const rootClientId = select.getBlockRootClientId( clientIds[ 0 ] );
-		const disabledRoot =
+		const disabledWrapper =
 			rootClientId &&
-			select.getBlockEditingMode( rootClientId ) === 'disabled';
-		// A wrapper that only exists as a slot of a larger block (a column
-		// in columns) or is disabled stays in place when emptied.
+			select.getBlockEditingMode( rootClientId ) === 'disabled' &&
+			select.getInheritedBlockEditingMode( rootClientId ) !== 'disabled';
+		// A layout slot or a disabled wrapper with editable children stays in
+		// place when emptied.
 		if (
 			rootClientId &&
-			! disabledRoot &&
+			! disabledWrapper &&
 			! getBlockType( select.getBlockName( rootClientId )! )?.parent
 				?.length
 		) {
@@ -223,13 +224,26 @@ export const privateRemoveBlocks =
 				);
 		}
 
+		// Removing an unmodified container affects its parent's list rather
+		// than the list of the originally selected children.
+		const removedIds = removeRoot ? [ rootClientId! ] : clientIds;
+		const removalRoot = removeRoot
+			? select.getBlockRootClientId( removedIds[ 0 ] )
+			: rootClientId;
+		const recoverInWrapper = removeRoot
+			? removalRoot &&
+				select.getBlockEditingMode( removalRoot ) === 'disabled' &&
+				select.getInheritedBlockEditingMode( removalRoot ) !==
+					'disabled'
+			: disabledWrapper;
+
 		if ( selectPrevious ) {
-			if ( disabledRoot ) {
+			if ( recoverInWrapper && removalRoot ) {
 				// The parent cannot take selection. Prefer a surviving block
 				// before the removal, then look for one after it.
-				const blockOrder = select.getBlockOrder( rootClientId );
-				const index = blockOrder.indexOf( clientIds[ 0 ] );
-				const removed = new Set( clientIds );
+				const blockOrder = select.getBlockOrder( removalRoot );
+				const index = blockOrder.indexOf( removedIds[ 0 ] );
+				const removed = new Set( removedIds );
 				const canSelect = ( id: string ) =>
 					! removed.has( id ) &&
 					select.getBlockEditingMode( id ) !== 'disabled';
@@ -244,10 +258,7 @@ export const privateRemoveBlocks =
 					dispatch.clearSelectedBlock();
 				}
 			} else {
-				dispatch.selectPreviousBlock(
-					removeRoot ? rootClientId! : clientIds[ 0 ],
-					selectPrevious
-				);
+				dispatch.selectPreviousBlock( removedIds[ 0 ], selectPrevious );
 			}
 		}
 
@@ -256,7 +267,7 @@ export const privateRemoveBlocks =
 		registry.batch( () => {
 			dispatch( {
 				type: 'REMOVE_BLOCKS',
-				clientIds: removeRoot ? [ rootClientId ] : clientIds,
+				clientIds: removedIds,
 			} );
 			// To avoid a focus loss when removing the last block, assure there is
 			// always a default block if the last of the blocks have been removed.
@@ -265,19 +276,18 @@ export const privateRemoveBlocks =
 			// editor root, that list needs a focus target when it becomes empty.
 			if (
 				selectPrevious &&
-				disabledRoot &&
-				select.getInheritedBlockEditingMode( rootClientId ) !==
-					'disabled' &&
-				! select.getBlockCount( rootClientId )
+				recoverInWrapper &&
+				removalRoot &&
+				! select.getBlockCount( removalRoot )
 			) {
 				const { defaultBlock } =
-					select.getBlockListSettings( rootClientId ) ?? {};
+					select.getBlockListSettings( removalRoot ) ?? {};
 				const name = defaultBlock?.name ?? getDefaultBlockName();
-				if ( name && select.canInsertBlockType( name, rootClientId ) ) {
+				if ( name && select.canInsertBlockType( name, removalRoot ) ) {
 					dispatch.insertBlock(
 						createBlock( name, defaultBlock?.attributes ),
 						0,
-						rootClientId
+						removalRoot
 					);
 				}
 			}
