@@ -224,6 +224,47 @@ describe( 'Menu', () => {
 			).toBeChecked();
 		} );
 
+		it( 'keeps a radio group with a null value controlled and unchecked', async () => {
+			const user = userEvent.setup();
+			const onValueChange =
+				vi.fn< ( value: 'compact' | 'comfortable' ) => void >();
+			render(
+				<Menu.Root defaultOpen>
+					<Menu.Trigger>Options</Menu.Trigger>
+					<Menu.Popup>
+						<Menu.RadioGroup
+							value={ null }
+							onValueChange={ onValueChange }
+						>
+							<Menu.GroupLabel>Density</Menu.GroupLabel>
+							<Menu.RadioItem value="compact">
+								<Menu.ItemLabel>Compact</Menu.ItemLabel>
+							</Menu.RadioItem>
+							<Menu.RadioItem value="comfortable">
+								<Menu.ItemLabel>Comfortable</Menu.ItemLabel>
+							</Menu.RadioItem>
+						</Menu.RadioGroup>
+					</Menu.Popup>
+				</Menu.Root>
+			);
+
+			const compact = screen.getByRole( 'menuitemradio', {
+				name: 'Compact',
+			} );
+			expect( compact ).not.toBeChecked();
+			expect(
+				screen.getByRole( 'menuitemradio', { name: 'Comfortable' } )
+			).not.toBeChecked();
+
+			await user.click( compact );
+
+			expect( onValueChange ).toHaveBeenCalledWith(
+				'compact',
+				expect.anything()
+			);
+			expect( compact ).not.toBeChecked();
+		} );
+
 		it.each( nestingCases )(
 			'allows $description across a separate root menu',
 			( { Parent, Child } ) => {

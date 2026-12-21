@@ -9,11 +9,6 @@ import {
 import { useDashboardInternalContext } from '../../context/dashboard-context';
 import type { DashboardWidget, GridTilePlacement } from '../../types';
 
-type NamedGridWidth = Exclude<
-	NonNullable< GridTilePlacement[ 'width' ] >,
-	number
->;
-
 export interface WidgetLayoutControlsProps {
 	/**
 	 * The instance these controls manage within the layout.
@@ -64,10 +59,6 @@ export function WidgetLayoutControls( {
 		onLayoutChange( nextLayout );
 	};
 
-	const onNamedWidthChange = ( nextWidth: NamedGridWidth ) => {
-		updateWidth( nextWidth );
-	};
-
 	const onRemove = () => {
 		onLayoutChange(
 			layout.filter(
@@ -95,7 +86,7 @@ export function WidgetLayoutControls( {
 					<Menu.Popup>
 						<Menu.RadioGroup
 							value={ width ?? null }
-							onValueChange={ onNamedWidthChange }
+							onValueChange={ updateWidth }
 						>
 							<Menu.GroupLabel>{ __( 'Width' ) }</Menu.GroupLabel>
 							<Menu.RadioItem value="fill" closeOnClick>
