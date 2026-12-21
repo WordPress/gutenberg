@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
+
+### Bug Fixes
+
+-   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
+-   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
+-   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).
+-   Fit text: Hide the Fit text control and its small font size warning for blocks that aren't in the `default` editing mode, so a content-only block, such as the template's Title in the page editor, no longer gets a Typography panel holding only that control ([#88743](https://github.com/WordPress/gutenberg/pull/88743)).
+-   `updateBlock`: Ignore `innerBlocks` updates instead of leaking them into block state, and log a development warning directing callers to `replaceInnerBlocks` ([#87953](https://github.com/WordPress/gutenberg/pull/87953)).
+-   Color block support: A block transform no longer copies a gradient onto a block that already has a background color, or a background color onto a block that already has a gradient. Before, a Cover block with a gradient that was changed to the Group block inside it gave that Group both colors ([#88112](https://github.com/WordPress/gutenberg/pull/88112)).
+
+## 20.3.0 (2026-12-16)
+
 ### New Features
 
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
@@ -15,10 +30,10 @@
 
 ### Bug Fixes
 
+-   `mergeBlocks`: Pressing Delete at the end of the text inside a Group, Cover or Media & Text block no longer deletes the following List, Table, Quote, Columns, Buttons, Cover or Custom HTML block. Only an empty text block is removed when the previous block can't be merged into ([#88515](https://github.com/WordPress/gutenberg/pull/88515)).
 -   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
 -   Inserter: Pass `undefined` instead of an empty array to `onSelectOrClose` when `QuickInserter` selects no blocks ([#88299](https://github.com/WordPress/gutenberg/pull/88299)).
--   Color block support: A block transform no longer copies a gradient onto a block that already has a background color, or a background color onto a block that already has a gradient. Before, a Cover block with a gradient that was changed to the Group block inside it gave that Group both colors ([#88112](https://github.com/WordPress/gutenberg/pull/88112)).
 -   Inserter: The pattern category panel slides out from behind the inserter, instead of over the category list or, in right-to-left languages, from its outer edge ([#87914](https://github.com/WordPress/gutenberg/pull/87914)).
 -   List View: Open the content popover on the first click on an item, without waiting for the browser to go idle ([#87924](https://github.com/WordPress/gutenberg/pull/87924)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).

@@ -180,11 +180,26 @@ const getOpenverseCaption = ( item: OpenverseMediaItem ): string => {
 	return _caption.replace( /\s{2}/g, ' ' );
 };
 
+/**
+ * Whether to ask the REST API to order results by relevance. Empty and '0'
+ * searches are ignored by WP_Query, so they fall back to the default order.
+ *
+ * @param search Search input string.
+ * @return Whether relevance ordering applies.
+ */
+const shouldOrderByRelevance = ( search: unknown ): boolean => {
+	if ( typeof search !== 'string' ) {
+		return false;
+	}
+	const trimmed = search.trim();
+	return trimmed !== '' && trimmed !== '0';
+};
+
 const getCoreMediaQuery = (
 	query: InserterMediaRequest & Record< string, unknown > = {}
 ) => ( {
 	...query,
-	orderBy: !! query?.search ? 'relevance' : 'date',
+	orderby: shouldOrderByRelevance( query?.search ) ? 'relevance' : 'date',
 } );
 
 const coreMediaFetch = async (
