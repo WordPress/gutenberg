@@ -107,18 +107,21 @@ function getWidthLimits( wrapper: HTMLElement ) {
 			blockStyle.flexBasis === 'auto' )
 	) {
 		const parentWidth = getContentWidth( layoutParent, parentStyle );
-		maxWidth = [
-			blockStyle.marginLeft,
-			blockStyle.marginRight,
+		const edges = [
 			blockStyle.paddingLeft,
 			blockStyle.paddingRight,
 			blockStyle.borderLeftWidth,
 			blockStyle.borderRightWidth,
-		].reduce(
-			( room, length ) => room - parseFloat( length ),
-			parentWidth
-		);
-		const blockMaxWidth = toPixels( blockStyle.maxWidth, parentWidth );
+		].reduce( ( sum, length ) => sum + parseFloat( length ), 0 );
+		maxWidth =
+			parentWidth -
+			parseFloat( blockStyle.marginLeft ) -
+			parseFloat( blockStyle.marginRight ) -
+			edges;
+		// A `border-box` maximum includes the padding and border.
+		const blockMaxWidth =
+			toPixels( blockStyle.maxWidth, parentWidth ) -
+			( blockStyle.boxSizing === 'border-box' ? edges : 0 );
 		if ( blockMaxWidth < maxWidth ) {
 			maxWidth = blockMaxWidth;
 		}
