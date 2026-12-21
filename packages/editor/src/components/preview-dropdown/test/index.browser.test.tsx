@@ -35,30 +35,50 @@ beforeEach( () => {
 	vi.mocked( useDispatch ).mockReturnValue( actions );
 } );
 
-it( 'keeps responsive styles discoverable but prevents activation on Desktop', async () => {
-	await render( <Preview disabled={ false } /> );
-	const trigger = page.getByRole( 'button', { name: 'View', exact: true } );
-	await userEvent.tab();
-	await expect.element( trigger ).toHaveFocus();
-	await userEvent.keyboard( '{ArrowDown}' );
-	await expect
-		.element( page.getByRole( 'menuitemradio', { name: 'Desktop' } ) )
-		.toHaveFocus();
-	const option = page.getByRole( 'menuitemcheckbox', {
-		name: 'Responsive styles',
-	} );
-	await expect.element( option ).toHaveAttribute( 'aria-disabled', 'true' );
-	await expect
-		.element( option )
-		.toHaveAccessibleDescription(
-			'Select Tablet or Mobile to style a specific viewport.'
+it.each( [
+	{ initial: false, expected: true },
+	{ initial: true, expected: false },
+] )(
+	'toggles responsive styles on Desktop from $initial to $expected',
+	async ( { initial, expected } ) => {
+		setResponsiveEditing.mockClear();
+		vi.mocked( useSelect ).mockReturnValue( {
+			deviceType: 'Desktop',
+			hasMobileViewport: true,
+			hasTabletViewport: true,
+			isResponsiveEditing: initial,
+			isResponsiveEditingEnabled: true,
+		} );
+		await render( <Preview disabled={ false } /> );
+		const trigger = page.getByRole( 'button', {
+			name: 'View',
+			exact: true,
+		} );
+		await userEvent.tab();
+		await expect.element( trigger ).toHaveFocus();
+		await userEvent.keyboard( '{ArrowDown}' );
+		await expect
+			.element( page.getByRole( 'menuitemradio', { name: 'Desktop' } ) )
+			.toHaveFocus();
+		const option = page.getByRole( 'menuitemcheckbox', {
+			name: 'Responsive styles',
+		} );
+		await expect
+			.element( option )
+			.toHaveAttribute( 'aria-checked', String( initial ) );
+		await userEvent.keyboard( '{ArrowDown}{ArrowDown}{ArrowDown}' );
+		await expect.element( option ).toHaveFocus();
+		await userEvent.keyboard( '{Enter}' );
+		expect( setResponsiveEditing ).toHaveBeenCalledExactlyOnceWith(
+			expected
 		);
-	await userEvent.keyboard( '{ArrowDown}{ArrowDown}{ArrowDown}' );
-	await expect.element( option ).toHaveFocus();
-	await userEvent.keyboard( '{Enter} ' );
-	expect( setResponsiveEditing ).not.toHaveBeenCalled();
-	await expect.element( option ).toHaveAttribute( 'aria-checked', 'false' );
-} );
+		await expect
+			.element( option )
+			.toHaveAccessibleDescription(
+				'On Desktop, style changes apply to all viewports.'
+			);
+	}
+);
 
 function Preview( { disabled }: { disabled: boolean } ) {
 	return (

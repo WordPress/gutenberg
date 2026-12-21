@@ -41,7 +41,7 @@ import type { BlockToolbarProps, PrivateBlockToolbarProps } from './types';
  * @param props.focusOnMount                Focus the toolbar when mounted.
  * @param props.__experimentalInitialIndex  The initial index of the toolbar item to focus.
  * @param props.__experimentalOnIndexChange Callback function to be called when the index of the focused toolbar item changes.
- * @param props.variant                     Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+ * @param props.variant                     Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
  * @param props.showPlaceholder             While no block is selected, show the default block's icon and the mover, disabled.
  */
 export function PrivateBlockToolbar( {
@@ -165,8 +165,6 @@ export function PrivateBlockToolbar( {
 		};
 	}, [] );
 
-	const toolbarWrapperRef = useRef( null );
-
 	// Handles highlighting the current block outline on hover or focus of the
 	// block type toolbar area.
 	const nodeRef = useRef< HTMLDivElement >( null );
@@ -204,7 +202,8 @@ export function PrivateBlockToolbar( {
 			className={ classes }
 			/* translators: accessibility text for the block toolbar */
 			aria-label={ __( 'Block tools' ) }
-			// The variant is applied as "toolbar" when undefined, which is the black border style of the dropdown from the toolbar popover.
+			// `"toolbar"` selects the surfaced toolbar. `PrivateBlockToolbar`
+			// defaults to `"unstyled"`, which is the flat docked bar.
 			variant={ variant === 'toolbar' ? undefined : variant }
 			focusOnMount={ focusOnMount }
 			__experimentalInitialIndex={ __experimentalInitialIndex }
@@ -213,7 +212,7 @@ export function PrivateBlockToolbar( {
 			// this is not persisted. See https://github.com/WordPress/gutenberg/pull/25760#issuecomment-717906169
 			key={ toolbarKey }
 		>
-			<div ref={ toolbarWrapperRef } className={ innerClasses }>
+			<div className={ innerClasses }>
 				{ showParentSelector && ! isMultiToolbar && isLargeViewport && (
 					<BlockParentSelector />
 				) }
@@ -321,7 +320,7 @@ export const showPlaceholderKey = Symbol( 'showPlaceholder' );
  *
  * @param {Object}  props                Components props.
  * @param {boolean} props.hideDragHandle Show or hide the Drag Handle for drag and drop functionality.
- * @param {string}  props.variant        Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+ * @param {string}  props.variant        Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
  */
 export default function BlockToolbar(
 	props: BlockToolbarProps & { [ showPlaceholderKey ]?: boolean }
