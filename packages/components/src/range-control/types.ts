@@ -245,7 +245,6 @@ export type TooltipProps = {
 	renderTooltipContent?: (
 		value?: ControlledRangeValue
 	) => string | number | null | undefined;
-	zIndex?: number;
 };
 
 export type UseControlledRangeValueArgs = {
