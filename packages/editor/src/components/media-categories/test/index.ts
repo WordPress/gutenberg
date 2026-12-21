@@ -101,6 +101,35 @@ describe( 'getInserterMediaCategories', () => {
 		} );
 	} );
 
+	it.each( [
+		[ 'apple', 'relevance' ],
+		[ '   ', 'date' ],
+		[ '0', 'date' ],
+	] )(
+		'orders a search for "%s" by %s',
+		async ( search, expectedOrderby ) => {
+			const getEntityRecords = vi.fn().mockResolvedValue( [] );
+			vi.mocked( resolveSelect ).mockReturnValue( {
+				getEntityRecords,
+			} as never );
+			vi.mocked( select ).mockReturnValue( {
+				getEntityRecordsTotalItems: vi.fn(),
+				getEntityRecordsTotalPages: vi.fn(),
+			} as never );
+
+			const images = getInserterMediaCategories( 42, 'Post' ).find(
+				( category ) => category.name === 'images'
+			);
+			await images!.fetch!( { per_page: 20, search } );
+
+			expect( getEntityRecords ).toHaveBeenCalledWith(
+				'postType',
+				'attachment',
+				expect.objectContaining( { orderby: expectedOrderby } )
+			);
+		}
+	);
+
 	it( 'attaches and detaches attachment records', async () => {
 		const saveEntityRecord = vi.fn().mockResolvedValue( {} );
 		vi.mocked( dispatch ).mockReturnValue( { saveEntityRecord } as never );
