@@ -60,9 +60,8 @@ describe( 'full post content fixture', () => {
 		registerCoreBlocks();
 
 		if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-			__experimentalRegisterExperimentalCoreBlocks( {
-				enableFSEBlocks: true,
-			} );
+			window.__experimentalEnableBlockExperiments = true;
+			__experimentalRegisterExperimentalCoreBlocks();
 		}
 	} );
 

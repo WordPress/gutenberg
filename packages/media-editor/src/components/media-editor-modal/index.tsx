@@ -106,7 +106,7 @@ export function MediaEditorModal( {
 			noticesPortalElement={ portalElement }
 			// Rotate, flip and aspect ratio are only in the Crop panel for now.
 			// This can go once they move under the canvas (#87282).
-			defaultPanel="crop"
+			defaultPanel="core/crop"
 			onClose={ handleClose }
 			onSaved={ ( { id: savedId, url, previous } ) => {
 				if ( savedId && onUpdate ) {
