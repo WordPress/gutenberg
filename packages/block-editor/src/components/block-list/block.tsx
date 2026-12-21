@@ -843,6 +843,14 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				isSectionBlock,
 				isWithinSectionBlock: !! sectionBlockClientId,
 				isSelectionWithinCurrentSection,
+				// POC: in pattern editing mode, a pattern keeps its outline
+				// while a block inside it is selected, both as a section and
+				// while it is being edited.
+				isSectionWithSelectedChild:
+					isAncestorOfSelectedBlock &&
+					! getSettings().disableContentOnlyForUnsyncedPatterns &&
+					( isSectionBlock ||
+						getEditedContentOnlySection() === clientId ),
 				blockType,
 				canRemove,
 				canMove,
@@ -953,6 +961,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isSectionBlock,
 		isWithinSectionBlock,
 		isSelectionWithinCurrentSection,
+		isSectionWithSelectedChild,
 		isEditingDisabled,
 		hasEditableOutline,
 		className,
@@ -993,6 +1002,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isSectionBlock,
 		isWithinSectionBlock,
 		isSelectionWithinCurrentSection,
+		isSectionWithSelectedChild,
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,

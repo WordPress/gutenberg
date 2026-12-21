@@ -50,6 +50,8 @@ export interface PrivateBlockContextValue {
 	isSectionBlock?: boolean;
 	isWithinSectionBlock?: boolean;
 	isSelectionWithinCurrentSection?: boolean;
+	/** POC: a section (pattern) that contains the selected block. */
+	isSectionWithSelectedChild?: boolean;
 	isEditingDisabled?: boolean;
 	hasEditableOutline?: boolean;
 	isEditingContentOnlySection?: boolean;
