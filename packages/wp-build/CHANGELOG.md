@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Routes also load the stylesheets of the classic scripts they depend on, as pages already do for boot's dependencies ([#87083](https://github.com/WordPress/gutenberg/pull/87083)).
+
 ## 0.30.0 (2026-12-16)
 
 ### Enhancements
