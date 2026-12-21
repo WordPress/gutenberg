@@ -13,16 +13,20 @@ import { cog } from '@wordpress/icons';
 import warning from '@wordpress/warning';
 import { useInstanceId } from '@wordpress/compose';
 import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Button, pending WordPress/gutenberg#76135.
+	Button,
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
 	SelectControl,
 	Stack,
+	Tabs,
 } from '@wordpress/ui';
 import { SORTING_DIRECTIONS, sortIcons, sortLabels } from '../../constants';
 import { VIEW_LAYOUTS } from '../dataviews-layouts';
 import type { View } from '../../types';
 import DataViewsContext from '../dataviews-context';
 import { PropertiesSection } from './properties-section';
+import getHideableFields from '../../utils/get-hideable-fields';
 
 const DATAVIEWS_CONFIG_POPOVER_PROPS = {
 	className: 'dataviews-config__popover',
@@ -257,31 +261,111 @@ function ResetViewButton() {
 	const isDisabled = onReset === false;
 
 	return (
-		<WCButton
-			variant="tertiary"
-			size="compact"
-			disabled={ isDisabled }
-			accessibleWhenDisabled
-			className="dataviews-view-config__reset-button"
-			onClick={ () => {
-				if ( typeof onReset === 'function' ) {
-					onReset();
-				}
-			} }
-		>
-			{ __( 'Reset view' ) }
-		</WCButton>
+		<div className="dataviews-view-config__footer">
+			<Button
+				variant="outline"
+				disabled={ isDisabled }
+				focusableWhenDisabled
+				className="dataviews-view-config__reset-button"
+				onClick={ () => {
+					if ( typeof onReset === 'function' ) {
+						onReset();
+					}
+				} }
+			>
+				{ __( 'Reset view' ) }
+			</Button>
+		</div>
+	);
+}
+
+function AppearanceSection() {
+	const { view } = useContext( DataViewsContext );
+	const activeLayout = VIEW_LAYOUTS.find(
+		( layout ) => layout.type === view.type
+	);
+	return (
+		<Stack direction="column" gap="lg">
+			<Stack
+				direction="row"
+				gap="sm"
+				className="dataviews-view-config__sort-controls"
+			>
+				<SortFieldControl />
+				<SortDirectionControl />
+			</Stack>
+			{ !! activeLayout?.viewConfigOptions && (
+				<activeLayout.viewConfigOptions />
+			) }
+			<ItemsPerPageControl />
+		</Stack>
+	);
+}
+
+function ViewConfigContent() {
+	const { view, fields } = useContext( DataViewsContext );
+	const hasProperties = getHideableFields( view, fields ).length > 0;
+
+	return (
+		<Stack direction="column" className="dataviews-view-config" gap="xl">
+			{ hasProperties ? (
+				<Tabs.Root
+					defaultValue="appearance"
+					className="dataviews-view-config__tabs"
+				>
+					<Tabs.List
+						variant="minimal"
+						className="dataviews-view-config__tablist"
+					>
+						<Tabs.Tab
+							value="appearance"
+							className="dataviews-view-config__tab"
+						>
+							{ __( 'Appearance' ) }
+						</Tabs.Tab>
+						<Tabs.Tab
+							value="properties"
+							className="dataviews-view-config__tab"
+						>
+							{ __( 'Properties' ) }
+						</Tabs.Tab>
+					</Tabs.List>
+					<Tabs.Panel
+						value="appearance"
+						className="dataviews-view-config__panel"
+						keepMounted
+					>
+						<AppearanceSection />
+					</Tabs.Panel>
+					<Tabs.Panel
+						value="properties"
+						className="dataviews-view-config__panel"
+						keepMounted
+					>
+						<PropertiesSection showLabel={ false } />
+					</Tabs.Panel>
+				</Tabs.Root>
+			) : (
+				<>
+					<Heading
+						level={ 2 }
+						className="dataviews-settings-section__title"
+					>
+						{ __( 'Appearance' ) }
+					</Heading>
+					<AppearanceSection />
+				</>
+			) }
+			<ResetViewButton />
+		</Stack>
 	);
 }
 
 export function DataviewsViewConfigDropdown() {
-	const { view, onReset } = useContext( DataViewsContext );
+	const { onReset } = useContext( DataViewsContext );
 	const popoverId = useInstanceId(
 		_DataViewsViewConfig,
 		'dataviews-view-config-dropdown'
-	);
-	const activeLayout = VIEW_LAYOUTS.find(
-		( layout ) => layout.type === view.type
 	);
 	const isModified = typeof onReset === 'function';
 	return (
@@ -316,41 +400,7 @@ export function DataviewsViewConfigDropdown() {
 					paddingSize="medium"
 					className="dataviews-config__popover-content-wrapper"
 				>
-					<Stack
-						direction="column"
-						className="dataviews-view-config"
-						gap="xl"
-					>
-						<Stack
-							direction="row"
-							justify="space-between"
-							align="center"
-							className="dataviews-view-config__header"
-						>
-							<Heading
-								level={ 2 }
-								className="dataviews-settings-section__title"
-							>
-								{ __( 'Appearance' ) }
-							</Heading>
-							<ResetViewButton />
-						</Stack>
-						<Stack direction="column" gap="lg">
-							<Stack
-								direction="row"
-								gap="sm"
-								className="dataviews-view-config__sort-controls"
-							>
-								<SortFieldControl />
-								<SortDirectionControl />
-							</Stack>
-							{ !! activeLayout?.viewConfigOptions && (
-								<activeLayout.viewConfigOptions />
-							) }
-							<ItemsPerPageControl />
-							<PropertiesSection />
-						</Stack>
-					</Stack>
+					<ViewConfigContent />
 				</DropdownContentWrapper>
 			) }
 		/>
