@@ -9,6 +9,7 @@
 ### Bug Fixes
 
 -   DataViews: With infinite scroll, set each item's `aria-posinset` in the `list`, `table` and `activity` layouts to its position in the whole set, as the `grid` layout does. Before, these layouts numbered the loaded items from 1, so a view with a later `startPosition` gave screen readers the wrong position ([#88776](https://github.com/WordPress/gutenberg/pull/88776)).
+-   Field API: When a field's `format` sets a value of the wrong type, or a `weekStartsOn` or `decimals` outside its range, use the type's default for that value. Before, the value replaced the default, so formatting the field's value or rendering its calendar could throw. Values that only worked by accident now fall back to the default too: a numeric string such as `weekStartsOn: '1'` or `decimals: '3'`, and `false` or `null` as a separator. Pass `''` to show no thousands separator ([#88921](https://github.com/WordPress/gutenberg/pull/88921)).
 
 ### Internal
 
