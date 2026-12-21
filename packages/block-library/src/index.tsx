@@ -153,9 +153,6 @@ const getAllBlocks = () => {
 		gallery,
 		list,
 		listItem,
-		descriptionList,
-		descriptionTerm,
-		descriptionDetail,
 		quote,
 
 		// Register all remaining core blocks.
@@ -174,6 +171,9 @@ const getAllBlocks = () => {
 		columns,
 		commentAuthorAvatar,
 		cover,
+		descriptionList,
+		descriptionTerm,
+		descriptionDetail,
 		details,
 		embed,
 		file,
