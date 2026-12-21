@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Post Terms, Post Excerpt, Post Date, Post Author Name, Post Author Biography, Post Time to Read, and Read More: Add wide and full alignment support, as Post Title and Post Featured Image have ([#86434](https://github.com/WordPress/gutenberg/pull/86434)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).

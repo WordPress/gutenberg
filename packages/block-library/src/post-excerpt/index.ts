@@ -7,7 +7,8 @@ import deprecated from './deprecated';
 import type { BlockModule } from '../utils/types';
 import type { PostExcerptAttributes } from './types';
 
-const metadata: BlockModule< PostExcerptAttributes >[ 'metadata' ] = blockJson;
+const metadata =
+	blockJson as BlockModule< PostExcerptAttributes >[ 'metadata' ];
 const { name } = blockJson;
 export { metadata, name };
 

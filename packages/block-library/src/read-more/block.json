@@ -19,6 +19,7 @@
 	"usesContext": [ "postId" ],
 	"supports": {
 		"anchor": true,
+		"align": [ "wide", "full" ],
 		"html": false,
 		"background": {
 			"backgroundImage": true,
