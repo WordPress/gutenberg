@@ -5,7 +5,6 @@ import { useMergeRefs } from '@wordpress/compose';
 import { useDeprioritizedInitialFocus } from '../utils/use-deprioritized-initial-focus';
 import { SCROLL_CONTAINER_ATTR } from '../utils/use-overlay-scroll-state-attributes';
 import { renderSlotWithChildren } from '../utils/render-slot-with-children';
-import { stopNavigationKeyPropagation } from '../utils/stop-navigation-key-propagation';
 import { DrawerValidationProvider, useDrawerModal } from './context';
 import { Portal } from './portal';
 import styles from './style.module.scss';
@@ -25,16 +24,7 @@ const CLOSE_ICON_ATTR = 'data-wp-ui-drawer-close-icon';
  * logic on up/down drawers cannot engage.
  */
 const Popup = forwardRef< HTMLDivElement, PopupProps >( function DrawerPopup(
-	{
-		className,
-		portal,
-		children,
-		size,
-		initialFocus,
-		finalFocus,
-		onKeyDown,
-		...props
-	},
+	{ className, portal, children, size, initialFocus, finalFocus, ...props },
 	ref
 ) {
 	const { resolvedInitialFocus, popupRef } = useDeprioritizedInitialFocus( {
@@ -76,7 +66,6 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >( function DrawerPopup(
 					initialFocus={ resolvedInitialFocus }
 					finalFocus={ finalFocus }
 					{ ...props }
-					onKeyDown={ stopNavigationKeyPropagation( onKeyDown ) }
 					data-wp-ui-overlay-modal={ modal === true ? '' : undefined }
 				>
 					<DrawerValidationProvider>

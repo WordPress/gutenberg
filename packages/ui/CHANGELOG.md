@@ -6,6 +6,7 @@
 
 -   `Menu.RadioGroup`: Infer the value type from `value` and `onValueChange`. A `value` that the handler does not accept, such as `null`, is now a type error ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
 -   `Select.Root`, `SelectControl`: Add `onItemHighlighted`, called when the highlighted item changes, like on `Combobox.Root` ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+-   `Dialog`, `AlertDialog`, `Drawer`: Let arrow, Home and End keys pressed inside the popup reach listeners outside it, as with the `@wordpress/components` `Modal`. Keyboard sorting inside the popup now works ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
 
 ### Bug Fixes
 

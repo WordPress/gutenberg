@@ -4,7 +4,6 @@ import { forwardRef, useContext } from '@wordpress/element';
 import { useMergeRefs } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { renderSlotWithChildren } from '../utils/render-slot-with-children';
-import { stopNavigationKeyPropagation } from '../utils/stop-navigation-key-propagation';
 import { Button } from '../button';
 import dialogStyles from '../dialog/style.module.scss';
 import focusStyles from '../utils/css/focus.module.scss';
@@ -36,7 +35,6 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >(
 			stickyFooter = true,
 			initialFocus,
 			finalFocus,
-			onKeyDown,
 			...props
 		},
 		ref
@@ -136,7 +134,6 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >(
 					initialFocus={ resolvedInitialFocus }
 					finalFocus={ finalFocus }
 					{ ...props }
-					onKeyDown={ stopNavigationKeyPropagation( onKeyDown ) }
 					data-wp-ui-overlay-modal=""
 				>
 					{ stickyHeader && headerElement }
