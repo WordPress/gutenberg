@@ -391,6 +391,9 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 
 interface GridCellProps< Item > extends GridItemOwnProps< Item > {
 	role: 'gridcell' | 'article';
+	// The row the item is navigated in. Items are not children of their row
+	// element.
+	rowId?: string;
 	onItemMouseDown: ItemSelectionHandler;
 	onItemClickCapture: ItemSelectionHandler;
 }
@@ -399,6 +402,7 @@ interface GridCellProps< Item > extends GridItemOwnProps< Item > {
 // `DataViewsContext` in a cell or its item.
 function UnmemoizedGridCell< Item >( {
 	role,
+	rowId,
 	onItemMouseDown,
 	onItemClickCapture,
 	...itemProps
@@ -406,6 +410,9 @@ function UnmemoizedGridCell< Item >( {
 	const { itemId } = itemProps;
 	return (
 		<Composite.Item
+			// @ts-expect-error Ariakit's `rowId` is passed through to its item,
+			// but `Composite.Item` does not declare it yet.
+			rowId={ rowId }
 			render={ ( props ) => (
 				<GridItem
 					{ ...props }
@@ -474,9 +481,12 @@ export default function CompositeGrid< Item >( {
 	const selectedIds = useMemo( () => new Set( selection ), [ selection ] );
 	const { showTitle = true, showMedia = true, showDescription = true } = view;
 	const gridColumns = useGridColumns();
+	const rowIdPrefix = useInstanceId(
+		CompositeGrid,
+		'dataviews-view-grid-row'
+	);
 	// The number of columns is only known once the grid is attached and
-	// measured. Rendering the items before that would mount them in the wrong
-	// rows and remount them all right after.
+	// measured, so the items are only rendered from then on.
 	const [ isAttached, setIsAttached ] = useState( false );
 	const attachedRef = useCallback( ( element: HTMLDivElement | null ) => {
 		if ( element ) {
@@ -638,7 +648,10 @@ export default function CompositeGrid< Item >( {
 				! isInfiniteScroll && (
 					<Composite
 						role="grid"
-						style={ gridStyle }
+						style={ {
+							...gridStyle,
+							gridTemplateColumns: `repeat( ${ gridColumns }, minmax(0, 1fr) )`,
+						} }
 						className={ clsx( 'dataviews-view-grid', className, {
 							[ `has-${ view.layout?.density }-density` ]:
 								view.layout?.density &&
@@ -653,76 +666,69 @@ export default function CompositeGrid< Item >( {
 						ref={ gridRef }
 						inert={ inertValue( inert ) }
 					>
-						{ ( isAttached ? chunk( data, gridColumns ) : [] ).map(
-							( row, i ) => (
-								<Composite.Row
+						{ /*
+						 * Rows are empty elements that own their items through
+						 * `aria-owns`, so the items stay mounted when the number
+						 * of columns changes. They sit in a group of their own
+						 * because adding or removing a sibling of the items makes
+						 * WebKit restyle every item.
+						 */ }
+						<div
+							role="rowgroup"
+							className="dataviews-view-grid__rows"
+						>
+							{ ( isAttached
+								? chunk( data, gridColumns )
+								: []
+							).map( ( row, i ) => (
+								<div
 									key={ i }
-									render={
-										<div
-											role="row"
-											aria-rowindex={ i + 1 }
-											aria-label={ sprintf(
-												/* translators: %d: The row number in the grid */
-												__( 'Row %d' ),
-												i + 1
-											) }
-											className="dataviews-view-grid__row"
-											style={ {
-												gridTemplateColumns: `repeat( ${ gridColumns }, minmax(0, 1fr) )`,
-											} }
-										/>
-									}
-								>
-									{ row.map( ( item ) => {
-										const itemId = getItemId( item );
-										return (
-											<GridCell
-												key={ itemId }
-												itemId={ itemId }
-												role="gridcell"
-												showTitle={ showTitle }
-												showMedia={ showMedia }
-												showDescription={
-													showDescription
-												}
-												isSelected={ selectedIds.has(
-													itemId
-												) }
-												onChangeSelection={
-													onChangeSelection
-												}
-												onClickItem={ onClickItem }
-												isItemClickable={
-													isItemClickable
-												}
-												renderItemLink={
-													renderItemLink
-												}
-												item={ item }
-												actions={ actions }
-												onItemMouseDown={
-													onItemMouseDown
-												}
-												onItemClickCapture={
-													onItemClickCapture
-												}
-												mediaField={ mediaField }
-												titleField={ titleField }
-												descriptionField={
-													descriptionField
-												}
-												regularFields={ regularFields }
-												badgeFields={ badgeFields }
-												hasBulkActions={
-													hasBulkActions
-												}
-												config={ MEDIA_CONFIG }
-											/>
-										);
-									} ) }
-								</Composite.Row>
-							)
-						) }
+									role="row"
+									aria-rowindex={ i + 1 }
+									aria-label={ sprintf(
+										/* translators: %d: The row number in the grid */
+										__( 'Row %d' ),
+										i + 1
+									) }
+									aria-owns={ row
+										.map( getItemId )
+										.join( ' ' ) }
+									className="dataviews-view-grid__row"
+								/>
+							) ) }
+						</div>
+						{ ( isAttached ? data : [] ).map( ( item, index ) => {
+							const itemId = getItemId( item );
+							return (
+								<GridCell
+									key={ itemId }
+									itemId={ itemId }
+									rowId={ `${ rowIdPrefix }-${ Math.floor(
+										index / gridColumns
+									) }` }
+									role="gridcell"
+									showTitle={ showTitle }
+									showMedia={ showMedia }
+									showDescription={ showDescription }
+									isSelected={ selectedIds.has( itemId ) }
+									onChangeSelection={ onChangeSelection }
+									onClickItem={ onClickItem }
+									isItemClickable={ isItemClickable }
+									renderItemLink={ renderItemLink }
+									item={ item }
+									actions={ actions }
+									onItemMouseDown={ onItemMouseDown }
+									onItemClickCapture={ onItemClickCapture }
+									mediaField={ mediaField }
+									titleField={ titleField }
+									descriptionField={ descriptionField }
+									regularFields={ regularFields }
+									badgeFields={ badgeFields }
+									hasBulkActions={ hasBulkActions }
+									config={ MEDIA_CONFIG }
+								/>
+							);
+						} ) }
 					</Composite>
 				)
 			}
