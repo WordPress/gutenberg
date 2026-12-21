@@ -1210,6 +1210,11 @@ export const __unstableSplitSelection =
 			},
 		};
 
+		// The anchor is an HTML ID, so it must stay on one block only.
+		if ( blockA.clientId === blockB.clientId ) {
+			delete tail.attributes.anchor;
+		}
+
 		// When splitting a block, attempt to convert the tail block to the
 		// default block type. For example, when splitting a heading block, the
 		// tail block will be converted to a paragraph block. Note that for

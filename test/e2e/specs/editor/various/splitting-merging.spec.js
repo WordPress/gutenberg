@@ -588,6 +588,66 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 		] );
 	} );
 
+	test( 'should not copy the anchor when splitting a block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/heading',
+			attributes: { content: 'FirstSecond', anchor: 'first' },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Heading' } )
+			.click();
+		await page.keyboard.press( 'End' );
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 6 } );
+		await page.keyboard.press( 'Enter' );
+
+		await expect.poll( editor.getEditedPostContent ).toBe(
+			`<!-- wp:heading {"anchor":"first"} -->
+<h2 id="first" class="wp-block-heading">First</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Second</p>
+<!-- /wp:paragraph -->`
+		);
+	} );
+
+	test( 'should not copy the anchor when pressing Enter at the end of a list item', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/list',
+			innerBlocks: [
+				{
+					name: 'core/list-item',
+					attributes: { content: 'One', anchor: 'one' },
+				},
+			],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: List item' } )
+			.click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'Two' );
+
+		await expect.poll( editor.getEditedPostContent ).toBe(
+			`<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item {"anchor":"one"} -->
+<li id="one">One</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>Two</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->`
+		);
+	} );
+
 	test( 'should not split with line break in front', async ( {
 		editor,
 		page,
