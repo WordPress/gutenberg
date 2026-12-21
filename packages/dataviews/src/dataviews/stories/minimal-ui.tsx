@@ -90,14 +90,7 @@ function TwoLinesWithPopover( {
 			) }
 			renderContent={ () => (
 				<Stack direction="column" gap="sm" style={ { width: '40ch' } }>
-					<Text
-						variant="heading-sm"
-						style={ {
-							color: 'var(--wpds-color-foreground-content-neutral)',
-						} }
-					>
-						{ title }
-					</Text>
+					<Text variant="heading-sm">{ title }</Text>
 					<Text
 						render={ <p /> }
 						variant="body-md"

@@ -8,6 +8,7 @@
 
 			--wp-ui-notice-background-color: var(--wpds-color-background-surface-neutral-weak);
 			--wp-ui-notice-border-color: var(--wpds-color-stroke-surface-neutral);
+			--wp-ui-notice-title-color: var(--wpds-color-foreground-content-neutral-strong);
 			--wp-ui-notice-text-color: var(--wpds-color-foreground-content-neutral);
 			--wp-ui-notice-decorative-icon-color: var(--wpds-color-foreground-content-neutral);
 
@@ -75,6 +76,13 @@
 			margin-inline-start: var(--wpds-dimension-gap-xs);
 		}
 
+		.is-info,
+		.is-warning,
+		.is-success,
+		.is-error {
+			--wp-ui-notice-title-color: var(--wp-ui-notice-text-color);
+		}
+
 		.is-info {
 			--wp-ui-notice-background-color: var(--wpds-color-background-surface-info-weak);
 			--wp-ui-notice-border-color: var(--wpds-color-stroke-surface-info);
@@ -114,11 +122,11 @@
 
 	@layer compositions {
 		.title {
-			--_gcd-heading-color: var(--wp-ui-notice-text-color);
+			--_gcd-heading-color: var(--wp-ui-notice-title-color);
 
 			grid-column: 2;
 			padding-block: var(--text-vertical-padding);
-			color: var(--wp-ui-notice-text-color);
+			color: var(--wp-ui-notice-title-color);
 		}
 
 		/* Override `Text` margin */
