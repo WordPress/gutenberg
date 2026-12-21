@@ -26,18 +26,11 @@ import {
 } from '../../store/constants';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import { WELCOME_GUIDE_MODAL_NAME } from './use-register-welcome-guide';
 
 const { getPopulatedCategories, searchItems } = unlock(
 	blockEditorPrivateApis
 );
-
-/**
- * Name the welcome guides register themselves under in the interface store.
- * Registration happens in each editor, so this only ever reflects a guide that
- * is actually rendered — unlike the underlying preferences, which are shared
- * between editors and would leak across them.
- */
-const WELCOME_GUIDE_MODAL_NAME = 'editor/welcome-guide';
 
 const ALL_PATTERNS_CATEGORY = {
 	name: 'allPatterns',

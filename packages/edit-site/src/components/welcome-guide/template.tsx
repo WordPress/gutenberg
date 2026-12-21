@@ -2,8 +2,13 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { Guide } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { store as preferencesStore } from '@wordpress/preferences';
-import { store as editorStore } from '@wordpress/editor';
-import useRegisterWelcomeGuide from './use-register-welcome-guide';
+import {
+	store as editorStore,
+	privateApis as editorPrivateApis,
+} from '@wordpress/editor';
+import { unlock } from '../../lock-unlock';
+
+const { useRegisterWelcomeGuide } = unlock( editorPrivateApis );
 
 export default function WelcomeGuideTemplate() {
 	const { set: setPreference } = useDispatch( preferencesStore );

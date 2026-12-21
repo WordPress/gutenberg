@@ -1,9 +1,14 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
-import { unlock } from '../../lock-unlock';
+import { store as interfaceStore } from '@wordpress/interface';
 
-const { interfaceStore } = unlock( editorPrivateApis );
+/**
+ * Name the welcome guides register themselves under in the interface store.
+ * Registration happens in each editor, so this only ever reflects a guide that
+ * is actually rendered — unlike the underlying preferences, which are shared
+ * between editors and would leak across them.
+ */
+export const WELCOME_GUIDE_MODAL_NAME = 'editor/welcome-guide';
 
 /**
  * Registers a visible welcome guide with the interface store so that other
@@ -21,11 +26,11 @@ export default function useRegisterWelcomeGuide( isVisible: boolean ) {
 			return;
 		}
 
-		openModal( 'editor/welcome-guide' );
+		openModal( WELCOME_GUIDE_MODAL_NAME );
 
 		return () => {
 			// Only close if another modal hasn't taken over in the meantime.
-			if ( isModalActive( 'editor/welcome-guide' ) ) {
+			if ( isModalActive( WELCOME_GUIDE_MODAL_NAME ) ) {
 				closeModal();
 			}
 		};

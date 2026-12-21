@@ -4,8 +4,11 @@ import { __ } from '@wordpress/i18n';
 import { createInterpolateElement } from '@wordpress/element';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as coreStore } from '@wordpress/core-data';
+import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import WelcomeGuideImage from './image';
-import useRegisterWelcomeGuide from './use-register-welcome-guide';
+import { unlock } from '../../lock-unlock';
+
+const { useRegisterWelcomeGuide } = unlock( editorPrivateApis );
 
 export default function WelcomeGuideEditor() {
 	const { set: setPreference } = useDispatch( preferencesStore );
