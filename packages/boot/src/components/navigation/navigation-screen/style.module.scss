@@ -11,6 +11,9 @@
 }
 
 .title-icon {
+	// HStack sets `width: 100%`. Count the padding inside that width, so the
+	// row, and the title's focus ring, stay within the sidebar.
+	box-sizing: border-box;
 	padding-block-start: variables.$grid-unit-15;
 	padding-inline-end: variables.$grid-unit-20;
 	padding-block-end: variables.$grid-unit-10;
