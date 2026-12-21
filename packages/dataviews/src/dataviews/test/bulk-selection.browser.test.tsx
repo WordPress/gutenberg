@@ -137,9 +137,13 @@ it( 'shows "Clear selection" as an icon when the text grows without a resize', a
 		32
 	);
 
-	// The text spacing of WCAG 1.4.12, as a bookmarklet would set it.
-	container.style.letterSpacing = '0.12em';
-	container.style.wordSpacing = '0.16em';
+	// The text spacing of WCAG 1.4.12, as a bookmarklet would set it. Only on
+	// the toolbar, so nothing else resizes and renders it again.
+	const toolbar = clear
+		.element()
+		.closest< HTMLElement >( '.dataviews-bulk-actions' )!;
+	toolbar.style.letterSpacing = '0.12em';
+	toolbar.style.wordSpacing = '0.16em';
 	await expect
 		.poll( () => clear.element().getBoundingClientRect().width )
 		.toBe( 32 );

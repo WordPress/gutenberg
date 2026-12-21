@@ -1,7 +1,9 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import {
+	useCallback,
 	useContext,
+	useEffect,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -9,11 +11,7 @@ import {
 } from '@wordpress/element';
 import { useRegistry } from '@wordpress/data';
 import { closeSmall, chevronDown } from '@wordpress/icons';
-import {
-	useMergeRefs,
-	useResizeObserver,
-	useViewportMatch,
-} from '@wordpress/compose';
+import { useViewportMatch } from '@wordpress/compose';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Button, pending WordPress/gutenberg#76135.
 	Button,
@@ -227,14 +225,6 @@ function ActionButton< Item >( {
 	);
 }
 
-// The elements whose size decides whether "Clear selection" fits.
-type ClearSelectionFitRefs = {
-	toolbar: React.Ref< HTMLDivElement >;
-	count: React.Ref< HTMLSpanElement >;
-	actions: React.Ref< HTMLDivElement >;
-	clear: React.Ref< HTMLButtonElement >;
-};
-
 function renderBulkActionsContent< Item >(
 	data: Item[],
 	actions: Action< Item >[],
@@ -248,7 +238,7 @@ function renderBulkActionsContent< Item >(
 	onChangeSelection: SetSelection,
 	totalItems: number,
 	isMobile: boolean,
-	fitRefs: ClearSelectionFitRefs,
+	toolbarRef: React.Ref< HTMLDivElement >,
 	isClearSelectionIconOnly: boolean,
 	selectionCheckboxRef?: React.Ref< HTMLSpanElement >,
 	onClearSelection?: () => void
@@ -265,7 +255,6 @@ function renderBulkActionsContent< Item >(
 				disabled={ ! isClearSelectionIconOnly || !! actionInProgress }
 				render={
 					<Button
-						ref={ fitRefs.clear }
 						className="dataviews-bulk-actions__clear"
 						variant="minimal"
 						tone="neutral"
@@ -303,7 +292,7 @@ function renderBulkActionsContent< Item >(
 		) );
 	return (
 		<Stack
-			ref={ fitRefs.toolbar }
+			ref={ toolbarRef }
 			direction="row"
 			className={ clsx( 'dataviews-bulk-actions', {
 				'is-clear-selection-icon-only': isClearSelectionIconOnly,
@@ -332,10 +321,7 @@ function renderBulkActionsContent< Item >(
 				) }
 			</Field.Root>
 			{ !! selection.length && (
-				<span
-					ref={ fitRefs.count }
-					className="dataviews-bulk-actions-footer__item-count"
-				>
+				<span className="dataviews-bulk-actions-footer__item-count">
 					{ getFooterMessage(
 						selection.length,
 						data.length,
@@ -345,7 +331,6 @@ function renderBulkActionsContent< Item >(
 				</span>
 			) }
 			<Stack
-				ref={ fitRefs.actions }
 				direction="row"
 				className="dataviews-bulk-actions__actions"
 				gap="md"
@@ -458,7 +443,10 @@ function BulkActionsContent< Item >( {
 	// Whether "Clear selection" only fits as an icon. Measured with the text,
 	// as it doesn't depend on the viewport but on the room the view and the
 	// actions leave, which changes with their labels and translations.
-	const toolbarRef = useRef< HTMLDivElement >( null );
+	const toolbarRef = useRef< HTMLDivElement | null >( null );
+	const setToolbar = useCallback( ( toolbar: HTMLDivElement | null ) => {
+		toolbarRef.current = toolbar;
+	}, [] );
 	const [ isClearSelectionIconOnly, setIsClearSelectionIconOnly ] =
 		useState( false );
 	const updateClearSelectionFit = () => {
@@ -483,17 +471,46 @@ function BulkActionsContent< Item >( {
 	};
 	// Measured whenever the content may have changed, e.g. the actions or the
 	// count, and when the toolbar or its content resizes without a render, e.g.
-	// when text spacing changes or a font loads.
-	useLayoutEffect( updateClearSelectionFit );
-	const fitRefs: ClearSelectionFitRefs = {
-		toolbar: useMergeRefs( [
-			toolbarRef,
-			useResizeObserver( updateClearSelectionFit ),
-		] ),
-		count: useResizeObserver( updateClearSelectionFit ),
-		actions: useResizeObserver( updateClearSelectionFit ),
-		clear: useResizeObserver( updateClearSelectionFit ),
-	};
+	// when text spacing changes or a font loads. One observer for all of them,
+	// so it measures once per frame however many of them resized.
+	const resizeObserverRef = useRef< ResizeObserver >( undefined );
+	const observedRef = useRef( new Set< Element >() );
+	useLayoutEffect( () => {
+		updateClearSelectionFit();
+		const toolbar = toolbarRef.current;
+		if ( ! toolbar || typeof ResizeObserver === 'undefined' ) {
+			return;
+		}
+		resizeObserverRef.current ??= new ResizeObserver(
+			updateClearSelectionFit
+		);
+		const resizeObserver = resizeObserverRef.current;
+		const observed = observedRef.current;
+		// The toolbar, and its children whose size decides whether the text
+		// fits: the checkbox, the count, the actions and "Clear selection".
+		const targets = new Set< Element >( [ toolbar, ...toolbar.children ] );
+		// Only (un)observes what changed, as observing an element measures it.
+		observed.forEach( ( element ) => {
+			if ( ! targets.has( element ) ) {
+				resizeObserver.unobserve( element );
+				observed.delete( element );
+			}
+		} );
+		targets.forEach( ( element ) => {
+			if ( ! observed.has( element ) ) {
+				resizeObserver.observe( element );
+				observed.add( element );
+			}
+		} );
+	} );
+	useEffect( () => {
+		const observed = observedRef.current;
+		return () => {
+			resizeObserverRef.current?.disconnect();
+			resizeObserverRef.current = undefined;
+			observed.clear();
+		};
+	}, [] );
 	const renderContent =
 		( actionInProgress: string | null ) => ( isIconOnly: boolean ) =>
 			renderBulkActionsContent(
@@ -509,7 +526,7 @@ function BulkActionsContent< Item >( {
 				onChangeSelection,
 				paginationInfo.totalItems,
 				isMobile,
-				fitRefs,
+				setToolbar,
 				isIconOnly,
 				selectionCheckboxRef,
 				onClearSelection
