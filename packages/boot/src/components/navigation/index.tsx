@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from '@wordpress/element';
+import { useState, useMemo, useEffect } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { STORE_NAME } from '../../store';
 import NavigationItem from './navigation-item';
@@ -8,8 +8,23 @@ import NavigationScreen from './navigation-screen';
 import { useSidebarParent } from './use-sidebar-parent';
 import type { MenuItem } from '../../store/types';
 
+/**
+ * Where to move focus once the screen for `navigationKey` mounts: the
+ * drilldown item with `itemId`, or the screen title when there is none.
+ */
+interface FocusRequest {
+	navigationKey: string;
+	itemId?: string;
+}
+
+function getNavigationKey( parentId?: string ) {
+	return parentId ? `drilldown-${ parentId }` : 'root';
+}
+
 function Navigation() {
-	const backButtonRef = useRef< HTMLButtonElement >( null );
+	const [ focusRequest, setFocusRequest ] = useState< FocusRequest | null >(
+		null
+	);
 	const [ animationDirection, setAnimationDirection ] = useState<
 		'forward' | 'backward' | null
 	>( null );
@@ -27,7 +42,7 @@ function Navigation() {
 	);
 	// Create a unique key for the current navigation state
 	// The sidebar will animate when the key changes.
-	const navigationKey = parent ? `drilldown-${ parent.id }` : 'root';
+	const navigationKey = getNavigationKey( parent?.id );
 
 	// We use transitions to handle navigation clicks
 	// This allows smooth animations and non blocking navigation.
@@ -39,8 +54,23 @@ function Navigation() {
 		direction: 'forward' | 'backward';
 	} ) => {
 		setAnimationDirection( direction );
+		// Going forward, focus the new screen's title, so screen readers
+		// announce it. Going back, return focus to the item that opened the
+		// screen being left.
+		setFocusRequest( {
+			navigationKey: getNavigationKey( id ),
+			itemId: direction === 'backward' ? parentId : undefined,
+		} );
 		setParentId( id );
 	};
+
+	// A request only applies to the screen that the navigation mounts. The
+	// screen's own effects run first and move focus, then this clears the
+	// request, so a later change that the user did not start in the sidebar,
+	// such as a new URL, leaves focus alone.
+	useEffect( () => {
+		setFocusRequest( null );
+	}, [ navigationKey ] );
 
 	const handleDropdownToggle = ( dropdownId: string ) => {
 		setParentDropdownId(
@@ -55,12 +85,24 @@ function Navigation() {
 
 	const hasRealIcons = items.some( ( item ) => !! item.icon );
 
+	const pendingFocus =
+		focusRequest?.navigationKey === navigationKey ? focusRequest : null;
+	const returnFocusItemId = items.some(
+		( item ) =>
+			item.parent_type === 'drilldown' && item.id === pendingFocus?.itemId
+	)
+		? pendingFocus?.itemId
+		: undefined;
+	// The root screen has no title, so it is never the fallback.
+	const focusTitleOnMount =
+		!! pendingFocus && ! returnFocusItemId && !! parent;
+
 	return (
 		<NavigationScreen
 			isRoot={ ! parent }
 			title={ parent ? parent.label : '' }
 			backMenuItem={ parent?.parent }
-			backButtonRef={ backButtonRef }
+			focusTitleOnMount={ focusTitleOnMount }
 			animationDirection={ animationDirection || undefined }
 			navigationKey={ navigationKey }
 			onNavigate={ handleNavigate }
@@ -91,6 +133,9 @@ function Navigation() {
 									id={ item.id }
 									icon={ item.icon }
 									shouldShowPlaceholder={ hasRealIcons }
+									focusOnMount={
+										item.id === returnFocusItemId
+									}
 									onNavigate={ handleNavigate }
 								>
 									{ item.label }
