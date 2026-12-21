@@ -1,4 +1,4 @@
-# Jest tests: agent rules and routing
+# Vitest tests: agent rules and routing
 
 Agent-specific guidance for JavaScript unit and integration tests.
 
