@@ -102,6 +102,9 @@ export interface MediaUploadOptions {
 	onSuccess?: ( attachments: Array< Record< string, unknown > > ) => void;
 	onBatchSuccess?: () => void;
 	multiple?: boolean;
+	// Whether to generate a poster image for an uploaded video. Only the
+	// client-side media processing pipeline acts on it.
+	generatePoster?: boolean;
 }
 
 /**

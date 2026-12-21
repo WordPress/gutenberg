@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
+-   Media upload: Add a `generatePoster` option to the `mediaUpload` setting so an uploader can ask client-side media processing for a video poster ([#79406](https://github.com/WordPress/gutenberg/pull/79406)).
 
 ### Bug Fixes
 
