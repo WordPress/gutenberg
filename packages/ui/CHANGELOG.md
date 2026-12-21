@@ -4,11 +4,7 @@
 
 ### Enhancements
 
--   `Menu.RadioGroup`: Infer the value type from `value` and `onValueChange`, as Base UI 1.10 does. Code that passes a `value` of a different type than its `onValueChange` handler accepts, such as `null` for no selection with a handler that takes only item values, now reports a type error ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
-
-### Bug Fixes
-
--   `Notice.List`: Keep announcements in a `liveRegionContainer` exposed to assistive technology while a `Dialog` or another Base UI modal is open ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+-   `Menu.RadioGroup`: Infer the value type from `value` and `onValueChange`. A `value` that the handler does not accept, such as `null`, is now a type error ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
 
 ### Internal
 

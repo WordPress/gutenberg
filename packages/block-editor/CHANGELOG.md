@@ -10,10 +10,6 @@
 -   Fit text: Hide the Fit text control and its small font size warning for blocks that aren't in the `default` editing mode, so a content-only block, such as the template's Title in the page editor, no longer gets a Typography panel holding only that control ([#88743](https://github.com/WordPress/gutenberg/pull/88743)).
 -   `updateBlock`: Ignore `innerBlocks` updates instead of leaking them into block state, and log a development warning directing callers to `replaceInnerBlocks` ([#87953](https://github.com/WordPress/gutenberg/pull/87953)).
 
-### Internal
-
--   Type the block variation menu handler for the typed `@wordpress/ui` `Menu.RadioGroup` ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
-
 ## 20.3.0 (2026-12-16)
 
 ### New Features
