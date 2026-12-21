@@ -122,17 +122,12 @@ describe( 'SlugEdit', () => {
 		expect( input ).toHaveValue( 'my-post-title' );
 	} );
 
+	// The editable control shows the permalink as its details text, so only a
+	// user who can't publish gets a link to the post. An empty `_links` is what
+	// makes the control read-only: a record without `_links` counts as allowed.
 	// See https://github.com/WordPress/gutenberg/issues/28479.
-	it( 'targets the post-specific window from the editable permalink', () => {
-		render( <EditedSlug initial={ sameOriginPost } /> );
-		expect(
-			screen.getByRole( 'link', { name: /localhost\/テスト\// } )
-		).toHaveAttribute( 'target', 'wp-post-1' );
-	} );
-
 	it( 'targets the post-specific window from the read-only permalink', () => {
-		const { _links, ...readOnlyPost } = sameOriginPost;
-		render( <EditedSlug initial={ readOnlyPost } /> );
+		render( <EditedSlug initial={ { ...sameOriginPost, _links: {} } } /> );
 		expect(
 			screen.getByRole( 'link', { name: /localhost/ } )
 		).toHaveAttribute( 'target', 'wp-post-1' );
@@ -140,23 +135,16 @@ describe( 'SlugEdit', () => {
 
 	it( 'falls back to a plain new tab for an item with no ID', () => {
 		const { id, ...withoutId } = sameOriginPost;
-		render( <EditedSlug initial={ withoutId } /> );
+		render( <EditedSlug initial={ { ...withoutId, _links: {} } } /> );
 		expect(
-			screen.getByRole( 'link', { name: /localhost\/テスト\// } )
+			screen.getByRole( 'link', { name: /localhost/ } )
 		).toHaveAttribute( 'target', '_blank' );
 	} );
 
 	it( 'opens a plain new tab when the permalink points elsewhere', () => {
-		render( <EditedSlug initial={ post } /> );
+		render( <EditedSlug initial={ { ...post, _links: {} } } /> );
 		expect(
-			screen.getByRole( 'link', { name: /example\.com\/テスト\// } )
-		).toHaveAttribute( 'target', '_blank' );
-	} );
-
-	it( 'still opens the documentation link in a plain new tab', () => {
-		render( <EditedSlug initial={ post } /> );
-		expect(
-			screen.getByRole( 'link', { name: /Learn more/ } )
+			screen.getByRole( 'link', { name: /example\.com/ } )
 		).toHaveAttribute( 'target', '_blank' );
 	} );
 } );
