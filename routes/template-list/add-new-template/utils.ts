@@ -9,6 +9,17 @@ import { safeDecodeURI } from '@wordpress/url';
 const TEMPLATE_POST_TYPE = 'wp_template';
 const EMPTY_OBJECT = {};
 
+/**
+ * @typedef IHasNameAndId
+ * @property {string|number} id   The entity's id.
+ * @property {string}        name The entity's name.
+ */
+
+interface IHasNameAndId {
+	id: string | number;
+	name: string;
+}
+
 const getValueFromObjectPath = ( object: any, path: string ): any => {
 	let value = object;
 	path.split( '.' ).forEach( ( fieldName ) => {
@@ -46,11 +57,11 @@ function shouldOrderByRelevance( search = '' ) {
 /**
  * Helper util to map records to add a `name` prop from a
  * provided path, in order to handle all entities in the same
- * fashion.
+ * fashion(implementing`IHasNameAndId` interface).
  *
  * @param {Object[]} entities The array of entities.
  * @param {string}   path     The path to map a `name` property from the entity.
- * @return {Object[]} The entities, each with a `name` property.
+ * @return {IHasNameAndId[]} An array of entities that now implement the `IHasNameAndId` interface.
  */
 export function mapToIHasNameAndId< T >(
 	entities: T[],
