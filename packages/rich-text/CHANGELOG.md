@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 9.1.0 (2026-12-16)
+
 ### Bug Fixes
 
 -   `useAnchor`: Type `settings` as only the properties the hook reads (`tagName`, `className` and `isActive`), so callers no longer need to pass a full `FormatType` ([#88085](https://github.com/WordPress/gutenberg/pull/88085)).
