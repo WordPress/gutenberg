@@ -4,6 +4,8 @@ import { __ } from '@wordpress/i18n';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as interfaceStore } from '@wordpress/interface';
 import WelcomeGuideImage from './welcome-guide-image';
+import { store as editorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 
 export default function WelcomeGuideStyles() {
 	const { set: setPreference } = useDispatch( preferencesStore );
@@ -11,13 +13,19 @@ export default function WelcomeGuideStyles() {
 	const { isActive, isStylesOpen } = useSelect( ( select ) => {
 		const sidebar =
 			select( interfaceStore ).getActiveComplementaryArea( 'core' );
+		const { isSitePanelOpened, getSitePanelView } = unlock(
+			select( editorStore )
+		);
 
 		return {
 			isActive: !! select( preferencesStore ).get(
 				'core/edit-site',
 				'welcomeGuideStyles'
 			),
-			isStylesOpen: sidebar === 'edit-site/global-styles',
+			// In the Styles sidebar, or the Site panel's Styles view.
+			isStylesOpen:
+				sidebar === 'edit-site/global-styles' ||
+				( isSitePanelOpened() && getSitePanelView() === 'styles' ),
 		};
 	}, [] );
 

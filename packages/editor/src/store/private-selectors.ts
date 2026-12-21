@@ -317,6 +317,26 @@ export function getStylesPath( state: EditorState ): string {
 }
 
 /**
+ * Whether the Site panel is open.
+ *
+ * @param state Editor state.
+ * @return Whether the Site panel is open.
+ */
+export function isSitePanelOpened( state: EditorState ): boolean {
+	return state.sitePanel?.isOpen ?? false;
+}
+
+/**
+ * The view the Site panel shows, or shows next when it opens.
+ *
+ * @param state Editor state.
+ * @return The view's id.
+ */
+export function getSitePanelView( state: EditorState ): string {
+	return state.sitePanel?.view ?? 'pages';
+}
+
+/**
  * Get whether the stylebook is currently visible.
  *
  * @param state Global application state.

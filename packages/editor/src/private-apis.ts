@@ -17,6 +17,10 @@ import GlobalStylesUIWrapper from './components/global-styles';
 import { StyleBookPreview } from './components/style-book';
 import { useGlobalStyles, useStyle } from './components/global-styles/hooks';
 import { GlobalStylesActionMenu } from './components/global-styles/menu';
+import { useGlobalStylesPanel } from './components/global-styles-sidebar/panel';
+import WelcomeGuideStyles from './components/global-styles-sidebar/welcome-guide';
+import { SitePanelHeader } from './components/site-panel';
+import PostActions from './components/post-actions';
 import UploadProgressSnackbar from './components/upload-progress-snackbar';
 
 const { store: interfaceStore, ...remainingInterfaceApis } = interfaceApis;
@@ -27,7 +31,9 @@ lock( privateApis, {
 	Editor,
 	PluginPostExcerpt,
 	PostCardPanel,
+	PostActions,
 	PreferencesModal,
+	SitePanelHeader,
 	usePostActions,
 	usePostFields,
 	MoreMenuItem,
@@ -40,6 +46,8 @@ lock( privateApis, {
 	// Global Styles
 	GlobalStylesUIWrapper,
 	GlobalStylesActionMenu,
+	useGlobalStylesPanel,
+	WelcomeGuideStyles,
 	StyleBookPreview,
 	useGlobalStyles,
 	useStyle,

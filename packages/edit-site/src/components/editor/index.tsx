@@ -35,6 +35,7 @@ import {
 	useSyncDeprecatedEntityIntoState,
 } from './use-resolve-edited-entity';
 import SitePreview from './site-preview';
+import { useSitePanelViews } from '../site-panel';
 import type {
 	ActionPerformedItem,
 	BackButtonFillProps,
@@ -118,6 +119,7 @@ export default function EditSiteEditor( {
 	useEditorTitle( editorPostType, editorPostId );
 	const _isPreviewingTheme = isPreviewingTheme();
 	const iframeProps = useEditorIframeProps();
+	const sitePanelViews = useSitePanelViews();
 	const isEditMode = canvas === 'edit';
 	useRevisionsURLSync( isEditMode, editorPostType, editorPostId );
 	const loadingProgressId = useInstanceId(
@@ -235,6 +237,7 @@ export default function EditSiteEditor( {
 					}
 					customSavePanel={ _isPreviewingTheme && <SavePanel /> }
 					iframeProps={ iframeProps }
+					sitePanelViews={ sitePanelViews }
 					onActionPerformed={ onActionPerformed }
 					initialViewport={
 						isEditMode
