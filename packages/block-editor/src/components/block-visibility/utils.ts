@@ -157,7 +157,7 @@ export function getHideEverywhereCheckboxState(
  * @return The block's new visibility. `false` hides it everywhere.
  */
 export function getUpdatedBlockVisibility(
-	block: BlockWithVisibility | null | undefined,
+	block: BlockWithVisibility,
 	{
 		hideEverywhere,
 		viewportChecked,
@@ -167,8 +167,7 @@ export function getUpdatedBlockVisibility(
 	}
 ): Exclude< BlockVisibility, true > {
 	const isHiddenEverywhere =
-		hideEverywhere ??
-		block?.attributes?.metadata?.blockVisibility === false;
+		hideEverywhere ?? block.attributes?.metadata?.blockVisibility === false;
 	if ( isHiddenEverywhere ) {
 		return false;
 	}
