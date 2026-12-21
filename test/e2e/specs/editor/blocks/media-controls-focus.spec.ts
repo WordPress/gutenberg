@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Adding or removing media switches these blocks between their placeholder
@@ -24,6 +25,42 @@ const BLOCKS = [
 	},
 ];
 
+/**
+ * Answers uploads with a fake attachment for the given file, so no real media
+ * file is needed and the test does not depend on the server's media support.
+ *
+ * @param page          The Playwright page.
+ * @param file          The file the test uploads.
+ * @param file.name     Its name.
+ * @param file.mimeType Its MIME type.
+ */
+async function mockUpload(
+	page: Page,
+	{ name, mimeType }: { name: string; mimeType: string }
+) {
+	const url = `https://example.com/${ name }`;
+	await page.route( '**/wp/v2/media**', ( route ) =>
+		route.request().method() === 'POST'
+			? route.fulfill( {
+					status: 201,
+					json: {
+						id: 1001,
+						source_url: url,
+						link: url,
+						mime_type: mimeType,
+						media_type: mimeType.startsWith( 'image/' )
+							? 'image'
+							: 'file',
+						title: { raw: name, rendered: name },
+						caption: { raw: '', rendered: '' },
+						alt_text: '',
+						media_details: {},
+					},
+				} )
+			: route.continue()
+	);
+}
+
 test.describe( 'Media controls focus', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activatePlugin(
@@ -31,40 +68,8 @@ test.describe( 'Media controls focus', () => {
 		);
 	} );
 
-	test.beforeEach( async ( { admin, page } ) => {
+	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
-
-		// Answer uploads with a fake attachment, so no real media file is
-		// needed and the test does not depend on the server's media support.
-		let id = 1000;
-		await page.route( '**/wp/v2/media**', async ( route ) => {
-			if ( route.request().method() !== 'POST' ) {
-				return route.continue();
-			}
-			const body =
-				route.request().postDataBuffer()?.toString( 'latin1' ) ?? '';
-			const mimeType = /Content-Type: (\S+)/.exec( body )?.[ 1 ] ?? '';
-			const name = /filename="([^"]+)"/.exec( body )?.[ 1 ] ?? '';
-			const url = `https://example.com/${ name }`;
-			id++;
-			await route.fulfill( {
-				status: 201,
-				contentType: 'application/json',
-				body: JSON.stringify( {
-					id,
-					source_url: url,
-					link: url,
-					mime_type: mimeType,
-					media_type: mimeType.startsWith( 'image/' )
-						? 'image'
-						: 'file',
-					title: { raw: name, rendered: name },
-					caption: { raw: '', rendered: '' },
-					alt_text: '',
-					media_details: {},
-				} ),
-			} );
-		} );
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -83,6 +88,7 @@ test.describe( 'Media controls focus', () => {
 			editor,
 			page,
 		} ) => {
+			await mockUpload( page, file );
 			await editor.insertBlock( { name } );
 			const toolbar = page.getByRole( 'toolbar', {
 				name: 'Block tools',
@@ -109,6 +115,7 @@ test.describe( 'Media controls focus', () => {
 			editor,
 			page,
 		} ) => {
+			await mockUpload( page, file );
 			await editor.insertBlock( { name } );
 			await editor.openDocumentSettingsSidebar();
 			const mediaPanel = page.getByRole( 'region', {
