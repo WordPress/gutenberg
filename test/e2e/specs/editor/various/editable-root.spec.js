@@ -146,6 +146,48 @@ test.describe( 'Inserting a block from outside the canvas (@firefox, @webkit)', 
 		] );
 	} );
 
+	test( 'moves focus to a heading inserted after the last of two blocks', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'a' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'b' },
+		} );
+
+		// The last block has a sibling, so the canvas wrapper hosts the caret.
+		const host = editor.canvas.getByRole( 'textbox', {
+			name: 'Editor canvas',
+		} );
+		await expect( host ).toBeFocused();
+
+		await page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Options' } )
+			.focus();
+
+		await page.evaluate( () => {
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.insertBlocks(
+					window.wp.blocks.createBlock( 'core/heading' ),
+					2
+				);
+		} );
+		await expect( host ).toBeFocused();
+		await page.keyboard.type( 'Heading' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'a' } },
+			{ name: 'core/paragraph', attributes: { content: 'b' } },
+			{ name: 'core/heading', attributes: { content: 'Heading' } },
+		] );
+	} );
+
 	test( 'keeps focus outside the canvas when the block with the caret is selected again', async ( {
 		editor,
 		page,
