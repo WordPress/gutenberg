@@ -28,12 +28,13 @@
  * Merges into any arguments the `editor` feature already has, since
  * add_post_type_support() replaces them.
  *
- * @since 7.2.0
+ * @since 7.3.0
  */
-function gutenberg_notes_add_template_post_type_support() {
+function gutenberg_notes_add_template_post_type_support(): void {
 	foreach ( array( 'wp_template', 'wp_template_part' ) as $post_type ) {
 		$supports = get_all_post_type_supports( $post_type );
-		$args     = isset( $supports['editor'][0] ) && is_array( $supports['editor'][0] ) ? $supports['editor'][0] : array();
+		$editor   = $supports['editor'] ?? null;
+		$args     = is_array( $editor ) && isset( $editor[0] ) && is_array( $editor[0] ) ? $editor[0] : array();
 
 		add_post_type_support( $post_type, 'editor', array_merge( $args, array( 'notes' => true ) ) );
 	}
