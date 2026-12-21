@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Internal
+
+-   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
+
+## 45.2.0 (2026-12-16)
+
 ### Enhancements
 
 -   `PanelBody`: Type the `title` prop as `ReactNode`, which it already renders. Pass only text or inline elements ([#88153](https://github.com/WordPress/gutenberg/pull/88153)).
