@@ -2,7 +2,7 @@
 
 This repository uses [npm workspaces](https://docs.npmjs.com/cli/v10/using-npm/workspaces) to manage WordPress packages and [lerna](https://lerna.js.org/) to publish them to [npm](https://www.npmjs.com/). This enforces certain steps in the workflow which are described in details in [packages](https://github.com/WordPress/gutenberg/blob/HEAD/packages/README.md) documentation.
 
-Add a short entry to the package's `CHANGELOG.md` for changes that affect consumers. Follow [Maintaining Changelogs](/packages/README.md#maintaining-changelogs) for scope and formatting.
+Record changes that affect package consumers. For packages listed in `.changie.yaml`, run `npm run changelog:add`. For other packages, edit `CHANGELOG.md` under `## Unreleased`. See [Maintaining Changelogs](/packages/README.md#maintaining-changelogs) for examples.
 
 Publishing WordPress packages to npm is automated by synchronizing it with the bi-weekly Gutenberg plugin RC1 release. You can learn more about this process and other ways to publish new versions of npm packages in the [Gutenberg Release Process document](/docs/contributors/code/release/README.md#publication-of-packages).
 

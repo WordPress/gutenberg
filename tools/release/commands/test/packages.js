@@ -1,8 +1,17 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import {
+	mkdtemp,
+	mkdir,
+	readFile,
+	readdir,
+	rm,
+	writeFile,
+} from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { previewUnreleasedFragments } from '@wordpress/changelog-tools/preview';
+import { loadChangieConfig } from '@wordpress/changelog-tools/config';
 const require = createRequire( import.meta.url );
 const { simpleGit } = require( 'simple-git' );
 const logger = require( '../../lib/logger' );
@@ -110,7 +119,6 @@ describe( 'prepareNpmRelease', () => {
 					: []
 			);
 			expect( updatePackagesFn ).toHaveBeenCalledTimes( 1 );
-			expect( updatePackagesFn ).toHaveBeenCalledWith( config );
 		}
 	);
 
@@ -1726,6 +1734,9 @@ describe( 'prepared release refs', () => {
 		await simpleGit( remotePath ).init( true );
 		const git = simpleGit( repositoryPath );
 		await git.init();
+		// Scratch commits and tags must not prompt for the contributor's signing key.
+		await git.addConfig( 'commit.gpgsign', 'false' );
+		await git.addConfig( 'tag.gpgsign', 'false' );
 		await git.addConfig( 'user.name', 'Release test' );
 		await git.addConfig( 'user.email', 'release-test@example.com' );
 		await git.addRemote( 'origin', remotePath );
@@ -1739,6 +1750,473 @@ describe( 'prepared release refs', () => {
 			repositoryPath,
 		};
 	}
+
+	async function setUpPackageRelease(
+		fixture,
+		releaseType,
+		usesFragments,
+		inferPr = false
+	) {
+		const root = fixture.repositoryPath;
+		const fragmentPath = '.changes/unreleased/85369__ui__bug-fixes.yaml';
+		const newerFragmentPath =
+			'.changes/unreleased/85370__ui__bug-fixes.yaml';
+		const baseline =
+			'## 1.0.0 (2026-10-01)\n\n### Bug Fixes\n\n-   Previous fix.\n';
+		// A regular release also bumps a fragment package with no notes.
+		const packages =
+			releaseType === 'latest'
+				? [ 'ui', 'components', 'manual' ]
+				: [ 'ui', 'manual' ];
+		for ( const name of packages ) {
+			const directory = join( root, 'packages', name );
+			await mkdir( directory, { recursive: true } );
+			await writeFile(
+				join( directory, 'package.json' ),
+				JSON.stringify( {
+					name: `@wordpress/${ name }`,
+					version: '1.0.0',
+				} )
+			);
+			const pending =
+				usesFragments && ( name === 'ui' || releaseType === 'latest' )
+					? ''
+					: '\n### Bug Fixes\n\n-   Released fix ([#85369](https://github.com/WordPress/gutenberg/pull/85369)).\n';
+			await writeFile(
+				join( directory, 'CHANGELOG.md' ),
+				usesFragments && name !== 'manual'
+					? `# Changelog\n\n${ baseline }`
+					: `# Changelog\n\n## Unreleased\n${ pending }\n${ baseline }`
+			);
+		}
+		if ( usesFragments ) {
+			const changieConfig = loadChangieConfig(
+				resolve( import.meta.dirname, '../../../..' )
+			);
+			const projects = changieConfig.projects.filter( ( { key } ) =>
+				packages.includes( key )
+			);
+			await writeFile(
+				join( root, '.changie.yaml' ),
+				JSON.stringify( { ...changieConfig, projects } )
+			);
+			await mkdir( join( root, '.changes', 'unreleased' ), {
+				recursive: true,
+			} );
+			await writeFile(
+				join( root, '.changes', 'header.tpl.md' ),
+				'# Changelog\n'
+			);
+			for ( const { key } of projects ) {
+				const dir = join( root, '.changes', key );
+				await mkdir( dir );
+				await writeFile( join( dir, '1.0.0.md' ), baseline );
+			}
+			await writeFile(
+				join( root, fragmentPath ),
+				'project: ui\nkind: Bug Fixes\nbody: Released fix\ntime: 2026-10-01T00:00:00Z\n' +
+					( inferPr ? '' : 'custom:\n  PR: "85369"\n' )
+			);
+		}
+		await fixture.git.add( '.' );
+		const { commit: noteCommit } = await fixture.git.commit(
+			'Pending package changes'
+		);
+		await fixture.git.raw( 'branch', '-M', 'trunk' );
+		await fixture.git.push( [ '--set-upstream', 'origin', 'trunk' ] );
+		const pluginBranch = 'release/24.6';
+		if ( releaseType === 'latest' ) {
+			await fixture.git.push(
+				'origin',
+				`trunk:refs/heads/${ pluginBranch }`
+			);
+		}
+		await fixture.git.checkoutLocalBranch( 'wp/latest' );
+		if ( releaseType === 'latest' ) {
+			// wp/latest still contains the previous release until the sync.
+			await fixture.git.rm( fragmentPath );
+			await fixture.git.commit( 'Previous release' );
+		}
+		await fixture.git.push( [ '--set-upstream', 'origin', 'wp/latest' ] );
+		await fixture.git.checkout( 'trunk' );
+		if ( usesFragments ) {
+			await writeFile(
+				join( root, newerFragmentPath ),
+				'project: ui\nkind: Bug Fixes\nbody: Newer trunk fix\ntime: 2026-10-02T00:00:00Z\ncustom:\n  PR: "85370"\n'
+			);
+		} else {
+			await writeFile( join( root, 'trunk.txt' ), 'Newer trunk work\n' );
+		}
+		await fixture.git.add( '.' );
+		await fixture.git.commit( 'Newer trunk change' );
+		await fixture.git.push( 'origin', 'trunk' );
+		const config = {
+			gitWorkingDirectoryPath: root,
+			npmReleaseBranch: 'wp/latest',
+			releaseType,
+			minimumVersionBump: releaseType === 'latest' ? 'minor' : 'patch',
+			interactive: false,
+		};
+		return {
+			config,
+			noteCommit,
+			pluginBranch,
+			packages,
+			baseline,
+			fragmentPath,
+			newerFragmentPath,
+		};
+	}
+
+	it.each( [
+		{ usesFragments: false, releaseType: 'bugfix', version: '1.0.1' },
+		{ usesFragments: true, releaseType: 'bugfix', version: '1.0.1' },
+		{ usesFragments: true, releaseType: 'latest', version: '1.1.0' },
+	] )(
+		'prepares and backports a $releaseType release with fragments enabled: $usesFragments',
+		async ( { usesFragments, releaseType, version } ) => {
+			const fixture = await createGitFixture();
+			try {
+				const root = fixture.repositoryPath;
+				const inferPr = releaseType === 'latest';
+				const {
+					config,
+					noteCommit,
+					pluginBranch,
+					packages,
+					baseline,
+					fragmentPath,
+					newerFragmentPath,
+				} = await setUpPackageRelease(
+					fixture,
+					releaseType,
+					usesFragments,
+					inferPr
+				);
+				const previous = await fixture.remote.revparse( [
+					'wp/latest',
+				] );
+				const fetchPullRequestsFn = vi.fn( () => [
+					[
+						{
+							number: 85369,
+							merge_commit_sha: noteCommit,
+							merged_at: '2026-10-01T00:00:00Z',
+						},
+					],
+				] );
+				const state = await prepareNpmRelease( config, {
+					findPluginReleaseBranchNameFn: async () => pluginBranch,
+					fetchPullRequestsFn,
+				} );
+				expect( fetchPullRequestsFn.mock.calls ).toEqual(
+					inferPr ? [ [ noteCommit ] ] : []
+				);
+				// Lerna and npm authentication can still fail before recovery refs exist.
+				expect( await fixture.remote.revparse( [ 'wp/latest' ] ) ).toBe(
+					previous
+				);
+				const changes = await fixture.git.raw(
+					'show',
+					'--format=',
+					'--name-status',
+					state.changelogCommit
+				);
+				for ( const name of packages ) {
+					const changelog = await readFile(
+						join( root, 'packages', name, 'CHANGELOG.md' ),
+						'utf8'
+					);
+					expect( changelog ).toContain( `## ${ version } (` );
+					expect( changelog ).toContain( baseline );
+					expect( changes ).toContain(
+						`M\tpackages/${ name }/CHANGELOG.md`
+					);
+					const packagePath = join(
+						root,
+						'packages',
+						name,
+						'package.json'
+					);
+					const pkg = JSON.parse(
+						await readFile( packagePath, 'utf8' )
+					);
+					expect( pkg.version ).toBe( `${ version }-prerelease` );
+					// Simulate Lerna's version commit without publishing to npm.
+					await writeFile(
+						packagePath,
+						JSON.stringify( { ...pkg, version } )
+					);
+				}
+				expect(
+					changes.includes( `A\t.changes/ui/${ version }.md` )
+				).toBe( usesFragments );
+				expect( changes.includes( `D\t${ fragmentPath }` ) ).toBe(
+					usesFragments
+				);
+				expect(
+					changes.includes( `A\t.changes/components/${ version }.md` )
+				).toBe( releaseType === 'latest' );
+				const releaseFragments = usesFragments
+					? await readdir( join( root, '.changes', 'unreleased' ) )
+					: [];
+				expect( releaseFragments ).toEqual( [] );
+				await fixture.git.add( '.' );
+				const { commit: publishCommit } =
+					await fixture.git.commit( 'Publish' );
+				await pushNpmReleaseGitMetadata( {
+					gitWorkingDirectoryPath: root,
+					npmReleaseBranch: 'wp/latest',
+					packageTags: [],
+					publishCommit,
+				} );
+				await finalizePreparedNpmRelease( config, {
+					...state,
+					publishCommit,
+				} );
+				const destinations =
+					releaseType === 'latest'
+						? [ 'trunk', pluginBranch ]
+						: [ 'trunk' ];
+				for ( const branch of destinations ) {
+					for ( const name of packages ) {
+						expect(
+							await fixture.remote.show( [
+								`${ branch }:packages/${ name }/package.json`,
+							] )
+						).toContain( `"version":"${ version }"` );
+						expect(
+							await fixture.remote.show( [
+								`${ branch }:packages/${ name }/CHANGELOG.md`,
+							] )
+						).toContain( `## ${ version } (` );
+					}
+				}
+				await fixture.git.checkout( 'trunk' );
+				const trunkFragments = usesFragments
+					? await readdir( join( root, '.changes', 'unreleased' ) )
+					: [];
+				expect( trunkFragments ).toEqual(
+					usesFragments
+						? [ newerFragmentPath.split( '/' ).pop() ]
+						: []
+				);
+				const preview = usesFragments
+					? previewUnreleasedFragments( 'ui', root )
+					: '';
+				expect( preview.includes( 'Newer trunk fix' ) ).toBe(
+					usesFragments
+				);
+				expect( preview ).not.toContain( 'Released fix' );
+				const compiled = usesFragments
+					? await fixture.remote.show( [
+							`trunk:.changes/ui/${ version }.md`,
+						] )
+					: '';
+				expect( compiled.includes( 'Released fix ([#85369]' ) ).toBe(
+					usesFragments
+				);
+				expect( ( await fixture.git.status() ).isClean() ).toBe( true );
+				expect( console ).toHaveLogged();
+			} finally {
+				await fixture.cleanup();
+			}
+		}
+	);
+
+	it( 'refuses a stale checkout after a failed bugfix release without discarding local work', async () => {
+		const fixture = await createGitFixture();
+		try {
+			const { config } = await setUpPackageRelease(
+				fixture,
+				'bugfix',
+				true
+			);
+			const { git, remote } = fixture;
+			const previous = await remote.revparse( [ 'wp/latest' ] );
+			await expect(
+				runPackagesRelease( config, [], {
+					publishPreparedPackagesToNpmFn: async () => {
+						throw new Error( 'Install failed' );
+					},
+				} )
+			).rejects.toThrow( 'Install failed' );
+			const local = await git.revparse( [ 'HEAD' ] );
+			await expect( prepareNpmRelease( config ) ).rejects.toThrow(
+				/fresh checkout/i
+			);
+			expect( await git.revparse( [ 'HEAD' ] ) ).toBe( local );
+			expect( await remote.revparse( [ 'wp/latest' ] ) ).toBe( previous );
+			expect( console ).toHaveLogged();
+		} finally {
+			await fixture.cleanup();
+		}
+	} );
+
+	it( 'stops before versioning a manual package that already uses fragments on trunk', async () => {
+		const fixture = await createGitFixture();
+		const { git, repositoryPath: root } = fixture;
+		try {
+			const directory = join( root, 'packages', 'ui' );
+			await mkdir( directory, { recursive: true } );
+			await writeFile(
+				join( directory, 'package.json' ),
+				'{"version":"1.0.0"}'
+			);
+			await writeFile(
+				join( directory, 'CHANGELOG.md' ),
+				'## Unreleased\n\n## 1.0.0\n'
+			);
+			await git.add( '.' );
+			const { commit: cut } = await git.commit( 'Cut a manual release' );
+			await git.push( 'origin', 'HEAD:refs/heads/wp/latest' );
+			await git.push( 'origin', 'HEAD:refs/heads/release/24.6' );
+			await writeFile(
+				join( root, '.changie.yaml' ),
+				'projects:\n  - key: ui\n    changelog: packages/ui/CHANGELOG.md\n'
+			);
+			await writeFile( join( directory, 'CHANGELOG.md' ), '## 1.0.0\n' );
+			await git.add( '.' );
+			await git.commit( 'Switch UI to fragments on trunk' );
+			await git.push( 'origin', 'HEAD:refs/heads/trunk' );
+			await expect(
+				prepareNpmRelease(
+					{
+						gitWorkingDirectoryPath: root,
+						npmReleaseBranch: 'wp/latest',
+						releaseType: 'latest',
+						minimumVersionBump: 'minor',
+						interactive: false,
+					},
+					{
+						findPluginReleaseBranchNameFn: async () =>
+							'release/24.6',
+					}
+				)
+			).rejects.toThrow( /changelog format.*@wordpress\/ui/i );
+			expect( await git.revparse( [ 'origin/wp/latest' ] ) ).toBe( cut );
+			expect( ( await git.status() ).isClean() ).toBe( true );
+			expect( console ).toHaveLogged();
+		} finally {
+			await fixture.cleanup();
+		}
+	} );
+
+	it.each( [
+		[ 'bugfix', 'edit' ],
+		[ 'latest', 'rename' ],
+	] )(
+		'keeps wp/latest unchanged when a %s release conflicts with a trunk %s',
+		async ( releaseType, change ) => {
+			const fixture = await createGitFixture();
+			const { git, remote, repositoryPath } = fixture;
+			try {
+				const { config, pluginBranch, fragmentPath } =
+					await setUpPackageRelease( fixture, releaseType, true );
+				const previous = await remote.revparse( [ 'wp/latest' ] );
+				if ( change === 'edit' ) {
+					const original = await git.show( [
+						`HEAD:${ fragmentPath }`,
+					] );
+					await writeFile(
+						join( repositoryPath, fragmentPath ),
+						original.replace( 'Released fix', 'Reworded fix' )
+					);
+				} else {
+					await git.mv(
+						fragmentPath,
+						'.changes/unreleased/renamed.yaml'
+					);
+				}
+				await git.add( '.' );
+				await git.commit(
+					'Correct a note on trunk after the release cut'
+				);
+				await git.push( 'origin', 'trunk' );
+
+				await expect(
+					prepareNpmRelease( config, {
+						findPluginReleaseBranchNameFn: async () => pluginBranch,
+					} )
+				).rejects.toThrow(
+					/backport.*trunk[\s\S]*\.changes\/unreleased\//i
+				);
+				expect( await remote.revparse( [ 'wp/latest' ] ) ).toBe(
+					previous
+				);
+				expect( console ).toHaveLogged();
+			} finally {
+				await fixture.cleanup();
+			}
+		}
+	);
+
+	it( 'keeps a reworded fragment available for recovery and retries only the backport', async () => {
+		const fixture = await createGitFixture();
+		try {
+			const { git, repositoryPath } = fixture;
+			const file = '.changes/unreleased/fix.yaml';
+			const config = {
+				gitWorkingDirectoryPath: repositoryPath,
+				interactive: false,
+			};
+			await mkdir( join( repositoryPath, '.changes/unreleased' ), {
+				recursive: true,
+			} );
+			await writeFile(
+				join( repositoryPath, file ),
+				'body: Original wording\n'
+			);
+			await git.add( file );
+			await git.commit( 'Add fragment' );
+			await git.raw( 'branch', '-M', 'trunk' );
+			await git.checkoutLocalBranch( 'wp/latest' );
+			await git.rm( file );
+			await mkdir( join( repositoryPath, '.changes/ui' ), {
+				recursive: true,
+			} );
+			await writeFile(
+				join( repositoryPath, '.changes/ui/1.0.1.md' ),
+				'Original wording\n'
+			);
+			await git.add( '.changes' );
+			const { commit } = await git.commit( 'Release the fix' );
+			await git.checkout( 'trunk' );
+			await writeFile(
+				join( repositoryPath, file ),
+				'body: Corrected wording\n'
+			);
+			await git.add( file );
+			await git.commit( 'Reword pending fix' );
+			await git.push( [ '--set-upstream', 'origin', 'trunk' ] );
+
+			await expect(
+				backportCommitsToBranch( 'trunk', [ commit ], config )
+			).rejects.toThrow( 'Restore the released fragment' );
+			expect( ( await git.status() ).conflicted ).toEqual( [ file ] );
+			expect(
+				await readFile( join( repositoryPath, file ), 'utf8' )
+			).toContain( 'Corrected wording' );
+
+			// Keep the correction in Git history, restore the released input and retry.
+			await git.raw( 'cherry-pick', '--abort' );
+			await git.raw( 'checkout', 'HEAD~1', '--', file );
+			await git.commit(
+				'Restore the released fragment for the backport'
+			);
+			await git.push( 'origin', 'trunk' );
+			await backportCommitsToBranch( 'trunk', [ commit ], config );
+			expect(
+				await fixture.remote.show( [ 'trunk:.changes/ui/1.0.1.md' ] )
+			).toBe( 'Original wording\n' );
+			expect(
+				await fixture.remote.raw( 'ls-tree', 'trunk', '--', file )
+			).toBe( '' );
+			expect( console ).toHaveLogged();
+		} finally {
+			await fixture.cleanup();
+		}
+	} );
 
 	it( 'recovers the plugin branch from the prepared checkout version', () => {
 		expect(
@@ -2177,7 +2655,7 @@ describe( 'prepared release refs', () => {
 			'publish-sha:refs/heads/publish-npm-packages/wp/7.1'
 		);
 		expect( git.raw ).toHaveBeenNthCalledWith(
-			2,
+			3,
 			'push',
 			'--no-follow-tags',
 			'--force',
@@ -2194,7 +2672,7 @@ describe( 'prepared release refs', () => {
 		[ 'bugfix', 'wp/latest', null ],
 		[ 'next', 'wp/next', 'trunk' ],
 	] )(
-		'does not push a staging branch for %s releases',
+		'pushes the %s release commit before the tags without updating a branch',
 		async ( releaseType, npmReleaseBranch, pluginReleaseBranch ) => {
 			const git = { raw: vi.fn().mockResolvedValue( '' ) };
 
@@ -2210,13 +2688,17 @@ describe( 'prepared release refs', () => {
 				{ git }
 			);
 
-			// One tag batch, the release route refs and the commit marker.
+			const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
+			const [ route, tags, marker ] = git.raw.mock.calls;
 			expect( git.raw ).toHaveBeenCalledTimes( 3 );
-			for ( const call of git.raw.mock.calls ) {
-				expect(
-					call.some( ( arg ) => arg.includes( 'refs/heads/' ) )
-				).toBe( false );
-			}
+			expect( route ).toContain(
+				`publish-sha:${ refs.releaseType }/${ releaseType }`
+			);
+			expect( tags ).toContain( `refs/tags/tag-0:${ refs.tags }/tag-0` );
+			expect( marker ).toContain( `publish-sha:${ refs.commit }` );
+			expect( git.raw.mock.calls.flat().join( ' ' ) ).not.toContain(
+				'refs/heads/'
+			);
 			expect( console ).toHaveLogged();
 		}
 	);

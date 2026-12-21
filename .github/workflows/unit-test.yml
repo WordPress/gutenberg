@@ -61,6 +61,7 @@ jobs:
                           - '**'
                           # Documentation.
                           - '!**/*.md'
+                          - '!.changes/unreleased/*.yaml'
                           - '!{backport-changelog,docs}/**'
                           # Storybook, except its unit tests and the top-level modules they import.
                           - '!storybook/!(test)/**/*'

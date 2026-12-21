@@ -1,0 +1,6 @@
+project: components
+kind: Internal
+body: Remove unused internal re-exports, types, props and refs
+time: '2026-12-21T18:38:58.270Z'
+custom:
+    PR: '88772'

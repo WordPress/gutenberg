@@ -1,10 +1,19 @@
+const { spawnSync } = require( 'node:child_process' );
 const path = require( 'path' );
 const fs = require( 'fs' );
 const readline = require( 'readline' );
 const glob = require( 'fast-glob' );
 const { inc: semverInc, parse: semverParse } = require( 'semver' );
 const { simpleGit } = require( 'simple-git' );
-const { log, formats } = require( '../lib/logger' );
+const { parseChangieConfig } = require( '@wordpress/changelog-tools/config' );
+const {
+	attributeUnreleasedFragments,
+	batchChangiePackage,
+	checkGeneratedChangelogs,
+	mergeChangieChangelogs,
+	getChangieUnreleasedLines,
+} = require( '@wordpress/changelog-tools/release' );
+const { log, warn, formats } = require( '../lib/logger' );
 const runNpm = require( '../lib/run-npm.cts' );
 const {
 	askForConfirmation,
@@ -40,10 +49,9 @@ const NPM_RELEASE_TAG_PUSH_BATCH_SIZE = 25;
  */
 const NPM_RELEASE_PREPARED_REF_PREFIX = 'refs/npm-release';
 /*
- * WordPress `X.Y` releases have no branch sync step, so without this the first
- * push of the prepared commit is a batch of scratch tag refs, which GitHub has
- * rejected with "Timed out validating the rule." Pushing the commit to a
- * long-lived staging branch first sends it in a single, ordinary branch push.
+ * WordPress `X.Y` releases use a staging branch and an app token with workflow
+ * access. GitHub has timed out checking workflow changes on older WordPress
+ * branches even with a single branch push. See #88463.
  */
 const NPM_RELEASE_STAGING_BRANCH_PREFIX = 'publish-npm-packages';
 
@@ -100,7 +108,8 @@ async function checkoutNpmReleaseBranch( {
 	 * Lerna assumes that all packages need publishing if it can't access
 	 * the necessary information.
 	 */
-	await simpleGit( gitWorkingDirectoryPath )
+	const repo = simpleGit( gitWorkingDirectoryPath );
+	await repo
 		.fetch( 'origin', npmReleaseBranch, [ '--depth=999' ] )
 		// A destination ref lets Git follow tags for Lerna.
 		// A separate fetch keeps --depth from applying to each tag.
@@ -109,6 +118,16 @@ async function checkoutNpmReleaseBranch( {
 			`refs/heads/${ npmReleaseBranch }:refs/remotes/origin/${ npmReleaseBranch }`
 		)
 		.checkout( npmReleaseBranch );
+
+	// A failed local run may already have consumed the fragments. Do not
+	// resume an unrecorded release or overwrite work in a reused checkout.
+	const local = await repo.revparse( [ 'HEAD' ] );
+	const fetched = await repo.revparse( [ 'FETCH_HEAD' ] );
+	if ( local !== fetched || ! ( await repo.status() ).isClean() ) {
+		throw new Error(
+			`The local "${ npmReleaseBranch }" branch has pending changes or differs from the remote. Save your work and retry from a fresh checkout.`
+		);
+	}
 	log(
 		'>> The local npm release branch ' +
 			formats.success( npmReleaseBranch ) +
@@ -122,8 +141,6 @@ async function checkoutNpmReleaseBranch( {
  *
  * @param {string}           pluginReleaseBranch The plugin release branch name.
  * @param {WPPackagesConfig} config              The config object.
- *
- * @return {?string}   The optional commit's hash when branch synced.
  */
 async function runNpmReleaseBranchSyncStep( pluginReleaseBranch, config ) {
 	const {
@@ -160,13 +177,9 @@ async function runNpmReleaseBranchSyncStep( pluginReleaseBranch, config ) {
 			.fetch( 'origin', pluginReleaseBranch, [ '--depth=1' ] )
 			.raw( 'checkout', `origin/${ pluginReleaseBranch }`, '--', '.' );
 
-		const { commit: commitHash } = await repo.commit(
+		await repo.commit(
 			`Merge changes published in the Gutenberg plugin "${ pluginReleaseBranch }" branch`
 		);
-
-		if ( commitHash ) {
-			await runPushGitChangesStep( config );
-		}
 
 		log(
 			'>> The local npm release branch ' +
@@ -177,14 +190,68 @@ async function runNpmReleaseBranchSyncStep( pluginReleaseBranch, config ) {
 }
 
 /**
+ * Branches that receive the release commits after publication.
+ *
+ * @param {string}  releaseType         Release route.
+ * @param {?string} pluginReleaseBranch Plugin release branch, if any.
+ * @return {string[]} Backport destinations in order.
+ */
+function getBackportBranches( releaseType, pluginReleaseBranch ) {
+	if ( releaseType === 'latest' && pluginReleaseBranch ) {
+		return [ 'trunk', pluginReleaseBranch ];
+	}
+	return [ 'latest', 'bugfix' ].includes( releaseType ) ? [ 'trunk' ] : [];
+}
+
+/**
+ * Preview the cherry-pick without changing the release checkout. Git can
+ * detect a rename/delete conflict even when the old path is gone on trunk.
+ *
+ * @param {string} cwd    Release checkout.
+ * @param {string} branch Backport destination.
+ * @param {string} commit Changelog commit.
+ */
+function checkChangelogBackport( cwd, branch, commit ) {
+	// merge-tree reports conflicts on stdout. Check the exit status explicitly.
+	const result = spawnSync(
+		'git',
+		[
+			'merge-tree',
+			'--write-tree',
+			'--name-only',
+			`--merge-base=${ commit }^`,
+			`origin/${ branch }`,
+			commit,
+		],
+		{ cwd, encoding: 'utf8' }
+	);
+	if ( result.status === 1 ) {
+		throw new Error(
+			`Cannot backport the changelog commit to "${ branch }". Resolve the conflicts before publishing. See "Backporting package changelog entries" in the package release guide.\n${ result.stdout }`
+		);
+	}
+	if ( result.status !== 0 ) {
+		throw new Error(
+			`Could not check the changelog backport to "${ branch }": ${ result.error?.message || result.stderr }`
+		);
+	}
+}
+
+/**
  * Update CHANGELOG files with the new version number for those packages that
  * contain new entries.
  *
- * @param {WPPackagesConfig} config Command config.
+ * @param {WPPackagesConfig}            config              Command config.
+ * @param {string|undefined}            pluginReleaseBranch Branch supplying the release snapshot.
+ * @param {(commit: string) => unknown} [fetchPullRequests] Retrieve PRs associated with a commit.
  *
  * @return {?string}   The optional commit's hash when changelog files updated.
  */
-async function updatePackages( config ) {
+async function updatePackages(
+	config,
+	pluginReleaseBranch,
+	fetchPullRequests
+) {
 	const {
 		abortMessage,
 		gitWorkingDirectoryPath,
@@ -200,6 +267,8 @@ async function updatePackages( config ) {
 		return;
 	}
 
+	checkGeneratedChangelogs( gitWorkingDirectoryPath );
+	const changieLines = getChangieUnreleasedLines( gitWorkingDirectoryPath );
 	const changelogFiles = await glob(
 		path.resolve( gitWorkingDirectoryPath, 'packages/*/CHANGELOG.md' )
 	);
@@ -214,14 +283,19 @@ async function updatePackages( config ) {
 
 	const processedPackages = await Promise.all(
 		changelogFilesPublicPackages.map( async ( changelogPath ) => {
-			const fileStream = fs.createReadStream( changelogPath );
+			const parts = changelogPath.split( '/' );
+			const pkgKey = parts[ parts.length - 2 ];
+			let lines = changieLines.get( pkgKey );
+			if ( ! lines ) {
+				lines = [];
+				const fileStream = fs.createReadStream( changelogPath );
 
-			const rl = readline.createInterface( {
-				input: fileStream,
-			} );
-			const lines = [];
-			for await ( const line of rl ) {
-				lines.push( line );
+				const rl = readline.createInterface( {
+					input: fileStream,
+				} );
+				for await ( const line of rl ) {
+					lines.push( line );
+				}
 			}
 
 			const packageJSONPath = changelogPath.replace(
@@ -234,9 +308,7 @@ async function updatePackages( config ) {
 				minimumVersionBump,
 				version
 			);
-			const packageName = `@wordpress/${
-				changelogPath.split( '/' ).reverse()[ 1 ]
-			}`;
+			const packageName = `@wordpress/${ pkgKey }`;
 			// Enforce version bump for all packages when
 			// the stable minor or major version bump requested.
 			if (
@@ -251,6 +323,7 @@ async function updatePackages( config ) {
 
 			return {
 				changelogPath,
+				pkgKey,
 				packageJSONPath,
 				packageName,
 				nextVersion,
@@ -268,34 +341,114 @@ async function updatePackages( config ) {
 		return;
 	}
 
+	const repo = simpleGit( gitWorkingDirectoryPath );
+	const changieProjects = new Set(
+		packagesToUpdate
+			.map( ( { pkgKey } ) => pkgKey )
+			.filter( ( key ) => changieLines.has( key ) )
+	);
+	// The sync commit copies a tree, so look up notes on the source branch.
+	// Pin that commit before refreshing the backport destinations below.
+	const sourceTip = changieProjects.size
+		? await repo.revparse( [
+				pluginReleaseBranch
+					? `origin/${ pluginReleaseBranch }`
+					: 'HEAD',
+			] )
+		: undefined;
+	const backportBranches = getBackportBranches(
+		releaseType,
+		pluginReleaseBranch
+	);
+
+	// A manual release inserts its heading under Unreleased. That backport
+	// conflicts after npm publication if trunk has migrated in the meantime.
+	if ( backportBranches.length ) {
+		await repo.raw(
+			'fetch',
+			'origin',
+			...backportBranches.map(
+				( branch ) =>
+					`refs/heads/${ branch }:refs/remotes/origin/${ branch }`
+			)
+		);
+		const configPath = await repo.raw(
+			'ls-tree',
+			'--name-only',
+			'origin/trunk',
+			'--',
+			'.changie.yaml'
+		);
+		const trunk = configPath.trim()
+			? parseChangieConfig(
+					await repo.show( [ 'origin/trunk:.changie.yaml' ] )
+				).projects
+			: [];
+		for ( const { pkgKey, packageName } of packagesToUpdate ) {
+			if (
+				trunk.some( ( { key } ) => key === pkgKey ) !==
+				changieLines.has( pkgKey )
+			) {
+				throw new Error(
+					`Changelog formats differ on the release branch and trunk for ${ packageName }. Align the branches before publishing. See "Migrating between package releases" in the package release guide.`
+				);
+			}
+		}
+	}
+
+	if ( sourceTip ) {
+		const unresolved = attributeUnreleasedFragments(
+			changieProjects,
+			sourceTip,
+			gitWorkingDirectoryPath,
+			fetchPullRequests
+		);
+		for ( const file of unresolved ) {
+			warn(
+				`${ file }: no unambiguous merged PR found. This entry will be published without a PR link.`
+			);
+		}
+	}
+
 	log(
 		'>> Recommended version bumps based on the changes detected in CHANGELOG files:'
 	);
 
 	// e.g. "2022-11-01T00:13:26.102Z" -> "2022-11-01"
 	const publishDate = new Date().toISOString().split( 'T' )[ 0 ];
+
 	await Promise.all(
 		packagesToUpdate.map(
 			async ( {
 				changelogPath,
+				pkgKey,
 				packageJSONPath,
 				packageName,
 				nextVersion,
 				version,
 			} ) => {
-				// Update changelog.
-				const content = fs.readFileSync( changelogPath, 'utf8' );
-				fs.writeFileSync(
-					changelogPath,
-					content.replace(
-						'## Unreleased',
-						`## Unreleased\n\n## ${
-							releaseType === 'next'
-								? nextVersion + '-next.0'
-								: nextVersion
-						} (${ publishDate })`
-					)
-				);
+				const targetVersion =
+					releaseType === 'next'
+						? nextVersion + '-next.0'
+						: nextVersion;
+
+				if ( changieProjects.has( pkgKey ) ) {
+					batchChangiePackage(
+						pkgKey,
+						targetVersion,
+						gitWorkingDirectoryPath
+					);
+				} else {
+					// Update traditional changelog.
+					const content = fs.readFileSync( changelogPath, 'utf8' );
+					fs.writeFileSync(
+						changelogPath,
+						content.replace(
+							'## Unreleased',
+							`## Unreleased\n\n## ${ targetVersion } (${ publishDate })`
+						)
+					);
+				}
 
 				// Update package.json.
 				const packageJson = readJSONFile( packageJSONPath );
@@ -309,15 +462,15 @@ async function updatePackages( config ) {
 				);
 
 				log(
-					`   - ${ packageName }: ${ version } -> ${
-						releaseType === 'next'
-							? nextVersion + '-next.0'
-							: nextVersion
-					}`
+					`   - ${ packageName }: ${ version } -> ${ targetVersion }`
 				);
 			}
 		)
 	);
+
+	if ( changieProjects.size ) {
+		mergeChangieChangelogs( gitWorkingDirectoryPath );
+	}
 
 	if ( interactive ) {
 		await askForConfirmation(
@@ -327,43 +480,23 @@ async function updatePackages( config ) {
 		);
 	}
 
-	const { commit: commitHash } = await simpleGit( gitWorkingDirectoryPath )
+	const { commit: commitHash } = await repo
 		.add( [ './*' ] )
 		.commit( 'Update changelog files' );
 
-	if ( commitHash ) {
-		await runPushGitChangesStep( config );
+	if ( commitHash && changieProjects.size ) {
+		for ( const branch of backportBranches ) {
+			checkChangelogBackport(
+				gitWorkingDirectoryPath,
+				branch,
+				commitHash
+			);
+		}
 	}
 
 	log( '>> Changelog files have been updated successfully.' );
 
 	return commitHash;
-}
-
-/**
- * Push the local Git Changes the remote repository.
- *
- * @param {WPPackagesConfig} config Command config.
- */
-async function runPushGitChangesStep( {
-	gitWorkingDirectoryPath,
-	interactive,
-	npmReleaseBranch,
-} ) {
-	const abortMessage = `Aborting! Make sure to push changes applied to npm release branch "${ npmReleaseBranch }" manually.`;
-	await runStep( 'Pushing the release branch', abortMessage, async () => {
-		if ( interactive ) {
-			await askForConfirmation(
-				'The release branch is going to be pushed to the remote repository. Continue?',
-				true,
-				abortMessage
-			);
-		}
-		await simpleGit( gitWorkingDirectoryPath ).push(
-			'origin',
-			npmReleaseBranch
-		);
-	} );
 }
 
 /**
@@ -1055,21 +1188,8 @@ async function pushNpmReleasePreparedCommit(
 			`${ publishCommit }:refs/heads/${ stagingBranch }`
 		);
 	}
-	for ( const packageTagChunk of chunk(
-		packageTags,
-		NPM_RELEASE_TAG_PUSH_BATCH_SIZE
-	) ) {
-		await git.raw(
-			'push',
-			'--no-follow-tags',
-			'--force',
-			'origin',
-			...packageTagChunk.map(
-				( tagName ) =>
-					`refs/tags/${ tagName }:${ refs.tags }/${ tagName }`
-			)
-		);
-	}
+	// Send the prepared commit with the release route so GitHub receives the
+	// new objects before it has to validate a whole batch of tag refs.
 	const releaseRouteRefspecs = [
 		`${ publishCommit }:${ refs.releaseType }/${ releaseType }`,
 	];
@@ -1085,6 +1205,21 @@ async function pushNpmReleasePreparedCommit(
 		'origin',
 		...releaseRouteRefspecs
 	);
+	for ( const packageTagChunk of chunk(
+		packageTags,
+		NPM_RELEASE_TAG_PUSH_BATCH_SIZE
+	) ) {
+		await git.raw(
+			'push',
+			'--no-follow-tags',
+			'--force',
+			'origin',
+			...packageTagChunk.map(
+				( tagName ) =>
+					`refs/tags/${ tagName }:${ refs.tags }/${ tagName }`
+			)
+		);
+	}
 	/*
 	 * Publish the commit ref last. Its presence is the completeness marker for
 	 * the prepared state, so a failed tag batch cannot expose a partial release
@@ -1904,8 +2039,14 @@ async function prepareNpmRelease( config, deps = {} ) {
 		await checkoutNpmReleaseBranchFn( config );
 	}
 
+	// Keep the sync and changelog commits local until the existing metadata
+	// push. Before the prepared release is saved, a retry starts from origin.
 	return {
-		changelogCommit: await updatePackagesFn( config ),
+		changelogCommit: await updatePackagesFn(
+			config,
+			pluginReleaseBranch,
+			deps.fetchPullRequestsFn
+		),
 		pluginReleaseBranch,
 	};
 }
@@ -1945,14 +2086,12 @@ async function finalizePreparedNpmRelease(
 	deps = {}
 ) {
 	const { backportCommitsToBranchFn = backportCommitsToBranch } = deps;
-	if ( ! [ 'latest', 'bugfix' ].includes( config.releaseType ) ) {
-		return;
-	}
-
 	const commits = [ changelogCommit, publishCommit ].filter( Boolean );
-	await backportCommitsToBranchFn( 'trunk', commits, config );
-	if ( config.releaseType === 'latest' && pluginReleaseBranch ) {
-		await backportCommitsToBranchFn( pluginReleaseBranch, commits, config );
+	for ( const branch of getBackportBranches(
+		config.releaseType,
+		pluginReleaseBranch
+	) ) {
+		await backportCommitsToBranchFn( branch, commits, config );
 	}
 }
 
@@ -2033,6 +2172,17 @@ async function backportCommitsToBranch(
 			await repo.raw( 'cherry-pick', commitHash );
 		} catch ( error ) {
 			if ( ! ( await isEmptyCherryPick( repo ) ) ) {
+				const { conflicted } = await repo.status();
+				if (
+					conflicted.some( ( file ) =>
+						file.startsWith( '.changes/unreleased/' )
+					)
+				) {
+					throw new Error(
+						`A released fragment changed on ${ branchName }. Save the correction. Restore the released fragment on ${ branchName } and retry the backport without republishing. See "Backporting package changelog entries" in the package release guide.\n${ error.message }`,
+						{ cause: error }
+					);
+				}
 				throw error;
 			}
 			await repo.raw( 'cherry-pick', '--skip' );

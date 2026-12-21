@@ -1,0 +1,8 @@
+project: ui
+kind: Internal
+body: >-
+    Remove unused internal re-exports, an unused ref in the `Popover` stories, and
+    exports that only their own module uses
+time: '2026-12-21T18:38:58.587Z'
+custom:
+    PR: '88777'

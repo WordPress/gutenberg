@@ -1,0 +1,46 @@
+changesDir: .changes
+unreleasedDir: unreleased
+headerPath: header.tpl.md
+versionExt: md
+versionFormat: '{{if eq .Version "0-unreleased"}}## Unreleased{{else}}## {{.Version}} ({{.Time.Format "2006-01-02"}}){{end}}{{$stable := false}}{{range .Changes}}{{if eq .Kind "Stable Release"}}{{$stable = true}}{{end}}{{end}}{{if $stable}}{{printf "\n\nNote: This package is now a stable release."}}{{end}}'
+kindFormat: '### {{.Kind}}'
+# Keep PR links on the parent item. Move a single final period after the links.
+changeFormat: >-
+    {{- $body := trim .Body -}}
+    {{- $nested := regexFind "(?s)\r?\n[ \\t]+([-+*]|[0-9]+[.)])[ \\t]+.*" $body -}}
+    {{- $parent := trimSuffix $nested $body | trim -}}
+    -   {{regexReplaceAll `([^.])\.$` $parent "$1"}}{{if .Custom.PR}} ({{with .Custom.RelatedPRs}}{{range splitList "," .}}[#{{.}}](https://github.com/WordPress/gutenberg/pull/{{.}}), {{end}}{{end}}[#{{.Custom.PR}}](https://github.com/WordPress/gutenberg/pull/{{.Custom.PR}})){{end}}.{{$nested}}
+fragmentFileFormat: '{{.Project}}__{{.Kind | kebabcase}}__{{uuidv4 | replace "-" "" | trunc 12}}'
+
+newlines:
+    afterChangelogHeader: 0
+    beforeChangelogVersion: 1
+    afterChangelogVersion: 0
+    beforeVersion: 0
+    afterVersion: 0
+    beforeKind: 1
+    afterKind: 1
+    beforeChange: 0
+    afterChange: 0
+    endOfVersion: 1
+
+# Kinds match Gutenberg's canonical changelog subsections and ordering.
+# Gutenberg chooses the version before running changie batch. Stable Release
+# comes last so promotion is never the default choice when adding a fragment.
+kinds:
+    - label: Breaking Changes
+    - label: New Features
+    - label: Enhancements
+    - label: Deprecations
+    - label: Bug Fixes
+    - label: Internal
+    - label: Documentation
+    - label: Stable Release
+
+projects:
+    - label: Components
+      key: components
+      changelog: packages/components/CHANGELOG.md
+    - label: UI
+      key: ui
+      changelog: packages/ui/CHANGELOG.md

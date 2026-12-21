@@ -58,9 +58,10 @@ function calculateVersionBumpFromChangelog(
 			break;
 		}
 
-		// Promote a pre-1.0 package to stable 1.0.0 release. Stop processing.
+		// Only a top-level section can promote a package. An indented
+		// heading may be part of a Markdown example in a list item.
 		if (
-			lineNormalized.startsWith( '### stable release' ) &&
+			/^### Stable Release\s*$/i.test( line ) &&
 			semver.lt( currentVersion, '1.0.0' )
 		) {
 			versionBump = 'major';
@@ -71,6 +72,8 @@ function calculateVersionBumpFromChangelog(
 		if ( lineNormalized.startsWith( '### breaking change' ) ) {
 			if ( semver.lt( currentVersion, '1.0.0' ) ) {
 				versionBump = 'minor';
+				// A later Stable Release section takes precedence over this bump.
+				continue;
 			} else {
 				versionBump = 'major';
 			}

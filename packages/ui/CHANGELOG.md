@@ -1,11 +1,5 @@
 <!-- Learn how to maintain this file at https://github.com/WordPress/gutenberg/tree/HEAD/packages#maintaining-changelogs. -->
 
-## Unreleased
-
-### Internal
-
--   Remove unused internal re-exports, an unused ref in the `Popover` stories, and exports that only their own module uses ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
-
 ## 0.29.0 (2026-12-16)
 
 ### New Features
