@@ -285,6 +285,148 @@ test.describe( 'Search', () => {
 		).toBeLessThanOrEqual( containerWidth );
 	} );
 
+	test( 'drags wider once its container has grown', async ( {
+		page,
+		editor,
+	} ) => {
+		// The Search fills its Column, so widening the Column changes nothing
+		// on the Search's wrapper, which is the element being observed.
+		await editor.insertBlock( {
+			name: 'core/columns',
+			innerBlocks: [
+				{
+					name: 'core/column',
+					attributes: { width: '300px' },
+					innerBlocks: [
+						{
+							name: 'core/search',
+							attributes: {
+								style: { dimensions: { width: '300px' } },
+							},
+						},
+					],
+				},
+				{ name: 'core/column' },
+			],
+		} );
+		const [ columns ] = await editor.getBlocks( { full: true } );
+		const column = columns.innerBlocks[ 0 ];
+		await page.evaluate(
+			( clientId ) =>
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.updateBlockAttributes( clientId, { width: '600px' } ),
+			column.clientId
+		);
+
+		const searchBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Search',
+		} );
+		await expect
+			.poll( () => searchBlock.evaluate( ( node ) => node.clientWidth ) )
+			.toBeGreaterThan( 500 );
+		await searchBlock.click();
+
+		const handle = editor.canvas.locator(
+			'.components-resizable-box__handle-right'
+		);
+		const box = await handle.boundingBox();
+		await page.mouse.move( box.x + box.width / 2, box.y + box.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move(
+			box.x + box.width / 2 + 100,
+			box.y + box.height / 2,
+			{ steps: 10 }
+		);
+		await page.mouse.up();
+
+		const blocks = await editor.getBlocks();
+		expect(
+			blocks[ 0 ].innerBlocks[ 0 ].innerBlocks[ 0 ].attributes.style
+				.dimensions.width
+		).toBe( '400px' );
+	} );
+
+	test( 'drags wider when aligned left, up to the theme limit', async ( {
+		page,
+		editor,
+	} ) => {
+		// A floated block shrinks to fit its wrapper. Twenty Twenty-One caps a
+		// left-aligned block at 290px in the editor, which the drag has to stop at.
+		await editor.insertBlock( {
+			name: 'core/search',
+			attributes: {
+				align: 'left',
+				style: { dimensions: { width: '250px' } },
+			},
+		} );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Search' } )
+			.click();
+
+		const handle = editor.canvas.locator(
+			'.components-resizable-box__handle-right'
+		);
+		const box = await handle.boundingBox();
+		await page.mouse.move( box.x + box.width / 2, box.y + box.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move(
+			box.x + box.width / 2 + 300,
+			box.y + box.height / 2,
+			{ steps: 10 }
+		);
+		await page.mouse.up();
+
+		const wrapperBox = await editor.canvas
+			.locator( '.wp-block-search__inside-wrapper' )
+			.boundingBox();
+		const storedWidth = parseInt(
+			( await editor.getBlocks() )[ 0 ].attributes.style.dimensions.width,
+			10
+		);
+		expect( storedWidth ).toBeGreaterThan( 250 );
+		expect(
+			Math.abs( storedWidth - wrapperBox.width )
+		).toBeLessThanOrEqual( 1 );
+	} );
+
+	test( 'drags wider in a Row', async ( { page, editor } ) => {
+		// A Row item sized to fit shrinks to its wrapper.
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { layout: { type: 'flex', flexWrap: 'nowrap' } },
+			innerBlocks: [
+				{
+					name: 'core/search',
+					attributes: { style: { dimensions: { width: '300px' } } },
+				},
+			],
+		} );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Search' } )
+			.click();
+
+		const handle = editor.canvas.locator(
+			'.components-resizable-box__handle-right'
+		);
+		const box = await handle.boundingBox();
+		await page.mouse.move( box.x + box.width / 2, box.y + box.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move(
+			box.x + box.width / 2 + 100,
+			box.y + box.height / 2,
+			{ steps: 10 }
+		);
+		await page.mouse.up();
+
+		const [ group ] = await editor.getBlocks();
+		expect( group.innerBlocks[ 0 ].attributes.style.dimensions.width ).toBe(
+			'400px'
+		);
+	} );
+
 	test( 'keeps the handles on the block when it is narrower than the minimum', async ( {
 		editor,
 	} ) => {
