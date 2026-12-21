@@ -1,8 +1,10 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { settings } from '@wordpress/icons';
-// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
-import { Menu } from '@wordpress/ui';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
+	Menu,
+} from '@wordpress/ui';
 
 export type MediaSource = {
 	name: string;
@@ -26,7 +28,7 @@ export default function SourceMenu( {
 		<Menu.Root>
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						icon={ settings }
 						label={ __( 'Media source' ) }

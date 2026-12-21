@@ -1,12 +1,11 @@
 import { store as coreStore } from '@wordpress/core-data';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import type { Action } from '@wordpress/dataviews';
 import { trash } from '@wordpress/icons';
 import { useState } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -14,12 +13,13 @@ import {
 import { decodeEntities } from '@wordpress/html-entities';
 import { getItemTitle, isTemplateOrTemplatePart } from '../../shared/utils';
 import { hasActionLink } from '../../shared/has-action-link';
-import type { CoreDataError, PostWithPermissions } from '../../shared/types';
+import type {
+	CoreDataError,
+	PostWithPermissions,
+	ActionScriptParts,
+} from '../../shared/types';
 
-const permanentlyDeletePost: Action< PostWithPermissions > = {
-	id: 'permanently-delete',
-	label: __( 'Permanently delete…' ),
-	supportsBulk: true,
+const permanentlyDeletePost: ActionScriptParts< PostWithPermissions > = {
 	icon: trash,
 	isEligible( item ) {
 		if ( isTemplateOrTemplatePart( item ) || item.type === 'wp_block' ) {
@@ -33,8 +33,6 @@ const permanentlyDeletePost: Action< PostWithPermissions > = {
 		// Without the trash link, deleting is permanent.
 		return status === 'trash' || ! hasActionLink( item, 'wp:action-trash' );
 	},
-	hideModalHeader: true,
-	modalFocusOnMount: 'firstContentElement',
 	RenderModal: ( { items, closeModal, onActionPerformed } ) => {
 		const [ isBusy, setIsBusy ] = useState( false );
 		const { createSuccessNotice, createErrorNotice } =
@@ -55,7 +53,7 @@ const permanentlyDeletePost: Action< PostWithPermissions > = {
 								items.length
 							)
 						: sprintf(
-								// translators: %s: The post's title
+								// translators: %s: The item's title.
 								__(
 									'Are you sure you want to permanently delete "%s"?'
 								),
@@ -63,7 +61,7 @@ const permanentlyDeletePost: Action< PostWithPermissions > = {
 							) }
 				</WCText>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						variant="tertiary"
 						onClick={ closeModal }
 						disabled={ isBusy }
@@ -71,8 +69,8 @@ const permanentlyDeletePost: Action< PostWithPermissions > = {
 						__next40pxDefaultSize
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						variant="primary"
 						onClick={ async () => {
 							setIsBusy( true );
@@ -168,6 +166,17 @@ const permanentlyDeletePost: Action< PostWithPermissions > = {
 								createErrorNotice( errorMessage, {
 									type: 'snackbar',
 								} );
+
+								// Some items may still have been deleted, so
+								// report those.
+								const deletedItems = items.filter(
+									( _item, index ) =>
+										promiseResult[ index ].status ===
+										'fulfilled'
+								);
+								if ( deletedItems.length > 0 ) {
+									onActionPerformed?.( deletedItems );
+								}
 							}
 
 							setIsBusy( false );
@@ -179,7 +188,7 @@ const permanentlyDeletePost: Action< PostWithPermissions > = {
 						__next40pxDefaultSize
 					>
 						{ __( 'Delete permanently' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		);
@@ -187,6 +196,7 @@ const permanentlyDeletePost: Action< PostWithPermissions > = {
 };
 
 /**
- * Delete action for PostWithPermissions.
+ * The JavaScript parts of the delete action for PostWithPermissions; its data
+ * is in `action.php`.
  */
 export default permanentlyDeletePost;

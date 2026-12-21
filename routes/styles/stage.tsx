@@ -1,6 +1,5 @@
 import { useNavigate, useSearch } from '@wordpress/route';
 import { Page } from '@wordpress/admin-ui';
-// @ts-expect-error - No type declarations available for @wordpress/block-editor
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 import {
@@ -11,7 +10,7 @@ import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
@@ -107,7 +106,7 @@ function Stage() {
 					<HStack>
 						{ ! isMobileViewport && (
 							<>
-								<Button
+								<WCButton
 									size="compact"
 									isPressed={ isStyleBookOpened }
 									icon={ seen }
@@ -134,7 +133,7 @@ function Stage() {
 										} );
 									} }
 								/>
-								<Button
+								<WCButton
 									size="compact"
 									isPressed={ areRevisionsOpened }
 									icon={ backup }
@@ -159,13 +158,13 @@ function Stage() {
 							</>
 						) }
 						{ isPreviewingTheme && (
-							<Button
+							<WCButton
 								size="compact"
 								variant="primary"
 								onClick={ () => setIsActivatePanelOpen( true ) }
 							>
 								{ __( 'Activate' ) }
-							</Button>
+							</WCButton>
 						) }
 					</HStack>
 				) : null

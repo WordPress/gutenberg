@@ -5,20 +5,20 @@ import { __, _n, sprintf, _x } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import type { Action } from '@wordpress/dataviews';
 import { getItemTitle } from '../../shared/utils';
 import { hasActionLink } from '../../shared/has-action-link';
-import type { CoreDataError, PostWithPermissions } from '../../shared/types';
+import type {
+	CoreDataError,
+	PostWithPermissions,
+	ActionScriptParts,
+} from '../../shared/types';
 
-const trashPost: Action< PostWithPermissions > = {
-	id: 'move-to-trash',
-	label: _x( 'Trash…', 'verb' ),
-	isPrimary: true,
+const trashPost: ActionScriptParts< PostWithPermissions > = {
 	icon: trash,
 	isEligible( item ) {
 		if ( item.type === 'wp_template_part' || item.type === 'wp_block' ) {
@@ -37,9 +37,6 @@ const trashPost: Action< PostWithPermissions > = {
 			hasActionLink( item, 'wp:action-trash' )
 		);
 	},
-	supportsBulk: true,
-	hideModalHeader: true,
-	modalFocusOnMount: 'firstContentElement',
 	RenderModal: ( { items, closeModal, onActionPerformed } ) => {
 		const [ isBusy, setIsBusy ] = useState( false );
 		const { createSuccessNotice, createErrorNotice } =
@@ -59,15 +56,15 @@ const trashPost: Action< PostWithPermissions > = {
 						: sprintf(
 								// translators: %d: The number of items (2 or more).
 								_n(
-									'Are you sure you want to move %d item to the trash ?',
-									'Are you sure you want to move %d items to the trash ?',
+									'Are you sure you want to move %d item to the trash?',
+									'Are you sure you want to move %d items to the trash?',
 									items.length
 								),
 								items.length
 							) }
 				</WCText>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ closeModal }
@@ -75,8 +72,8 @@ const trashPost: Action< PostWithPermissions > = {
 						accessibleWhenDisabled
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ async () => {
@@ -189,7 +186,7 @@ const trashPost: Action< PostWithPermissions > = {
 						accessibleWhenDisabled
 					>
 						{ _x( 'Trash', 'verb' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		);
@@ -197,6 +194,7 @@ const trashPost: Action< PostWithPermissions > = {
 };
 
 /**
- * Trash action for PostWithPermissions.
+ * The JavaScript parts of the trash action for PostWithPermissions; its data is
+ * in `action.php`.
  */
 export default trashPost;

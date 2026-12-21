@@ -19,6 +19,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { create, insert, remove, toHTMLString } from '@wordpress/rich-text';
 import deprecated from '@wordpress/deprecated';
+import warning from '@wordpress/warning';
 import type { Block, BlockType } from '@wordpress/blocks';
 import type { RichTextData } from '@wordpress/rich-text';
 import {
@@ -173,13 +174,22 @@ export function updateBlockAttributes(
 
 /**
  * Action that updates the block with the specified client ID.
+ * Ignores `innerBlocks`; use `replaceInnerBlocks` instead.
  *
  * @param {string} clientId Block client ID.
- * @param {Object} updates  Block attributes to be merged.
+ * @param {Object} updates  Block properties to be merged.
  *
  * @return {Object} Action object.
  */
-export function updateBlock( clientId: string, updates: Partial< Block > ) {
+export function updateBlock(
+	clientId: string,
+	updates: Partial< Omit< Block, 'innerBlocks' > >
+) {
+	if ( updates && 'innerBlocks' in updates ) {
+		warning(
+			'Passing `innerBlocks` to `updateBlock` is not supported and will be ignored. Use `replaceInnerBlocks` instead.'
+		);
+	}
 	return {
 		type: 'UPDATE_BLOCK',
 		clientId,
@@ -856,7 +866,7 @@ export const synchronizeTemplate =
  * @param {boolean} isForward
  */
 export const __unstableDeleteSelection =
-	( isForward: boolean ) =>
+	( isForward?: boolean ) =>
 	( { registry, select, dispatch }: BlockEditorThunkArgs ): false | void => {
 		const selectionAnchor = select.getSelectionStart();
 		const selectionFocus = select.getSelectionEnd();
@@ -1372,7 +1382,8 @@ export const mergeBlocks =
 		if (
 			! blockAType ||
 			select.getBlockEditingMode( clientIdA ) === 'disabled' ||
-			select.getBlockEditingMode( clientIdB ) === 'disabled'
+			select.getBlockEditingMode( clientIdB ) === 'disabled' ||
+			! select.canRemoveBlock( clientIdB )
 		) {
 			return;
 		}
@@ -1485,7 +1496,16 @@ export const mergeBlocks =
 		}
 
 		if ( ! blockAType.merge ) {
-			if ( isUnmodifiedBlock( blockB, 'content' ) ) {
+			// Only remove blockB when it is an empty text block. The merge
+			// function requirement keeps out blocks whose content isn't in
+			// content attributes: containers like List, Quote or Columns
+			// keep it in inner blocks, Table in its rows and Custom HTML in
+			// its static markup, so they would otherwise always count as
+			// empty and be deleted.
+			if (
+				getBlockType( blockB.name )?.merge &&
+				isUnmodifiedBlock( blockB, 'content' )
+			) {
 				dispatch.removeBlock(
 					clientIdB,
 					select.isBlockSelected( clientIdB )
@@ -2291,7 +2311,7 @@ export function __unstableSetTemporarilyEditingAsBlocks(
  * @property {Object}                                                                       labels                         Labels for the media category.
  * @property {string}                                                                       labels.name                    General name of the media category. It's used in the inserter media items list.
  * @property {string}                                                                       [labels.search_items='Search'] Label for searching items. Default is ‘Search Posts’ / ‘Search Pages’.
- * @property {('image'|'audio'|'video')}                                                    mediaType                      The media type of the media category.
+ * @property {('image'|'audio'|'video'|'file')}                                             mediaType                      The media type of the media category. `file` covers documents, such as PDFs, and other non-media files, which are inserted as File blocks.
  * @property {(InserterMediaRequest) => Promise<InserterMediaItem[]|InserterMediaResponse>} fetch                          The function to fetch media items for the category. Returning an
  *                                                                                                                         `InserterMediaResponse` instead of a plain array opts the category into
  *                                                                                                                         pagination.
@@ -2321,9 +2341,13 @@ export const registerInserterMediaCategory =
 			console.error( 'Category should have a `labels.name`.' );
 			return;
 		}
-		if ( ! [ 'image', 'audio', 'video' ].includes( category.mediaType ) ) {
+		if (
+			! [ 'image', 'audio', 'video', 'file' ].includes(
+				category.mediaType
+			)
+		) {
 			console.error(
-				'Category should have `mediaType` property that is one of `image|audio|video`.'
+				'Category should have `mediaType` property that is one of `image|audio|video|file`.'
 			);
 			return;
 		}

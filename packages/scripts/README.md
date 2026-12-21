@@ -4,7 +4,7 @@ This is a collection of reusable scripts tailored for WordPress development. For
 
 When working seamlessly, sophisticated command-line interfaces help to turn work with a project into a more pleasant experience. However, it’s a misleading assumption that developers can easily pick the proper tools in the first place and then ensure that they play along with each other, including all their extensions. Besides, it’s still not enough because developers are left on their own to keep all configurations and dependent tools up to date. This problem multiplies when they support more than one project which shares the same setup.
 
-Fortunately, there is a pattern that can simplify maintainers life – reusable scripts. The idea boils down to moving all the necessary configurations and scripts to one single tool dependency. In most cases, it should be possible to accomplish all tasks using the default settings, but some customization is allowed, too. With all that in place, updating all projects should become a very straightforward task.
+Fortunately, there is a pattern that can simplify maintainers' lives – reusable scripts. The idea boils down to moving all the necessary configurations and scripts to one single tool dependency. In most cases, it should be possible to accomplish all tasks using the default settings, but some customization is allowed, too. With all that in place, updating all projects should become a very straightforward task.
 
 _This package is inspired by [react-scripts](https://www.npmjs.com/package/react-scripts) and [kcd-scripts](https://www.npmjs.com/package/kcd-scripts)._
 
@@ -20,7 +20,7 @@ npm install @wordpress/scripts --save-dev
 
 ## Setup
 
-This package offers a command-line interface and exposes a binary called `wp-scripts` so you can call it directly with `npm exec --no -- wp-scripts`. However, this module is designed to be configured using the `scripts` section in the `package.json` file of your project. This comprehensive example demonstrates the most of the capabilities included.
+This package offers a command-line interface and exposes a binary called `wp-scripts` so you can call it directly with `npm exec --no -- wp-scripts`. However, this module is designed to be configured using the `scripts` section in the `package.json` file of your project. This comprehensive example demonstrates most of the capabilities included.
 
 _Example:_
 
@@ -58,7 +58,7 @@ We commit to keeping the breaking changes minimal so you can upgrade `@wordpress
 
 ### `build`
 
-Transforms your code according the configuration provided so it’s ready for production and optimized for the best performance.
+Transforms your code according to the configuration provided so it’s ready for production and optimized for the best performance.
 
 _This script exits after producing a single build. For incremental builds, better suited for development, see the [start](#start) script._
 
@@ -84,12 +84,12 @@ This is how you execute the script with presented setup:
 - `npm run build:copy-php` - builds the code for production and opts into copying all PHP files from the `src` directory and its subfolders to the output directory. By default, only PHP files listed in the `render` and `variations` fields in the detected `block.json` files get copied.
 - `npm run build:custom-directory` - builds the code for production using the `custom-directory` as the source code directory.
 
-This script automatically use the optimized config but sometimes you may want to specify some custom options:
+This script automatically uses the optimized config but sometimes you may want to specify some custom options:
 
 - `--webpack-bundle-analyzer` – enables visualization for the size of webpack output files with an interactive zoomable treemap.
 - `--webpack-copy-php` – enables copying all PHP files from the source directory ( default is `src` ) and its subfolders to the output directory.
 - `--webpack-no-externals` – disables scripts’ assets generation, and omits the list of default externals.
-- `--blocks-manifest` – generates a PHP file containing block metadata from all `block.json` files in the project. This is useful for enhancing performance when registering multiple block types, as it allows you to use `wp_register_block_metadata_collection()` and `wp_register_block_types_from_metadata_collection()` in WordPress.
+- `--blocks-manifest` – generates a PHP file containing block metadata from all `block.json` files in the project. This is useful for enhancing performance when registering multiple block types, as it allows you to use `wp_register_block_metadata_collection()` and `wp_register_block_types_from_metadata_collection()` in WordPress. The file is written to `blocks-manifest.php` in the output directory by default; pass a path with `=` to write it elsewhere, e.g. `--blocks-manifest=dist/blocks-manifest.php`. The path is relative to the current working directory.
 - `--source-path` – allows customization of the source directory. The default is the project root `.` when [entry points are listed](#listing-entry-points) in the command, or `src` otherwise.
 - `--output-path` – allows customization of the output directory. The default is the `build` folder.
 
@@ -324,13 +324,15 @@ This is how you execute the script with presented setup:
 - `npm run lint:style` - lints CSS, PCSS, and SCSS files in the entire project’s directories.
 - `npm run lint:css:src` - lints only CSS files in the project’s `src` subfolder’s directories.
 
-When you run commands similar to the `npm run lint:css:src` example above, be sure to include the quotation marks around file globs. This ensures that you can use the powers of [globby](https://github.com/sindresorhus/globby) (like the `**` globstar) regardless of your shell. See [more examples](https://github.com/stylelint/stylelint/blob/HEAD/docs/user-guide/cli.md#examples).
+When you run commands similar to the `npm run lint:css:src` example above, be sure to include the quotation marks around file globs. This ensures that Stylelint expands the globs (like the `**` globstar) the same way regardless of your shell. See [more examples](https://github.com/stylelint/stylelint/blob/HEAD/docs/user-guide/cli.md#examples).
 
 By default, files located in `build`, `node_modules`, and `vendor` folders are ignored.
 
 #### Advanced information
 
 It uses [stylelint](https://github.com/stylelint/stylelint) with the [@wordpress/stylelint-config](https://www.npmjs.com/package/@wordpress/stylelint-config) configuration per the [WordPress CSS Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/css/). You can override them with your own rules as described in [stylelint user guide](https://stylelint.io/user-guide/configure). Learn more in the [Advanced Usage](#advanced-usage) section.
+
+This script uses Stylelint 18. If you are upgrading from Stylelint 17, follow [Upgrading to Stylelint 18](https://github.com/WordPress/gutenberg/tree/HEAD/packages/stylelint-config/README.md#upgrading-to-stylelint-18) in the `@wordpress/stylelint-config` documentation, and check any Stylelint flags you pass to `lint-style` against the stricter parsing in the [Stylelint 18 migration guide](https://stylelint.io/migration-guide/to-18).
 
 ### `packages-update`
 
@@ -429,7 +431,7 @@ This script automatically use the optimized config but sometimes you may want to
 - `--webpack-copy-php` – enables copying all PHP files from the source directory ( default is `src` ) and its subfolders to the output directory.
 - `--webpack-devtool` – controls how source maps are generated. See options at https://webpack.js.org/configuration/devtool/#devtool.
 - `--webpack-no-externals` – disables scripts’ assets generation, and omits the list of default externals.
-- `--blocks-manifest` – generates a PHP file containing block metadata from all `block.json` files in the project. This is useful for enhancing performance when registering multiple block types, as it allows you to use `wp_register_block_metadata_collection()` and `wp_register_block_types_from_metadata_collection()` in WordPress.
+- `--blocks-manifest` – generates a PHP file containing block metadata from all `block.json` files in the project. This is useful for enhancing performance when registering multiple block types, as it allows you to use `wp_register_block_metadata_collection()` and `wp_register_block_types_from_metadata_collection()` in WordPress. The file is written to `blocks-manifest.php` in the output directory by default; pass a path with `=` to write it elsewhere, e.g. `--blocks-manifest=dist/blocks-manifest.php`. The path is relative to the current working directory.
 - `--source-path` – allows customization of the source directory. The default is the project root `.` when [entry points are listed](#listing-entry-points) in the command, or `src` otherwise.
 - `--output-path` – allows customization of the output directory. The default is the `build` folder.
 
@@ -521,6 +523,21 @@ By default, Playwright looks for JavaScript or TypeScript files with `.test` or 
 This script automatically detects the best config to start Playwright, but sometimes you may need to specify custom options.
 To do so, you can add a file called `playwright.config.ts` or `playwright.config.js` in the top-level directory of your package (at the same level as your `package.json`).
 
+#### Test Environment
+
+The tests run against the site at the `WP_BASE_URL` environment variable. When it is not set and [`@wordpress/env`](https://www.npmjs.com/package/@wordpress/env) is installed, they run against the `wp-env` environment configured in the current directory: its tests environment if the config enables one, and otherwise its development environment. As with `wp-env start`, the port comes from `.wp-env.json` merged with `.wp-env.override.json` and any `WP_ENV_*` environment variables, so each project can have its own ports. Without either, the tests run against `http://localhost:8889`.
+
+If you start the environment for the tests from a custom config file with `wp-env --config`, pass the same file with `--wp-env-config=<path>`. Its path is resolved relative to the current directory, as with `wp-env --config`, and its override file is merged in too, for example `.wp-env.test.override.json` for `.wp-env.test.json`:
+
+```json
+{
+	"scripts": {
+		"env:test": "wp-env --config .wp-env.test.json",
+		"test:e2e": "wp-scripts test-e2e --wp-env-config=.wp-env.test.json"
+	}
+}
+```
+
 #### Failed Test Artifacts
 
 When tests fail, snapshots will be taken of the page and stored in the `artifacts/` directory at the root of your project. These snapshots may help debug failed tests during development or when running tests in a CI environment.
@@ -543,7 +560,7 @@ wp-scripts [NODE_OPTIONS] script
 
 For Vitest tests, pass `--inspect-brk --no-file-parallelism` after `test-unit-js`. Vitest then opens the inspector in the test worker. Passing `--inspect-brk` before the command inspects the wrapper process instead.
 
-Tests can be debugged by any [inspector client](https://nodejs.org/en/docs/guides/debugging-getting-started/#inspector-clients) that supports the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/).
+Tests can be debugged by any [inspector client](https://nodejs.org/en/learn/getting-started/debugging#inspector-clients) that supports the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/).
 
 For unit tests, keep the inspector flags after `test-unit-js` so they reach the Vitest worker. See the [consumer migration guide](https://github.com/WordPress/gutenberg/blob/HEAD/packages/scripts/docs/vitest-migration.md) for the complete command setup.
 

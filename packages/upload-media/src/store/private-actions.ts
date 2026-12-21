@@ -11,7 +11,11 @@ import {
 	isHeicFile,
 	renameFile,
 } from '../utils';
-import { canvasConvertToJpeg, HeicUnsupportedError } from '../canvas-utils';
+import {
+	canvasConvertToJpeg,
+	HeicUnsupportedError,
+	type JpegEncoder,
+} from '../canvas-utils';
 import { getHeicUnsupportedMessage } from '../heic-support';
 import { getUnappliedExifOrientation } from '../heic-parser';
 import {
@@ -21,12 +25,14 @@ import {
 import { getImageDimensions } from '../get-image-dimensions';
 import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
 import { StubFile } from '../stub-file';
-import { ErrorCode, UploadError } from '../upload-error';
+import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
+import { getIncompleteUploadMessage } from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
 	vipsResizeImage,
 	vipsRotateImage,
 	vipsConvertImageFormat,
+	vipsEncodeCanvasAsJpeg,
 	vipsHasTransparency,
 	vipsGetUltraHdrInfo,
 	terminateVipsWorker,
@@ -44,6 +50,7 @@ import type {
 	AddAction,
 	AdditionalData,
 	AddOperationsAction,
+	AddWarningAction,
 	Attachment,
 	BatchId,
 	CacheBlobUrlAction,
@@ -117,7 +124,7 @@ type Selectors = {
 	[ key in keyof AllSelectors ]: CurriedState< AllSelectors[ key ] >;
 };
 
-type ThunkArgs = {
+export type ThunkArgs = {
 	select: Selectors;
 	dispatch: ActionCreators;
 	registry: WPDataRegistry;
@@ -870,8 +877,8 @@ export function prepareItem( id: QueueItemId ) {
 				} )
 			: file;
 
-		// Gate very large images out of client-side processing. wasm-vips is
-		// capped at 1 GiB of memory, so high-megapixel images, especially
+		// Gate very large images out of client-side processing. wasm-vips's
+		// memory can grow to at most 2 GiB, so high-megapixel images, especially
 		// interlaced/progressive ones, which can't be decoded with
 		// shrink-on-load, can exhaust it and fail. These are routed to the
 		// server, which has no comparable per-image ceiling. If dimensions
@@ -919,10 +926,19 @@ export function prepareItem( id: QueueItemId ) {
 			// and upload the resulting JPEG. The server then handles it like
 			// any normal JPEG (threshold scaling, sub-sizes, etc.).
 			// This matches iOS behavior where HEIC is converted on the fly.
+			//
+			// When vips is available it encodes the decoded pixels so the
+			// source EXIF block carries over into the JPEG; the canvas
+			// encoder used otherwise produces a JPEG without metadata.
+			const encode: JpegEncoder | undefined = isClientSideMediaSupported()
+				? ( canvas, quality ) =>
+						vipsEncodeCanvasAsJpeg( id, canvas, heicFile, quality )
+				: undefined;
 			try {
 				heicJpeg = await canvasConvertToJpeg(
 					heicFile,
-					settings.imageQuality ?? DEFAULT_OUTPUT_QUALITY
+					settings.imageQuality ?? DEFAULT_OUTPUT_QUALITY,
+					encode
 				);
 			} catch ( error ) {
 				/*
@@ -1191,9 +1207,15 @@ export function resizeCropItem( id: QueueItemId, args?: ResizeCropItemArgs ) {
 		// Add '-scaled' suffix for big image threshold resizing.
 		const scaledSuffix = Boolean( args.isThresholdResize );
 
-		// Metadata stripping and bit depth cap from the `image_strip_meta`
-		// and `image_max_bit_depth` filters, carried in the editor settings.
-		const { imageStripMeta, imageMaxBitDepth } = select.getSettings();
+		// Metadata stripping, bit depth cap, and animated sub-sizes from the
+		// `image_strip_meta`, `image_max_bit_depth`, and
+		// `wp_generate_animated_image_subsizes` filters, carried in the
+		// editor settings.
+		const {
+			imageStripMeta,
+			imageMaxBitDepth,
+			generateAnimatedImageSubsizes,
+		} = select.getSettings();
 
 		try {
 			const file = await vipsResizeImage(
@@ -1208,6 +1230,7 @@ export function resizeCropItem( id: QueueItemId, args?: ResizeCropItemArgs ) {
 					quality: args.quality,
 					stripMeta: imageStripMeta,
 					maxBitdepth: imageMaxBitDepth,
+					preserveAnimation: false !== generateAnimatedImageSubsizes,
 				}
 			);
 
@@ -1680,15 +1703,51 @@ export function generateThumbnails( id: QueueItemId ) {
 			needsClientRotation = exifOrientation !== 1;
 		}
 
+		const { bigImageSizeThreshold } = settings;
+		let needsScaling = false;
+		if ( bigImageSizeThreshold && attachment.id ) {
+			// Check if the image actually exceeds the threshold.
+			// Only create a scaled version for images larger than the threshold,
+			// matching WordPress core's wp_create_image_subsizes() behavior.
+			//
+			// Some browsers cannot decode every image that the wasm-vips
+			// pipeline above was able to decode (e.g. certain JPEGs), which
+			// makes createImageBitmap() reject. Treat that as "no scaling
+			// needed" rather than letting the rejection bubble up and skip
+			// finishOperation() below, which would otherwise leave the item
+			// stuck in THUMBNAIL_GENERATION and cause it to be reprocessed
+			// (and its sub-sizes re-queued) indefinitely.
+			try {
+				const bitmap = await createImageBitmap( item.sourceFile );
+				needsScaling =
+					bitmap.width > bigImageSizeThreshold ||
+					bitmap.height > bigImageSizeThreshold;
+				bitmap.close();
+			} catch ( err ) {
+				// eslint-disable-next-line no-console
+				console.warn(
+					'Could not determine whether the image exceeds the big image size threshold; skipping the scaled version.',
+					err
+				);
+			}
+		}
+
+		const hasMissingSizes =
+			! item.parentId &&
+			Boolean(
+				attachment.missing_image_sizes &&
+				attachment.missing_image_sizes.length > 0
+			);
+		const willSideloadScaled = needsScaling && hasMissingSizes;
+
 		// Rotate the source once and reuse it for the sideloaded "original"
 		// (original_image metadata) and, for the client-rotation case, as the
-		// thumbnail/scaled source. Images that were scaled
+		// thumbnail/scaled source. Images that will be scaled
 		// (bigImageSizeThreshold) are already rotated by vips, so the original
 		// is skipped for them, matching WordPress core.
 		let rotatedSource: File | undefined;
 		{
-			const needsRotation =
-				exifOrientation !== 1 && ! item.file.name.includes( '-scaled' );
+			const needsRotation = exifOrientation !== 1 && ! willSideloadScaled;
 
 			if ( ( needsRotation || needsClientRotation ) && attachment.id ) {
 				try {
@@ -1728,11 +1787,7 @@ export function generateThumbnails( id: QueueItemId ) {
 		}
 
 		// Client-side thumbnail generation for images.
-		if (
-			! item.parentId &&
-			attachment.missing_image_sizes &&
-			attachment.missing_image_sizes.length > 0
-		) {
+		if ( hasMissingSizes ) {
 			const allImageSizes = settings.allImageSizes || {};
 			const sizesToGenerate: string[] =
 				attachment.missing_image_sizes as string[];
@@ -1873,62 +1928,46 @@ export function generateThumbnails( id: QueueItemId ) {
 			}
 
 			// Create and sideload the scaled version if it exceeds the threshold.
-			{
-				const { bigImageSizeThreshold } = settings;
-				if ( bigImageSizeThreshold && attachment.id ) {
-					// Check if the image actually exceeds the threshold.
-					// Only create a scaled version for images larger than the threshold,
-					// matching WordPress core's wp_create_image_subsizes() behavior.
-					const bitmap = await createImageBitmap( thumbnailSource );
-					const needsScaling =
-						bitmap.width > bigImageSizeThreshold ||
-						bitmap.height > bigImageSizeThreshold;
-					bitmap.close();
+			if ( needsScaling && attachment.id && bigImageSizeThreshold ) {
+				// Rename sourceFile to match the server attachment filename.
+				const sourceForScaled = attachment.filename
+					? renameFile( thumbnailSource, attachment.filename )
+					: thumbnailSource;
 
-					if ( needsScaling ) {
-						// Rename sourceFile to match the server attachment filename.
-						const sourceForScaled = attachment.filename
-							? renameFile( thumbnailSource, attachment.filename )
-							: thumbnailSource;
-
-						// Add scaling to queue. The resize step is UltraHDR-aware
-						// and will preserve the gain map automatically.
-						const scaledOperations: Operation[] = [
-							[
-								OperationType.ResizeCrop,
-								{
-									resize: {
-										width: bigImageSizeThreshold,
-										height: bigImageSizeThreshold,
-									},
-									isThresholdResize: true,
-									quality: defaultQuality,
-								},
-							],
-						];
-
-						if ( ! isUltraHdr && thumbnailTranscodeOperation ) {
-							// Add transcoding if format conversion is configured.
-							scaledOperations.push(
-								thumbnailTranscodeOperation
-							);
-						}
-
-						scaledOperations.push( OperationType.Upload );
-
-						dispatch.addSideloadItem( {
-							file: sourceForScaled,
-							batchId,
-							parentId: item.id,
-							additionalData: {
-								post: attachment.id,
-								image_size: 'scaled',
-								convert_format: false,
+				// Add scaling to queue. The resize step is UltraHDR-aware
+				// and will preserve the gain map automatically.
+				const scaledOperations: Operation[] = [
+					[
+						OperationType.ResizeCrop,
+						{
+							resize: {
+								width: bigImageSizeThreshold,
+								height: bigImageSizeThreshold,
 							},
-							operations: scaledOperations,
-						} );
-					}
+							isThresholdResize: true,
+							quality: defaultQuality,
+						},
+					],
+				];
+
+				if ( ! isUltraHdr && thumbnailTranscodeOperation ) {
+					// Add transcoding if format conversion is configured.
+					scaledOperations.push( thumbnailTranscodeOperation );
 				}
+
+				scaledOperations.push( OperationType.Upload );
+
+				dispatch.addSideloadItem( {
+					file: sourceForScaled,
+					batchId,
+					parentId: item.id,
+					additionalData: {
+						post: attachment.id,
+						image_size: 'scaled',
+						convert_format: false,
+					},
+					operations: scaledOperations,
+				} );
 			}
 		}
 
@@ -1999,6 +2038,26 @@ export function finalizeItem( id: QueueItemId ) {
 				);
 				return;
 			}
+		}
+
+		// The attachment is kept, but a file it should have is missing.
+		// Nothing else reports that: the item's own callbacks see a success.
+		if ( item.subSizeError ) {
+			const code = isStorageLimitError( item.subSizeError )
+				? ErrorCode.STORAGE_LIMIT_REACHED
+				: ErrorCode.GENERAL;
+			dispatch< AddWarningAction >( {
+				type: Type.AddWarning,
+				warning: {
+					id,
+					code,
+					// A HEIC upload's source file is the converted JPEG.
+					message: getIncompleteUploadMessage(
+						code,
+						( item.originalHeicFile ?? item.sourceFile ).name
+					),
+				},
+			} );
 		}
 
 		dispatch.finishOperation( id, updates );
