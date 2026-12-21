@@ -1880,12 +1880,12 @@ _Returns_
 
 ### updateBlock
 
-Action that updates the block with the specified client ID.
+Action that updates the block with the specified client ID. Ignores `innerBlocks`; use `replaceInnerBlocks` instead.
 
 _Parameters_
 
 - _clientId_ `string`: Block client ID.
-- _updates_ `Object`: Block attributes to be merged.
+- _updates_ `Object`: Block properties to be merged.
 
 _Returns_
 

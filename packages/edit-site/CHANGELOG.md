@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 8.4.0 (2026-12-16)
+
 ### Enhancements
 
 -   Add the top-level `types` field to `package.json`, pointing to the TypeScript type declarations (`build-types`) ([#88107](https://github.com/WordPress/gutenberg/pull/88107)).
