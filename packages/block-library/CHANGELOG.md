@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
+
+### Bug Fixes
+
+-   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
+-   Navigation Submenu: Wrap a Login/out block in a list item, so the submenu stays a valid list. Submenus now use the Navigation block's `block_core_navigation_listable_blocks` list, so a third-party block is wrapped only when a plugin adds it to that filter ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
+-   Navigation: Wrap Login/out in a list item, like Site Title and Site Logo, so it stays inside the menu list instead of splitting it. A wrapped block hidden on a viewport now hides its list item too, instead of leaving an empty one ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
+-   Comments Link: Show the link when comments are closed but the post has comments, like the Comments block, and quote its `href` attribute ([#88691](https://github.com/WordPress/gutenberg/pull/88691)).
+-   Cover: Stop the featured image effect re-running after its own writes, and skip it in previews, which made a Cover in a template part inside a Query Loop re-render in an endless loop ([#76521](https://github.com/WordPress/gutenberg/pull/76521)).
+-   Template Part: Show the description of a template part's area when the part has none of its own, instead of a blank line ([#88737](https://github.com/WordPress/gutenberg/pull/88737)).
+-   Query Total, Post Template, Query No Results and the Query Pagination blocks: Use page 1 when the page number in the URL is 0, negative or not a number. Query Total no longer shows a negative range, and the Post Template no longer lists no posts or the posts of another page ([#88734](https://github.com/WordPress/gutenberg/pull/88734)).
+
 ## 12.4.0 (2026-12-16)
 
 ### Enhancements
@@ -17,6 +31,7 @@
 
 ### Bug Fixes
 
+-   Latest Posts: Keep lazy-loaded featured images at their size instead of stretching them to the full column width ([#88628](https://github.com/WordPress/gutenberg/pull/88628)).
 -   Cover, Video: Keep the poster image when transforming a Video block into a Cover block or a Cover block into a Video block ([#88562](https://github.com/WordPress/gutenberg/pull/88562)).
 -   Page List: Apply the Navigation block's submenu and overlay colors to the submenu container instead of to each submenu item, matching the Navigation Submenu block, so the dropdown panel itself takes the overlay background ([#87675](https://github.com/WordPress/gutenberg/pull/87675)).
 -   Navigation Link, Navigation Submenu: Don't render links to categories, tags and other terms that have been deleted, as is already done for deleted posts and pages ([#88354](https://github.com/WordPress/gutenberg/pull/88354)).

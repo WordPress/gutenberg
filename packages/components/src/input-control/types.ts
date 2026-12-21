@@ -196,8 +196,6 @@ export interface InputControlProps
 export interface InputControlLabelProps {
 	children: ReactNode;
 	hideLabelFromVision?: BaseProps[ 'hideLabelFromVision' ];
-	labelPosition?: BaseProps[ 'labelPosition' ];
-	size?: BaseProps[ 'size' ];
 }
 
 export type PrefixSuffixWrapperProps = {
