@@ -39,6 +39,7 @@ import { groupBlocks } from '../../utils/group-blocks';
 import { getPositionTypeLabel } from '../use-block-display-information';
 import { BlockRenameModal } from '../block-rename';
 import AriaReferencedText from './aria-referenced-text';
+import ListViewExpandCollapseMenuItems from './expand-collapse-menu-items';
 import { unlock } from '../../lock-unlock';
 import usePasteStyles from '../use-paste-styles';
 import { getBlockVisibilityLabel } from '../block-visibility';
@@ -759,7 +760,14 @@ function ListViewBlock( {
 									getBlockEditingMode( rootClientId ) ===
 										'contentOnly'
 								}
-							/>
+							>
+								{ ( { onClose } ) => (
+									<ListViewExpandCollapseMenuItems
+										clientIds={ dropdownClientIds }
+										onClose={ onClose }
+									/>
+								) }
+							</BlockSettingsMenu>
 						) : (
 							<></>
 						)
