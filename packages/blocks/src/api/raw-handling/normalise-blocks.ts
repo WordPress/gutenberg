@@ -12,6 +12,15 @@ export default function normaliseBlocks(
 
 	decu.innerHTML = HTML;
 
+	// Inline content may only join paragraphs created here. A paragraph from
+	// the source has ended, so what follows it was not on the same line.
+	const ownParagraphs = new WeakSet< Node >();
+	const addParagraph = () => {
+		ownParagraphs.add( accu.appendChild( accuDoc.createElement( 'P' ) ) );
+	};
+	const isOwnParagraph = () =>
+		!! accu.lastChild && ownParagraphs.has( accu.lastChild );
+
 	while ( decu.firstChild ) {
 		const node = decu.firstChild;
 
@@ -20,8 +29,8 @@ export default function normaliseBlocks(
 			if ( isEmpty( node as Element ) ) {
 				decu.removeChild( node );
 			} else {
-				if ( ! accu.lastChild || accu.lastChild.nodeName !== 'P' ) {
-					accu.appendChild( accuDoc.createElement( 'P' ) );
+				if ( ! isOwnParagraph() ) {
+					addParagraph();
 				}
 
 				accu.lastChild!.appendChild( node );
@@ -31,17 +40,13 @@ export default function normaliseBlocks(
 			// BR nodes: create a new paragraph on double, or append to previous.
 			if ( node.nodeName === 'BR' ) {
 				if ( node.nextSibling && node.nextSibling.nodeName === 'BR' ) {
-					accu.appendChild( accuDoc.createElement( 'P' ) );
+					addParagraph();
 					decu.removeChild( node.nextSibling );
 				}
 
 				// Don't append to an empty paragraph.
-				if (
-					accu.lastChild &&
-					accu.lastChild.nodeName === 'P' &&
-					accu.lastChild.hasChildNodes()
-				) {
-					accu.lastChild.appendChild( node );
+				if ( isOwnParagraph() && accu.lastChild!.hasChildNodes() ) {
+					accu.lastChild!.appendChild( node );
 				} else {
 					decu.removeChild( node );
 				}
@@ -53,8 +58,8 @@ export default function normaliseBlocks(
 					accu.appendChild( node );
 				}
 			} else if ( isPhrasingContent( node as Element ) ) {
-				if ( ! accu.lastChild || accu.lastChild.nodeName !== 'P' ) {
-					accu.appendChild( accuDoc.createElement( 'P' ) );
+				if ( ! isOwnParagraph() ) {
+					addParagraph();
 				}
 				accu.lastChild!.appendChild( node );
 			} else {
