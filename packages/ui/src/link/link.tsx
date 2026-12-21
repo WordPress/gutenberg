@@ -20,8 +20,8 @@ import {
  * See the [Usage Guidelines](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-button-usage-guidelines--docs)
  * for when to use `Button`, `IconButton`, `Link`, or `ButtonLink`.
  *
- * Pass `target` and the `aria-*` naming props to `Link`, not to the `render`
- * element, so that the link can tell whether to show the new-tab notice. A
+ * Pass `target`, `title`, and the `aria-*` props to `Link`, not to the `render`
+ * element, so that the link can combine them with the new-tab notice. A
  * `render` function must forward the `aria-describedby` and `children` it
  * receives.
  */
@@ -85,7 +85,10 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 						) }
 						{ shouldShowNewTabIndicator && (
 							<span
-								className={ styles[ 'link-icon' ] }
+								className={ clsx(
+									defenseStyles.span,
+									styles[ 'link-icon' ]
+								) }
 								aria-hidden={ isNewTabDescribed || undefined }
 								role="img"
 								aria-label={

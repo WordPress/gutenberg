@@ -164,7 +164,7 @@ describe( 'Link', () => {
 			).toHaveAttribute( 'target', 'wp-preview-123' );
 		} );
 
-		it.each( [ '_self', '_TOP' ] )(
+		it.each( [ '', '_self', '_TOP' ] )(
 			'lets target="%s" remove the new tab notice',
 			( target ) => {
 				render(

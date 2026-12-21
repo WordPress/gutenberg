@@ -3,10 +3,13 @@ import { __ } from '@wordpress/i18n';
 
 /**
  * Whether a link opens in a new tab. An explicit `target` wins over
- * `openInNewTab`: `"_blank"` always opens a new tab, and the keywords for an
- * existing browsing context never do. A named target opens a new tab only
- * when no browsing context has that name yet, and an empty target follows a
- * `<base target>`, so `openInNewTab` decides for both.
+ * `openInNewTab`: `"_blank"` always opens a new tab, and an empty target and
+ * the keywords for an existing browsing context never do. A named target
+ * opens a new tab only when no browsing context has that name yet, so
+ * `openInNewTab` decides.
+ *
+ * It does not check for a `<base target>`. In the HTML specification it does
+ * not affect an empty target, but Chromium applies it there.
  */
 export function getOpensInNewTab(
 	target: string | undefined,
@@ -15,7 +18,7 @@ export function getOpensInNewTab(
 	if ( /^_blank$/i.test( target ?? '' ) ) {
 		return true;
 	}
-	if ( /^_(self|parent|top)$/i.test( target ?? '' ) ) {
+	if ( target === '' || /^_(self|parent|top)$/i.test( target ?? '' ) ) {
 		return false;
 	}
 	return openInNewTab;
@@ -40,6 +43,9 @@ export function hasExplicitName( {
  * notice. While `isDescribed` is true, render the returned `notice` inside
  * the link and hide its visual indicator from assistive technology, so a name
  * that includes the link's content does not repeat the notice.
+ *
+ * It works from the props of the component. It does not see the props of a
+ * `render` element, or check that the ids in `aria-describedby` exist.
  */
 export function useNewTabDescription( {
 	isDescribed,

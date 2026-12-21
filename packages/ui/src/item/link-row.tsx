@@ -24,8 +24,8 @@ import type { LinkRowProps } from './types';
  * a new tab. It comes after `Item.Actions`, at the very end of the row.
  *
  * `className` and `style` go to the row. Everything else, including `ref`
- * and `render`, goes to the link: use `render` for a router link. Pass the
- * `aria-*` naming props and `target` to the row, not to the `render`
+ * and `render`, goes to the link: use `render` for a router link. Pass
+ * `target`, `title`, and the `aria-*` props to the row, not to the `render`
  * element, so the row can combine them with its own.
  */
 export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(

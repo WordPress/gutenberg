@@ -16,6 +16,10 @@ import type { LinkItemProps } from './types';
 
 /**
  * Renders a menu item that navigates to a link target.
+ *
+ * Pass `target`, `title`, and the `aria-*` props to `Menu.LinkItem`, not to
+ * the `render` element, so that the item can combine them with the new-tab
+ * notice.
  */
 const LinkItem = forwardRef< Element, LinkItemProps >( function MenuLinkItem(
 	{
