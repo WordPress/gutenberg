@@ -4,8 +4,7 @@ import { useRef, useState, createInterpolateElement } from '@wordpress/element';
 import { __experimentalInspectorPopoverHeader as InspectorPopoverHeader } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 import {
-	ExternalLink,
-	Button,
+	Button as WCButton,
 	__experimentalInputControl as WCInputControl,
 	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
 	__experimentalInputControlSuffixWrapper as InputControlSuffixWrapper,
@@ -15,7 +14,9 @@ import { store as noticesStore } from '@wordpress/notices';
 import { copy } from '@wordpress/icons';
 import { store as coreStore } from '@wordpress/core-data';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
+import { Link } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
+import usePostViewTarget from '../../utils/use-post-view-target';
 
 /**
  * Renders the `PostURL` component.
@@ -33,6 +34,7 @@ import { store as editorStore } from '../../store';
 export default function PostURL( { onClose }: { onClose?: () => void } ) {
 	const {
 		isEditable,
+		postId,
 		postSlug,
 		postLink,
 		permalinkPrefix,
@@ -52,12 +54,12 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 				select( editorStore ).getEditedPostSlug()
 			),
 			viewPostLabel: postType?.labels?.view_item,
+			postId: post.id,
 			postLink: post.link!,
 			permalinkPrefix: permalinkParts?.prefix,
 			permalinkSuffix: permalinkParts?.suffix,
 			permalink: safeDecodeURIComponent(
-				// @ts-expect-error Bug: `getPermalink()` can return `null`, which decodes to "null".
-				select( editorStore ).getPermalink()
+				select( editorStore ).getPermalink() ?? ''
 			),
 		};
 	}, [] );
@@ -71,6 +73,7 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 			type: 'snackbar',
 		} );
 	} );
+	const linkTarget = usePostViewTarget( postId, postLink );
 	const postUrlSlugDescriptionId =
 		'editor-post-url__slug-description-' + useInstanceId( PostURL );
 
@@ -90,11 +93,11 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 							{
 								span: <span id={ postUrlSlugDescriptionId } />,
 								a: (
-									// @ts-expect-error `createInterpolateElement` fills in the children.
-									<ExternalLink
+									<Link
 										href={ __(
 											'https://wordpress.org/documentation/article/page-post-settings-sidebar/#permalink'
 										) }
+										openInNewTab
 									/>
 								),
 							}
@@ -112,7 +115,7 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 								}
 								suffix={
 									<InputControlSuffixWrapper variant="control">
-										<Button
+										<WCButton
 											icon={ copy }
 											ref={ copyButtonRef }
 											size="small"
@@ -173,10 +176,11 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 								<span className="editor-post-url__permalink-visual-label">
 									{ __( 'Permalink:' ) }
 								</span>
-								<ExternalLink
+								<Link
 									className="editor-post-url__link"
 									href={ postLink }
-									target="_blank"
+									target={ linkTarget }
+									openInNewTab
 								>
 									{ postSlug ? (
 										<>
@@ -194,18 +198,19 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 										// Without a slug the post only has its plain permalink.
 										permalink
 									) }
-								</ExternalLink>
+								</Link>
 							</p>
 						</>
 					) }
 					{ ! isEditable && (
-						<ExternalLink
+						<Link
 							className="editor-post-url__link"
 							href={ postLink }
-							target="_blank"
+							target={ linkTarget }
+							openInNewTab
 						>
 							{ postLink }
-						</ExternalLink>
+						</Link>
 					) }
 				</div>
 			</VStack>

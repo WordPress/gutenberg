@@ -1,6 +1,6 @@
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import type { RefObject } from 'react';
 import { store as blockEditorStore } from '../../store';
@@ -26,13 +26,13 @@ export default function SkipToSelectedBlock() {
 	};
 
 	return selectedBlockClientId ? (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			variant="secondary"
 			className="block-editor-skip-to-selected-block"
 			onClick={ onClick }
 		>
 			{ __( 'Skip to the selected block' ) }
-		</Button>
+		</WCButton>
 	) : null;
 }

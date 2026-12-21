@@ -13,17 +13,6 @@ const ROOT_CONTEXT_VALUE = { isSubmenu: false };
  * popups, and items. Compose it with `Menu.Trigger` and `Menu.Popup` to build
  * a menu button, and with `Menu.SubmenuRoot` / `Menu.SubmenuTrigger` to build
  * nested menus.
- *
- * ```jsx
- * <Menu.Root>
- *   <Menu.Trigger>Open menu</Menu.Trigger>
- *   <Menu.Popup>
- *     <Menu.Item>
- *       <Menu.ItemLabel>Action</Menu.ItemLabel>
- *     </Menu.Item>
- *   </Menu.Popup>
- * </Menu.Root>
- * ```
  */
 function Root( props: RootProps ) {
 	const { onOpenChange } = props;
