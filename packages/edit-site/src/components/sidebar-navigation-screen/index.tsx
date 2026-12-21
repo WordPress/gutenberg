@@ -70,7 +70,6 @@ export default function SidebarNavigationScreen( {
 							} }
 							icon={ icon }
 							label={ __( 'Back' ) }
-							showTooltip={ false }
 						/>
 					) }
 					{ isRoot && (
@@ -84,6 +83,9 @@ export default function SidebarNavigationScreen( {
 					) }
 					<Heading
 						className="edit-site-sidebar-navigation-screen__title"
+						// Not a tab stop: the sidebar moves focus here after a
+						// navigation.
+						tabIndex={ -1 }
 						level={ 1 }
 						size={ 20 }
 					>

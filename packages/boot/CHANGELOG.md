@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Navigation: entering a submenu focuses its title, and going back focuses the item that opened it. Before, focus was lost ([#88922](https://github.com/WordPress/gutenberg/pull/88922)).
 -   Open the home page for editing when the preview canvas of a route that names no post type or post, such as the home route, is clicked. Before, clicking it did nothing ([#87409](https://github.com/WordPress/gutenberg/pull/87409)).
 
 ## 0.29.0 (2026-12-16)

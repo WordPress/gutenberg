@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 import {
 	__experimentalHeading as Heading,
 	__unstableMotion as motion,
@@ -8,6 +8,7 @@ import {
 } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
 import { chevronRight, chevronLeft } from '@wordpress/icons';
+import { useEffect, useRef } from '@wordpress/element';
 import { useReducedMotion } from '@wordpress/compose';
 import styles from './style.module.scss';
 
@@ -27,6 +28,43 @@ const slideVariants = {
 	} ),
 };
 
+/**
+ * The screen title. It can take focus without being in the tab order, so a
+ * navigation can move focus to it and screen readers announce the new screen.
+ *
+ * @param props              Component props.
+ * @param props.children     The title text.
+ * @param props.focusOnMount Whether to move focus to the title when it mounts.
+ */
+function ScreenTitle( {
+	children,
+	focusOnMount,
+}: {
+	children: ReactNode;
+	focusOnMount?: boolean;
+} ) {
+	const ref = useRef< HTMLHeadingElement >( null );
+
+	// Each screen mounts its own title, so this runs once per navigation.
+	useEffect( () => {
+		if ( focusOnMount ) {
+			ref.current?.focus();
+		}
+	}, [ focusOnMount ] );
+
+	return (
+		<Heading
+			ref={ ref }
+			tabIndex={ -1 }
+			className={ styles.title }
+			level={ 1 }
+			size="15px"
+		>
+			{ children }
+		</Heading>
+	);
+}
+
 export default function NavigationScreen( {
 	isRoot,
 	title,
@@ -35,8 +73,8 @@ export default function NavigationScreen( {
 	description,
 	animationDirection,
 	backMenuItem,
-	backButtonRef,
 	navigationKey,
+	focusTitleOnMount,
 	onNavigate,
 }: {
 	isRoot?: boolean;
@@ -45,9 +83,13 @@ export default function NavigationScreen( {
 	content: ReactNode;
 	description?: ReactNode;
 	backMenuItem?: string;
-	backButtonRef?: RefObject< HTMLButtonElement | null >;
 	animationDirection?: 'forward' | 'backward';
 	navigationKey?: string;
+	/**
+	 * Whether to move focus to the title of the screen that mounts for
+	 * `navigationKey`.
+	 */
+	focusTitleOnMount?: boolean;
 	onNavigate: ( {
 		id,
 		direction,
@@ -97,7 +139,6 @@ export default function NavigationScreen( {
 					<HStack spacing={ 2 } className={ styles[ 'title-icon' ] }>
 						{ ! isRoot && (
 							<WCButton
-								ref={ backButtonRef }
 								icon={ icon }
 								onClick={ handleBackClick }
 								label={ __( 'Back' ) }
@@ -105,13 +146,9 @@ export default function NavigationScreen( {
 								variant="tertiary"
 							/>
 						) }
-						<Heading
-							className={ styles.title }
-							level={ 1 }
-							size="15px"
-						>
+						<ScreenTitle focusOnMount={ focusTitleOnMount }>
 							{ title }
-						</Heading>
+						</ScreenTitle>
 						{ actions && (
 							<div className={ styles.actions }>{ actions }</div>
 						) }

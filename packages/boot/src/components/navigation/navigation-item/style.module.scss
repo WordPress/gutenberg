@@ -35,8 +35,10 @@
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 	}
 
+	// Only keyboard focus changes the color. Going back with the mouse moves
+	// focus to the item that opened the screen, and should leave it as is.
 	&:hover,
-	&:focus {
+	&:focus-visible {
 		color: var(--wpds-color-foreground-interactive-brand-active);
 	}
 

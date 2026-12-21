@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Sidebar: entering a screen focuses its title instead of the Back button, which shows its tooltip again. Going back after picking a view focuses the item that opened the screen ([#88922](https://github.com/WordPress/gutenberg/pull/88922)).
+
 ## 8.4.0 (2026-12-16)
 
 ### Enhancements

@@ -35,7 +35,7 @@ export function WidgetSettingsTrigger( {
 	widget,
 	widgetType,
 }: WidgetSettingsTriggerProps ): React.ReactNode {
-	const { toggle } = useWidgetSettingsToggle( widget );
+	const { isOpen, toggle } = useWidgetSettingsToggle( widget );
 
 	// Surface the settings UI only when there are attributes not already
 	// promoted inline; if every attribute is high-relevance, a second
@@ -55,6 +55,7 @@ export function WidgetSettingsTrigger( {
 			tone="neutral"
 			size="compact"
 			onClick={ toggle }
+			aria-expanded={ isOpen }
 		/>
 	);
 }

@@ -6,6 +6,7 @@ import {
 	__experimentalHStack as HStack,
 	Icon as WCIcon,
 } from '@wordpress/components';
+import { useEffect, useRef } from '@wordpress/element';
 import { isRTL } from '@wordpress/i18n';
 import { chevronRightSmall, chevronLeftSmall } from '@wordpress/icons';
 import { wrapIcon } from '../items';
@@ -34,6 +35,10 @@ interface DrilldownItemProps {
 	 */
 	children: ReactNode;
 	/**
+	 * Whether to move focus to the item when it mounts.
+	 */
+	focusOnMount?: boolean;
+	/**
 	 * Function to handle sidebar navigation when the item is clicked.
 	 */
 	onNavigate: ( {
@@ -51,8 +56,18 @@ export default function DrilldownItem( {
 	icon,
 	shouldShowPlaceholder = true,
 	children,
+	focusOnMount,
 	onNavigate,
 }: DrilldownItemProps ) {
+	const ref = useRef< HTMLDivElement >( null );
+
+	// Each screen mounts its own items, so this runs once per navigation.
+	useEffect( () => {
+		if ( focusOnMount ) {
+			ref.current?.focus();
+		}
+	}, [ focusOnMount ] );
+
 	const handleClick = ( e: React.MouseEvent ) => {
 		e.preventDefault();
 		onNavigate( { id, direction: 'forward' } );
@@ -60,6 +75,7 @@ export default function DrilldownItem( {
 
 	return (
 		<WCItem
+			ref={ ref }
 			className={ clsx( styles.item, className ) }
 			onClick={ handleClick }
 		>
