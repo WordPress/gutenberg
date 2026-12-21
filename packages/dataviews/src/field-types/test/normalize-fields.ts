@@ -578,18 +578,14 @@ describe( 'normalizeFields: default getValue', () => {
 				],
 				[ 'datetime', 'datetime', [ undefined, null, 123, {} ] ],
 				[ 'time', 'time', [ undefined, null, 123, {} ] ],
-				[ 'number', 'separatorThousand', [ undefined, null, 5 ] ],
+				[ 'number', 'separatorThousand', [ undefined, 5 ] ],
 				[ 'number', 'separatorDecimal', [ undefined, null, 5 ] ],
 				[
 					'number',
 					'decimals',
 					[ undefined, null, -1, 101, 1.5, '', 'abc', NaN, Infinity ],
 				],
-				[
-					'integer',
-					'separatorThousand',
-					[ undefined, null, false, 5 ],
-				],
+				[ 'integer', 'separatorThousand', [ undefined, 5 ] ],
 			] )(
 				'falls back to the default %s `%s` for invalid values',
 				( type, key, invalidValues ) => {
@@ -645,6 +641,15 @@ describe( 'normalizeFields: default getValue', () => {
 					getFormat( 'number', { decimals: ' 3 ' } )
 				).toMatchObject( { decimals: 3 } );
 			} );
+
+			it.each( [ false, null ] )(
+				'shows no thousands separator for `%s`',
+				( separatorThousand ) => {
+					expect(
+						getFormat( 'integer', { separatorThousand } )
+					).toEqual( { separatorThousand: '' } );
+				}
+			);
 
 			it( 'accepts the bounds of the valid ranges', () => {
 				expect(

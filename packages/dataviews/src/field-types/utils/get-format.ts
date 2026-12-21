@@ -16,15 +16,22 @@ const toIntegerInRange = ( min: number, max: number ) => ( value: unknown ) => {
 		: undefined;
 };
 
-// Format keys that the controls read from a field of any type, such as a
-// `text` field that uses the date control (`Edit: 'date'`). Each function
-// returns the valid value, or `undefined`.
+// Format keys with their own checks. Each function returns the valid value,
+// or `undefined`. The controls read the first three from a field of any type,
+// such as a `text` field that uses the date control (`Edit: 'date'`).
 const PARSE_FORMAT_VALUE: Record< string, ( value: unknown ) => unknown > = {
 	// Day of the week, from 0 (Sunday) to 6 (Saturday).
 	weekStartsOn: toIntegerInRange( 0, 6 ),
 	// The range that `Number.prototype.toFixed()` accepts.
 	decimals: toIntegerInRange( 0, 100 ),
 	time: ( value ) => ( typeof value === 'string' ? value : undefined ),
+	// `false` or `null` means no separator, as an empty string does.
+	separatorThousand: ( value ) => {
+		if ( value === false || value === null ) {
+			return '';
+		}
+		return typeof value === 'string' ? value : undefined;
+	},
 };
 
 /**
