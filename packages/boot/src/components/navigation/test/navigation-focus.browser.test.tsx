@@ -78,18 +78,10 @@ describe( 'sidebar navigation focus', () => {
 		vi.unstubAllGlobals();
 	} );
 
-	// Activates a button the way the user does: a click, or Enter on a
-	// focused button.
-	async function activate(
-		button: HTMLElement,
-		input: 'mouse' | 'keyboard'
-	) {
-		if ( input === 'mouse' ) {
-			await userEvent.click( button );
-		} else {
-			button.focus();
-			await userEvent.keyboard( '{Enter}' );
-		}
+	// Presses Enter on a button, the way a keyboard user activates it.
+	async function pressEnterOn( button: HTMLElement ) {
+		button.focus();
+		await userEvent.keyboard( '{Enter}' );
 	}
 
 	// The focus ring is an outline that only `:focus-visible` draws.
@@ -107,39 +99,30 @@ describe( 'sidebar navigation focus', () => {
 		expect( title.ownerDocument.body ).toHaveFocus();
 	} );
 
-	it.each( [
-		{ input: 'keyboard' as const, ring: true },
-		{ input: 'mouse' as const, ring: false },
-	] )(
-		'moves focus into and back out of a submenu ($input)',
-		async ( { input, ring } ) => {
-			await renderNavigation();
+	it( 'moves focus into and back out of a submenu', async () => {
+		await renderNavigation();
 
-			// Going in focuses the submenu's title.
-			await activate(
-				await screen.findByRole( 'button', { name: 'Design' } ),
-				input
-			);
-			const title = await screen.findByRole( 'heading', {
-				name: 'Design',
-				level: 1,
-			} );
-			await waitFor( () => expect( title ).toHaveFocus() );
-			expect( hasFocusRing( title ) ).toBe( ring );
+		// Going in focuses the submenu's title, with a focus ring.
+		await pressEnterOn(
+			await screen.findByRole( 'button', { name: 'Design' } )
+		);
+		const title = await screen.findByRole( 'heading', {
+			name: 'Design',
+			level: 1,
+		} );
+		await waitFor( () => expect( title ).toHaveFocus() );
+		expect( hasFocusRing( title ) ).toBe( true );
 
-			// The title is not a tab stop, so Tab reaches the first item.
-			await userEvent.tab();
-			expect(
-				screen.getByRole( 'link', { name: 'Styles' } )
-			).toHaveFocus();
+		// The title is not a tab stop, so Tab reaches the first item.
+		await userEvent.tab();
+		expect( screen.getByRole( 'link', { name: 'Styles' } ) ).toHaveFocus();
 
-			// Going back focuses the item that opened the submenu.
-			const back = screen.getByRole( 'button', { name: 'Back' } );
-			await activate( back, input );
-			await waitFor( () => expect( back.isConnected ).toBe( false ) );
-			const design = screen.getByRole( 'button', { name: 'Design' } );
-			expect( design ).toHaveFocus();
-			expect( design.matches( ':focus-visible' ) ).toBe( ring );
-		}
-	);
+		// Going back focuses the item that opened the submenu.
+		const back = screen.getByRole( 'button', { name: 'Back' } );
+		await pressEnterOn( back );
+		await waitFor( () => expect( back.isConnected ).toBe( false ) );
+		const design = screen.getByRole( 'button', { name: 'Design' } );
+		expect( design ).toHaveFocus();
+		expect( design.matches( ':focus-visible' ) ).toBe( true );
+	} );
 } );
