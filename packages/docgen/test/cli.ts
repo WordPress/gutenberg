@@ -95,6 +95,36 @@ describe( 'CLI', () => {
 		expect( content ).toContain( '## alpha' );
 	} );
 
+	it( 'accepts absolute paths outside the working directory', () => {
+		const files = mkdtempSync( join( tmpdir(), 'docgen-files-' ) );
+
+		try {
+			writeFileSync(
+				join( files, 'index.js' ),
+				'export const value = 1;'
+			);
+			writeFileSync(
+				join( files, 'formatter.cjs' ),
+				'module.exports = ( root, doc, symbols ) => symbols.map( ( { name } ) => name ).join();'
+			);
+
+			expect(
+				run(
+					join( files, 'index.js' ),
+					'--output',
+					join( files, 'api.md' ),
+					'--formatter',
+					join( files, 'formatter.cjs' )
+				)
+			).toHaveProperty( 'status', 0 );
+			expect( readFileSync( join( files, 'api.md' ), 'utf8' ) ).toBe(
+				'value'
+			);
+		} finally {
+			rmSync( files, { recursive: true, force: true } );
+		}
+	} );
+
 	it.each( [
 		[ [ '--to-token' ], 'The --to-token option requires --output.' ],
 		[
