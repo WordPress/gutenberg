@@ -5,6 +5,7 @@ import { useMergeRefs } from '@wordpress/compose';
 import { useDeprioritizedInitialFocus } from '../utils/use-deprioritized-initial-focus';
 import { SCROLL_CONTAINER_ATTR } from '../utils/use-overlay-scroll-state-attributes';
 import { renderSlotWithChildren } from '../utils/render-slot-with-children';
+import { stopNavigationKeyPropagation } from '../utils/stop-navigation-key-propagation';
 import { DialogValidationProvider, useDialogModal } from './context';
 import { Portal } from './portal';
 import styles from './style.module.scss';
@@ -26,6 +27,7 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >( function DialogPopup(
 		size = 'medium',
 		initialFocus,
 		finalFocus,
+		onKeyDown,
 		...props
 	},
 	ref
@@ -60,6 +62,7 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >( function DialogPopup(
 				initialFocus={ resolvedInitialFocus }
 				finalFocus={ finalFocus }
 				{ ...props }
+				onKeyDown={ stopNavigationKeyPropagation( onKeyDown ) }
 				data-wp-ui-overlay-modal={ modal === true ? '' : undefined }
 			>
 				<DialogValidationProvider>
