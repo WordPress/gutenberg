@@ -146,6 +146,7 @@ interface AddItemArgs {
 	sourceAttachmentId?: number;
 	abortController?: AbortController;
 	operations?: Operation[];
+	generatePoster?: boolean;
 }
 
 /**
@@ -163,6 +164,7 @@ interface AddItemArgs {
  * @param [$0.sourceAttachmentId] Source attachment ID. Used when optimizing an existing file for example.
  * @param [$0.abortController]    Abort controller for upload cancellation.
  * @param [$0.operations]         List of operations to perform. Defaults to automatically determined list, based on the file.
+ * @param [$0.generatePoster]     Whether to generate and upload a poster image for a video file.
  */
 export function addItem( {
 	file: fileOrBlob,
@@ -176,6 +178,7 @@ export function addItem( {
 	sourceAttachmentId,
 	abortController,
 	operations,
+	generatePoster,
 }: AddItemArgs ) {
 	return async ( { dispatch }: ThunkArgs ) => {
 		const itemId = uuidv4();
@@ -217,6 +220,7 @@ export function addItem( {
 				onError,
 				sourceUrl,
 				sourceAttachmentId,
+				generatePoster,
 				abortController: abortController || new AbortController(),
 				operations: Array.isArray( operations )
 					? operations
@@ -983,12 +987,11 @@ export function prepareItem( id: QueueItemId ) {
 				OperationType.ThumbnailGeneration,
 				OperationType.Finalize
 			);
-		} else if ( file.type.startsWith( 'video/' ) ) {
-			// Generate a poster from the video's first frame client-side,
-			// upload the video, then upload the poster and apply it to the
-			// block. Poster generation is best-effort: if the browser can't
-			// decode a frame, the steps no-op and the video uploads without a
-			// poster.
+		} else if ( file.type.startsWith( 'video/' ) && item.generatePoster ) {
+			// Only for uploaders that asked for a poster, so other blocks
+			// don't leave unused poster attachments in the media library.
+			// Poster generation is best-effort: if the browser can't decode a
+			// frame, the steps no-op and the video uploads without a poster.
 			operations.push(
 				OperationType.AddPoster,
 				OperationType.Upload,

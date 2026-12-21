@@ -1831,12 +1831,17 @@ describe( 'private actions', () => {
 			vi.clearAllMocks();
 		} );
 
-		it( 'queues AddPoster, Upload and UploadPoster for a video file', async () => {
+		async function runPrepareVideoItem( item: Record< string, unknown > ) {
 			const file = new File( [ 'test' ], 'movie.mp4', {
 				type: 'video/mp4',
 			} );
 			const select = {
-				getItem: () => ( { id: 'v1', file, additionalData: {} } ),
+				getItem: () => ( {
+					id: 'v1',
+					file,
+					additionalData: {},
+					...item,
+				} ),
 				getSettings: () => ( {} ),
 			};
 			// prepareItem uses both `dispatch( action )` and
@@ -1849,6 +1854,14 @@ describe( 'private actions', () => {
 				select,
 				dispatch,
 			} as unknown as ThunkArgs );
+
+			return dispatch;
+		}
+
+		it( 'queues AddPoster, Upload and UploadPoster when a poster is requested', async () => {
+			const dispatch = await runPrepareVideoItem( {
+				generatePoster: true,
+			} );
 
 			expect( dispatch ).toHaveBeenCalledWith( {
 				type: Type.AddOperations,
@@ -1865,6 +1878,16 @@ describe( 'private actions', () => {
 					generate_sub_sizes: true,
 					convert_format: true,
 				},
+			} );
+		} );
+
+		it( 'only queues Upload when no poster is requested', async () => {
+			const dispatch = await runPrepareVideoItem( {} );
+
+			expect( dispatch ).toHaveBeenCalledWith( {
+				type: Type.AddOperations,
+				id: 'v1',
+				operations: [ OperationType.Upload ],
 			} );
 		} );
 	} );

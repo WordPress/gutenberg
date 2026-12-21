@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Generate a local poster image from a video's first frame during upload and apply it to the Video block automatically ([#79406](https://github.com/WordPress/gutenberg/pull/79406)).
+-   Generate a local poster image from a video's first frame during upload when `addItems()` is called with `generatePoster: true`, as the Video block does ([#79406](https://github.com/WordPress/gutenberg/pull/79406)).
 
 ## 0.47.0 (2026-12-16)
 

@@ -150,6 +150,27 @@ describe( 'actions', () => {
 				} )
 			);
 		} );
+
+		it( 'passes the poster request on to each item', () => {
+			registry.dispatch( uploadStore ).addItems( {
+				files: [ mp4File ],
+				generatePoster: true,
+			} );
+
+			expect(
+				registry.select( uploadStore ).getItems()[ 0 ].generatePoster
+			).toBe( true );
+		} );
+
+		it( 'does not request a poster by default', () => {
+			registry.dispatch( uploadStore ).addItems( {
+				files: [ mp4File ],
+			} );
+
+			expect(
+				registry.select( uploadStore ).getItems()[ 0 ].generatePoster
+			).toBeUndefined();
+		} );
 	} );
 
 	describe( 'addSideloadItem', () => {
