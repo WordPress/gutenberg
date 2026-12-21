@@ -2,6 +2,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import type { Navigation } from '@wordpress/core-data';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { decodeEntities } from '@wordpress/html-entities';
 import { store as noticesStore } from '@wordpress/notices';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { postType } from '.';
@@ -143,8 +144,12 @@ function useDuplicateNavigationMenu() {
 		useDispatch( noticesStore );
 
 	const handleDuplicate = async ( navigationMenu?: Navigation | null ) => {
+		// The rendered title is HTML-encoded, so saving it would store entities
+		// such as `&#038;` in the copy's title.
 		const menuTitle =
-			navigationMenu?.title?.rendered || navigationMenu?.slug;
+			navigationMenu?.title?.raw ||
+			decodeEntities( navigationMenu?.title?.rendered ?? '' ) ||
+			navigationMenu?.slug;
 
 		try {
 			const savedRecord = await saveEntityRecord(
