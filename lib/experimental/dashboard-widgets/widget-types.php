@@ -473,21 +473,24 @@ function gutenberg_register_widget_types() {
 		$registry->register(
 			$widget['name'],
 			array(
-				'render_module' => $widget['render_module'] ?? null,
-				'widget_module' => $widget['widget_module'] ?? null,
-				'presentation'  => $widget['presentation'] ?? null,
-				'category'      => $widget['category'] ?? null,
-				'title'         => $widget['title'] ?? null,
-				'description'   => $widget['description'] ?? null,
-				'help'          => gutenberg_sanitize_widget_help( $widget['help'] ?? null ),
-				'icon'          => gutenberg_sanitize_widget_icon( $widget['icon'] ?? null ),
-				'actions'       => gutenberg_sanitize_widget_actions(
+				'render_module'          => $widget['render_module'] ?? null,
+				'widget_module'          => $widget['widget_module'] ?? null,
+				'presentation'           => $widget['presentation'] ?? null,
+				'hide_title_from_vision' => is_bool( $widget['hide_title_from_vision'] ?? null )
+					? $widget['hide_title_from_vision']
+					: null,
+				'category'               => $widget['category'] ?? null,
+				'title'                  => $widget['title'] ?? null,
+				'description'            => $widget['description'] ?? null,
+				'help'                   => gutenberg_sanitize_widget_help( $widget['help'] ?? null ),
+				'icon'                   => gutenberg_sanitize_widget_icon( $widget['icon'] ?? null ),
+				'actions'                => gutenberg_sanitize_widget_actions(
 					$widget['actions'] ?? null,
 					$widget['dir_name'] ?? ''
 				),
-				'attributes'    => gutenberg_sanitize_widget_attributes( $widget['attributes'] ?? null ),
-				'example'       => gutenberg_sanitize_widget_example( $widget['example'] ?? null ),
-				'keywords'      => $widget['keywords'] ?? null,
+				'attributes'             => gutenberg_sanitize_widget_attributes( $widget['attributes'] ?? null ),
+				'example'                => gutenberg_sanitize_widget_example( $widget['example'] ?? null ),
+				'keywords'               => $widget['keywords'] ?? null,
 			)
 		);
 	}

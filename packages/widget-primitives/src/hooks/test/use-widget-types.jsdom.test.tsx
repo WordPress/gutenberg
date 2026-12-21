@@ -286,6 +286,42 @@ describe( 'useWidgetTypes', () => {
 		} );
 	} );
 
+	it( 'reads hide_title_from_vision from a record without a metadata module', async () => {
+		const { result } = renderHook( () =>
+			useWidgetTypes( [
+				{ ...moduleLessRecords[ 0 ], hide_title_from_vision: true },
+			] )
+		);
+
+		await waitFor( () => expect( result.current[ 1 ] ).toBe( false ) );
+
+		expect( result.current[ 0 ][ 0 ].hideTitleFromVision ).toBe( true );
+	} );
+
+	it( 'overlays an explicit false hide_title_from_vision on the module', async () => {
+		const { result } = renderHook( () =>
+			useWidgetTypes( [
+				{ ...records[ 0 ], hide_title_from_vision: false },
+			] )
+		);
+
+		await waitFor( () => expect( result.current[ 1 ] ).toBe( false ) );
+
+		expect( result.current[ 0 ][ 0 ].hideTitleFromVision ).toBe( false );
+	} );
+
+	it( 'leaves hideTitleFromVision unset when the record has none', async () => {
+		const { result } = renderHook( () =>
+			useWidgetTypes( moduleLessRecords )
+		);
+
+		await waitFor( () => expect( result.current[ 1 ] ).toBe( false ) );
+
+		expect( result.current[ 0 ][ 0 ] ).not.toHaveProperty(
+			'hideTitleFromVision'
+		);
+	} );
+
 	it( 'drops a record with neither metadata nor render module', async () => {
 		const { result } = renderHook( () => useWidgetTypes( emptyRecords ) );
 

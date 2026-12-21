@@ -5,6 +5,11 @@
 	gap: var(--wpds-dimension-gap-sm);
 }
 
+/* Without identity, a header whose toolbar renders nothing takes no space. */
+.widget-header:not(:has(.identity)):has(.toolbar:empty) {
+	display: none;
+}
+
 .identity,
 .toolbar {
 	display: flex;

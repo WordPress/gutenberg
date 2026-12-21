@@ -195,6 +195,10 @@ if ( ! class_exists( 'WP_REST_Widget_Modules_Controller' ) ) {
 				$data['presentation'] = $widget_type->presentation;
 			}
 
+			if ( rest_is_field_included( 'hide_title_from_vision', $fields ) ) {
+				$data['hide_title_from_vision'] = $widget_type->hide_title_from_vision;
+			}
+
 			if ( rest_is_field_included( 'category', $fields ) ) {
 				$data['category'] = $widget_type->category;
 			}
@@ -253,28 +257,28 @@ if ( ! class_exists( 'WP_REST_Widget_Modules_Controller' ) ) {
 				'title'      => 'widget-module',
 				'type'       => 'object',
 				'properties' => array(
-					'name'          => array(
+					'name'                   => array(
 						'description' => __( 'Widget module name including namespace.', 'gutenberg' ),
 						'type'        => 'string',
 						'context'     => array( 'view', 'edit', 'embed' ),
 						'readonly'    => true,
 					),
 
-					'render_module' => array(
+					'render_module'          => array(
 						'description' => __( 'Script-module handle for the widget render entry point.', 'gutenberg' ),
 						'type'        => array( 'string', 'null' ),
 						'context'     => array( 'view', 'edit', 'embed' ),
 						'readonly'    => true,
 					),
 
-					'widget_module' => array(
+					'widget_module'          => array(
 						'description' => __( 'Script-module handle for the widget metadata entry point.', 'gutenberg' ),
 						'type'        => array( 'string', 'null' ),
 						'context'     => array( 'view', 'edit', 'embed' ),
 						'readonly'    => true,
 					),
 
-					'presentation'  => array(
+					'presentation'           => array(
 						'description' => __( 'Authoring intent about how the widget wants to render.', 'gutenberg' ),
 						'type'        => array( 'string', 'null' ),
 						'enum'        => array_merge( WP_Widget_Type::PRESENTATION_VALUES, array( null ) ),
@@ -282,28 +286,35 @@ if ( ! class_exists( 'WP_REST_Widget_Modules_Controller' ) ) {
 						'readonly'    => true,
 					),
 
-					'category'      => array(
+					'hide_title_from_vision' => array(
+						'description' => __( 'Whether to hide the widget title from view while keeping it for assistive technology.', 'gutenberg' ),
+						'type'        => array( 'boolean', 'null' ),
+						'context'     => array( 'view', 'edit', 'embed' ),
+						'readonly'    => true,
+					),
+
+					'category'               => array(
 						'description' => __( 'Widget types are grouped into categories to help users browse and discover them.', 'gutenberg' ),
 						'type'        => array( 'string', 'null' ),
 						'context'     => array( 'view', 'edit', 'embed' ),
 						'readonly'    => true,
 					),
 
-					'title'         => array(
+					'title'                  => array(
 						'description' => __( 'Human-readable title that names the widget type. Translatable.', 'gutenberg' ),
 						'type'        => array( 'string', 'null' ),
 						'context'     => array( 'view', 'edit', 'embed' ),
 						'readonly'    => true,
 					),
 
-					'description'   => array(
+					'description'            => array(
 						'description' => __( 'Human-readable description of what the widget type does. Translatable.', 'gutenberg' ),
 						'type'        => array( 'string', 'null' ),
 						'context'     => array( 'view', 'edit', 'embed' ),
 						'readonly'    => true,
 					),
 
-					'help'          => array(
+					'help'                   => array(
 						'description' => __( 'Contextual help note for the widget type: content plus optional links. Translatable.', 'gutenberg' ),
 						'type'        => array( 'object', 'null' ),
 						'properties'  => array(
@@ -327,14 +338,14 @@ if ( ! class_exists( 'WP_REST_Widget_Modules_Controller' ) ) {
 						'readonly'    => true,
 					),
 
-					'icon'          => array(
+					'icon'                   => array(
 						'description' => __( 'Registered icon name identifying the widget type visually.', 'gutenberg' ),
 						'type'        => array( 'string', 'null' ),
 						'context'     => array( 'view', 'edit', 'embed' ),
 						'readonly'    => true,
 					),
 
-					'actions'       => array(
+					'actions'                => array(
 						'description' => __( 'Declarative actions the widget type exposes. Labels are translatable.', 'gutenberg' ),
 						'type'        => array( 'array', 'null' ),
 						'items'       => array(
@@ -356,7 +367,7 @@ if ( ! class_exists( 'WP_REST_Widget_Modules_Controller' ) ) {
 						'readonly'    => true,
 					),
 
-					'attributes'    => array(
+					'attributes'             => array(
 						'description' => __( 'Attribute schema hosts render settings from: the JSON-expressible subset of a DataViews field per entry. User-facing strings are translatable.', 'gutenberg' ),
 						'type'        => array( 'array', 'null' ),
 						'items'       => array(
@@ -398,7 +409,7 @@ if ( ! class_exists( 'WP_REST_Widget_Modules_Controller' ) ) {
 						'readonly'    => true,
 					),
 
-					'example'       => array(
+					'example'                => array(
 						'description' => __( 'Structured example: the attributes hosts preview the widget type with, and apply to a new instance created without any.', 'gutenberg' ),
 						'type'        => array( 'object', 'null' ),
 						'properties'  => array(
@@ -412,7 +423,7 @@ if ( ! class_exists( 'WP_REST_Widget_Modules_Controller' ) ) {
 						'readonly'    => true,
 					),
 
-					'keywords'      => array(
+					'keywords'               => array(
 						'description' => __( 'Alternative terms used to match the widget type when searching, e.g. "calendar" for an events widget. Translatable.', 'gutenberg' ),
 						'type'        => array( 'array', 'null' ),
 						'items'       => array( 'type' => 'string' ),

@@ -88,8 +88,12 @@ export function WidgetFrame( {
 	headerToolbar,
 }: WidgetFrameProps ) {
 	// full-bleed hides the header; full-bleed and content-bleed bleed the body.
-	const { presentation } = widgetType;
-	const isHeaderHidden = presentation === 'full-bleed';
+	// hideTitleFromVision keeps the header for its toolbar, without identity.
+	const { presentation, hideTitleFromVision = false } = widgetType;
+	const isHeaderHidden =
+		presentation === 'full-bleed' ||
+		( hideTitleFromVision && ! headerToolbar );
+	const isTitleVisuallyHidden = isHeaderHidden || hideTitleFromVision;
 	const isBodyBleeding =
 		presentation === 'full-bleed' || presentation === 'content-bleed';
 
@@ -105,7 +109,7 @@ export function WidgetFrame( {
 		<>
 			{ ! isHeaderHidden && (
 				<WidgetHeader
-					showIdentity
+					showIdentity={ ! hideTitleFromVision }
 					widgetType={ widgetType }
 					titleId={ titleId }
 					editMode={ editMode }
@@ -121,7 +125,7 @@ export function WidgetFrame( {
 				) }
 				inert={ inertValue( editMode ) }
 			>
-				{ isHeaderHidden && widgetType.title && (
+				{ isTitleVisuallyHidden && widgetType.title && (
 					<VisuallyHidden render={ <h2 id={ titleId } /> }>
 						{ widgetType.title }
 					</VisuallyHidden>
