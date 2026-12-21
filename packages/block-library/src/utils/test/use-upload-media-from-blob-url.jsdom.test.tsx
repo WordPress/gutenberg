@@ -50,6 +50,23 @@ describe( 'useUploadMediaFromBlobURL', () => {
 		expect( mediaUpload.mock.calls[ 0 ][ 0 ].filesList ).toEqual( [
 			file,
 		] );
+		expect(
+			mediaUpload.mock.calls[ 0 ][ 0 ].generatePoster
+		).toBeUndefined();
+	} );
+
+	it( 'passes a poster request on to the upload', () => {
+		const mediaUpload = vi.fn();
+		const url = createBlobURL(
+			new File( [ '' ], 'movie.mp4', { type: 'video/mp4' } )
+		);
+
+		renderHook(
+			() => useUploadMediaFromBlobURL( { url, generatePoster: true } ),
+			{ wrapper: createEditor( { mediaUpload } ) }
+		);
+
+		expect( mediaUpload.mock.calls[ 0 ][ 0 ].generatePoster ).toBe( true );
 	} );
 
 	it( 'does not upload the file in a block preview', () => {

@@ -159,7 +159,7 @@ export function useUploadMediaFromBlobURL(
 			return;
 		}
 
-		const { url, allowedTypes } = args;
+		const { url, allowedTypes, generatePoster } = args;
 		const { mediaUpload, isPreviewMode } = getSettings() as {
 			mediaUpload?: MediaUploadFunction;
 			isPreviewMode?: boolean;
@@ -176,6 +176,7 @@ export function useUploadMediaFromBlobURL(
 		mediaUpload( {
 			filesList: [ file ],
 			allowedTypes,
+			generatePoster,
 			onFileChange: ( [ media ] ) => {
 				if ( isBlobURL( media?.url as string | undefined ) ) {
 					return;

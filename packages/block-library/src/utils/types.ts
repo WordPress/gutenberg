@@ -91,6 +91,10 @@ export interface UploadMediaFromBlobURLArgs {
 	 */
 	allowedTypes?: MediaUploadOptions[ 'allowedTypes' ];
 	/**
+	 * Whether to generate a poster image for a video.
+	 */
+	generatePoster?: boolean;
+	/**
 	 * Function called when the media is uploaded. Receives `undefined` when the
 	 * upload returns no media.
 	 */
@@ -230,6 +234,10 @@ export interface MediaControlProps {
 	filename?: string;
 	allowedTypes?: string[];
 	onSelect: ( media: Record< string, unknown > ) => void;
+	/**
+	 * Uploads selected or dropped files in place of the default upload.
+	 */
+	onFilesUpload?: ( files: ArrayLike< File > ) => void;
 	onSelectURL?: ( url: string ) => void;
 	onError?: ( message: string ) => void;
 	onReset?: () => void;

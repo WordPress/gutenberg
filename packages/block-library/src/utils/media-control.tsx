@@ -131,6 +131,7 @@ export function MediaControlPreview( {
  * @param props.filename              Filename to display
  * @param props.allowedTypes          Allowed media types
  * @param props.onSelect              Callback when media selected
+ * @param props.onFilesUpload         Uploads files in place of the default upload
  * @param props.onSelectURL           Callback when URL entered
  * @param props.onError               Error callback
  * @param props.onReset               Reset/remove callback
@@ -148,6 +149,7 @@ export function MediaControl( {
 	filename,
 	allowedTypes,
 	onSelect,
+	onFilesUpload,
 	onSelectURL,
 	onError,
 	onReset,
@@ -159,6 +161,10 @@ export function MediaControl( {
 }: MediaControlProps ) {
 	const { getSettings } = useSelect( blockEditorStore );
 	const onFilesDrop = ( filesList: File[] ) => {
+		if ( onFilesUpload ) {
+			onFilesUpload( filesList );
+			return;
+		}
 		const mediaUpload = getSettings().mediaUpload as
 			MediaUploadFunction | undefined;
 		if ( ! mediaUpload ) {
@@ -186,7 +192,14 @@ export function MediaControl( {
 				mediaId={ mediaId }
 				mediaURL={ mediaUrl }
 				allowedTypes={ allowedTypes }
-				onSelect={ onSelect }
+				handleUpload={ ! onFilesUpload }
+				onSelect={ ( media: Record< string, unknown > | FileList ) => {
+					if ( media instanceof FileList ) {
+						onFilesUpload?.( media );
+						return;
+					}
+					onSelect( media );
+				} }
 				onSelectURL={ onSelectURL }
 				onError={ onError }
 				useFeaturedImage={ useFeaturedImage }
