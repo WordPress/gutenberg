@@ -11,6 +11,10 @@ test.describe( 'List View', () => {
 		await admin.createNewPost();
 	} );
 
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllBlocks();
+	} );
+
 	test( 'allows a user to drag a block to a new sibling position', async ( {
 		editor,
 		page,
@@ -1450,6 +1454,45 @@ test.describe( 'List View', () => {
 		).toBeVisible();
 		await expect(
 			optionsMenu.getByRole( 'menuitem', { name: 'Expand all' } )
+		).toBeHidden();
+	} );
+
+	test( 'does not offer to expand or collapse a synced pattern', async ( {
+		editor,
+		page,
+		listViewUtils,
+		requestUtils,
+	} ) => {
+		const { id: ref } = await requestUtils.createBlock( {
+			title: 'Synced Group',
+			status: 'publish',
+			content: `<!-- wp:group -->
+<div class="wp-block-group"><!-- wp:paragraph -->
+<p>Inside</p>
+<!-- /wp:paragraph --></div>
+<!-- /wp:group -->`,
+			wp_pattern_category: [],
+		} );
+		await editor.insertBlock( { name: 'core/block', attributes: { ref } } );
+
+		const listView = await listViewUtils.openListView();
+		const optionsMenu = page.getByRole( 'menu', { name: 'Options' } );
+
+		// List View hides the blocks inside a synced pattern, so the row has
+		// nothing to expand or collapse.
+		await expect( listView.getByRole( 'row' ) ).toHaveCount( 1 );
+		await listView
+			.getByRole( 'row' )
+			.getByRole( 'link' )
+			.click( { button: 'right' } );
+		await expect(
+			optionsMenu.getByRole( 'menuitem', { name: 'Duplicate' } )
+		).toBeVisible();
+		await expect(
+			optionsMenu.getByRole( 'menuitem', { name: 'Expand all' } )
+		).toBeHidden();
+		await expect(
+			optionsMenu.getByRole( 'menuitem', { name: 'Collapse all' } )
 		).toBeHidden();
 	} );
 

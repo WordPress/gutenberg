@@ -3,7 +3,21 @@ import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { useListViewContext } from './context';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
+import type { ClientIdsTreeNode } from '../../store/types';
 import type { ListViewExpandCollapseMenuItemsProps } from './types';
+
+/**
+ * Returns the client IDs of every block in a List View tree.
+ *
+ * @param tree Tree of List View blocks.
+ */
+function flattenTree( tree: ClientIdsTreeNode[] ): string[] {
+	return tree.flatMap( ( { clientId, innerBlocks } ) => [
+		clientId,
+		...flattenTree( innerBlocks ),
+	] );
+}
 
 /**
  * Menu items of a List View row that expand or collapse the selected blocks
@@ -18,25 +32,34 @@ export default function ListViewExpandCollapseMenuItems( {
 	onClose,
 }: ListViewExpandCollapseMenuItemsProps ) {
 	const { updateExpansion } = useListViewContext();
+	// Use the tree List View renders, so blocks whose nesting List View
+	// hides (such as synced patterns) don't offer the items.
 	const hasNestedBlocks = useSelect(
 		( select ) => {
-			const { getBlockCount } = select( blockEditorStore );
-			return clientIds.some( ( clientId ) => getBlockCount( clientId ) );
+			const { getListViewClientIdsTree } = unlock(
+				select( blockEditorStore )
+			);
+			return clientIds.some(
+				( clientId ) => getListViewClientIdsTree( clientId ).length
+			);
 		},
 		[ clientIds ]
 	);
-	const { getClientIdsOfDescendants } = useSelect( blockEditorStore );
+	const blockEditorSelectors = useSelect( blockEditorStore );
 
 	if ( ! hasNestedBlocks || ! updateExpansion ) {
 		return null;
 	}
 
 	function updateAll( type: 'expand' | 'collapse' ) {
+		const { getListViewClientIdsTree } = unlock( blockEditorSelectors );
 		updateExpansion( {
 			type,
 			clientIds: [
 				...clientIds,
-				...getClientIdsOfDescendants( clientIds ),
+				...clientIds.flatMap( ( clientId ) =>
+					flattenTree( getListViewClientIdsTree( clientId ) )
+				),
 			],
 		} );
 		onClose();
