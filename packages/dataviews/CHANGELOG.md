@@ -6,6 +6,10 @@
 
 -   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll ([#88729](https://github.com/WordPress/gutenberg/pull/88729)).
 
+### Bug Fixes
+
+-   DataViews: Allow changing "Items per page" in a view that has no sort, such as the Patterns page in the Site Editor.
+
 ## 22.3.0 (2026-12-16)
 
 ### Enhancements
