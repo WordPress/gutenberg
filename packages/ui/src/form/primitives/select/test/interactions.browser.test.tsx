@@ -7,6 +7,37 @@ import { ThemeProvider } from '@wordpress/theme';
 import * as Select from '../index';
 
 describe( 'Select interactions', () => {
+	it( 'shows group labels in the weak content color, not the heading color', async () => {
+		await render(
+			<>
+				<span
+					style={ {
+						color: 'var(--wpds-color-foreground-content-neutral-weak)',
+					} }
+				>
+					Reference
+				</span>
+				<Select.Root defaultOpen>
+					<Select.Trigger />
+					<Select.Popup>
+						<Select.Group>
+							<Select.GroupLabel>Fruit</Select.GroupLabel>
+							<Select.Item value="Apple">
+								<Select.ItemLabel>Apple</Select.ItemLabel>
+							</Select.Item>
+						</Select.Group>
+					</Select.Popup>
+				</Select.Root>
+			</>
+		);
+
+		const label = page.getByText( 'Fruit' );
+		await expect.element( label ).toBeVisible();
+		expect( getComputedStyle( label.element() ).color ).toBe(
+			getComputedStyle( screen.getByText( 'Reference' ) ).color
+		);
+	} );
+
 	it( 'read-only Select allows browsing without changing the value', async () => {
 		const onValueChange = vi.fn();
 		await render(

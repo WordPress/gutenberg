@@ -132,7 +132,6 @@
 			min-height: var(--wpds-dimension-size-sm);
 			padding-inline-start: calc(var(--wp-ui-popup-padding) + var(--wpds-dimension-padding-sm) + var(--_wp-ui-popup-selection-offset));
 			padding-inline-end: calc(var(--wp-ui-popup-padding) + var(--wpds-dimension-padding-sm));
-			color: var(--wpds-color-foreground-content-neutral-weak);
 
 			/*
 			 * The negative inset cancels the scroller's block padding, so items
@@ -341,6 +340,13 @@
 		.loading-spinner {
 			width: var(--wpds-dimension-size-3xs);
 			height: var(--wpds-dimension-size-3xs);
+		}
+	}
+
+	@layer compositions {
+		/* Override the color of the `Text` heading variant that renders the label. */
+		.group-label {
+			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
 	}
 }
