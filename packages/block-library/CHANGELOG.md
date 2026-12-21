@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
+
 ### Bug Fixes
 
 -   Classic block images now keep their alignment in the editor and on the front end with block themes ([#88920](https://github.com/WordPress/gutenberg/pull/88920)).

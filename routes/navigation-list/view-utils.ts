@@ -2,7 +2,6 @@ import { resolveSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import type { View, SupportedLayouts } from '@wordpress/dataviews';
 import { loadView } from '@wordpress/views';
-import { unlock } from '@wordpress/routes-lock-unlock';
 
 const NAVIGATION_POST_TYPE = 'wp_navigation';
 
@@ -35,7 +34,7 @@ interface EntityViewConfig {
  * @return The entity view configuration.
  */
 export async function loadNavigationViewConfig(): Promise< EntityViewConfig > {
-	const config = await unlock( resolveSelect( coreStore ) ).getViewConfig(
+	const config = await resolveSelect( coreStore ).getViewConfig(
 		'postType',
 		NAVIGATION_POST_TYPE
 	);
