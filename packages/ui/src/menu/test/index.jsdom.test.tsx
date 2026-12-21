@@ -227,7 +227,7 @@ describe( 'Menu', () => {
 		it( 'keeps a radio group with a null value controlled and unchecked', async () => {
 			const user = userEvent.setup();
 			const onValueChange =
-				vi.fn< ( value: 'compact' | 'comfortable' ) => void >();
+				vi.fn< ( value: 'compact' | 'comfortable' | null ) => void >();
 			render(
 				<Menu.Root defaultOpen>
 					<Menu.Trigger>Options</Menu.Trigger>

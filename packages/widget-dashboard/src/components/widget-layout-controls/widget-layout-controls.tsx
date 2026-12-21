@@ -9,6 +9,11 @@ import {
 import { useDashboardInternalContext } from '../../context/dashboard-context';
 import type { DashboardWidget, GridTilePlacement } from '../../types';
 
+type NamedGridWidth = Exclude<
+	NonNullable< GridTilePlacement[ 'width' ] >,
+	number
+>;
+
 export interface WidgetLayoutControlsProps {
 	/**
 	 * The instance these controls manage within the layout.
@@ -43,6 +48,8 @@ export function WidgetLayoutControls( {
 }: WidgetLayoutControlsProps ): React.ReactNode {
 	const { layout, onLayoutChange } = useDashboardInternalContext();
 	const width = widget.placement?.width;
+	// The menu offers only named widths, so a column span checks no item.
+	const namedWidth = typeof width === 'string' ? width : null;
 
 	const updateWidth = ( nextWidth: GridTilePlacement[ 'width' ] ) => {
 		const nextLayout = layout.map( ( currentWidget ) =>
@@ -57,6 +64,12 @@ export function WidgetLayoutControls( {
 				: currentWidget
 		);
 		onLayoutChange( nextLayout );
+	};
+
+	const onNamedWidthChange = ( nextWidth: NamedGridWidth | null ) => {
+		if ( nextWidth ) {
+			updateWidth( nextWidth );
+		}
 	};
 
 	const onRemove = () => {
@@ -85,8 +98,8 @@ export function WidgetLayoutControls( {
 
 					<Menu.Popup>
 						<Menu.RadioGroup
-							value={ width ?? null }
-							onValueChange={ updateWidth }
+							value={ namedWidth }
+							onValueChange={ onNamedWidthChange }
 						>
 							<Menu.GroupLabel>{ __( 'Width' ) }</Menu.GroupLabel>
 							<Menu.RadioItem value="fill" closeOnClick>

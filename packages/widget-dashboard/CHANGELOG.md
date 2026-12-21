@@ -4,7 +4,7 @@
 
 ### Internal
 
--   Type the widget width menu with the `@wordpress/ui` `Menu.RadioGroup` value type ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+-   Type the widget width menu value as a named width or `null`, to match the typed `@wordpress/ui` `Menu.RadioGroup` ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
 
 ## 0.14.0 (2026-12-16)
 

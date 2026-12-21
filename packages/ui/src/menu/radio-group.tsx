@@ -13,7 +13,7 @@ import type { RadioGroupProps } from './types';
  * Do not wrap it in `Menu.Group` or put `Menu.Group` inside it.
  */
 const RadioGroup = forwardRef( function MenuRadioGroup< Value >(
-	{ className, value, ...props }: RadioGroupProps< Value >,
+	{ className, ...props }: RadioGroupProps< Value >,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
 	const parentGroup = useMenuGroupContext();
@@ -28,9 +28,6 @@ const RadioGroup = forwardRef( function MenuRadioGroup< Value >(
 			<_Menu.RadioGroup< Value >
 				ref={ ref }
 				className={ clsx( styles[ 'radio-group' ], className ) }
-				// Base UI treats `null` as a controlled value that selects no
-				// item, but its types only allow `undefined`.
-				value={ value as Value | undefined }
 				{ ...props }
 			/>
 		</MenuGroupContext.Provider>

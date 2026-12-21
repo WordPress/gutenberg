@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `Menu.RadioGroup`: Infer the value type from `value` and `onValueChange`, and accept `null` to select no item while the group stays controlled. Code that passes a `value` of a different type than its `onValueChange` handler accepts now reports a type error ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+-   `Menu.RadioGroup`: Infer the value type from `value` and `onValueChange`, as Base UI 1.10 does. Code that passes a `value` of a different type than its `onValueChange` handler accepts, such as `null` for no selection with a handler that takes only item values, now reports a type error ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
 
 ### Bug Fixes
 

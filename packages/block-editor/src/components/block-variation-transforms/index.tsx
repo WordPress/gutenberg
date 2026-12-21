@@ -88,7 +88,11 @@ function VariationsDropdown( {
 				>
 					<Menu.RadioGroup
 						value={ selectedValue ?? null }
-						onValueChange={ onSelectVariation }
+						onValueChange={ ( variationName: string | null ) => {
+							if ( variationName ) {
+								onSelectVariation( variationName );
+							}
+						} }
 					>
 						{ variations.map( ( variation ) => (
 							<Menu.RadioItem
