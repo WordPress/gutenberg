@@ -583,6 +583,36 @@ describe( 'block selection with multiSelectClientIds', () => {
 		expect( selectors.getSelectedBlockClientIds() ).toEqual( [ c ] );
 	} );
 
+	it.each( [ 'inside the range', 'at the end of the range' ] )(
+		'deselects a block replaced %s when shrinking the range past it',
+		( position ) => {
+			const [ a, b, c, d, e ] = blocks.map( ( block ) => block.clientId );
+			const actions = registry.dispatch( store );
+			const selectors = registry.select( store );
+			const options = { [ extendSelectionKey ]: true };
+			unlock( actions ).multiSelectClientIds( [ a, e, d ] );
+			actions.multiSelect( d, b, options );
+
+			const replacement = createBlock( 'core/test-selection' );
+			const replacesEnd = position === 'at the end of the range';
+			actions.replaceBlocks( replacesEnd ? b : c, replacement );
+			expect( selectors.getSelectedBlockClientIds() ).toContain(
+				replacement.clientId
+			);
+			expect( selectors.getBlockSelectionStart() ).toBe( d );
+			expect( selectors.getBlockSelectionEnd() ).toBe(
+				replacesEnd ? replacement.clientId : b
+			);
+
+			actions.multiSelect( d, d, options );
+			expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+				a,
+				d,
+				e,
+			] );
+		}
+	);
+
 	it( 'replaces a per-block selection when selecting a range without the private option', () => {
 		const [ a, b, c, , e ] = blocks.map( ( block ) => block.clientId );
 		const actions = registry.dispatch( store );

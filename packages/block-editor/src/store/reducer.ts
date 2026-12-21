@@ -1736,14 +1736,33 @@ export function selection(
 			if ( replacementIndex === -1 ) {
 				return state;
 			}
+			const replacementIds = action.blocks.map(
+				( block ) => block.clientId
+			);
+			const rangeIds = state.selectionRangeClientIds;
+			// Blocks replacing part of the range stay part of it, so shrinking
+			// the range can deselect them just like the blocks they replaced.
 			return {
 				...state,
+				...( rangeIds?.some( ( id ) =>
+					action.clientIds.includes( id )
+				) && {
+					selectionStart: selectionHelper(
+						state.selectionStart,
+						action
+					),
+					selectionEnd: selectionHelper( state.selectionEnd, action ),
+					selectionRangeClientIds: [
+						...rangeIds.filter(
+							( id ) => ! action.clientIds.includes( id )
+						),
+						...replacementIds,
+					],
+				} ),
 				perBlockSelectionClientIds: selectedClientIds.flatMap(
 					( id, index ) => {
 						if ( index === replacementIndex ) {
-							return action.blocks.map(
-								( block ) => block.clientId
-							);
+							return replacementIds;
 						}
 						return action.clientIds.includes( id ) ? [] : [ id ];
 					}
