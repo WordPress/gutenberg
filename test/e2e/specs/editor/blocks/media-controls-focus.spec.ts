@@ -1,10 +1,25 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import {
+	test,
+	expect,
+	type Editor,
+} from '@wordpress/e2e-test-utils-playwright';
 
 // Adding or removing media switches these blocks between their placeholder
 // and their content. The toolbar button and the sidebar Media control must
 // survive that switch, or keyboard focus falls back to the page.
-const BLOCKS = [
+type MediaBlock = {
+	name: string;
+	addLabel: string;
+	file: { name: string; mimeType: string };
+	// A block that only exists inside another, inserted into it.
+	parent?: {
+		name: string;
+		innerBlocks: { name: string; attributes?: object }[];
+	};
+};
+
+const BLOCKS: MediaBlock[] = [
 	{
 		name: 'core/file',
 		addLabel: 'Add file',
@@ -23,7 +38,49 @@ const BLOCKS = [
 		addLabel: 'Add media',
 		file: { name: 'e2e-test-image.png', mimeType: 'image/png' },
 	},
+	{
+		name: 'core/audio',
+		addLabel: 'Add audio',
+		file: { name: 'e2e-test-audio.mp3', mimeType: 'audio/mpeg' },
+	},
+	{
+		name: 'core/playlist-track',
+		addLabel: 'Add audio',
+		file: { name: 'e2e-test-track.mp3', mimeType: 'audio/mpeg' },
+		// Beside a track with audio, as a playlist whose only track is reset
+		// turns back into its own placeholder.
+		parent: {
+			name: 'core/playlist',
+			innerBlocks: [
+				{
+					name: 'core/playlist-track',
+					attributes: { src: 'https://example.com/e2e-existing.mp3' },
+				},
+			],
+		},
+	},
 ];
+
+/**
+ * Inserts the block without media and selects it.
+ *
+ * @param editor The editor fixture.
+ * @param block  The block to insert.
+ */
+async function insertEmptyBlock( editor: Editor, block: MediaBlock ) {
+	const { name, parent } = block;
+	if ( ! parent ) {
+		await editor.insertBlock( { name } );
+		return;
+	}
+	await editor.insertBlock( {
+		...parent,
+		innerBlocks: [ ...parent.innerBlocks, { name } ],
+	} );
+	await editor.selectBlocks(
+		editor.canvas.locator( `[data-type="${ name }"]` ).last()
+	);
+}
 
 /**
  * Answers uploads with a fake attachment for the given file, so no real media
@@ -78,7 +135,8 @@ test.describe( 'Media controls focus', () => {
 		);
 	} );
 
-	for ( const { name, addLabel, file } of BLOCKS ) {
+	for ( const block of BLOCKS ) {
+		const { name, addLabel, file } = block;
 		const upload = {
 			...file,
 			buffer: Buffer.from( 'media' ),
@@ -89,7 +147,7 @@ test.describe( 'Media controls focus', () => {
 			page,
 		} ) => {
 			await mockUpload( page, file );
-			await editor.insertBlock( { name } );
+			await insertEmptyBlock( editor, block );
 			const toolbar = page.getByRole( 'toolbar', {
 				name: 'Block tools',
 			} );
@@ -116,7 +174,7 @@ test.describe( 'Media controls focus', () => {
 			page,
 		} ) => {
 			await mockUpload( page, file );
-			await editor.insertBlock( { name } );
+			await insertEmptyBlock( editor, block );
 			await editor.openDocumentSettingsSidebar();
 			const mediaPanel = page.getByRole( 'region', {
 				name: 'Editor settings',
