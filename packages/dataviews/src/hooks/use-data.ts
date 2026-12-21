@@ -162,16 +162,10 @@ export default function useData< Item >( {
 		// When there's an active search, always start from position 1 since
 		// search results are a filtered subset, not a paginated view.
 		const basePosition = view.search ? 1 : ( view.startPosition ?? 1 );
-		const newRecords = shownData.map( ( record, index ) => {
-			const position = view.infiniteScrollEnabled
-				? basePosition + index
-				: undefined;
-
-			return {
-				...record,
-				position,
-			};
-		} );
+		const newRecords = shownData.map( ( record, index ) => ( {
+			...record,
+			position: basePosition + index,
+		} ) );
 
 		if ( newRecords.length === 0 ) {
 			return prev;

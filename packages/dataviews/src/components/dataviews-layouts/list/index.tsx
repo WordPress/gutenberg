@@ -590,7 +590,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	}
 
 	// Render data grouped by field
-	if ( hasData && groupField && dataByGroup ) {
+	if ( groupField && dataByGroup ) {
 		return (
 			<Composite
 				{ ...compositeProps }
