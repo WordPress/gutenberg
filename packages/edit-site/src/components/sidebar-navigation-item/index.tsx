@@ -49,7 +49,9 @@ function SidebarNavigationItemContent( {
 		} else if ( to ) {
 			e.preventDefault();
 			history.navigate( to );
-			navigate( 'forward', `[id="${ uid }"]` );
+			// Items without a `uid`, such as the views of a screen, keep the
+			// selector that brings focus back to the item that opened it.
+			navigate( 'forward', uid ? `[id="${ uid }"]` : null );
 		}
 	}
 

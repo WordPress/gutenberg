@@ -40,7 +40,13 @@ test.describe( 'Site editor navigation', () => {
 		await expect(
 			page.getByRole( 'heading', { name: 'Pages', level: 1 } )
 		).toBeFocused();
+		// Selecting a view inside the screen keeps the way back to Pages.
+		const drafts = page.getByRole( 'button', { name: /^Drafts/ } );
+		await drafts.focus();
+		await pageUtils.pressKeys( 'Enter' );
+		await expect( drafts ).toHaveAttribute( 'aria-current', 'true' );
 		// The title is not a tab stop. The Back button comes before it.
+		await page.getByRole( 'heading', { name: 'Pages', level: 1 } ).focus();
 		await pageUtils.pressKeys( 'shift+Tab' );
 		await expect(
 			page.getByRole( 'button', { name: 'Back', exact: true } )

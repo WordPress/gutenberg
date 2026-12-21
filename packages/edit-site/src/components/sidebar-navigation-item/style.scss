@@ -9,7 +9,9 @@
 	border: none;
 	min-height: $sidebar-navigation-item-min-height;
 
-	&:focus,
+	// Going back focuses the item from code. Use `:focus-visible`, so the
+	// color doesn't stay on the item after a mouse click.
+	&:focus-visible,
 	&[aria-current="true"],
 	// Bump the specificity above the <Item> component's own `:hover` color.
 	&#{&}:hover {
