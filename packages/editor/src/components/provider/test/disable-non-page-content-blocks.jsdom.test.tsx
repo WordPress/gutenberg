@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import DisableNonPageContentBlocks from '../disable-non-page-content-blocks';
 
@@ -7,6 +7,7 @@ const { selectors, actions, registry } = vi.hoisted( () => {
 		getPostBlocksByName: () => string[];
 		getBlocksByName: ( name: string ) => string[];
 		getBlockOrder: () => string[];
+		getInheritedBlockEditingMode?: () => string;
 	} = {
 		getPostBlocksByName: () => [ 'content', 'title' ],
 		getBlocksByName: ( name ) =>
@@ -51,6 +52,10 @@ vi.mock( import( '../../../lock-unlock' ), async ( importOriginal ) => {
 } );
 
 describe( 'DisableNonPageContentBlocks', () => {
+	beforeEach( () => {
+		selectors.getInheritedBlockEditingMode = () => 'default';
+	} );
+
 	it( 'disables only the Post Content wrapper', () => {
 		render( <DisableNonPageContentBlocks /> );
 
@@ -62,6 +67,22 @@ describe( 'DisableNonPageContentBlocks', () => {
 		expect( actions.setBlockEditingMode ).toHaveBeenCalledWith(
 			'title',
 			'contentOnly'
+		);
+	} );
+
+	it( 'keeps Post Content editable with an older block editor', () => {
+		delete selectors.getInheritedBlockEditingMode;
+		actions.setBlockEditingMode.mockClear();
+		render( <DisableNonPageContentBlocks /> );
+
+		expect( actions.setBlockEditingMode ).toHaveBeenCalledWith(
+			'content',
+			'contentOnly'
+		);
+		expect( actions.setBlockEditingMode ).not.toHaveBeenCalledWith(
+			'content',
+			'disabled',
+			{ inherited: false }
 		);
 	} );
 

@@ -16,14 +16,25 @@ type BlockEditingModeArgs = [
  */
 export default function DisableNonPageContentBlocks() {
 	const postContentBlockTypes = usePostContentBlockTypes();
-	const { contentOnlyIds, postContentIds, templateParts } = useSelect(
+	const {
+		contentOnlyIds,
+		postContentIds,
+		templateParts,
+		supportsNonInheritedDisabled,
+	} = useSelect(
 		( select ) => {
 			const { getPostBlocksByName } = unlock( select( editorStore ) );
-			const { getBlocksByName } = select( blockEditorStore );
+			const blockEditor = select( blockEditorStore );
 			return {
 				contentOnlyIds: getPostBlocksByName( postContentBlockTypes ),
-				postContentIds: getBlocksByName( 'core/post-content' ),
-				templateParts: getBlocksByName( 'core/template-part' ),
+				postContentIds:
+					blockEditor.getBlocksByName( 'core/post-content' ),
+				templateParts:
+					blockEditor.getBlocksByName( 'core/template-part' ),
+				// Older stores ignore the option and would disable all the content.
+				supportsNonInheritedDisabled:
+					typeof unlock( blockEditor )
+						.getInheritedBlockEditingMode === 'function',
 			};
 		},
 		[ postContentBlockTypes ]
@@ -109,7 +120,7 @@ export default function DisableNonPageContentBlocks() {
 		for ( const clientId of contentOnlyIds ) {
 			nextModes.set(
 				clientId,
-				postContentIdSet.has( clientId )
+				supportsNonInheritedDisabled && postContentIdSet.has( clientId )
 					? [ 'disabled', { inherited: false } ]
 					: [ 'contentOnly' ]
 			);
@@ -141,7 +152,13 @@ export default function DisableNonPageContentBlocks() {
 				}
 			}
 		} );
-	}, [ contentOnlyIds, postContentIds, templatePartChildren, registry ] );
+	}, [
+		contentOnlyIds,
+		postContentIds,
+		templatePartChildren,
+		supportsNonInheritedDisabled,
+		registry,
+	] );
 
 	// Unset on unmount only. Dependency changes are reconciled above.
 	useEffect( () => {
