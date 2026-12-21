@@ -35,14 +35,13 @@
 	"dependencies": {
 		"@babel/parser": "^7.28.6",
 		"@babel/types": "^7.29.7",
-		"commander": "^9.2.0",
 		"comment-parser": "^1.1.1",
 		"mdast-util-inject": "^1.1.0",
-		"remark": "^10.0.1",
-		"remark-parse": "^6.0.3",
-		"unified": "^7.1.0"
+		"remark": "^15.0.1",
+		"remark-gfm": "^4.0.1"
 	},
 	"devDependencies": {
+		"@types/node": "^24.19.2",
 		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
