@@ -10,6 +10,7 @@
 ### Enhancements
 
 -   `useEntityRecord`, `useEntityRecords` and `useEntityRecordsWithPermissions` infer the record type from `kind` and `name`, like `getEntityRecord` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
+-   `getEditedEntityRecord` and `getRawEntityRecord` infer the record type from `kind` and `name` ([#86232](https://github.com/WordPress/gutenberg/pull/86232)).
 
 ## 9.4.0 (2026-12-16)
 
