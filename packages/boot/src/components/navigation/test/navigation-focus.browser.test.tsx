@@ -16,14 +16,11 @@ import Router from '../../app/router';
 import Navigation from '..';
 import { store as bootStore } from '../../../store';
 
+const PAGE = new URL( '../../app/test/fixtures/settings.tsx', import.meta.url )
+	.href;
 const ROUTES = [
-	{
-		path: '/settings',
-		content_module: new URL(
-			'../../app/test/fixtures/settings.tsx',
-			import.meta.url
-		).href,
-	},
+	{ path: '/settings', content_module: PAGE },
+	{ path: '/styles', content_module: PAGE },
 ];
 
 // The sidebar alone: the route's page is left out, so it can't cover the
@@ -36,8 +33,8 @@ function NavigationRoot() {
 	);
 }
 
-async function renderNavigation() {
-	window.history.replaceState( null, '', '?p=/settings' );
+async function renderNavigation( path = '/settings' ) {
+	window.history.replaceState( null, '', `?p=${ path }` );
 	await render(
 		<Router routes={ ROUTES } rootComponent={ NavigationRoot } />
 	);
@@ -100,26 +97,29 @@ describe( 'sidebar navigation focus', () => {
 		return getComputedStyle( element ).outlineStyle !== 'none';
 	}
 
-	it( 'does not move focus on the initial load', async () => {
-		await renderNavigation();
-		const design = await screen.findByRole( 'button', { name: 'Design' } );
+	it( 'does not move focus when the page opens in a submenu', async () => {
+		await renderNavigation( '/styles' );
+		const title = await screen.findByRole( 'heading', {
+			name: 'Design',
+			level: 1,
+		} );
 
-		expect( design.ownerDocument.body ).toHaveFocus();
+		expect( title.ownerDocument.body ).toHaveFocus();
 	} );
 
 	it.each( [
 		{ input: 'keyboard' as const, ring: true },
 		{ input: 'mouse' as const, ring: false },
 	] )(
-		'focuses the submenu title after $input activation',
+		'moves focus into and back out of a submenu ($input)',
 		async ( { input, ring } ) => {
 			await renderNavigation();
 
-			const design = await screen.findByRole( 'button', {
-				name: 'Design',
-			} );
-			await activate( design, input );
-
+			// Going in focuses the submenu's title.
+			await activate(
+				await screen.findByRole( 'button', { name: 'Design' } ),
+				input
+			);
 			const title = await screen.findByRole( 'heading', {
 				name: 'Design',
 				level: 1,
@@ -132,24 +132,10 @@ describe( 'sidebar navigation focus', () => {
 			expect(
 				screen.getByRole( 'link', { name: 'Styles' } )
 			).toHaveFocus();
-		}
-	);
 
-	it.each( [
-		{ input: 'keyboard' as const, ring: true },
-		{ input: 'mouse' as const, ring: false },
-	] )(
-		'returns focus to the submenu item after $input activation of Back',
-		async ( { input, ring } ) => {
-			await renderNavigation();
-
-			await activate(
-				await screen.findByRole( 'button', { name: 'Design' } ),
-				input
-			);
-			const back = await screen.findByRole( 'button', { name: 'Back' } );
+			// Going back focuses the item that opened the submenu.
+			const back = screen.getByRole( 'button', { name: 'Back' } );
 			await activate( back, input );
-
 			await waitFor( () => expect( back.isConnected ).toBe( false ) );
 			const design = screen.getByRole( 'button', { name: 'Design' } );
 			expect( design ).toHaveFocus();

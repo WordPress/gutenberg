@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Sidebar: going into a navigation screen focuses its heading instead of the Back button. The heading shows a focus ring only after keyboard use, and the Back button shows its tooltip again ([#88922](https://github.com/WordPress/gutenberg/pull/88922)).
+-   Sidebar: entering a screen focuses its title instead of the Back button, which shows its tooltip again. Going back after picking a view focuses the item that opened the screen ([#88922](https://github.com/WordPress/gutenberg/pull/88922)).
 
 ## 8.4.0 (2026-12-16)
 
