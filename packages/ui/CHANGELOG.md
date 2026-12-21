@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `SearchInput`: Keep the clear button out of the Tab order, like the clear button of a native search field ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
+
 ## 0.29.0 (2026-12-16)
 
 ### New Features
