@@ -431,7 +431,7 @@ function gutenberg_get_theme_directory_pattern_slugs() {
  *
  * @since 7.3.0
  *
- * @param array  $theme_json A structure that follows the theme.json schema.
+ * @param mixed  $theme_json A structure to validate against the theme.json schema.
  * @param array  $args {
  *     Optional. Validation arguments.
  *
@@ -441,6 +441,14 @@ function gutenberg_get_theme_directory_pattern_slugs() {
  *                 See {@see WP_Theme_JSON_Sanitizer_Gutenberg::collect()}.
  */
 function gutenberg_validate_theme_json( $theme_json, $args = array() ) {
+	if ( ! is_array( $theme_json ) ) {
+		return WP_Theme_JSON_Sanitizer_Gutenberg::collect(
+			static function () {
+				WP_Theme_JSON_Sanitizer_Gutenberg::add_diagnostic( 'theme_json_expected_object', array() );
+			}
+		);
+	}
+
 	$args = wp_parse_args( $args, array( 'origin' => 'theme' ) );
 
 	$diagnostics = WP_Theme_JSON_Sanitizer_Gutenberg::collect(

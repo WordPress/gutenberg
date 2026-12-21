@@ -1100,7 +1100,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * @return array Theme json data with shared variation definitions unwrapped under appropriate block types.
 	 */
 	private static function unwrap_shared_block_style_variations( $theme_json, $valid_variations ) {
-		if ( empty( $theme_json['styles']['variations'] ) || empty( $valid_variations ) ) {
+		if ( ! isset( $theme_json['styles'] ) || ! is_array( $theme_json['styles'] ) || ! array_key_exists( 'variations', $theme_json['styles'] ) ) {
 			return $theme_json;
 		}
 

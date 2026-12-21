@@ -296,12 +296,90 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame( array(), WP_Theme_JSON_Sanitizer_Gutenberg::collect( static function () {} ) );
 	}
 
-	public function test_non_object_input_is_reported_and_nothing_else() {
-		$diagnostics = gutenberg_validate_theme_json( 'not a structure' );
+	/**
+	 * @dataProvider data_non_array_input
+	 *
+	 * @param mixed $input Input that is not an associative array.
+	 */
+	public function test_non_object_input_is_reported_and_nothing_else( $input ) {
+		$diagnostics = gutenberg_validate_theme_json( $input );
 
 		$this->assertCount( 1, $diagnostics );
 		$this->assertSame( 'theme_json_expected_object', $diagnostics[0]['code'] );
 		$this->assertSame( array(), $diagnostics[0]['path'] );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public function data_non_array_input() {
+		return array(
+			'decoded object' => array( json_decode( '{"version":3,"styles":{"color":"red"}}' ) ),
+			'empty object'   => array( new stdClass() ),
+			'string'         => array( 'not a structure' ),
+			'null'           => array( null ),
+			'boolean'        => array( false ),
+			'number'         => array( 1 ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_empty_shared_variations
+	 *
+	 * @param array $styles Styles with an absent, empty or invalid shared variation container.
+	 * @param array $codes  Expected diagnostic codes.
+	 */
+	public function test_empty_shared_variations_are_reported_by_type( $styles, $codes ) {
+		$kept_styles = array(
+			'color'  => array( 'text' => 'red' ),
+			'blocks' => array(
+				'core/button' => array( 'variations' => array( 'outline' => array( 'color' => array( 'text' => 'blue' ) ) ) ),
+			),
+		);
+		$theme_json  = array(
+			'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+			'styles'  => array_merge( $kept_styles, $styles ),
+		);
+		$diagnostics = gutenberg_validate_theme_json( $theme_json );
+
+		$this->assertSame( $codes, array_column( $diagnostics, 'code' ) );
+		foreach ( $diagnostics as $diagnostic ) {
+			$this->assertSame( array( 'styles', 'variations' ), $diagnostic['path'] );
+		}
+
+		$not_collecting   = new WP_Theme_JSON_Gutenberg( $theme_json );
+		$while_collecting = null;
+		WP_Theme_JSON_Sanitizer_Gutenberg::collect(
+			static function () use ( &$while_collecting, $theme_json ) {
+				$while_collecting = ( new WP_Theme_JSON_Gutenberg( $theme_json ) )->get_raw_data();
+			}
+		);
+
+		$this->assertSame(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => $kept_styles,
+			),
+			$not_collecting->get_raw_data()
+		);
+		$this->assertSame( $not_collecting->get_raw_data(), $while_collecting );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public function data_empty_shared_variations() {
+		$invalid = array( 'theme_json_expected_object' );
+
+		return array(
+			'absent'       => array( array(), array() ),
+			'empty object' => array( array( 'variations' => array() ), array() ),
+			'false'        => array( array( 'variations' => false ), $invalid ),
+			'empty string' => array( array( 'variations' => '' ), $invalid ),
+			'null'         => array( array( 'variations' => null ), $invalid ),
+			'zero'         => array( array( 'variations' => 0 ), $invalid ),
+			'zero string'  => array( array( 'variations' => '0' ), $invalid ),
+		);
 	}
 
 	public function test_missing_version_is_reported_and_nothing_else() {
