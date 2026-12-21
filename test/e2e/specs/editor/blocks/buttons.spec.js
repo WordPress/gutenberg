@@ -1026,8 +1026,11 @@ test.describe( 'Buttons', () => {
 		const settings = page.getByRole( 'region', {
 			name: 'Editor settings',
 		} );
+		// Look in the tab panel, since the sidebar's title is also "Settings".
+		const blockPanel = settings.getByRole( 'tabpanel' );
+		await expect( blockPanel ).toBeVisible();
 		await expect(
-			settings.getByRole( 'heading', { name: 'Settings' } )
+			blockPanel.getByRole( 'heading', { name: 'Settings' } )
 		).toBeHidden();
 		await expect(
 			settings.getByRole( 'textbox', { name: 'Text' } )

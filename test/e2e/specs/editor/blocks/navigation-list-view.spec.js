@@ -1189,8 +1189,12 @@ test.describe( 'Navigation block - List view editing', () => {
 		// The popover offers the same fields as a navigation link.
 		await listView.getByRole( 'link', { name: 'Buy now' } ).click();
 
+		// Look in the popover, since the sidebar's title is also "Settings".
+		const popover = page.locator(
+			'.block-editor-inspector-list-view-content-popover'
+		);
 		await expect(
-			page.getByRole( 'heading', { name: 'Settings' } )
+			popover.getByRole( 'heading', { name: 'Settings' } )
 		).toBeVisible();
 		const textInput = page.getByRole( 'textbox', { name: 'Text' } );
 		await expect( textInput ).toHaveValue( 'Buy now' );

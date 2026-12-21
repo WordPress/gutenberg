@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Tabs`: Add a `fill` prop to `Tabs.TabList`, which makes horizontal tabs share the width of the list equally ([#88804](https://github.com/WordPress/gutenberg/pull/88804)).
+-   `Tabs`: Horizontal tabs are now as wide as their labels, with their labels at the top of the tab, so the first label lines up with the content around the list. The list draws a light separator under the tabs, and hover shows a neutral line in place of a background ([#88804](https://github.com/WordPress/gutenberg/pull/88804)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements

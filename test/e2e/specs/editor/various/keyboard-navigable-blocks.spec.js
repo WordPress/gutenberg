@@ -55,10 +55,16 @@ test.describe( 'Order of block keyboard navigation', () => {
 			'Multiple selected blocks'
 		);
 
+		// The sidebar's close button comes before its tabs.
+		await page.keyboard.press( 'Tab' );
+		await KeyboardNavigableBlocks.expectLabelToHaveFocus(
+			'Close Settings'
+		);
+
 		await page.keyboard.press( 'Tab' );
 		await KeyboardNavigableBlocks.expectLabelToHaveFocus( 'Block' );
 
-		await pageUtils.pressKeys( 'shift+Tab' );
+		await pageUtils.pressKeys( 'shift+Tab', { times: 2 } );
 		await KeyboardNavigableBlocks.expectLabelToHaveFocus(
 			'Multiple selected blocks'
 		);

@@ -204,9 +204,10 @@ const DisabledTabTemplate: StoryFn< typeof Tabs > = ( props ) => {
 };
 export const DisabledTab = DisabledTabTemplate.bind( {} );
 
-const WithTabIconsAndTooltipsTemplate: StoryFn<
-	React.ComponentProps< typeof Tabs > & { fill?: boolean }
-> = ( { fill, ...props } ) => {
+const TabsWithIconsAndTooltips = ( {
+	fill,
+	...props
+}: React.ComponentProps< typeof Tabs > & { fill?: boolean } ) => {
 	return (
 		<Tabs { ...props }>
 			<Tabs.TabList fill={ fill }>
@@ -246,8 +247,8 @@ const WithTabIconsAndTooltipsTemplate: StoryFn<
 		</Tabs>
 	);
 };
-export const WithTabIconsAndTooltips = WithTabIconsAndTooltipsTemplate.bind(
-	{}
+export const WithTabIconsAndTooltips: StoryFn< typeof Tabs > = ( props ) => (
+	<TabsWithIconsAndTooltips { ...props } />
 );
 
 /**
@@ -257,7 +258,7 @@ export const WithTabIconsAndTooltips = WithTabIconsAndTooltipsTemplate.bind(
  */
 export const FillTabs: StoryFn< typeof Tabs > = ( props ) => (
 	<div style={ { width: 280 } }>
-		<WithTabIconsAndTooltipsTemplate { ...props } fill />
+		<TabsWithIconsAndTooltips { ...props } fill />
 	</div>
 );
 FillTabs.storyName = 'Fill';

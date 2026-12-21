@@ -124,8 +124,9 @@ async function openStylesTabIfAvailable() {
 		name: 'Styles',
 	} );
 
+	// Select the tab with the keyboard, since the block toolbar can cover it.
 	if ( stylesTab ) {
-		await userEvent.click( stylesTab );
+		await activateWithKeyboard( stylesTab );
 	}
 }
 
@@ -134,8 +135,9 @@ async function openSettingsTabIfAvailable() {
 		name: 'Settings',
 	} );
 
+	// Select the tab with the keyboard, since the block toolbar can cover it.
 	if ( settingsTab ) {
-		await userEvent.click( settingsTab );
+		await activateWithKeyboard( settingsTab );
 	}
 }
 

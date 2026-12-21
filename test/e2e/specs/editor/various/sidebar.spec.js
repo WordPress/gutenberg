@@ -78,8 +78,9 @@ test.describe( 'Sidebar', () => {
 		// Region navigate to Sidebar.
 		await pageUtils.pressKeys( 'ctrl+`' );
 
-		// Tab lands at first (presumed selected) option "Post".
-		await page.keyboard.press( 'Tab' );
+		// Tab past the close button, which comes before the tabs, to the first
+		// (presumed selected) option "Post".
+		await pageUtils.pressKeys( 'Tab', { times: 2 } );
 
 		const activeTab = page
 			.getByRole( 'region', {
@@ -103,6 +104,7 @@ test.describe( 'Sidebar', () => {
 	test( 'should focus the selected tab when tabbing into the sidebar', async ( {
 		editor,
 		page,
+		pageUtils,
 	} ) => {
 		for ( const content of [ '0', '1' ] ) {
 			await editor.insertBlock( { name: 'core/paragraph' } );
@@ -116,8 +118,9 @@ test.describe( 'Sidebar', () => {
 			.getByRole( 'tab', { selected: true } );
 
 		// A selected block puts the sidebar on the "Block" tab.
+		// Tab goes to the close button, then to the selected tab.
 		await page.keyboard.press( 'Escape' );
-		await page.keyboard.press( 'Tab' );
+		await pageUtils.pressKeys( 'Tab', { times: 2 } );
 		await expect( activeTab ).toHaveText( 'Block' );
 		await expect( activeTab ).toBeFocused();
 
@@ -126,7 +129,7 @@ test.describe( 'Sidebar', () => {
 		await editor.canvas
 			.getByRole( 'textbox', { name: 'Add title' } )
 			.click();
-		await page.keyboard.press( 'Tab' );
+		await pageUtils.pressKeys( 'Tab', { times: 2 } );
 		await expect( activeTab ).toHaveText( 'Post' );
 		await expect( activeTab ).toBeFocused();
 	} );

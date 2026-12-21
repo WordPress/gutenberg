@@ -60,8 +60,9 @@ test.describe( 'Site editor writing flow', () => {
 		await expect( siteTaglineBlock ).toBeVisible();
 		await editor.selectBlocks( siteTaglineBlock );
 
-		// Tab to the inspector, tabbing three times to go past the two resize handles.
-		await pageUtils.pressKeys( 'Tab', { times: 3 } );
+		// Tab to the inspector, tabbing four times to go past the two resize
+		// handles and the sidebar's close button.
+		await pageUtils.pressKeys( 'Tab', { times: 4 } );
 		const inspectorBlockTab = page.locator(
 			'role=region[name="Editor settings"i] >> role=tab[name="Block"i]'
 		);
