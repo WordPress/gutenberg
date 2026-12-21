@@ -167,10 +167,12 @@ describe( 'getDefaultRenderingMode', () => {
 		supportsEditor = true,
 		theme = 'twentytwentyfive',
 		renderingModes = null,
+		isBlockTheme = false,
 	}: {
 		supportsEditor?: boolean | Record< string, unknown >[];
 		theme?: string;
 		renderingModes?: Record< string, Record< string, string > > | null;
+		isBlockTheme?: boolean;
 	} = {} ) {
 		getDefaultRenderingMode.registry = {
 			select: ( store: unknown ) => {
@@ -179,7 +181,10 @@ describe( 'getDefaultRenderingMode', () => {
 						getPostType: () => ( {
 							supports: { editor: supportsEditor },
 						} ),
-						getCurrentTheme: () => ( { stylesheet: theme } ),
+						getCurrentTheme: () => ( {
+							stylesheet: theme,
+							is_block_theme: isBlockTheme,
+						} ),
 						hasFinishedResolution: () => true,
 					};
 				}
@@ -218,6 +223,50 @@ describe( 'getDefaultRenderingMode', () => {
 			} as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
+				'post-only'
+			);
+		} );
+	} );
+
+	describe( 'pattern editing', () => {
+		it( 'shows a page in its template by default in a block theme', () => {
+			setupRegistry( { isBlockTheme: true } );
+			const state = {
+				editorSettings: { defaultRenderingMode: 'post-only' },
+			} as EditorState;
+
+			expect( getDefaultRenderingMode( state, 'page' ) ).toBe(
+				'template-locked'
+			);
+			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
+				'post-only'
+			);
+		} );
+
+		it( 'keeps the regular default when patterns are edited as blocks', () => {
+			setupRegistry( { isBlockTheme: true } );
+			const state = {
+				editorSettings: {
+					defaultRenderingMode: 'post-only',
+					disableContentOnlyForUnsyncedPatterns: true,
+				},
+			} as EditorState;
+
+			expect( getDefaultRenderingMode( state, 'page' ) ).toBe(
+				'post-only'
+			);
+		} );
+
+		it( 'lets a saved preference win', () => {
+			setupRegistry( {
+				isBlockTheme: true,
+				renderingModes: { twentytwentyfive: { page: 'post-only' } },
+			} );
+			const state = {
+				editorSettings: { defaultRenderingMode: 'post-only' },
+			} as EditorState;
+
+			expect( getDefaultRenderingMode( state, 'page' ) ).toBe(
 				'post-only'
 			);
 		} );
