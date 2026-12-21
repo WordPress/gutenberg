@@ -1354,6 +1354,57 @@ describe( 'state', () => {
 			} );
 		} );
 
+		it( 'should ignore innerBlocks on UPDATE_BLOCK', () => {
+			const existingChild = partial< Block >( {
+				clientId: 'ribs',
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const ignoredChild = partial< Block >( {
+				clientId: 'wings',
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						isValid: false,
+						innerBlocks: [ existingChild ],
+					} ),
+				],
+			} );
+
+			const updatedState = blocks( deepFreeze( original ), {
+				type: 'UPDATE_BLOCK',
+				clientId: 'chicken',
+				updates: {
+					attributes: { content: 'bbq' },
+					isValid: true,
+					// @ts-expect-error `innerBlocks` is not a supported update key.
+					innerBlocks: [ ignoredChild ],
+				},
+			} );
+
+			expect( updatedState.byClientId.get( 'chicken' ) ).toEqual( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				isValid: true,
+			} );
+			expect( updatedState.tree.get( 'chicken' ) ).toEqual( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				isValid: true,
+				attributes: { content: 'bbq' },
+				innerBlocks: [ existingChild ],
+			} );
+		} );
+
 		it( 'should move the block up', () => {
 			const original = blocks( undefined, {
 				type: 'RESET_BLOCKS',
