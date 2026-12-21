@@ -6,16 +6,18 @@ import {
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
-import type { BlockConfiguration } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import { metadata, settings } from '../index';
+import * as quote from '../../quote';
 import paragraphMetadata from '../../paragraph/block.json';
 
-function toVerse( attributes: Record< string, unknown > ) {
-	const [ verse ] = switchToBlockType(
-		createBlock( 'core/paragraph', attributes ),
-		'core/verse'
-	)!;
+function toVerse( block: Block ) {
+	const [ verse ] = switchToBlockType( block, 'core/verse' )!;
 	return verse;
+}
+
+function paragraph( attributes: Record< string, unknown > ) {
+	return createBlock( 'core/paragraph', attributes );
 }
 
 function richText( html: string ) {
@@ -33,30 +35,62 @@ describe( 'Verse transforms', () => {
 		registerBlockType( paragraphMetadata as BlockConfiguration, {
 			edit: () => null,
 		} );
+		registerBlockType(
+			quote.metadata as BlockConfiguration,
+			quote.settings as Partial< BlockConfiguration >
+		);
 	} );
 
 	afterAll( () => {
 		unregisterBlockType( 'core/verse' );
 		unregisterBlockType( 'core/paragraph' );
+		unregisterBlockType( 'core/quote' );
 	} );
 
 	it( 'drops newlines that follow a line break when a Paragraph becomes a Verse', () => {
-		const verse = toVerse( {
-			content: richText( 'First<br />\nSecond<br>  \r\nThird' ),
-		} );
+		const verse = toVerse(
+			paragraph( {
+				content: richText( 'First<br />\nSecond<br>  \r\nThird' ),
+			} )
+		);
 
 		expect( String( verse.attributes.content ) ).toBe(
 			'First<br>Second<br>Third'
 		);
 	} );
 
-	it( 'leaves content without newlines after a line break untouched', () => {
+	it( 'turns other source newlines into spaces when a Paragraph becomes a Verse', () => {
+		const verse = toVerse(
+			paragraph( { content: richText( 'One long\nsentence<br>\nEnd' ) } )
+		);
+
+		expect( String( verse.attributes.content ) ).toBe(
+			'One long sentence<br>End'
+		);
+	} );
+
+	it( 'leaves content without source newlines untouched', () => {
 		const content = richText( 'First<br>Second<strong>bold</strong>' );
 
-		expect( toVerse( { content } ).attributes.content ).toBe( content );
+		expect( toVerse( paragraph( { content } ) ).attributes.content ).toBe(
+			content
+		);
 	} );
 
 	it( 'handles a Paragraph without content', () => {
-		expect( () => toVerse( {} ) ).not.toThrow();
+		expect( () => toVerse( paragraph( {} ) ) ).not.toThrow();
+	} );
+
+	it( 'drops source newlines from paragraphs when a Quote becomes a Verse', () => {
+		const verse = toVerse(
+			createBlock( 'core/quote', {}, [
+				paragraph( { content: richText( 'First<br>\nSecond' ) } ),
+				paragraph( { content: richText( 'Third\nline' ) } ),
+			] )
+		);
+
+		expect( String( verse.attributes.content ) ).toBe(
+			'First<br>Second<br>Third line'
+		);
 	} );
 } );
