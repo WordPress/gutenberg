@@ -25,7 +25,8 @@ const PARSE_FORMAT_VALUE: Record< string, ( value: unknown ) => unknown > = {
 	// The range that `Number.prototype.toFixed()` accepts.
 	decimals: toIntegerInRange( 0, 100 ),
 	time: ( value ) => ( typeof value === 'string' ? value : undefined ),
-	// `false` or `null` means no separator, as an empty string does.
+	// `false` and `null` aren't valid values, but before these checks they
+	// showed no separator. Keep that, so code that passes them doesn't break.
 	separatorThousand: ( value ) => {
 		if ( value === false || value === null ) {
 			return '';

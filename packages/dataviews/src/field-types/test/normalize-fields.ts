@@ -643,7 +643,7 @@ describe( 'normalizeFields: default getValue', () => {
 			} );
 
 			it.each( [ false, null ] )(
-				'shows no thousands separator for `%s`',
+				'keeps showing no thousands separator for `%s`, as before',
 				( separatorThousand ) => {
 					expect(
 						getFormat( 'integer', { separatorThousand } )
