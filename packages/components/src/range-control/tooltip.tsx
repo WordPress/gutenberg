@@ -17,7 +17,6 @@ export default function SimpleTooltip(
 		style = {},
 		value = 0,
 		renderTooltipContent = ( v ) => v,
-		zIndex = 100,
 		...restProps
 	} = props;
 	const placement = useTooltipPlacement( { inputRef, tooltipPlacement } );
@@ -33,7 +32,7 @@ export default function SimpleTooltip(
 	);
 	const styles = {
 		...style,
-		zIndex,
+		zIndex: 100,
 	};
 
 	return (
