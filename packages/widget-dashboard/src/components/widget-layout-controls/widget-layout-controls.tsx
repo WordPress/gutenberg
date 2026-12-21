@@ -48,6 +48,8 @@ export function WidgetLayoutControls( {
 }: WidgetLayoutControlsProps ): React.ReactNode {
 	const { layout, onLayoutChange } = useDashboardInternalContext();
 	const width = widget.placement?.width;
+	// The menu offers only named widths, so a column span checks no item.
+	const namedWidth = typeof width === 'string' ? width : null;
 
 	const updateWidth = ( nextWidth: GridTilePlacement[ 'width' ] ) => {
 		const nextLayout = layout.map( ( currentWidget ) =>
@@ -64,8 +66,10 @@ export function WidgetLayoutControls( {
 		onLayoutChange( nextLayout );
 	};
 
-	const onNamedWidthChange = ( nextWidth: NamedGridWidth ) => {
-		updateWidth( nextWidth );
+	const onNamedWidthChange = ( nextWidth: NamedGridWidth | null ) => {
+		if ( nextWidth ) {
+			updateWidth( nextWidth );
+		}
 	};
 
 	const onRemove = () => {
@@ -94,7 +98,7 @@ export function WidgetLayoutControls( {
 
 					<Menu.Popup>
 						<Menu.RadioGroup
-							value={ width ?? null }
+							value={ namedWidth }
 							onValueChange={ onNamedWidthChange }
 						>
 							<Menu.GroupLabel>{ __( 'Width' ) }</Menu.GroupLabel>

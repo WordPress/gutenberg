@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Menu.RadioGroup`: Infer the value type from `value` and `onValueChange`. A `value` that the handler does not accept, such as `null`, is now a type error ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+-   `Select.Root`, `SelectControl`: Add `onItemHighlighted`, called when the highlighted item changes, like on `Combobox.Root` ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+
+### Bug Fixes
+
+-   `Dialog`, `AlertDialog`, `Drawer`: Let arrow, Home and End keys reach listeners outside the popup, so keyboard sorting works inside it. Key handlers on the popup's React ancestors now receive these keys ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+-   `Select`, `Combobox`, `Autocomplete`, and the controls built on them: Skip the popup animation when it opens from the keyboard or closes with Escape. `Menu` also skips it when an arrow key opens or closes a menu ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+-   `Drawer`: Fade the backdrop out with the drawer after a fast swipe, instead of hiding it in one frame ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+
+### Internal
+
+-   Update Base UI to 1.10.0 ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+
 ## 0.29.0 (2026-12-16)
 
 ### New Features

@@ -140,7 +140,12 @@ const _HeaderMenu = forwardRef( function HeaderMenu< Item >(
 									? view.sort.direction
 									: null
 							}
-							onValueChange={ ( direction: SortDirection ) => {
+							onValueChange={ (
+								direction: SortDirection | null
+							) => {
+								if ( ! direction ) {
+									return;
+								}
 								onChangeView( {
 									...view,
 									sort: {

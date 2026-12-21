@@ -291,7 +291,6 @@ const Root = forwardRef< HTMLElement, RootProps >( function BreadcrumbRoot(
 	const intrinsicOverflowTriggerRef = useRef< HTMLSpanElement | null >(
 		null
 	);
-	const activationFocusRef = useRef< HTMLElement | null >( null );
 	const menuPopupRef = useRef< HTMLDivElement | null >( null );
 	const currentItemRef = useRef< HTMLSpanElement | null >( null );
 	const focusedElementRef = useRef< HTMLElement | null >( null );
@@ -513,13 +512,6 @@ const Root = forwardRef< HTMLElement, RootProps >( function BreadcrumbRoot(
 			>[ 1 ]
 		) => {
 			menuOpenRef.current = open;
-			if ( ! open && eventDetails.reason === 'item-press' ) {
-				// Menu's click handling focuses the item after consumer handlers.
-				// Restore an intentional focus move before Menu returns to its trigger.
-				// Upstream: https://github.com/mui/base-ui/issues/5930
-				activationFocusRef.current?.focus();
-				activationFocusRef.current = null;
-			}
 			if ( ! open && variant === 'selection' && rootElement ) {
 				// Menu cleanup can run before the consumer's activation handler.
 				// Resolve focus after that handler has had a chance to move it.
@@ -540,7 +532,6 @@ const Root = forwardRef< HTMLElement, RootProps >( function BreadcrumbRoot(
 			}
 			if ( open ) {
 				setFrozenItems( items );
-				activationFocusRef.current = null;
 			} else if (
 				eventDetails.reason !== 'escape-key' &&
 				eventDetails.reason !== 'trigger-press'
@@ -684,9 +675,6 @@ const Root = forwardRef< HTMLElement, RootProps >( function BreadcrumbRoot(
 										variant,
 										measurementVersion,
 										mode: 'overflow',
-										onButtonActivate: ( target ) => {
-											activationFocusRef.current = target;
-										},
 										onLinkBlur: () => {},
 										onLinkFocus: () => {},
 										showSeparator: false,
