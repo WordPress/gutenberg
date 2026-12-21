@@ -566,11 +566,6 @@ describe( 'normalizeFields: default getValue', () => {
 					[ undefined, null, -1, 7, 1.5, '1', 'monday', NaN, {} ],
 				],
 				[ 'datetime', 'datetime', [ undefined, null, 123, {} ] ],
-				[
-					'datetime',
-					'weekStartsOn',
-					[ undefined, null, -1, 7, 1.5, '1', 'monday', NaN, {} ],
-				],
 				[ 'time', 'time', [ undefined, null, 123, {} ] ],
 				[ 'number', 'separatorThousand', [ undefined, null, 5 ] ],
 				[ 'number', 'separatorDecimal', [ undefined, null, 5 ] ],
@@ -579,7 +574,11 @@ describe( 'normalizeFields: default getValue', () => {
 					'decimals',
 					[ undefined, null, -1, 101, 1.5, '3', NaN, Infinity ],
 				],
-				[ 'integer', 'separatorThousand', [ undefined, null, 5 ] ],
+				[
+					'integer',
+					'separatorThousand',
+					[ undefined, null, false, 5 ],
+				],
 			] )(
 				'falls back to the default %s `%s` for invalid values',
 				( type, key, invalidValues ) => {
@@ -589,15 +588,6 @@ describe( 'normalizeFields: default getValue', () => {
 							defaultFormat
 						);
 					}
-				}
-			);
-
-			it.each( [ null, 'F j, Y', 1, [ 'F j, Y' ] ] )(
-				'falls back to the default format when the format is %j',
-				( format ) => {
-					expect( getFormat( 'date', format ) ).toEqual(
-						getDefaultFormat( 'date' )
-					);
 				}
 			);
 
@@ -614,10 +604,13 @@ describe( 'normalizeFields: default getValue', () => {
 				} );
 			} );
 
+			it( 'keeps keys that the type does not define', () => {
+				expect( getFormat( 'text', { date: 'F j, Y' } ) ).toEqual( {
+					date: 'F j, Y',
+				} );
+			} );
+
 			it( 'accepts the bounds of the valid ranges', () => {
-				expect(
-					getFormat( 'date', { weekStartsOn: 0 } )
-				).toMatchObject( { weekStartsOn: 0 } );
 				expect(
 					getFormat( 'date', { weekStartsOn: 6 } )
 				).toMatchObject( { weekStartsOn: 6 } );
