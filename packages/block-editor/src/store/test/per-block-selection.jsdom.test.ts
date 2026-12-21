@@ -552,6 +552,37 @@ describe( 'block selection with multiSelectClientIds', () => {
 		] );
 	} );
 
+	it( 'keeps the range adjustable after removing a block inside it', () => {
+		const [ a, b, c, d, e ] = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		const selectors = registry.select( store );
+		const options = { [ extendSelectionKey ]: true };
+		unlock( actions ).multiSelectClientIds( [ a, e, d ] );
+		actions.multiSelect( d, b, options );
+
+		actions.removeBlocks( [ c ], false );
+		expect( selectors.getBlockSelectionStart() ).toBe( d );
+		expect( selectors.getBlockSelectionEnd() ).toBe( b );
+		actions.multiSelect( d, d, options );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [ a, d, e ] );
+	} );
+
+	it( 'leaves a block inserted inside the range unselected after removing the blocks outside it', () => {
+		const [ a, b, c, , e ] = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		const selectors = registry.select( store );
+		const options = { [ extendSelectionKey ]: true };
+		unlock( actions ).multiSelectClientIds( [ a, e, c ] );
+		actions.multiSelect( c, b, options );
+
+		const inserted = createBlock( 'core/test-selection' );
+		actions.insertBlocks( [ inserted ], 2, '', false );
+		actions.removeBlocks( [ a, e ], false );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [ b, c ] );
+		actions.multiSelect( c, c, options );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [ c ] );
+	} );
+
 	it( 'replaces a per-block selection when selecting a range without the private option', () => {
 		const [ a, b, c, , e ] = blocks.map( ( block ) => block.clientId );
 		const actions = registry.dispatch( store );

@@ -3647,15 +3647,47 @@ function withOrderedBlockSelection(
 		);
 		const clientId = selectedIds[ selectedIds.length - 1 ];
 		const selectedBlock = clientId ? { clientId } : {};
-		const rangeIds = current.selectionRangeClientIds;
-		const selectedRange = rangeIds?.every( ( id ) =>
-			orderedIdSet.has( id )
-		)
-			? rangeIds
-			: undefined;
-		const hasPerBlockSelection =
-			orderedIds.length > 1 &&
-			orderedIds.length !== selectedRange?.length;
+		const {
+			selectionRangeClientIds: rangeIds,
+			selectionStart,
+			selectionEnd,
+		} = current;
+		const startId = selectionStart.clientId;
+		const endId = selectionEnd.clientId;
+		let selectedRange: string[] | undefined;
+		let isRangeOnly = false;
+		if (
+			rangeIds &&
+			startId &&
+			endId &&
+			orderedIdSet.has( startId ) &&
+			orderedIdSet.has( endId )
+		) {
+			const rootClientId = nextState.blocks.parents.get( startId );
+			const siblings =
+				( rootClientId !== undefined &&
+					nextState.blocks.order.get( rootClientId ) ) ||
+				[];
+			const startIndex = siblings.indexOf( startId );
+			const endIndex = siblings.indexOf( endId );
+			if ( startIndex !== -1 && endIndex !== -1 ) {
+				// Keep the range adjustable after a block is removed from it.
+				selectedRange = rangeIds.filter( ( id ) =>
+					orderedIdSet.has( id )
+				);
+				// An ordinary range includes every sibling between the start and end.
+				// Only switch if it would keep exactly the same blocks selected.
+				const from = Math.min( startIndex, endIndex );
+				const to = Math.max( startIndex, endIndex );
+				isRangeOnly =
+					orderedIds.length === selectedRange.length &&
+					orderedIds.length === to - from + 1 &&
+					siblings
+						.slice( from, to + 1 )
+						.every( ( id ) => orderedIdSet.has( id ) );
+			}
+		}
+		const hasPerBlockSelection = orderedIds.length > 1 && ! isRangeOnly;
 		const nextSelection = {
 			selectionStart: selectedRange
 				? current.selectionStart
