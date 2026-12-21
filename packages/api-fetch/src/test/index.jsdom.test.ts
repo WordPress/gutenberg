@@ -191,6 +191,17 @@ describe( 'apiFetch', () => {
 		} );
 	} );
 
+	it( 'should return timeout error when the request times out', async () => {
+		fetchMock.mockRejectedValue(
+			new DOMException( 'signal timed out', 'TimeoutError' )
+		);
+
+		await expect( apiFetch( { path: '/random' } ) ).rejects.toEqual( {
+			code: 'timeout_error',
+			message: 'The request timed out.',
+		} );
+	} );
+
 	it( 'should throw AbortError when fetch aborts', async () => {
 		fetchMock.mockImplementation(
 			( path, options ) =>
@@ -396,6 +407,39 @@ describe( 'apiFetch', () => {
 		await expect( apiFetch( { path: '/random' } ) ).rejects.toEqual( {
 			code: 'rest_cookie_invalid_nonce',
 			data: { status: 403 },
+		} );
+	} );
+
+	it( 'should return timeout error when the nonce refresh times out', async () => {
+		apiFetch.nonceMiddleware =
+			apiFetch.createNonceMiddleware( 'old-nonce' );
+		apiFetch.use( apiFetch.nonceMiddleware );
+		apiFetch.nonceEndpoint = '/rest-nonce';
+
+		const controller = new globalThis.AbortController();
+
+		fetchMock.mockImplementation( async ( path, options ) => {
+			if ( path === '/rest-nonce' ) {
+				// Never answers, so only the signal can end it.
+				controller.abort(
+					new DOMException( 'signal timed out', 'TimeoutError' )
+				);
+				options?.signal?.throwIfAborted();
+				return new Promise( () => {} );
+			}
+
+			return {
+				ok: false,
+				status: 403,
+				json: async () => ( { code: 'rest_cookie_invalid_nonce' } ),
+			} as Response;
+		} );
+
+		await expect(
+			apiFetch( { path: '/random', signal: controller.signal } )
+		).rejects.toEqual( {
+			code: 'timeout_error',
+			message: 'The request timed out.',
 		} );
 	} );
 

@@ -166,6 +166,17 @@ describe( 'actions', () => {
 				updates,
 			} );
 		} );
+
+		it( 'should warn when innerBlocks is passed', () => {
+			updateBlock( 'myclientid', {
+				// @ts-expect-error `innerBlocks` is not a supported update key.
+				innerBlocks: [],
+			} );
+
+			expect( console ).toHaveWarnedWith(
+				'Passing `innerBlocks` to `updateBlock` is not supported and will be ignored. Use `replaceInnerBlocks` instead.'
+			);
+		} );
 	} );
 
 	describe( 'selectBlock', () => {
