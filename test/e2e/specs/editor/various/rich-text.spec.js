@@ -1408,4 +1408,81 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 			{ name: 'core/paragraph', attributes: { content: 'x' } },
 		] );
 	} );
+
+	test( 'should show the value the block keeps', async ( {
+		page,
+		editor,
+	} ) => {
+		// Replaces "(c)" and refuses more than 5 characters.
+		await page.evaluate( () => {
+			const { RichText, useBlockProps } = window.wp.blockEditor;
+			window.wp.blocks.registerBlockType( 'test/short-text', {
+				apiVersion: 3,
+				title: 'Short text',
+				attributes: { content: { type: 'string' } },
+				edit: ( { attributes, setAttributes } ) =>
+					window.wp.element.createElement( RichText, {
+						...useBlockProps(),
+						value: attributes.content,
+						onChange( content ) {
+							if ( content.length <= 5 ) {
+								setAttributes( {
+									content: content.replace( '(c)', '©' ),
+								} );
+							}
+						},
+					} ),
+				save: () => null,
+			} );
+		} );
+		await editor.insertBlock( { name: 'test/short-text' } );
+		const field = editor.canvas.getByRole( 'document', {
+			name: 'Block: Short text',
+			exact: true,
+		} );
+
+		await page.keyboard.type( '(c)hello' );
+		await expect( field ).toHaveText( '©hell' );
+
+		// The caret stays in place when a character is refused.
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.type( 'x' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.type( 'y' );
+		await expect( field ).toHaveText( '©heyl' );
+	} );
+
+	test( 'should keep plain text when a change is refused', async ( {
+		page,
+		editor,
+	} ) => {
+		await page.evaluate( () => {
+			const { PlainText, useBlockProps } = window.wp.blockEditor;
+			window.wp.blocks.registerBlockType( 'test/short-plain-text', {
+				apiVersion: 3,
+				title: 'Short plain text',
+				attributes: { content: { type: 'string' } },
+				edit: ( { attributes, setAttributes } ) =>
+					window.wp.element.createElement( PlainText, {
+						...useBlockProps(),
+						__experimentalVersion: 2,
+						value: attributes.content,
+						onChange( content ) {
+							if ( content.length <= 5 ) {
+								setAttributes( { content } );
+							}
+						},
+					} ),
+				save: () => null,
+			} );
+		} );
+		await editor.insertBlock( { name: 'test/short-plain-text' } );
+		await page.keyboard.type( 'a<b>cd' );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Short plain text',
+				exact: true,
+			} )
+		).toHaveText( 'a<b>c' );
+	} );
 } );

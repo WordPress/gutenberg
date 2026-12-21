@@ -62,7 +62,7 @@ function useRichTextBase( {
 	const isSelected =
 		selectionStart !== undefined && selectionEnd !== undefined;
 	const registry = useRegistry();
-	const [ , forceRender ] = useReducer( () => ( {} ), undefined );
+	const [ renderKey, forceRender ] = useReducer( () => ( {} ), undefined );
 	const ref = useRef< HTMLElement >( undefined );
 
 	function createRecord() {
@@ -96,6 +96,11 @@ function useRichTextBase( {
 	// Internal values are updated synchronously, unlike props and state.
 	const _valueRef = useRef( value );
 	const recordRef = useRef< RichTextRecord >( undefined );
+	// The value and record before the edits sent out since the last render.
+	const beforeEditRef = useRef< {
+		value: typeof value;
+		record: RichTextRecord;
+	} >( undefined );
 
 	function setRecordFromProps() {
 		const activeFormats = recordRef.current?.activeFormats;
@@ -157,6 +162,10 @@ function useRichTextBase( {
 	 * @param {Object} newRecord The record to sync and apply.
 	 */
 	function handleChange( newRecord: RichTextRecord ) {
+		beforeEditRef.current ??= {
+			value: _valueRef.current,
+			record: recordRef.current!,
+		};
 		recordRef.current = newRecord;
 		applyRecord( newRecord );
 
@@ -192,18 +201,53 @@ function useRichTextBase( {
 		forceRender();
 	}
 
-	// Apply a value set from outside.
+	// Apply a value set from outside. This also runs after an edit, which may
+	// not be kept: the value then stays the same or becomes another one.
 	useLayoutEffect( () => {
+		const beforeEdit = beforeEditRef.current;
+		beforeEditRef.current = undefined;
+
 		if ( value === _valueRef.current ) {
 			return;
 		}
 
-		setRecordFromProps();
+		const isRefused = beforeEdit && value === beforeEdit.value;
+
+		// Put back what was there before a refused edit: parsing the value
+		// again would lose plain text that looks like HTML.
+		if ( isRefused ) {
+			_valueRef.current = value;
+			recordRef.current = {
+				...beforeEdit.record,
+				start: selectionStart,
+				end: selectionEnd,
+			};
+		} else {
+			setRecordFromProps();
+		}
+
+		if ( beforeEdit && isSelected ) {
+			const record = recordRef.current!;
+			const { length } = record.text;
+			// A refused edit also leaves the selection where it was.
+			const { start = length, end = start } = isRefused
+				? beforeEdit.record
+				: record;
+			record.start = Math.min( start, length );
+			record.end = Math.min( end, length );
+			if (
+				record.start !== selectionStart ||
+				record.end !== selectionEnd
+			) {
+				sendSelection( record.start, record.end );
+			}
+		}
+
 		applyRecord( recordRef.current!, {
 			domOnly: ! hasFocus( ref.current! ),
 		} );
 		forceRender();
-	}, [ value ] );
+	}, [ value, renderKey ] );
 
 	// Apply a selection set from outside.
 	useLayoutEffect( () => {
