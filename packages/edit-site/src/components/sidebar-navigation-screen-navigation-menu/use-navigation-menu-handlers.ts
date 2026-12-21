@@ -7,7 +7,7 @@ import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { postType } from '.';
 import { NAVIGATION_POST_TYPE } from '../../utils/constants';
 import { unlock } from '../../lock-unlock';
-import type { NavigationMenuEdits } from './types';
+import type { NavigationMenuEdits, NavigationMenuRecord } from './types';
 
 const { useHistory } = unlock( routerPrivateApis );
 
@@ -142,7 +142,9 @@ function useDuplicateNavigationMenu() {
 	const { createSuccessNotice, createErrorNotice } =
 		useDispatch( noticesStore );
 
-	const handleDuplicate = async ( navigationMenu?: Navigation | null ) => {
+	const handleDuplicate = async (
+		navigationMenu?: NavigationMenuRecord | null
+	) => {
 		const menuTitle =
 			navigationMenu?.title?.rendered || navigationMenu?.slug;
 
@@ -158,6 +160,10 @@ function useDuplicateNavigationMenu() {
 					),
 					content: navigationMenu?.content?.raw,
 					status: 'publish',
+					meta: {
+						wp_navigation_auto_add_pages:
+							navigationMenu?.meta?.wp_navigation_auto_add_pages,
+					},
 				},
 				{
 					throwOnError: true,

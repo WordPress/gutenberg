@@ -1,10 +1,16 @@
 import { __ } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
+import { privateApis as blockLibraryPrivateApis } from '@wordpress/block-library';
+import { unlock } from '../../lock-unlock';
 import { SidebarNavigationScreenWrapper } from '../sidebar-navigation-screen-navigation-menus';
 import ScreenNavigationMoreMenu from './more-menu';
 import NavigationMenuEditor from './navigation-menu-editor';
 import buildNavigationLabel from '../sidebar-navigation-screen-navigation-menus/build-navigation-label';
 import type { SingleNavigationMenuProps } from './types';
+
+const { AutoAddPagesControl } = unlock( blockLibraryPrivateApis );
+
+const AUTO_ADD_PAGES_META_KEY = 'wp_navigation_auto_add_pages';
 
 export default function SingleNavigationMenu( {
 	navigationMenu,
@@ -14,6 +20,11 @@ export default function SingleNavigationMenu( {
 	handleSave,
 }: SingleNavigationMenuProps ) {
 	const menuTitle = navigationMenu?.title?.rendered;
+	// The REST API lists every registered meta key, so a WordPress release
+	// without the setting's server side leaves it out, and the footer with it.
+	const hasAutoAddPagesSetting =
+		!! navigationMenu?.meta &&
+		AUTO_ADD_PAGES_META_KEY in navigationMenu.meta;
 
 	return (
 		<SidebarNavigationScreenWrapper
@@ -37,6 +48,15 @@ export default function SingleNavigationMenu( {
 			description={ __(
 				'Navigation Menus are a curated collection of blocks that allow visitors to get around your site.'
 			) }
+			footer={
+				navigationMenu?.id &&
+				hasAutoAddPagesSetting && (
+					<AutoAddPagesControl
+						menuId={ navigationMenu.id }
+						className="edit-site-sidebar-navigation-screen-navigation-menu__auto-add-pages"
+					/>
+				)
+			}
 		>
 			<NavigationMenuEditor navigationMenuId={ navigationMenu?.id } />
 		</SidebarNavigationScreenWrapper>
