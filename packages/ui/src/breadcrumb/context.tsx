@@ -8,7 +8,6 @@ type BreadcrumbItemRenderContextValue = {
 	measurementRef?: Ref< HTMLSpanElement >;
 	measurementVersion: number;
 	mode: 'measurement' | 'overflow' | 'visible';
-	onButtonActivate?: ( focusTarget: HTMLElement | null ) => void;
 	onLinkBlur: ( itemKey: string ) => void;
 	onLinkFocus: ( itemKey: string ) => void;
 	separatorRef?: Ref< HTMLSpanElement >;

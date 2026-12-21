@@ -117,7 +117,7 @@ const ButtonItem = forwardRef< ButtonItemElement, ButtonItemProps >(
 		{ children, onClick, render, ...props },
 		ref
 	) {
-		const { mode, onButtonActivate } = useBreadcrumbItemRenderContext();
+		const { mode } = useBreadcrumbItemRenderContext();
 		if ( mode === 'overflow' ) {
 			return (
 				<Menu.Item
@@ -126,29 +126,7 @@ const ButtonItem = forwardRef< ButtonItemElement, ButtonItemProps >(
 					render={ enforceRenderProps( render, {
 						'aria-current': undefined,
 					} ) }
-					onClick={ ( event ) => {
-						const ownerDocument = event.currentTarget.ownerDocument;
-						onClick?.( event );
-						const active = ownerDocument.activeElement;
-						let focusTarget =
-							active !== ownerDocument.body &&
-							! event.currentTarget
-								.closest( '[role="menu"]' )
-								?.contains( active )
-								? active
-								: null;
-						// Restoring only the iframe would lose focus on its control.
-						while ( focusTarget?.tagName === 'IFRAME' ) {
-							const iframeActive = (
-								focusTarget as HTMLIFrameElement
-							 ).contentDocument?.activeElement;
-							if ( ! iframeActive ) {
-								break;
-							}
-							focusTarget = iframeActive;
-						}
-						onButtonActivate?.( focusTarget as HTMLElement | null );
-					} }
+					onClick={ onClick }
 					ref={ ref as ForwardedRef< HTMLDivElement > }
 					closeOnClick
 				>
