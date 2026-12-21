@@ -111,64 +111,107 @@ describe( 'native fragment compilation in changelog lint', () => {
 	);
 } );
 
-test( 'annotates only the generated changelog that was edited', () => {
-	const root = mkdtempSync( join( tmpdir(), 'changelog-annotation-' ) );
-	vi.stubEnv( 'GITHUB_ACTIONS', 'true' );
-	try {
-		mkdirSync( join( root, '.changes', 'unreleased' ), {
-			recursive: true,
-		} );
-		writeFileSync(
-			join( root, '.changes', 'header.tpl.md' ),
-			'# Changelog\n'
-		);
-		writeFileSync(
-			join( root, '.changie.yaml' ),
-			[
-				'changesDir: .changes',
-				'unreleasedDir: unreleased',
-				'headerPath: header.tpl.md',
-				'versionExt: md',
-				'kinds:',
-				'  - label: Bug Fixes',
-				'projects:',
-				...[ 'components', 'ui' ].flatMap( ( key ) => [
-					`  - key: ${ key }`,
-					`    label: ${ key }`,
-					`    changelog: packages/${ key }/CHANGELOG.md`,
-				] ),
-			].join( '\n' )
-		);
-		for ( const key of [ 'components', 'ui' ] ) {
-			mkdirSync( join( root, 'packages', key ), { recursive: true } );
-			mkdirSync( join( root, '.changes', key ) );
-			writeFileSync(
-				join( root, '.changes', key, '1.0.0.md' ),
-				'## 1.0.0\n'
-			);
-		}
-		writeFileSync(
-			join( root, 'packages', 'components', 'CHANGELOG.md' ),
-			'# Changelog\n## 1.0.0\n'
-		);
-		writeFileSync(
-			join( root, 'packages', 'ui', 'CHANGELOG.md' ),
-			'# Changelog\n## Unreleased\n## 1.0.0\n'
+describe( 'GitHub annotations', () => {
+	const clean = '# Changelog\n## 1.0.0\n';
+	const generated = ( key: string ) =>
+		new RegExp(
+			`^::error file=packages/${ key }/CHANGELOG\\.md::packages/${ key }/CHANGELOG\\.md: This file is generated from \\.changes/${ key }/`
 		);
 
-		expect( run( [ '--fragments-only' ], root ) ).toBe( 1 );
-		expect( console ).toHaveErroredWith(
-			expect.stringMatching(
-				/^::error file=packages\/ui\/CHANGELOG\.md::packages\/ui\/CHANGELOG\.md: This file is generated from \.changes\/ui\//
-			)
-		);
-		expect( console ).not.toHaveErroredWith(
-			expect.stringContaining( 'packages/components/CHANGELOG.md' )
-		);
-	} finally {
-		vi.unstubAllEnvs();
-		rmSync( root, { recursive: true, force: true } );
-	}
+	test.each( [
+		{
+			name: 'only the edited generated changelog',
+			components: clean,
+			ui: '# Changelog\n## Unreleased\n## 1.0.0\n',
+			expected: [ generated( 'ui' ) ],
+			unexpected: [ 'packages/components/CHANGELOG.md' ],
+		},
+		{
+			name: 'both changelogs when an edit crosses the file boundary',
+			components: '# Changelog\n## 1.0.0',
+			ui: '\n' + clean,
+			expected: [ generated( 'components' ), generated( 'ui' ) ],
+			unexpected: [],
+		},
+		{
+			name: 'a fragment error with a line break as one annotation',
+			components: clean,
+			ui: clean,
+			fragment: 'project: ui\nkind: "Bug\\nFixes"\nbody: Fix alignment\n',
+			expected: [
+				/^::error file=\.changes\/unreleased\/note\.yaml::.*unknown kind 'Bug%0AFixes'\. Allowed kinds: Bug Fixes$/,
+			],
+			unexpected: [],
+		},
+	] )(
+		'annotates $name',
+		( { components, ui, fragment, expected, unexpected } ) => {
+			const root = mkdtempSync(
+				join( tmpdir(), 'changelog-annotation-' )
+			);
+			vi.stubEnv( 'GITHUB_ACTIONS', 'true' );
+			try {
+				const unreleased = join( root, '.changes', 'unreleased' );
+				mkdirSync( unreleased, { recursive: true } );
+				writeFileSync(
+					join( root, '.changes', 'header.tpl.md' ),
+					'# Changelog\n'
+				);
+				writeFileSync(
+					join( root, '.changie.yaml' ),
+					[
+						'changesDir: .changes',
+						'unreleasedDir: unreleased',
+						'headerPath: header.tpl.md',
+						'versionExt: md',
+						'kinds:',
+						'  - label: Bug Fixes',
+						'projects:',
+						...[ 'components', 'ui' ].flatMap( ( key ) => [
+							`  - key: ${ key }`,
+							`    label: ${ key }`,
+							`    changelog: packages/${ key }/CHANGELOG.md`,
+						] ),
+					].join( '\n' )
+				);
+				for ( const [ key, content ] of [
+					[ 'components', components ],
+					[ 'ui', ui ],
+				] ) {
+					mkdirSync( join( root, 'packages', key ), {
+						recursive: true,
+					} );
+					mkdirSync( join( root, '.changes', key ) );
+					writeFileSync(
+						join( root, '.changes', key, '1.0.0.md' ),
+						'## 1.0.0\n'
+					);
+					writeFileSync(
+						join( root, 'packages', key, 'CHANGELOG.md' ),
+						content
+					);
+				}
+				if ( fragment ) {
+					writeFileSync( join( unreleased, 'note.yaml' ), fragment );
+				}
+
+				expect( run( [ '--fragments-only' ], root ) ).toBe( 1 );
+				for ( const pattern of expected ) {
+					expect( console ).toHaveErroredWith(
+						expect.stringMatching( pattern )
+					);
+				}
+				for ( const text of unexpected ) {
+					expect( console ).not.toHaveErroredWith(
+						expect.stringContaining( text )
+					);
+				}
+			} finally {
+				vi.unstubAllEnvs();
+				rmSync( root, { recursive: true, force: true } );
+			}
+		}
+	);
 } );
 
 const REPO_ROOT = resolve(

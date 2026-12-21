@@ -11,11 +11,12 @@ import {
 export { attributeUnreleasedFragments } from './pr-attribution.ts';
 
 /**
- * Prevent a merge from discarding direct edits to a generated changelog.
+ * Find direct edits to generated changelogs, which a merge would discard.
  *
  * @param repoRoot Repository containing the project changelogs.
+ * @return One error for each changelog that differs from its release files.
  */
-export function checkGeneratedChangelogs( repoRoot = process.cwd() ) {
+export function findEditedChangelogs( repoRoot = process.cwd() ) {
 	validateChangieProjects( repoRoot );
 	const {
 		projects,
@@ -23,7 +24,7 @@ export function checkGeneratedChangelogs( repoRoot = process.cwd() ) {
 		headerPath,
 	} = loadChangieConfig( repoRoot );
 	if ( ! projects.length ) {
-		return;
+		return [];
 	}
 	// A dry run prints the project changelogs in configuration order.
 	const result = execChangie( [ 'merge', '--dry-run' ], repoRoot );
@@ -35,11 +36,8 @@ export function checkGeneratedChangelogs( repoRoot = process.cwd() ) {
 	const committed = projects.map( ( { changelog } ) =>
 		readFileSync( resolve( repoRoot, changelog ), 'utf8' )
 	);
-	if ( result.stdout === committed.join( '' ) ) {
-		return;
-	}
-	// Each changelog starts with the shared header, so split on it to name
-	// the files that differ. If that fails, name every changelog.
+	// Each changelog starts with the shared header, so split on it to compare
+	// each file. If that fails, compare them all at once and name every file.
 	const header =
 		typeof headerPath === 'string'
 			? readFileSync(
@@ -53,19 +51,28 @@ export function checkGeneratedChangelogs( repoRoot = process.cwd() ) {
 				.slice( 1 )
 				.map( ( part ) => header + part )
 		: [ result.stdout ];
-	throw new Error(
-		projects
-			.filter(
-				( _, i ) =>
-					generated.length !== projects.length ||
-					generated[ i ] !== committed[ i ]
-			)
-			.map(
-				( { key, changelog } ) =>
-					`${ changelog }: This file is generated from ${ changesDir }/${ key }/, so the next release would overwrite this edit. Use npm run changelog:add for pending entries. To correct a released note, edit its file in ${ changesDir }/${ key }/ and run npm exec --workspace @wordpress/changelog-tools --no -- changie merge.`
-			)
-			.join( '\n' )
-	);
+	const split = generated.length === projects.length;
+	if ( ! split && result.stdout === committed.join( '' ) ) {
+		return [];
+	}
+	return projects
+		.filter( ( _, i ) => ! split || generated[ i ] !== committed[ i ] )
+		.map(
+			( { key, changelog } ) =>
+				`${ changelog }: This file is generated from ${ changesDir }/${ key }/, so the next release would overwrite this edit. Use npm run changelog:add for pending entries. To correct a released note, edit its file in ${ changesDir }/${ key }/ and run npm exec --workspace @wordpress/changelog-tools --no -- changie merge.`
+		);
+}
+
+/**
+ * Prevent a merge from discarding direct edits to a generated changelog.
+ *
+ * @param repoRoot Repository containing the project changelogs.
+ */
+export function checkGeneratedChangelogs( repoRoot = process.cwd() ) {
+	const errors = findEditedChangelogs( repoRoot );
+	if ( errors.length ) {
+		throw new Error( errors.join( '\n' ) );
+	}
 }
 
 /**

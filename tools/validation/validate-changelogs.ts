@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs as parseNodeArgs } from 'node:util';
 import { getChangieProjects } from '@wordpress/changelog-tools/config';
 import { validateAllFragments } from '@wordpress/changelog-tools/validate';
-import { checkGeneratedChangelogs } from '@wordpress/changelog-tools/release';
+import { findEditedChangelogs } from '@wordpress/changelog-tools/release';
 import { previewUnreleasedFragments } from '@wordpress/changelog-tools/preview';
 
 const __dirname = dirname( fileURLToPath( import.meta.url ) );
@@ -433,42 +433,39 @@ export function parseArgs( argv: string[] ): ParseArgsResult {
 }
 
 /**
- * Prints each line of an error. In GitHub Actions, a line that starts with a
- * repository file path becomes an annotation on that file in the PR.
+ * Prints an error. In GitHub Actions, an error that starts with a repository
+ * file path becomes an annotation on that file in the PR.
  *
- * @param message  Error lines, such as `path:line: message`.
+ * @param message  Error, such as `path:line: message`.
  * @param repoRoot Repository the paths belong to.
  */
 function reportError( message: string, repoRoot: string ) {
-	for ( const line of message.split( '\n' ) ) {
-		const match = /^(.+?)(?::(\d+))?: /.exec( line );
-		const file =
-			match && relative( repoRoot, resolve( repoRoot, match[ 1 ] ) );
-		if (
-			process.env.GITHUB_ACTIONS !== 'true' ||
-			! file ||
-			file.startsWith( '..' ) ||
-			! existsSync( join( repoRoot, file ) )
-		) {
-			console.error( line );
-			continue;
-		}
-		// See https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-error-message.
-		const escape = ( value: string ) =>
-			value
-				.replaceAll( '%', '%25' )
-				.replaceAll( '\r', '%0D' )
-				.replaceAll( '\n', '%0A' );
-		const properties = [
-			`file=${ escape( file.split( sep ).join( '/' ) )
-				.replaceAll( ':', '%3A' )
-				.replaceAll( ',', '%2C' ) }`,
-			...( match[ 2 ] ? [ `line=${ match[ 2 ] }` ] : [] ),
-		];
-		console.error(
-			`::error ${ properties.join( ',' ) }::${ escape( line ) }`
-		);
+	const match = /^([^\r\n]+?)(?::(\d+))?: /.exec( message );
+	const file = match && relative( repoRoot, resolve( repoRoot, match[ 1 ] ) );
+	if (
+		process.env.GITHUB_ACTIONS !== 'true' ||
+		! file ||
+		file.startsWith( '..' ) ||
+		! existsSync( join( repoRoot, file ) )
+	) {
+		console.error( message );
+		return;
 	}
+	// See https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-error-message.
+	const escape = ( value: string ) =>
+		value
+			.replaceAll( '%', '%25' )
+			.replaceAll( '\r', '%0D' )
+			.replaceAll( '\n', '%0A' );
+	const properties = [
+		`file=${ escape( file.split( sep ).join( '/' ) )
+			.replaceAll( ':', '%3A' )
+			.replaceAll( ',', '%2C' ) }`,
+		...( match[ 2 ] ? [ `line=${ match[ 2 ] }` ] : [] ),
+	];
+	console.error(
+		`::error ${ properties.join( ',' ) }::${ escape( message ) }`
+	);
 }
 
 /**
@@ -481,7 +478,13 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 	let changedPaths: Map< string, string > | undefined;
 	try {
 		options = parseArgs( argv );
-		checkGeneratedChangelogs( repoRoot );
+		const edited = findEditedChangelogs( repoRoot );
+		for ( const error of edited ) {
+			reportError( error, repoRoot );
+		}
+		if ( edited.length ) {
+			return 1;
+		}
 		if ( options.changedSince !== undefined ) {
 			const changed = execFileSync(
 				'git',
