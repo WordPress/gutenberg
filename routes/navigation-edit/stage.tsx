@@ -1,10 +1,12 @@
 import { useParams } from '@wordpress/route';
 import { Page, Breadcrumbs } from '@wordpress/admin-ui';
+import { Stack } from '@wordpress/ui';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 import NavigationMenuEditor from './editor';
+import AutoAddPagesToggle from './auto-add-pages-toggle';
 import styles from './style.module.scss';
 
 const NAVIGATION_POST_TYPE = 'wp_navigation';
@@ -53,7 +55,24 @@ function NavigationEditStage() {
 			}
 		>
 			<div className={ styles.content }>
-				<NavigationMenuEditor id={ navigationId } />
+				{ /*
+				 * The setting is pinned to the bottom of the screen, below the
+				 * list however long the list is.
+				 */ }
+				<Stack
+					direction="column"
+					justify="space-between"
+					align="stretch"
+					className={ styles.layout }
+				>
+					<div className={ styles.menu }>
+						<NavigationMenuEditor id={ navigationId } />
+					</div>
+					<AutoAddPagesToggle
+						id={ navigationId }
+						className={ styles.footer }
+					/>
+				</Stack>
 			</div>
 		</Page>
 	);
