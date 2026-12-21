@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   The widget settings button sets `aria-expanded`, so assistive technology knows whether the settings drawer is open ([#88922](https://github.com/WordPress/gutenberg/pull/88922)).
+
 ## 0.14.0 (2026-12-16)
 
 ### Enhancements
