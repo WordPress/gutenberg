@@ -1740,6 +1740,19 @@ export function selection(
 				( block ) => block.clientId
 			);
 			const rangeIds = state.selectionRangeClientIds;
+			if (
+				! rangeIds &&
+				replacementIndex === selectedClientIds.length - 1
+			) {
+				// The last ID in selection order sets the start and end. Keep the
+				// requested replacement there without changing document order.
+				const index = action.indexToSelect ?? -1;
+				const requestedId = replacementIds[ index ];
+				if ( requestedId ) {
+					replacementIds.splice( index, 1 );
+					replacementIds.push( requestedId );
+				}
+			}
 			// Blocks replacing part of the range stay part of it, so shrinking
 			// the range can deselect them just like the blocks they replaced.
 			return {

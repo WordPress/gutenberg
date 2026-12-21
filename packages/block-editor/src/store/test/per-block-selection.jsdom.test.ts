@@ -378,6 +378,24 @@ describe( 'block selection with multiSelectClientIds', () => {
 		expect( selectors.getBlockSelectionEnd() ).toBe( ids[ 0 ] );
 	} );
 
+	it( 'uses the requested replacement as the start and end of a per-block selection', () => {
+		const [ a, , c ] = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		const selectors = registry.select( store );
+		unlock( actions ).multiSelectClientIds( [ a, c ] );
+		const first = createBlock( 'core/test-selection' );
+		const second = createBlock( 'core/test-selection' );
+
+		actions.replaceBlocks( c, [ first, second ], 0 );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+			a,
+			first.clientId,
+			second.clientId,
+		] );
+		expect( selectors.getBlockSelectionStart() ).toBe( first.clientId );
+		expect( selectors.getBlockSelectionEnd() ).toBe( first.clientId );
+	} );
+
 	it( 'reports multiple selected blocks when selection start and end match', () => {
 		const ids = [ blocks[ 0 ].clientId, blocks[ 2 ].clientId ];
 		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
