@@ -21,5 +21,6 @@
 		"visibility": false,
 		"customCSS": false
 	},
+	"style": "wp-block-freeform",
 	"editorStyle": "wp-block-freeform-editor"
 }

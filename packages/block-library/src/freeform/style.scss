@@ -1,0 +1,22 @@
+// Classic blocks have a wrapper only in the editor. On the front end, the
+// render filter marks individual images so other blocks keep their own styles.
+:where(.wp-block-freeform img, img.wp-block-freeform__image) {
+	/* stylelint-disable logical-css/require-logical-keywords, logical-css/require-logical-properties -- Image alignment is physical in both LTR and RTL. */
+	/*rtl:begin:ignore*/
+	&:where(.alignleft) {
+		float: left;
+		margin-right: var(--wp--style--block-gap, 2em);
+	}
+
+	&:where(.alignright) {
+		float: right;
+		margin-left: var(--wp--style--block-gap, 2em);
+	}
+	/*rtl:end:ignore*/
+	/* stylelint-enable logical-css/require-logical-keywords, logical-css/require-logical-properties */
+
+	&:where(.aligncenter) {
+		display: block;
+		margin-inline: auto;
+	}
+}
