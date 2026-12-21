@@ -30,14 +30,7 @@ If Knip reports a file that is in use, the file is loaded in a way that `package
 
 Delete the unused file or export. Before you delete an export, search its own file for other uses. Knip does not report an export that its file uses, but it misses some uses, such as a computed key like `{ [ NAME ]: value }`. If the file still uses the export, remove only the `export` keyword.
 
-## Suppressions
-
-`suppressions.json` lists the issues that existed when the check was added. The check ignores them. It fails on a new issue, and on an entry that no longer applies.
-
-After you fix a suppressed issue, run `npm run lint:unused:prune`. It removes the stale entries and formats the file. Pruning does not check for new issues, so run `npm run lint:unused` again, check that the diff of `suppressions.json` only removes entries, and commit it. Add an entry by hand only as a last resort, and explain in the PR why a code fix is not practical.
-
 ## Files
 
 -   `knip.ts`: the Knip configuration. Paths in it are relative to the repository root.
--   `suppressions.json`: known issues that the check ignores.
 -   `package.json`: the `lint` script, which sets the issue types.

@@ -157,7 +157,6 @@
 		"lint:peer-ranges": "npm run --workspace @wordpress/validation-tools check-peer-version-ranges --",
 		"lint:tsconfig": "npm run --workspace @wordpress/validation-tools validate-tsconfig --",
 		"lint:unused": "npm run --workspace @wordpress/knip-tools lint --",
-		"lint:unused:prune": "npm run lint:unused -- --prune-suppressions && wp-scripts format tools/knip/suppressions.json",
 		"lint:changelogs": "npm run --workspace @wordpress/validation-tools validate-changelogs --",
 		"lint:md:docs": "wp-scripts lint-md-docs",
 		"prelint:php": "npm run other:update-packages:php",

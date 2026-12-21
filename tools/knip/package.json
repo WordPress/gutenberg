@@ -27,6 +27,6 @@
 		"access": "public"
 	},
 	"scripts": {
-		"lint": "knip --config tools/knip/knip.ts --directory ../.. --include files,exports,types --no-config-hints --suppressions-location tools/knip/suppressions.json --check-suppressions"
+		"lint": "knip --config tools/knip/knip.ts --directory ../.. --include files,exports,types --no-config-hints"
 	}
 }
