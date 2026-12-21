@@ -4,33 +4,16 @@ Runs [Knip](https://knip.dev/) to find unused files and exports in `packages/`. 
 
 ## Usage
 
-Run `npm run lint:unused` from the repository root. It runs in CI.
-
-The check reports three kinds of issue:
-
--   A file that no entry file imports.
--   An export that no other file imports.
--   An exported type that no other file imports.
+Run `npm run lint:unused` from the repository root. It runs in CI and fails on any issue it reports.
 
 It does not report the exports of a package's entry files, because those are its public API. It does not report dependencies either: `npm run lint:deps` and `npm run lint:published-deps` cover those.
 
-It does not report unused files in test `fixtures` folders, because some tests load them by path. It also skips the exports of a few kinds of file, which `knip.ts` lists with the reason:
+## How it works
 
--   Store modules in `src/store/`, the `core-data` and `data` metadata stores, and the `editor` data views actions, because `createReduxStore()` exposes every export.
--   `@wordpress/components` files that export a component both by name and as the default, because docgen needs the named export. Knip can only skip a whole file, so the other exports of these files are not checked either.
--   Third-party code in `global-styles-ui`.
-
-## Entry files
-
-`knip.ts` reads each package's `package.json` and takes its entry files from `main`, `module`, `exports`, `wpScriptModuleExports` and `wpWorkers`. It maps each path in `build/` or `build-module/` back to `src/`. A wildcard, such as `./build-module/*` in `block-library`, publishes every module under it, so each of those source files is an entry, except tests, stories and fixtures. Every package also gets `src/index`, unit tests, stories and `.d.ts` files as entries. A new package needs no change to the config.
-
-If Knip reports a file that is in use, the file is loaded in a way that `package.json` does not show, such as a script that PHP enqueues. Add it to `EXTRA_ENTRIES` in `knip.ts` with a comment that says how it is loaded.
+`knip.ts` takes each package's entry files from its `package.json`, so a new package needs no change to the config. It also lists the few files and exports that the check skips. A comment next to each rule says why. The `lint` script in `package.json` sets the issue types.
 
 ## Fixing a report
 
 Delete the unused file or export. Before you delete an export, search its own file for other uses. Knip does not report an export that its file uses, but it misses some uses, such as a computed key like `{ [ NAME ]: value }`. If the file still uses the export, remove only the `export` keyword.
 
-## Files
-
--   `knip.ts`: the Knip configuration. Paths in it are relative to the repository root.
--   `package.json`: the `lint` script, which sets the issue types.
+If Knip reports a file that is in use, the file is loaded in a way that `package.json` does not show, such as a script that PHP enqueues. Add it as an extra entry in `knip.ts`, with a comment that says how it is loaded.
