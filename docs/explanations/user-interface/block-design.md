@@ -104,7 +104,7 @@ For a block that mostly holds other blocks, don't turn "Contains" or "Wraps" int
 
 | Don't | Do |
 | --- | --- |
-| Contains the block elements used to display a comment, like the title, date, author, avatar and more. | Design how each comment is displayed, using blocks like the date, author, avatar and more. |
+| Contains the block elements used to display a comment, like the date, author, avatar and more. | Design how each comment is displayed, using blocks like the date, author, avatar and more. |
 | Wraps the heading and panel in one unit. | Group a heading and its panel into a single collapsible item. |
 
 [Block variation](/docs/reference-guides/block-api/block-variations.md) descriptions show in the same place as the block description, so write them the same way.
