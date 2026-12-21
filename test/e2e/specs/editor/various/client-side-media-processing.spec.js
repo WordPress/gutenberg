@@ -1226,6 +1226,49 @@ test.describe( 'Client-side media processing', () => {
 			.toMatch( /^https?:\/\/.+\.(jpe?g|png|webp)$/i );
 	} );
 
+	test( 'does not generate a poster when a non-video block uploads a video', async ( {
+		page,
+		editor,
+		requestUtils,
+		mediaProcessingUtils,
+	} ) => {
+		const videoFile = await createTestVideoFile( page );
+
+		await editor.insertBlock( { name: 'core/file' } );
+
+		const fileBlock = editor.canvas.locator(
+			'role=document[name="Block: File"i]'
+		);
+		await expect( fileBlock ).toBeVisible();
+
+		await fileBlock
+			.locator( 'data-testid=form-file-upload-input' )
+			.setInputFiles( videoFile );
+
+		await mediaProcessingUtils.waitForUploadQueueEmpty();
+
+		await expect
+			.poll(
+				async () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/block-editor' )
+								.getBlocks()
+								.find( ( block ) => block.name === 'core/file' )
+								?.attributes?.href
+					),
+				{ timeout: 30_000 }
+			)
+			.toMatch( /^https?:\/\/.+\.webm$/i );
+
+		// Only the video itself is in the media library, with no poster.
+		const media = await requestUtils.listMedia();
+		expect( media.map( ( item ) => item.mime_type ) ).toEqual( [
+			'video/webm',
+		] );
+	} );
+
 	test( 'shows the Resolution control when a URL-keyed cache stands in front of the REST API', async ( {
 		page,
 		editor,
