@@ -377,11 +377,11 @@ export default function StartPageOptions() {
 		isModalActive,
 	] );
 
-	// Checked at render rather than in the effect above. The welcome guide is
-	// rendered as part of `children`, so it registers itself in the same commit
-	// that runs this component's effect, which would still see no active guide
-	// and open on top of it. Holding the modal back here is order-independent:
-	// it stays queued while a guide is on screen and appears once it closes.
+	// Checked at render rather than in the effect above. The welcome guide
+	// registers itself from its own effect, which can run after this one, so a
+	// check in the effect could miss the guide and open on top of it. Checking
+	// here doesn't depend on that order: the modal stays queued while a guide is
+	// registered and appears once it is dismissed.
 	if ( ! isOpen || isWelcomeGuideActive ) {
 		return null;
 	}
