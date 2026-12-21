@@ -3,7 +3,6 @@ import { __, _x, sprintf } from '@wordpress/i18n';
 import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
 import type { BlockType } from '@wordpress/blocks';
 import {
-	BoxControl,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalToolsPanelItem as ToolsPanelItem,
@@ -408,13 +407,6 @@ export function useIsPositionDisabled( {
 	return ! hasPositionSupport( blockName as string ) || isDisabled;
 }
 
-// Picks the offset sides of a position style, leaving out the position type.
-function getPositionSides( position: PositionStyle | undefined ) {
-	return Object.fromEntries(
-		POSITION_SIDES.map( ( side ) => [ side, position?.[ side ] ] )
-	);
-}
-
 /*
  * Position controls rendered in an inspector control panel.
  *
@@ -522,7 +514,9 @@ export function PositionPanelPure( {
 						! inheritsBottom
 							? placementValue
 							: undefined,
+					right: undefined,
 					bottom: undefined,
+					left: undefined,
 				},
 			};
 
@@ -541,7 +535,9 @@ export function PositionPanelPure( {
 					next === 'sticky' || next === 'fixed'
 						? placementValue
 						: undefined,
+				right: undefined,
 				bottom: undefined,
+				left: undefined,
 			},
 		};
 
@@ -554,104 +550,24 @@ export function PositionPanelPure( {
 		? options.find( ( option ) => option.value === value ) || DEFAULT_OPTION
 		: DEFAULT_OPTION;
 
-	const offset = getPositionSides( {
-		...style?.position,
-		...stateStyle?.position,
-	} );
 	const isSticky = value === STICKY_OPTION.value;
 	const stickyEdge =
-		offset.top === undefined && offset.bottom !== undefined
+		style?.position?.top === undefined &&
+		style?.position?.bottom !== undefined
 			? 'bottom'
 			: 'top';
-	// A viewport state inherits the edge of a positioned default viewport, as
-	// an unset side can't remove the inherited one.
-	const inheritsPosition =
-		isViewportState &&
-		VALID_POSITION_TYPES.includes( style?.position?.type );
+	const offset = style?.position?.[ stickyEdge ];
 
-	// A viewport state goes back to the default viewport's offset. Otherwise
-	// reset to `0px`, as the block needs an offset to keep sticking.
-	const resetOffset = getPositionSides(
-		inheritsPosition
-			? style?.position
-			: { [ isSticky ? stickyEdge : 'top' ]: '0px' }
-	);
-
-	const onChangeOffset = ( next: PositionStyle ) => {
-		if ( ! isViewportState ) {
-			setAttributes( {
-				style: cleanEmptyObject( {
-					...style,
-					position: { ...style?.position, ...next },
-				} ),
-			} );
-			return;
-		}
-
-		// Store only the sides that differ from the default viewport, so the
-		// others keep inheriting from it.
-		const overrides = Object.fromEntries(
-			POSITION_SIDES.map( ( side ) => [
-				side,
-				next[ side ] === style?.position?.[ side ]
-					? undefined
-					: next[ side ],
-			] )
-		);
-
-		setAttributes( {
-			style: setStyleForState( style, selectedState, {
-				...stateStyle,
-				position: { ...stateStyle?.position, ...overrides },
-			} ),
-		} );
-	};
-
-	const onChangeEdge = ( edge: 'top' | 'bottom' ) => {
-		const other = edge === 'top' ? 'bottom' : 'top';
-		const move = ( position: PositionStyle ) => ( {
-			...position,
-			[ edge ]: position[ other ] ?? position[ edge ],
-			[ other ]: undefined,
-		} );
-
-		if ( isViewportState ) {
-			onChangeOffset(
-				move( {
-					...offset,
-					[ stickyEdge ]: offset[ stickyEdge ] ?? '0px',
-				} )
-			);
-			return;
-		}
-
-		// Viewport offsets follow the default edge, so none sets both.
-		const states = Object.fromEntries(
-			Object.entries( style )
-				.filter( ( [ key ] ) => key.startsWith( '@' ) )
-				.map( ( [ key, state ] ) => {
-					const { position } = state as PositionBlockStyle;
-					return [
-						key,
-						// A fixed state can use both edges.
-						position && position.type !== 'fixed'
-							? {
-									...( state as PositionBlockStyle ),
-									position: move( position ),
-								}
-							: state,
-					];
-				} )
-		);
-
+	const setStickyOffset = ( edge: 'top' | 'bottom', next: string ) => {
 		setAttributes( {
 			style: cleanEmptyObject( {
 				...style,
-				...states,
-				position: move( {
-					...style.position,
-					[ stickyEdge ]: offset[ stickyEdge ] ?? '0px',
-				} ),
+				position: {
+					...style?.position,
+					top: undefined,
+					bottom: undefined,
+					[ edge ]: next,
+				},
 			} ),
 		} );
 	};
@@ -669,71 +585,66 @@ export function PositionPanelPure( {
 					items={ options }
 					value={ selectedOption }
 					onValueChange={ ( selectedItem ) => {
-						// The select has no empty choice.
+						// The select reports `null` when the current option is
+						// removed, such as Fixed on a block that only allows Sticky.
+						if ( ! selectedItem ) {
+							return;
+						}
 						onChangeType(
-							selectedItem!.value === DEFAULT_OPTION.value
+							selectedItem.value === DEFAULT_OPTION.value
 								? ''
-								: selectedItem!.value
+								: selectedItem.value
 						);
 					} }
 				/>
-				{ isSticky && ! inheritsPosition && (
-					<ToggleGroupControl
-						isBlock
-						label={ __( 'Stick to' ) }
-						value={ stickyEdge }
-						onChange={ ( edge ) =>
-							onChangeEdge( edge as 'top' | 'bottom' )
-						}
-					>
-						<ToggleGroupControlOption
-							value="top"
-							label={ _x( 'Top', 'Block position edge' ) }
-						/>
-						<ToggleGroupControlOption
-							value="bottom"
-							label={ _x( 'Bottom', 'Block position edge' ) }
-						/>
-					</ToggleGroupControl>
-				) }
-				{ VALID_POSITION_TYPES.includes( value ) && (
-					<ToolsPanelItem
-						label={ __( 'Position offset' ) }
-						hasValue={ () =>
-							POSITION_SIDES.some(
-								( side ) =>
-									offset[ side ] !== resetOffset[ side ]
-							)
-						}
-						onDeselect={ () => onChangeOffset( resetOffset ) }
-					>
-						{ isSticky ? (
+				{ /* Offsets are set on the default viewport only. */ }
+				{ isSticky && ! isViewportState && (
+					<>
+						<ToggleGroupControl
+							isBlock
+							label={ __( 'Stick to' ) }
+							value={ stickyEdge }
+							onChange={ ( edge ) =>
+								setStickyOffset(
+									edge as 'top' | 'bottom',
+									offset ?? '0px'
+								)
+							}
+						>
+							<ToggleGroupControlOption
+								value="top"
+								label={ _x( 'Top', 'Block position edge' ) }
+							/>
+							<ToggleGroupControlOption
+								value="bottom"
+								label={ _x( 'Bottom', 'Block position edge' ) }
+							/>
+						</ToggleGroupControl>
+						<ToolsPanelItem
+							label={ __( 'Position offset' ) }
+							hasValue={ () =>
+								offset !== undefined && offset !== '0px'
+							}
+							// Keep `0px`, or the block stops sticking.
+							onDeselect={ () =>
+								setStickyOffset( stickyEdge, '0px' )
+							}
+						>
 							<UnitControl
 								label={ __( 'Position offset' ) }
-								value={ offset[ stickyEdge ] }
+								value={ offset }
 								units={ units }
 								onChange={ ( next ) =>
-									onChangeOffset( {
-										...offset,
-										// An empty value would stop the block sticking.
-										[ stickyEdge ]: Number.isNaN(
-											parseFloat( next ?? '' )
-										)
+									setStickyOffset(
+										stickyEdge,
+										Number.isNaN( parseFloat( next ?? '' ) )
 											? '0px'
-											: next,
-									} )
+											: next!
+									)
 								}
 							/>
-						) : (
-							<BoxControl
-								label={ __( 'Position offset' ) }
-								values={ offset }
-								onChange={ onChangeOffset }
-								units={ units }
-								allowReset={ false }
-							/>
-						) }
-					</ToolsPanelItem>
+						</ToolsPanelItem>
+					</>
 				) }
 			</Stack>
 		</InspectorControls>

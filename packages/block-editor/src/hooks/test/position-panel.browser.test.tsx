@@ -16,6 +16,7 @@ import {
 } from '@wordpress/components';
 import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
 import { dispatch } from '@wordpress/data';
+import { useState } from '@wordpress/element';
 import { PositionPanelPure } from '../position';
 import type { PositionStyle } from '../types';
 import { store as blockEditorStore } from '../../store';
@@ -105,9 +106,6 @@ describe( 'PositionPanelPure offset', () => {
 			.element( page.getByRole( 'radio', { name: 'Bottom' } ) )
 			.toBeChecked();
 		await expect.element( offsetInput() ).toHaveValue( 20 );
-		expect(
-			page.getByRole( 'slider', { name: 'Top side' } ).query()
-		).not.toBeInTheDocument();
 	} );
 
 	it( 'moves the offset to the other edge', async () => {
@@ -130,12 +128,13 @@ describe( 'PositionPanelPure offset', () => {
 		} );
 	} );
 
-	it( 'shows all sides for fixed', async () => {
+	it( 'has no offset control for fixed', async () => {
 		await setup( { type: 'fixed', top: '20px' } );
 
-		await expect
-			.element( page.getByRole( 'slider', { name: 'Left side' } ) )
-			.toBeInTheDocument();
+		expect(
+			page.getByRole( 'radio', { name: 'Top' } ).query()
+		).not.toBeInTheDocument();
+		expect( offsetInput().query() ).not.toBeInTheDocument();
 	} );
 
 	it( 'resets to 0px on the same edge', async () => {
@@ -148,47 +147,63 @@ describe( 'PositionPanelPure offset', () => {
 		} );
 	} );
 
-	it( 'inherits the edge and stores only the offset in a viewport state', async () => {
+	it( 'has no offset controls in a viewport state', async () => {
 		setViewport( '@mobile' );
-		const setAttributes = await setup( { type: 'sticky', bottom: '20px' } );
+		await setup( { type: 'sticky', bottom: '20px' } );
 
 		expect(
 			page.getByRole( 'radio', { name: 'Bottom' } ).query()
 		).not.toBeInTheDocument();
+		expect( offsetInput().query() ).not.toBeInTheDocument();
+	} );
 
-		await toggleOffset();
-		await userEvent.fill( offsetInput(), '8' );
+	it( 'clears all sides when the position type changes', async () => {
+		const setAttributes = await setup( {
+			type: 'fixed',
+			right: '4px',
+			bottom: '20px',
+			left: '10px',
+		} );
+
+		await userEvent.click(
+			page.getByRole( 'combobox', { name: 'Position' } )
+		);
+		await userEvent.click( page.getByRole( 'option', { name: /Sticky/ } ) );
 
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
-			style: {
-				position: { type: 'sticky', bottom: '20px' },
-				'@mobile': { position: { bottom: '8px' } },
-			},
+			style: { position: { type: 'sticky', top: '0px' } },
 		} );
 	} );
 
-	it( 'moves viewport offsets along with the default edge', async () => {
-		const setAttributes = await setup(
-			{ type: 'sticky', top: '20px' },
-			{
-				'@mobile': { position: { top: '8px' } },
-				'@tablet': {
-					position: { type: 'fixed', top: '1px', bottom: '2px' },
-				},
-			}
+	it( 'leaves a fixed type the block does not support', async () => {
+		const setAttributes = vi.fn();
+		function Panel() {
+			const [ style, setStyle ] = useState( {
+				position: { type: 'fixed' },
+			} );
+			return (
+				<PositionPanelPure
+					clientId="a"
+					name="test/position"
+					style={ style }
+					setAttributes={ ( next: any ) => {
+						setAttributes( next );
+						setStyle( next.style );
+					} }
+				/>
+			);
+		}
+		await render( <Panel /> );
+
+		await userEvent.click(
+			page.getByRole( 'combobox', { name: 'Position' } )
 		);
+		await userEvent.click( page.getByRole( 'option', { name: /Sticky/ } ) );
 
-		await userEvent.click( page.getByRole( 'radio', { name: 'Bottom' } ) );
-
-		expect( setAttributes ).toHaveBeenLastCalledWith( {
-			style: {
-				position: { type: 'sticky', bottom: '20px' },
-				'@mobile': { position: { bottom: '8px' } },
-				'@tablet': {
-					position: { type: 'fixed', top: '1px', bottom: '2px' },
-				},
-			},
-		} );
+		await expect
+			.element( page.getByRole( 'radio', { name: 'Top' } ) )
+			.toBeChecked();
+		expect( setAttributes ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'keeps the inherited bottom edge when a viewport sets the type', async () => {

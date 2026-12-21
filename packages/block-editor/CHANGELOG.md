@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Position: Add a "Stick to" top or bottom choice for Sticky blocks, and a Position offset control for blocks with Sticky or Fixed position ([#79879](https://github.com/WordPress/gutenberg/pull/79879)).
+-   Position: Add a "Stick to" top or bottom choice for Sticky blocks, and an optional Position offset control for them ([#79879](https://github.com/WordPress/gutenberg/pull/79879)).
 
 ### Bug Fixes
 
