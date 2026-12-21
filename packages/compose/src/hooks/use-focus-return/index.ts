@@ -53,8 +53,11 @@ function useFocusReturn(
 					? node.ownerDocument.activeElement.contentDocument
 					: node.ownerDocument;
 
-			focusedBeforeMountRef.current =
-				activeDocument?.activeElement ?? null;
+			let activeElement = activeDocument?.activeElement ?? null;
+			while ( activeElement?.shadowRoot?.activeElement ) {
+				activeElement = activeElement.shadowRoot.activeElement;
+			}
+			focusedBeforeMountRef.current = activeElement;
 		} else if ( focusedBeforeMountRef.current ) {
 			const isFocused = ref.current?.contains(
 				ref.current?.ownerDocument.activeElement ?? null

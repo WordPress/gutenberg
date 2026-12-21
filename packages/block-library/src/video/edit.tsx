@@ -2,7 +2,6 @@ import clsx from 'clsx';
 import { isBlobURL } from '@wordpress/blob';
 import {
 	Spinner as WCSpinner,
-	Placeholder,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
@@ -17,6 +16,7 @@ import {
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetDimensionsClassesAndStyles as getDimensionsClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useReducedMotion, useRefEffect } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
@@ -40,6 +40,9 @@ import { Caption } from '../utils/caption';
 import PosterImage from '../utils/poster-image';
 import type { MediaVideo, VideoAttributes } from './types';
 import { MediaControl } from '../utils/media-control';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 const ALLOWED_MEDIA_TYPES = [ 'video' ];
 

@@ -1,18 +1,19 @@
 import { useSelect } from '@wordpress/data';
-import { useBlockProps } from '@wordpress/block-editor';
+import {
+	useBlockProps,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 import { store as blocksStore } from '@wordpress/blocks';
-import {
-	Path,
-	SVG,
-	Button as WCButton,
-	Placeholder,
-} from '@wordpress/components';
+import { Path, SVG, Button as WCButton } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
 import type {
 	GroupPlaceHolderProps,
 	ShouldShowPlaceholderProps,
 } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 /**
  * Returns a custom variation icon.

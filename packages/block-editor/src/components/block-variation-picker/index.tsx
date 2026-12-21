@@ -1,9 +1,10 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
-import { Button as WCButton, Placeholder } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { layout } from '@wordpress/icons';
 import type { ComponentProps } from 'react';
 import type { BlockTypeIconDescriptor } from '@wordpress/blocks';
+import Placeholder from '../placeholder';
 import type { BlockVariationPickerProps } from './types';
 
 function BlockVariationPicker( {

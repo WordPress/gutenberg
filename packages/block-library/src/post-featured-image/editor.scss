@@ -9,41 +9,9 @@
 		backdrop-filter: none; // Removes background blur so the overlay's actual color is visible.
 	}
 
-	// Style the placeholder.
+	// Show default placeholder height when not resized.
 	.wp-block-post-featured-image__placeholder,
 	.components-placeholder {
-		justify-content: center;
-		align-items: center;
-		padding: 0;
-		display: flex;
-
-		// Hide the upload button, as it's also available in the media library.
-		.components-form-file-upload {
-			display: none;
-		}
-
-		// Style the upload button.
-		.components-button {
-			margin: auto;
-			padding: 0;
-			display: flex;
-			justify-content: center;
-			align-items: center;
-			width: $grid-unit-60;
-			height: $grid-unit-60;
-			border-radius: 50%;
-			position: relative;
-			background: var(--wp-admin-theme-color);
-			border-color: $white;
-			border-style: solid;
-			color: $white;
-
-			> svg {
-				color: inherit;
-			}
-		}
-
-		// Show default placeholder height when not resized.
 		min-height: 200px;
 	}
 
@@ -105,18 +73,6 @@
 		pointer-events: none;
 	}
 
-	// When the Post Featured Image block is linked,
-	// and wrapped with a disabled <a /> tag
-	// ensure that the placeholder items are visible when selected.
-	&.is-selected .components-placeholder.has-illustration {
-		.components-button,
-		.components-placeholder__instructions,
-		.components-placeholder__label {
-			opacity: 1;
-			pointer-events: auto;
-		}
-	}
-
 	// When image being uploaded.
 	&.is-transient {
 		position: relative;
@@ -131,6 +87,46 @@
 			top: 50%;
 			left: 50%;
 			transform: translate(-50%, -50%);
+		}
+	}
+}
+
+// Disable any duotone filter applied in the selected state.
+.wp-block-post-featured-image.is-selected .block-editor-media-placeholder {
+	filter: none !important;
+}
+
+// Style the placeholder, inside its shadow root.
+.components-placeholder.wp-block-post-featured-image__media-placeholder {
+	justify-content: center;
+	align-items: center;
+	padding: 0;
+	display: flex;
+	backdrop-filter: none; // Removes background blur so the overlay's actual color is visible.
+
+	// Hide the upload button, as it's also available in the media library.
+	.components-form-file-upload {
+		display: none;
+	}
+
+	// Style the upload button.
+	.components-button {
+		margin: auto;
+		padding: 0;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		width: $grid-unit-60;
+		height: $grid-unit-60;
+		border-radius: 50%;
+		position: relative;
+		background: var(--wp-admin-theme-color);
+		border-color: $white;
+		border-style: solid;
+		color: $white;
+
+		> svg {
+			color: inherit;
 		}
 	}
 }

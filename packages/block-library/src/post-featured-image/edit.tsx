@@ -6,7 +6,6 @@ import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
 	ToggleControl,
-	Placeholder,
 	Button as WCButton,
 	Spinner as WCSpinner,
 	TextControl,
@@ -47,7 +46,7 @@ import type {
 } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'image' ];
-const { ResolutionTool } = unlock( blockEditorPrivateApis );
+const { Placeholder, ResolutionTool } = unlock( blockEditorPrivateApis );
 
 const hasDimensionValue = ( value: string | undefined ): value is string =>
 	value !== undefined && value !== null && value !== '';
@@ -234,6 +233,7 @@ export default function PostFeaturedImageEdit( {
 			<Placeholder
 				className={ clsx(
 					'block-editor-media-placeholder',
+					'wp-block-post-featured-image__media-placeholder',
 					{
 						// Width alone doesn't set a height, so it keeps the default min-height.
 						'has-custom-size':

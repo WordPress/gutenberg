@@ -3,7 +3,6 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useRef, useMemo } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import {
-	Placeholder,
 	Spinner as WCSpinner,
 	ToolbarButton,
 	ToolbarGroup,
@@ -31,7 +30,7 @@ import type {
 	ReusableBlockEditProps,
 } from './types';
 
-const { useLayoutClasses } = unlock( blockEditorPrivateApis );
+const { Placeholder, useLayoutClasses } = unlock( blockEditorPrivateApis );
 const { isOverridableBlock } = unlock( patternsPrivateApis );
 
 const fullAlignments = [ 'full', 'wide', 'left', 'right' ];

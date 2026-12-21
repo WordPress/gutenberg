@@ -157,6 +157,19 @@ export function find( context: Element ): HTMLElement[] {
 }
 
 /**
+ * Returns all focusable elements around the given element, in the same tree.
+ *
+ * @param element Element of which to search the tree.
+ * @return Focusable elements in the element's shadow root or document.
+ */
+function findFocusableInTree( element: Element ): HTMLElement[] {
+	const root = element.getRootNode();
+	return findFocusable(
+		'host' in root ? ( root as ShadowRoot ) : element.ownerDocument.body
+	);
+}
+
+/**
  * Given a focusable element, find the preceding tabbable element.
  *
  * @param element The focusable element before which to look. Defaults
@@ -165,7 +178,7 @@ export function find( context: Element ): HTMLElement[] {
  * @return Preceding tabbable element.
  */
 export function findPrevious( element: Element ): HTMLElement | undefined {
-	return filterTabbable( findFocusable( element.ownerDocument.body ) )
+	return filterTabbable( findFocusableInTree( element ) )
 		.reverse()
 		.find(
 			( focusable ) =>
@@ -184,7 +197,7 @@ export function findPrevious( element: Element ): HTMLElement | undefined {
  * @return Next tabbable element.
  */
 export function findNext( element: Element ): HTMLElement | undefined {
-	return filterTabbable( findFocusable( element.ownerDocument.body ) ).find(
+	return filterTabbable( findFocusableInTree( element ) ).find(
 		( focusable ) =>
 			// eslint-disable-next-line no-bitwise
 			element.compareDocumentPosition( focusable ) &

@@ -1,0 +1,37 @@
+// The placeholder inside the shadow root has the styles of the component,
+// so undo what would apply twice on the box around it. The grid passes the
+// block's height on, which a block like Cover stretches.
+.block-editor-placeholder.components-placeholder.components-placeholder {
+	display: grid;
+	align-items: normal;
+	justify-content: normal;
+	min-width: 0;
+	padding: 0;
+	backdrop-filter: none;
+
+	&::before {
+		content: none;
+	}
+}
+
+// Text styles are inherited into the shadow root, so start over from here.
+// The color of the content still applies, such as to the dashes of an image
+// placeholder.
+.block-editor-placeholder__content {
+	all: initial;
+	display: grid;
+	// Let the placeholder shrink below its content, like a block would.
+	grid-template-columns: minmax(0, 1fr);
+	min-width: 0;
+	color: inherit;
+	// A dragged block lets the pointer through, and may be hidden.
+	pointer-events: inherit;
+	visibility: inherit;
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: var(--wpds-typography-font-size-md);
+}
+
+.block-editor-placeholder__content .components-with-notices-ui {
+	margin: -10px 0 12px;
+	width: 100%;
+}

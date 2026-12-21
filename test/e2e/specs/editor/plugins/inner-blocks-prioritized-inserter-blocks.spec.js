@@ -113,6 +113,7 @@ test.describe( 'Prioritized Inserter Blocks Setting on InnerBlocks', () => {
 		test( 'uses the priority ordering if prioritized blocks setting is set', async ( {
 			editor,
 			page,
+			pageUtils,
 		} ) => {
 			await editor.insertBlock( {
 				name: 'test/prioritized-inserter-blocks-set',
@@ -125,7 +126,8 @@ test.describe( 'Prioritized Inserter Blocks Setting on InnerBlocks', () => {
 				.getByRole( 'document', { name: 'Block: Image' } );
 
 			await imageBlock.click();
-			await page.keyboard.press( 'Enter' );
+			// Enter would move focus into the image placeholder.
+			await pageUtils.pressKeys( 'primaryAlt+y' );
 			await page.keyboard.type( '/' );
 
 			const blockAutocompleter = page.getByRole( 'listbox' );

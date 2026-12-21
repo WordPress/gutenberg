@@ -80,7 +80,7 @@ test.describe( 'Order of block keyboard navigation', () => {
 		await KeyboardNavigableBlocks.expectLabelToHaveFocus( 'Upload' );
 
 		// Try to focus the image block wrapper.
-		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'Escape' );
 		await KeyboardNavigableBlocks.expectLabelToHaveFocus( 'Block: Image' );
 	} );
 

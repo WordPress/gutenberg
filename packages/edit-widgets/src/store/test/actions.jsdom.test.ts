@@ -15,6 +15,10 @@ vi.mock( import( '@wordpress/block-editor' ), () => ( {
 vi.mock( import( '@wordpress/notices' ), () => ( {
 	store: 'core/notices' as never,
 } ) );
+// The widget blocks use the stubbed block editor's private APIs.
+vi.mock( import( '@wordpress/widgets' ), () => ( {
+	getWidgetIdFromBlock: ( block ) => block.attributes.__internalWidgetId,
+} ) );
 
 vi.mock( import( '../transformers' ), () => ( {
 	transformBlockToWidget: ( block, relatedWidget = {} ) => ( {

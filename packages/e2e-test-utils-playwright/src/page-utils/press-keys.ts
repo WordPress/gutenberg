@@ -41,6 +41,7 @@ async function emulateClipboard( page: Page, type: 'copy' | 'cut' | 'paste' ) {
 			const event = new ClipboardEvent( _type, {
 				bubbles: true,
 				cancelable: true,
+				composed: true,
 				clipboardData: new DataTransfer(),
 			} );
 
@@ -80,7 +81,11 @@ async function emulateClipboard( page: Page, type: 'copy' | 'cut' | 'paste' ) {
 				event.clipboardData.setData( 'text/html', html );
 			}
 
-			canvasDoc.activeElement.dispatchEvent( event );
+			let target = canvasDoc.activeElement;
+			while ( target.shadowRoot?.activeElement ) {
+				target = target.shadowRoot.activeElement;
+			}
+			target.dispatchEvent( event );
 
 			if ( _type === 'paste' ) {
 				return event.defaultPrevented;

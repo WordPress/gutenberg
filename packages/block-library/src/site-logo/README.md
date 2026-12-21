@@ -55,7 +55,7 @@ _Defined via the [`selectors`](https://developer.wordpress.org/block-editor/refe
 - **border**: `.wp-block-site-logo img, .wp-block-site-logo .components-placeholder`
 - **shadow**: `.wp-block-site-logo img, .wp-block-site-logo .components-placeholder`
 - **filter**:
-  - duotone: `.wp-block-site-logo img, .wp-block-site-logo .components-placeholder__illustration, .wp-block-site-logo .components-placeholder::before`
+  - duotone: `.wp-block-site-logo img, .wp-block-site-logo .components-placeholder`
 
 ## Block Markup
 

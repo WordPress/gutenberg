@@ -1,15 +1,21 @@
 import memoize from 'memize';
 import { calendar as icon } from '@wordpress/icons';
-import { Placeholder, Spinner as WCSpinner } from '@wordpress/components';
+import { Spinner as WCSpinner } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useServerSideRender } from '@wordpress/server-side-render';
-import { useBlockProps } from '@wordpress/block-editor';
+import {
+	useBlockProps,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
 import { useDisabled } from '@wordpress/compose';
 import type { BlockEditProps } from '@wordpress/blocks';
 import HtmlRenderer from '../utils/html-renderer';
 import type { CalendarAttributes } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 /**
  * Returns the year and month of a specified date.

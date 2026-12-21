@@ -1,10 +1,16 @@
 import { __ } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { PlainText, useBlockProps } from '@wordpress/block-editor';
+import {
+	PlainText,
+	useBlockProps,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import { useInstanceId } from '@wordpress/compose';
-import { Placeholder } from '@wordpress/components';
 import { shortcode } from '@wordpress/icons';
 import type { ShortcodeAttributes } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export default function ShortcodeEdit( {
 	attributes,

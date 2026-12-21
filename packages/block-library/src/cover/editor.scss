@@ -9,12 +9,9 @@
 		align-items: stretch;
 		min-height: 240px;
 
+		// Lift the resizer UI above the surrounding placeholder content.
 		.components-placeholder {
-			&.is-large {
-				justify-content: flex-start;
-				// Lift the resizer UI above the surrounding placeholder content.
-				z-index: 1;
-			}
+			z-index: 1;
 		}
 
 		// Allow focus outline/box-shadow to align with block's min height.
@@ -69,10 +66,6 @@
 		margin-right: 0;
 	}
 
-	.wp-block-cover__placeholder-background-options {
-		width: 100%;
-	}
-
 	.wp-block-cover__image--placeholder-image {
 		position: absolute;
 		top: 0;
@@ -124,4 +117,9 @@
 
 .color-block-support-panel__inner-wrapper > :not(.block-editor-tools-panel-color-gradient-settings__item) {
 	margin-top: $grid-unit-30;
+}
+
+// Inside the shadow root of the placeholder.
+.wp-block-cover__placeholder-background-options {
+	width: 100%;
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { find } from '../tabbable';
+import { find, findNext, findPrevious } from '../tabbable';
 
 const createElement = < K extends keyof HTMLElementTagNameMap >( type: K ) =>
 	document.createElement( type );
@@ -117,6 +117,24 @@ describe( 'tabbable', () => {
 			const tabbables = findTabbable( node );
 
 			expect( tabbables ).toEqual( [ firstRadio, text, secondRadio ] );
+		} );
+	} );
+
+	describe( 'findNext() and findPrevious()', () => {
+		it( 'stay within the shadow root of the element', () => {
+			const before = createElement( 'button' );
+			const host = createElement( 'div' );
+			const after = createElement( 'button' );
+			document.body.append( before, host, after );
+			const first = createElement( 'button' );
+			const second = createElement( 'button' );
+			host.attachShadow( { mode: 'open' } ).append( first, second );
+
+			expect( findNext( first ) ).toBe( second );
+			expect( findNext( second ) ).toBeUndefined();
+			expect( findPrevious( second ) ).toBe( first );
+			expect( findPrevious( first ) ).toBeUndefined();
+			expect( findNext( before ) ).toBe( after );
 		} );
 	} );
 } );

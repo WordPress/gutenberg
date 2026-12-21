@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Legacy Widget and Widget Group: Render the placeholders in shadow DOM with the styles of the admin page, so theme styles no longer apply to them ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ## 5.4.0 (2026-12-16)
 
 ### Enhancements
