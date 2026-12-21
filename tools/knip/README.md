@@ -10,7 +10,7 @@ It does not report the exports of a package's entry files, because those are its
 
 ## How it works
 
-`knip.ts` takes each package's entry files from its `package.json`, so a new package needs no change to the config. It also lists the few files and exports that the check skips. A comment next to each rule says why. The `lint` script in `package.json` sets the issue types.
+`knip.ts` takes each package's entry files from its `package.json`, so a new package needs no change to the config. It also lists the few files and exports that the check skips. A comment next to each rule says why. If a path in `knip.ts` stops matching a file, the check fails, so update or remove it. The `lint` script in `package.json` sets the issue types.
 
 ## Fixing a report
 

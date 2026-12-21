@@ -1,29 +1,39 @@
 /**
  * Knip configuration for the packages in `packages/`.
  *
- * Each package's entry files come from its `package.json`, so a new package
- * is checked without any change here. Paths are relative to the repository
- * root, because the `lint` script runs Knip from there.
+ * Each package's entry files come from its `package.json` and from the
+ * repository's own test and source rules, so a new package is checked without
+ * any change here.
+ *
+ * The `lint` script treats Knip's configuration hints as errors, so an entry
+ * or ignore pattern below that stops matching a file fails the check. Paths
+ * are relative to the repository root, because the `lint` script runs Knip
+ * from there.
  */
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { join, sep } from 'node:path';
-import type { KnipConfig } from 'knip';
+import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs';
+import { join, matchesGlob, sep } from 'node:path';
+import type { KnipConfig, KnipConfiguration } from 'knip';
+import { isTestSourceFile } from '../../packages/wp-build/lib/source-files.mjs';
+import {
+	TEST_PATTERNS,
+	discoverTestFiles,
+} from '../../test/unit/scripts/discover-test-files.mjs';
 
 const ROOT = join( import.meta.dirname, '../..' );
 const EXT = '@([cm]js|[cm]ts|js|jsx|ts|tsx)';
 const STORE_MODULE =
 	'@(actions|resolvers|selectors|private-actions|private-selectors).@(js|ts)';
 
+// Entry patterns for every package. Each package gets only the patterns that
+// match one of its files, because Knip reports a pattern with no match.
 const SHARED_ENTRIES = [
 	`src/index.${ EXT }`,
 	// Global type declarations, which nothing imports.
 	'src/**/*.d.ts',
-	// Unit tests. See `test/unit/scripts/discover-test-files.mjs`.
-	`**/__tests__/**/*.${ EXT }`,
-	`**/test/*.${ EXT }`,
-	`**/?(*.)test.${ EXT }`,
 	// Stories, including those in `stories/e2e/` that Playwright loads.
 	`src/**/stories/**/*.story.${ EXT }`,
+	// Unit tests, found the same way as the test runner finds them.
+	...TEST_PATTERNS,
 ];
 
 // Files that are loaded in a way that `package.json` does not show.
@@ -35,12 +45,6 @@ const EXTRA_ENTRIES: Record< string, string[] > = {
 	// Build and benchmark scripts that run from the command line.
 	hooks: [ 'benchmark/*.js' ],
 	i18n: [ 'benchmark/*.js' ],
-	// Run by the `build` and `normalize-svg` scripts and by lint-staged.
-	icons: [
-		'lib/generate-library.cjs',
-		'lib/generate-manifest-php.cjs',
-		'lib/normalize-icon-svg.cjs',
-	],
 	url: [ 'scripts/*.js' ],
 	// `@wordpress/create-block` loads templates by path.
 	'create-block-interactive-template': [ 'index.js' ],
@@ -72,15 +76,19 @@ function listFiles( dir: string ) {
  * this, because `build/` and `build-module/` do not exist before a build.
  *
  * A trailing wildcard, such as `./build-module/*` or `./build-module/*.mjs`,
- * publishes every module under it, so each of their source files is an entry.
- * Files that the build leaves out are skipped, using the same rules as
- * `isTestSourceFile()` in `packages/wp-build/lib/source-files.mjs`.
+ * publishes every module under it, so each of their source files is an entry,
+ * except the files that the build leaves out.
  *
  * @param packageDir Package directory relative to the repository root.
+ * @param sources    Source files of the package, relative to `packageDir`.
  * @param path       Path from `package.json`, such as `./build-module/store/index.mjs`.
- * @return Globs or paths for the source files, empty for any other path.
+ * @return Source files relative to `packageDir`, empty for any other path.
  */
-function toSources( packageDir: string, path: string ): string[] {
+function toSources(
+	packageDir: string,
+	sources: string[],
+	path: string
+): string[] {
 	const match = /^(?:\.\/)?build(?:-module)?\/(.+)$/.exec( path );
 	if ( ! match ) {
 		return [];
@@ -95,18 +103,13 @@ function toSources( packageDir: string, path: string ): string[] {
 			`${ packageDir }/package.json: knip.ts does not support the export "${ path }".`
 		);
 	}
-	const prefix = wildcard[ 1 ];
-	return listFiles( `${ packageDir }/src/${ prefix }` )
-		.filter(
-			( file ) =>
-				/\.([cm]?[jt]s|[jt]sx)$/.test( file ) &&
-				! /\.d\.[cm]?ts$/.test( file ) &&
-				! /(^|\/)(benchmark|__mocks__|__tests__|test|storybook|stories)\//.test(
-					file
-				) &&
-				! /\.(spec|test)\.[^/]+$/.test( file )
-		)
-		.map( ( file ) => `src/${ prefix }${ file }` );
+	return sources.filter(
+		( source ) =>
+			source.startsWith( `src/${ wildcard[ 1 ] }` ) &&
+			matchesGlob( source, `**/*.${ EXT }` ) &&
+			! /\.d\.[cm]?ts$/.test( source ) &&
+			! isTestSourceFile( `${ packageDir }/${ source }` )
+	);
 }
 
 /**
@@ -125,25 +128,39 @@ function strings( value: unknown ): string[] {
 	return [];
 }
 
+const rootManifest = JSON.parse(
+	readFileSync( join( ROOT, 'package.json' ), 'utf8' )
+);
+const testFiles = discoverTestFiles( ROOT );
 const workspaces: Record< string, { entry: string[]; project?: string[] } > = {
 	// Leave out the files at the root of the repository.
 	'.': { entry: [], project: [] },
 };
 
 for ( const name of readdirSync( join( ROOT, 'packages' ) ) ) {
-	const manifestPath = join( ROOT, 'packages', name, 'package.json' );
+	const dir = `packages/${ name }`;
+	const manifestPath = join( ROOT, dir, 'package.json' );
 	if ( ! existsSync( manifestPath ) ) {
 		continue;
 	}
 	const manifest = JSON.parse( readFileSync( manifestPath, 'utf8' ) );
-	const entries = [
+	const sources = listFiles( `${ dir }/src` ).map(
+		( file ) => `src/${ file }`
+	);
+	const files = [
+		...sources,
+		...testFiles
+			.filter( ( file ) => file.startsWith( `${ dir }/` ) )
+			.map( ( file ) => file.slice( dir.length + 1 ) ),
+	];
+	const published = [
 		manifest.main,
 		manifest.module,
 		manifest.exports,
 		manifest.wpScriptModuleExports,
 	]
 		.flatMap( strings )
-		.flatMap( ( path ) => toSources( `packages/${ name }`, path ) );
+		.flatMap( ( path ) => toSources( dir, sources, path ) );
 	// `wp-build` bundles each worker from its source path. See
 	// `getWorkerEntryPath()` in `packages/wp-build/lib/worker-build.mjs`.
 	const workers = Object.values(
@@ -158,11 +175,13 @@ for ( const name of readdirSync( join( ROOT, 'packages' ) ) ) {
 		)
 	);
 
-	workspaces[ `packages/${ name }` ] = {
+	workspaces[ dir ] = {
 		entry: [
 			...new Set( [
-				...SHARED_ENTRIES,
-				...entries,
+				...SHARED_ENTRIES.filter( ( glob ) =>
+					files.some( ( file ) => matchesGlob( file, glob ) )
+				),
+				...published,
 				...workers,
 				...( EXTRA_ENTRIES[ name ] ?? [] ),
 			] ),
@@ -196,34 +215,52 @@ function componentsWithNamedAndDefaultExport() {
 		} );
 }
 
+/**
+ * Knip has no configuration hint for an `ignoreIssues` pattern that matches
+ * nothing, so this throws instead, and a stale pattern fails the check.
+ *
+ * @param issues Issue types to skip, by file glob.
+ * @return The same issues.
+ */
+function existing(
+	issues: NonNullable< KnipConfiguration[ 'ignoreIssues' ] >
+) {
+	for ( const glob of Object.keys( issues ) ) {
+		if ( globSync( glob, { cwd: ROOT } ).length === 0 ) {
+			throw new Error(
+				`knip.ts: the ignoreIssues pattern "${ glob }" matches no file. Update or remove it.`
+			);
+		}
+	}
+	return issues;
+}
+
 const config: KnipConfig = {
 	// An export that its own file uses is not dead code.
 	ignoreExportsUsedInFile: true,
-	ignoreWorkspaces: [
-		'routes/*',
-		'storybook',
-		'test/*',
-		'tools/*',
-		'widgets/*',
-	],
+	// Check only `packages/*`.
+	ignoreWorkspaces: rootManifest.workspaces.filter(
+		( workspace: string ) =>
+			workspace !== 'packages/*' && ! workspace.startsWith( '!' )
+	),
 	// Test fixtures. Some tests load them by path, which Knip cannot see, so
 	// unused fixtures and test helpers in these folders are not reported.
 	ignoreFiles: [ 'packages/**/@(test|__tests__)/**/fixtures/**' ],
 	ignoreIssues: {
-		// Store modules: `createReduxStore()` exposes every export as a
-		// selector, resolver or action.
-		[ `packages/*/src/store/${ STORE_MODULE }` ]: [ 'exports' ],
-		[ `packages/core-data/src/${ STORE_MODULE }` ]: [ 'exports' ],
-		// `editor/src/store/private-actions.ts` re-exports it with `export *`.
-		'packages/editor/src/dataviews/store/private-actions.ts': [ 'exports' ],
-		[ `packages/data/src/redux-store/metadata/${ STORE_MODULE }` ]: [
-			'exports',
-		],
-		// Third-party code, kept as published.
-		'packages/global-styles-ui/src/font-library/lib/**': [
-			'exports',
-			'types',
-		],
+		...existing( {
+			// Store modules whose namespace imports are spread or cast before
+			// they reach the store, which Knip cannot follow. It sees the
+			// other stores pass the namespace whole, so it skips those.
+			[ `packages/core-data/src/${ STORE_MODULE }` ]: [ 'exports' ],
+			[ `packages/data/src/redux-store/metadata/${ STORE_MODULE }` ]: [
+				'exports',
+			],
+			// Third-party code, kept as published.
+			'packages/global-styles-ui/src/font-library/lib/**': [
+				'exports',
+				'types',
+			],
+		} ),
 		...Object.fromEntries(
 			componentsWithNamedAndDefaultExport().map( ( file ) => [
 				file,
