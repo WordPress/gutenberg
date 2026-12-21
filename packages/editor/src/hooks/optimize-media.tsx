@@ -5,7 +5,7 @@ import {
 	InspectorControls,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { PanelBody, Button } from '@wordpress/components';
+import { PanelBody, Button as WCButton } from '@wordpress/components';
 import { Spinner } from '@wordpress/ui';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
@@ -132,7 +132,7 @@ function OptimizeControl( {
 						'Re-process this image in your browser to reduce its file size.'
 					) }
 				</p>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ optimize }
@@ -143,7 +143,7 @@ function OptimizeControl( {
 					{ isOptimizing
 						? __( 'Optimizing…' )
 						: __( 'Optimize image' ) }
-				</Button>
+				</WCButton>
 			</PanelBody>
 		</InspectorControls>
 	);
