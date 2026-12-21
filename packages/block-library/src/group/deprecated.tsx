@@ -116,7 +116,6 @@ const deprecated: BlockDeprecation<
 				layout?.inherit ||
 				( layout?.contentSize && layout?.type !== 'constrained' )
 			),
-		// @ts-expect-error Returns `undefined` when there is no layout to migrate.
 		migrate: ( attributes ) => {
 			const { layout = null } = attributes;
 			if ( layout?.inherit || layout?.contentSize ) {
@@ -128,6 +127,7 @@ const deprecated: BlockDeprecation<
 					},
 				} as GroupAttributes;
 			}
+			return undefined;
 		},
 	},
 	// Version of the block with the double div.

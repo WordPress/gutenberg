@@ -143,14 +143,14 @@
 		// Parent selector dot divider
 		&::after {
 			align-items: center;
-			background-color: $gray-900;
+			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-strong);
 			border-radius: 100%;
 			content: "";
 			display: inline-flex;
-			height: 2px;
+			height: 0;
 			position: absolute;
 			top: $grid-unit-20 - $border-width;
-			width: 2px;
+			width: 0;
 		}
 	}
 }
@@ -245,6 +245,19 @@
 				border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 			}
 
+			// Inside the block controls, separate the block lock button and the
+			// mover with full height borders too, instead of hairlines.
+			.block-editor-block-toolbar__block-controls {
+				.block-editor-block-lock-toolbar,
+				.block-editor-block-mover {
+					border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+
+					&::after {
+						content: none;
+					}
+				}
+			}
+
 			.block-editor-block-parent-selector,
 			.block-editor-block-parent-selector__button {
 				border: none;
@@ -308,7 +321,7 @@
 				content: "";
 				height: $border-width;
 				width: 100%;
-				background: var(--wpds-color-stroke-surface-neutral-weak);
+				background: var(--wpds-color-stroke-surface-neutral);
 				position: absolute;
 				top: 50%;
 				left: 50%;
