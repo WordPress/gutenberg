@@ -3,7 +3,6 @@ import {
 	FlexItem,
 	ToggleControl,
 	Spinner as WCSpinner,
-	__experimentalNumberControl as NumberControl,
 	__experimentalUnitControl as UnitControl,
 	__experimentalUseCustomUnits as useCustomUnits,
 	__experimentalParseQuantityAndUnitFromRawValue as parseQuantityAndUnitFromRawValue,
@@ -20,9 +19,12 @@ import {
 import { store as coreStore } from '@wordpress/core-data';
 import { useServerSideRender } from '@wordpress/server-side-render';
 import { useDisabled } from '@wordpress/compose';
-import { SelectControl } from '@wordpress/ui';
+import { InputControl, SelectControl } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import {
+	useBoundedIntegerInput,
+	useToolsPanelDropdownMenuProps,
+} from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
 import type { TagCloudAttributes } from './types';
@@ -57,6 +59,12 @@ function TagCloudEdit( {
 		string[] | undefined,
 	];
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const numberOfTagsInputProps = useBoundedIntegerInput( {
+		value: numberOfTags,
+		min: MIN_TAGS,
+		max: MAX_TAGS,
+		onChange: ( value ) => setAttributes( { numberOfTags: value } ),
+	} );
 
 	// The `pt` unit is used as the default value and is therefore
 	// always considered an available unit.
@@ -220,23 +228,14 @@ function TagCloudEdit( {
 					onDeselect={ () => setAttributes( { numberOfTags: 45 } ) }
 					isShownByDefault
 				>
-					<NumberControl
+					<InputControl
+						type="number"
 						label={ __( 'Number of tags' ) }
-						value={ numberOfTags }
-						onChange={ ( value ) => {
-							const parsed = parseInt( String( value ), 10 );
-							if (
-								isNaN( parsed ) ||
-								parsed < MIN_TAGS ||
-								parsed > MAX_TAGS
-							) {
-								return;
-							}
-							setAttributes( { numberOfTags: parsed } );
-						} }
 						min={ MIN_TAGS }
 						max={ MAX_TAGS }
+						step={ 1 }
 						required
+						{ ...numberOfTagsInputProps }
 					/>
 				</ToolsPanelItem>
 				<ToolsPanelItem

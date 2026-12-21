@@ -1,6 +1,5 @@
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import {
-	__experimentalNumberControl as NumberControl,
 	Spinner as WCSpinner,
 	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
@@ -9,9 +8,12 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { useServerSideRender } from '@wordpress/server-side-render';
 import { useDisabled } from '@wordpress/compose';
-import { SelectControl } from '@wordpress/ui';
+import { InputControl, SelectControl } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import {
+	useBoundedIntegerInput,
+	useToolsPanelDropdownMenuProps,
+} from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import type { LatestCommentsAttributes } from './types';
 
@@ -42,6 +44,12 @@ export default function LatestComments( {
 		attributes;
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const commentsToShowInputProps = useBoundedIntegerInput( {
+		value: commentsToShow,
+		min: MIN_COMMENTS,
+		max: MAX_COMMENTS,
+		onChange: ( value ) => setAttributes( { commentsToShow: value } ),
+	} );
 
 	const { content, status, error } = useServerSideRender( {
 		attributes,
@@ -143,23 +151,14 @@ export default function LatestComments( {
 						}
 						isShownByDefault
 					>
-						<NumberControl
+						<InputControl
+							type="number"
 							label={ __( 'Number of comments' ) }
-							value={ commentsToShow }
-							onChange={ ( value ) => {
-								const parsed = parseInt( String( value ), 10 );
-								if (
-									isNaN( parsed ) ||
-									parsed < MIN_COMMENTS ||
-									parsed > MAX_COMMENTS
-								) {
-									return;
-								}
-								setAttributes( { commentsToShow: parsed } );
-							} }
 							min={ MIN_COMMENTS }
 							max={ MAX_COMMENTS }
+							step={ 1 }
 							required
+							{ ...commentsToShowInputProps }
 						/>
 					</ToolsPanelItem>
 				</ToolsPanel>

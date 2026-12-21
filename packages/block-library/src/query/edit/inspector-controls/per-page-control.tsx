@@ -1,5 +1,6 @@
-import { __experimentalNumberControl as NumberControl } from '@wordpress/components';
+import { InputControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
+import { useBoundedIntegerInput } from '../../../utils/hooks';
 import type { PerPageControlProps } from '../../types';
 
 const MIN_POSTS_PER_PAGE = 1;
@@ -11,25 +12,23 @@ const PerPageControl = ( {
 	onChange,
 }: PerPageControlProps ) => {
 	const parsedPerPage = parseInt( String( perPage ), 10 );
+	const inputProps = useBoundedIntegerInput( {
+		value: Number.isNaN( parsedPerPage ) ? undefined : parsedPerPage,
+		min: MIN_POSTS_PER_PAGE,
+		max: MAX_POSTS_PER_PAGE,
+		onChange: ( nextPerPage ) =>
+			onChange( { perPage: nextPerPage, offset } ),
+	} );
 
 	return (
-		<NumberControl
+		<InputControl
+			type="number"
 			label={ __( 'Items per page' ) }
 			min={ MIN_POSTS_PER_PAGE }
 			max={ MAX_POSTS_PER_PAGE }
-			onChange={ ( newPerPage ) => {
-				const parsed = parseInt( String( newPerPage ), 10 );
-				if (
-					isNaN( parsed ) ||
-					parsed < MIN_POSTS_PER_PAGE ||
-					parsed > MAX_POSTS_PER_PAGE
-				) {
-					return;
-				}
-				onChange( { perPage: parsed, offset } );
-			} }
-			value={ isNaN( parsedPerPage ) ? '' : parsedPerPage }
+			step={ 1 }
 			required
+			{ ...inputProps }
 		/>
 	);
 };

@@ -221,3 +221,99 @@ export function useToolsPanelDropdownMenuProps() {
 			}
 		: {};
 }
+
+/**
+ * Manages local draft state and blur clamping for a bounded integer
+ * `@wordpress/ui` `InputControl` (`type="number"`), allowing intermediate
+ * empty or out-of-range input while typing and clamping on blur.
+ *
+ * @param options          Hook options.
+ * @param options.value    Controlled integer value from block attributes.
+ * @param options.min      Minimum allowed integer.
+ * @param options.max      Maximum allowed integer.
+ * @param options.onChange Callback invoked with a valid clamped integer.
+ * @return Props (`value`, `onValueChange`, `onBlur`) for `InputControl`.
+ */
+export function useBoundedIntegerInput( {
+	value,
+	min,
+	max,
+	onChange,
+}: {
+	value: number | null | undefined;
+	min: number;
+	max: number;
+	onChange: ( nextValue: number ) => void;
+} ) {
+	const normalizedValue =
+		typeof value === 'number' && Number.isFinite( value )
+			? value
+			: undefined;
+	const [ draftValue, setDraftValue ] = useState< string | null >( null );
+	const [ previousValue, setPreviousValue ] = useState( normalizedValue );
+	const [ pendingCommitted, setPendingCommitted ] = useState< number | null >(
+		null
+	);
+
+	if ( normalizedValue !== previousValue ) {
+		setPreviousValue( normalizedValue );
+		if ( normalizedValue === pendingCommitted ) {
+			setPendingCommitted( null );
+		} else {
+			setDraftValue( null );
+			setPendingCommitted( null );
+		}
+	}
+
+	const onValueChange = ( nextValue: string ) => {
+		setDraftValue( nextValue );
+		const trimmed = nextValue.trim();
+		if ( ! /^-?\d+$/.test( trimmed ) ) {
+			return;
+		}
+		const parsed = parseInt( trimmed, 10 );
+		if ( parsed >= min && parsed <= max && parsed !== normalizedValue ) {
+			setPendingCommitted( parsed );
+			onChange( parsed );
+		}
+	};
+
+	const onBlur = () => {
+		if ( draftValue === null ) {
+			return;
+		}
+		const trimmed = draftValue.trim();
+		if ( trimmed === '' ) {
+			if ( normalizedValue !== undefined ) {
+				setDraftValue( null );
+			} else {
+				setPendingCommitted( min );
+				setDraftValue( String( min ) );
+				onChange( min );
+			}
+			return;
+		}
+		const parsed = Number( trimmed );
+		if ( Number.isNaN( parsed ) ) {
+			setDraftValue( null );
+			return;
+		}
+		const clamped = Math.min( max, Math.max( min, Math.round( parsed ) ) );
+		if ( clamped !== normalizedValue ) {
+			setPendingCommitted( clamped );
+			setDraftValue( String( clamped ) );
+			onChange( clamped );
+		} else {
+			setDraftValue( null );
+		}
+	};
+
+	const fallbackValue =
+		normalizedValue !== undefined ? String( normalizedValue ) : '';
+
+	return {
+		value: draftValue ?? fallbackValue,
+		onValueChange,
+		onBlur,
+	};
+}
