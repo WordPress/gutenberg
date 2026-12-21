@@ -29,12 +29,14 @@ function PatternList( {
 	selectedCategory,
 	patternCategories,
 	rootClientId,
+	insertionIndex,
 	onModalClose,
 }: PatternListProps ) {
 	const container = useRef< HTMLDivElement >( null );
 	const debouncedSpeak = useDebounce( speak, 500 );
 	const [ destinationRootClientId, onInsertBlocks ] = useInsertionPoint( {
 		rootClientId,
+		insertionIndex,
 		shouldFocusBlock: true,
 	} );
 	const onInsertPattern: InsertPattern = useCallback(

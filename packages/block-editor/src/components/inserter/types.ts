@@ -180,6 +180,8 @@ export interface PatternsFilterProps {
 export interface PatternsExplorerProps {
 	initialCategory?: PatternCategory | null;
 	rootClientId?: string | null;
+	/** Explicit index to insert the chosen pattern at. */
+	insertionIndex?: number;
 	onModalClose: () => void;
 	patternCategories?: PatternCategory[];
 }
@@ -195,6 +197,7 @@ export interface PatternListProps {
 	selectedCategory: string;
 	patternCategories: PatternCategory[];
 	rootClientId?: string | null;
+	insertionIndex?: number;
 	onModalClose: () => void;
 }
 

@@ -32,6 +32,7 @@ export function useInBetweenInserter() {
 		getBlockName,
 		getBlockAttributes,
 		getParentSectionBlock,
+		getSelectedPatternSection,
 	} = unlock( useSelect( blockEditorStore ) );
 	const { showInsertionPoint, hideInsertionPoint } =
 		useDispatch( blockEditorStore );
@@ -185,6 +186,18 @@ export function useInBetweenInserter() {
 				// Don't show the in-between inserter before the first block in
 				// the list (preserves the original behaviour).
 				if ( index === 0 ) {
+					hideInsertionPoint();
+					return;
+				}
+
+				// POC: the pattern that holds the selection shows its own
+				// "Add pattern" button below it, so don't show this one too.
+				const selectedPattern = getSelectedPatternSection();
+				if (
+					selectedPattern &&
+					getBlockOrder( rootClientId )[ index - 1 ] ===
+						selectedPattern
+				) {
 					hideInsertionPoint();
 					return;
 				}

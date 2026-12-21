@@ -20,6 +20,7 @@ import {
 	getBlockAttributes,
 	getBlock,
 	canEditBlock,
+	getSelectedBlockClientId,
 } from './selectors';
 import {
 	checkAllowListRecursive,
@@ -947,6 +948,45 @@ export function isWithinEditedContentOnlySection(
 		}
 	}
 	return false;
+}
+
+/**
+ * POC: returns the pattern that holds the selection while patterns are edited
+ * as sections: the selected pattern, the pattern the selected block belongs
+ * to, or the pattern being edited. Patterns can be synced or not; other
+ * sections, such as template parts, are left out.
+ *
+ * @param state Global application state.
+ *
+ * @return The client ID of the pattern, if the selection is in one.
+ */
+export function getSelectedPatternSection( state: State ) {
+	const settings = getSettings( state );
+	const selectedClientId = getSelectedBlockClientId( state );
+	if (
+		! selectedClientId ||
+		settings.isPreviewMode ||
+		settings.disableContentOnlyForUnsyncedPatterns
+	) {
+		return undefined;
+	}
+
+	let section: string | undefined;
+	if ( isWithinEditedContentOnlySection( state, selectedClientId ) ) {
+		section = getEditedContentOnlySection( state );
+	} else if ( isSectionBlock( state, selectedClientId ) ) {
+		section = selectedClientId;
+	} else {
+		section = getParentSectionBlock( state, selectedClientId );
+	}
+	if ( ! section ) {
+		return undefined;
+	}
+
+	const isPattern =
+		getBlockName( state, section ) === 'core/block' ||
+		!! getBlockAttributes( state, section )?.metadata?.patternName;
+	return isPattern ? section : undefined;
 }
 
 /**

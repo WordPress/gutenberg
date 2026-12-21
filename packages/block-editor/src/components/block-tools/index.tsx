@@ -20,6 +20,7 @@ import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
 import usePopoverScroll from '../block-popover/use-popover-scroll';
 import ZoomOutModeInserters from './zoom-out-mode-inserters';
+import SectionPatternInserter from './section-pattern-inserter';
 import { useShowBlockTools } from './use-show-block-tools';
 import { CanvasContextMenu, useCanvasContextMenu } from './canvas-context-menu';
 import { unlock } from '../../lock-unlock';
@@ -344,6 +345,9 @@ export default function BlockTools( {
 					/>
 				</div>
 				{ isZoomOutMode && ! isDragging && <ZoomOutModeInserters /> }
+				{ ! isZoomOutMode && ! isDragging && (
+					<SectionPatternInserter />
+				) }
 			</InsertionPointOpenRef.Provider>
 			{ contextMenu && (
 				<CanvasContextMenu
