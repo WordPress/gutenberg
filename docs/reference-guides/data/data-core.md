@@ -616,7 +616,7 @@ _Parameters_
 - _state_ `State`: Data state.
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _options_ `ViewConfigOptions`: Optional. The subset of the config to request.
+- _options_ `GetViewConfigOptions`: Optional. The subset of the config to request.
 
 _Returns_
 

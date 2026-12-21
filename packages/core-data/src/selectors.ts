@@ -20,7 +20,7 @@ import {
 } from './utils';
 import type * as ET from './entity-types';
 import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
-import type { ViewConfigOptions } from './types';
+import type { GetViewConfigOptions } from './types';
 import logEntityDeprecation from './utils/log-entity-deprecation';
 
 // This is an incomplete, high-level approximation of the State type.
@@ -1753,7 +1753,7 @@ export function getViewConfig(
 	kind: string,
 	name: string,
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	options?: ViewConfigOptions
+	options?: GetViewConfigOptions
 ): Record< string, any > {
 	return state.viewConfigs?.[ `${ kind }/${ name }` ] ?? EMPTY_VIEW_CONFIG;
 }

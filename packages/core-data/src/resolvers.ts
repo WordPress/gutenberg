@@ -35,7 +35,7 @@ import type {
 	EntityConfig,
 	RestRecord,
 	TransientEditConfig,
-	ViewConfigOptions,
+	GetViewConfigOptions,
 } from './types';
 
 /**
@@ -1405,7 +1405,7 @@ export const getEditorAssets =
  *                       full config is requested.
  */
 export const getViewConfig =
-	( kind: string, name: string, options: ViewConfigOptions = {} ) =>
+	( kind: string, name: string, options: GetViewConfigOptions = {} ) =>
 	async ( { dispatch }: CoreDataThunkArgs ) => {
 		const query: Query = { kind, name };
 		const fields = getNormalizedCommaSeparable( options.fields );
