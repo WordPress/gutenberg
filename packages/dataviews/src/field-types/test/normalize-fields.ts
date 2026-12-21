@@ -604,6 +604,22 @@ describe( 'normalizeFields: default getValue', () => {
 				} );
 			} );
 
+			it.each( [
+				[ 'weekStartsOn', [ undefined, null, 7, 1.5, 'monday', NaN ] ],
+				[ 'decimals', [ undefined, null, 101, NaN ] ],
+				[ 'time', [ undefined, null, 123, {} ] ],
+			] )(
+				'drops an invalid `%s` from a type that does not define it',
+				( key, invalidValues ) => {
+					// For example, a text field that uses the date control.
+					for ( const value of invalidValues ) {
+						expect(
+							getFormat( 'text', { [ key ]: value, date: 'F j' } )
+						).toEqual( { date: 'F j' } );
+					}
+				}
+			);
+
 			it( 'keeps keys that the type does not define', () => {
 				expect( getFormat( 'text', { date: 'F j, Y' } ) ).toEqual( {
 					date: 'F j, Y',
