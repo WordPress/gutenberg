@@ -6078,7 +6078,8 @@ class WP_Theme_JSON_Gutenberg {
 			! isset( $spacing_scale['operator'] ) ||
 			( '+' !== $spacing_scale['operator'] && '*' !== $spacing_scale['operator'] ) ||
 			! isset( $spacing_scale['increment'] ) ||
-			! is_numeric( $spacing_scale['increment'] )
+			! is_numeric( $spacing_scale['increment'] ) ||
+			( '*' === $spacing_scale['operator'] && 0.0 === (float) $spacing_scale['increment'] )
 		) {
 			return array();
 		}
