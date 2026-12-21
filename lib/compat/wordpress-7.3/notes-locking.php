@@ -22,7 +22,7 @@
  * callback, and can only ever deny - it never grants access.
  *
  * @package gutenberg
- * @since   7.2.0
+ * @since   7.3.0
  */
 
 /**
@@ -32,7 +32,7 @@
  * running in the opposite direction. Trashing, spamming and restoring a note
  * are classified as `delete`. Adding or removing an emoji reaction is `react`.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @return string[] The action names.
  */
@@ -47,7 +47,7 @@ function gutenberg_get_note_lock_actions() {
  * `WP_REST_Comments_Controller`, which reads the `notes` flag out of the
  * `editor` support arguments.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param string $post_type Post type name.
  * @return bool Whether the post type supports notes.
@@ -71,7 +71,7 @@ function gutenberg_post_type_supports_notes( $post_type ) {
 /**
  * Determines whether a note action is locked for a post.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param string          $action  One of 'create', 'reply', 'edit', 'resolve', 'delete', 'react'.
  * @param int|WP_Post     $post    The post the note belongs to.
@@ -96,7 +96,7 @@ function gutenberg_note_action_is_locked( $action, $post, $comment = null ) {
 /**
  * Applies the `note_action_is_locked` filter to a lock value.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param bool            $locked  Whether the action is locked before filtering.
  * @param string          $action  The action name.
@@ -112,7 +112,7 @@ function gutenberg_filter_note_action_lock( $locked, $action, $post, $comment = 
 	 * true blocks the action for every user, including administrators, unless
 	 * the filter itself carves out an exception.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param bool            $locked  Whether the action is locked. Defaults to the post's `_wp_notes_locked` meta.
 	 * @param string          $action  One of 'create', 'reply', 'edit', 'resolve', 'delete', 'react'.
@@ -130,9 +130,9 @@ function gutenberg_filter_note_action_lock( $locked, $action, $post, $comment = 
  * already in place, and again on `rest_api_init` to pick up post types
  * registered after that.
  *
- * @since 7.2.0
+ * @since 7.3.0
  */
-function gutenberg_register_notes_lock_meta() {
+function gutenberg_register_notes_lock_meta(): void {
 	foreach ( get_post_types_by_support( 'editor' ) as $post_type ) {
 		if ( ! gutenberg_post_type_supports_notes( $post_type ) ) {
 			continue;
@@ -153,10 +153,12 @@ function gutenberg_register_notes_lock_meta() {
 				 * the post's author: an author locking reviewers out of their own
 				 * review thread would defeat the point.
 				 */
-				'auth_callback'     => static function ( $allowed, $meta_key, $post_id ) {
-					$post_type_object = get_post_type_object( get_post_type( $post_id ) );
+				'auth_callback'     => static function ( $allowed, $meta_key, int $post_id ): bool {
+					$post_type        = get_post_type( $post_id );
+					$post_type_object = false !== $post_type ? get_post_type_object( $post_type ) : null;
 
 					return $post_type_object instanceof WP_Post_Type &&
+						is_string( $post_type_object->cap->edit_others_posts ) &&
 						current_user_can( $post_type_object->cap->edit_others_posts ) &&
 						current_user_can( 'edit_post', $post_id );
 				},
@@ -168,7 +170,7 @@ function gutenberg_register_notes_lock_meta() {
 /**
  * Normalizes a comment approval value to the status the REST API exposes.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param string $status Raw `comment_approved` value or REST status.
  * @return string One of 'approved', 'hold', 'spam', 'trash'.
@@ -193,7 +195,7 @@ function gutenberg_normalize_note_comment_status( $status ) {
  * Returns an empty array when the request does not mutate a note, so callers
  * can bail without touching the lock predicate.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param WP_REST_Request $request The request.
  * @param WP_Comment|null $comment The targeted note, for item routes. Null on create.
@@ -223,7 +225,10 @@ function gutenberg_get_note_request_actions( $request, $comment ) {
 			 * with text (reopen and reply), or one starting a thread, also adds
 			 * a note.
 			 */
-			if ( ! empty( $request['parent'] ) && '' === trim( (string) $request['content'] ) ) {
+			$content       = $request['content'];
+			$content_empty = null === $content || ( is_scalar( $content ) && '' === trim( (string) $content ) );
+
+			if ( ! empty( $request['parent'] ) && $content_empty ) {
 				$actions = array();
 			}
 			$actions[] = 'resolve';
@@ -267,7 +272,7 @@ function gutenberg_get_note_request_actions( $request, $comment ) {
 	 */
 	if ( null !== $request['status'] ) {
 		$old_status = gutenberg_normalize_note_comment_status( $comment->comment_approved );
-		$new_status = gutenberg_normalize_note_comment_status( $request['status'] );
+		$new_status = gutenberg_normalize_note_comment_status( is_scalar( $request['status'] ) ? (string) $request['status'] : '' );
 
 		if ( $new_status !== $old_status ) {
 			// Trashing, spamming or restoring a note is a delete or its undo.
@@ -289,10 +294,10 @@ function gutenberg_get_note_request_actions( $request, $comment ) {
  * its permission callback. Unrelated routes exit on the `instanceof` and method
  * checks, before any query runs.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response Result to send to the client.
- * @param array                                           $handler  Route handler used for the request.
+ * @param array<string, mixed>                            $handler  Route handler used for the request.
  * @param WP_REST_Request                                 $request  Request used to generate the response.
  * @return WP_REST_Response|WP_HTTP_Response|WP_Error|mixed The response, or a `WP_Error` when the action is locked.
  */
@@ -318,7 +323,7 @@ function gutenberg_reject_locked_note_mutations( $response, $handler, $request )
 
 	if ( ! empty( $request['id'] ) ) {
 		// Item route: the note itself names the post.
-		$comment = get_comment( (int) $request['id'] );
+		$comment = get_comment( is_scalar( $request['id'] ) ? (int) $request['id'] : 0 );
 
 		if ( ! $comment instanceof WP_Comment || ! in_array( $comment->comment_type, array( 'note', 'reaction' ), true ) ) {
 			return $response;
@@ -331,7 +336,7 @@ function gutenberg_reject_locked_note_mutations( $response, $handler, $request )
 			return $response;
 		}
 
-		$post_id = (int) $request['post'];
+		$post_id = is_scalar( $request['post'] ) ? (int) $request['post'] : 0;
 	}
 
 	$locked_error = new WP_Error(
@@ -390,7 +395,7 @@ function gutenberg_reject_locked_note_mutations( $response, $handler, $request )
  * follow a lock applied or lifted mid-session while still honoring the filter's
  * exceptions.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param array<string, mixed>    $settings       Default editor settings.
  * @param WP_Block_Editor_Context $editor_context The current block editor context.

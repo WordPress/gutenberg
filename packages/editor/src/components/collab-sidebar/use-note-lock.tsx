@@ -4,7 +4,7 @@ import { store as editorStore } from '../../store';
 
 /**
  * The note actions a lock can apply to. Mirrors the PHP enum in
- * `lib/compat/wordpress-7.2/notes-locking.php`; reopening a note is classified
+ * `lib/compat/wordpress-7.3/notes-locking.php`; reopening a note is classified
  * as `resolve`, and adding or removing a reaction as `react`.
  */
 export const NOTE_LOCK_ACTIONS = [
