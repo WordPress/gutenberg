@@ -593,10 +593,11 @@ test.describe( 'Post Content focus mode', () => {
 			.toEqual( [ 'core/paragraph', 'core/image', 'core/heading' ] );
 	} );
 
-	test( 'uses a custom appender inside an unselectable wrapper', async ( {
+	test( 'keeps the wrapper unselected when using its custom appender', async ( {
 		admin,
 		editor,
 		page,
+		pageUtils,
 	} ) => {
 		await admin.createNewPost();
 		await page.evaluate( () => {
@@ -630,7 +631,10 @@ test.describe( 'Post Content focus mode', () => {
 		const wrapper = editor.canvas.getByRole( 'document', {
 			name: 'Block: Disabled wrapper',
 		} );
-		await wrapper.getByRole( 'button', { name: 'Add Paragraph' } ).click();
+		const appender = wrapper.getByRole( 'button', {
+			name: 'Add Paragraph',
+		} );
+		await appender.click();
 		await expect
 			.poll( () =>
 				page.evaluate( () => {
@@ -649,6 +653,12 @@ test.describe( 'Post Content focus mode', () => {
 		await page.keyboard.type( 'New paragraph' );
 		await expect( wrapper.getByText( 'New paragraph' ) ).toBeVisible();
 		await expect( wrapper ).not.toHaveClass( /is-selected/ );
+
+		await page.keyboard.press( 'ArrowDown' );
+		await expect( appender ).toBeFocused();
+		await pageUtils.pressKeys( 'primary+a' );
+		await expect( wrapper ).not.toHaveClass( /is-selected/ );
+		await expect( appender ).toBeFocused();
 	} );
 
 	test( 'inserts blocks into Post Content from different selection states', async ( {

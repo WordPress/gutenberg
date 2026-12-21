@@ -72,7 +72,7 @@ export default function useSelectAll() {
 				ownerDocument.activeElement
 			);
 
-			// Handle the case when an appender is selected.
+			// A focused appender can belong to a wrapper that cannot be selected.
 			if (
 				activeClientId &&
 				activeClientId !== firstSelectedClientId &&
@@ -84,7 +84,9 @@ export default function useSelectAll() {
 					ownerDocument.activeElement!
 				)
 			) {
-				selectBlock( activeClientId );
+				if ( getBlockEditingMode( activeClientId ) !== 'disabled' ) {
+					selectBlock( activeClientId );
+				}
 				return;
 			}
 
