@@ -5,7 +5,7 @@ import {
 	InspectorControls,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { PanelBody, Button } from '@wordpress/components';
+import { PanelBody, Button as WCButton } from '@wordpress/components';
 import { Spinner } from '@wordpress/ui';
 import { useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -138,7 +138,7 @@ function OptimizeControl( {
 						'Re-process this image in your browser to reduce its file size.'
 					) }
 				</p>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ () => setIsDialogOpen( true ) }
@@ -149,7 +149,7 @@ function OptimizeControl( {
 					{ isOptimizing
 						? __( 'Optimizing…' )
 						: __( 'Optimize image' ) }
-				</Button>
+				</WCButton>
 				{ isDialogOpen && (
 					<OptimizeMediaDialog
 						url={ sourceUrl }

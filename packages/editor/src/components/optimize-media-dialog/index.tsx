@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
-import { Button, Modal, RangeControl } from '@wordpress/components';
+import { Button as WCButton, Modal, RangeControl } from '@wordpress/components';
 import { Notice, Spinner, Stack, SwitchControl } from '@wordpress/ui';
 import { useDebounce } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -330,14 +330,14 @@ export default function OptimizeMediaDialog( {
 					/>
 				) }
 				<Stack direction="row" justify="flex-end" gap="sm">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ onClose }
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => onConfirm( encodedQuality / 100 ) }
@@ -345,7 +345,7 @@ export default function OptimizeMediaDialog( {
 						accessibleWhenDisabled
 					>
 						{ __( 'Use optimized image' ) }
-					</Button>
+					</WCButton>
 				</Stack>
 			</Stack>
 		</Modal>
