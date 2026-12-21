@@ -22,6 +22,22 @@ interface UseDataResult< Item > {
 	setVisibleEntries?: React.Dispatch< React.SetStateAction< number[] > >;
 }
 
+// Caches the positioned copy of a record, so an unchanged item keeps its
+// identity between renders.
+function withPosition< Item >(
+	cache: WeakMap< object, { position: number | undefined } >,
+	record: Item,
+	position: number | undefined
+): Item & { position: number | undefined } {
+	const cached = cache.get( record as object );
+	if ( cached && cached.position === position ) {
+		return cached as Item & { position: number | undefined };
+	}
+	const positioned = { ...record, position };
+	cache.set( record as object, positioned );
+	return positioned;
+}
+
 /**
  * Hook to manage data for DataViews.
  *
@@ -75,6 +91,10 @@ export default function useData< Item >( {
 
 	// Infinite scroll state.
 	const [ visibleEntries, setVisibleEntries ] = useState< number[] >( [] );
+
+	const [ positionedRecords ] = useState(
+		() => new WeakMap< object, { position: number | undefined } >()
+	);
 
 	// Track the mapping of item IDs to their positions in the full dataset
 	const positionMapRef = useRef< Map< string, number > >( new Map() );
@@ -145,10 +165,7 @@ export default function useData< Item >( {
 			const records = shownData.map( ( record, index ) => {
 				const position = startPosition + index;
 				positionMapRef.current.set( getItemId( record ), position );
-				return {
-					...record,
-					position,
-				};
+				return withPosition( positionedRecords, record, position );
 			} );
 			allLoadedRecordsRef.current = records;
 			return records;
@@ -179,10 +196,7 @@ export default function useData< Item >( {
 				positionMapRef.current.set( itemId, position );
 			}
 
-			return {
-				...record,
-				position,
-			};
+			return withPosition( positionedRecords, record, position );
 		} );
 
 		if ( newRecords.length === 0 ) {
@@ -273,6 +287,7 @@ export default function useData< Item >( {
 		visibleEntries,
 		selection,
 		getItemId,
+		positionedRecords,
 	] );
 
 	// When infinite scroll is disabled, preserve previous data while loading
@@ -282,10 +297,7 @@ export default function useData< Item >( {
 				? previousDataRef.current
 				: shownData;
 		return {
-			data: dataToReturn.map( ( item ) => ( {
-				...item,
-				position: undefined,
-			} ) ) as ( Item & { position?: number } )[],
+			data: dataToReturn as ( Item & { position?: number } )[],
 			paginationInfo:
 				isLoading && previousDataRef.current?.length
 					? previousPaginationInfoRef.current
