@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   DataViews: Allow changing "Items per page" in a view that has no sort, such as the Patterns page in the Site Editor ([#88908](https://github.com/WordPress/gutenberg/issues/88908)).
+-   DataViews: Allow changing "Items per page" in a view that has no sort, such as the Patterns page in the Site Editor ([#88908](https://github.com/WordPress/gutenberg/pull/88908)).
 
 ## 22.3.0 (2026-12-16)
 
