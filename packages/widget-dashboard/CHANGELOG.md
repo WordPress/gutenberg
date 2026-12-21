@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Update the widget width menu for the `Menu.RadioGroup` value types in Base UI 1.10.0 ([#88903](https://github.com/WordPress/gutenberg/pull/88903)).
+
 ## 0.14.0 (2026-12-16)
 
 ### Enhancements
