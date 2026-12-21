@@ -6,6 +6,16 @@
 
 -   Notes: Honour a per-action note lock. The notes sidebar now hides or disables the affordances the server reports as locked through the `lockedNoteActions` editor setting, and shows a notice on a fully locked post ([#81546](https://github.com/WordPress/gutenberg/pull/81546)).
 
+### Enhancements
+
+-   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
+
+### Bug Fixes
+
+-   Saving: Fail a save or autosave that gets no response within 60 seconds, instead of staying on "Saving" until the page is reloaded ([#88708](https://github.com/WordPress/gutenberg/pull/88708)).
+-   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).
+-   Post schedule label: Show the full date instead of "Today" or "Tomorrow" when the user's and site's UTC offsets differ on the scheduled date, and show the site's timezone abbreviation for that date ([#88780](https://github.com/WordPress/gutenberg/pull/88780)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements
