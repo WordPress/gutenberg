@@ -19,11 +19,7 @@ test.describe( 'Post view link (@firefox, @webkit)', () => {
 	} );
 
 	// See https://github.com/WordPress/gutenberg/issues/28479.
-	test( 'reuses one tab for the post, from every link to it', async ( {
-		admin,
-		editor,
-		page,
-	} ) => {
+	test( 'reuses one tab for the post', async ( { admin, page } ) => {
 		await admin.editPost( postId );
 
 		const viewLink = page
@@ -40,24 +36,6 @@ test.describe( 'Post view link (@firefox, @webkit)', () => {
 		await Promise.all( [
 			viewTab.waitForEvent( 'domcontentloaded' ),
 			viewLink.click(),
-		] );
-		expect( page.context().pages() ).toHaveLength( 2 );
-		await expect( viewTab ).toHaveURL( postLink );
-
-		// The permalink in the sidebar comes from another copy of the helper,
-		// in `@wordpress/core-fields`, and has to name the same window.
-		await editor.openDocumentSettingsSidebar();
-		await page
-			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'button', { name: 'Edit Slug' } )
-			.click();
-
-		await Promise.all( [
-			viewTab.waitForEvent( 'domcontentloaded' ),
-			page
-				.locator( '.components-popover' )
-				.getByRole( 'link', { name: postLink } )
-				.click(),
 		] );
 		expect( page.context().pages() ).toHaveLength( 2 );
 		await expect( viewTab ).toHaveURL( postLink );

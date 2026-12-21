@@ -204,10 +204,11 @@ test.describe( 'Page List status counts', () => {
 		await row.hover();
 		await row.getByRole( 'button', { name: 'Quick Edit' } ).click();
 
-		const editStatus = page.getByRole( 'button', { name: 'Edit Status' } );
-		await editStatus.locator( '..' ).hover();
-		await editStatus.click();
-		await page.getByRole( 'radio', { name: 'Draft' } ).click();
+		// The drawer edits the status inline, with a select.
+		const status = page.getByRole( 'combobox', { name: 'Status' } );
+		await status.click();
+		await page.getByRole( 'option', { name: 'Draft' } ).click();
+		await expect( status ).toHaveText( 'Draft' );
 		await page.getByRole( 'button', { name: 'Done' } ).click();
 
 		await expectCounts( page, { 'All Pages': 2, Published: 0, Drafts: 2 } );
