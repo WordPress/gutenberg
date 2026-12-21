@@ -15,7 +15,7 @@ const ANNOTATION_ATTRIBUTE_PREFIX = 'annotation-text-';
  * @param annotations The annotation to apply.
  * @return A record with the annotations applied.
  */
-export function applyAnnotations(
+function applyAnnotations(
 	record: RichTextValue,
 	annotations: Annotation[] = []
 ): RichTextValue {
