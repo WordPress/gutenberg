@@ -6,6 +6,14 @@
 
 -   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll ([#88729](https://github.com/WordPress/gutenberg/pull/88729)).
 
+### Bug Fixes
+
+-   DataViews: With infinite scroll, set each item's `aria-posinset` in the `list`, `table` and `activity` layouts to its position in the whole set, as the `grid` layout does. Before, these layouts numbered the loaded items from 1, so a view with a later `startPosition` gave screen readers the wrong position ([#88776](https://github.com/WordPress/gutenberg/pull/88776)).
+
+### Internal
+
+-   Remove unused internal hooks, components, constants, re-exports and refs ([#88776](https://github.com/WordPress/gutenberg/pull/88776)).
+
 ## 22.3.0 (2026-12-16)
 
 ### Enhancements
