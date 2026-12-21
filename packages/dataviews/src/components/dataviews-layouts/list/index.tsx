@@ -653,7 +653,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 				className={ listClassName }
 				role={ view.infiniteScrollEnabled ? 'feed' : 'grid' }
 			>
-				{ data.map( ( item, index ) => {
+				{ data.map( ( item ) => {
 					const id = generateCompositeItemIdPrefix( item );
 					return (
 						<ListItem
@@ -675,7 +675,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 							}
 							posinset={
 								view.infiniteScrollEnabled
-									? index + 1
+									? ( item as { position?: number } ).position
 									: undefined
 							}
 						/>
