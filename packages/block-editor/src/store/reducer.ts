@@ -1605,6 +1605,8 @@ export function selection(
 			const lastSelectedClientId =
 				action.clientIds[ action.clientIds.length - 1 ];
 			if (
+				! state.selectionRangeClientIds &&
+				state.selectionStart?.clientId === lastSelectedClientId &&
 				state.selectionEnd?.clientId === lastSelectedClientId &&
 				fastDeepEqual(
 					state.perBlockSelectionClientIds,

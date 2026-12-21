@@ -530,6 +530,28 @@ describe( 'block selection with multiSelectClientIds', () => {
 		expect( unlock( selectors ).hasPerBlockMultiSelection() ).toBe( false );
 	} );
 
+	it( 'clears the range when selecting the same blocks individually', () => {
+		const [ a, b, c, d, e ] = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		const selectors = registry.select( store );
+		const { multiSelectClientIds } = unlock( actions );
+		const options = { [ extendSelectionKey ]: true };
+		multiSelectClientIds( [ a, e, d ] );
+		actions.multiSelect( d, b, options );
+
+		multiSelectClientIds( [ a, e, d, c, b ] );
+		expect( selectors.getBlockSelectionStart() ).toBe( b );
+		expect( selectors.getBlockSelectionEnd() ).toBe( b );
+		actions.multiSelect( b, b, options );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+			a,
+			b,
+			c,
+			d,
+			e,
+		] );
+	} );
+
 	it( 'replaces a per-block selection when selecting a range without the private option', () => {
 		const [ a, b, c, , e ] = blocks.map( ( block ) => block.clientId );
 		const actions = registry.dispatch( store );
