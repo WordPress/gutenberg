@@ -718,6 +718,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 
 				getSettings,
 				getEditedContentOnlySection,
+				getSelectedPatternSection,
 				getBlockEditingMode,
 				getBlockName,
 				isFirstMultiSelectedBlock,
@@ -848,9 +849,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				// while it is being edited.
 				isSectionWithSelectedChild:
 					isAncestorOfSelectedBlock &&
-					! getSettings().disableContentOnlyForUnsyncedPatterns &&
-					( isSectionBlock ||
-						getEditedContentOnlySection() === clientId ),
+					getSelectedPatternSection() === clientId,
 				blockType,
 				canRemove,
 				canMove,

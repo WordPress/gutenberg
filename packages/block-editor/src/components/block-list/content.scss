@@ -231,7 +231,6 @@
 	z-index: 1;
 }
 
-.block-editor-block-list__block.is-section-with-child-selected.wp-block-template-part::after,
 .block-editor-block-list__block.is-section-with-child-selected.is-reusable::after {
 	outline-color: var(--wp-block-synced-color);
 }

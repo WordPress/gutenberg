@@ -1,4 +1,4 @@
-import { useSelect, useDispatch } from '@wordpress/data';
+import { useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import BlockPopoverInbetween from '../block-popover/inbetween';
 import PatternsExplorerModal from '../inserter/block-patterns-explorer';
@@ -74,25 +74,23 @@ function SectionPatternInserter() {
 				nextClientId: order[ index + 1 ],
 			};
 		}, [] );
-	const { selectBlock } = useDispatch( blockEditorStore );
 
+	// The button stays mounted while the modal is open, so that focus returns
+	// to it when the modal is closed without choosing a pattern.
 	return (
 		<>
-			{ !! sectionClientId && ! insertionTarget && (
+			{ !! sectionClientId && (
 				<BlockPopoverInbetween
 					previousClientId={ sectionClientId }
 					nextClientId={ nextClientId }
 				>
 					<ZoomOutModeInserterButton
-						onClick={ () => {
-							// Selecting the pattern keeps an empty paragraph
-							// inside it from being replaced by the new one.
-							selectBlock( sectionClientId );
+						onClick={ () =>
 							setInsertionTarget( {
 								rootClientId,
 								insertionIndex,
-							} );
-						} }
+							} )
+						}
 					/>
 				</BlockPopoverInbetween>
 			) }
