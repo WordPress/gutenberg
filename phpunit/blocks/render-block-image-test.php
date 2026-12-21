@@ -12,12 +12,201 @@
  * @group blocks
  */
 class Tests_Blocks_Render_Image extends WP_UnitTestCase {
+	/**
+	 * Attachment used by the `sizes` tests.
+	 *
+	 * @var int
+	 */
+	private static $attachment_id;
+
+	/**
+	 * Filter that sets the theme's `layout.wideSize`.
+	 *
+	 * @var callable|null
+	 */
+	private $wide_size_filter;
+
+	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
+		self::$attachment_id = $factory->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+	}
+
+	public static function wpTearDownAfterClass() {
+		wp_delete_attachment( self::$attachment_id, true );
+	}
+
 	public function tear_down() {
 		if ( get_block_bindings_source( 'test/source' ) ) {
 			unregister_block_bindings_source( 'test/source' );
 		}
 
+		if ( $this->wide_size_filter ) {
+			remove_filter( 'wp_theme_json_data_theme', $this->wide_size_filter );
+			$this->wide_size_filter = null;
+			WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+		}
+
 		parent::tear_down();
+	}
+
+	/**
+	 * Renders an Image block with the test attachment and the given align value.
+	 *
+	 * @param string|null $align     The block's `align` attribute.
+	 * @param string|null $img_attrs Attributes for the `img` tag other than `src`. Defaults to the attachment class.
+	 * @return string The rendered block.
+	 */
+	private function render_aligned_image( $align, $img_attrs = null ) {
+		$attributes = null === $align ? array() : array( 'align' => $align );
+		$img_attrs  = $img_attrs ?? 'class="wp-image-' . self::$attachment_id . '"';
+		$url        = wp_get_attachment_image_url( self::$attachment_id, 'medium' );
+		$content    = '<figure class="wp-block-image"><img src="' . $url . '" ' . $img_attrs . '/></figure>';
+		$block      = new WP_Block( parse_blocks( '<!-- wp:image -->' )[0] );
+
+		return gutenberg_render_block_core_image( $attributes, $content, $block );
+	}
+
+	/**
+	 * Sets the theme's `layout.wideSize`.
+	 *
+	 * @param string $wide_size The wide size value.
+	 */
+	private function set_wide_size( $wide_size ) {
+		$this->wide_size_filter = static function ( $theme_json ) use ( $wide_size ) {
+			return $theme_json->update_with(
+				array(
+					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'settings' => array( 'layout' => array( 'wideSize' => $wide_size ) ),
+				)
+			);
+		};
+		add_filter( 'wp_theme_json_data_theme', $this->wide_size_filter );
+		WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_full_aligned_image_gets_viewport_sizes() {
+		$this->assertStringContainsString( 'sizes="100vw"', $this->render_aligned_image( 'full' ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_wide_aligned_image_gets_theme_wide_size() {
+		$this->set_wide_size( '1340px' );
+
+		$this->assertStringContainsString( 'sizes="(max-width: 1340px) 100vw, 1340px"', $this->render_aligned_image( 'wide' ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_wide_aligned_image_keeps_default_when_wide_size_is_not_px() {
+		$this->set_wide_size( 'clamp(800px, 80vw, 1340px)' );
+
+		$this->assertStringNotContainsString( 'sizes=', $this->render_aligned_image( 'wide' ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_aligned_image_keeps_existing_sizes() {
+		$rendered = $this->render_aligned_image( 'full', 'class="wp-image-' . self::$attachment_id . '" sizes="50vw"' );
+
+		$this->assertStringContainsString( 'sizes="50vw"', $rendered );
+		$this->assertStringNotContainsString( '100vw', $rendered );
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_aligned_image_without_attachment_class_gets_no_sizes() {
+		$this->assertStringNotContainsString( 'sizes=', $this->render_aligned_image( 'full', 'class="external"' ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_unaligned_and_center_images_get_no_sizes() {
+		$this->set_wide_size( '1340px' );
+
+		$this->assertStringNotContainsString( 'sizes=', $this->render_aligned_image( null ), 'No alignment' );
+		$this->assertStringNotContainsString( 'sizes=', $this->render_aligned_image( 'center' ), 'Center alignment' );
+	}
+
+	/**
+	 * A `wp_calculate_image_sizes` filter at the default priority overrides the aligned value.
+	 *
+	 * @covers ::render_block_core_image
+	 */
+	public function test_aligned_sizes_can_be_filtered() {
+		$filter = static function () {
+			return '(max-width: 740px) 89vw, 740px';
+		};
+		add_filter( 'wp_calculate_image_sizes', $filter );
+		$rendered = $this->render_aligned_image( 'full' );
+		remove_filter( 'wp_calculate_image_sizes', $filter );
+
+		$this->assertStringContainsString( 'sizes="(max-width: 740px) 89vw, 740px"', $rendered );
+	}
+
+	/**
+	 * Returning false from `wp_calculate_image_sizes` still turns off responsive images.
+	 *
+	 * @covers ::render_block_core_image
+	 */
+	public function test_aligned_image_stays_unresponsive_when_sizes_are_disabled() {
+		foreach ( array( PHP_INT_MIN, 1, 10 ) as $priority ) {
+			add_filter( 'wp_calculate_image_sizes', '__return_false', $priority );
+			$filtered = wp_filter_content_tags( $this->render_aligned_image( 'full' ) );
+			remove_filter( 'wp_calculate_image_sizes', '__return_false', $priority );
+
+			$this->assertStringNotContainsString( 'sizes=', $filtered, "Priority $priority" );
+			$this->assertStringNotContainsString( 'srcset=', $filtered, "Priority $priority" );
+		}
+	}
+
+	/**
+	 * No `sizes` is added where core adds no `srcset`.
+	 *
+	 * @covers ::render_block_core_image
+	 */
+	public function test_aligned_image_gets_no_sizes_without_srcset() {
+		add_filter( 'wp_calculate_image_srcset', '__return_false' );
+		$filtered = wp_filter_content_tags( $this->render_aligned_image( 'full' ) );
+		remove_filter( 'wp_calculate_image_srcset', '__return_false' );
+
+		$this->assertStringNotContainsString( 'sizes=', $filtered );
+	}
+
+	/**
+	 * An image edited after insertion keeps the old file in its markup and gets no `srcset`.
+	 *
+	 * @covers ::render_block_core_image
+	 */
+	public function test_edited_image_gets_no_aligned_sizes() {
+		$meta           = wp_get_attachment_metadata( self::$attachment_id );
+		$edited         = $meta;
+		$edited['file'] = preg_replace( '/\.jpg$/', '-e1700000000000.jpg', $meta['file'] );
+		wp_update_attachment_metadata( self::$attachment_id, $edited );
+		$rendered = $this->render_aligned_image( 'full' );
+		wp_update_attachment_metadata( self::$attachment_id, $meta );
+
+		$this->assertStringNotContainsString( 'sizes=', $rendered );
+	}
+
+	/**
+	 * Core adds `srcset` next to the block's `sizes`, and `auto` in front of it for lazy images.
+	 *
+	 * @covers ::render_block_core_image
+	 */
+	public function test_content_filter_keeps_aligned_sizes() {
+		$attrs    = 'class="wp-image-' . self::$attachment_id . '" width="300" height="225" loading="lazy"';
+		$filtered = wp_filter_content_tags( $this->render_aligned_image( 'full', $attrs ) );
+
+		$this->assertStringContainsString( 'srcset=', $filtered );
+		$this->assertStringContainsString( 'sizes="auto, 100vw"', $filtered );
 	}
 
 	/**

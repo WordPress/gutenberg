@@ -130,6 +130,63 @@ function block_core_image_render_caption_position( $attributes, $content, $can_s
 }
 
 /**
+ * Returns the `sizes` value for a wide or full aligned Image block.
+ *
+ * The value passes through `wp_calculate_image_sizes()`, so its filters still apply.
+ *
+ * @since 7.3.0
+ *
+ * @param string|null $align         The block's `align` attribute.
+ * @param string      $image_src     The image URL.
+ * @param int         $attachment_id The image attachment ID.
+ * @param int         $width         The image `width` attribute, or 0.
+ * @param int         $height        The image `height` attribute, or 0.
+ * @return string|null The `sizes` value, or null to keep the default.
+ */
+function block_core_image_get_aligned_sizes( $align, $image_src, $attachment_id, $width, $height ) {
+	if ( 'full' === $align ) {
+		$aligned_sizes = '100vw';
+	} elseif ( 'wide' === $align ) {
+		$wide_size = wp_get_global_settings( array( 'layout', 'wideSize' ) );
+		if ( ! is_string( $wide_size ) || ! preg_match( '/^\s*(\d+(?:\.\d+)?)px\s*$/', $wide_size, $matches ) ) {
+			return null;
+		}
+		$aligned_sizes = sprintf( '(max-width: %1$spx) 100vw, %1$spx', $matches[1] );
+	} else {
+		return null;
+	}
+
+	$image_meta = wp_get_attachment_metadata( $attachment_id );
+	if ( ! is_array( $image_meta ) ) {
+		return null;
+	}
+
+	// Mirror wp_image_add_srcset_and_sizes(), so `sizes` is only set where core adds `srcset`.
+	list( $image_src ) = explode( '?', $image_src );
+	if (
+		isset( $image_meta['file'] ) && preg_match( '/-e[0-9]{13}/', $image_meta['file'], $img_edit_hash ) &&
+		! str_contains( wp_basename( $image_src ), $img_edit_hash[0] )
+	) {
+		return null;
+	}
+
+	$size_array = $width && $height ? array( $width, $height ) : wp_image_src_get_dimensions( $image_src, $image_meta, $attachment_id );
+	if ( ! $size_array || ! wp_calculate_image_srcset( $size_array, $image_src, $image_meta, $attachment_id ) ) {
+		return null;
+	}
+
+	// Keep a `false` from an earlier filter, which turns responsive images off.
+	$use_aligned_sizes = static function ( $sizes ) use ( $aligned_sizes ) {
+		return false === $sizes ? $sizes : $aligned_sizes;
+	};
+	add_filter( 'wp_calculate_image_sizes', $use_aligned_sizes, PHP_INT_MIN );
+	$sizes = wp_calculate_image_sizes( $size_array, $image_src, $image_meta, $attachment_id );
+	remove_filter( 'wp_calculate_image_sizes', $use_aligned_sizes, PHP_INT_MIN );
+
+	return is_string( $sizes ) && '' !== $sizes ? $sizes : null;
+}
+
+/**
  * Renders the `core/image` block on the server.
  *
  * @since 5.9.0
@@ -207,6 +264,20 @@ function render_block_core_image( $attributes, $content, $block ) {
 		// third parties may be filtering its value.
 		$data_id = $has_id_binding ? $attributes['id'] : $attributes['data-id'];
 		$processor->set_attribute( 'data-id', $data_id );
+	}
+
+	// wp_filter_content_tags() sizes images by file width and keeps an existing `sizes`.
+	if ( null === $processor->get_attribute( 'sizes' ) && preg_match( '/\bwp-image-(\d+)\b/', (string) $processor->get_attribute( 'class' ), $image_id ) ) {
+		$aligned_sizes = block_core_image_get_aligned_sizes(
+			$attributes['align'] ?? null,
+			(string) $processor->get_attribute( 'src' ),
+			(int) $image_id[1],
+			(int) $processor->get_attribute( 'width' ),
+			(int) $processor->get_attribute( 'height' )
+		);
+		if ( $aligned_sizes ) {
+			$processor->set_attribute( 'sizes', $aligned_sizes );
+		}
 	}
 
 	/*
