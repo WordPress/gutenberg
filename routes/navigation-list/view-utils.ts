@@ -1,7 +1,6 @@
 import { resolveSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import type { View, SupportedLayouts } from '@wordpress/dataviews';
-import { loadView } from '@wordpress/views';
 
 const NAVIGATION_POST_TYPE = 'wp_navigation';
 
@@ -14,7 +13,7 @@ export type ViewOverrides = Partial< Omit< View, 'type' | 'layout' > > & {
 	layout?: Record< string, unknown >;
 };
 
-export interface ViewListEntry {
+interface ViewListEntry {
 	title: string;
 	slug: string;
 	view?: ViewOverrides;
@@ -58,29 +57,4 @@ export function getActiveViewOverrides(
 	slug: string
 ): ViewOverrides {
 	return viewList?.find( ( v ) => v.slug === slug )?.view ?? {};
-}
-
-export async function ensureView( search?: {
-	page?: number;
-	search?: string;
-} ) {
-	const {
-		default_view: defaultView,
-		default_layouts: defaultLayouts,
-		view_list: viewList,
-	} = await loadNavigationViewConfig();
-	if ( ! defaultView ) {
-		throw new Error(
-			`Missing view configuration for the ${ NAVIGATION_POST_TYPE } post type.`
-		);
-	}
-	return loadView( {
-		kind: 'postType',
-		name: NAVIGATION_POST_TYPE,
-		slug: 'default-new',
-		defaultView,
-		defaultLayouts,
-		activeViewOverrides: getActiveViewOverrides( viewList, 'all' ),
-		queryParams: search,
-	} );
 }
