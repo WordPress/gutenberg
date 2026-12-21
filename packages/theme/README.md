@@ -343,8 +343,6 @@ The public token surface is the semantic `--wpds-*` custom properties documented
 
 ### Building
 
-For token source files and aliases, see the [Design Tokens Maintainer's Guide](./tokens/README.md).
-
 Run `npm run build --workspace @wordpress/theme` from the repository root to regenerate:
 
 1. Default color ramps.
