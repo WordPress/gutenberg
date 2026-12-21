@@ -128,7 +128,7 @@
 		width: calc(100% - #{$canvas-padding});
 
 		.edit-site-resizable-frame__inner-content {
-			box-shadow: $elevation-x-small;
+			box-shadow: var(--wpds-shadow-outer-xs);
 			// This ensure the radius work properly.
 			overflow: hidden;
 
@@ -141,7 +141,7 @@
 			}
 
 			&:hover {
-				box-shadow: $elevation-large;
+				box-shadow: var(--wpds-shadow-outer-lg);
 			}
 		}
 	}
@@ -153,7 +153,7 @@
 	}
 }
 
-// This shouldn't be necessary (we should have a way to say that a skeletton is relative
+// This shouldn't be necessary (we should have a way to say that a skeleton is relative
 .edit-site-layout__mobile .interface-interface-skeleton,
 .edit-site-layout__canvas .interface-interface-skeleton,
 .edit-site-template-pages-preview .interface-interface-skeleton {
@@ -211,7 +211,7 @@ html.canvas-mode-edit-transition::view-transition-group(toggle) {
 	flex-grow: 1;
 	margin: 0;
 	overflow: hidden;
-	box-shadow: $elevation-x-small;
+	box-shadow: var(--wpds-shadow-outer-xs);
 	@include break-medium() {
 		border-radius: var(--wpds-border-radius-xl);
 		margin: $canvas-padding $canvas-padding $canvas-padding 0;

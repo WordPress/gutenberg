@@ -21,6 +21,7 @@ import { groupBlocks } from '../../utils/group-blocks';
 import usePopoverScroll from '../block-popover/use-popover-scroll';
 import ZoomOutModeInserters from './zoom-out-mode-inserters';
 import { useShowBlockTools } from './use-show-block-tools';
+import { CanvasContextMenu, useCanvasContextMenu } from './canvas-context-menu';
 import { unlock } from '../../lock-unlock';
 import usePasteStyles from '../use-paste-styles';
 import { BlockRenameModal, useBlockRename } from '../block-rename';
@@ -94,6 +95,12 @@ export default function BlockTools( {
 	const { getGroupingBlockName } = useSelect( blocksStore );
 	const { showEmptyBlockSideInserter, showBlockToolbarPopover } =
 		useShowBlockTools();
+	const {
+		onContextMenu,
+		onMouseDown: onContextMenuMouseDown,
+		menu: contextMenu,
+		closeMenu: closeContextMenu,
+	} = useCanvasContextMenu();
 	const pasteStyles = usePasteStyles();
 	const [ renamingBlockClientId, setRenamingBlockClientId ] =
 		useState( null );
@@ -277,12 +284,15 @@ export default function BlockTools( {
 	}
 	const blockToolbarRef = usePopoverScroll( __unstableContentRef );
 	const blockToolbarAfterRef = usePopoverScroll( __unstableContentRef );
+	const gridVisualizerRef = usePopoverScroll( __unstableContentRef );
 
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
 		<div
 			{ ...props }
 			onKeyDown={ withIgnoreIMEEvents( onKeyDown ) }
+			onContextMenu={ onContextMenu }
+			onMouseDown={ onContextMenuMouseDown }
 			// Popover slots cannot be unmounted during dragging because the
 			// will just be rendered in a fallback popover slot instead.
 			className={ clsx( props.className, {
@@ -326,13 +336,22 @@ export default function BlockTools( {
 					name="__unstable-block-tools-after"
 					ref={ blockToolbarAfterRef }
 				/>
-				{ isZoomOutMode && ! isDragging && (
-					<ZoomOutModeInserters
-						// @ts-expect-error The inserters ignore `__unstableContentRef`.
-						__unstableContentRef={ __unstableContentRef }
+				{ /* Grid drop targets must remain visible while other popovers are hidden during dragging. */ }
+				<div className="block-editor-block-tools__grid-visualizer">
+					<WCPopover.Slot
+						name="block-editor-grid-visualizer"
+						ref={ gridVisualizerRef }
 					/>
-				) }
+				</div>
+				{ isZoomOutMode && ! isDragging && <ZoomOutModeInserters /> }
 			</InsertionPointOpenRef.Provider>
+			{ contextMenu && (
+				<CanvasContextMenu
+					key={ contextMenu.id }
+					menu={ contextMenu }
+					onClose={ closeContextMenu }
+				/>
+			) }
 			{ renamingBlockClientId && (
 				<BlockRenameModal
 					clientId={ renamingBlockClientId }

@@ -31,6 +31,7 @@ function readFile( filePath ) {
 beforeAll( () => {
 	registerCoreBlocks();
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
+		window.__experimentalEnableBlockExperiments = true;
 		__experimentalRegisterExperimentalCoreBlocks();
 	}
 	registerBlockType( 'test/gallery', {
@@ -541,6 +542,7 @@ describe( 'Blocks raw handling', () => {
 			'ms-word-list',
 			'ms-word-styled',
 			'ms-word-online',
+			'ms-word-comments',
 			'evernote',
 			'iframe-embed',
 			'one-image',

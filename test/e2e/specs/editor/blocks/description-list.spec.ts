@@ -43,8 +43,18 @@ async function selectParentListSettings( {
 }
 
 test.describe( 'Description List', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.setGutenbergExperiments( [
+			'gutenberg-block-experiments',
+		] );
+	} );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.setGutenbergExperiments( [] );
 	} );
 
 	// eslint-disable-next-line playwright/expect-expect

@@ -37,7 +37,7 @@ export const settings = {
 	},
 	transforms,
 	[ requiresWrapperOnCopy ]: true,
-	__experimentalLabel(
+	label(
 		attributes: DescriptionListItemAttributes,
 		{ context }: { context: string }
 	) {
