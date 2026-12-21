@@ -29,8 +29,11 @@ export const SidebarNavigationContext = createContext< SidebarNavigation >( {
 SidebarNavigationContext.displayName = 'SidebarNavigationContext';
 
 // Focus a sidebar element after a navigation. The element to focus is either
-// specified by `focusSelector` (when navigating back) or it is the first
-// tabbable element (usually the "Back" button).
+// specified by `focusSelector` (when navigating back) or it is the screen's
+// title, so screen readers announce the new screen. Screens without a title
+// fall back to their first tabbable element.
+const SCREEN_TITLE_SELECTOR = '.edit-site-sidebar-navigation-screen__title';
+
 function focusSidebarElement(
 	el: HTMLElement,
 	direction: NavigationDirection,
@@ -41,8 +44,10 @@ function focusSidebarElement(
 		elementToFocus = el.querySelector< HTMLElement >( focusSelector );
 	}
 	if ( direction !== null && ! elementToFocus ) {
-		const [ firstTabbable ] = focus.tabbable.find( el );
-		elementToFocus = firstTabbable ?? el;
+		elementToFocus =
+			el.querySelector< HTMLElement >( SCREEN_TITLE_SELECTOR ) ??
+			focus.tabbable.find( el )[ 0 ] ??
+			el;
 	}
 	elementToFocus?.focus();
 }

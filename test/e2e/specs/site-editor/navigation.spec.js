@@ -36,7 +36,12 @@ test.describe( 'Site editor navigation', () => {
 			page.getByRole( 'button', { name: 'Pages' } )
 		).toBeFocused();
 		await pageUtils.pressKeys( 'Enter' );
-		// We should be in the Pages sidebar
+		// We should be in the Pages sidebar, with focus on its title.
+		await expect(
+			page.getByRole( 'heading', { name: 'Pages', level: 1 } )
+		).toBeFocused();
+		// The title is not a tab stop. The Back button comes before it.
+		await pageUtils.pressKeys( 'shift+Tab' );
 		await expect(
 			page.getByRole( 'button', { name: 'Back', exact: true } )
 		).toBeFocused();

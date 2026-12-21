@@ -82,6 +82,16 @@ $list-min-items: 4;
 	&#{&} .edit-site-sidebar-navigation-screen__title {
 		line-height: var(--wpds-typography-line-height-xl);
 	}
+
+	// The title takes focus after a navigation. Show the ring only to
+	// keyboard users, so a mouse click leaves the screen clean.
+	&:focus {
+		outline: none;
+	}
+
+	&:focus-visible {
+		@include outset-ring__focus();
+	}
 }
 
 .edit-site-sidebar-navigation-screen__actions {
