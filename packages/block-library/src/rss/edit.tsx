@@ -3,7 +3,6 @@ import {
 	BlockControls,
 	InspectorControls,
 	useBlockProps,
-	getTypographyClassesAndStyles,
 	useStyleOverride,
 } from '@wordpress/block-editor';
 import {
@@ -32,10 +31,6 @@ import type { RSSAttributes } from './types';
 
 const DEFAULT_MIN_ITEMS = 1;
 const DEFAULT_MAX_ITEMS = 20;
-
-type TypographyAttributes = Parameters<
-	typeof getTypographyClassesAndStyles
->[ 0 ];
 
 export default function RSSEdit( {
 	attributes,
@@ -96,9 +91,7 @@ export default function RSSEdit( {
 
 	// Text decoration skips serialization so it can target the title links
 	// with a scoped rule, matching the frontend.
-	const textDecoration = getTypographyClassesAndStyles( {
-		style: attributes.style,
-	} as TypographyAttributes ).style.textDecoration as string | undefined;
+	const textDecoration = attributes.style?.typography?.textDecoration;
 	const titleLinkClassName = textDecoration
 		? `wp-block-rss-${ clientId }`
 		: undefined;
