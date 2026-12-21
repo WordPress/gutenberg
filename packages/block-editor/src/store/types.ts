@@ -411,16 +411,12 @@ export type Settings = Record< string | symbol, unknown > & {
 	__experimentalCreatePageEntity?: ( page: {
 		title: string;
 		status: string;
-	} ) => Promise<
-		| {
-				id: number;
-				type: string;
-				title: { rendered: string };
-				link: string;
-		  }
-		// A failed save resolves without a page.
-		| undefined
-	>;
+	} ) => Promise< {
+		id: number;
+		type: string;
+		title: { rendered: string };
+		link: string;
+	} >;
 	__experimentalUserCanCreatePages?: boolean;
 	/** Opens an entity, such as a template part, for editing. */
 	onNavigateToEntityRecord?: ( params: {
@@ -802,7 +798,11 @@ export type Action =
 	| { type: 'TOGGLE_LIST_VIEW_PANEL'; clientId: string; isOpen: boolean }
 	| { type: 'TOGGLE_SELECTION'; isSelectionEnabled: boolean }
 	| { type: 'UNSET_BLOCK_EDITING_MODE'; clientId: string }
-	| { type: 'UPDATE_BLOCK'; clientId: string; updates: Partial< Block > }
+	| {
+			type: 'UPDATE_BLOCK';
+			clientId: string;
+			updates: Partial< Omit< Block, 'innerBlocks' > >;
+	  }
 	| {
 			type: 'UPDATE_BLOCK_ATTRIBUTES';
 			clientIds: string[];

@@ -129,6 +129,7 @@ if ( ! function_exists( 'peg_join_blocks' ) ) {
 
 ?> **/
 
+// Update `parser.d.ts` when the returned block shape changes.
 function freeform( s ) {
     return s.length && {
         blockName: null,

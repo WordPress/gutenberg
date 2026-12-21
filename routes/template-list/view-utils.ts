@@ -37,7 +37,7 @@ interface EntityViewConfig {
  * @return The entity view configuration.
  */
 export async function loadTemplateViewConfig(): Promise< EntityViewConfig > {
-	const config = await unlock( resolveSelect( coreStore ) ).getViewConfig(
+	const config = await resolveSelect( coreStore ).getViewConfig(
 		'postType',
 		TEMPLATE_POST_TYPE
 	);

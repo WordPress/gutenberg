@@ -23,45 +23,44 @@
 @layer wpds-overrides, wp-legacy, wpds;
 
 @layer wpds {
-	body.admin-color-fresh,
-	body.admin-color-light {
-		--wpds-color-background-indicator-brand: #0071ae;
-		--wpds-color-background-interactive-brand-strong: #007cba;
-		--wpds-color-background-interactive-brand-strong-active: #006ca9;
-		--wpds-color-background-interactive-brand-weak-active: #d9ecfa;
-		--wpds-color-background-surface-brand: #e3f2fd;
-		--wpds-color-background-thumb-brand: #0071ae;
-		--wpds-color-background-thumb-brand-active: #0071ae;
-		--wpds-color-background-thumb-brand-strong: #fff;
-		--wpds-color-foreground-interactive-brand: #0071ae;
-		--wpds-color-foreground-interactive-brand-active: #002041;
-		--wpds-color-foreground-interactive-brand-strong: #fff;
-		--wpds-color-foreground-interactive-brand-strong-active: #fff;
-		--wpds-color-stroke-focus: #0071ae;
-		--wpds-color-stroke-interactive-brand: #0071ae;
-		--wpds-color-stroke-interactive-brand-active: #00528b;
-		--wpds-color-stroke-surface-brand: #a5c7e1;
-		--wpds-color-stroke-surface-brand-strong: #0071ae;
+	body.admin-color-fresh {
+		--wpds-color-background-indicator-brand: #006daa;
+		--wpds-color-background-interactive-brand-strong: #006daa;
+		--wpds-color-background-interactive-brand-strong-active: #005e9a;
+		--wpds-color-background-interactive-brand-weak-active: #daebfa;
+		--wpds-color-background-surface-brand: #e4f1fd;
+		--wpds-color-background-thumb-brand: #006daa;
+		--wpds-color-background-thumb-brand-active: #006daa;
+		--wpds-color-background-thumb-brand-strong: #eef0f2;
+		--wpds-color-foreground-interactive-brand: #006daa;
+		--wpds-color-foreground-interactive-brand-active: #001f44;
+		--wpds-color-foreground-interactive-brand-strong: #eef0f2;
+		--wpds-color-foreground-interactive-brand-strong-active: #eef0f2;
+		--wpds-color-stroke-focus: #006daa;
+		--wpds-color-stroke-interactive-brand: #006daa;
+		--wpds-color-stroke-interactive-brand-active: #004e89;
+		--wpds-color-stroke-surface-brand: #a0c1dd;
+		--wpds-color-stroke-surface-brand-strong: #006daa;
 	}
 
 	body.admin-color-midnight {
-		--wpds-color-background-indicator-brand: #c43830;
-		--wpds-color-background-interactive-brand-strong: #cf4339;
-		--wpds-color-background-interactive-brand-strong-active: #be322a;
+		--wpds-color-background-indicator-brand: #bf332b;
+		--wpds-color-background-interactive-brand-strong: #bf332b;
+		--wpds-color-background-interactive-brand-strong-active: #ae201c;
 		--wpds-color-background-interactive-brand-weak-active: #f8e4e1;
-		--wpds-color-background-surface-brand: #faece9;
-		--wpds-color-background-thumb-brand: #c43830;
-		--wpds-color-background-thumb-brand-active: #c43830;
-		--wpds-color-background-thumb-brand-strong: #fffefe;
-		--wpds-color-foreground-interactive-brand: #c43830;
+		--wpds-color-background-surface-brand: #fbebe9;
+		--wpds-color-background-thumb-brand: #bf332b;
+		--wpds-color-background-thumb-brand-active: #bf332b;
+		--wpds-color-background-thumb-brand-strong: #f2efef;
+		--wpds-color-foreground-interactive-brand: #bf332b;
 		--wpds-color-foreground-interactive-brand-active: #470000;
-		--wpds-color-foreground-interactive-brand-strong: #fffefe;
-		--wpds-color-foreground-interactive-brand-strong-active: #fffefe;
-		--wpds-color-stroke-focus: #c43830;
-		--wpds-color-stroke-interactive-brand: #c43830;
-		--wpds-color-stroke-interactive-brand-active: #a10b0e;
-		--wpds-color-stroke-surface-brand: #e0b9b3;
-		--wpds-color-stroke-surface-brand-strong: #c43830;
+		--wpds-color-foreground-interactive-brand-strong: #f2efef;
+		--wpds-color-foreground-interactive-brand-strong-active: #f2efef;
+		--wpds-color-stroke-focus: #bf332b;
+		--wpds-color-stroke-interactive-brand: #bf332b;
+		--wpds-color-stroke-interactive-brand-active: #9c0007;
+		--wpds-color-stroke-surface-brand: #deb2ab;
+		--wpds-color-stroke-surface-brand-strong: #bf332b;
 	}
 
 	body.admin-color-coffee {
@@ -125,23 +124,23 @@
 	}
 
 	body.admin-color-ectoplasm {
-		--wpds-color-background-indicator-brand: #646c3e;
-		--wpds-color-background-interactive-brand-strong: #646c3e;
-		--wpds-color-background-interactive-brand-strong-active: #575e31;
-		--wpds-color-background-interactive-brand-weak-active: #e3f2a1;
-		--wpds-color-background-surface-brand: #e9f8a6;
-		--wpds-color-background-thumb-brand: #646c3e;
-		--wpds-color-background-thumb-brand-active: #646c3e;
-		--wpds-color-background-thumb-brand-strong: #eff2e3;
-		--wpds-color-foreground-interactive-brand: #646c3e;
-		--wpds-color-foreground-interactive-brand-active: #1c2100;
-		--wpds-color-foreground-interactive-brand-strong: #eff2e3;
-		--wpds-color-foreground-interactive-brand-strong-active: #eff2e3;
-		--wpds-color-stroke-focus: #646c3e;
-		--wpds-color-stroke-interactive-brand: #646c3e;
-		--wpds-color-stroke-interactive-brand-active: #495022;
-		--wpds-color-stroke-surface-brand: #b8c291;
-		--wpds-color-stroke-surface-brand-strong: #646c3e;
+		--wpds-color-background-indicator-brand: #606e00;
+		--wpds-color-background-interactive-brand-strong: #606e00;
+		--wpds-color-background-interactive-brand-strong-active: #536000;
+		--wpds-color-background-interactive-brand-weak-active: #def385;
+		--wpds-color-background-surface-brand: #e4f989;
+		--wpds-color-background-thumb-brand: #606e00;
+		--wpds-color-background-thumb-brand-active: #606e00;
+		--wpds-color-background-thumb-brand-strong: #eef3df;
+		--wpds-color-foreground-interactive-brand: #606e00;
+		--wpds-color-foreground-interactive-brand-active: #1b2200;
+		--wpds-color-foreground-interactive-brand-strong: #eef3df;
+		--wpds-color-foreground-interactive-brand-strong-active: #eef3df;
+		--wpds-color-stroke-focus: #606e00;
+		--wpds-color-stroke-interactive-brand: #606e00;
+		--wpds-color-stroke-interactive-brand-active: #455100;
+		--wpds-color-stroke-surface-brand: #b5c381;
+		--wpds-color-stroke-surface-brand-strong: #606e00;
 	}
 
 	body.admin-color-sunrise {
@@ -162,5 +161,25 @@
 		--wpds-color-stroke-interactive-brand-active: #813b00;
 		--wpds-color-stroke-surface-brand: #e2b99b;
 		--wpds-color-stroke-surface-brand-strong: #a1580c;
+	}
+
+	body.admin-color-light {
+		--wpds-color-background-indicator-brand: #0071ae;
+		--wpds-color-background-interactive-brand-strong: #007cba;
+		--wpds-color-background-interactive-brand-strong-active: #006ca9;
+		--wpds-color-background-interactive-brand-weak-active: #d9ecfa;
+		--wpds-color-background-surface-brand: #e3f2fd;
+		--wpds-color-background-thumb-brand: #0071ae;
+		--wpds-color-background-thumb-brand-active: #0071ae;
+		--wpds-color-background-thumb-brand-strong: #fff;
+		--wpds-color-foreground-interactive-brand: #0071ae;
+		--wpds-color-foreground-interactive-brand-active: #002041;
+		--wpds-color-foreground-interactive-brand-strong: #fff;
+		--wpds-color-foreground-interactive-brand-strong-active: #fff;
+		--wpds-color-stroke-focus: #0071ae;
+		--wpds-color-stroke-interactive-brand: #0071ae;
+		--wpds-color-stroke-interactive-brand-active: #00528b;
+		--wpds-color-stroke-surface-brand: #a5c7e1;
+		--wpds-color-stroke-surface-brand-strong: #0071ae;
 	}
 }
