@@ -102,12 +102,12 @@ describe( 'getInserterMediaCategories', () => {
 	} );
 
 	it.each( [
-		[ 'apple', 'relevance' ],
-		[ '   ', 'date' ],
-		[ '0', 'date' ],
+		{ search: 'apple', expectedOrderby: 'relevance' },
+		{ search: '   ', expectedOrderby: 'date' },
+		{ search: '0', expectedOrderby: 'date' },
 	] )(
-		'orders a search for "%s" by %s',
-		async ( search, expectedOrderby ) => {
+		'orders a search for "$search" by $expectedOrderby',
+		async ( { search, expectedOrderby } ) => {
 			const getEntityRecords = vi.fn().mockResolvedValue( [] );
 			vi.mocked( resolveSelect ).mockReturnValue( {
 				getEntityRecords,
