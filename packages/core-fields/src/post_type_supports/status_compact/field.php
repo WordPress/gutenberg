@@ -9,8 +9,10 @@
  * @package WordPress
  */
 
+$status_field_definition = require __DIR__ . '/../status/field.php';
+
 return array_merge(
-	require __DIR__ . '/../status/field.php',
+	is_array( $status_field_definition ) ? $status_field_definition : array(),
 	array(
 		'enableHiding'  => false,
 		'enableSorting' => false,
