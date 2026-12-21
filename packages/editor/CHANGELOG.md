@@ -6,6 +6,10 @@
 
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 
+### Deprecations
+
+-   Restore the `getTemplatePartIcon` export, which was removed without a deprecation notice, and deprecate it. Use the icons from `@wordpress/icons` directly instead ([#88040](https://github.com/WordPress/gutenberg/pull/88040)).
+
 ### Bug Fixes
 
 -   Saving: Fail a save or autosave that gets no response within 60 seconds, instead of staying on "Saving" until the page is reloaded ([#88708](https://github.com/WordPress/gutenberg/pull/88708)).
@@ -35,7 +39,6 @@
 ### Internal
 
 -   Remove the internal components of the old post summary, which the DataForm-based inspector replaced ([#87902](https://github.com/WordPress/gutenberg/pull/87902)).
--   Restore the `getTemplatePartIcon` export, which was removed without a deprecation notice, and deprecate it. Use the icons from `@wordpress/icons` directly instead ([#88040](https://github.com/WordPress/gutenberg/pull/88040)).
 
 ## 16.3.0 (2026-12-02)
 
