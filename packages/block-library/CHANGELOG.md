@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Table: Make the Stripes style follow the text color so it stays readable on dark backgrounds, and let themes set the row color with the `--wp--style--table-stripe-color` custom property ([#87120](https://github.com/WordPress/gutenberg/pull/87120)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
