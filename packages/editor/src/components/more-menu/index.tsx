@@ -12,6 +12,7 @@ import {
 import CopyContentMenuItem from './copy-content-menu-item';
 import MoreMenuItem from './more-menu-item';
 import ModeSwitcher from '../mode-switcher';
+import EditingModeSwitcher from '../editing-mode-switcher';
 import MoreMenuPreferenceItem from './more-menu-preference-item';
 import MoreMenuSubmenu, { toMenuItems } from './more-menu-submenu';
 import NotesMoreMenuGroup from './notes-more-menu-group';
@@ -135,6 +136,7 @@ export default function MoreMenu( {
 				</Menu.Group>
 				<Menu.Separator />
 				<ModeSwitcher />
+				<EditingModeSwitcher />
 				<Menu.Separator />
 				<Menu.Group>
 					<Menu.GroupLabel>{ __( 'Tools' ) }</Menu.GroupLabel>
