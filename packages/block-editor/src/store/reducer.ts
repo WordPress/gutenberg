@@ -3684,10 +3684,52 @@ function withOrderedBlockSelection(
 			selectionStart,
 			selectionEnd,
 		} = current;
-		const startId = selectionStart.clientId;
-		const endId = selectionEnd.clientId;
+		let startId = selectionStart.clientId;
+		let endId = selectionEnd.clientId;
 		let selectedRange: string[] | undefined;
 		let isRangeOnly = false;
+		if ( rangeIds && state ) {
+			const startRemains = !! startId && orderedIdSet.has( startId );
+			const endRemains = !! endId && orderedIdSet.has( endId );
+			if ( ! startRemains || ! endRemains ) {
+				// Use the old range direction to move a removed start or end
+				// inward to a block still selected by the range.
+				const previousStart =
+					state.selection.selectionStart.clientId ?? '';
+				const previousEnd = state.selection.selectionEnd.clientId ?? '';
+				const previousRoot = state.blocks.parents.get( previousStart );
+				const previousSiblings =
+					previousRoot !== undefined
+						? ( state.blocks.order.get( previousRoot ) ?? [] )
+						: [];
+				const isBackward =
+					previousSiblings.indexOf( previousStart ) >
+					previousSiblings.indexOf( previousEnd );
+				const remainingId =
+					( startRemains && startId ) || ( endRemains && endId );
+				const root = remainingId
+					? nextState.blocks.parents.get( remainingId )
+					: previousRoot;
+				const rangeIdSet = new Set( rangeIds );
+				const remainingRange =
+					root !== undefined
+						? ( nextState.blocks.order
+								.get( root )
+								?.filter(
+									( id ) =>
+										rangeIdSet.has( id ) &&
+										orderedIdSet.has( id )
+								) ?? [] )
+						: [];
+				if ( isBackward ) {
+					remainingRange.reverse();
+				}
+				startId = startRemains ? startId : remainingRange[ 0 ];
+				endId = endRemains
+					? endId
+					: remainingRange[ remainingRange.length - 1 ];
+			}
+		}
 		if (
 			rangeIds &&
 			startId &&
@@ -3722,9 +3764,9 @@ function withOrderedBlockSelection(
 		const hasPerBlockSelection = orderedIds.length > 1 && ! isRangeOnly;
 		const nextSelection = {
 			selectionStart: selectedRange
-				? current.selectionStart
+				? { clientId: startId }
 				: selectedBlock,
-			selectionEnd: selectedRange ? current.selectionEnd : selectedBlock,
+			selectionEnd: selectedRange ? { clientId: endId } : selectedBlock,
 			...( hasPerBlockSelection && {
 				perBlockSelectionClientIds: selectedIds,
 				orderedSelectionClientIds: orderedIds,

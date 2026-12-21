@@ -585,6 +585,36 @@ describe( 'block selection with multiSelectClientIds', () => {
 		expect( selectors.getSelectedBlockClientIds() ).toEqual( [ a, d, e ] );
 	} );
 
+	it.each( [ 'start', 'end' ] )(
+		'keeps the range adjustable after removing its %s block',
+		( removed ) => {
+			const [ a, b, c, d, e ] = blocks.map( ( block ) => block.clientId );
+			const actions = registry.dispatch( store );
+			const selectors = registry.select( store );
+			const options = { [ extendSelectionKey ]: true };
+			unlock( actions ).multiSelectClientIds( [ a, e, d ] );
+			actions.multiSelect( d, b, options );
+
+			const removesStart = removed === 'start';
+			actions.removeBlocks( [ removesStart ? d : b ], false );
+			const start = removesStart ? c : d;
+			expect( selectors.getBlockSelectionStart() ).toBe( start );
+			expect( selectors.getBlockSelectionEnd() ).toBe(
+				removesStart ? b : c
+			);
+			expect( selectors.getSelectedBlockClientIds() ).toEqual(
+				removesStart ? [ a, b, c, e ] : [ a, c, d, e ]
+			);
+
+			actions.multiSelect( start, start, options );
+			expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+				a,
+				start,
+				e,
+			] );
+		}
+	);
+
 	it( 'leaves a block inserted inside the range unselected after removing the blocks outside it', () => {
 		const [ a, b, c, , e ] = blocks.map( ( block ) => block.clientId );
 		const actions = registry.dispatch( store );
