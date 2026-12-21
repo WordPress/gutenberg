@@ -546,7 +546,6 @@ function block_core_image_print_lightbox_overlay() {
 			data-wp-bind--aria-modal="state.ariaModal"
 			data-wp-class--active="state.overlayEnabled"
 			data-wp-class--show-closing-animation="state.overlayOpened"
-			data-wp-class--is-loading="state.isEnlargedImageLoading"
 			data-wp-watch---focus="callbacks.setOverlayFocus"
 			data-wp-watch---inert="callbacks.setInertElements"
 			data-wp-on--keydown="actions.handleKeydown"
@@ -581,8 +580,6 @@ function block_core_image_print_lightbox_overlay() {
 							data-wp-bind--style="state.imgStyles"
 							data-wp-bind--src="state.enlargedSrc"
 							data-wp-bind--srcset="state.enlargedSrcset"
-							data-wp-on--load="actions.handleEnlargedImageLoad"
-							data-wp-on--error="actions.handleEnlargedImageLoad"
 							sizes="100vw"
 						>
 					</figure>

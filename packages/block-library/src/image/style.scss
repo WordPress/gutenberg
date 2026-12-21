@@ -454,19 +454,16 @@
 		opacity: 0.9;
 	}
 
+	// Faded in by `view.ts` after a swipe. Uses opacity, not visibility, so it
+	// stays hidden with the overlay when the lightbox closes.
 	.wp-lightbox-loading-indicator {
-		display: none;
 		position: absolute;
 		inset: 0;
 		z-index: 2000000;
 		margin: auto;
 		overflow: visible;
+		opacity: 0;
 		pointer-events: none;
-	}
-
-	&.is-loading .wp-lightbox-loading-indicator {
-		display: block;
-		animation: both turn-on-visibility 0.2s 0.4s, lightbox-loading-indicator-spin 1.4s linear infinite;
 	}
 
 	// A separate layer lets long captions scroll over the clipped image.
@@ -582,15 +579,6 @@
 				}
 			}
 		}
-	}
-}
-
-@keyframes lightbox-loading-indicator-spin {
-	0% {
-		transform: rotate(0deg);
-	}
-	100% {
-		transform: rotate(360deg);
 	}
 }
 

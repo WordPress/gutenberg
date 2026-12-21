@@ -316,7 +316,6 @@ export interface LightboxStore {
 		selectedGalleryId: string | null;
 		preloadTimers: Map< string, ReturnType< typeof setTimeout > >;
 		preloadedImageIds: Set< string >;
-		loadedEnlargedSrcs: Record< string, boolean >;
 		overlayEnabled: boolean;
 		overlayStyles: string;
 		scrollTopReset: number;
@@ -339,7 +338,6 @@ export interface LightboxStore {
 		readonly nextButtonAriaLabel: string | undefined;
 		readonly enlargedSrc: string;
 		readonly enlargedSrcset: string;
-		readonly isEnlargedImageLoading: boolean;
 		readonly figureStyles: string | false;
 		readonly imgStyles: string | false;
 		readonly isContentHidden: boolean;
@@ -350,7 +348,6 @@ export interface LightboxStore {
 		hideLightbox: () => void;
 		showPreviousImage: ( event: Event ) => void;
 		showNextImage: ( event: Event ) => void;
-		handleEnlargedImageLoad: () => void;
 		handleKeydown: ( event: KeyboardEvent ) => void;
 		handleTouchMove: ( event: TouchEvent ) => void;
 		handleTouchStart: ( event: TouchEvent ) => void;
