@@ -563,7 +563,18 @@ describe( 'normalizeFields: default getValue', () => {
 				[
 					'date',
 					'weekStartsOn',
-					[ undefined, null, -1, 7, 1.5, '1', 'monday', NaN, {} ],
+					[
+						undefined,
+						null,
+						-1,
+						7,
+						1.5,
+						'',
+						'1.5',
+						'monday',
+						NaN,
+						{},
+					],
 				],
 				[ 'datetime', 'datetime', [ undefined, null, 123, {} ] ],
 				[ 'time', 'time', [ undefined, null, 123, {} ] ],
@@ -572,7 +583,7 @@ describe( 'normalizeFields: default getValue', () => {
 				[
 					'number',
 					'decimals',
-					[ undefined, null, -1, 101, 1.5, '3', NaN, Infinity ],
+					[ undefined, null, -1, 101, 1.5, '', 'abc', NaN, Infinity ],
 				],
 				[
 					'integer',
@@ -624,6 +635,15 @@ describe( 'normalizeFields: default getValue', () => {
 				expect( getFormat( 'text', { date: 'F j, Y' } ) ).toEqual( {
 					date: 'F j, Y',
 				} );
+			} );
+
+			it( 'converts numeric strings for `weekStartsOn` and `decimals`', () => {
+				expect(
+					getFormat( 'date', { weekStartsOn: '1' } )
+				).toMatchObject( { weekStartsOn: 1 } );
+				expect(
+					getFormat( 'number', { decimals: ' 3 ' } )
+				).toMatchObject( { decimals: 3 } );
 			} );
 
 			it( 'accepts the bounds of the valid ranges', () => {
