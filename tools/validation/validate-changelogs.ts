@@ -433,6 +433,45 @@ export function parseArgs( argv: string[] ): ParseArgsResult {
 }
 
 /**
+ * Prints each line of an error. In GitHub Actions, a line that starts with a
+ * repository file path becomes an annotation on that file in the PR.
+ *
+ * @param message  Error lines, such as `path:line: message`.
+ * @param repoRoot Repository the paths belong to.
+ */
+function reportError( message: string, repoRoot: string ) {
+	for ( const line of message.split( '\n' ) ) {
+		const match = /^(.+?)(?::(\d+))?: /.exec( line );
+		const file =
+			match && relative( repoRoot, resolve( repoRoot, match[ 1 ] ) );
+		if (
+			process.env.GITHUB_ACTIONS !== 'true' ||
+			! file ||
+			file.startsWith( '..' ) ||
+			! existsSync( join( repoRoot, file ) )
+		) {
+			console.error( line );
+			continue;
+		}
+		// See https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-error-message.
+		const escape = ( value: string ) =>
+			value
+				.replaceAll( '%', '%25' )
+				.replaceAll( '\r', '%0D' )
+				.replaceAll( '\n', '%0A' );
+		const properties = [
+			`file=${ escape( file.split( sep ).join( '/' ) )
+				.replaceAll( ':', '%3A' )
+				.replaceAll( ',', '%2C' ) }`,
+			...( match[ 2 ] ? [ `line=${ match[ 2 ] }` ] : [] ),
+		];
+		console.error(
+			`::error ${ properties.join( ',' ) }::${ escape( line ) }`
+		);
+	}
+}
+
+/**
  * @param argv     CLI arguments (without node / script path).
  * @param repoRoot Repository to validate.
  * @return Exit code.
@@ -471,7 +510,7 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 	} catch ( error ) {
 		const message =
 			error instanceof Error ? error.message : String( error );
-		console.error( message );
+		reportError( message, repoRoot );
 		return 1;
 	}
 
@@ -523,7 +562,7 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 			requirePr,
 		} );
 		for ( const error of errors ) {
-			console.error( error );
+			reportError( error, repoRoot );
 			hasErrors = true;
 		}
 	}
@@ -543,7 +582,7 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 		)
 	);
 	for ( const error of fragmentErrors ) {
-		console.error( error );
+		reportError( error, repoRoot );
 	}
 	if ( fragmentErrors.size ) {
 		return 1;

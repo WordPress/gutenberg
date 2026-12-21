@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
 	parseArgs,
 	resolveChangelogPath,
@@ -109,6 +109,66 @@ describe( 'native fragment compilation in changelog lint', () => {
 			}
 		}
 	);
+} );
+
+test( 'annotates only the generated changelog that was edited', () => {
+	const root = mkdtempSync( join( tmpdir(), 'changelog-annotation-' ) );
+	vi.stubEnv( 'GITHUB_ACTIONS', 'true' );
+	try {
+		mkdirSync( join( root, '.changes', 'unreleased' ), {
+			recursive: true,
+		} );
+		writeFileSync(
+			join( root, '.changes', 'header.tpl.md' ),
+			'# Changelog\n'
+		);
+		writeFileSync(
+			join( root, '.changie.yaml' ),
+			[
+				'changesDir: .changes',
+				'unreleasedDir: unreleased',
+				'headerPath: header.tpl.md',
+				'versionExt: md',
+				'kinds:',
+				'  - label: Bug Fixes',
+				'projects:',
+				...[ 'components', 'ui' ].flatMap( ( key ) => [
+					`  - key: ${ key }`,
+					`    label: ${ key }`,
+					`    changelog: packages/${ key }/CHANGELOG.md`,
+				] ),
+			].join( '\n' )
+		);
+		for ( const key of [ 'components', 'ui' ] ) {
+			mkdirSync( join( root, 'packages', key ), { recursive: true } );
+			mkdirSync( join( root, '.changes', key ) );
+			writeFileSync(
+				join( root, '.changes', key, '1.0.0.md' ),
+				'## 1.0.0\n'
+			);
+		}
+		writeFileSync(
+			join( root, 'packages', 'components', 'CHANGELOG.md' ),
+			'# Changelog\n## 1.0.0\n'
+		);
+		writeFileSync(
+			join( root, 'packages', 'ui', 'CHANGELOG.md' ),
+			'# Changelog\n## Unreleased\n## 1.0.0\n'
+		);
+
+		expect( run( [ '--fragments-only' ], root ) ).toBe( 1 );
+		expect( console ).toHaveErroredWith(
+			expect.stringMatching(
+				/^::error file=packages\/ui\/CHANGELOG\.md::packages\/ui\/CHANGELOG\.md: This file is generated from \.changes\/ui\//
+			)
+		);
+		expect( console ).not.toHaveErroredWith(
+			expect.stringContaining( 'packages/components/CHANGELOG.md' )
+		);
+	} finally {
+		vi.unstubAllEnvs();
+		rmSync( root, { recursive: true, force: true } );
+	}
 } );
 
 const REPO_ROOT = resolve(

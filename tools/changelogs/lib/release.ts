@@ -17,7 +17,11 @@ export { attributeUnreleasedFragments } from './pr-attribution.ts';
  */
 export function checkGeneratedChangelogs( repoRoot = process.cwd() ) {
 	validateChangieProjects( repoRoot );
-	const { projects } = loadChangieConfig( repoRoot );
+	const {
+		projects,
+		changesDir = '.changes',
+		headerPath,
+	} = loadChangieConfig( repoRoot );
 	if ( ! projects.length ) {
 		return;
 	}
@@ -28,16 +32,40 @@ export function checkGeneratedChangelogs( repoRoot = process.cwd() ) {
 			`changie merge failed: ${ result.error?.message || result.stderr || result.stdout }`
 		);
 	}
-	const committed = projects
-		.map( ( { changelog } ) =>
-			readFileSync( resolve( repoRoot, changelog ), 'utf8' )
-		)
-		.join( '' );
-	if ( result.stdout !== committed ) {
-		throw new Error(
-			'The generated changelogs differ from the release files in .changes/. Use npm run changelog:add for pending entries. For corrections, edit the release file and run changie merge.'
-		);
+	const committed = projects.map( ( { changelog } ) =>
+		readFileSync( resolve( repoRoot, changelog ), 'utf8' )
+	);
+	if ( result.stdout === committed.join( '' ) ) {
+		return;
 	}
+	// Each changelog starts with the shared header, so split on it to name
+	// the files that differ. If that fails, name every changelog.
+	const header =
+		typeof headerPath === 'string'
+			? readFileSync(
+					resolve( repoRoot, changesDir, headerPath ),
+					'utf8'
+				).trim()
+			: '';
+	const generated = header
+		? result.stdout
+				.split( header )
+				.slice( 1 )
+				.map( ( part ) => header + part )
+		: [ result.stdout ];
+	throw new Error(
+		projects
+			.filter(
+				( _, i ) =>
+					generated.length !== projects.length ||
+					generated[ i ] !== committed[ i ]
+			)
+			.map(
+				( { key, changelog } ) =>
+					`${ changelog }: This file is generated from ${ changesDir }/${ key }/, so the next release would overwrite this edit. Use npm run changelog:add for pending entries. To correct a released note, edit its file in ${ changesDir }/${ key }/ and run npm exec --workspace @wordpress/changelog-tools --no -- changie merge.`
+			)
+			.join( '\n' )
+	);
 }
 
 /**
