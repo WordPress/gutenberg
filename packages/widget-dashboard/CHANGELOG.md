@@ -6,6 +6,10 @@
 
 -   The widget settings button exposes whether the settings drawer is open with `aria-expanded` ([#88922](https://github.com/WordPress/gutenberg/pull/88922)).
 
+### Internal
+
+-   Remove unused internal re-exports, and the `open` value that the widget settings toggle hook returned but nothing read ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
 ## 0.14.0 (2026-12-16)
 
 ### Enhancements
