@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the public `getViewConfig( kind, name, options )` selector, which returns the view configuration of an entity. It was a private selector before ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
+
 ### Enhancements
 
 -   `getAutosave`: Request the given author's autosave rather than resolving the whole collection through `getAutosaves`. WordPress stores one autosave per author and the selector only ever returns that author's, so on a post with many editors this fetches one record instead of all of them. `hasFetchedAutosaves` no longer reports on this request; use `hasFinishedResolution( 'getAutosave', [ postType, postId, authorId ] )` ([#71367](https://github.com/WordPress/gutenberg/pull/71367)).
@@ -18,6 +22,7 @@
 -   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
 -   `getRevisions` and `getRevision`: Fix the return types to use revision records (`PostRevision | GlobalStylesRevision`) instead of nested revision state maps ([#88349](https://github.com/WordPress/gutenberg/pull/88349)).
 -   `editEntityRecord` no longer adds an edit made with `isCached: true` to the undo history when there is no earlier undo level to merge it into, such as a value a block sets on itself as it loads. Undoing past the first change no longer makes the block set the value again and discard the redo history ([#87413](https://github.com/WordPress/gutenberg/pull/87413)).
+-   Real-time collaboration: Adding or removing a block after a post is loaded again no longer rewrites the unchanged blocks around it in the collaborative document, which made the saved document grow ([#88744](https://github.com/WordPress/gutenberg/pull/88744)).
 
 ## 9.3.0 (2026-12-02)
 
