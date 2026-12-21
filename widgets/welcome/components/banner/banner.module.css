@@ -21,6 +21,11 @@
 	z-index: 1;
 }
 
+/* Heading variants of `Text` set their own color. */
+.banner-heading {
+	color: inherit;
+}
+
 .banner-link {
 	color: inherit;
 	text-decoration: underline;

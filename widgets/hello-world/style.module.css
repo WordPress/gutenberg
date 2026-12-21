@@ -4,3 +4,8 @@
 	background-color: var(--wpds-color-background-surface-brand);
 	color: var(--wpds-color-foreground-interactive-brand);
 }
+
+/* Heading variants of `Text` set their own color. */
+.message {
+	color: inherit;
+}

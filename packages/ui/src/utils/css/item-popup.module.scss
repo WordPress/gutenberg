@@ -341,11 +341,11 @@
 			width: var(--wpds-dimension-size-3xs);
 			height: var(--wpds-dimension-size-3xs);
 		}
-	}
 
-	@layer compositions {
 		/* Override the color of the `Text` heading variant that renders the label. */
 		.group-label {
+			--_gcd-heading-color: var(--wpds-color-foreground-content-neutral-weak);
+
 			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
 	}
