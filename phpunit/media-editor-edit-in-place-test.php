@@ -111,7 +111,9 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$path = gutenberg_media_editor_get_edit_file_path( $id, array() );
 
 		$this->assertSame( dirname( get_attached_file( $id ) ), dirname( $path ) );
-		$this->assertMatchesRegularExpression( '/^canola-e[0-9]+\.jpg$/', wp_basename( $path ) );
+		// The upload may have been given a numeric suffix if an earlier test left a file of the same name.
+		$name = preg_quote( pathinfo( get_attached_file( $id ), PATHINFO_FILENAME ), '/' );
+		$this->assertMatchesRegularExpression( '/^' . $name . '-e[0-9]+\.jpg$/', wp_basename( $path ) );
 		$this->assertFileDoesNotExist( $path );
 	}
 
@@ -139,14 +141,15 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 	}
 
 	public function test_second_commit_keeps_the_original_backup_and_adds_the_superseded_edit() {
-		$id = $this->make_attachment();
+		$id       = $this->make_attachment();
+		$original = wp_basename( get_attached_file( $id ) );
 		gutenberg_media_editor_commit_image_file( $id, $this->stage_edit_file( $id ) );
 		$first_edit = wp_basename( get_attached_file( $id ) );
 
 		gutenberg_media_editor_commit_image_file( $id, $this->stage_edit_file( $id ) );
 
 		$backup_sizes = get_post_meta( $id, '_wp_attachment_backup_sizes', true );
-		$this->assertSame( 'canola.jpg', $backup_sizes['full-orig']['file'] );
+		$this->assertSame( $original, $backup_sizes['full-orig']['file'] );
 		$superseded = array_filter(
 			$backup_sizes,
 			static function ( $entry, $key ) use ( $first_edit ) {
