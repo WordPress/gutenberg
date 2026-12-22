@@ -20,7 +20,7 @@ To learn all about contributing to the Gutenberg project, see the [Contributor G
 
 -   Contributors should review the [overall process and best practices for pull requests](https://github.com/WordPress/gutenberg/blob/trunk/docs/contributors/repository-management.md#pull-requests), adhering to WordPress' [JavaScript coding standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/javascript/) and [accessibility coding standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/accessibility/).
 
--   You own your pull request. Write its description and answer review comments yourself, and be able to explain every change. Check for an open pull request for the same issue before you open one. Describe your testing in the pull request description, not in a comment that only says the tests pass.
+-   Using AI is fine, but you are responsible for your pull request. Try to answer reviews in your own words. Before opening a pull request, check if there is already one for the same issue.
 
 -   Accessibility should be top of mind and thoroughly tested by following the [accessibility testing instructions](https://github.com/WordPress/gutenberg/blob/HEAD/docs/contributors/accessibility-testing.md).
 
