@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   The `inserter-toggle` mixin now also sets `min-height`, so the toggle keeps its size now that `Button` uses `min-height` ([#XXXXX](https://github.com/WordPress/gutenberg/pull/XXXXX)).
+-   The `inserter-toggle` mixin now also sets `min-height`, so the toggle keeps its size now that `Button` uses `min-height` ([#88933](https://github.com/WordPress/gutenberg/pull/88933)).
 
 ## 15.3.0 (2026-12-16)
 
