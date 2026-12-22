@@ -110,5 +110,5 @@ export default function usePatternCategories() {
 		userPatterns,
 	] );
 
-	return { patternCategories, hasPatterns: !! patternCategories.length };
+	return { patternCategories };
 }
