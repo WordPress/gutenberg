@@ -1,9 +1,4 @@
-import {
-	pasteHandler,
-	hasBlockSupport,
-	createBlock,
-	getDefaultBlockName,
-} from '@wordpress/blocks';
+import { pasteHandler, hasBlockSupport } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import {
 	documentHasSelection,
@@ -208,7 +203,6 @@ export default function useClipboardHandler() {
 					: event.clipboardData
 			)!;
 			const isInternal = clipboardData.getData( 'rich-text' ) === 'true';
-			// Rich text can't paste across blocks.
 			if ( isInternal && ! isMultiSelection ) {
 				return { type: 'native' };
 			}
@@ -220,17 +214,9 @@ export default function useClipboardHandler() {
 				return { type: 'none' };
 			}
 
-			let blocks;
-			if ( files.length ) {
-				blocks = getBlocksFromFiles( files );
-			} else if ( isInternal ) {
-				// Copied from rich text: don't filter, or formats get lost.
-				blocks = [
-					createBlock( getDefaultBlockName()!, { content: html } ),
-				];
-			} else {
-				blocks = pasteHandler( { HTML: html, plainText, mode } );
-			}
+			const blocks = files.length
+				? getBlocksFromFiles( files )
+				: pasteHandler( { HTML: html, plainText, mode } );
 
 			// Inline paste: let rich text handle it.
 			if ( typeof blocks === 'string' ) {
