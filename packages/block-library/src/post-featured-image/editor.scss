@@ -135,6 +135,14 @@
 	}
 }
 
+// A Stack that wraps measures its items before it stretches them. A placeholder
+// with a relative width has its minimum width then, and with an aspect ratio
+// also its minimum height. Set the stretched width up front, so that the block
+// is as tall as its placeholder. `stretch` leaves room for margins, unlike `100%`.
+.is-vertical.is-content-justification-stretch > .wp-block-post-featured-image:has(.components-placeholder.has-relative-width) {
+	width: stretch;
+}
+
 div[data-type="core/post-featured-image"] {
 	img {
 		max-width: 100%;
