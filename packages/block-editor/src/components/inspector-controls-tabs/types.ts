@@ -35,10 +35,16 @@ export interface AdvancedControlsProps {
 	initialOpen?: boolean;
 }
 
+export type SectionStylePanel = 'typography' | 'background' | 'elements';
+
 export interface SectionStyleControlsProps {
 	blockName: string;
 	clientId: string;
 	contentClientIds: string[];
+	/**
+	 * The panels to render, in order. Defaults to all of them.
+	 */
+	panels?: SectionStylePanel[];
 }
 
 export interface StylesTabProps extends Partial< SectionStyleControlsProps > {

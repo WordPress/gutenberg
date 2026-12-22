@@ -3,7 +3,8 @@ import { useEffect } from '@wordpress/element';
 import { PanelBody } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { TAB_LIST_VIEW, TAB_SETTINGS, TAB_STYLES } from './utils';
-import StylesTab from './styles-tab';
+import StylesTab, { SectionStyleControls } from './styles-tab';
+import BlockStyles from '../block-styles';
 import { PrivateListView } from '../list-view';
 import AdvancedControls from './advanced-controls-panel';
 import InspectorControls from '../inspector-controls';
@@ -107,8 +108,38 @@ export default function InspectorControlsSingleColumn( {
 	const showAdvanced =
 		( hasTab( TAB_SETTINGS.name ) || isStacked ) && ! isDrilledIn;
 
+	// A pattern orders its panels by what they affect, from the pattern as
+	// a whole to its blocks: its own styles and controls, then its content,
+	// then styles for the kinds of blocks it holds. Template parts keep the
+	// full set of panels, in the usual order.
+	const isPattern = isSectionBlock && blockName !== 'core/template-part';
+	const showPatternStyles = isPattern && showStyles;
+	const ownControls = (
+		<>
+			<InspectorControls.Slot group="content" />
+			<InspectorControls.Slot group="list" />
+			<InspectorControls.Slot />
+			<InspectorControls.Slot group="bindings" />
+		</>
+	);
+
 	return (
 		<div className="block-editor-block-inspector__single-column">
+			{ showPatternStyles && (
+				<>
+					{ hasBlockStyles && (
+						// A pattern is a single selection, so its props are set.
+						<BlockStyles clientId={ clientId as string } />
+					) }
+					<SectionStyleControls
+						blockName={ blockName as string }
+						clientId={ clientId as string }
+						contentClientIds={ contentClientIds ?? [] }
+						panels={ [ 'background', 'typography' ] }
+					/>
+				</>
+			) }
+			{ isPattern && ownControls }
 			{ /* A pattern's content blocks form one tree, so a block with its
 			own List View, such as Buttons, lists its items in place instead
 			of in a panel of its own. Selecting a block drills the inspector
@@ -125,11 +156,16 @@ export default function InspectorControlsSingleColumn( {
 					/>
 				</PanelBody>
 			) }
-			<InspectorControls.Slot group="content" />
-			<InspectorControls.Slot group="list" />
-			<InspectorControls.Slot />
-			<InspectorControls.Slot group="bindings" />
-			{ showStyles && (
+			{ ! isPattern && ownControls }
+			{ showPatternStyles && (
+				<SectionStyleControls
+					blockName={ blockName as string }
+					clientId={ clientId as string }
+					contentClientIds={ contentClientIds ?? [] }
+					panels={ [ 'elements' ] }
+				/>
+			) }
+			{ showStyles && ! isPattern && (
 				<StylesTab
 					blockName={ blockName }
 					clientId={ clientId }
