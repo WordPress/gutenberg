@@ -1274,16 +1274,16 @@ Action that clears the block selection.
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### duplicateBlocks
 
-Action that duplicates a list of blocks.
+Duplicates one or more blocks.
 
 _Parameters_
 
-- _clientIds_ `string[]`:
-- _updateSelection_ `boolean`:
+- _clientIds_ `string|string[]`: A block client ID or an array of block client IDs.
+- _updateSelection_ `boolean`: Whether to select the duplicated blocks. Defaults to true.
 
 ### enterFormattedText
 
@@ -1405,12 +1405,14 @@ Undocumented declaration.
 
 Action that moves given blocks to a new position.
 
+Does not select the moved blocks. Blocks are moved in document order, using their current parents. When both an ancestor and its descendant are supplied in `clientIds`, only the ancestor moves, because its descendants move with it.
+
 _Parameters_
 
-- _clientIds_ `?string`: The client IDs of the blocks.
-- _fromRootClientId_ `?string`: Root client ID source.
+- _clientIds_ `string[]`: The client IDs of the blocks.
+- _fromRootClientId_ `?string`: Source parent fallback when the current parent is unavailable.
 - _toRootClientId_ `?string`: Root client ID destination.
-- _index_ `number`: The index to move the blocks to.
+- _index_ `number`: Destination index after removing moved blocks. Omit to append.
 
 ### moveBlocksUp
 

@@ -18,7 +18,9 @@ import {
 	isInSameBlock,
 } from '../../utils/dom';
 import { store as blockEditorStore } from '../../store';
+import { extendSelectionKey } from '../../store/private-keys';
 import { setContentEditableWrapper } from './utils';
+import { getCommonDepthClientIds } from '../list-view/utils';
 
 /**
  * Returns true if the element should consider edge navigation upon a keyboard
@@ -191,6 +193,7 @@ export function getClosestTabbable(
 export default function useArrowNav() {
 	const {
 		getMultiSelectedBlocksStartClientId,
+		getBlockParents,
 		getMultiSelectedBlocksEndClientId,
 		getNextBlockClientId,
 		getPreviousBlockClientId,
@@ -293,7 +296,16 @@ export default function useArrowNav() {
 							: getNextBlockClientId( focusClientId! );
 
 						if ( nextClientId ) {
-							multiSelect( anchorClientId!, nextClientId );
+							const { start, end } = getCommonDepthClientIds(
+								anchorClientId!,
+								nextClientId,
+								getBlockParents( anchorClientId! ),
+								getBlockParents( nextClientId ),
+								true
+							);
+							multiSelect( start, end, {
+								[ extendSelectionKey ]: true,
+							} );
 							event.preventDefault();
 						}
 					}

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `focus.focusable.isFocusable()` to check whether an individual element is focusable ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+
 ## 5.4.0 (2026-12-16)
 
 ### Enhancements

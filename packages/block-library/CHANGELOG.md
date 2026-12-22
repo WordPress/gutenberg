@@ -6,6 +6,10 @@
 
 -   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
 
+### Enhancements
+
+-   List: Disable indent and outdent for non-contiguous selections or selections spanning different lists ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).

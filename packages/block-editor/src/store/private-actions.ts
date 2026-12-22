@@ -28,10 +28,25 @@ const castArray = < T >( maybeArray: T | T[] ): T[] =>
 	Array.isArray( maybeArray ) ? maybeArray : [ maybeArray ];
 
 /**
- * Selects the supplied whole blocks, including blocks with different parents.
+ * Sets the selected whole blocks without announcing the selection.
  *
- * Do not use this action in editor UI yet. Some editor commands still assume
- * that selected blocks are contiguous siblings.
+ * @param clientIds       Selected block client IDs in selection order.
+ * @param initialPosition Initial caret position, or null to retain focus outside the canvas.
+ * @return Action object.
+ */
+export function setPerBlockSelection(
+	clientIds: string[],
+	initialPosition?: InitialPosition
+) {
+	return {
+		type: 'MULTI_SELECT_CLIENT_IDS' as const,
+		clientIds,
+		initialPosition,
+	};
+}
+
+/**
+ * Selects the supplied whole blocks, including blocks with different parents.
  *
  * The selection start and end both refer to the last selected block in the
  * supplied list.
@@ -51,11 +66,7 @@ export const multiSelectClientIds =
 			uniqueIds,
 			select.getBlockParents
 		);
-		dispatch( {
-			type: 'MULTI_SELECT_CLIENT_IDS',
-			clientIds: selectedClientIds,
-			initialPosition,
-		} );
+		dispatch.setPerBlockSelection( selectedClientIds, initialPosition );
 		const count = select.getSelectedBlockCount();
 		speak(
 			sprintf(
@@ -66,6 +77,84 @@ export const multiSelectClientIds =
 			),
 			'assertive'
 		);
+	};
+
+/**
+ * Adds or removes one whole block without extending a selection range.
+ *
+ * @param clientId        Block to toggle.
+ * @param initialPosition Initial canvas position, or null to retain external focus.
+ * @return Selection thunk.
+ */
+export const toggleBlockSelection =
+	( clientId: string, initialPosition: InitialPosition = 0 ) =>
+	( { select, dispatch }: BlockEditorThunkArgs ) => {
+		if (
+			! select.isSelectionEnabled() ||
+			! select.getBlock( clientId ) ||
+			select.getBlockEditingMode( clientId ) === 'disabled'
+		) {
+			return;
+		}
+		const selected =
+			select.getPerBlockSelectionClientIds() ??
+			select.getSelectedBlockClientIds();
+		if (
+			select
+				.getBlockParents( clientId )
+				.some( ( parent ) => selected.includes( parent ) )
+		) {
+			return;
+		}
+		dispatch.multiSelectClientIds(
+			selected.includes( clientId )
+				? selected.filter( ( id ) => id !== clientId )
+				: [ ...selected, clientId ],
+			initialPosition
+		);
+	};
+
+/**
+ * Pastes blocks after the last selected block without replacing selected blocks.
+ *
+ * @param blocks          Clipboard blocks.
+ * @param clientIds       Selected target IDs in document order.
+ * @param initialPosition Initial canvas position, or null to retain List View focus.
+ * @return Thunk inserting all clipboard blocks, or none if the destination rejects them.
+ */
+export const pasteBlocksAfter =
+	(
+		blocks: Block[],
+		clientIds: string[],
+		initialPosition: InitialPosition = 0
+	) =>
+	( { select, dispatch, registry }: BlockEditorThunkArgs ) => {
+		const lastId = clientIds[ clientIds.length - 1 ];
+		if ( ! blocks.length || ! lastId || ! select.getBlock( lastId ) ) {
+			return;
+		}
+		const parent = select.getBlockRootClientId( lastId );
+		if (
+			! blocks.every( ( block ) =>
+				select.canInsertBlockType( block.name, parent )
+			)
+		) {
+			return;
+		}
+		registry.batch( () => {
+			dispatch.insertBlocks(
+				blocks,
+				select.getBlockIndex( lastId ) + 1,
+				parent,
+				false,
+				initialPosition
+			);
+			dispatch.multiSelectClientIds(
+				blocks.map( ( block ) => block.clientId ),
+				initialPosition
+			);
+		} );
+		return blocks.map( ( block ) => block.clientId );
 	};
 
 /**

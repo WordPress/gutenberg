@@ -6,6 +6,10 @@
 
 -   Add the public `getViewConfig( kind, name, options )` selector, which returns the view configuration of an entity. It was a private selector before ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
 
+### Enhancements
+
+-   Real-time collaboration: Preserve non-contiguous block selections through undo and redo and share them with other users ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements

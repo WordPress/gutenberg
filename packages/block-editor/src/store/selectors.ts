@@ -29,6 +29,7 @@ import {
 	getGrammar,
 	mapUserPattern,
 	getFallbackInsertionRoots,
+	filterOutChildClientIds,
 } from './utils';
 import { orderBy } from '../utils/sorting';
 import { STORE_NAME } from './constants';
@@ -45,6 +46,7 @@ import {
 	getClientIdsTree,
 	DEFAULT_BLOCK_STYLE_STATE,
 	getStyleStateViewport,
+	areBlocksContiguous,
 } from './private-selectors';
 import type {
 	InserterItem,
@@ -2261,7 +2263,17 @@ export function canMoveBlock( state: State, clientId: string ) {
  * @return {boolean} Whether the given blocks are allowed to be moved.
  */
 export function canMoveBlocks( state: State, clientIds: string[] ) {
-	return clientIds.every( ( clientId ) => canMoveBlock( state, clientId ) );
+	const uniqueIds = new Set( clientIds );
+	return (
+		clientIds.length > 0 &&
+		uniqueIds.size === clientIds.length &&
+		// Validate all supplied IDs before filtering, so a request containing a
+		// missing block is rejected as a whole.
+		clientIds.every( ( id ) => !! getBlock( state, id ) ) &&
+		filterOutChildClientIds( clientIds, ( id ) =>
+			getBlockParents( state, id )
+		).every( ( id ) => canMoveBlock( state, id ) )
+	);
 }
 
 /**
@@ -2813,6 +2825,14 @@ export const getBlockTransformItems = createRegistrySelector( ( select ) =>
 			const normalizedBlocks = Array.isArray( blocks )
 				? blocks
 				: [ blocks ];
+			if (
+				! areBlocksContiguous(
+					state,
+					normalizedBlocks.map( ( block ) => block.clientId )
+				)
+			) {
+				return EMPTY_ARRAY;
+			}
 			const buildBlockTypeTransformItem = buildBlockTypeItem( state, {
 				buildScope: 'transform',
 			} );
@@ -2876,6 +2896,8 @@ export const getBlockTransformItems = createRegistrySelector( ( select ) =>
 		) => [
 			getBlockTypes(),
 			state.preferences.insertUsage,
+			state.blocks.order,
+			state.blocks.parents,
 			...getInsertBlockTypeDependants( select )( state, rootClientId ),
 		]
 	)
@@ -3193,6 +3215,14 @@ export const __experimentalGetPatternTransformItems = createRegistrySelector(
 				if ( ! blocks ) {
 					return EMPTY_ARRAY;
 				}
+				if (
+					! areBlocksContiguous(
+						state,
+						blocks.map( ( block ) => block.clientId )
+					)
+				) {
+					return EMPTY_ARRAY;
+				}
 				/**
 				 * For now we only handle blocks without InnerBlocks and take into account
 				 * the `role` property of blocks' attributes for the transformation.
@@ -3229,7 +3259,14 @@ export const __experimentalGetPatternTransformItems = createRegistrySelector(
 				state: State,
 				blocks: TreeBlock[],
 				rootClientId?: string | null
-			) => getAllowedPatternsDependants( select )( state, rootClientId )
+			) => [
+				state.blocks.order,
+				state.blocks.parents,
+				...getAllowedPatternsDependants( select )(
+					state,
+					rootClientId
+				),
+			]
 		)
 );
 
@@ -3720,11 +3757,15 @@ export const isUngroupable = createRegistrySelector(
 export const isGroupable = createRegistrySelector(
 	( select ) =>
 		( state: State, clientIds: string[] = EMPTY_ARRAY ) => {
-			const { getGroupingBlockName } = select( blocksStore );
-			const groupingBlockName = getGroupingBlockName();
 			const _clientIds = clientIds?.length
 				? clientIds
 				: getSelectedBlockClientIds( state );
+			// Grouping requires contiguous blocks with the same parent.
+			if ( ! areBlocksContiguous( state, _clientIds ) ) {
+				return false;
+			}
+			const { getGroupingBlockName } = select( blocksStore );
+			const groupingBlockName = getGroupingBlockName();
 			const rootClientId = _clientIds?.length
 				? getBlockRootClientId( state, _clientIds[ 0 ] )
 				: undefined;

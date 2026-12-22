@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Selection: Select non-contiguous blocks in the canvas and List View, including with the keyboard. Change block settings, drag, duplicate, cut, copy, paste, and delete with non-contiguous selections ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+
 ### Enhancements
 
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).

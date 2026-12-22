@@ -655,7 +655,11 @@ export type Action =
 	| {
 			type: 'MOVE_BLOCKS_TO_POSITION';
 			clientIds: string[];
-			fromRootClientId?: string | null;
+			/**
+			 * Source parent, or an array of source parents when moving blocks together.
+			 * With an array, index is relative to the destination after removing moved blocks.
+			 */
+			fromRootClientId?: string | string[] | null;
 			toRootClientId?: string | null;
 			index?: number;
 	  }

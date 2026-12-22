@@ -8,6 +8,7 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
 import {
 	getBlocksFromFiles,
@@ -19,13 +20,14 @@ import { getPasteEventData } from '../../utils/pasting';
 import { getBlockClientId } from '../../utils/dom';
 import { getTextDropPoint } from '../rich-text/event-listeners/drag-and-drop';
 import type { WritingFlowClipboardEvent } from './types';
+import type { BlockEditorThunkArgs } from '../../store/types';
 
 type PasteResult =
 	// Rich text or the browser pastes.
 	| { type: 'native' }
 	// Handled without inserting anything.
 	| { type: 'none' }
-	| { type: 'replace' | 'split'; blocks: Block[] };
+	| { type: 'replace' | 'split' | 'insert-after'; blocks: Block[] };
 
 /**
  * Whether the DOM selection entirely spans the content of the given block,
@@ -68,7 +70,10 @@ export default function useClipboardHandler() {
 		getBlockRootClientId,
 		getBlockAttributes,
 		getSelectionStart,
-	} = useSelect( blockEditorStore );
+		isSelectionContiguous,
+	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+		useSelect( blockEditorStore )
+	);
 	const {
 		flashBlock,
 		removeBlocks,
@@ -77,7 +82,10 @@ export default function useClipboardHandler() {
 		__unstableExpandSelection,
 		__unstableSplitSelection,
 		selectionChange,
-	} = useDispatch( blockEditorStore );
+		pasteBlocksAfter,
+	} = unlock< BlockEditorThunkArgs[ 'dispatch' ] >(
+		useDispatch( blockEditorStore )
+	);
 	const notifyCopy = useNotifyCopy();
 
 	return useRefEffect< HTMLElement >( ( node ) => {
@@ -222,6 +230,10 @@ export default function useClipboardHandler() {
 				return { type: 'native' };
 			}
 
+			if ( isFullySelected && ! isSelectionContiguous() ) {
+				return { type: 'insert-after', blocks };
+			}
+
 			const rootClientId = getBlockRootClientId( clientId );
 			const rootBlockName = getBlockName( rootClientId );
 			const newBlocks = getInsertableBlocks(
@@ -278,7 +290,9 @@ export default function useClipboardHandler() {
 
 			event.preventDefault();
 
-			if ( result.type === 'replace' ) {
+			if ( result.type === 'insert-after' ) {
+				pasteBlocksAfter( result.blocks, selectedBlockClientIds );
+			} else if ( result.type === 'replace' ) {
 				replaceBlocks(
 					selectedBlockClientIds,
 					result.blocks,

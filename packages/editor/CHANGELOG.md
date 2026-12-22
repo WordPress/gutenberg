@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Real-time collaboration: Highlight each selected block, or its nearest visible parent when hidden inside collapsed content ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 
 ### Deprecations
