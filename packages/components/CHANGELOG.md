@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `GradientPicker`, `CustomGradientPicker`: Add a subtle border to the gradient bar and round the gradient preview to match the bar's corners ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).

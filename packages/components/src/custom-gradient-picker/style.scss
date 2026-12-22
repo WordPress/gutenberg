@@ -18,6 +18,10 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 	.components-custom-gradient-picker__gradient-bar-background {
 		position: absolute;
 		inset: 0;
+		border-radius: inherit;
+		// An inset shadow paints above the gradient, so the edge stays visible
+		// against surfaces that match the gradient's end colors.
+		box-shadow: inset 0 0 0 $border-width var(--wpds-color-stroke-surface-neutral);
 	}
 
 	.components-custom-gradient-picker__markers-container {
