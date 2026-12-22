@@ -126,8 +126,8 @@ export default function DateEdit( {
 		},
 		[ data.type, data.id ]
 	);
-	// Reset is available whenever there is a date, so there is nothing to
-	// reset only once the date is `null`: the post takes its date on save.
+	// Nothing to reset while the date is `null` or floats: either way the post
+	// takes its date when it is saved.
 	const isReset = ! value;
 	const isFloating = isDateFloating( {
 		...data,
@@ -201,11 +201,11 @@ export default function DateEdit( {
 					variant="secondary"
 					__next40pxDefaultSize
 					accessibleWhenDisabled
-					disabled={ isReset }
+					disabled={ isReset || isFloating }
 					onClick={ onReset }
 					aria-describedby={ note ? noteId : undefined }
 				>
-					{ __( 'Reset' ) }
+					{ __( 'Reset to current time' ) }
 				</WCButton>
 			) }
 			{ note && (
