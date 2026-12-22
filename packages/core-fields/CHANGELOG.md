@@ -25,3 +25,4 @@
 - Parent field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the parent change ([#88570](https://github.com/WordPress/gutenberg/pull/88570)).
 - Slug field: Link the permalink to the post URL, so the link no longer 404s for drafts ([#88472](https://github.com/WordPress/gutenberg/pull/88472)).
 - Discussion field: Save "Closed" as `closed`, so the setting stays closed on WordPress versions that register `open` as its default ([#88759](https://github.com/WordPress/gutenberg/pull/88759)).
+- Publish date label: Show the full date instead of "Today" or "Tomorrow" when the user's and site's UTC offsets differ on the scheduled date, and show the site's timezone abbreviation for that date ([#88780](https://github.com/WordPress/gutenberg/pull/88780)).
