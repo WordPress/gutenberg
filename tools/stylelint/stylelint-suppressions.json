@@ -1463,10 +1463,5 @@
 		"logical-css/require-logical-properties": {
 			"count": 1
 		}
-	},
-	"packages/editor/src/components/collaborators-presence/styles/collaborators-list.scss": {
-		"declaration-property-max-values": {
-			"count": 1
-		}
 	}
 }
