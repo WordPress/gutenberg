@@ -189,6 +189,21 @@ function CommandItem( { command, search, onRun }: CommandItemProps ) {
 	);
 }
 
+// A loader can be registered again under the same name with a different hook.
+// Calling a different hook from the same component would break the rules of
+// hooks, so each hook gets its own id, used in the key to force a remount.
+const loaderHookIds = new WeakMap< object, number >();
+let nextLoaderHookId = 0;
+
+function getLoaderHookId( hook: object ) {
+	let id = loaderHookIds.get( hook );
+	if ( id === undefined ) {
+		id = nextLoaderHookId++;
+		loaderHookIds.set( hook, id );
+	}
+	return id;
+}
+
 // Renders nothing; it exists to call one loader hook in isolation, so that a
 // varying number of loaders does not break the rules of hooks.
 function LoaderRunner( { loader, search, onResolved }: LoaderRunnerProps ) {
@@ -387,7 +402,9 @@ function CommandPalette( { onClose }: { onClose: () => void } ) {
 				>
 					{ activeLoaders.map( ( loader ) => (
 						<LoaderRunner
-							key={ loader.name }
+							key={ `${ loader.name }-${ getLoaderHookId(
+								loader.hook
+							) }` }
 							loader={ loader }
 							search={ search }
 							onResolved={ onResolved }
