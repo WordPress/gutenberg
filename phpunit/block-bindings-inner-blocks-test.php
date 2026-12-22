@@ -181,11 +181,32 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 
 	public function data_values_without_inner_blocks() {
 		return array(
-			'no value'                => array( null ),
-			'whitespace'              => array( " \n\t" ),
-			'plain text'              => array( 'One' ),
-			'markup opening a closer' => array( '<!-- /wp:paragraph --><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->' ),
-			'array'                   => array( array( '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->' ) ),
+			'no value' => array( null ),
+			'array'    => array( array( '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->' ) ),
+		);
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @dataProvider data_values_with_html_outside_blocks
+	 *
+	 * @param string $value    The value of the source.
+	 * @param string $expected The markup inside the Group.
+	 */
+	public function test_value_with_html_outside_blocks_replaces_inner_blocks( $value, $expected ) {
+		$this->value = $value;
+		$output      = $this->render_group();
+		$this->assertStringContainsString( $expected, $output );
+		$this->assertStringNotContainsString( 'Default', $output );
+	}
+
+	public function data_values_with_html_outside_blocks() {
+		return array(
+			'classic content'             => array( "<p>One</p>\n<p>Two</p>", "<p>One</p>\n<p>Two</p>" ),
+			'plain text'                  => array( 'One', 'One' ),
+			'HTML before the first block' => array( '<p>One</p><!-- wp:html --><p>Two</p><!-- /wp:html -->', '<p>One</p><p>Two</p>' ),
+			'unsafe HTML'                 => array( '<b onclick="alert(1)">One</b>', '<b>One</b>' ),
 		);
 	}
 
@@ -1285,7 +1306,8 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 			foreach ( range( 1, 6 ) as $item ) {
 				$markup .= $this->bound_group_markup( array( 'item' => $item ) );
 			}
-			return do_blocks( $markup );
+			do_blocks( $markup );
+			return null;
 		};
 		$this->render_group();
 
@@ -1434,10 +1456,21 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	 * @covers ::excerpt_remove_blocks
 	 */
 	public function test_excerpt_of_a_rejected_value_has_the_text_of_the_own_inner_blocks() {
-		$this->value = 'Plain text';
+		$this->value = null;
 		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
 		$this->assertStringContainsString( '>Default</p>', $excerpt );
-		$this->assertStringNotContainsString( 'Plain text', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_has_the_html_outside_blocks_of_the_value() {
+		$this->value = '<p>One</p>';
+		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
+		$this->assertStringContainsString( '<p>One</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Default', $excerpt );
 	}
 
 	/**

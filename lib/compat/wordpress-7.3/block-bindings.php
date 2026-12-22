@@ -3,8 +3,9 @@
  * Block bindings additions for WordPress 7.3.
  *
  * A block bindings source supplies the inner blocks of a Group or Column block
- * through `metadata.bindings.innerBlocks`. Block markup replaces the fallback
- * inner blocks, an empty string removes them, and any other value keeps them.
+ * through `metadata.bindings.innerBlocks`. A string replaces the fallback
+ * inner blocks with its blocks, an empty one removes them, and any other value
+ * keeps them. HTML outside blocks is a Classic block, as in post content.
  * Automatic excerpts show the supplied inner blocks too.
  *
  * In Core, this goes in `get_block_bindings_supported_attributes()`,
@@ -70,30 +71,6 @@ function gutenberg_block_bindings_remove_inner_blocks_from_editor( $settings ) {
 	return $settings;
 }
 add_filter( 'block_editor_settings_all', 'gutenberg_block_bindings_remove_inner_blocks_from_editor' );
-
-/**
- * Determines whether a source value supplies inner blocks: an empty string, or
- * markup whose first block delimiter, after any whitespace, opens a block.
- *
- * @since 7.3.0
- *
- * @param string $value The value of the source.
- * @return bool Whether the value supplies inner blocks.
- */
-function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
-	if ( '' === $value ) {
-		return true;
-	}
-
-	$processor = new WP_Block_Processor( $value );
-	while ( $processor->next_token() ) {
-		if ( $processor->is_html() && ! $processor->is_non_whitespace_html() ) {
-			continue;
-		}
-		return ! $processor->is_html() && $processor->opens_block();
-	}
-	return false;
-}
 
 /**
  * Stops tracking a bound block, and the ones rendering inside it, once its
@@ -454,7 +431,7 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 	}
 
 	try {
-		if ( is_string( $value ) && gutenberg_block_bindings_is_inner_blocks_value( $value ) ) {
+		if ( is_string( $value ) ) {
 			$blocks        = gutenberg_block_bindings_parse_bound_inner_blocks( $value );
 			$inner_content = gutenberg_block_bindings_get_inner_content_with_slots( $block_instance->parsed_block['innerContent'] ?? null, count( $blocks ) );
 		}
