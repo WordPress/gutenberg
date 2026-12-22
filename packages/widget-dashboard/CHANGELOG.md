@@ -4,6 +4,7 @@
 
 ### Internal
 
+-   Remove unused internal re-exports, and the `open` value that the widget settings toggle hook returned but nothing read ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
 -   Remove private API usage and `@wordpress/private-apis` dependency ([#86118](https://github.com/WordPress/gutenberg/pull/86118)).
 
 ## 0.14.0 (2026-12-16)
