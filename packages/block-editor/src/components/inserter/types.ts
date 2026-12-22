@@ -18,6 +18,7 @@ import type {
 	InserterItem,
 	ParsedBlockPattern,
 } from '../../store/types';
+import type { onlyPatternsKey } from './only-patterns-key';
 
 /**
  * Props the inserter passes to its toggle, or to `renderToggle`.
@@ -275,8 +276,8 @@ export interface QuickInserterProps {
 }
 
 export interface InserterProps {
-	/** Makes the quick inserter offer patterns only. */
-	onlyPatterns?: boolean;
+	/** POC: makes the quick inserter offer patterns only. Private. */
+	[ onlyPatternsKey ]?: boolean;
 	clientId?: string | null;
 	rootClientId?: string | null;
 	disabled?: boolean;

@@ -14,6 +14,7 @@ import { plus } from '@wordpress/icons';
 import type { BlockType } from '@wordpress/blocks';
 import InserterMenu from './menu';
 import QuickInserter from './quick-inserter';
+import { onlyPatternsKey } from './only-patterns-key';
 import { store as blockEditorStore } from '../../store';
 import { getSiblingBlockAttributes } from '../../utils/sibling-block-attributes';
 import { getAppenderLabel } from './get-appender-label';
@@ -96,7 +97,7 @@ const UnforwardedInserter = (
 		// This prop is experimental to give some time for the quick inserter to mature
 		// Feel free to make them stable after a few releases.
 		__experimentalIsQuick: isQuick,
-		onlyPatterns,
+		[ onlyPatternsKey ]: onlyPatterns,
 		onSelectOrClose,
 		onToggle,
 		renderToggle: renderToggleProp,

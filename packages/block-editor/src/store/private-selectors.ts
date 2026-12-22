@@ -951,6 +951,36 @@ export function isWithinEditedContentOnlySection(
 }
 
 /**
+ * POC: whether a block is a pattern, synced or not.
+ *
+ * @param state    Global application state.
+ * @param clientId Client ID of the block.
+ */
+function isPatternBlock( state: State, clientId: string ) {
+	return (
+		getBlockName( state, clientId ) === 'core/block' ||
+		!! getBlockAttributes( state, clientId )?.metadata?.patternName
+	);
+}
+
+/**
+ * POC: whether a selected block inside a pattern shows its own inspector
+ * tools instead of the pattern's. Other sections, such as content-only locked
+ * groups and template parts, keep showing theirs.
+ *
+ * @param state    Global application state.
+ * @param clientId Client ID of the block.
+ */
+export function showsOwnToolsInPattern( state: State, clientId: string ) {
+	const section = getParentSectionBlock( state, clientId );
+	return (
+		!! section &&
+		isPatternBlock( state, section ) &&
+		getBlockEditingMode( state, clientId ) !== 'disabled'
+	);
+}
+
+/**
  * POC: returns the pattern that holds the selection while patterns are edited
  * as sections: the selected pattern, the pattern the selected block belongs
  * to, or the pattern being edited. Patterns can be synced or not; other
@@ -979,14 +1009,7 @@ export function getSelectedPatternSection( state: State ) {
 	} else {
 		section = getParentSectionBlock( state, selectedClientId );
 	}
-	if ( ! section ) {
-		return undefined;
-	}
-
-	const isPattern =
-		getBlockName( state, section ) === 'core/block' ||
-		!! getBlockAttributes( state, section )?.metadata?.patternName;
-	return isPattern ? section : undefined;
+	return section && isPatternBlock( state, section ) ? section : undefined;
 }
 
 /**

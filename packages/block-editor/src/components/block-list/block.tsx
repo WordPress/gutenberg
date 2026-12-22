@@ -721,6 +721,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				getSelectedPatternSection,
 				getBlockEditingMode,
 				getSelectedBlockClientId,
+				showsOwnToolsInPattern,
 				getBlockName,
 				isFirstMultiSelectedBlock,
 				getMultiSelectedBlockClientIds,
@@ -828,7 +829,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				!! selectedClientId &&
 				selectedClientId !== clientId &&
 				selectedClientId !== sectionBlockClientId &&
-				getBlockEditingMode( selectedClientId ) !== 'disabled';
+				showsOwnToolsInPattern( selectedClientId );
 			const isSelectionWithinCurrentSection =
 				! isAnotherInnerBlockSelected &&
 				( isBlockSelected( sectionBlockClientId ) ||

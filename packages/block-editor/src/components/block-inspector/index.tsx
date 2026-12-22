@@ -209,6 +209,8 @@ function BlockInspector() {
 			getParentSectionBlock,
 			isSectionBlock: _isSectionBlock,
 			getEditedContentOnlySection,
+			isWithinEditedContentOnlySection,
+			showsOwnToolsInPattern,
 			getBlockEditingMode,
 			canEditBlockStyleVariationInPattern,
 			getSelectedBlockStyleState,
@@ -217,13 +219,14 @@ function BlockInspector() {
 		} = unlock( select( blockEditorStore ) );
 		const { getBlockStyles } = select( blocksStore );
 		const _selectedBlockClientId = getSelectedBlockClientId();
-		// A selected block shows its own tools, even inside a pattern. Only
-		// a block that can't be edited defers to its section.
+		// A selected block inside a pattern shows its own tools. In other
+		// sections it defers to the section.
 		const _renderedBlockClientId =
-			getBlockEditingMode( _selectedBlockClientId ) === 'disabled'
-				? getParentSectionBlock( _selectedBlockClientId ) ||
-					_selectedBlockClientId
-				: _selectedBlockClientId;
+			isWithinEditedContentOnlySection( _selectedBlockClientId ) ||
+			showsOwnToolsInPattern( _selectedBlockClientId )
+				? _selectedBlockClientId
+				: getParentSectionBlock( _selectedBlockClientId ) ||
+					_selectedBlockClientId;
 		const _renderedBlockName =
 			_renderedBlockClientId && getBlockName( _renderedBlockClientId );
 		const _blockType =

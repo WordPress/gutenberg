@@ -2,6 +2,7 @@ import { useSelect } from '@wordpress/data';
 import { _x } from '@wordpress/i18n';
 import BlockPopoverInbetween from '../block-popover/inbetween';
 import Inserter from '../inserter';
+import { onlyPatternsKey } from '../inserter/only-patterns-key';
 import ZoomOutModeInserterButton from './zoom-out-mode-inserter-button';
 import useIsUnderBlockToolbar from './use-is-under-block-toolbar';
 import { store as blockEditorStore } from '../../store';
@@ -44,9 +45,13 @@ function SectionPatternInserter() {
 				getBlockEditingMode,
 				getTemplateLock,
 				getSelectedPatternSection,
+				getSettings,
+				isTyping,
 			} = unlock( select( blockEditorStore ) );
 			const section = getSelectedPatternSection();
-			if ( ! section ) {
+			// Same as the other in-canvas inserters: not while typing, and
+			// not in Distraction free.
+			if ( ! section || isTyping() || getSettings().isDistractionFree ) {
 				return {};
 			}
 
@@ -116,7 +121,7 @@ function SectionPatternInserter() {
 					rootClientId={ rootClientId }
 					clientId={ insertBeforeClientId }
 					isAppender={ ! insertBeforeClientId }
-					onlyPatterns
+					{ ...{ [ onlyPatternsKey ]: true } }
 					__experimentalIsQuick
 					renderToggle={ ( { onToggle, isOpen } ) => (
 						<SideButton

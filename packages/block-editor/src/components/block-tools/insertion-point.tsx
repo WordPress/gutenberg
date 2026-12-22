@@ -10,6 +10,7 @@ import {
 import { __unstableMotion as motion } from '@wordpress/components';
 import { useReducedMotion } from '@wordpress/compose';
 import Inserter from '../inserter';
+import { onlyPatternsKey } from '../inserter/only-patterns-key';
 import { store as blockEditorStore } from '../../store';
 import BlockPopoverInbetween from '../block-popover/inbetween';
 import BlockDropZonePopover from '../block-popover/drop-zone';
@@ -235,7 +236,7 @@ function InbetweenInsertionPointPopover( {
 							clientId={ nextClientId }
 							rootClientId={ rootClientId }
 							__experimentalIsQuick
-							onlyPatterns={ isBetweenPatterns }
+							{ ...{ [ onlyPatternsKey ]: isBetweenPatterns } }
 							onToggle={ ( isOpen: boolean ) => {
 								openRef.current = isOpen;
 							} }
