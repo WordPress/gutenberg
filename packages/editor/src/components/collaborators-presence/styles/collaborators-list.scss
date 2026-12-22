@@ -23,6 +23,7 @@
 		padding: $grid-unit-10 $grid-unit-20;
 
 		&-title {
+			color: var(--wpds-color-foreground-content-neutral-strong);
 			font-size: var(--wpds-typography-font-size-md);
 			font-weight: var(--wpds-typography-font-weight-emphasis);
 			line-height: var(--wpds-typography-line-height-sm);

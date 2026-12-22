@@ -39,8 +39,11 @@ export default function NavigationMenuContent( {
 	// `undefined` (and crashing the screen). This component only renders once
 	// `useEditorAssets` reports the assets ready, which is exactly when the
 	// global is defined — do not "clean this up" into an import.
+	const { wp } = window as typeof window & {
+		wp: { blockLibrary: { privateApis: unknown } };
+	};
 	const { NavigationLinkUI, hasNavigationInnerBlockAppender } = unlock(
-		( window as any ).wp.blockLibrary.privateApis
+		wp.blockLibrary.privateApis
 	);
 
 	const { listViewRootClientId, isLoading, hasChildren } = useSelect(
