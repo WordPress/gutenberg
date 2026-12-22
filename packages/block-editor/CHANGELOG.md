@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Keep a controlled block's inner blocks reference stable when the root blocks are reset and its preserved sub-tree is unchanged, so nested controllers such as a Navigation block inside a template part no longer report an edit they did not make. That spurious edit could shadow menu content refetched from the server, leaving the block stale until a reload ([#XXXXX](https://github.com/WordPress/gutenberg/pull/XXXXX)).
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
 -   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
 -   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).

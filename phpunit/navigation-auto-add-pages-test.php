@@ -6,13 +6,29 @@
  */
 
 /**
+ * @covers ::gutenberg_register_navigation_auto_add_pages_meta
  * @covers ::gutenberg_navigation_auto_add_page_on_publish
  */
-class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_UnitTestCase {
+class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 	const META_KEY = 'wp_navigation_auto_add_pages';
+
+	protected static $admin_id;
+
+	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
+		self::$admin_id = $factory->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			grant_super_admin( self::$admin_id );
+		}
+	}
+
+	public static function wpTearDownAfterClass() {
+		self::delete_user( self::$admin_id );
+	}
 
 	public function set_up() {
 		parent::set_up();
+		// The test framework unregisters every meta key after each test.
+		gutenberg_register_navigation_auto_add_pages_meta();
 		// Content is saved unfiltered, as by an administrator, unless a test
 		// turns kses on.
 		kses_remove_filters();
@@ -154,6 +170,39 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_UnitTestCase {
 			),
 			$block['attrs']['metadata']['bindings']
 		);
+	}
+
+	/*
+	 * Meta registration.
+	 */
+
+	public function test_meta_is_registered_as_boolean_for_rest() {
+		$registered = get_registered_meta_keys( 'post', 'wp_navigation' );
+
+		$this->assertArrayHasKey( self::META_KEY, $registered );
+		$this->assertSame( 'boolean', $registered[ self::META_KEY ]['type'] );
+		$this->assertTrue( $registered[ self::META_KEY ]['single'] );
+		$this->assertNotEmpty( $registered[ self::META_KEY ]['show_in_rest'] );
+		$this->assertFalse( $registered[ self::META_KEY ]['default'] );
+		$this->assertTrue( post_type_supports( 'wp_navigation', 'custom-fields' ) );
+	}
+
+	public function test_meta_is_readable_and_writable_through_rest() {
+		wp_set_current_user( self::$admin_id );
+		$menu_id = $this->create_menu( '' );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/navigation/' . $menu_id );
+		$request->set_param( 'context', 'edit' );
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertFalse( $response->get_data()['meta'][ self::META_KEY ] );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/navigation/' . $menu_id );
+		$request->set_body_params( array( 'meta' => array( self::META_KEY => true ) ) );
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertTrue( $response->get_data()['meta'][ self::META_KEY ] );
+		$this->assertTrue( (bool) get_post_meta( $menu_id, self::META_KEY, true ) );
 	}
 
 	/*

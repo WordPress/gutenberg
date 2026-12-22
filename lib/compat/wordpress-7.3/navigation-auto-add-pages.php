@@ -8,11 +8,38 @@
  * nested under its parent's link when the menu has one, which turns that link
  * into a submenu. Existing items are never reordered, renamed or removed.
  *
- * The setting is the `wp_navigation_auto_add_pages` post meta on the menu. It
- * isn't registered or shown in the editor yet, so no menu has it on.
- *
  * @package gutenberg
  */
+
+/**
+ * Registers the `wp_navigation_auto_add_pages` meta on Navigation Menus.
+ *
+ * The posts REST controller only exposes `meta` for post types that support
+ * custom fields, so that support is added to `wp_navigation` as well.
+ *
+ * @return void
+ */
+function gutenberg_register_navigation_auto_add_pages_meta() {
+	if ( registered_meta_key_exists( 'post', 'wp_navigation_auto_add_pages', 'wp_navigation' ) ) {
+		return;
+	}
+
+	add_post_type_support( 'wp_navigation', 'custom-fields' );
+
+	register_post_meta(
+		'wp_navigation',
+		'wp_navigation_auto_add_pages',
+		array(
+			'type'              => 'boolean',
+			'description'       => __( 'Whether newly published pages are added to the menu.', 'gutenberg' ),
+			'single'            => true,
+			'default'           => false,
+			'sanitize_callback' => 'rest_sanitize_boolean',
+			'show_in_rest'      => true,
+		)
+	);
+}
+add_action( 'init', 'gutenberg_register_navigation_auto_add_pages_meta' );
 
 /**
  * Builds a Navigation Link block (or a Navigation Submenu block, when it has
