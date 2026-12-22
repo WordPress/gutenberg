@@ -94,7 +94,7 @@ export type ForegroundScaleConfig = {
 	/** Background step used to measure the APCA contrast range. */
 	perceptualReference: BaseRampStep;
 	perceptualTargets: {
-		/** Preferred APCA contrast for weak emphasis. */
+		/** Preferred APCA contrast for weak emphasis on dark backgrounds. */
 		weakContrast: number;
 		/** Preferred APCA contrast for normal emphasis. */
 		getNormalContrast: ( weakContrast: number ) => number;

@@ -442,11 +442,17 @@ export function buildForegroundScale(
 			target: steps.fgSurface3.contrast.target,
 		} ),
 		strongColor: strongEndpoint,
-		// Leave room for the stronger steps.
-		target: Math.min(
-			weakContrast,
-			maximumStrongContrast - weakToNormalTarget - normalToActiveTarget
-		),
+		// Only light text needs more than its WCAG floor. Leave room for the
+		// stronger steps.
+		target:
+			ramp.direction === 'lighter'
+				? Math.min(
+						weakContrast,
+						maximumStrongContrast -
+							weakToNormalTarget -
+							normalToActiveTarget
+					)
+				: 0,
 	} );
 	const fgSurface3Contrast = getPerceptualContrastMagnitude(
 		displayBackground,

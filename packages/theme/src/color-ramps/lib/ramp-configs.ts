@@ -81,7 +81,7 @@ const ACCENT_FOREGROUND_PERCEPTUAL_TARGETS = {
 	// Colored controls rest at weak emphasis and move to normal emphasis when
 	// active. Near black or white, sRGB has little room for chroma, so a fixed
 	// distance keeps the active color both visible and recognizably colored.
-	getNormalContrast: ( weakContrast: number ) => weakContrast + 20,
+	getNormalContrast: ( weakContrast: number ) => weakContrast + 18,
 	// No control moves from normal to strong emphasis, so give weak and normal
 	// emphasis all the available range.
 	normalToActive: 0,
@@ -403,7 +403,21 @@ export const ACCENT_RAMP_CONFIG: RampConfig = {
 		seed: 'bgFill1',
 		perceptualReference: 'surface2',
 		perceptualTargets: ACCENT_FOREGROUND_PERCEPTUAL_TARGETS,
-		steps: FOREGROUND_SCALE_STEPS,
+		steps: FOREGROUND_SCALE_STEPS.map( ( step ) =>
+			step.name === 'fgSurface3'
+				? {
+						...step,
+						contrast: {
+							...step.contrast,
+							// Colored controls at rest can sit on a hovered row.
+							references: [
+								...step.contrast.references,
+								'surface4',
+							],
+						},
+					}
+				: step
+		),
 	},
 };
 

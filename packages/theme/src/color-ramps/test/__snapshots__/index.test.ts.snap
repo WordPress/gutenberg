@@ -18,7 +18,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #2d6490, fgSurface3: #7eb6e7, fgSurface4: #a1daff, fgSurface5: #f3ffff, stroke1: #48657e, stroke2: #54728c, stroke3: #82bbec, stroke4: #b8e5ff, surface1: #000, surface2: #000, surface3: #030f1a, surface4: #03101d, surface5: #0c1e2d, surface6: #142a3d",
+        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #2d6490, fgSurface3: #7eb6e7, fgSurface4: #9dd7ff, fgSurface5: #f3ffff, stroke1: #48657e, stroke2: #54728c, stroke3: #82bbec, stroke4: #b8e5ff, surface1: #000, surface2: #000, surface3: #030f1a, surface4: #03101d, surface5: #0c1e2d, surface6: #142a3d",
         "warnings": undefined,
       },
     },
@@ -37,7 +37,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #2e6592, fgSurface3: #7eb6e7, fgSurface4: #a1daff, fgSurface5: #f3ffff, stroke1: #48657e, stroke2: #54728c, stroke3: #82bbec, stroke4: #b8e5ff, surface1: #000, surface2: #00040a, surface3: #04121e, surface4: #041321, surface5: #0d202f, surface6: #152c3f",
+        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #2e6592, fgSurface3: #7eb6e7, fgSurface4: #9dd7ff, fgSurface5: #f3ffff, stroke1: #48657e, stroke2: #54728c, stroke3: #82bbec, stroke4: #b8e5ff, surface1: #000, surface2: #00040a, surface3: #04121e, surface4: #041321, surface5: #0d202f, surface6: #152c3f",
         "warnings": undefined,
       },
     },
@@ -56,7 +56,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #376e9b, fgSurface3: #7fb8e9, fgSurface4: #a4dcff, fgSurface5: #f3ffff, stroke1: #48657e, stroke2: #54728c, stroke3: #82bbec, stroke4: #b8e5ff, surface1: #020c17, surface2: #071725, surface3: #0d202f, surface4: #0d2132, surface5: #152b3d, surface6: #1c354b",
+        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #376e9b, fgSurface3: #7fb8e9, fgSurface4: #9fd9ff, fgSurface5: #f3ffff, stroke1: #48657e, stroke2: #54728c, stroke3: #82bbec, stroke4: #b8e5ff, surface1: #020c17, surface2: #071725, surface3: #0d202f, surface4: #0d2132, surface5: #152b3d, surface6: #1c354b",
         "warnings": undefined,
       },
     },
@@ -75,7 +75,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #4c83b2, fgSurface3: #86bff0, fgSurface4: #b1e2ff, fgSurface5: #f3ffff, stroke1: #48657e, stroke2: #54728c, stroke3: #82bbec, stroke4: #b8e5ff, surface1: #142a3c, surface2: #183044, surface3: #1c364b, surface4: #1d384e, surface5: #244057, surface6: #2a4863",
+        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #4c83b2, fgSurface3: #86bff0, fgSurface4: #aadfff, fgSurface5: #f3ffff, stroke1: #48657e, stroke2: #54728c, stroke3: #82bbec, stroke4: #b8e5ff, surface1: #142a3c, surface2: #183044, surface3: #1c364b, surface4: #1d384e, surface5: #244057, surface6: #2a4863",
         "warnings": undefined,
       },
     },
@@ -94,7 +94,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #69a1d1, fgSurface3: #93cdff, fgSurface4: #c9edff, fgSurface5: #f3ffff, stroke1: #4e6d88, stroke2: #5b7d99, stroke3: #8cc5f7, stroke4: #d1f1ff, surface1: #27455f, surface2: #2b4b66, surface3: #2f506c, surface4: #315370, surface5: #385b7a, surface6: #3c6384",
+        "ramp": "bgFill1: #437aa8, bgFill2: #5289b8, bgFillDark: #000, bgFillInverted1: #afe1ff, bgFillInverted2: #eef0f2, fgFill: #000, fgFillDark: #eef0f2, fgFillInverted: #1b1e21, fgSurface2: #69a1d1, fgSurface3: #93cdff, fgSurface4: #c3eaff, fgSurface5: #f3ffff, stroke1: #4e6d88, stroke2: #5b7d99, stroke3: #8cc5f7, stroke4: #d1f1ff, surface1: #27455f, surface2: #2b4b66, surface3: #2f506c, surface4: #315370, surface5: #385b7a, surface6: #3c6384",
         "warnings": undefined,
       },
     },
@@ -113,7 +113,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #437aa8, bgFill2: #346b98, bgFillDark: #020304, bgFillInverted1: #001c42, bgFillInverted2: #020304, fgFill: #fff, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #134e79, fgSurface3: #00315a, fgSurface4: #000, fgSurface5: #000, stroke1: #587b99, stroke2: #4d6e8b, stroke3: #00315a, stroke4: #00041b, surface1: #6a9dca, surface2: #73a4cf, surface3: #7cabd4, surface4: #669bc8, surface5: #5c91be, surface6: #5687b2",
+        "ramp": "bgFill1: #437aa8, bgFill2: #346b98, bgFillDark: #020304, bgFillInverted1: #001c42, bgFillInverted2: #020304, fgFill: #fff, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #134e79, fgSurface3: #002f57, fgSurface4: #000, fgSurface5: #000, stroke1: #587b99, stroke2: #4d6e8b, stroke3: #00315a, stroke4: #00041b, surface1: #6a9dca, surface2: #73a4cf, surface3: #7cabd4, surface4: #669bc8, surface5: #5c91be, surface6: #5687b2",
         "warnings": undefined,
       },
     },
@@ -132,7 +132,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #437aa8, bgFill2: #346b98, bgFillDark: #1b1e21, bgFillInverted1: #002f58, bgFillInverted2: #1b1e21, fgFill: #fff, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #2e6592, fgSurface3: #03436d, fgSurface4: #000, fgSurface5: #000, stroke1: #6f96b8, stroke2: #6287a9, stroke3: #0e4a75, stroke4: #002b53, surface1: #96bbdc, surface2: #a1c2e0, surface3: #accae4, surface4: #90b8dc, surface5: #83aed5, surface6: #73a4cf",
+        "ramp": "bgFill1: #437aa8, bgFill2: #346b98, bgFillDark: #1b1e21, bgFillInverted1: #002f58, bgFillInverted2: #1b1e21, fgFill: #fff, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #2e6592, fgSurface3: #0b4873, fgSurface4: #001333, fgSurface5: #001030, stroke1: #6f96b8, stroke2: #6287a9, stroke3: #0e4a75, stroke4: #002b53, surface1: #96bbdc, surface2: #a1c2e0, surface3: #accae4, surface4: #90b8dc, surface5: #83aed5, surface6: #73a4cf",
         "warnings": undefined,
       },
     },
@@ -151,7 +151,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #437aa8, bgFill2: #346b98, bgFillDark: #1b1e21, bgFillInverted1: #002f58, bgFillInverted2: #1b1e21, fgFill: #fff, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #447baa, fgSurface3: #285f8c, fgSurface4: #001f46, fgSurface5: #001030, stroke1: #90b0cc, stroke2: #7f9fbc, stroke3: #285f8c, stroke4: #03436d, surface1: #c3d8ec, surface2: #cfe1f1, surface3: #dce9f5, surface4: #bed6ec, surface5: #aecae3, surface6: #9cbfde",
+        "ramp": "bgFill1: #437aa8, bgFill2: #346b98, bgFillDark: #1b1e21, bgFillInverted1: #002f58, bgFillInverted2: #1b1e21, fgFill: #fff, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #447baa, fgSurface3: #265e8a, fgSurface4: #00264e, fgSurface5: #001030, stroke1: #90b0cc, stroke2: #7f9fbc, stroke3: #285f8c, stroke4: #03436d, surface1: #c3d8ec, surface2: #cfe1f1, surface3: #dce9f5, surface4: #bed6ec, surface5: #aecae3, surface6: #9cbfde",
         "warnings": undefined,
       },
     },
@@ -170,7 +170,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #437aa8, bgFill2: #346b98, bgFillDark: #1b1e21, bgFillInverted1: #002f58, bgFillInverted2: #1b1e21, fgFill: #fff, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #5a92c1, fgSurface3: #3d74a2, fgSurface4: #00416b, fgSurface5: #001030, stroke1: #b5cade, stroke2: #a1b8cc, stroke3: #3d74a1, stroke4: #1e5782, surface1: #eff7fd, surface2: #fff, surface3: #fff, surface4: #e9f3fc, surface5: #d8e6f2, surface6: #c5daed",
+        "ramp": "bgFill1: #437aa8, bgFill2: #346b98, bgFillDark: #1b1e21, bgFillInverted1: #002f58, bgFillInverted2: #1b1e21, fgFill: #fff, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #5a92c1, fgSurface3: #3a719f, fgSurface4: #03436d, fgSurface5: #001030, stroke1: #b5cade, stroke2: #a1b8cc, stroke3: #3d74a1, stroke4: #1e5782, surface1: #eff7fd, surface2: #fff, surface3: #fff, surface4: #e9f3fc, surface5: #d8e6f2, surface6: #c5daed",
         "warnings": undefined,
       },
     },
@@ -191,7 +191,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #805735, fgSurface3: #d5a884, fgSurface4: #f9caa6, fgSurface5: #fffbed, stroke1: #745c49, stroke2: #826955, stroke3: #d7aa86, stroke4: #ffd4af, surface1: #000, surface2: #000, surface3: #150c05, surface4: #180d05, surface5: #271a0f, surface6: #362517",
+        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #805735, fgSurface3: #d5a884, fgSurface4: #f6c7a2, fgSurface5: #fffbed, stroke1: #745c49, stroke2: #826955, stroke3: #d7aa86, stroke4: #ffd4af, surface1: #000, surface2: #000, surface3: #150c05, surface4: #180d05, surface5: #271a0f, surface6: #362517",
         "warnings": undefined,
       },
     },
@@ -210,7 +210,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #815837, fgSurface3: #d5a884, fgSurface4: #f9caa6, fgSurface5: #fffbed, stroke1: #745c49, stroke2: #826955, stroke3: #d7aa86, stroke4: #ffd4af, surface1: #000, surface2: #060301, surface3: #190e06, surface4: #1b0f06, surface5: #291b10, surface6: #382618",
+        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #815837, fgSurface3: #d5a884, fgSurface4: #f6c7a2, fgSurface5: #fffbed, stroke1: #745c49, stroke2: #826955, stroke3: #d7aa86, stroke4: #ffd4af, surface1: #000, surface2: #060301, surface3: #190e06, surface4: #1b0f06, surface5: #291b10, surface6: #382618",
         "warnings": undefined,
       },
     },
@@ -229,7 +229,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #8a613f, fgSurface3: #d7a986, fgSurface4: #fbcca7, fgSurface5: #fffbed, stroke1: #745c49, stroke2: #826955, stroke3: #d7aa86, stroke4: #ffd4af, surface1: #120903, surface2: #1f1309, surface3: #291b0f, surface4: #2c1c10, surface5: #362518, surface6: #422e1f",
+        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #8a613f, fgSurface3: #d7a986, fgSurface4: #f7c8a4, fgSurface5: #fffbed, stroke1: #745c49, stroke2: #826955, stroke3: #d7aa86, stroke4: #ffd4af, surface1: #120903, surface2: #1f1309, surface3: #291b0f, surface4: #2c1c10, surface5: #362518, surface6: #422e1f",
         "warnings": undefined,
       },
     },
@@ -248,7 +248,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #9f7452, fgSurface3: #deb08c, fgSurface4: #ffd2ad, fgSurface5: #fffbed, stroke1: #745c49, stroke2: #826955, stroke3: #d7aa86, stroke4: #ffd4af, surface1: #342416, surface2: #3c291b, surface3: #422e1f, surface4: #463120, surface5: #4f3827, surface6: #59402c",
+        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #9f7452, fgSurface3: #deb08c, fgSurface4: #fdceaa, fgSurface5: #fffbed, stroke1: #745c49, stroke2: #826955, stroke3: #d7aa86, stroke4: #ffd4af, surface1: #342416, surface2: #3c291b, surface3: #422e1f, surface4: #463120, surface5: #4f3827, surface6: #59402c",
         "warnings": undefined,
       },
     },
@@ -267,7 +267,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #be926e, fgSurface3: #ebbd99, fgSurface4: #ffe2c2, fgSurface5: #fffbed, stroke1: #7d634f, stroke2: #8e725d, stroke3: #e3b591, stroke4: #ffe5c6, surface1: #543d29, surface2: #5b422d, surface3: #614631, surface4: #644933, surface5: #6d5039, surface6: #77573e",
+        "ramp": "bgFill1: #976d4b, bgFill2: #a77c59, bgFillDark: #000, bgFillInverted1: #ffd1ac, bgFillInverted2: #f2f0ee, fgFill: #000, fgFillDark: #f2f0ee, fgFillInverted: #201d1b, fgSurface2: #be926e, fgSurface3: #ebbd99, fgSurface4: #ffdeba, fgSurface5: #fffbed, stroke1: #7d634f, stroke2: #8e725d, stroke3: #e3b591, stroke4: #ffe5c6, surface1: #543d29, surface2: #5b422d, surface3: #614631, surface4: #644933, surface5: #6d5039, surface6: #77573e",
         "warnings": undefined,
       },
     },
@@ -286,7 +286,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #ffedd4, bgFill2: #e8d7be, bgFillDark: #000, bgFillInverted1: #261906, bgFillInverted2: #000, fgFill: #1f1e1c, fgFillDark: #fceedb, fgFillInverted: #fceedb, fgSurface2: #564732, fgSurface3: #3a2c18, fgSurface4: #000, fgSurface5: #000, stroke1: #86735a, stroke2: #78674e, stroke3: #3a2c18, stroke4: #070100, surface1: #b19266, surface2: #b9996b, surface3: #c19f70, surface4: #ae9065, surface5: #a3865d, surface6: #987d57",
+        "ramp": "bgFill1: #ffedd4, bgFill2: #e8d7be, bgFillDark: #000, bgFillInverted1: #261906, bgFillInverted2: #000, fgFill: #1f1e1c, fgFillDark: #fceedb, fgFillInverted: #fceedb, fgSurface2: #564732, fgSurface3: #382a16, fgSurface4: #000, fgSurface5: #000, stroke1: #86735a, stroke2: #78674e, stroke3: #3a2c18, stroke4: #070100, surface1: #b19266, surface2: #b9996b, surface3: #c19f70, surface4: #ae9065, surface5: #a3865d, surface6: #987d57",
         "warnings": undefined,
       },
     },
@@ -305,7 +305,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #916745, bgFill2: #825937, bgFillDark: #201d1b, bgFillInverted1: #492500, bgFillInverted2: #201d1b, fgFill: #f8f6f5, fgFillDark: #f2efee, fgFillInverted: #f2efee, fgSurface2: #805735, fgSurface3: #5e3815, fgSurface4: #000, fgSurface5: #000, stroke1: #ac896e, stroke2: #9d7c61, stroke3: #633d1b, stroke4: #431f00, surface1: #ddaa82, surface2: #e1b38f, surface3: #e5bc9c, surface4: #dba77e, surface5: #d09c74, surface6: #c4936b",
+        "ramp": "bgFill1: #916745, bgFill2: #825937, bgFillDark: #201d1b, bgFillInverted1: #492500, bgFillInverted2: #201d1b, fgFill: #f8f6f5, fgFillDark: #f2efee, fgFillInverted: #f2efee, fgSurface2: #805735, fgSurface3: #613a18, fgSurface4: #280900, fgSurface5: #240700, stroke1: #ac896e, stroke2: #9d7c61, stroke3: #633d1b, stroke4: #431f00, surface1: #ddaa82, surface2: #e1b38f, surface3: #e5bc9c, surface4: #dba77e, surface5: #d09c74, surface6: #c4936b",
         "warnings": undefined,
       },
     },
@@ -324,7 +324,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #916745, bgFill2: #825937, bgFillDark: #201d1b, bgFillInverted1: #492500, bgFillInverted2: #201d1b, fgFill: #f8f6f5, fgFillDark: #f2efee, fgFillInverted: #f2efee, fgSurface2: #986d4b, fgSurface3: #7b5230, fgSurface4: #371400, fgSurface5: #250800, stroke1: #cba485, stroke2: #bb9477, stroke3: #7b5230, stroke4: #5d3714, surface1: #edcfb8, surface2: #f2d9c6, surface3: #f6e3d4, surface4: #edcbb1, surface5: #e5bfa2, surface6: #e0b18b",
+        "ramp": "bgFill1: #916745, bgFill2: #825937, bgFillDark: #201d1b, bgFillInverted1: #492500, bgFillInverted2: #201d1b, fgFill: #f8f6f5, fgFillDark: #f2efee, fgFillInverted: #f2efee, fgSurface2: #986d4b, fgSurface3: #78502e, fgSurface4: #3e1a00, fgSurface5: #250800, stroke1: #cba485, stroke2: #bb9477, stroke3: #7b5230, stroke4: #5d3714, surface1: #edcfb8, surface2: #f2d9c6, surface3: #f6e3d4, surface4: #edcbb1, surface5: #e5bfa2, surface6: #e0b18b",
         "warnings": undefined,
       },
     },
@@ -343,7 +343,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #916745, bgFill2: #825937, bgFillDark: #201d1b, bgFillInverted1: #492500, bgFillInverted2: #201d1b, fgFill: #f8f6f5, fgFillDark: #f2efee, fgFillInverted: #f2efee, fgSurface2: #b08461, fgSurface3: #916745, fgSurface4: #5b3512, fgSurface5: #250800, stroke1: #e0c2ac, stroke2: #ceaf97, stroke3: #916745, stroke4: #724a29, surface1: #fef4ec, surface2: #fff, surface3: #fff, surface4: #fdefe5, surface5: #f3e1d3, surface6: #eed2bc",
+        "ramp": "bgFill1: #916745, bgFill2: #825937, bgFillDark: #201d1b, bgFillInverted1: #492500, bgFillInverted2: #201d1b, fgFill: #f8f6f5, fgFillDark: #f2efee, fgFillInverted: #f2efee, fgSurface2: #b08461, fgSurface3: #8e6442, fgSurface4: #5e3815, fgSurface5: #250800, stroke1: #e0c2ac, stroke2: #ceaf97, stroke3: #916745, stroke4: #724a29, surface1: #fef4ec, surface2: #fff, surface3: #fff, surface4: #fdefe5, surface5: #f3e1d3, surface6: #eed2bc",
         "warnings": undefined,
       },
     },
@@ -364,7 +364,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #5c6436, fgSurface3: #acb685, fgSurface4: #ced8a6, fgSurface5: #fbffd2, stroke1: #60654a, stroke2: #6c7256, stroke3: #b1ba89, stroke4: #dbe5b2, surface1: #000, surface2: #000, surface3: #0d0f06, surface4: #0f1005, surface5: #1c1e10, surface6: #272a18",
+        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #5c6436, fgSurface3: #acb685, fgSurface4: #cbd5a3, fgSurface5: #fbffd2, stroke1: #60654a, stroke2: #6c7256, stroke3: #b1ba89, stroke4: #dbe5b2, surface1: #000, surface2: #000, surface3: #0d0f06, surface4: #0f1005, surface5: #1c1e10, surface6: #272a18",
         "warnings": undefined,
       },
     },
@@ -383,7 +383,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #5d6537, fgSurface3: #acb685, fgSurface4: #ced8a6, fgSurface5: #fbffd2, stroke1: #60654a, stroke2: #6c7256, stroke3: #b1ba89, stroke4: #dbe5b2, surface1: #000, surface2: #030401, surface3: #101108, surface4: #111307, surface5: #1d2011, surface6: #282c19",
+        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #5d6537, fgSurface3: #acb685, fgSurface4: #cbd5a3, fgSurface5: #fbffd2, stroke1: #60654a, stroke2: #6c7256, stroke3: #b1ba89, stroke4: #dbe5b2, surface1: #000, surface2: #030401, surface3: #101108, surface4: #111307, surface5: #1d2011, surface6: #282c19",
         "warnings": undefined,
       },
     },
@@ -402,7 +402,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #666e40, fgSurface3: #aeb786, fgSurface4: #d0daa8, fgSurface5: #fbffd2, stroke1: #60654a, stroke2: #6c7256, stroke3: #b1ba89, stroke4: #dbe5b2, surface1: #0b0c05, surface2: #15170b, surface3: #1d2011, surface4: #1e2111, surface5: #282b19, surface6: #313520",
+        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #666e40, fgSurface3: #aeb786, fgSurface4: #cdd7a4, fgSurface5: #fbffd2, stroke1: #60654a, stroke2: #6c7256, stroke3: #b1ba89, stroke4: #dbe5b2, surface1: #0b0c05, surface2: #15170b, surface3: #1d2011, surface4: #1e2111, surface5: #282b19, surface6: #313520",
         "warnings": undefined,
       },
     },
@@ -421,7 +421,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #7a8254, fgSurface3: #b5be8d, fgSurface4: #d6e0ae, fgSurface5: #fbffd2, stroke1: #60654a, stroke2: #6c7256, stroke3: #b1ba89, stroke4: #dbe5b2, surface1: #272a18, surface2: #2c301c, surface3: #323620, surface4: #343821, surface5: #3c4028, surface6: #43482d",
+        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #7a8254, fgSurface3: #b5be8d, fgSurface4: #d3ddaa, fgSurface5: #fbffd2, stroke1: #60654a, stroke2: #6c7256, stroke3: #b1ba89, stroke4: #dbe5b2, surface1: #272a18, surface2: #2c301c, surface3: #323620, surface4: #343821, surface5: #3c4028, surface6: #43482d",
         "warnings": undefined,
       },
     },
@@ -440,7 +440,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #98a171, fgSurface3: #c2cc9a, fgSurface4: #e3edba, fgSurface5: #fbffd2, stroke1: #676d50, stroke2: #747a5c, stroke3: #bbc593, stroke4: #e7f1be, surface1: #41462b, surface2: #464b2f, surface3: #4b5032, surface4: #4d5334, surface5: #555b3a, surface6: #5c633f",
+        "ramp": "bgFill1: #636b3d, bgFill2: #71794b, bgFillDark: #000, bgFillInverted1: #d5dfad, bgFillInverted2: #eff2e3, fgFill: #fff, fgFillDark: #eff2e3, fgFillInverted: #1e1e1c, fgSurface2: #98a171, fgSurface3: #c2cc9a, fgSurface4: #dfeab7, fgSurface5: #fbffd2, stroke1: #676d50, stroke2: #747a5c, stroke3: #bbc593, stroke4: #e7f1be, surface1: #41462b, surface2: #464b2f, surface3: #4b5032, surface4: #4d5334, surface5: #555b3a, surface6: #5c633f",
         "warnings": undefined,
       },
     },
@@ -459,7 +459,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #646c3e, bgFill2: #575e31, bgFillDark: #050505, bgFillInverted1: #1c2100, bgFillInverted2: #050505, fgFill: #eff2e3, fgFillDark: #eff2e3, fgFillInverted: #eff2e3, fgSurface2: #474f21, fgSurface3: #2d3303, fgSurface4: #000, fgSurface5: #000, stroke1: #757b5b, stroke2: #686f50, stroke3: #2d3403, stroke4: #050700, surface1: #949e68, surface2: #9ba56d, surface3: #a1ac72, surface4: #919b66, surface5: #89925f, surface6: #7f8859",
+        "ramp": "bgFill1: #646c3e, bgFill2: #575e31, bgFillDark: #050505, bgFillInverted1: #1c2100, bgFillInverted2: #050505, fgFill: #eff2e3, fgFillDark: #eff2e3, fgFillInverted: #eff2e3, fgSurface2: #474f21, fgSurface3: #2b3101, fgSurface4: #000, fgSurface5: #000, stroke1: #757b5b, stroke2: #686f50, stroke3: #2d3403, stroke4: #050700, surface1: #949e68, surface2: #9ba56d, surface3: #a1ac72, surface4: #919b66, surface5: #89925f, surface6: #7f8859",
         "warnings": undefined,
       },
     },
@@ -478,7 +478,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #646c3e, bgFill2: #575e31, bgFillDark: #1e1e1c, bgFillInverted1: #2b3101, bgFillInverted2: #1e1e1c, fgFill: #eff2e3, fgFillDark: #eff2e3, fgFillInverted: #eff2e3, fgSurface2: #5e6638, fgSurface3: #3e4517, fgSurface4: #000, fgSurface5: #000, stroke1: #8f9670, stroke2: #818964, stroke3: #444b1e, stroke4: #282e00, surface1: #b2be7e, surface2: #b9c683, surface3: #c1ce89, surface4: #afbb7c, surface5: #a5b074, surface6: #9ba56d",
+        "ramp": "bgFill1: #646c3e, bgFill2: #575e31, bgFillDark: #1e1e1c, bgFillInverted1: #2b3101, bgFillInverted2: #1e1e1c, fgFill: #eff2e3, fgFillDark: #eff2e3, fgFillInverted: #eff2e3, fgSurface2: #5e6638, fgSurface3: #43491c, fgSurface4: #141800, fgSurface5: #121600, stroke1: #8f9670, stroke2: #818964, stroke3: #444b1e, stroke4: #282e00, surface1: #b2be7e, surface2: #b9c683, surface3: #c1ce89, surface4: #afbb7c, surface5: #a5b074, surface6: #9ba56d",
         "warnings": undefined,
       },
     },
@@ -497,7 +497,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #646c3e, bgFill2: #575e31, bgFillDark: #1e1e1c, bgFillInverted1: #2b3101, bgFillInverted2: #1e1e1c, fgFill: #eff2e3, fgFillDark: #eff2e3, fgFillInverted: #eff2e3, fgSurface2: #747c4e, fgSurface3: #596133, fgSurface4: #202500, fgSurface5: #121600, stroke1: #a9b285, stroke2: #9aa276, stroke3: #596133, stroke4: #3e4517, surface1: #d1de94, surface2: #d9e79a, surface3: #e2f0a0, surface4: #cddb92, surface5: #c2cf88, surface6: #b7c381",
+        "ramp": "bgFill1: #646c3e, bgFill2: #575e31, bgFillDark: #1e1e1c, bgFillInverted1: #2b3101, bgFillInverted2: #1e1e1c, fgFill: #eff2e3, fgFillDark: #eff2e3, fgFillInverted: #eff2e3, fgSurface2: #747c4e, fgSurface3: #575f31, fgSurface4: #252b00, fgSurface5: #121600, stroke1: #a9b285, stroke2: #9aa276, stroke3: #596133, stroke4: #3e4517, surface1: #d1de94, surface2: #d9e79a, surface3: #e2f0a0, surface4: #cddb92, surface5: #c2cf88, surface6: #b7c381",
         "warnings": undefined,
       },
     },
@@ -516,7 +516,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #646c3e, bgFill2: #575e31, bgFillDark: #1e1e1c, bgFillInverted1: #2b3101, bgFillInverted2: #1e1e1c, fgFill: #eff2e3, fgFillDark: #eff2e3, fgFillInverted: #eff2e3, fgSurface2: #899262, fgSurface3: #6c7446, fgSurface4: #3c4214, fgSurface5: #121600, stroke1: #b8c291, stroke2: #a8b181, stroke3: #646c3e, stroke4: #495022, surface1: #effead, surface2: #fff, surface3: #fff, surface4: #ecfba9, surface5: #deec9e, surface6: #d1de94",
+        "ramp": "bgFill1: #646c3e, bgFill2: #575e31, bgFillDark: #1e1e1c, bgFillInverted1: #2b3101, bgFillInverted2: #1e1e1c, fgFill: #eff2e3, fgFillDark: #eff2e3, fgFillInverted: #eff2e3, fgSurface2: #899262, fgSurface3: #6a7244, fgSurface4: #3f4618, fgSurface5: #121600, stroke1: #b8c291, stroke2: #a8b181, stroke3: #646c3e, stroke4: #495022, surface1: #effead, surface2: #fff, surface3: #fff, surface4: #ecfba9, surface5: #deec9e, surface6: #d1de94",
         "warnings": undefined,
       },
     },
@@ -537,7 +537,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #954d00, fgSurface3: #ee9f5f, fgSurface4: #ffc996, fgSurface5: #fffbee, stroke1: #795940, stroke2: #87664c, stroke3: #efa060, stroke4: #ffd3a7, surface1: #000, surface2: #000, surface3: #180b03, surface4: #1b0c02, surface5: #2b180a, surface6: #3a2311",
+        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #954d00, fgSurface3: #ee9f5f, fgSurface4: #ffc48e, fgSurface5: #fffbee, stroke1: #795940, stroke2: #87664c, stroke3: #efa060, stroke4: #ffd3a7, surface1: #000, surface2: #000, surface3: #180b03, surface4: #1b0c02, surface5: #2b180a, surface6: #3a2311",
         "warnings": undefined,
       },
     },
@@ -556,7 +556,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #964e00, fgSurface3: #ee9f5f, fgSurface4: #ffc996, fgSurface5: #fffbee, stroke1: #795940, stroke2: #87664c, stroke3: #efa060, stroke4: #ffd3a7, surface1: #000, surface2: #070200, surface3: #1b0d03, surface4: #1e0d02, surface5: #2d1a0b, surface6: #3c2412",
+        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #964e00, fgSurface3: #ee9f5f, fgSurface4: #ffc48e, fgSurface5: #fffbee, stroke1: #795940, stroke2: #87664c, stroke3: #efa060, stroke4: #ffd3a7, surface1: #000, surface2: #070200, surface3: #1b0d03, surface4: #1e0d02, surface5: #2d1a0b, surface6: #3c2412",
         "warnings": undefined,
       },
     },
@@ -575,7 +575,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #a05709, fgSurface3: #f0a061, fgSurface4: #ffcb9a, fgSurface5: #fffbee, stroke1: #795940, stroke2: #87664c, stroke3: #efa060, stroke4: #ffd3a7, surface1: #130802, surface2: #221205, surface3: #2c190a, surface4: #2f1b0a, surface5: #3a2411, surface6: #472d17",
+        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #a05709, fgSurface3: #f0a061, fgSurface4: #ffc792, fgSurface5: #fffbee, stroke1: #795940, stroke2: #87664c, stroke3: #efa060, stroke4: #ffd3a7, surface1: #130802, surface2: #221205, surface3: #2c190a, surface4: #2f1b0a, surface5: #3a2411, surface6: #472d17",
         "warnings": undefined,
       },
     },
@@ -594,7 +594,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #b66a29, fgSurface3: #f6a767, fgSurface4: #ffd3a7, fgSurface5: #fffbee, stroke1: #795940, stroke2: #87664c, stroke3: #efa060, stroke4: #ffd3a7, surface1: #382210, surface2: #402714, surface3: #472d17, surface4: #4a2e18, surface5: #54361e, surface6: #5f3d23",
+        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #b66a29, fgSurface3: #f6a767, fgSurface4: #ffcea0, fgSurface5: #fffbee, stroke1: #795940, stroke2: #87664c, stroke3: #efa060, stroke4: #ffd3a7, surface1: #382210, surface2: #402714, surface3: #472d17, surface4: #4a2e18, surface5: #54361e, surface6: #5f3d23",
         "warnings": undefined,
       },
     },
@@ -613,7 +613,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #d58848, fgSurface3: #ffb777, fgSurface4: #ffe2c3, fgSurface5: #fffbee, stroke1: #846147, stroke2: #946f53, stroke3: #fcab6c, stroke4: #ffe4c6, surface1: #5a3a21, surface2: #613f24, surface3: #674427, surface4: #6b4628, surface5: #744d2e, surface6: #7e5433",
+        "ramp": "bgFill1: #ad631e, bgFill2: #be7231, bgFillDark: #000, bgFillInverted1: #ffd2a6, bgFillInverted2: #f3efed, fgFill: #000, fgFillDark: #f3efed, fgFillInverted: #211d1b, fgSurface2: #d58848, fgSurface3: #ffb777, fgSurface4: #ffdebc, fgSurface5: #fffbee, stroke1: #846147, stroke2: #946f53, stroke3: #fcab6c, stroke4: #ffe4c6, surface1: #5a3a21, surface2: #613f24, surface3: #674427, surface4: #6b4628, surface5: #744d2e, surface6: #7e5433",
         "warnings": undefined,
       },
     },
@@ -632,7 +632,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #ffe5c8, bgFill2: #e9cfb3, bgFillDark: #000, bgFillInverted1: #2a1801, bgFillInverted2: #000, fgFill: #201e1b, fgFillDark: #fdeedd, fgFillInverted: #fdeedd, fgSurface2: #5a452c, fgSurface3: #3e2b12, fgSurface4: #000, fgSurface5: #000, stroke1: #8a7256, stroke2: #7d654a, stroke3: #3e2a12, stroke4: #060100, surface1: #b79061, surface2: #bf9665, surface3: #c79c6a, surface4: #b48d60, surface5: #aa8458, surface6: #9e7b52",
+        "ramp": "bgFill1: #ffe5c8, bgFill2: #e9cfb3, bgFillDark: #000, bgFillInverted1: #2a1801, bgFillInverted2: #000, fgFill: #201e1b, fgFillDark: #fdeedd, fgFillInverted: #fdeedd, fgSurface2: #5a452c, fgSurface3: #3c280f, fgSurface4: #000, fgSurface5: #000, stroke1: #8a7256, stroke2: #7d654a, stroke3: #3e2a12, stroke4: #060100, surface1: #b79061, surface2: #bf9665, surface3: #c79c6a, surface4: #b48d60, surface5: #aa8458, surface6: #9e7b52",
         "warnings": undefined,
       },
     },
@@ -651,7 +651,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #ad631e, bgFill2: #9d5404, bgFillDark: #211d1b, bgFillInverted1: #511f00, bgFillInverted2: #211d1b, fgFill: #fff, fgFillDark: #f3efed, fgFillInverted: #f3efed, fgSurface2: #944c00, fgSurface3: #6b2e00, fgSurface4: #000, fgSurface5: #000, stroke1: #b48664, stroke2: #a57957, stroke3: #743200, stroke4: #491a00, surface1: #e8a674, surface2: #eab083, surface3: #edb992, surface4: #e6a36e, surface5: #db9862, surface6: #cf8e5b",
+        "ramp": "bgFill1: #ad631e, bgFill2: #9d5404, bgFillDark: #211d1b, bgFillInverted1: #511f00, bgFillInverted2: #211d1b, fgFill: #fff, fgFillDark: #f3efed, fgFillInverted: #f3efed, fgSurface2: #944c00, fgSurface3: #713100, fgSurface4: #290900, fgSurface5: #250700, stroke1: #b48664, stroke2: #a57957, stroke3: #743200, stroke4: #491a00, surface1: #e8a674, surface2: #eab083, surface3: #edb992, surface4: #e6a36e, surface5: #db9862, surface6: #cf8e5b",
         "warnings": undefined,
       },
     },
@@ -670,7 +670,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #ad631e, bgFill2: #9d5404, bgFillDark: #211d1b, bgFillInverted1: #511f00, bgFillInverted2: #211d1b, fgFill: #fff, fgFillDark: #f3efed, fgFillInverted: #f3efed, fgSurface2: #ae641f, fgSurface3: #8f4700, fgSurface4: #3b1300, fgSurface5: #250700, stroke1: #d4a17a, stroke2: #c3916b, stroke3: #8f4800, stroke4: #6b2d00, surface1: #f3cdb2, surface2: #f7d7c0, surface3: #fae2d0, surface4: #f3c9aa, surface5: #ecbc98, surface6: #eaad7f",
+        "ramp": "bgFill1: #ad631e, bgFill2: #9d5404, bgFillDark: #211d1b, bgFillInverted1: #511f00, bgFillInverted2: #211d1b, fgFill: #fff, fgFillDark: #f3efed, fgFillInverted: #f3efed, fgSurface2: #ae641f, fgSurface3: #8c4500, fgSurface4: #431700, fgSurface5: #250700, stroke1: #d4a17a, stroke2: #c3916b, stroke3: #8f4800, stroke4: #6b2d00, surface1: #f3cdb2, surface2: #f7d7c0, surface3: #fae2d0, surface4: #f3c9aa, surface5: #ecbc98, surface6: #eaad7f",
         "warnings": undefined,
       },
     },
@@ -689,7 +689,7 @@ exports[`buildRamps > accent ramp snapshots for admin themes 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #ad631e, bgFill2: #9d5404, bgFillDark: #211d1b, bgFillInverted1: #511f00, bgFillInverted2: #211d1b, fgFill: #fff, fgFillDark: #f3efed, fgFillInverted: #f3efed, fgSurface2: #c77a3a, fgSurface3: #a65d14, fgSurface4: #682c00, fgSurface5: #250700, stroke1: #e5c0a5, stroke2: #d2ab8e, stroke3: #a65d15, stroke4: #863f00, surface1: #fff3ea, surface2: #fff, surface3: #fff, surface4: #ffeee2, surface5: #f7e1d0, surface6: #f4d1b7",
+        "ramp": "bgFill1: #ad631e, bgFill2: #9d5404, bgFillDark: #211d1b, bgFillInverted1: #511f00, bgFillInverted2: #211d1b, fgFill: #fff, fgFillDark: #f3efed, fgFillInverted: #f3efed, fgSurface2: #c77a3a, fgSurface3: #a35a10, fgSurface4: #6c2e00, fgSurface5: #250700, stroke1: #e5c0a5, stroke2: #d2ab8e, stroke3: #a65d15, stroke4: #863f00, surface1: #fff3ea, surface2: #fff, surface3: #fff, surface4: #ffeee2, surface5: #f7e1d0, surface6: #f4d1b7",
         "warnings": undefined,
       },
     },
@@ -715,7 +715,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #d0d0d0, bgFill2: #e6e6e6, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #606060, fgSurface3: #b1b1b1, fgSurface4: #d3d3d3, fgSurface5: #fdfdfd, stroke1: #767676, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #000, surface2: #000, surface3: #0e0e0e, surface4: #0f0f0f, surface5: #1c1c1c, surface6: #282828",
+        "ramp": "bgFill1: #d0d0d0, bgFill2: #e6e6e6, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #606060, fgSurface3: #b1b1b1, fgSurface4: #d0d0d0, fgSurface5: #fdfdfd, stroke1: #767676, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #000, surface2: #000, surface3: #0e0e0e, surface4: #0f0f0f, surface5: #1c1c1c, surface6: #282828",
         "warnings": undefined,
       },
     },
@@ -734,7 +734,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #d0d0d0, bgFill2: #e6e6e6, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #616161, fgSurface3: #b1b1b1, fgSurface4: #d3d3d3, fgSurface5: #fdfdfd, stroke1: #767676, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #000, surface2: #030303, surface3: #101010, surface4: #111, surface5: #1e1e1e, surface6: #2a2a2a",
+        "ramp": "bgFill1: #d0d0d0, bgFill2: #e6e6e6, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #616161, fgSurface3: #b1b1b1, fgSurface4: #d0d0d0, fgSurface5: #fdfdfd, stroke1: #767676, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #000, surface2: #030303, surface3: #101010, surface4: #111, surface5: #1e1e1e, surface6: #2a2a2a",
         "warnings": undefined,
       },
     },
@@ -753,7 +753,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #d0d0d0, bgFill2: #e6e6e6, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #6a6a6a, fgSurface3: #b2b2b2, fgSurface4: #d5d5d5, fgSurface5: #fdfdfd, stroke1: #767676, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #0b0b0b, surface2: #161616, surface3: #1e1e1e, surface4: #202020, surface5: #292929, surface6: #333",
+        "ramp": "bgFill1: #d0d0d0, bgFill2: #e6e6e6, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #6a6a6a, fgSurface3: #b2b2b2, fgSurface4: #d1d1d1, fgSurface5: #fdfdfd, stroke1: #767676, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #0b0b0b, surface2: #161616, surface3: #1e1e1e, surface4: #202020, surface5: #292929, surface6: #333",
         "warnings": undefined,
       },
     },
@@ -772,7 +772,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #d0d0d0, bgFill2: #e6e6e6, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #7e7e7e, fgSurface3: #b9b9b9, fgSurface4: #dbdbdb, fgSurface5: #fdfdfd, stroke1: #767676, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #282828, surface2: #2e2e2e, surface3: #333, surface4: #363636, surface5: #3d3d3d, surface6: #454545",
+        "ramp": "bgFill1: #d0d0d0, bgFill2: #e6e6e6, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #7e7e7e, fgSurface3: #b9b9b9, fgSurface4: #d8d8d8, fgSurface5: #fdfdfd, stroke1: #767676, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #282828, surface2: #2e2e2e, surface3: #333, surface4: #363636, surface5: #3d3d3d, surface6: #454545",
         "warnings": undefined,
       },
     },
@@ -791,7 +791,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #d0d0d0, bgFill2: #e5e5e5, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #9c9c9c, fgSurface3: #c7c7c7, fgSurface4: #e7e7e7, fgSurface5: #fdfdfd, stroke1: #757575, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #424242, surface2: #484848, surface3: #4d4d4d, surface4: #505050, surface5: #575757, surface6: #5f5f5f",
+        "ramp": "bgFill1: #d0d0d0, bgFill2: #e5e5e5, bgFillDark: #000, bgFillInverted1: #dadada, bgFillInverted2: #f0f0f0, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #1e1e1e, fgSurface2: #9c9c9c, fgSurface3: #c7c7c7, fgSurface4: #e4e4e4, fgSurface5: #fdfdfd, stroke1: #757575, stroke2: #838383, stroke3: #d0d0d0, stroke4: #fff, surface1: #424242, surface2: #484848, surface3: #4d4d4d, surface4: #505050, surface5: #575757, surface6: #5f5f5f",
         "warnings": undefined,
       },
     },
@@ -810,7 +810,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #fcfcfc, bgFill2: #e5e5e5, bgFillDark: #020202, bgFillInverted1: #1d1d1d, bgFillInverted2: #020202, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #f0f0f0, fgSurface2: #4a4a4a, fgSurface3: #2f2f2f, fgSurface4: #000, fgSurface5: #000, stroke1: #777, stroke2: #6a6a6a, stroke3: #2f2f2f, stroke4: #040404, surface1: #989898, surface2: #9e9e9e, surface3: #a5a5a5, surface4: #959595, surface5: #8b8b8b, surface6: #828282",
+        "ramp": "bgFill1: #fcfcfc, bgFill2: #e5e5e5, bgFillDark: #020202, bgFillInverted1: #1d1d1d, bgFillInverted2: #020202, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #f0f0f0, fgSurface2: #4a4a4a, fgSurface3: #2d2d2d, fgSurface4: #000, fgSurface5: #000, stroke1: #777, stroke2: #6a6a6a, stroke3: #2f2f2f, stroke4: #040404, surface1: #989898, surface2: #9e9e9e, surface3: #a5a5a5, surface4: #959595, surface5: #8b8b8b, surface6: #828282",
         "warnings": undefined,
       },
     },
@@ -829,7 +829,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #fcfcfc, bgFill2: #e5e5e5, bgFillDark: #1e1e1e, bgFillInverted1: #2e2e2e, bgFillInverted2: #1e1e1e, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #f0f0f0, fgSurface2: #616161, fgSurface3: #424242, fgSurface4: #000, fgSurface5: #000, stroke1: #919191, stroke2: #838383, stroke3: #474747, stroke4: #2a2a2a, surface1: #b6b6b6, surface2: #bebebe, surface3: #c5c5c5, surface4: #b3b3b3, surface5: #a9a9a9, surface6: #9e9e9e",
+        "ramp": "bgFill1: #fcfcfc, bgFill2: #e5e5e5, bgFillDark: #1e1e1e, bgFillInverted1: #2e2e2e, bgFillInverted2: #1e1e1e, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #f0f0f0, fgSurface2: #616161, fgSurface3: #454545, fgSurface4: #161616, fgSurface5: #141414, stroke1: #919191, stroke2: #838383, stroke3: #474747, stroke4: #2a2a2a, surface1: #b6b6b6, surface2: #bebebe, surface3: #c5c5c5, surface4: #b3b3b3, surface5: #a9a9a9, surface6: #9e9e9e",
         "warnings": undefined,
       },
     },
@@ -848,7 +848,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #fcfcfc, bgFill2: #e5e5e5, bgFillDark: #1e1e1e, bgFillInverted1: #2e2e2e, bgFillInverted2: #1e1e1e, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #f0f0f0, fgSurface2: #777, fgSurface3: #5b5b5b, fgSurface4: #202020, fgSurface5: #141414, stroke1: #acacac, stroke2: #9c9c9c, stroke3: #5b5b5b, stroke4: #404040, surface1: #d5d5d5, surface2: #dedede, surface3: #e7e7e7, surface4: #d2d2d2, surface5: #c7c7c7, surface6: #bbb",
+        "ramp": "bgFill1: #fcfcfc, bgFill2: #e5e5e5, bgFillDark: #1e1e1e, bgFillInverted1: #2e2e2e, bgFillInverted2: #1e1e1e, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #f0f0f0, fgSurface2: #777, fgSurface3: #595959, fgSurface4: #262626, fgSurface5: #141414, stroke1: #acacac, stroke2: #9c9c9c, stroke3: #5b5b5b, stroke4: #404040, surface1: #d5d5d5, surface2: #dedede, surface3: #e7e7e7, surface4: #d2d2d2, surface5: #c7c7c7, surface6: #bbb",
         "warnings": undefined,
       },
     },
@@ -867,7 +867,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #fcfcfc, bgFill2: #e5e5e5, bgFillDark: #1e1e1e, bgFillInverted1: #2e2e2e, bgFillInverted2: #1e1e1e, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #f0f0f0, fgSurface2: #8d8d8d, fgSurface3: #707070, fgSurface4: #3f3f3f, fgSurface5: #141414, stroke1: #c7c7c7, stroke2: #b6b6b6, stroke3: #6f6f6f, stroke4: #535353, surface1: #f6f6f6, surface2: #fff, surface3: #fff, surface4: #f2f2f2, surface5: #e4e4e4, surface6: #d7d7d7",
+        "ramp": "bgFill1: #fcfcfc, bgFill2: #e5e5e5, bgFillDark: #1e1e1e, bgFillInverted1: #2e2e2e, bgFillInverted2: #1e1e1e, fgFill: #1e1e1e, fgFillDark: #f0f0f0, fgFillInverted: #f0f0f0, fgSurface2: #8d8d8d, fgSurface3: #6d6d6d, fgSurface4: #414141, fgSurface5: #141414, stroke1: #c7c7c7, stroke2: #b6b6b6, stroke3: #6f6f6f, stroke4: #535353, surface1: #f6f6f6, surface2: #fff, surface3: #fff, surface4: #f2f2f2, surface5: #e4e4e4, surface6: #d7d7d7",
         "warnings": undefined,
       },
     },
@@ -888,7 +888,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #324fe0, fgSurface3: #8eafff, fgSurface4: #bed4ff, fgSurface5: #f9ffff, stroke1: #425ba9, stroke2: #4e68b7, stroke3: #8eb0ff, stroke4: #c8dbff, surface1: #000, surface2: #000, surface3: #040a2c, surface4: #040934, surface5: #0c174a, surface6: #132263",
+        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #324fe0, fgSurface3: #8eafff, fgSurface4: #b9d1ff, fgSurface5: #f9ffff, stroke1: #425ba9, stroke2: #4e68b7, stroke3: #8eb0ff, stroke4: #c8dbff, surface1: #000, surface2: #000, surface3: #040a2c, surface4: #040934, surface5: #0c174a, surface6: #132263",
         "warnings": undefined,
       },
     },
@@ -907,7 +907,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #3351e1, fgSurface3: #8eafff, fgSurface4: #bed4ff, fgSurface5: #f9ffff, stroke1: #425ba9, stroke2: #4e68b7, stroke3: #8eb0ff, stroke4: #c8dbff, surface1: #000, surface2: #010212, surface3: #050c31, surface4: #050c37, surface5: #0c194d, surface6: #142365",
+        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #3351e1, fgSurface3: #8eafff, fgSurface4: #b9d1ff, fgSurface5: #f9ffff, stroke1: #425ba9, stroke2: #4e68b7, stroke3: #8eb0ff, stroke4: #c8dbff, surface1: #000, surface2: #010212, surface3: #050c31, surface4: #050c37, surface5: #0c194d, surface6: #142365",
         "warnings": undefined,
       },
     },
@@ -926,7 +926,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #3a5aec, fgSurface3: #90b1ff, fgSurface4: #c0d6ff, fgSurface5: #f9ffff, stroke1: #425ba9, stroke2: #4e68b7, stroke3: #8eb0ff, stroke4: #c8dbff, surface1: #030623, surface2: #07103b, surface3: #0c184b, surface4: #0c1851, surface5: #132362, surface6: #192b77",
+        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #3a5aec, fgSurface3: #90b1ff, fgSurface4: #bbd2ff, fgSurface5: #f9ffff, stroke1: #425ba9, stroke2: #4e68b7, stroke3: #8eb0ff, stroke4: #c8dbff, surface1: #030623, surface2: #07103b, surface3: #0c184b, surface4: #0c1851, surface5: #132362, surface6: #192b77",
         "warnings": undefined,
       },
     },
@@ -945,7 +945,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #496fff, fgSurface3: #99b8ff, fgSurface4: #c8dcff, fgSurface5: #f9ffff, stroke1: #425ba9, stroke2: #4e68b7, stroke3: #8eb0ff, stroke4: #c8dbff, surface1: #111f5d, surface2: #152569, surface3: #182a75, surface4: #1a2b7b, surface5: #203388, surface6: #243a9a",
+        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #496fff, fgSurface3: #99b8ff, fgSurface4: #c4d8ff, fgSurface5: #f9ffff, stroke1: #425ba9, stroke2: #4e68b7, stroke3: #8eb0ff, stroke4: #c8dbff, surface1: #111f5d, surface2: #152569, surface3: #182a75, surface4: #1a2b7b, surface5: #203388, surface6: #243a9a",
         "warnings": undefined,
       },
     },
@@ -964,7 +964,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #6e94ff, fgSurface3: #abc6ff, fgSurface4: #d8e8ff, fgSurface5: #f9ffff, stroke1: #4a63ad, stroke2: #5872bc, stroke3: #9cbaff, stroke4: #d8e7ff, surface1: #213691, surface2: #243b9c, surface3: #2840a7, surface4: #2941ac, surface5: #2e49b7, surface6: #3652bf",
+        "ramp": "bgFill1: #3757e8, bgFill2: #4367f9, bgFillDark: #000, bgFillInverted1: #c7dbff, bgFillInverted2: #eff0f2, fgFill: #fff, fgFillDark: #eff0f2, fgFillInverted: #1a1e27, fgSurface2: #6e94ff, fgSurface3: #abc6ff, fgSurface4: #d4e4ff, fgSurface5: #f9ffff, stroke1: #4a63ad, stroke2: #5872bc, stroke3: #9cbaff, stroke4: #d8e7ff, surface1: #213691, surface2: #243b9c, surface3: #2840a7, surface4: #2941ac, surface5: #2e49b7, surface6: #3652bf",
         "warnings": undefined,
       },
     },
@@ -983,7 +983,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #3858e9, bgFill2: #2d48d9, bgFillDark: #000, bgFillInverted1: #0a006b, bgFillInverted2: #000, fgFill: #eff0f2, fgFillDark: #eff0f2, fgFillInverted: #eff0f2, fgSurface2: #2133c4, fgSurface3: #1400a2, fgSurface4: #000, fgSurface5: #000, stroke1: #5c74b6, stroke2: #445ca3, stroke3: #1400a3, stroke4: #010018, surface1: #7d95d6, surface2: #869cd9, surface3: #8ea4dc, surface4: #7992d7, surface5: #6f89d1, surface6: #637fce",
+        "ramp": "bgFill1: #3858e9, bgFill2: #2d48d9, bgFillDark: #000, bgFillInverted1: #0a006b, bgFillInverted2: #000, fgFill: #eff0f2, fgFillDark: #eff0f2, fgFillInverted: #eff0f2, fgSurface2: #2133c4, fgSurface3: #13009c, fgSurface4: #000, fgSurface5: #000, stroke1: #5c74b6, stroke2: #445ca3, stroke3: #1400a3, stroke4: #010018, surface1: #7d95d6, surface2: #869cd9, surface3: #8ea4dc, surface4: #7992d7, surface5: #6f89d1, surface6: #637fce",
         "warnings": undefined,
       },
     },
@@ -1002,7 +1002,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #3858e9, bgFill2: #2d48d9, bgFillDark: #1a1e27, bgFillInverted1: #1400a2, bgFillInverted2: #1a1e27, fgFill: #eff0f2, fgFillDark: #eff0f2, fgFillInverted: #eff0f2, fgSurface2: #3250e0, fgSurface3: #1a21b6, fgSurface4: #000, fgSurface5: #000, stroke1: #7c90c4, stroke2: #6c80b5, stroke3: #1f2fc1, stroke4: #120095, surface1: #a4b5e2, surface2: #adbde5, surface3: #b7c5e8, surface4: #a0b2e2, surface5: #94a8dc, surface6: #869dd9",
+        "ramp": "bgFill1: #3858e9, bgFill2: #2d48d9, bgFillDark: #1a1e27, bgFillInverted1: #1400a2, bgFillInverted2: #1a1e27, fgFill: #eff0f2, fgFillDark: #eff0f2, fgFillInverted: #eff0f2, fgSurface2: #3250e0, fgSurface3: #1e2cbe, fgSurface4: #040042, fgSurface5: #03003c, stroke1: #7c90c4, stroke2: #6c80b5, stroke3: #1f2fc1, stroke4: #120095, surface1: #a4b5e2, surface2: #adbde5, surface3: #b7c5e8, surface4: #a0b2e2, surface5: #94a8dc, surface6: #869dd9",
         "warnings": undefined,
       },
     },
@@ -1021,7 +1021,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #3858e9, bgFill2: #2d48d9, bgFillDark: #1a1e27, bgFillInverted1: #1400a2, bgFillInverted2: #1a1e27, fgFill: #eff0f2, fgFillDark: #eff0f2, fgFillInverted: #eff0f2, fgSurface2: #4569fb, fgSurface3: #2e4adb, fgSurface4: #0a006c, fgSurface5: #03003c, stroke1: #9cabd2, stroke2: #8a9ac2, stroke3: #2e4ada, stroke4: #1b25b9, surface1: #cbd5ef, surface2: #d6def2, surface3: #e1e7f6, surface4: #c6d2ef, surface5: #b9c6e7, surface6: #aabae4",
+        "ramp": "bgFill1: #3858e9, bgFill2: #2d48d9, bgFillDark: #1a1e27, bgFillInverted1: #1400a2, bgFillInverted2: #1a1e27, fgFill: #eff0f2, fgFillDark: #eff0f2, fgFillInverted: #eff0f2, fgSurface2: #4569fb, fgSurface3: #2d48d8, fgSurface4: #0d007c, fgSurface5: #03003c, stroke1: #9cabd2, stroke2: #8a9ac2, stroke3: #2e4ada, stroke4: #1b25b9, surface1: #cbd5ef, surface2: #d6def2, surface3: #e1e7f6, surface4: #c6d2ef, surface5: #b9c6e7, surface6: #aabae4",
         "warnings": undefined,
       },
     },
@@ -1040,7 +1040,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #3858e9, bgFill2: #2d48d9, bgFillDark: #1a1e27, bgFillInverted1: #1400a2, bgFillInverted2: #1a1e27, fgFill: #eff0f2, fgFillDark: #eff0f2, fgFillInverted: #eff0f2, fgSurface2: #5e86ff, fgSurface3: #3f61f3, fgSurface4: #1a20b5, fgSurface5: #03003c, stroke1: #b0bcdb, stroke2: #9daaca, stroke3: #3858e9, stroke4: #2336c7, surface1: #f3f6fd, surface2: #fff, surface3: #fff, surface4: #eef2fd, surface5: #dfe5f3, surface6: #ced8f0",
+        "ramp": "bgFill1: #3858e9, bgFill2: #2d48d9, bgFillDark: #1a1e27, bgFillInverted1: #1400a2, bgFillInverted2: #1a1e27, fgFill: #eff0f2, fgFillDark: #eff0f2, fgFillInverted: #eff0f2, fgSurface2: #5e86ff, fgSurface3: #3d5ff0, fgSurface4: #1b25b8, fgSurface5: #03003c, stroke1: #b0bcdb, stroke2: #9daaca, stroke3: #3858e9, stroke4: #2336c7, surface1: #f3f6fd, surface2: #fff, surface3: #fff, surface4: #eef2fd, surface5: #dfe5f3, surface6: #ced8f0",
         "warnings": undefined,
       },
     },
@@ -1061,7 +1061,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #005dc1, fgSurface3: #66b6ff, fgSurface4: #aad9ff, fgSurface5: #f5ffff, stroke1: #274668, stroke2: #335376, stroke3: #0090ff, stroke4: #69b8ff, surface1: #000, surface2: #000, surface3: #000e23, surface4: #000f28, surface5: #021d39, surface6: #07294b",
+        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #005dc1, fgSurface3: #66b6ff, fgSurface4: #a4d5ff, fgSurface5: #f5ffff, stroke1: #274668, stroke2: #335376, stroke3: #0090ff, stroke4: #69b8ff, surface1: #000, surface2: #000, surface3: #000e23, surface4: #000f28, surface5: #021d39, surface6: #07294b",
         "warnings": undefined,
       },
     },
@@ -1080,7 +1080,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #015ec4, fgSurface3: #66b6ff, fgSurface4: #aad9ff, fgSurface5: #f5ffff, stroke1: #274668, stroke2: #335376, stroke3: #0090ff, stroke4: #69b8ff, surface1: #000, surface2: #000312, surface3: #001128, surface4: #00132b, surface5: #031f3c, surface6: #082b4d",
+        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #015ec4, fgSurface3: #66b6ff, fgSurface4: #a4d5ff, fgSurface5: #f5ffff, stroke1: #274668, stroke2: #335376, stroke3: #0090ff, stroke4: #69b8ff, surface1: #000, surface2: #000312, surface3: #001128, surface4: #00132b, surface5: #031f3c, surface6: #082b4d",
         "warnings": undefined,
       },
     },
@@ -1099,7 +1099,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #0267d3, fgSurface3: #6ab8ff, fgSurface4: #addaff, fgSurface5: #f5ffff, stroke1: #274668, stroke2: #335376, stroke3: #0090ff, stroke4: #69b8ff, surface1: #000b20, surface2: #001630, surface3: #021f3b, surface4: #02203f, surface5: #082a4b, surface6: #0d345a",
+        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #0267d3, fgSurface3: #6ab8ff, fgSurface4: #a7d7ff, fgSurface5: #f5ffff, stroke1: #274668, stroke2: #335376, stroke3: #0090ff, stroke4: #69b8ff, surface1: #000b20, surface2: #001630, surface3: #021f3b, surface4: #02203f, surface5: #082a4b, surface6: #0d345a",
         "warnings": undefined,
       },
     },
@@ -1118,7 +1118,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #007dea, fgSurface3: #79bfff, fgSurface4: #b9e0ff, fgSurface5: #f5ffff, stroke1: #3b638f, stroke2: #47709e, stroke3: #6bb9ff, stroke4: #bae1ff, surface1: #07294a, surface2: #0a2f53, surface3: #0e345b, surface4: #0f375f, surface5: #153f69, surface6: #194776",
+        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #007dea, fgSurface3: #79bfff, fgSurface4: #b3ddff, fgSurface5: #f5ffff, stroke1: #3b638f, stroke2: #47709e, stroke3: #6bb9ff, stroke4: #bae1ff, surface1: #07294a, surface2: #0a2f53, surface3: #0e345b, surface4: #0f375f, surface5: #153f69, surface6: #194776",
         "warnings": undefined,
       },
     },
@@ -1137,7 +1137,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #30a1ff, fgSurface3: #93ccff, fgSurface4: #ceecff, fgSurface5: #f5ffff, stroke1: #416c9b, stroke2: #4e79aa, stroke3: #84c5ff, stroke4: #d4efff, surface1: #174471, surface2: #1a4979, surface3: #1e4f80, surface4: #1f5185, surface5: #25598e, surface6: #29619b",
+        "ramp": "bgFill1: #0090ff, bgFill2: #39a4ff, bgFillDark: #000, bgFillInverted1: #b6dfff, bgFillInverted2: #eef0f2, fgFill: #1a1f24, fgFillDark: #eef0f2, fgFillInverted: #1a1f24, fgSurface2: #30a1ff, fgSurface3: #93ccff, fgSurface4: #c9e9ff, fgSurface5: #f5ffff, stroke1: #416c9b, stroke2: #4e79aa, stroke3: #84c5ff, stroke4: #d4efff, surface1: #174471, surface2: #1a4979, surface3: #1e4f80, surface4: #1f5185, surface5: #25598e, surface6: #29619b",
         "warnings": undefined,
       },
     },
@@ -1156,7 +1156,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #0090ff, bgFill2: #007fec, bgFillDark: #010203, bgFillInverted1: #00194c, bgFillInverted2: #010203, fgFill: #101419, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #00479b, fgSurface3: #002c6d, fgSurface4: #000, fgSurface5: #000, stroke1: #4b7aae, stroke2: #3e6d9f, stroke3: #002c6d, stroke4: #002, surface1: #609cdd, surface2: #6ba2df, surface3: #76a9e2, surface4: #5b99dd, surface5: #428fe0, surface6: #3f86d0",
+        "ramp": "bgFill1: #0090ff, bgFill2: #007fec, bgFillDark: #010203, bgFillInverted1: #00194c, bgFillInverted2: #010203, fgFill: #101419, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #00479b, fgSurface3: #002a69, fgSurface4: #000, fgSurface5: #000, stroke1: #4b7aae, stroke2: #3e6d9f, stroke3: #002c6d, stroke4: #002, surface1: #609cdd, surface2: #6ba2df, surface3: #76a9e2, surface4: #5b99dd, surface5: #428fe0, surface6: #3f86d0",
         "warnings": undefined,
       },
     },
@@ -1175,7 +1175,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #0090ff, bgFill2: #007fec, bgFillDark: #1a1f24, bgFillInverted1: #002a6a, bgFillInverted2: #1a1f24, fgFill: #101419, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #005ec3, fgSurface3: #003c89, fgSurface4: #000, fgSurface5: #000, stroke1: #6695c9, stroke2: #5786ba, stroke3: #004496, stroke4: #002764, surface1: #91bae8, surface2: #9dc1ea, surface3: #a9c9ed, surface4: #8cb7e8, surface5: #7dace1, surface6: #6ba2df",
+        "ramp": "bgFill1: #0090ff, bgFill2: #007fec, bgFillDark: #1a1f24, bgFillInverted1: #002a6a, bgFillInverted2: #1a1f24, fgFill: #101419, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #005ec3, fgSurface3: #004192, fgSurface4: #000e3b, fgSurface5: #000c37, stroke1: #6695c9, stroke2: #5786ba, stroke3: #004496, stroke4: #002764, surface1: #91bae8, surface2: #9dc1ea, surface3: #a9c9ed, surface4: #8cb7e8, surface5: #7dace1, surface6: #6ba2df",
         "warnings": undefined,
       },
     },
@@ -1194,7 +1194,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #0090ff, bgFill2: #007fec, bgFillDark: #1a1f24, bgFillInverted1: #002a6a, bgFillInverted2: #1a1f24, fgFill: #101419, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #0076e2, fgSurface3: #0059ba, fgSurface4: #001e55, fgSurface5: #000c37, stroke1: #8cafd6, stroke2: #799ec6, stroke3: #0058ba, stroke4: #003c89, surface1: #c1d8f3, surface2: #cde0f6, surface3: #dbe9f9, surface4: #bbd5f3, surface5: #abc9eb, surface6: #98bee9",
+        "ramp": "bgFill1: #0090ff, bgFill2: #007fec, bgFillDark: #1a1f24, bgFillInverted1: #002a6a, bgFillInverted2: #1a1f24, fgFill: #101419, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #0076e2, fgSurface3: #0056b6, fgSurface4: #00235e, fgSurface5: #000c37, stroke1: #8cafd6, stroke2: #799ec6, stroke3: #0058ba, stroke4: #003c89, surface1: #c1d8f3, surface2: #cde0f6, surface3: #dbe9f9, surface4: #bbd5f3, surface5: #abc9eb, surface6: #98bee9",
         "warnings": undefined,
       },
     },
@@ -1213,7 +1213,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #0090ff, bgFill2: #007fec, bgFillDark: #1a1f24, bgFillInverted1: #002a6a, bgFillInverted2: #1a1f24, fgFill: #101419, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #008efd, fgSurface3: #006dd9, fgSurface4: #003b87, fgSurface5: #000c37, stroke1: #b3cae4, stroke2: #9eb6d2, stroke3: #006dd9, stroke4: #0050ab, surface1: #eff6ff, surface2: #fff, surface3: #fff, surface4: #e8f3fe, surface5: #d8e6f6, surface6: #c4daf3",
+        "ramp": "bgFill1: #0090ff, bgFill2: #007fec, bgFillDark: #1a1f24, bgFillInverted1: #002a6a, bgFillInverted2: #1a1f24, fgFill: #101419, fgFillDark: #eef0f2, fgFillInverted: #eef0f2, fgSurface2: #008efd, fgSurface3: #006ad6, fgSurface4: #003e8c, fgSurface5: #000c37, stroke1: #b3cae4, stroke2: #9eb6d2, stroke3: #006dd9, stroke4: #0050ab, surface1: #eff6ff, surface2: #fff, surface3: #fff, surface4: #e8f3fe, surface5: #d8e6f6, surface6: #c4daf3",
         "warnings": undefined,
       },
     },
@@ -1234,7 +1234,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #007020, fgSurface3: #59c673, fgSurface4: #7de994, fgSurface5: #effff2, stroke1: #3c5c41, stroke2: #47694d, stroke3: #4ab866, stroke4: #74e18c, surface1: #000, surface2: #000, surface3: #041106, surface4: #031306, surface5: #0c2111, surface6: #132e19",
+        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #007020, fgSurface3: #59c673, fgSurface4: #7ae691, fgSurface5: #effff2, stroke1: #3c5c41, stroke2: #47694d, stroke3: #4ab866, stroke4: #74e18c, surface1: #000, surface2: #000, surface3: #041106, surface4: #031306, surface5: #0c2111, surface6: #132e19",
         "warnings": undefined,
       },
     },
@@ -1253,7 +1253,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #017223, fgSurface3: #59c673, fgSurface4: #7de994, fgSurface5: #effff2, stroke1: #3c5c41, stroke2: #47694d, stroke3: #4ab866, stroke4: #74e18c, surface1: #000, surface2: #010401, surface3: #051408, surface4: #041607, surface5: #0d2312, surface6: #14301a",
+        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #017223, fgSurface3: #59c673, fgSurface4: #7ae691, fgSurface5: #effff2, stroke1: #3c5c41, stroke2: #47694d, stroke3: #4ab866, stroke4: #74e18c, surface1: #000, surface2: #010401, surface3: #051408, surface4: #041607, surface5: #0d2312, surface6: #14301a",
         "warnings": undefined,
       },
     },
@@ -1272,7 +1272,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #007c2d, fgSurface3: #5bc875, fgSurface4: #7feb96, fgSurface5: #effff2, stroke1: #3c5c41, stroke2: #47694d, stroke3: #4ab866, stroke4: #74e18c, surface1: #040f05, surface2: #081b0c, surface3: #0d2412, surface4: #0d2613, surface5: #15301b, surface6: #1a3a21",
+        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #007c2d, fgSurface3: #5bc875, fgSurface4: #7ce893, fgSurface5: #effff2, stroke1: #3c5c41, stroke2: #47694d, stroke3: #4ab866, stroke4: #74e18c, surface1: #040f05, surface2: #081b0c, surface3: #0d2412, surface4: #0d2613, surface5: #15301b, surface6: #1a3a21",
         "warnings": undefined,
       },
     },
@@ -1291,7 +1291,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #199343, fgSurface3: #62cf7b, fgSurface4: #86f29c, fgSurface5: #effff2, stroke1: #3c5c41, stroke2: #47694d, stroke3: #4ab866, stroke4: #74e18c, surface1: #142f1a, surface2: #17351e, surface3: #1b3c22, surface4: #1c3e23, surface5: #23462a, surface6: #284f30",
+        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #199343, fgSurface3: #62cf7b, fgSurface4: #82ee99, fgSurface5: #effff2, stroke1: #3c5c41, stroke2: #47694d, stroke3: #4ab866, stroke4: #74e18c, surface1: #142f1a, surface2: #17351e, surface3: #1b3c22, surface4: #1c3e23, surface5: #23462a, surface6: #284f30",
         "warnings": undefined,
       },
     },
@@ -1310,7 +1310,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #44b361, fgSurface3: #71dd89, fgSurface4: #93ffa9, fgSurface5: #effff2, stroke1: #4d7554, stroke2: #598361, stroke3: #6cd884, stroke4: #b5ffc3, surface1: #264c2e, surface2: #2a5232, surface3: #2d5836, surface4: #2e5a37, surface5: #35623e, surface6: #396b44",
+        "ramp": "bgFill1: #4ab866, bgFill2: #5ecb78, bgFillDark: #000, bgFillInverted1: #85f19b, bgFillInverted2: #ecf2ec, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #1b1f1c, fgSurface2: #44b361, fgSurface3: #71dd89, fgSurface4: #90fca6, fgSurface5: #effff2, stroke1: #4d7554, stroke2: #598361, stroke3: #6cd884, stroke4: #b5ffc3, surface1: #264c2e, surface2: #2a5232, surface3: #2d5836, surface4: #2e5a37, surface5: #35623e, surface6: #396b44",
         "warnings": undefined,
       },
     },
@@ -1329,7 +1329,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #4ab866, bgFill2: #36a756, bgFillDark: #090b09, bgFillInverted1: #002800, bgFillInverted2: #090b09, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #ecf2ec, fgSurface2: #005a10, fgSurface3: #003d03, fgSurface4: #000, fgSurface5: #000, stroke1: #598460, stroke2: #4c7754, stroke3: #003c03, stroke4: #001000, surface1: #62ac71, surface2: #59b66e, surface3: #6cbb7c, surface4: #60a86f, surface5: #599e67, surface6: #549461",
+        "ramp": "bgFill1: #4ab866, bgFill2: #36a756, bgFillDark: #090b09, bgFillInverted1: #002800, bgFillInverted2: #090b09, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #ecf2ec, fgSurface2: #005a10, fgSurface3: #003902, fgSurface4: #000, fgSurface5: #000, stroke1: #598460, stroke2: #4c7754, stroke3: #003c03, stroke4: #001000, surface1: #62ac71, surface2: #59b66e, surface3: #6cbb7c, surface4: #60a86f, surface5: #599e67, surface6: #549461",
         "warnings": undefined,
       },
     },
@@ -1348,7 +1348,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #4ab866, bgFill2: #36a756, bgFillDark: #1b1f1c, bgFillInverted1: #003701, bgFillInverted2: #1b1f1c, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #ecf2ec, fgSurface2: #007425, fgSurface3: #004b09, fgSurface4: #000, fgSurface5: #000, stroke1: #6ea176, stroke2: #60936a, stroke3: #00570e, stroke4: #003601, surface1: #77cd88, surface2: #7dd58e, surface3: #82de94, surface4: #75c986, surface5: #6dbe7d, surface6: #59b56e",
+        "ramp": "bgFill1: #4ab866, bgFill2: #36a756, bgFillDark: #1b1f1c, bgFillInverted1: #003701, bgFillInverted2: #1b1f1c, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #ecf2ec, fgSurface2: #007425, fgSurface3: #00540d, fgSurface4: #001a00, fgSurface5: #001700, stroke1: #6ea176, stroke2: #60936a, stroke3: #00570e, stroke4: #003601, surface1: #77cd88, surface2: #7dd58e, surface3: #82de94, surface4: #75c986, surface5: #6dbe7d, surface6: #59b56e",
         "warnings": undefined,
       },
     },
@@ -1367,7 +1367,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #4ab866, bgFill2: #36a756, bgFillDark: #1b1f1c, bgFillInverted1: #003701, bgFillInverted2: #1b1f1c, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #ecf2ec, fgSurface2: #0a8d3d, fgSurface3: #006e1e, fgSurface4: #002e00, fgSurface5: #001700, stroke1: #82be8d, stroke2: #72ad7c, stroke3: #006e1e, stroke4: #004f0a, surface1: #8feea1, surface2: #a4f5b2, surface3: #c3f8cb, surface4: #8cec9f, surface5: #82df95, surface6: #7ad18b",
+        "ramp": "bgFill1: #4ab866, bgFill2: #36a756, bgFillDark: #1b1f1c, bgFillInverted1: #003701, bgFillInverted2: #1b1f1c, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #ecf2ec, fgSurface2: #0a8d3d, fgSurface3: #006c1c, fgSurface4: #003501, fgSurface5: #001700, stroke1: #82be8d, stroke2: #72ad7c, stroke3: #006e1e, stroke4: #004f0a, surface1: #8feea1, surface2: #a4f5b2, surface3: #c3f8cb, surface4: #8cec9f, surface5: #82df95, surface6: #7ad18b",
         "warnings": undefined,
       },
     },
@@ -1386,7 +1386,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #4ab866, bgFill2: #36a756, bgFillDark: #1b1f1c, bgFillInverted1: #003701, bgFillInverted2: #1b1f1c, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #ecf2ec, fgSurface2: #2ea150, fgSurface3: #008132, fgSurface4: #004a08, fgSurface5: #001700, stroke1: #95d7a0, stroke2: #84c590, stroke3: #008132, stroke4: #006213, surface1: #e1fde5, surface2: #fff, surface3: #fff, surface4: #d3fdd9, surface5: #b3f4be, surface6: #8cec9f",
+        "ramp": "bgFill1: #4ab866, bgFill2: #36a756, bgFillDark: #1b1f1c, bgFillInverted1: #003701, bgFillInverted2: #1b1f1c, fgFill: #1b1f1c, fgFillDark: #ecf2ec, fgFillInverted: #ecf2ec, fgSurface2: #2ea150, fgSurface3: #007f30, fgSurface4: #004e0a, fgSurface5: #001700, stroke1: #95d7a0, stroke2: #84c590, stroke3: #008132, stroke4: #006213, surface1: #e1fde5, surface2: #fff, surface3: #fff, surface4: #d3fdd9, surface5: #b3f4be, surface6: #8cec9f",
         "warnings": undefined,
       },
     },
@@ -1407,7 +1407,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #745e00, fgSurface3: #cdaf13, fgSurface4: #f1d24a, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #000, surface2: #000, surface3: #100e05, surface4: #120f04, surface5: #1f1c0c, surface6: #2d2814",
+        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #745e00, fgSurface3: #cdaf13, fgSurface4: #edce46, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #000, surface2: #000, surface3: #100e05, surface4: #120f04, surface5: #1f1c0c, surface6: #2d2814",
         "warnings": undefined,
       },
     },
@@ -1426,7 +1426,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #765f00, fgSurface3: #cdaf13, fgSurface4: #f1d24a, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #000, surface2: #040301, surface3: #131006, surface4: #141205, surface5: #221e0e, surface6: #2f2a15",
+        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #765f00, fgSurface3: #cdaf13, fgSurface4: #edce46, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #000, surface2: #040301, surface3: #131006, surface4: #141205, surface5: #221e0e, surface6: #2f2a15",
         "warnings": undefined,
       },
     },
@@ -1445,7 +1445,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #7f6800, fgSurface3: #cfb017, fgSurface4: #f2d34c, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #0e0b04, surface2: #191609, surface3: #221e0e, surface4: #24200e, surface5: #2e2915, surface6: #39331b",
+        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #7f6800, fgSurface3: #cfb017, fgSurface4: #efd048, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #0e0b04, surface2: #191609, surface3: #221e0e, surface4: #24200e, surface5: #2e2915, surface6: #39331b",
         "warnings": undefined,
       },
     },
@@ -1464,7 +1464,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #967b00, fgSurface3: #d6b725, fgSurface4: #f9d953, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #2d2814, surface2: #332e18, surface3: #39331b, surface4: #3c361d, surface5: #453e23, surface6: #4d4627",
+        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #967b00, fgSurface3: #d6b725, fgSurface4: #f5d650, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #2d2814, surface2: #332e18, surface3: #39331b, surface4: #3c361d, surface5: #453e23, surface6: #4d4627",
         "warnings": undefined,
       },
     },
@@ -1483,7 +1483,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #b89901, fgSurface3: #e4c53a, fgSurface4: #ffe864, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #4a4225, surface2: #4f4828, surface3: #554d2b, surface4: #584f2d, surface5: #605732, surface6: #695f37",
+        "ramp": "bgFill1: #eecf47, bgFill2: #ffe661, bgFillDark: #000, bgFillInverted1: #f8d952, bgFillInverted2: #faf1cb, fgFill: #1f1e1b, fgFillDark: #faf1cb, fgFillInverted: #1f1e1b, fgSurface2: #b89901, fgSurface3: #e4c53a, fgSurface4: #ffe45f, fgSurface5: #ffffc7, stroke1: #7f7653, stroke2: #8c8460, stroke3: #eecf47, stroke4: #fff, surface1: #4a4225, surface2: #4f4828, surface3: #554d2b, surface4: #584f2d, surface5: #605732, surface6: #695f37",
         "warnings": undefined,
       },
     },
@@ -1502,7 +1502,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #f0d149, bgFill2: #dcbd2e, bgFillDark: #020202, bgFillInverted1: #261b00, bgFillInverted2: #020202, fgFill: #1f1e1b, fgFillDark: #faf1c9, fgFillInverted: #faf1c9, fgSurface2: #5a4800, fgSurface3: #3c2e00, fgSurface4: #000, fgSurface5: #000, stroke1: #807754, stroke2: #736a48, stroke3: #3c2e00, stroke4: #070300, surface1: #a7985b, surface2: #ae9f5f, surface3: #b5a564, surface4: #a4965a, surface5: #9a8c53, surface6: #8f834e",
+        "ramp": "bgFill1: #f0d149, bgFill2: #dcbd2e, bgFillDark: #020202, bgFillInverted1: #261b00, bgFillInverted2: #020202, fgFill: #1f1e1b, fgFillDark: #faf1c9, fgFillInverted: #faf1c9, fgSurface2: #5a4800, fgSurface3: #392c00, fgSurface4: #000, fgSurface5: #000, stroke1: #807754, stroke2: #736a48, stroke3: #3c2e00, stroke4: #070300, surface1: #a7985b, surface2: #ae9f5f, surface3: #b5a564, surface4: #a4965a, surface5: #9a8c53, surface6: #8f834e",
         "warnings": undefined,
       },
     },
@@ -1521,7 +1521,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #f0d149, bgFill2: #dcbd2e, bgFillDark: #1f1e1b, bgFillInverted1: #3a2c00, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #faf1c9, fgFillInverted: #faf1c9, fgSurface2: #755f00, fgSurface3: #503f00, fgSurface4: #000, fgSurface5: #000, stroke1: #9c9267, stroke2: #8e835a, stroke3: #574500, stroke4: #362900, surface1: #c8b66e, surface2: #d0be73, surface3: #d9c678, surface4: #c5b36d, surface5: #baa965, surface6: #ae9f5f",
+        "ramp": "bgFill1: #f0d149, bgFill2: #dcbd2e, bgFillDark: #1f1e1b, bgFillInverted1: #3a2c00, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #faf1c9, fgFillInverted: #faf1c9, fgSurface2: #755f00, fgSurface3: #544300, fgSurface4: #1e1400, fgSurface5: #1b1200, stroke1: #9c9267, stroke2: #8e835a, stroke3: #574500, stroke4: #362900, surface1: #c8b66e, surface2: #d0be73, surface3: #d9c678, surface4: #c5b36d, surface5: #baa965, surface6: #ae9f5f",
         "warnings": undefined,
       },
     },
@@ -1540,7 +1540,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #f0d149, bgFill2: #dcbd2e, bgFillDark: #1f1e1b, bgFillInverted1: #3a2c00, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #faf1c9, fgFillInverted: #faf1c9, fgSurface2: #8f7400, fgSurface3: #6f5900, fgSurface4: #2a1f00, fgSurface5: #1b1200, stroke1: #b8ac7b, stroke2: #a89c6c, stroke3: #6f5900, stroke4: #4f3e00, surface1: #ead582, surface2: #f3de88, surface3: #fde790, surface4: #e7d27c, surface5: #dac677, surface6: #cdbb71",
+        "ramp": "bgFill1: #f0d149, bgFill2: #dcbd2e, bgFillDark: #1f1e1b, bgFillInverted1: #3a2c00, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #faf1c9, fgFillInverted: #faf1c9, fgSurface2: #8f7400, fgSurface3: #6c5700, fgSurface4: #312500, fgSurface5: #1b1200, stroke1: #b8ac7b, stroke2: #a89c6c, stroke3: #6f5900, stroke4: #4f3e00, surface1: #ead582, surface2: #f3de88, surface3: #fde790, surface4: #e7d27c, surface5: #dac677, surface6: #cdbb71",
         "warnings": undefined,
       },
     },
@@ -1559,7 +1559,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #f0d149, bgFill2: #dcbd2e, bgFillDark: #1f1e1b, bgFillInverted1: #3a2c00, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #faf1c9, fgFillInverted: #faf1c9, fgSurface2: #a88a00, fgSurface3: #866d00, fgSurface4: #4d3d00, fgSurface5: #1b1200, stroke1: #d5c88f, stroke2: #c4b67f, stroke3: #866d00, stroke4: #655100, surface1: #fff7c2, surface2: #fff, surface3: #fff, surface4: #fff3af, surface5: #fae58d, surface6: #ecd783",
+        "ramp": "bgFill1: #f0d149, bgFill2: #dcbd2e, bgFillDark: #1f1e1b, bgFillInverted1: #3a2c00, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #faf1c9, fgFillInverted: #faf1c9, fgSurface2: #a88a00, fgSurface3: #836b00, fgSurface4: #503f00, fgSurface5: #1b1200, stroke1: #d5c88f, stroke2: #c4b67f, stroke3: #866d00, stroke4: #655100, surface1: #fff7c2, surface2: #fff, surface3: #fff, surface4: #fff3af, surface5: #fae58d, surface6: #ecd783",
         "warnings": undefined,
       },
     },
@@ -1580,7 +1580,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #835700, fgSurface3: #dfa735, fgSurface4: #ffcc5f, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #000, surface2: #000, surface3: #120d04, surface4: #150e03, surface5: #231b0c, surface6: #312714",
+        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #835700, fgSurface3: #dfa735, fgSurface4: #ffc75a, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #000, surface2: #000, surface3: #120d04, surface4: #150e03, surface5: #231b0c, surface6: #312714",
         "warnings": undefined,
       },
     },
@@ -1599,7 +1599,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #845900, fgSurface3: #dfa735, fgSurface4: #ffcc5f, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #000, surface2: #050301, surface3: #160f05, surface4: #171105, surface5: #261d0e, surface6: #332815",
+        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #845900, fgSurface3: #dfa735, fgSurface4: #ffc75a, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #000, surface2: #050301, surface3: #160f05, surface4: #171105, surface5: #261d0e, surface6: #332815",
         "warnings": undefined,
       },
     },
@@ -1618,7 +1618,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #8f6100, fgSurface3: #e0a937, fgSurface4: #ffce61, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #0f0a03, surface2: #1c1508, surface3: #251d0d, surface4: #281e0d, surface5: #322815, surface6: #3d311b",
+        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #8f6100, fgSurface3: #e0a937, fgSurface4: #ffc95c, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #0f0a03, surface2: #1c1508, surface3: #251d0d, surface4: #281e0d, surface5: #322815, surface6: #3d311b",
         "warnings": undefined,
       },
     },
@@ -1637,7 +1637,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #a87300, fgSurface3: #e7b03f, fgSurface4: #ffd670, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #302613, surface2: #372c17, surface3: #3e311b, surface4: #41341c, surface5: #493b21, surface6: #534327",
+        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #a87300, fgSurface3: #e7b03f, fgSurface4: #ffd265, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #302613, surface2: #372c17, surface3: #3e311b, surface4: #41341c, surface5: #493b21, surface6: #534327",
         "warnings": undefined,
       },
     },
@@ -1656,7 +1656,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #c8920f, fgSurface3: #f5bd4f, fgSurface4: #ffe59e, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #4f4024, surface2: #554528, surface3: #5b4a2b, surface4: #5e4c2c, surface5: #665432, surface6: #705b37",
+        "ramp": "bgFill1: #f0b849, bgFill2: #ffce62, bgFillDark: #000, bgFillInverted1: #ffd56d, bgFillInverted2: #f5efe5, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #1f1e1b, fgSurface2: #c8920f, fgSurface3: #f5bd4f, fgSurface4: #ffe193, fgSurface5: #fffde0, stroke1: #7a694b, stroke2: #877557, stroke3: #f0b849, stroke4: #ffecb1, surface1: #4f4024, surface2: #554528, surface3: #5b4a2b, surface4: #5e4c2c, surface5: #665432, surface6: #705b37",
         "warnings": undefined,
       },
     },
@@ -1675,7 +1675,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #f0b849, bgFill2: #dca532, bgFillDark: #000, bgFillInverted1: #2b1700, bgFillInverted2: #000, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #f5efe5, fgSurface2: #664200, fgSurface3: #442900, fgSurface4: #000, fgSurface5: #000, stroke1: #877453, stroke2: #796747, stroke3: #432900, stroke4: #070100, surface1: #b2935b, surface2: #b9995f, surface3: #c1a064, surface4: #ae9059, surface5: #a48753, surface6: #997e4d",
+        "ramp": "bgFill1: #f0b849, bgFill2: #dca532, bgFillDark: #000, bgFillInverted1: #2b1700, bgFillInverted2: #000, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #f5efe5, fgSurface2: #664200, fgSurface3: #402700, fgSurface4: #000, fgSurface5: #000, stroke1: #877453, stroke2: #796747, stroke3: #432900, stroke4: #070100, surface1: #b2935b, surface2: #b9995f, surface3: #c1a064, surface4: #ae9059, surface5: #a48753, surface6: #997e4d",
         "warnings": undefined,
       },
     },
@@ -1694,7 +1694,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #f0b849, bgFill2: #dca532, bgFillDark: #1f1e1b, bgFillInverted1: #422800, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #f5efe5, fgSurface2: #835800, fgSurface3: #5b3a00, fgSurface4: #000, fgSurface5: #000, stroke1: #a48e67, stroke2: #95805a, stroke3: #623f00, stroke4: #3d2400, surface1: #d5b06f, surface2: #deb874, surface3: #e6bf79, surface4: #d1ae6e, surface5: #c5a365, surface6: #b9995f",
+        "ramp": "bgFill1: #f0b849, bgFill2: #dca532, bgFillDark: #1f1e1b, bgFillInverted1: #422800, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #f5efe5, fgSurface2: #835800, fgSurface3: #5f3d00, fgSurface4: #231100, fgSurface5: #200f00, stroke1: #a48e67, stroke2: #95805a, stroke3: #623f00, stroke4: #3d2400, surface1: #d5b06f, surface2: #deb874, surface3: #e6bf79, surface4: #d1ae6e, surface5: #c5a365, surface6: #b9995f",
         "warnings": undefined,
       },
     },
@@ -1713,7 +1713,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #f0b849, bgFill2: #dca532, bgFillDark: #1f1e1b, bgFillInverted1: #422800, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #f5efe5, fgSurface2: #a06d00, fgSurface3: #7d5300, fgSurface4: #311c00, fgSurface5: #200f00, stroke1: #c2a87b, stroke2: #b2996d, stroke3: #7d5300, stroke4: #593900, surface1: #f5d08f, surface2: #f8daa4, surface3: #fce4b9, surface4: #f4cc85, surface5: #e7c07a, surface6: #dab572",
+        "ramp": "bgFill1: #f0b849, bgFill2: #dca532, bgFillDark: #1f1e1b, bgFillInverted1: #422800, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #f5efe5, fgSurface2: #a06d00, fgSurface3: #7a5100, fgSurface4: #382000, fgSurface5: #200f00, stroke1: #c2a87b, stroke2: #b2996d, stroke3: #7d5300, stroke4: #593900, surface1: #f5d08f, surface2: #f8daa4, surface3: #fce4b9, surface4: #f4cc85, surface5: #e7c07a, surface6: #dab572",
         "warnings": undefined,
       },
     },
@@ -1732,7 +1732,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #f0b849, bgFill2: #dca532, bgFillDark: #1f1e1b, bgFillInverted1: #422800, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #f5efe5, fgSurface2: #b98300, fgSurface3: #966600, fgSurface4: #583800, fgSurface5: #200f00, stroke1: #e1c491, stroke2: #ceb280, stroke3: #966600, stroke4: #724b00, surface1: #fff5dd, surface2: #fff, surface3: #fff, surface4: #fff0d0, surface5: #f9e2b9, surface6: #f6d395",
+        "ramp": "bgFill1: #f0b849, bgFill2: #dca532, bgFillDark: #1f1e1b, bgFillInverted1: #422800, bgFillInverted2: #1f1e1b, fgFill: #1f1e1b, fgFillDark: #f5efe5, fgFillInverted: #f5efe5, fgSurface2: #b98300, fgSurface3: #936300, fgSurface4: #5b3a00, fgSurface5: #200f00, stroke1: #e1c491, stroke2: #ceb280, stroke3: #966600, stroke4: #724b00, surface1: #fff5dd, surface2: #fff, surface3: #fff, surface4: #fff0d0, surface5: #f9e2b9, surface6: #f6d395",
         "warnings": undefined,
       },
     },
@@ -1753,7 +1753,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #c3000b, fgSurface3: #ff9283, fgSurface4: #ffc6bc, fgSurface5: #fffaf7, stroke1: #8a473f, stroke2: #9a544c, stroke3: #ff8879, stroke4: #ffc4ba, surface1: #000, surface2: #000, surface3: #1e0604, surface4: #230404, surface5: #36100c, surface6: #491914",
+        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #c3000b, fgSurface3: #ff9283, fgSurface4: #ffc1b7, fgSurface5: #fffaf7, stroke1: #8a473f, stroke2: #9a544c, stroke3: #ff8879, stroke4: #ffc4ba, surface1: #000, surface2: #000, surface3: #1e0604, surface4: #230404, surface5: #36100c, surface6: #491914",
         "warnings": undefined,
       },
     },
@@ -1772,7 +1772,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #c5060e, fgSurface3: #ff9284, fgSurface4: #ffc6bc, fgSurface5: #fffaf7, stroke1: #8a473f, stroke2: #9a544c, stroke3: #ff8879, stroke4: #ffc4ba, surface1: #000, surface2: #0a0101, surface3: #230705, surface4: #270604, surface5: #39110e, surface6: #4b1a15",
+        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #c5060e, fgSurface3: #ff9284, fgSurface4: #ffc1b7, fgSurface5: #fffaf7, stroke1: #8a473f, stroke2: #9a544c, stroke3: #ff8879, stroke4: #ffc4ba, surface1: #000, surface2: #0a0101, surface3: #230705, surface4: #270604, surface5: #39110e, surface6: #4b1a15",
         "warnings": undefined,
       },
     },
@@ -1791,7 +1791,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #cf1d1b, fgSurface3: #ff9587, fgSurface4: #ffc8be, fgSurface5: #fffaf7, stroke1: #8a473f, stroke2: #9a544c, stroke3: #ff8879, stroke4: #ffc4ba, surface1: #170403, surface2: #2a0a07, surface3: #37100d, surface4: #3b100d, surface5: #491a14, surface6: #59201a",
+        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #cf1d1b, fgSurface3: #ff9587, fgSurface4: #ffc4b9, fgSurface5: #fffaf7, stroke1: #8a473f, stroke2: #9a544c, stroke3: #ff8879, stroke4: #ffc4ba, surface1: #170403, surface2: #2a0a07, surface3: #37100d, surface4: #3b100d, surface5: #491a14, surface6: #59201a",
         "warnings": undefined,
       },
     },
@@ -1810,7 +1810,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #e53931, fgSurface3: #ff9f91, fgSurface4: #ffd0c7, fgSurface5: #fffaf7, stroke1: #8a473f, stroke2: #9a544c, stroke3: #ff8879, stroke4: #ffc4ba, surface1: #441612, surface2: #4e1b16, surface3: #571f1a, surface4: #5b201a, surface5: #672721, surface6: #742c25",
+        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #e53931, fgSurface3: #ff9f91, fgSurface4: #ffccc2, fgSurface5: #fffaf7, stroke1: #8a473f, stroke2: #9a544c, stroke3: #ff8879, stroke4: #ffc4ba, surface1: #441612, surface2: #4e1b16, surface3: #571f1a, surface4: #5b201a, surface5: #672721, surface6: #742c25",
         "warnings": undefined,
       },
     },
@@ -1829,7 +1829,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "lighter",
-        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #ff6456, fgSurface3: #ffb2a6, fgSurface4: #ffe0d9, fgSurface5: #fffaf7, stroke1: #9b5048, stroke2: #ab5e54, stroke3: #ffa294, stroke4: #ffded6, surface1: #6d2923, surface2: #762d26, surface3: #7e3129, surface4: #82322b, surface5: #8d3931, surface6: #9a3e35",
+        "ramp": "bgFill1: #cc1818, bgFill2: #de312a, bgFillDark: #000, bgFillInverted1: #ffcfc6, bgFillInverted2: #f2efef, fgFill: #fff, fgFillDark: #f2efef, fgFillInverted: #231c1b, fgSurface2: #ff6456, fgSurface3: #ffb2a6, fgSurface4: #ffdbd4, fgSurface5: #fffaf7, stroke1: #9b5048, stroke2: #ab5e54, stroke3: #ffa294, stroke4: #ffded6, surface1: #6d2923, surface2: #762d26, surface3: #7e3129, surface4: #82322b, surface5: #8d3931, surface6: #9a3e35",
         "warnings": undefined,
       },
     },
@@ -1848,7 +1848,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #fffaf7, bgFill2: #e8e3e0, bgFillDark: #000, bgFillInverted1: #1e1b19, bgFillInverted2: #000, fgFill: #201d1c, fgFillDark: #f7eee8, fgFillInverted: #f7eee8, fgSurface2: #4c4845, fgSurface3: #312d2b, fgSurface4: #000, fgSurface5: #000, stroke1: #8a7060, stroke2: #7d6454, stroke3: #312d2b, stroke4: #010000, surface1: #b88d72, surface2: #c09477, surface3: #c79a7d, surface4: #b58b71, surface5: #aa8268, surface6: #9e7961",
+        "ramp": "bgFill1: #fffaf7, bgFill2: #e8e3e0, bgFillDark: #000, bgFillInverted1: #1e1b19, bgFillInverted2: #000, fgFill: #201d1c, fgFillDark: #f7eee8, fgFillInverted: #f7eee8, fgSurface2: #4c4845, fgSurface3: #2f2b29, fgSurface4: #000, fgSurface5: #000, stroke1: #8a7060, stroke2: #7d6454, stroke3: #312d2b, stroke4: #010000, surface1: #b88d72, surface2: #c09477, surface3: #c79a7d, surface4: #b58b71, surface5: #aa8268, surface6: #9e7961",
         "warnings": undefined,
       },
     },
@@ -1867,7 +1867,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #cc1818, bgFill2: #b80000, bgFillDark: #231c1b, bgFillInverted1: #650000, bgFillInverted2: #231c1b, fgFill: #f2efef, fgFillDark: #f2efef, fgFillInverted: #f2efef, fgSurface2: #c10009, fgSurface3: #7d0000, fgSurface4: #150000, fgSurface5: #000, stroke1: #ce776c, stroke2: #bf685e, stroke3: #900000, stroke4: #590000, surface1: #e9a298, surface2: #ebaca2, surface3: #edb5ad, surface4: #ea9d93, surface5: #e39186, surface6: #e28174",
+        "ramp": "bgFill1: #cc1818, bgFill2: #b80000, bgFillDark: #231c1b, bgFillInverted1: #650000, bgFillInverted2: #231c1b, fgFill: #f2efef, fgFillDark: #f2efef, fgFillInverted: #f2efef, fgSurface2: #c10009, fgSurface3: #8c0000, fgSurface4: #2a0000, fgSurface5: #260000, stroke1: #ce776c, stroke2: #bf685e, stroke3: #900000, stroke4: #590000, surface1: #e9a298, surface2: #ebaca2, surface3: #edb5ad, surface4: #ea9d93, surface5: #e39186, surface6: #e28174",
         "warnings": undefined,
       },
     },
@@ -1886,7 +1886,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #cc1818, bgFill2: #b80000, bgFillDark: #231c1b, bgFillInverted1: #650000, bgFillInverted2: #231c1b, fgFill: #f2efef, fgFillDark: #f2efef, fgFillInverted: #f2efef, fgSurface2: #df322b, fgSurface3: #b90000, fgSurface4: #530000, fgSurface5: #260000, stroke1: #da9c93, stroke2: #c8887f, stroke3: #ba0000, stroke4: #860000, surface1: #f3cbc5, surface2: #f6d6d1, surface3: #f9e0dd, surface4: #f4c7c1, surface5: #edbab3, surface6: #ebaaa0",
+        "ramp": "bgFill1: #cc1818, bgFill2: #b80000, bgFillDark: #231c1b, bgFillInverted1: #650000, bgFillInverted2: #231c1b, fgFill: #f2efef, fgFillDark: #f2efef, fgFillInverted: #f2efef, fgSurface2: #df322b, fgSurface3: #b60000, fgSurface4: #5b0000, fgSurface5: #260000, stroke1: #da9c93, stroke2: #c8887f, stroke3: #ba0000, stroke4: #860000, surface1: #f3cbc5, surface2: #f6d6d1, surface3: #f9e0dd, surface4: #f4c7c1, surface5: #edbab3, surface6: #ebaaa0",
         "warnings": undefined,
       },
     },
@@ -1905,7 +1905,7 @@ exports[`buildRamps > accent ramp snapshots for defaults 1`] = `
       },
       "output": {
         "direction": "darker",
-        "ramp": "bgFill1: #cc1818, bgFill2: #b80000, bgFillDark: #231c1b, bgFillInverted1: #650000, bgFillInverted2: #231c1b, fgFill: #f2efef, fgFillDark: #f2efef, fgFillInverted: #f2efef, fgSurface2: #fb4f44, fgSurface3: #d62823, fgSurface4: #810000, fgSurface5: #260000, stroke1: #e1b1a9, stroke2: #cf9d95, stroke3: #cc1818, stroke4: #9c0000, surface1: #fef3f2, surface2: #fff, surface3: #fff, surface4: #feeeeb, surface5: #f6e0dc, surface6: #f4cfca",
+        "ramp": "bgFill1: #cc1818, bgFill2: #b80000, bgFillDark: #231c1b, bgFillInverted1: #650000, bgFillInverted2: #231c1b, fgFill: #f2efef, fgFillDark: #f2efef, fgFillInverted: #f2efef, fgSurface2: #fb4f44, fgSurface3: #d32420, fgSurface4: #860000, fgSurface5: #260000, stroke1: #e1b1a9, stroke2: #cf9d95, stroke3: #cc1818, stroke4: #9c0000, surface1: #fef3f2, surface2: #fff, surface3: #fff, surface4: #feeeeb, surface5: #f6e0dc, surface6: #f4cfca",
         "warnings": undefined,
       },
     },

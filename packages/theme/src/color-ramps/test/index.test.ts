@@ -585,8 +585,8 @@ describe( 'buildRamps', () => {
 						fgSurface3
 					);
 
-				expect( interval ).toBeGreaterThan( 19 );
-				expect( interval ).toBeLessThan( 21 );
+				expect( interval ).toBeGreaterThan( 17 );
+				expect( interval ).toBeLessThan( 19 );
 				expect(
 					get( to( fgSurface3, OKLCH ), [ OKLCH, 'c' ] )
 				).toBeGreaterThan( 0.06 );
@@ -596,6 +596,40 @@ describe( 'buildRamps', () => {
 			}
 		}
 	);
+
+	it.each( [
+		'#5b534d', // WP Admin "coffee"
+		'#5f787f', // WP Admin "ocean"
+		'#24567e', // WP Admin "blue"
+		'#933330', // WP Admin "sunrise"
+	] )(
+		'keeps resting colored controls readable on hovered rows for %s',
+		( background ) => {
+			const backgroundRamp = buildBgRamp( background );
+			for ( const tone of [ 'primary', 'error' ] as const ) {
+				const { ramp } = buildAccentRamp(
+					tone,
+					DEFAULT_SEED_COLORS[ tone ],
+					backgroundRamp
+				);
+				expect(
+					getContrast( backgroundRamp.ramp.surface4, ramp.fgSurface3 )
+				).toBeGreaterThanOrEqual( 4.5 );
+			}
+		}
+	);
+
+	it( 'keeps colored controls tinted on light middle-gray backgrounds', () => {
+		const { ramp } = buildAccentRamp(
+			'primary',
+			DEFAULT_SEED_COLORS.primary,
+			buildBgRamp( '#c0c0c0' )
+		);
+
+		expect(
+			get( to( ramp.fgSurface4, OKLCH ), [ OKLCH, 'c' ] )
+		).toBeGreaterThan( 0.1 );
+	} );
 
 	it( 'keeps a visible active state for colored controls when the preferred intervals cannot fit', () => {
 		const backgroundRamp = buildBgRamp( '#a8a8a8' );
