@@ -129,8 +129,9 @@ $swatch-gap: 12px;
 
 	> button {
 		height: auto;
-		padding-top: $grid-unit * 1.25;
-		padding-bottom: $grid-unit * 1.25;
+		// Subtract the button's reserved border so the toggle stays 40px tall.
+		padding-top: $grid-unit * 1.25 - $border-width;
+		padding-bottom: $grid-unit * 1.25 - $border-width;
 		text-align: left;
 
 		&.is-open {

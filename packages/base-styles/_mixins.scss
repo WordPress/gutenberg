@@ -575,6 +575,7 @@
 	// Special dimensions for this button.
 	min-width: variables.$button-size-small;
 	height: variables.$button-size-small;
+	min-height: auto;
 
 	&:hover {
 		color: colors.$white;

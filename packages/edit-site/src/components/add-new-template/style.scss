@@ -15,6 +15,7 @@
 	&__contents {
 		> .components-button {
 			height: auto;
+			min-height: auto;
 			justify-content: center;
 		}
 	}
@@ -42,6 +43,7 @@
 			white-space: pre-wrap;
 			overflow-wrap: break-word;
 			height: auto;
+			min-height: auto;
 			padding: $grid-unit-10 $grid-unit-15;
 
 			mark {
@@ -164,6 +166,7 @@
 .edit-site-add-new-template__template-list__contents {
 	> .components-button {
 		height: 100%;
+		min-height: auto;
 		padding: $grid-unit-20;
 		text-align: start;
 		align-items: flex-start;

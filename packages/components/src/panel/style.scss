@@ -103,6 +103,7 @@
 	}
 
 	height: auto;
+	min-height: auto;
 
 	&:focus {
 		outline-offset: calc(var(--wpds-border-width-focus) * -1);

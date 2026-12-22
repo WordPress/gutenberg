@@ -68,6 +68,7 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 	.components-custom-gradient-picker__control-point-button {
 		// Same size as the .components-custom-gradient-picker__control-point-dropdown parent
 		height: inherit;
+		min-height: auto;
 		width: inherit;
 		border-radius: $radius-round;
 		padding: 0;

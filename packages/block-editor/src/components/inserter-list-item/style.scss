@@ -52,6 +52,7 @@
 	position: relative;
 	isolation: isolate;
 	height: auto;
+	min-height: auto;
 
 	&:disabled,
 	&[aria-disabled="true"] {

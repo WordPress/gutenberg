@@ -17,6 +17,7 @@
 	background-color: $white;
 	border: $border-width dotted $gray-300;
 	height: auto !important; // Necessary to override the default sidebar positioning.
+	min-height: auto !important;
 	padding: $grid-unit-30;
 	display: flex;
 	justify-content: center;

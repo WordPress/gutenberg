@@ -38,6 +38,7 @@
 		// This is best fixed by making the mover control area a proper single toolbar group.
 		// It needs specificity due to style inherited from .components-accessible-toolbar .components-button.has-icon.has-icon.
 		height: $button-size-compact;
+		min-height: auto;
 		min-width: $button-size-compact;
 		padding: 4px;
 

@@ -362,6 +362,7 @@
 		position: relative;
 		width: $button-size;
 		height: $button-size-small;
+		min-height: auto;
 
 		// Position the icon.
 		svg {
@@ -390,6 +391,7 @@
 		background: $gray-900;
 		color: $white;
 		height: $grid-unit-30;
+		min-height: auto;
 		margin: 6px 6px 6px 1px;
 		min-width: $grid-unit-30;
 
@@ -608,6 +610,7 @@ svg {
 	color: $white;
 	margin: $grid-unit-10 0 0 $grid-unit-30;
 	height: $button-size-small;
+	min-height: auto;
 	padding: 0;
 
 	// TODO: Consider passing size="small" to the Inserter toggle instead.

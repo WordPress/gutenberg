@@ -39,6 +39,7 @@
 			button {
 				color: var(--wpds-color-foreground-interactive-neutral);
 				height: $button-size-compact;
+				min-height: auto;
 				width: $button-size-compact;
 				padding: 0;
 			}

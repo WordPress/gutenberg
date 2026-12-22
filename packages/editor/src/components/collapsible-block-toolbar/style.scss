@@ -26,6 +26,7 @@
 		// Match the height of other buttons in the header toolbar.
 		.components-button:not(.block-editor-block-mover-button) {
 			height: $button-size-compact;
+			min-height: auto;
 		}
 	}
 
@@ -82,6 +83,7 @@
 		// Match the height of other buttons in the header toolbar.
 		&.is-horizontal .block-editor-block-mover-button {
 			height: $button-size-compact;
+			min-height: auto;
 			overflow: visible;
 		}
 

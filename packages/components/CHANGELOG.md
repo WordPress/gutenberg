@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `Button`: Use `min-height` instead of a fixed `height`, and let primary, secondary and tertiary labels wrap, so the button grows with enlarged text (e.g. 200% text-only zoom) instead of the label overflowing it. Styles that set a smaller `height` on a `Button` should also set `min-height`, for example to `auto` ([#XXXXX](https://github.com/WordPress/gutenberg/pull/XXXXX)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
