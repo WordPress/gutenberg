@@ -250,7 +250,7 @@ describe( 'getDefaultRenderingMode', () => {
 					defaultRenderingMode: 'post-only',
 					disableContentOnlyForUnsyncedPatterns: true,
 				},
-			} as EditorState;
+			} as unknown as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'page' ) ).toBe(
 				'post-only'
