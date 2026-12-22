@@ -1181,6 +1181,54 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 		] );
 	} );
 
+	test( 'can drop a block beside another block when a block above is hidden', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: 'Hidden',
+				metadata: { blockVisibility: false },
+			},
+		} );
+		await editor.insertBlock( { name: 'core/spacer' } );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Target' },
+		} );
+		const spacer = editor.canvas.getByRole( 'document', {
+			name: 'Block: Spacer',
+		} );
+		// Press near the top, clear of the next block's toolbar.
+		await spacer.click( { position: { x: 10, y: 10 } } );
+		await spacer.hover( { position: { x: 10, y: 10 } } );
+		await page.mouse.down();
+		const box = await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.filter( { hasText: 'Target' } )
+			.boundingBox();
+		await dragTo( page, box.x + box.width - 5, box.y + box.height / 2 );
+		await expect(
+			page.locator( 'data-testid=block-list-insertion-point-indicator' )
+		).toBeVisible();
+		await page.mouse.up();
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'Hidden' } },
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Target' },
+					},
+					{ name: 'core/spacer' },
+				],
+			},
+		] );
+	} );
+
 	test( 'places the caret at the click inside a multi-selection', async ( {
 		editor,
 		page,
