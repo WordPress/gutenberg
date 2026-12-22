@@ -942,4 +942,46 @@ test.describe( 'Query block', () => {
 			} );
 		} );
 	} );
+
+	test.describe( 'Query block as a pattern', () => {
+		// See: https://github.com/WordPress/gutenberg/issues/78930
+		test( 'shows the query settings without editing the pattern', async ( {
+			page,
+			editor,
+			pageUtils,
+		} ) => {
+			await editor.setContent( `<!-- wp:query {"queryId":1,"query":{"perPage":3,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"date","author":"","search":"","exclude":[],"sticky":"","inherit":false},"metadata":{"patternName":"theme/posts-list","name":"Posts list"}} -->
+<div class="wp-block-query"><!-- wp:post-template -->
+<!-- wp:post-title /-->
+<!-- /wp:post-template --></div>
+<!-- /wp:query -->` );
+
+			await pageUtils.pressKeys( 'access+o' );
+			await page
+				.getByRole( 'treegrid', { name: 'Block navigation structure' } )
+				.getByRole( 'gridcell', { name: 'Posts list', exact: true } )
+				.click();
+			await editor.openDocumentSettingsSidebar();
+
+			const editorSettings = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			// The block is still presented as a pattern.
+			await expect(
+				editorSettings.getByRole( 'button', { name: 'Edit pattern' } )
+			).toBeVisible();
+
+			await editorSettings
+				.getByRole( 'radiogroup', { name: 'Query type' } )
+				.getByRole( 'radio', { name: 'Default' } )
+				.click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/query',
+					attributes: { query: { inherit: true } },
+				},
+			] );
+		} );
+	} );
 } );
