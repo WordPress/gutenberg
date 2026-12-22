@@ -198,7 +198,11 @@ export interface WPMedia {
 	};
 }
 
-/**
- * The global `window`, with the `wp.media` API when WordPress has loaded it.
- */
-export type MediaWindow = typeof window & { wp: { media: WPMedia } };
+declare global {
+	interface WPGlobal {
+		media: WPMedia;
+	}
+	interface Window {
+		wp: WPGlobal;
+	}
+}

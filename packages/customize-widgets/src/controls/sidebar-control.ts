@@ -2,7 +2,7 @@ import { dispatch } from '@wordpress/data';
 import SidebarAdapter from '../components/sidebar-block-editor/sidebar-adapter';
 import getInserterOuterSection from './inserter-outer-section';
 import { store as customizeWidgetsStore } from '../store';
-import type { CustomizeControl, CustomizeWindow, ExpandArgs } from '../types';
+import type { CustomizeControl, ExpandArgs } from '../types';
 import type {
 	InserterOuterSectionInstance,
 	InspectorSectionInstance,
@@ -16,7 +16,7 @@ const getInserterId = ( controlId: string ) =>
 export default function getSidebarControl() {
 	const {
 		wp: { customize },
-	} = window as CustomizeWindow;
+	} = window;
 
 	return class SidebarControl extends customize.Control {
 		declare subscribers: Set< SectionExpandedSubscriber >;
