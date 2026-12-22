@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Ship the `wp-package-theme` agent skill with the package, including the design tokens reference, for agents styling with the design tokens ([#88309](https://github.com/WordPress/gutenberg/pull/88309)).
+
 ### Internal
 
 -   Remove `checkAccessibleCombinations` and its contrast table, which nothing called. Ramp generation already checks the contrast targets ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
