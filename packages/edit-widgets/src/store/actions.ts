@@ -404,17 +404,25 @@ export const closeGeneralSidebar =
 	};
 
 /**
- * Action that handles moving a block between widget areas
+ * Action that handles moving blocks between widget areas
  *
- * @param clientId     The clientId of the block to move.
- * @param widgetAreaId The id of the widget area to move the block to.
+ * @param clientIds    The clientId of the block to move, or the clientIds of
+ *                     several blocks in the same widget area to move together.
+ * @param widgetAreaId The id of the widget area to move the blocks to.
  */
 export const moveBlockToWidgetArea =
-	( clientId: string, widgetAreaId: string ) =>
+	( clientIds: string | string[], widgetAreaId: string ) =>
 	async ( { dispatch, select, registry }: EditWidgetsThunkArgs ) => {
+		const blockClientIds = Array.isArray( clientIds )
+			? clientIds
+			: [ clientIds ];
+		if ( ! blockClientIds.length ) {
+			return;
+		}
+
 		const sourceRootClientId = registry
 			.select( blockEditorStore )
-			.getBlockRootClientId( clientId );
+			.getBlockRootClientId( blockClientIds[ 0 ] );
 
 		// Search the top level blocks (widget areas) for the one with the matching
 		// id attribute. Makes the assumption that all top-level blocks are widget
@@ -440,11 +448,11 @@ export const moveBlockToWidgetArea =
 			dispatch.setIsWidgetAreaOpen( destinationRootClientId, true );
 		}
 
-		// Move the block.
+		// Move the blocks.
 		registry
 			.dispatch( blockEditorStore )
 			.moveBlocksToPosition(
-				[ clientId ],
+				blockClientIds,
 				sourceRootClientId,
 				destinationRootClientId,
 				destinationIndex
