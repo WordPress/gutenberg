@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Widget header: Show the info popover without an arrow, like other popovers ([#PR]).
+-   Widget header: Show the info popover without an arrow, like other popovers ([#88988](https://github.com/WordPress/gutenberg/pull/88988)).
 
 ### Internal
 

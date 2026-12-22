@@ -8,7 +8,7 @@
 
 ### Deprecations
 
--   `Popover`: Remove the arrow. `Popover.Arrow` is deprecated and renders nothing, so remove it from `Popover.Popup`. The popup's background, border, padding, and shadow now sit on the `Popover.Popup` element, which no longer wraps its children in an extra `div` ([#PR]).
+-   `Popover`: Remove the arrow. `Popover.Arrow` is deprecated and renders nothing, so remove it from `Popover.Popup`. The popup's background, border, padding, and shadow now sit on the `Popover.Popup` element, which no longer wraps its children in an extra `div` ([#88988](https://github.com/WordPress/gutenberg/pull/88988)).
 
 ### Bug Fixes
 
