@@ -8,8 +8,7 @@
 /**
  * Tracks the bound blocks whose supplied inner blocks are rendering.
  *
- * In Core, these are the `$wp_block_bindings_rendering_inner_blocks` and
- * `$wp_block_bindings_inner_blocks_budget_spent` globals.
+ * Core tracks this state in WP_Block::render().
  *
  * @since 7.3.0
  * @access private
@@ -21,7 +20,7 @@ class Gutenberg_Block_Bindings_Inner_Blocks {
 	 * first, with their source calls and their own inner blocks.
 	 *
 	 * @since 7.3.0
-	 * @var list<array{bound_block: WP_Block, source_call: array<mixed>, own_inner_blocks: array{parsed_block: array<mixed>, inner_blocks: WP_Block_List, inner_content: array<mixed>, inner_html: string}}>
+	 * @var list<array{bound_block: WP_Block, source_call: array<mixed>, nested_renders: int, own_inner_blocks: array{parsed_block: array<mixed>, inner_blocks: WP_Block_List, inner_content: array<mixed>, inner_html: string}}>
 	 */
 	public static $rendering = array();
 
