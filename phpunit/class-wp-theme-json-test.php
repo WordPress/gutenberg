@@ -8453,10 +8453,11 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_update_button_width_declarations
 	 *
-	 * @param array  $theme_json_args Theme JSON arguments including styles and optional settings.
-	 * @param string $expected_output Expected CSS output.
+	 * @param array      $theme_json_args       Theme JSON arguments including styles and optional settings.
+	 * @param string     $expected_output       Expected CSS output.
+	 * @param array|null $theme_theme_json_args Optional. Theme JSON arguments merged in from the theme origin.
 	 */
-	public function test_update_button_width_declarations( $theme_json_args, $expected_output ) {
+	public function test_update_button_width_declarations( $theme_json_args, $expected_output, $theme_theme_json_args = null ) {
 		$theme_json = new WP_Theme_JSON_Gutenberg(
 			array_merge(
 				array( 'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA ),
@@ -8464,6 +8465,18 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 			),
 			'default'
 		);
+
+		if ( null !== $theme_theme_json_args ) {
+			$theme_json->merge(
+				new WP_Theme_JSON_Gutenberg(
+					array_merge(
+						array( 'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA ),
+						$theme_theme_json_args
+					),
+					'theme'
+				)
+			);
+		}
 
 		$button_node = array(
 			'name'       => 'core/button',
@@ -8702,6 +8715,57 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 					),
 				),
 				'expected_output' => ':root :where(.wp-block-button){width: calc(25 * 1% - (var(--wp--style--block-gap, 0.5em) * (1 - 25 / 100)));}',
+			),
+			'theme preset dimension overriding a default preset with the same slug' => array(
+				array(
+					'settings' => array(
+						'dimensions' => array(
+							'dimensionSizes' => array(
+								array(
+									'slug' => 'quarter',
+									'name' => 'Quarter',
+									'size' => '25%',
+								),
+							),
+						),
+						'blocks'     => array(
+							'core/button' => array(
+								'dimensions' => array(
+									'dimensionSizes' => array(
+										array(
+											'slug' => 'wide',
+											'name' => 'Wide',
+											'size' => '400px',
+										),
+									),
+								),
+							),
+						),
+					),
+					'styles'   => array(
+						'blocks' => array(
+							'core/button' => array(
+								'dimensions' => array(
+									'width' => 'var:preset|dimension|quarter',
+								),
+							),
+						),
+					),
+				),
+				'expected_output'       => ':root :where(.wp-block-button){width: calc(50 * 1% - (var(--wp--style--block-gap, 0.5em) * (1 - 50 / 100)));}',
+				'theme_theme_json_args' => array(
+					'settings' => array(
+						'dimensions' => array(
+							'dimensionSizes' => array(
+								array(
+									'slug' => 'quarter',
+									'name' => 'Half',
+									'size' => '50%',
+								),
+							),
+						),
+					),
+				),
 			),
 		);
 	}
