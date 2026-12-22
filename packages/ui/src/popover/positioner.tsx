@@ -12,8 +12,6 @@ const Positioner = forwardRef< HTMLDivElement, PositionerProps >(
 	function PopoverPositioner(
 		{
 			align = 'center',
-			// Matches the popup's border-radius (--wpds-border-radius-md).
-			arrowPadding = 8,
 			className,
 			side = 'bottom',
 			sideOffset = 8,
@@ -25,7 +23,6 @@ const Positioner = forwardRef< HTMLDivElement, PositionerProps >(
 			<_Popover.Positioner
 				ref={ ref }
 				align={ align }
-				arrowPadding={ arrowPadding }
 				side={ side }
 				sideOffset={ sideOffset }
 				{ ...props }

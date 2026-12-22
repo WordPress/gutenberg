@@ -42,19 +42,6 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >( function PopoverPopup(
 	const mergedPopupRef = useMergeRefs( [ ref, popupRef ] );
 	const useDefaultSurface = variant !== 'unstyled';
 
-	const validatedChildren = (
-		<PopoverValidationProvider>{ children }</PopoverValidationProvider>
-	);
-
-	// The popup is the (transformed) motion layer; visual chrome lives on the
-	// inner surface so the arrow's containing block stays borderless. See
-	// `style.module.scss` for the full rationale.
-	const popupChildren = useDefaultSurface ? (
-		<div className={ styles.surface }>{ validatedChildren }</div>
-	) : (
-		validatedChildren
-	);
-
 	const backdropElement = backdrop ? (
 		<_Popover.Backdrop className={ styles.backdrop } />
 	) : null;
@@ -67,7 +54,7 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >( function PopoverPopup(
 			className={ clsx( useDefaultSurface && styles.popup, className ) }
 			{ ...props }
 		>
-			{ popupChildren }
+			<PopoverValidationProvider>{ children }</PopoverValidationProvider>
 		</_Popover.Popup>
 	);
 

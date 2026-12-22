@@ -79,9 +79,12 @@ export interface PopupProps
 	variant?: 'default' | 'unstyled';
 }
 
+/**
+ * @deprecated `Popover.Arrow` renders nothing.
+ */
 export interface ArrowProps extends ComponentProps< 'div' > {
 	/**
-	 * Custom arrow visuals to render inside the positioned container.
+	 * Ignored. `Popover.Arrow` renders nothing.
 	 */
 	children?: ReactNode;
 }

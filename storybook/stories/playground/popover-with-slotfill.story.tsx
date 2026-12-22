@@ -90,7 +90,6 @@ export const CrossIframeWithSlotFill: StoryObj< typeof Popover.Root > = {
 										/>
 									}
 								>
-									<Popover.Arrow />
 									<Popover.Title
 										style={ {
 											marginBottom:
