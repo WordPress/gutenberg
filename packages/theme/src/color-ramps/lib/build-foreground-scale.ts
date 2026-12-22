@@ -156,14 +156,6 @@ function getContrastTargetMargin(
 	);
 }
 
-function meetsContrastTarget(
-	color: PlainColorObject,
-	references: readonly string[],
-	target: number
-) {
-	return getContrastTargetMargin( color, references, target ) >= 0;
-}
-
 /**
  * Search toward the stronger endpoint for the padded WCAG target. The caller
  * supplies a path whose contrast increases in that direction. If the endpoint
@@ -609,21 +601,13 @@ export function buildForegroundScale(
 			...config.perceptualTargets.chromaRetention,
 		} );
 	}
-	if (
-		! meetsContrastTarget(
-			normalColor,
-			references.fgSurface4,
-			steps.fgSurface4.contrast.target
-		)
-	) {
-		normalColor = findColorAtContrastTarget( {
-			getColorAtLightness,
-			weakColor: normalColor,
-			strongColor: strongEndpoint,
-			references: references.fgSurface4,
-			target: steps.fgSurface4.contrast.target,
-		} );
-	}
+	normalColor = findColorAtContrastTarget( {
+		getColorAtLightness,
+		weakColor: normalColor,
+		strongColor: strongEndpoint,
+		references: references.fgSurface4,
+		target: steps.fgSurface4.contrast.target,
+	} );
 	const normalContrast = getPerceptualContrastMagnitude(
 		displayBackground,
 		normalColor
@@ -642,21 +626,13 @@ export function buildForegroundScale(
 		strongColor: strongEndpoint,
 		target: requestedStrongContrast,
 	} );
-	if (
-		! meetsContrastTarget(
-			strongColor,
-			references.fgSurface5,
-			strongStep.contrast.target
-		)
-	) {
-		strongColor = findColorAtContrastTarget( {
-			getColorAtLightness,
-			weakColor: strongColor,
-			strongColor: strongEndpoint,
-			references: references.fgSurface5,
-			target: strongStep.contrast.target,
-		} );
-	}
+	strongColor = findColorAtContrastTarget( {
+		getColorAtLightness,
+		weakColor: strongColor,
+		strongColor: strongEndpoint,
+		references: references.fgSurface5,
+		target: strongStep.contrast.target,
+	} );
 
 	const colors: Record< ForegroundRampStep, PlainColorObject > = {
 		fgSurface2,

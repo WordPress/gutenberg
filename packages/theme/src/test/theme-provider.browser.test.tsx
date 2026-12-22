@@ -186,8 +186,8 @@ describe( 'ThemeProvider', () => {
 			readProp( screen.getByText( 'older provider' ), CONTENT_STRONG )
 		).toBe( '#f0f0f0' );
 
-		// A provider that sets the token keeps its own value. The two tokens
-		// match by default, so give the normal one a different value.
+		// A provider that sets the strong token keeps its own value, even when
+		// the normal one changes.
 		const current = screen.getByText( 'current provider' );
 		const { style } = getScopingProvider( current );
 		style.setProperty(
