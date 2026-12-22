@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `Text`: Heading variants set their own color, `--wpds-color-foreground-content-neutral-strong`, instead of inheriting it. To keep an inherited color, set `color: inherit` on the heading. Overlay titles use the same token ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   `Text`: Heading variants set their own color, `--wpds-color-foreground-content-neutral-strong`, instead of inheriting it. To keep an inherited color, set `color: inherit` on the heading. Overlay titles, and the month titles in `Calendar` and `RangeCalendar`, use the same token ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Bug Fixes
 

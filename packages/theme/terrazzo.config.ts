@@ -23,6 +23,15 @@ const cornerRadiusPermutations = [
 		`[data-wpds-corner-radius="${ cornerRadius }"],\n:root[data-wpds-root-provider="true"][data-wpds-corner-radius="${ cornerRadius }"] {\n\t${ contents }\n}`,
 } ) );
 
+// A `ThemeProvider` published before the strong content token sets the normal
+// token inline, but not the strong one. Without this alias, the strong token
+// would keep its `:root` value there, such as dark headings on a dark theme.
+// Current providers set both tokens inline, which outranks this rule. `:root` is
+// for older root providers that mirror their tokens there without the attribute.
+const OLDER_PROVIDER_ALIASES = `:is(:root, [data-wpds-corner-radius])[style*="--wpds-color-foreground-content-neutral:"] {
+	--wpds-color-foreground-content-neutral-strong: var(--wpds-color-foreground-content-neutral);
+}`;
+
 const config: Config = {
 	tokens: [ './tokens/wpds.resolver.json' ],
 	outDir: '.',
@@ -48,7 +57,8 @@ const config: Config = {
 			permutations: [
 				{
 					input: {},
-					prepare: ( contents ) => `:root {\n\t${ contents }\n}`,
+					prepare: ( contents ) =>
+						`:root {\n\t${ contents }\n}\n\n${ OLDER_PROVIDER_ALIASES }`,
 				},
 				{
 					input: { 'pixel-density': 'high-dpi' },

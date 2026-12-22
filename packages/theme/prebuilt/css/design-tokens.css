@@ -385,6 +385,15 @@
 	--wpds-typography-line-height-xs: 16px;
 }
 
+:is(
+	:root,
+	[data-wpds-corner-radius]
+)[style*="--wpds-color-foreground-content-neutral:"] {
+	--wpds-color-foreground-content-neutral-strong: var(
+		--wpds-color-foreground-content-neutral
+	);
+}
+
 @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
 	:root {
 		/* Border width for focus ring */

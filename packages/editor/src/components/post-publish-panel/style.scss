@@ -110,8 +110,10 @@
 		color: var(--wpds-color-foreground-content-neutral);
 	}
 
-	// The panel title.
-	> div:first-child > strong {
+	// The panel title, the month in the calendar heading, and the site title.
+	> div:first-child > strong,
+	.components-heading strong,
+	.components-site-name {
 		color: var(--wpds-color-foreground-content-neutral-strong);
 	}
 
