@@ -63,6 +63,43 @@ test.describe( 'Block Toolbar', () => {
 				.toBeCloseTo( paragraphToolbarStart, 0 );
 		} );
 
+		test( "places the parent selector at the block's start when there is no room before the block", async ( {
+			editor,
+			page,
+		} ) => {
+			// The space before the paragraph is smaller than the parent selector.
+			await editor.insertBlock( {
+				name: 'core/group',
+				attributes: {
+					align: 'full',
+					style: {
+						spacing: { padding: { left: '20px', right: '20px' } },
+					},
+				},
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Paragraph', align: 'full' },
+					},
+				],
+			} );
+			const paragraph = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+			const parentSelector = page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Select parent block: Group' } );
+
+			await paragraph.click();
+			await expect
+				.poll( async () => {
+					const selectorBox = await parentSelector.boundingBox();
+					const paragraphBox = await paragraph.boundingBox();
+					return selectorBox.x - paragraphBox.x;
+				} )
+				.toBeCloseTo( 0, 0 );
+		} );
+
 		test( 'should not scroll page', async ( { page, pageUtils } ) => {
 			while (
 				await page.evaluate( () => {
