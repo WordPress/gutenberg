@@ -153,7 +153,13 @@ function gutenberg_register_notes_lock_meta(): void {
 				 * the post's author: an author locking reviewers out of their own
 				 * review thread would defeat the point.
 				 */
-				'auth_callback'     => static function ( $allowed, $meta_key, int $post_id ): bool {
+				'auth_callback'     => static function ( $allowed = false, $meta_key = '', $post_id = 0 ): bool {
+					// Filter arguments come from whoever fires the hook, so do not trust their type.
+					$post_id = is_numeric( $post_id ) ? (int) $post_id : 0;
+					if ( $post_id <= 0 ) {
+						return false;
+					}
+
 					$post_type        = get_post_type( $post_id );
 					$post_type_object = false !== $post_type ? get_post_type_object( $post_type ) : null;
 

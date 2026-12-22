@@ -442,6 +442,36 @@ class Tests_Notes_Locking extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Data provider for {@see self::test_lock_meta_auth_refuses_invalid_post_ids()}.
+	 *
+	 * @return array<non-falsy-string, array{ mixed }>
+	 */
+	public function data_invalid_post_ids(): array {
+		return array(
+			'null'        => array( null ),
+			'non-numeric' => array( 'not-a-post' ),
+			'array'       => array( array( 1 ) ),
+			'zero'        => array( 0 ),
+		);
+	}
+
+	/**
+	 * The meta auth callback refuses, without a fatal, a post ID a third party passes in a bad shape.
+	 *
+	 * @dataProvider data_invalid_post_ids
+	 *
+	 * @param mixed $post_id Post ID passed to the auth filter.
+	 */
+	public function test_lock_meta_auth_refuses_invalid_post_ids( $post_id ): void {
+		wp_set_current_user( self::$admin->ID );
+
+		$this->assertFalse(
+			apply_filters( 'auth_post_meta__wp_notes_locked_for_post', true, '_wp_notes_locked', $post_id, self::$admin->ID, 'edit_post_meta', array() ),
+			'Expected an invalid post ID to be refused.'
+		);
+	}
+
+	/**
 	 * The meta is only registered for post types that support notes.
 	 */
 	public function test_lock_meta_is_only_registered_for_note_capable_post_types(): void {
