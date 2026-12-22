@@ -5,7 +5,7 @@
 ### New Features
 
 -   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
--   Audio: Add a cover image, shown beside the player. Picking an audio file from the media library uses the file's featured image as its cover ([#XXXXX](https://github.com/WordPress/gutenberg/pull/XXXXX)).
+-   Audio: Add a cover image, shown beside the player. Picking an audio file from the media library uses the file's featured image as its cover ([#88965](https://github.com/WordPress/gutenberg/pull/88965)).
 
 ### Bug Fixes
 
