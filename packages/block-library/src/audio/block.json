@@ -53,6 +53,9 @@
 			"selector": ".wp-block-audio__cover",
 			"attribute": "src",
 			"role": "content"
+		},
+		"coverAspectRatio": {
+			"type": "string"
 		}
 	},
 	"supports": {

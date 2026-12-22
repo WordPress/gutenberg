@@ -1,0 +1,13 @@
+[
+	{
+		"blockName": "core/audio",
+		"attrs": {
+			"coverAspectRatio": "3/4"
+		},
+		"innerBlocks": [],
+		"innerHTML": "\n<figure class=\"wp-block-audio has-cover\"><img class=\"wp-block-audio__cover\" src=\"https://example.com/cover.jpg\" alt=\"\" style=\"aspect-ratio:3/4\"/><audio controls src=\"https://example.com/episode.mp3\"></audio></figure>\n",
+		"innerContent": [
+			"\n<figure class=\"wp-block-audio has-cover\"><img class=\"wp-block-audio__cover\" src=\"https://example.com/cover.jpg\" alt=\"\" style=\"aspect-ratio:3/4\"/><audio controls src=\"https://example.com/episode.mp3\"></audio></figure>\n"
+		]
+	}
+]

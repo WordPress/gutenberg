@@ -9,6 +9,7 @@ export interface AudioAttributes extends Record< string, unknown > {
 	loop?: boolean;
 	preload?: string;
 	cover?: string;
+	coverAspectRatio?: string;
 }
 
 export interface MediaAudio {

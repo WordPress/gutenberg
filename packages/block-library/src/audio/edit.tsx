@@ -32,6 +32,7 @@ import {
 import { Caption } from '../utils/caption';
 import type { AudioAttributes, AudioPreloadItem, MediaAudio } from './types';
 import { MediaControl } from '../utils/media-control';
+import CoverAspectRatioControl from './cover-aspect-ratio-control';
 
 const ALLOWED_MEDIA_TYPES = [ 'audio' ];
 const COVER_ALLOWED_MEDIA_TYPES = [ 'image' ];
@@ -61,12 +62,13 @@ const PRELOAD_ITEMS: AudioPreloadItem[] = [
  * Renders the `core/audio` block on the editor.
  *
  * @param props                   React props.
- * @param props.attributes        Block attributes: `blob`, `src`, `caption`, `id`, `autoplay`, `loop`, `preload` and `cover`.
+ * @param props.attributes        Block attributes: `blob`, `src`, `caption`, `id`, `autoplay`, `loop`, `preload`, `cover` and `coverAspectRatio`.
  * @param props.className         Class name generated for the block.
  * @param props.setAttributes     Callback for updating block attributes.
  * @param props.onReplace         Callback for replacing this block with other blocks.
  * @param props.isSelected        Whether the block is the only selected block.
  * @param props.insertBlocksAfter Callback for inserting blocks after this one.
+ * @param props.clientId          The block's client ID.
  *
  * @return React element.
  */
@@ -77,8 +79,10 @@ function AudioEdit( {
 	onReplace,
 	isSelected: isSingleSelected,
 	insertBlocksAfter,
+	clientId,
 }: BlockEditProps< AudioAttributes > ) {
-	const { id, autoplay, cover, loop, preload, src } = attributes;
+	const { id, autoplay, cover, coverAspectRatio, loop, preload, src } =
+		attributes;
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
@@ -153,6 +157,7 @@ function AudioEdit( {
 			caption: undefined,
 			blob: undefined,
 			cover: undefined,
+			coverAspectRatio: undefined,
 		} );
 		setTemporaryURL( undefined );
 	}
@@ -166,7 +171,7 @@ function AudioEdit( {
 	}
 
 	function onResetCover() {
-		setAttributes( { cover: undefined } );
+		setAttributes( { cover: undefined, coverAspectRatio: undefined } );
 	}
 
 	const classes = clsx( className, {
@@ -359,12 +364,34 @@ function AudioEdit( {
 					</ToolsPanelItem>
 				</ToolsPanel>
 			</InspectorControls>
+			{ !! cover && (
+				<InspectorControls
+					group="dimensions"
+					resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+						...attrs,
+						coverAspectRatio: undefined,
+					} ) }
+				>
+					<CoverAspectRatioControl
+						clientId={ clientId }
+						value={ coverAspectRatio }
+						onChange={ ( value ) =>
+							setAttributes( { coverAspectRatio: value } )
+						}
+					/>
+				</InspectorControls>
+			) }
 			<figure { ...blockProps }>
 				{ cover && (
 					<img
 						className="wp-block-audio__cover"
 						src={ cover }
 						alt=""
+						style={
+							coverAspectRatio
+								? { aspectRatio: coverAspectRatio }
+								: undefined
+						}
 					/>
 				) }
 				<audio

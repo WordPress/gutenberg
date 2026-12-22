@@ -10,7 +10,8 @@ import type { AudioAttributes } from './types';
 export default function save( {
 	attributes,
 }: BlockSaveProps< AudioAttributes > ) {
-	const { autoplay, caption, cover, loop, preload, src } = attributes;
+	const { autoplay, caption, cover, coverAspectRatio, loop, preload, src } =
+		attributes;
 
 	return (
 		src && (
@@ -24,6 +25,11 @@ export default function save( {
 						className="wp-block-audio__cover"
 						src={ cover }
 						alt=""
+						style={
+							coverAspectRatio
+								? { aspectRatio: coverAspectRatio }
+								: undefined
+						}
 					/>
 				) }
 				<audio
