@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Lightning CSS plugin: Keep a token's own fallback when another token falls back to it ([#82294](https://github.com/WordPress/gutenberg/pull/82294)).
+
 ## 1.3.0 (2026-12-16)
 
 ### Enhancements

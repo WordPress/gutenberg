@@ -224,21 +224,23 @@ describe( 'useThemeProviderStyles', () => {
 		} );
 
 		it( 'scales the shadows for the neutral surface color, not the seed', () => {
-			// Both seeds generate the same neutral surface color, `#9d9d9d`.
-			const expected = Object.fromEntries( shadowTokensCSS( '#9d9d9d' ) )[
-				'--wpds-shadow-outer-md'
-			];
+			const background = '#777777';
+			const styles = renderHook( () =>
+				useThemeProviderStyles( { color: { background } } )
+			).result.current.themeProviderStyles;
+			const surface = styles[
+				'--wpds-color-background-surface-neutral'
+			] as string;
+			const getShadow = ( color: string ) =>
+				Object.fromEntries( shadowTokensCSS( color ) )[
+					'--wpds-shadow-outer-md'
+				];
 
-			for ( const background of [ '#777777', '#999999' ] ) {
-				const styles = renderHook( () =>
-					useThemeProviderStyles( { color: { background } } )
-				).result.current.themeProviderStyles;
-
-				expect(
-					styles[ '--wpds-color-background-surface-neutral' ]
-				).toBe( '#9d9d9d' );
-				expect( styles[ '--wpds-shadow-outer-md' ] ).toBe( expected );
-			}
+			// The ramp moves this seed, which changes the shadow strength.
+			expect( getShadow( surface ) ).not.toBe( getShadow( background ) );
+			expect( styles[ '--wpds-shadow-outer-md' ] ).toBe(
+				getShadow( surface )
+			);
 		} );
 
 		it( 're-emits inherited color tokens so portaled subtrees can re-apply them', () => {
