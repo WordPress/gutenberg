@@ -8,6 +8,7 @@
 	position: relative;
 	padding: var(--wpds-dimension-padding-3xl);
 	background-color: var(--wpds-color-background-surface-neutral-weak);
+	background-image: linear-gradient(108deg, var(--wpds-color-background-surface-neutral-weak) 26%, var(--wpds-color-background-surface-brand) 66%, var(--wpds-color-background-surface-warning-weak) 100%);
 	color: var(--wpds-color-foreground-content-neutral);
 	/* Responsive hero height: scales with tile width, floored and capped. */
 	min-height: clamp(180px, 20cqi, 320px);
