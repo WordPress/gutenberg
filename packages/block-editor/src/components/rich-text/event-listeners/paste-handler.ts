@@ -8,6 +8,8 @@ import {
 } from '@wordpress/rich-text';
 import { isURL } from '@wordpress/url';
 import { privateApis as composePrivateApis } from '@wordpress/compose';
+import { __ } from '@wordpress/i18n';
+import { store as noticesStore } from '@wordpress/notices';
 import type { RefObject } from 'react';
 import { store as blockEditorStore } from '../../../store';
 import { addActiveFormats } from '../utils';
@@ -173,6 +175,11 @@ export function createPasteListener(
 			mode = 'BLOCKS';
 		}
 
+		// Inline paste has no upload step: `pasteHandler` drops images with
+		// `data:` sources instead of saving them as base64, so tell the
+		// user the image was not pasted.
+		const hasDataImage = /<img[^>]+src\s*=\s*["']data:/i.test( html );
+
 		const content = pasteHandler( {
 			HTML: html,
 			plainText,
@@ -183,6 +190,21 @@ export function createPasteListener(
 
 		if ( typeof content === 'string' ) {
 			pasteInline( content );
+
+			if ( mode === 'INLINE' && hasDataImage ) {
+				registry
+					.dispatch( noticesStore )
+					.createWarningNotice(
+						__(
+							'Images pasted into text are not uploaded. Add the image with an Image block instead.'
+						),
+						{
+							type: 'snackbar',
+							id: 'paste-data-image-removed',
+						}
+					);
+			}
+
 			return;
 		}
 
