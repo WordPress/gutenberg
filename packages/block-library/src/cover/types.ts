@@ -121,6 +121,8 @@ export interface CoverBlockControlsProps {
 	showEditMediaButton: boolean;
 	isEditMediaDisabled: boolean;
 	blockEditingMode?: string | null;
+	/** Whether the cover fills a grid cell with a fixed size. */
+	isInFixedGridCell?: boolean;
 }
 
 export interface CoverInspectorControlsProps {

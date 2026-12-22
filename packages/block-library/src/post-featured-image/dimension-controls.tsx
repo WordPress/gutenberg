@@ -49,6 +49,7 @@ interface DimensionControlsProps {
 	media?: AttachmentMedia;
 	selectedStyleState?: BlockStyleState;
 	hasSelectedStyleState?: boolean;
+	isInFixedGridCell?: boolean;
 }
 
 const DimensionControls = ( {
@@ -57,6 +58,7 @@ const DimensionControls = ( {
 	setAttributes,
 	selectedStyleState,
 	hasSelectedStyleState = false,
+	isInFixedGridCell = false,
 }: DimensionControlsProps ) => {
 	const { style } = attributes;
 	const selectedStyleStateKey = getStyleStateKey( selectedStyleState );
@@ -135,6 +137,11 @@ const DimensionControls = ( {
 			defaultAspectRatio="auto"
 			scaleOptions={ scaleOptions }
 			unitsOptions={ units }
+			tools={
+				isInFixedGridCell
+					? [ 'scale' ]
+					: [ 'aspectRatio', 'widthHeight', 'scale' ]
+			}
 		/>
 	);
 };
