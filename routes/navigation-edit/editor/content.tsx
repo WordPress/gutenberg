@@ -109,6 +109,8 @@ export default function NavigationMenuContent( {
 					additionalBlockContent={ NavigationLinkUI }
 					showContentPopover
 					isExpanded
+					// One level of submenus is open at first.
+					expandedLevels={ 1 }
 				/>
 			) }
 			<div className="navigation-edit-editor__hidden-blocks">
