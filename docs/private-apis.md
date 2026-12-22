@@ -210,7 +210,6 @@ Private actions:
 - `editMediaEntity`
 
 Private selectors:
-- `getEntityActionsConfig`
 - `getBlockPatternsForPostType`
 - `getEntityRecordPermissions`
 - `getEntityRecordsPermissions`

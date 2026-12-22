@@ -216,7 +216,7 @@ if ( ! function_exists( 'wp_register_entity_field_collection' ) ) {
  * reads those of the edited post in the post summary of its inspector. The
  * site editor reads those of the edited post, if any, and of the post types of
  * the screen it opens on. A path must match the request of the
- * `getFieldsConfig` core data resolver, see packages/core-data/src/resolvers.js.
+ * `getEntityFieldsConfig` core data resolver, see packages/core-data/src/resolvers.js.
  *
  * It replaces `_wp_preload_entity_fields()`, which WordPress versions before
  * core#14716 ship without the guards of _wp_add_entity_preload_paths().

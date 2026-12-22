@@ -1,11 +1,10 @@
 import { store as coreStore } from '@wordpress/core-data';
 import { resolveFieldsConfig } from '../fields-loader/resolve-fields-config';
 import type { FieldsConfig } from '../fields-loader/resolve-fields-config';
-import { unlock } from '../../lock-unlock';
 
 /**
  * Resolves the fields of an entity from the server: the fields config the
- * `/wp/v2/entity-fields` route returns, through the private `getFieldsConfig`
+ * `/wp/v2/entity-fields` route returns, through the `getEntityFieldsConfig`
  * selector of the core data store, with the JavaScript parts of its script
  * modules merged in.
  *
@@ -19,9 +18,9 @@ import { unlock } from '../../lock-unlock';
 export const getEntityFields =
 	( kind: string, name: string ) =>
 	async ( { dispatch, registry }: { dispatch: any; registry: any } ) => {
-		const config: FieldsConfig | undefined = await unlock(
-			registry.resolveSelect( coreStore )
-		).getFieldsConfig( kind, name );
+		const config: FieldsConfig | undefined = await registry
+			.resolveSelect( coreStore )
+			.getEntityFieldsConfig( kind, name );
 		const fields = config ? await resolveFieldsConfig( config ) : [];
 		dispatch.receiveEntityFields( kind, name, fields );
 	};

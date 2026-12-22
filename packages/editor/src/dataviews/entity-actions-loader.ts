@@ -12,7 +12,6 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { Action } from '@wordpress/dataviews';
-import { unlock } from '../lock-unlock';
 
 /**
  * The actions registered on the server for an entity, as returned by the
@@ -197,12 +196,10 @@ export function useEntityActions< Item = any >( {
 } {
 	const { config, error } = useSelect(
 		( select ) => {
-			const { getEntityActionsConfig, getResolutionError } = unlock(
-				select( coreStore )
-			);
+			const { getEntityActionsConfig, getResolutionError } =
+				select( coreStore );
 			return {
-				config: getEntityActionsConfig( kind, name ) as
-					EntityActionsConfig | undefined,
+				config: getEntityActionsConfig( kind, name ),
 				error: getResolutionError( 'getEntityActionsConfig', [
 					kind,
 					name,

@@ -28,11 +28,12 @@ import { setCachedBlocks } from './parsed-blocks-cache';
 import type * as ET from './entity-types';
 import type { QueriedMeta, Query } from './queried-data/types';
 import type { PermissionResource } from './utils/types';
-import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
 import type { Action, CoreDataThunkArgs } from './private-types';
 import type { State } from './selectors';
 import type {
+	EntityActionsConfig,
 	EntityConfig,
+	EntityFieldsConfig,
 	RestRecord,
 	TransientEditConfig,
 	GetViewConfigOptions,
@@ -1425,10 +1426,10 @@ export const getViewConfig =
  * @param kind Entity kind.
  * @param name Entity name.
  */
-export const getFieldsConfig =
+export const getEntityFieldsConfig =
 	( kind: string, name: string ) =>
 	async ( { dispatch }: CoreDataThunkArgs ) => {
-		const config = await apiFetch< FieldsConfig >( {
+		const config = await apiFetch< EntityFieldsConfig >( {
 			path: addQueryArgs( '/wp/v2/entity-fields', { kind, name } ),
 		} );
 		dispatch.receiveFieldsConfig( kind, name, config );

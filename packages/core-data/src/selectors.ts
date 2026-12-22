@@ -19,8 +19,11 @@ import {
 	getUserPermissionCacheKey,
 } from './utils';
 import type * as ET from './entity-types';
-import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
-import type { GetViewConfigOptions } from './types';
+import type {
+	EntityActionsConfig,
+	EntityFieldsConfig,
+	GetViewConfigOptions,
+} from './types';
 import logEntityDeprecation from './utils/log-entity-deprecation';
 
 // This is an incomplete, high-level approximation of the State type.
@@ -52,7 +55,7 @@ export interface State {
 	syncConnectionStatuses?: Record< string, ConnectionStatus >;
 	collaborationSupported: boolean;
 	viewConfigs: Record< string, Record< string, any > >;
-	fieldsConfigs: Record< string, Record< string, FieldsConfig > >;
+	fieldsConfigs: Record< string, Record< string, EntityFieldsConfig > >;
 	entityActionsConfigs: Record<
 		string,
 		Record< string, EntityActionsConfig >
@@ -1756,4 +1759,42 @@ export function getViewConfig(
 	options?: GetViewConfigOptions
 ): Record< string, any > {
 	return state.viewConfigs?.[ `${ kind }/${ name }` ] ?? EMPTY_VIEW_CONFIG;
+}
+
+/**
+ * Returns the fields registered on the server for the given entity, as the
+ * `/wp/v2/entity-fields` REST API route returns them: the serializable part of each
+ * field, and the script modules providing their JavaScript parts.
+ *
+ * @param state Data state.
+ * @param kind  Entity kind.
+ * @param name  Entity name.
+ *
+ * @return The fields config, or undefined if not loaded.
+ */
+export function getEntityFieldsConfig(
+	state: State,
+	kind: string,
+	name: string
+): EntityFieldsConfig | undefined {
+	return state.fieldsConfigs?.[ kind ]?.[ name ];
+}
+
+/**
+ * Returns the actions registered on the server for the given entity, as the
+ * `/wp/v2/entity-actions` REST API route returns them: the serializable part of each
+ * action, and the script modules providing their JavaScript parts.
+ *
+ * @param state Data state.
+ * @param kind  Entity kind.
+ * @param name  Entity name.
+ *
+ * @return The actions config, or undefined if not loaded.
+ */
+export function getEntityActionsConfig(
+	state: State,
+	kind: string,
+	name: string
+): EntityActionsConfig | undefined {
+	return state.entityActionsConfigs?.[ kind ]?.[ name ];
 }

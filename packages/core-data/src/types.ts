@@ -26,6 +26,42 @@ export interface GetViewConfigOptions {
 	fields?: string | string[];
 }
 
+/**
+ * The fields registered on the server for an entity, as returned by the
+ * `/wp/v2/entity-fields` route.
+ */
+export interface EntityFieldsConfig {
+	kind: string;
+	name: string;
+	/**
+	 * The serializable part of each field, in registration order.
+	 */
+	fields: Array< { id: string } & Record< string, any > >;
+	/**
+	 * The script modules providing the JavaScript parts of the fields, in
+	 * registration order, with the ids of the fields each provides.
+	 */
+	script_modules: Array< { id: string; fields: string[] } >;
+}
+
+/**
+ * The actions registered on the server for an entity, as returned by the
+ * `/wp/v2/entity-actions` route.
+ */
+export interface EntityActionsConfig {
+	kind: string;
+	name: string;
+	/**
+	 * The serializable part of each action, in registration order.
+	 */
+	actions: Array< { id: string } & Record< string, any > >;
+	/**
+	 * The script modules providing the JavaScript parts of the actions, in
+	 * registration order, with the ids of the actions each provides.
+	 */
+	script_modules: Array< { id: string; actions: string[] } >;
+}
+
 export interface AnyFunction {
 	( ...args: any[] ): any;
 }

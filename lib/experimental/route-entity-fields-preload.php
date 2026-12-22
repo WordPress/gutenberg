@@ -10,7 +10,7 @@
  * Returns the paths that serve the fields of the given post types, skipping
  * the post types that are not registered.
  *
- * A path must match the request of the `getFieldsConfig` core data resolver,
+ * A path must match the request of the `getEntityFieldsConfig` core data resolver,
  * see packages/core-data/src/resolvers.ts.
  *
  * @param string[] $post_types The post types.
