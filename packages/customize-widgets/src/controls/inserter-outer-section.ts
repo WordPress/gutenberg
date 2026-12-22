@@ -5,9 +5,7 @@ import { store as customizeWidgetsStore } from '../store';
 import type { CustomizeSection, CustomizeWindow, ExpandArgs } from '../types';
 
 export default function getInserterOuterSection() {
-	const {
-		wp: { customize },
-	} = window as unknown as CustomizeWindow;
+	const { customize } = ( window as Window & CustomizeWindow ).wp!;
 
 	const OuterSection = customize.OuterSection;
 	// Override the OuterSection class to handle multiple outer sections.

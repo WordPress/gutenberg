@@ -14,9 +14,7 @@ const getInserterId = ( controlId: string ) =>
 	`widgets-inserter-${ controlId }`;
 
 export default function getSidebarControl() {
-	const {
-		wp: { customize },
-	} = window as unknown as CustomizeWindow;
+	const { customize } = ( window as Window & CustomizeWindow ).wp!;
 
 	return class SidebarControl extends customize.Control {
 		declare subscribers: Set< SectionExpandedSubscriber >;

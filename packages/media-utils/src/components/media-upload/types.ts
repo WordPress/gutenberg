@@ -153,7 +153,7 @@ interface ToolbarOptions {
  * The legacy wp.media API supplied by WordPress, limited to the surface used here.
  */
 export interface MediaWindow {
-	wp: {
+	wp?: {
 		media: {
 			frame: MediaFrame;
 			query: ( options?: Record< string, unknown > ) => MediaCollection;

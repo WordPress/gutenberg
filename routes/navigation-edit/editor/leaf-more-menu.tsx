@@ -28,7 +28,11 @@ export default function LeafMoreMenu( {
 	// `content.tsx`: `@wordpress/block-library` loads with the lazily loaded
 	// editor assets, after this bundle initializes.
 	const { AddSubmenuItem } = unlock(
-		( window as any ).wp.blockLibrary.privateApis
+		(
+			window as Window & {
+				wp?: { blockLibrary: { privateApis: unknown } };
+			}
+		 ).wp!.blockLibrary.privateApis
 	);
 
 	const {

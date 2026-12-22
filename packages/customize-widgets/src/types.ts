@@ -221,7 +221,7 @@ export interface CustomizeAPI {
  * The `wp` global of the Customizer window, limited to the API used here.
  */
 export interface CustomizeWindow {
-	wp: {
+	wp?: {
 		customize: CustomizeAPI;
 	};
 }

@@ -40,7 +40,11 @@ export default function NavigationMenuContent( {
 	// `useEditorAssets` reports the assets ready, which is exactly when the
 	// global is defined — do not "clean this up" into an import.
 	const { NavigationLinkUI } = unlock(
-		( window as any ).wp.blockLibrary.privateApis
+		(
+			window as Window & {
+				wp?: { blockLibrary: { privateApis: unknown } };
+			}
+		 ).wp!.blockLibrary.privateApis
 	);
 
 	const { listViewRootClientId, isLoading, hasChildren } = useSelect(

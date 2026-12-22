@@ -2,9 +2,7 @@ import type { CustomizeWindow, ExpandArgs } from '../types';
 import type { InspectorOpenOptions, InspectorSectionOptions } from './types';
 
 export default function getInspectorSection() {
-	const {
-		wp: { customize },
-	} = window as unknown as CustomizeWindow;
+	const { customize } = ( window as Window & CustomizeWindow ).wp!;
 
 	return class InspectorSection extends customize.Section {
 		declare parentSection: InspectorSectionOptions[ 'parentSection' ];

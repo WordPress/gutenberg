@@ -93,7 +93,10 @@ function normalizeValue( value: number | number[] | undefined ): number[] {
  */
 function ConditionalMediaUpload( { render, multiple, ...props }: any ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	if ( ( window as any ).__experimentalDataViewsMediaModal ) {
+	if (
+		( window as Window & { __experimentalDataViewsMediaModal?: boolean } )
+			.__experimentalDataViewsMediaModal
+	) {
 		return (
 			<>
 				{ render && render( { open: () => setIsModalOpen( true ) } ) }
