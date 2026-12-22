@@ -180,21 +180,21 @@ class Gutenberg_Block_Bindings_Excerpt_Parser {
 
 		// The blocks of this excerpt, so that separate renders inside it stay as they are.
 		$excerpt_blocks = new SplObjectStorage();
-		$excerpt_blocks->attach( $bound_block );
+		$excerpt_blocks->offsetSet( $bound_block );
 
 		$skip_disallowed = static function ( $pre_render, $inner_block, $parent_block ) use ( $excerpt_blocks, $allowed_blocks ) {
-			if ( ! $parent_block instanceof WP_Block || ! $excerpt_blocks->contains( $parent_block ) ) {
+			if ( ! $parent_block instanceof WP_Block || ! $excerpt_blocks->offsetExists( $parent_block ) ) {
 				return $pre_render;
 			}
 			foreach ( $parent_block->inner_blocks as $child ) {
-				$excerpt_blocks->attach( $child );
+				$excerpt_blocks->offsetSet( $child );
 			}
 			return is_array( $inner_block ) && in_array( $inner_block['blockName'] ?? null, $allowed_blocks, true ) ? $pre_render : '';
 		};
 
 		// The supplied markup wasn't there when `wp_trim_excerpt()` stripped the shortcodes.
 		$strip_shortcodes = static function ( $value, $source_name, $source_args, $block_instance, $attribute_name ) use ( $excerpt_blocks ) {
-			return 'innerBlocks' === $attribute_name && is_string( $value ) && $block_instance instanceof WP_Block && $excerpt_blocks->contains( $block_instance ) ? strip_shortcodes( $value ) : $value;
+			return 'innerBlocks' === $attribute_name && is_string( $value ) && $block_instance instanceof WP_Block && $excerpt_blocks->offsetExists( $block_instance ) ? strip_shortcodes( $value ) : $value;
 		};
 
 		$depth = count( Gutenberg_Block_Bindings_Inner_Blocks::$rendering );

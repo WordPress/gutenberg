@@ -20,7 +20,7 @@ class Gutenberg_Block_Bindings_Inner_Blocks {
 	 * first, with their source calls and their own inner blocks.
 	 *
 	 * @since 7.3.0
-	 * @var list<array{bound_block: WP_Block, source_name: string, source_call: array<mixed>, nested_renders: int, own_inner_blocks: array{parsed_block: array<mixed>, inner_blocks: WP_Block_List, inner_content: array<mixed>, inner_html: string}|null}>
+	 * @var list<array{bound_block: WP_Block, source_name: string, source_args: array<mixed>, source_call: array<mixed>, start_count: int, nested_renders: int, own_inner_blocks: array{parsed_block: array<mixed>, inner_blocks: WP_Block_List, inner_content: array<mixed>, inner_html: string}|null}>
 	 */
 	public static $rendering = array();
 
@@ -31,4 +31,12 @@ class Gutenberg_Block_Bindings_Inner_Blocks {
 	 * @var int
 	 */
 	public static $budget_spent = 0;
+
+	/**
+	 * How many source calls have started.
+	 *
+	 * @since 7.3.0
+	 * @var int
+	 */
+	public static $start_count = 0;
 }

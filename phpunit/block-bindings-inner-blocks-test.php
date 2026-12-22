@@ -731,10 +731,8 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 
 	/**
 	 * @ticket 66415
-	 *
-	 * Accepted, since no hook runs after a block throws.
 	 */
-	public function test_render_after_a_child_throws() {
+	public function test_exception_restores_the_saved_children_and_releases_the_binding() {
 		register_block_type(
 			'test/throws',
 			array(
@@ -744,22 +742,20 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 			)
 		);
 		$this->value = '<!-- wp:test/throws /-->';
+		$block       = new WP_Block( parse_blocks( $this->bound_group_markup() )[0] );
 		$stopped     = null;
 		try {
-			$this->render_group();
+			$block->render();
 		} catch ( Exception $exception ) {
 			$stopped = $exception->getMessage();
 		}
 		$this->assertSame( 'Stopped', $stopped );
 
+		$this->value = null;
+		$this->assertStringContainsString( '>Nested own</p>', $block->render() );
+
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
-		$output      = $this->render_group();
-		if ( function_exists( '_block_bindings_parse_bound_inner_blocks' ) ) {
-			$this->assertStringContainsString( '>One</p>', $output );
-		} else {
-			$this->assertStringContainsString( '>Default</p>', $output );
-			$this->assertStringNotContainsString( '>One</p>', $output );
-		}
+		$this->assertStringContainsString( '>One</p>', $this->render_group() );
 	}
 
 	/**
@@ -1216,6 +1212,100 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	/**
 	 * @ticket 66415
 	 */
+	public function test_source_that_catches_an_exception_supplies_its_value() {
+		register_block_type(
+			'test/throws',
+			array(
+				'render_callback' => static function () {
+					throw new Exception( 'Stopped' );
+				},
+			)
+		);
+		$this->value_callback = function ( $source_args ) {
+			if ( isset( $source_args['throws'] ) ) {
+				return '<!-- wp:test/throws /-->';
+			}
+			try {
+				do_blocks( $this->bound_group_markup( array( 'throws' => true ) ) );
+			} catch ( Exception $exception ) {
+				return '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->';
+			}
+			return null;
+		};
+
+		$this->assertStringContainsString( '>Supplied</p>', $this->render_group() );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_source_can_read_itself_with_other_arguments() {
+		$this->value_callback = static function ( $source_args, $block ) {
+			if ( isset( $source_args['base'] ) ) {
+				return '<!-- wp:paragraph --><p>Base</p><!-- /wp:paragraph -->';
+			}
+			$base = get_block_bindings_source( self::SOURCE )->get_value( array( 'base' => true ), $block, 'innerBlocks' );
+			return $base . '<!-- wp:paragraph --><p>Added</p><!-- /wp:paragraph -->';
+		};
+		$output               = $this->render_group();
+
+		$this->assertStringContainsString( '>Base</p>', $output );
+		$this->assertStringContainsString( '>Added</p>', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_source_can_extend_another_source() {
+		register_block_bindings_source(
+			'test/base',
+			array(
+				'label'              => 'Base',
+				'get_value_callback' => static function () {
+					return '<!-- wp:paragraph --><p>Base</p><!-- /wp:paragraph -->';
+				},
+			)
+		);
+		$this->value_callback = static function ( $source_args, $block ) {
+			$base = get_block_bindings_source( 'test/base' )->get_value( $source_args, $block, 'innerBlocks' );
+			return $base . '<!-- wp:paragraph --><p>Added</p><!-- /wp:paragraph -->';
+		};
+		$output               = $this->render_group();
+
+		$this->assertStringContainsString( '>Base</p>', $output );
+		$this->assertStringContainsString( '>Added</p>', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_rejected_values_spend_the_budget_when_their_source_rendered_bindings() {
+		$this->value_callback = function () {
+			$markup = '';
+			foreach ( range( 1, 6 ) as $item ) {
+				$markup .= $this->bound_group_markup( array( 'item' => $item ) );
+			}
+			return do_blocks( $markup );
+		};
+		$this->render_group();
+
+		$this->assertLessThan( 1000, $this->inner_blocks_calls );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_group_renders_when_a_filter_returns_no_supported_attributes() {
+		add_filter( 'block_bindings_supported_attributes', '__return_null' );
+		$output = do_blocks( '<!-- wp:group --><div class="wp-block-group">Text</div><!-- /wp:group -->' );
+		remove_filter( 'block_bindings_supported_attributes', '__return_null' );
+
+		$this->assertStringContainsString( 'Text', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_budget_starts_again_for_the_next_outermost_bound_block() {
 		$this->value_callback = function () {
 			$value = '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->';
@@ -1268,14 +1358,14 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$separate    = null;
 		$render      = static function ( $html ) use ( &$separate ) {
-			$separate = do_blocks( '<!-- wp:test/format /-->' );
+			$separate = do_blocks( '<!-- wp:group --><div><!-- wp:test/format /--></div><!-- /wp:group -->' );
 			return $html;
 		};
 		add_filter( 'render_block_core/paragraph', $render );
 		$excerpt = excerpt_remove_blocks( $this->bound_group_markup() );
 		remove_filter( 'render_block_core/paragraph', $render );
 
-		$this->assertSame( 'Formatted', $separate );
+		$this->assertStringContainsString( 'Formatted', $separate );
 		$this->assertStringContainsString( '>One</p>', $excerpt );
 	}
 
@@ -1369,6 +1459,18 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	 */
 	public function test_excerpt_leaves_out_the_blocks_of_the_value_that_excerpts_do_not_allow() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:code --><pre class="wp-block-code"><code>Code</code></pre><!-- /wp:code -->';
+		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
+		$this->assertStringContainsString( '>One</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Code', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_leaves_out_the_nested_blocks_of_the_value_that_excerpts_do_not_allow() {
+		$this->value = '<!-- wp:group --><div class="wp-block-group"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:code --><pre class="wp-block-code"><code>Code</code></pre><!-- /wp:code --></div><!-- /wp:group -->';
 		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
 		$this->assertStringContainsString( '>One</p>', $excerpt );
 		$this->assertStringNotContainsString( 'Code', $excerpt );
