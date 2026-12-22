@@ -252,11 +252,7 @@ function IdentityWidget() {
 			<strong style={ { fontSize: '1.25em' } }>
 				{ title ?? 'Untitled' }
 			</strong>
-			<span
-				style={ {
-					color: 'var(--wpds-color-foreground-content-info-weak)',
-				} }
-			>
+			<span>
 				{ title
 					? `Accessible name: ${ accessibleName }`
 					: 'No identity provided' }
