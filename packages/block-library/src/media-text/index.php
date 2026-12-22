@@ -35,7 +35,6 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 		$clears_media = isset( $media_bindings['mediaUrl'] ) && '' === $media_url;
 
 		$media_type         = $attributes['mediaType'] ?? 'image';
-		$is_video           = 'video' === $media_type;
 		$media_alt          = $attributes['mediaAlt'] ?? '';
 		$media_id           = isset( $media_bindings['mediaId'] ) && is_numeric( $attributes['mediaId'] ?? null ) ? absint( $attributes['mediaId'] ) : 0;
 		$has_media_on_right = 'right' === ( $attributes['mediaPosition'] ?? null );
@@ -43,6 +42,15 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 			'tag_name'   => 'figure',
 			'class_name' => 'wp-block-media-text__media',
 		);
+
+		// The bound media can be of a different type than the block's own mediaType, e.g. when the pattern's media type changed after an instance overrode it.
+		if ( $media_id > 0 && ! $clears_media ) {
+			$attachment_type = strtok( (string) get_post_mime_type( $media_id ), '/' );
+			if ( 'image' === $attachment_type || 'video' === $attachment_type ) {
+				$media_type = $attachment_type;
+			}
+		}
+		$is_video = 'video' === $media_type;
 
 		// mediaAlt falls back to its default when its source has no value, so ask the source directly.
 		$has_bound_alt = false;

@@ -635,6 +635,44 @@ HTML;
 	}
 
 	/**
+	 * Tests that media overridden in a pattern instance renders with its own
+	 * type after the pattern's media type changes.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_media_text_pattern_overrides_media_type_from_attachment() {
+		$image_id = self::factory()->attachment->create_object(
+			array(
+				'file'           => 'override.jpg',
+				'post_mime_type' => 'image/jpeg',
+			)
+		);
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"},"mediaId":12,"mediaType":"video"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><video controls src="https://example.com/pattern.mp4"></video></figure><div class="wp-block-media-text__content"><p>Content</p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$overrides     = array(
+			'Hero' => array(
+				'mediaAlt' => 'Override alt',
+				'mediaId'  => $image_id,
+				'mediaUrl' => 'https://example.com/override.jpg',
+			),
+		);
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => $overrides ) );
+		$result        = $block->render();
+
+		$this->assertMatchesRegularExpression(
+			'#<figure\s+class="wp-block-media-text__media"\s*><img class="wp-image-' . $image_id . '" src="https://example.com/override.jpg" alt="Override alt" /></figure>#',
+			$result,
+			'The overridden image should be rendered as an image.'
+		);
+		$this->assertStringNotContainsString( '<video', $result, 'The pattern video should not be rendered.' );
+	}
+
+	/**
 	 * Tests that an image replaced through pattern overrides gets the classes
 	 * that let `wp_filter_content_tags()` add its srcset and dimensions.
 	 *
