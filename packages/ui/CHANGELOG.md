@@ -2,9 +2,22 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `Link`, `Menu.LinkItem`: Remove the new-tab indicator and notice when `target` is `"_self"`, `"_parent"`, or `"_top"`, even with `openInNewTab`. Keep the notice as the accessible description when the link has an `aria-label` or `aria-labelledby` ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
+-   `Item.LinkRow`: With `openInNewTab` and a named `target`, show the new-tab arrow and notice, as `Link` does. With an `aria-label` or `aria-labelledby`, keep the description from `aria-description` or `title` next to the notice ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
+
+### Internal
+
+-   Remove unused internal re-exports, an unused ref in the `Popover` stories, and exports that only their own module uses ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
+## 0.29.0 (2026-12-16)
+
 ### New Features
 
 -   `Item`: Add `Item.Group`, `Item.LinkRow`, `Item.ButtonRow`, `Item.ContentRow` and their parts, for lists of items and settings ([#86676](https://github.com/WordPress/gutenberg/pull/86676), [#88382](https://github.com/WordPress/gutenberg/pull/88382)).
+-   Add `Knob`, a pointer-only dial that shows and sets an angle beside an input that edits the same value ([#86890](https://github.com/WordPress/gutenberg/pull/86890)).
+-   Ship the `wp-package-ui` agent skill with the package, for agents building interfaces with the components ([#88423](https://github.com/WordPress/gutenberg/pull/88423)).
 
 ### Enhancements
 
@@ -22,6 +35,7 @@
 
 -   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   `Tabs`: Re-indent a multi-line selector for `@stylistic/stylelint-plugin` 6 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
 
 ### Documentation
 

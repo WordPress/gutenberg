@@ -345,7 +345,7 @@ export default function NavigationSubmenuEdit( {
 					attributes={ attributes }
 					setAttributes={ setAttributes }
 					clientId={ clientId }
-					isLinkEditable={ ! openSubmenusOnClick }
+					isLinkEditable={ submenuVisibility !== 'click' }
 				/>
 			</InspectorControls>
 			<div { ...blockProps }>
