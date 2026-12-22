@@ -34,7 +34,7 @@
 
 	.components-panel__body {
 		border: none;
-		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 
 		// Ensures this PanelBody is treated like the ToolsPanel, removing double borders.
 		margin-top: -$border-width;

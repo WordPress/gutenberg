@@ -10,6 +10,13 @@
 		margin-top: -1px;
 	}
 
+	// The first section overlaps the panel's own top border, which is darker
+	// than the dividers, so let that border show through.
+	> .components-panel__body:first-child,
+	> .components-tools-panel:first-child {
+		border-top-color: transparent;
+	}
+
 	> .components-panel__header:last-child,
 	> .components-panel__body:last-child {
 		border-bottom-width: 0;
@@ -26,8 +33,8 @@
 }
 
 .components-panel__body {
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
-	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
+	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 
 	h3 {
 		margin: 0 0 0.5em;
@@ -44,7 +51,7 @@
 	justify-content: space-between;
 	align-items: center;
 	padding: 0 $grid-unit-20;
-	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 
 	// Include the bottom border in the height. The `reset` mixin sets
 	// `box-sizing` on descendants with the same specificity, so a content-box
