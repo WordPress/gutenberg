@@ -373,6 +373,12 @@ $navigation-icon-size: 24px;
 			text-align: inherit;
 		}
 
+		// Inline submenus stay open until toggled, so one nested in a closed
+		// submenu would otherwise stay visible and reachable by keyboard.
+		.wp-block-navigation-submenu__toggle[aria-expanded="false"] ~ .wp-block-navigation__submenu-container .wp-block-navigation__submenu-container {
+			visibility: hidden;
+		}
+
 		// Keep room for the arrow, which overlaps the end of the toggle.
 		.wp-block-navigation__submenu-container .wp-block-navigation-submenu__toggle {
 			padding-inline-end: 0.6em + 0.25em;

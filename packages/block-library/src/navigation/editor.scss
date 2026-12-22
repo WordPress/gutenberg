@@ -59,7 +59,8 @@
 .wp-block-navigation {
 	&.is-selected,
 	&.has-child-selected {
-		.has-child.open-inline > .wp-block-navigation__submenu-container {
+		.has-child.open-inline > .wp-block-navigation__submenu-container,
+		.has-child.open-inline .wp-block-navigation-submenu__toggle[aria-expanded="false"] ~ .wp-block-navigation__submenu-container .wp-block-navigation__submenu-container {
 			visibility: visible;
 			opacity: 1;
 			width: auto;
