@@ -10578,6 +10578,10 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	/**
 	 * Test that a feature selector is scoped to a custom state compounded with
 	 * a pseudo-selector, e.g. the current menu item while hovered.
+	 *
+	 * The pseudo-selector goes on the element the feature selector targets, as
+	 * it does outside a custom state. That element is the one that is hovered
+	 * or focused; the block's root may never receive focus at all.
 	 */
 	public function test_block_custom_states_scope_feature_selectors_with_pseudo_selectors() {
 		$block_type         = WP_Block_Type_Registry::get_instance()->get_registered( 'core/navigation-link' );
@@ -10612,7 +10616,7 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 				)
 			);
 
-			$expected = ':root :where(.wp-block-navigation .current-menu-item .wp-block-navigation-item__content){color: red;}:root :where(.wp-block-navigation .current-menu-item:hover .wp-block-navigation-item__content){color: blue;}';
+			$expected = ':root :where(.wp-block-navigation .current-menu-item .wp-block-navigation-item__content){color: red;}:root :where(.wp-block-navigation .current-menu-item .wp-block-navigation-item__content:hover){color: blue;}';
 			$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
 		} finally {
 			$block_type->selectors = $original_selectors;
@@ -10666,6 +10670,54 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 			);
 
 			$expected = ':root :where(.wp-block-navigation .current-menu-item > .wp-block-navigation-item__content){background-color: red;}';
+			$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
+		} finally {
+			$block_type->selectors = $original_selectors;
+			$this->reset_blocks_metadata();
+		}
+	}
+
+	/**
+	 * Test that a pseudo-selector inside a custom state lands on the element a
+	 * root-prefixed feature selector targets, e.g. the link inside the current
+	 * menu item, while styles without a feature selector keep it on the root.
+	 */
+	public function test_block_custom_states_append_pseudo_selectors_to_root_prefixed_feature_selectors() {
+		$block_type         = WP_Block_Type_Registry::get_instance()->get_registered( 'core/navigation-link' );
+		$original_selectors = $block_type->selectors;
+
+		$block_type->selectors = array_merge(
+			$original_selectors,
+			array(
+				'color' => array(
+					'background' => '.wp-block-navigation-link > .wp-block-navigation-item__content',
+				),
+			)
+		);
+		$this->reset_blocks_metadata();
+
+		try {
+			$theme_json = new WP_Theme_JSON_Gutenberg(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => array(
+						'blocks' => array(
+							'core/navigation-link' => array(
+								'-current' => array(
+									':focus-visible' => array(
+										'color' => array(
+											'text'       => 'blue',
+											'background' => 'red',
+										),
+									),
+								),
+							),
+						),
+					),
+				)
+			);
+
+			$expected = ':root :where(.wp-block-navigation .current-menu-item:focus-visible){color: blue;}:root :where(.wp-block-navigation .current-menu-item > .wp-block-navigation-item__content:focus-visible){background-color: red;}';
 			$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
 		} finally {
 			$block_type->selectors = $original_selectors;
