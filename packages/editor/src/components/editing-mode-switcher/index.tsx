@@ -1,4 +1,4 @@
-import { __, _x } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import {
@@ -18,22 +18,24 @@ const ISOLATED_POST_TYPES = [ 'wp_template_part', 'wp_block', 'wp_navigation' ];
  * POC: lets the user choose between editing the document pattern by pattern
  * (the default) or block by block.
  *
- * "Pattern" is the existing content-only section behaviour and "Block" turns
+ * "Pattern content" is the existing content-only section behaviour and "Block content" turns
  * it off, exactly as the "Enable editing all patterns" command does. The
  * choice lives in the editor settings, so nothing new is saved and it resets
  * when the editor reloads.
  */
 function EditingModeSwitcher() {
-	const { isBlockEditing, isIsolatedEditor } = useSelect( ( select ) => {
-		const { getEditorSettings, getCurrentPostType } = select( editorStore );
+	const { isBlockEditing, isHidden } = useSelect( ( select ) => {
+		const { getEditorSettings, getCurrentPostType, getEditorMode } =
+			select( editorStore );
 		const settings = getEditorSettings();
 		return {
 			isBlockEditing:
 				!! settings.disableContentOnlyForUnsyncedPatterns &&
 				!! settings.disableContentOnlyForTemplateParts,
-			isIsolatedEditor: ISOLATED_POST_TYPES.includes(
-				getCurrentPostType() ?? ''
-			),
+			// The code editor has no blocks or patterns to switch between.
+			isHidden:
+				getEditorMode() === 'text' ||
+				ISOLATED_POST_TYPES.includes( getCurrentPostType() ?? '' ),
 		};
 	}, [] );
 	const { updateEditorSettings } = useDispatch( editorStore );
@@ -42,7 +44,7 @@ function EditingModeSwitcher() {
 		useDispatch( blockEditorStore )
 	);
 
-	if ( isIsolatedEditor ) {
+	if ( isHidden ) {
 		return null;
 	}
 
@@ -61,16 +63,12 @@ function EditingModeSwitcher() {
 					} );
 				} }
 			>
-				<Menu.GroupLabel>{ __( 'Editing' ) }</Menu.GroupLabel>
+				<Menu.GroupLabel>{ __( 'Content' ) }</Menu.GroupLabel>
 				<Menu.RadioItem value="pattern">
-					<Menu.ItemLabel>
-						{ _x( 'Pattern', 'editing mode' ) }
-					</Menu.ItemLabel>
+					<Menu.ItemLabel>{ __( 'Pattern content' ) }</Menu.ItemLabel>
 				</Menu.RadioItem>
 				<Menu.RadioItem value="block">
-					<Menu.ItemLabel>
-						{ _x( 'Block', 'editing mode' ) }
-					</Menu.ItemLabel>
+					<Menu.ItemLabel>{ __( 'Block content' ) }</Menu.ItemLabel>
 				</Menu.RadioItem>
 			</Menu.RadioGroup>
 		</>

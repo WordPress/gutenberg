@@ -270,9 +270,13 @@ export interface QuickInserterProps {
 	isAppender?: boolean;
 	selectBlockOnInsert?: boolean;
 	hasSearch?: boolean;
+	/** Offers patterns only, and browses them in the patterns modal. */
+	onlyPatterns?: boolean;
 }
 
 export interface InserterProps {
+	/** Makes the quick inserter offer patterns only. */
+	onlyPatterns?: boolean;
 	clientId?: string | null;
 	rootClientId?: string | null;
 	disabled?: boolean;

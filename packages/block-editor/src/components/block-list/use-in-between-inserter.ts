@@ -191,12 +191,14 @@ export function useInBetweenInserter() {
 				}
 
 				// POC: the pattern that holds the selection shows its own
-				// "Add pattern" button below it, so don't show this one too.
+				// "Add pattern" buttons above and below it, so don't show this
+				// one too.
 				const selectedPattern = getSelectedPatternSection();
+				const order = getBlockOrder( rootClientId );
 				if (
 					selectedPattern &&
-					getBlockOrder( rootClientId )[ index - 1 ] ===
-						selectedPattern
+					( order[ index - 1 ] === selectedPattern ||
+						order[ index ] === selectedPattern )
 				) {
 					hideInsertionPoint();
 					return;

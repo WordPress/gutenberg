@@ -43,12 +43,15 @@ function InbetweenInsertionPointPopover( {
 		isInserterShown,
 		isDistractionFree,
 		isZoomOutMode,
+		isBetweenPatterns,
 	} = useSelect( ( select ) => {
 		const {
 			getBlockOrder,
 			getBlockListSettings,
 			getBlockInsertionPoint,
 			isBlockBeingDragged,
+			getBlockName,
+			getBlockAttributes,
 			getPreviousBlockClientId,
 			getNextBlockClientId,
 			getSettings,
@@ -73,6 +76,9 @@ function InbetweenInsertionPointPopover( {
 		}
 
 		const settings = getSettings();
+		const isPattern = ( id: string ) =>
+			getBlockName( id ) === 'core/block' ||
+			!! getBlockAttributes( id )?.metadata?.patternName;
 
 		return {
 			previousClientId: _previousClientId,
@@ -84,6 +90,12 @@ function InbetweenInsertionPointPopover( {
 			isDistractionFree: settings.isDistractionFree,
 			isInserterShown: insertionPoint?.__unstableWithInserter,
 			isZoomOutMode: isZoomOut(),
+			// POC: between patterns, only another pattern is offered.
+			isBetweenPatterns:
+				! settings.disableContentOnlyForUnsyncedPatterns &&
+				[ _previousClientId, _nextClientId ].some(
+					( id ) => !! id && isPattern( id )
+				),
 		};
 	}, [] );
 	const { getBlockEditingMode } = useSelect( blockEditorStore );
@@ -223,6 +235,7 @@ function InbetweenInsertionPointPopover( {
 							clientId={ nextClientId }
 							rootClientId={ rootClientId }
 							__experimentalIsQuick
+							onlyPatterns={ isBetweenPatterns }
 							onToggle={ ( isOpen: boolean ) => {
 								openRef.current = isOpen;
 							} }

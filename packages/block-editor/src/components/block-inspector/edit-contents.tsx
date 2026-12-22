@@ -44,7 +44,7 @@ function InlineEditButton( {
 
 export default function EditContents( { clientId }: { clientId: string } ) {
 	const {
-		isWithinSection,
+		isSectionBlock,
 		isWithinEditedSection,
 		editedContentOnlySection,
 		editContentOnlySection,
@@ -62,7 +62,7 @@ export default function EditContents( { clientId }: { clientId: string } ) {
 		[ clientId ]
 	);
 
-	if ( ! canEdit || ( ! isWithinSection && ! isWithinEditedSection ) ) {
+	if ( ! canEdit || ( ! isSectionBlock && ! isWithinEditedSection ) ) {
 		return null;
 	}
 

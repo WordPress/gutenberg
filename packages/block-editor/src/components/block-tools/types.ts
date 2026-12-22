@@ -48,6 +48,9 @@ export interface InbetweenInsertionPointPopoverProps extends InsertionPointProps
 export type InsertionPointOpenRefValue = MutableRefObject< boolean >;
 
 export interface ZoomOutModeInserterButtonProps {
+	isExpanded?: boolean;
+	isHidden?: boolean;
+	label?: string;
 	onClick?: () => void;
 }
 

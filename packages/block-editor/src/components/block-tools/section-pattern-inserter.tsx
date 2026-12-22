@@ -1,50 +1,43 @@
 import { useSelect } from '@wordpress/data';
-import { useState } from '@wordpress/element';
+import { _x } from '@wordpress/i18n';
 import BlockPopoverInbetween from '../block-popover/inbetween';
-import PatternsExplorerModal from '../inserter/block-patterns-explorer';
-import { usePatternCategories } from '../inserter/block-patterns-tab/use-pattern-categories';
-import { allPatternsCategory } from '../inserter/block-patterns-tab/utils';
+import Inserter from '../inserter';
 import ZoomOutModeInserterButton from './zoom-out-mode-inserter-button';
+import useIsUnderBlockToolbar from './use-is-under-block-toolbar';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
-interface InsertionTarget {
-	rootClientId: string;
-	insertionIndex: number;
-}
-
-function PatternsModal( {
-	rootClientId,
-	insertionIndex,
-	onClose,
-}: InsertionTarget & { onClose: () => void } ) {
-	const categories = usePatternCategories( rootClientId );
+function SideButton( {
+	onToggle,
+	isOpen,
+	label,
+}: {
+	onToggle: () => void;
+	isOpen?: boolean;
+	label: string;
+} ) {
+	const [ ref, isCovered ] = useIsUnderBlockToolbar();
 	return (
-		<PatternsExplorerModal
-			initialCategory={
-				categories.find(
-					( { name } ) => name === allPatternsCategory.name
-				) ?? categories[ 0 ]
-			}
-			patternCategories={ categories }
-			rootClientId={ rootClientId }
-			insertionIndex={ insertionIndex }
-			onModalClose={ onClose }
+		<ZoomOutModeInserterButton
+			ref={ ref }
+			onClick={ onToggle }
+			isExpanded={ isOpen }
+			// The toolbar takes precedence, unless this button is in use.
+			isHidden={ isCovered && ! isOpen }
+			label={ label }
 		/>
 	);
 }
 
 /**
- * POC: while a pattern, or a block inside it, is selected, shows the same
- * "Add pattern" button as zoomed out mode right below the pattern. The button
- * opens the patterns modal and the chosen pattern is inserted after the
- * current one.
+ * POC: while a pattern, or a block inside it, is selected, shows an "Add
+ * pattern" button centered on the top and bottom edges of the pattern. Each
+ * opens a quick inserter of patterns and the chosen one is inserted on that
+ * side of the current one.
  */
 function SectionPatternInserter() {
-	const [ insertionTarget, setInsertionTarget ] =
-		useState< InsertionTarget | null >( null );
-	const { sectionClientId, rootClientId, insertionIndex, nextClientId } =
-		useSelect( ( select ) => {
+	const { sectionClientId, rootClientId, nextClientId } = useSelect(
+		( select ) => {
 			const {
 				getBlockRootClientId,
 				getBlockOrder,
@@ -66,41 +59,75 @@ function SectionPatternInserter() {
 			}
 
 			const order = getBlockOrder( root );
-			const index = order.indexOf( section );
 			return {
 				sectionClientId: section,
 				rootClientId: root,
-				insertionIndex: index + 1,
-				nextClientId: order[ index + 1 ],
+				nextClientId: order[ order.indexOf( section ) + 1 ],
 			};
-		}, [] );
+		},
+		[]
+	);
 
-	// The button stays mounted while the modal is open, so that focus returns
-	// to it when the modal is closed without choosing a pattern.
-	return (
-		<>
-			{ !! sectionClientId && (
-				<BlockPopoverInbetween
-					previousClientId={ sectionClientId }
-					nextClientId={ nextClientId }
-				>
-					<ZoomOutModeInserterButton
-						onClick={ () =>
-							setInsertionTarget( {
-								rootClientId,
-								insertionIndex,
-							} )
-						}
-					/>
-				</BlockPopoverInbetween>
-			) }
-			{ insertionTarget && (
-				<PatternsModal
-					{ ...insertionTarget }
-					onClose={ () => setInsertionTarget( null ) }
+	if ( ! sectionClientId ) {
+		return null;
+	}
+
+	const sides = [
+		{
+			side: 'before',
+			// Anchoring to one block only puts the button on that edge of
+			// it, not in the middle of the gap to its neighbor.
+			anchor: {
+				previousClientId: undefined,
+				nextClientId: sectionClientId,
+			},
+			insertBeforeClientId: sectionClientId,
+			// Each quick inserter opens over the pattern.
+			position: 'bottom center' as const,
+			label: _x(
+				'Add pattern before',
+				'Generic label for pattern inserter button'
+			),
+		},
+		{
+			side: 'after',
+			anchor: {
+				previousClientId: sectionClientId,
+				nextClientId: undefined,
+			},
+			insertBeforeClientId: nextClientId,
+			position: 'top center' as const,
+			label: _x(
+				'Add pattern after',
+				'Generic label for pattern inserter button'
+			),
+		},
+	];
+
+	return sides.map(
+		( { side, anchor, insertBeforeClientId, position, label } ) => (
+			<BlockPopoverInbetween
+				key={ side }
+				previousClientId={ anchor.previousClientId! }
+				nextClientId={ anchor.nextClientId! }
+			>
+				<Inserter
+					position={ position }
+					rootClientId={ rootClientId }
+					clientId={ insertBeforeClientId }
+					isAppender={ ! insertBeforeClientId }
+					onlyPatterns
+					__experimentalIsQuick
+					renderToggle={ ( { onToggle, isOpen } ) => (
+						<SideButton
+							onToggle={ onToggle }
+							isOpen={ isOpen }
+							label={ label }
+						/>
+					) }
 				/>
-			) }
-		</>
+			</BlockPopoverInbetween>
+		)
 	);
 }
 

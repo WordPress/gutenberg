@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   POC: In pattern editing, the in-canvas inserter offers patterns only, a selected block shows its own inspector tools, blocks in unsynced patterns can switch style variations, a selected pattern has an inserter button above and below it, and it can be aligned.
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
 
 ### Bug Fixes

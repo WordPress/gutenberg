@@ -307,6 +307,22 @@
 	left: 50%;
 }
 
+// The quick inserter is anchored to the wrapper around the button, so the
+// wrapper is centered and the button just fills it.
+.components-popover.block-editor-block-popover__inbetween .block-editor-inserter:has(> .block-editor-button-pattern-inserter__button) {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	width: fit-content;
+	height: fit-content;
+
+	> .block-editor-button-pattern-inserter__button {
+		position: static;
+		transform: none;
+		display: flex;
+	}
+}
+
 .block-editor-block-tools--is-dragging > .popover-slot {
 	display: none;
 }

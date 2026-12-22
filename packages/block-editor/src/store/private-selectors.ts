@@ -1525,3 +1525,35 @@ export function isSelectedBlockStyleStateShownOnCanvas(
 
 	return state.selectedBlockStyleState.showStateOnCanvas ?? true;
 }
+
+/**
+ * Returns whether a block inside a pattern can switch between its style
+ * variations while the pattern's structure stays locked.
+ *
+ * Only unsynced patterns qualify: their blocks are saved with the post. A
+ * synced pattern's instance saves content overrides only, so the choice
+ * would be lost.
+ *
+ * @param state    Global application state.
+ * @param clientId Client ID of the block.
+ *
+ * @return Whether the block's style variation can be changed.
+ */
+export function canEditBlockStyleVariationInPattern(
+	state: State,
+	clientId: string
+) {
+	if ( getBlockEditingMode( state, clientId ) !== 'contentOnly' ) {
+		return false;
+	}
+	const parents = getBlockParents( state, clientId );
+	return (
+		parents.some(
+			( id: string ) =>
+				getBlockAttributes( state, id )?.metadata?.patternName
+		) &&
+		! parents.some(
+			( id: string ) => getBlockName( state, id ) === 'core/block'
+		)
+	);
+}

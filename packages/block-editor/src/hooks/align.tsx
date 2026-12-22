@@ -14,6 +14,7 @@ import useAvailableAlignments, {
 } from '../components/block-alignment-control/use-available-alignments';
 import { useBlockEditingMode } from '../components/block-editing-mode';
 import { store as blockEditorStore } from '../store';
+import { unlock } from '../lock-unlock';
 import useBlockDisplayInformation from '../components/use-block-display-information';
 import type { BlockAlignmentConstraint } from '../components/block-alignment-control/types';
 import type {
@@ -200,13 +201,29 @@ function BlockEditAlignmentToolbarControlsPure( {
 
 	const { enabled, unavailable } = useAlignmentMenu( blockAllowedAlignments );
 	const blockEditingMode = useBlockEditingMode();
+	// POC: a pattern as a whole can be aligned. Its toolbar only has room for
+	// the "other" group.
+	const isPatternSection = useSelect(
+		( select ) => {
+			const { isSectionBlock, getBlockAttributes } = unlock(
+				select( blockEditorStore )
+			);
+			return (
+				isSectionBlock( clientId ) &&
+				!! getBlockAttributes( clientId )?.metadata?.patternName
+			);
+		},
+		[ clientId ]
+	);
 	/*
 	 * Only render when some alignment actually works. Many blocks — Paragraph,
 	 * Heading, List, Group among them — support nothing but wide and full, so
 	 * in a layout offering neither, a control made only of unavailable options
 	 * would sit on the toolbar unable to change anything.
 	 */
-	const isRendered = enabled.length > 0 && blockEditingMode === 'default';
+	const isRendered =
+		enabled.length > 0 &&
+		( blockEditingMode === 'default' || isPatternSection );
 	const constraint = useAlignmentConstraint(
 		clientId,
 		isRendered && unavailable.length > 0
@@ -228,7 +245,10 @@ function BlockEditAlignmentToolbarControlsPure( {
 	};
 
 	return (
-		<BlockControls group="block" __experimentalShareWithChildBlocks>
+		<BlockControls
+			group={ isPatternSection ? 'other' : 'block' }
+			__experimentalShareWithChildBlocks={ ! isPatternSection }
+		>
 			<BlockAlignmentControl
 				value={ align }
 				onChange={ updateAlignment }

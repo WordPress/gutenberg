@@ -209,21 +209,21 @@ function BlockInspector() {
 			getParentSectionBlock,
 			isSectionBlock: _isSectionBlock,
 			getEditedContentOnlySection,
-			isWithinEditedContentOnlySection,
 			getBlockEditingMode,
+			canEditBlockStyleVariationInPattern,
 			getSelectedBlockStyleState,
 			isSelectedBlockStyleStateShownOnCanvas,
 			isResponsiveEditing: _isResponsiveEditing,
 		} = unlock( select( blockEditorStore ) );
 		const { getBlockStyles } = select( blocksStore );
 		const _selectedBlockClientId = getSelectedBlockClientId();
-		const isWithinEditedSection = isWithinEditedContentOnlySection(
-			_selectedBlockClientId
-		);
-		const _renderedBlockClientId = isWithinEditedSection
-			? _selectedBlockClientId
-			: getParentSectionBlock( _selectedBlockClientId ) ||
-				_selectedBlockClientId;
+		// A selected block shows its own tools, even inside a pattern. Only
+		// a block that can't be edited defers to its section.
+		const _renderedBlockClientId =
+			getBlockEditingMode( _selectedBlockClientId ) === 'disabled'
+				? getParentSectionBlock( _selectedBlockClientId ) ||
+					_selectedBlockClientId
+				: _selectedBlockClientId;
 		const _renderedBlockName =
 			_renderedBlockClientId && getBlockName( _renderedBlockClientId );
 		const _blockType =
@@ -234,7 +234,13 @@ function BlockInspector() {
 		);
 		const blockStyles =
 			_renderedBlockName && getBlockStyles( _renderedBlockName );
-		const _hasBlockStyles = blockStyles && blockStyles.length > 0;
+		// Block styles are design changes, which only unsynced patterns
+		// allow for their inner blocks.
+		const _hasBlockStyles =
+			blockStyles &&
+			blockStyles.length > 0 &&
+			( ! getParentSectionBlock( _renderedBlockClientId ) ||
+				canEditBlockStyleVariationInPattern( _renderedBlockClientId ) );
 
 		return {
 			selectedBlockCount: getSelectedBlockCount(),

@@ -720,6 +720,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				getEditedContentOnlySection,
 				getSelectedPatternSection,
 				getBlockEditingMode,
+				getSelectedBlockClientId,
 				getBlockName,
 				isFirstMultiSelectedBlock,
 				getMultiSelectedBlockClientIds,
@@ -820,10 +821,22 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 			// Without a section block there is nothing for the deep check to
 			// match, and it walks the parents of every selected block to find
 			// that out.
+			// Selecting a single inner block narrows the section's controls
+			// down to that block's own.
+			const selectedClientId = getSelectedBlockClientId();
+			const isAnotherInnerBlockSelected =
+				!! selectedClientId &&
+				selectedClientId !== clientId &&
+				selectedClientId !== sectionBlockClientId &&
+				getBlockEditingMode( selectedClientId ) !== 'disabled';
 			const isSelectionWithinCurrentSection =
-				isBlockSelected( sectionBlockClientId ) ||
-				( !! sectionBlockClientId &&
-					hasSelectedInnerBlock( sectionBlockClientId, checkDeep ) );
+				! isAnotherInnerBlockSelected &&
+				( isBlockSelected( sectionBlockClientId ) ||
+					( !! sectionBlockClientId &&
+						hasSelectedInnerBlock(
+							sectionBlockClientId,
+							checkDeep
+						) ) );
 
 			const multiple = hasBlockSupport( blockName, 'multiple', true );
 
