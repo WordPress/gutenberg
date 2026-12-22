@@ -30,33 +30,34 @@ test.describe( 'Validate multiple use', () => {
 		).toBeVisible();
 	} );
 
+	test( 'should show the Remove button when the duplicate block can be removed', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( { name: 'core/more' } );
+		await editor.insertBlock( { name: 'core/more' } );
+
+		await expect(
+			editor.canvas.getByRole( 'button', { name: 'Find original' } )
+		).toBeVisible();
+		await expect(
+			editor.canvas.getByRole( 'button', { name: 'Remove' } )
+		).toBeVisible();
+	} );
+
 	test( 'should omit the Remove button when the duplicate block cannot be removed', async ( {
 		editor,
 	} ) => {
+		await editor.insertBlock( { name: 'core/more' } );
 		await editor.insertBlock( {
 			name: 'core/more',
-		} );
-		await editor.insertBlock( {
-			name: 'core/group',
-			innerBlocks: [
-				{
-					name: 'core/more',
-					attributes: {
-						lock: { remove: true, move: true },
-					},
-				},
-			],
+			attributes: { lock: { remove: true } },
 		} );
 
 		await expect(
-			editor.canvas.getByRole( 'button', {
-				name: 'Find original',
-			} )
+			editor.canvas.getByRole( 'button', { name: 'Find original' } )
 		).toBeVisible();
 		await expect(
-			editor.canvas.getByRole( 'button', {
-				name: 'Remove',
-			} )
+			editor.canvas.getByRole( 'button', { name: 'Remove' } )
 		).toBeHidden();
 	} );
 } );

@@ -14,7 +14,7 @@
 -   Fit text: Hide the Fit text control and its small font size warning for blocks that aren't in the `default` editing mode, so a content-only block, such as the template's Title in the page editor, no longer gets a Typography panel holding only that control ([#88743](https://github.com/WordPress/gutenberg/pull/88743)).
 -   `updateBlock`: Ignore `innerBlocks` updates instead of leaking them into block state, and log a development warning directing callers to `replaceInnerBlocks` ([#87953](https://github.com/WordPress/gutenberg/pull/87953)).
 -   Block visibility: Keep each selected block's own setting for a checkbox left indeterminate in the "Hide blocks" modal, instead of overwriting it for every selected block ([#87276](https://github.com/WordPress/gutenberg/pull/87276)).
--   Block List: Hide the Remove button in the "This block can only be used once" warning when the block can't be removed, instead of throwing an error on click ([#86714](https://github.com/WordPress/gutenberg/pull/86714)).
+-   Hide the Remove button in the "This block can only be used once" warning when the block can't be removed, instead of throwing an error on click ([#86714](https://github.com/WordPress/gutenberg/pull/86714)).
 
 ## 20.3.0 (2026-12-16)
 
