@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.25.0 (2026-12-16)
+
 ### Enhancements
 
 -   `MediaEditor.MoreMenu`: Add `aria-haspopup="dialog"` to the menu items of actions that open a modal (`RenderModal`) ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).

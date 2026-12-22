@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { RawHTML } from '@wordpress/element';
 import { safeHTML } from '@wordpress/dom';
 import type { BlockViewProps } from './types';
@@ -28,14 +28,14 @@ export default function BlockView( {
 			</div>
 
 			<div className="block-editor-block-compare__action">
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					tabIndex={ 0 }
 					onClick={ action }
 				>
 					{ actionText }
-				</Button>
+				</WCButton>
 			</div>
 		</div>
 	);

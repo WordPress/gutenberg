@@ -8,7 +8,7 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	TextControl,
 	TextareaControl as WCTextareaControl,
@@ -147,7 +147,7 @@ export default function HomeEdit( {
 					</ToolsPanelItem>
 					{ onNavigateToEntityRecord &&
 						( frontPageId || frontPageTemplateId ) && (
-							<Button
+							<WCButton
 								variant="secondary"
 								onClick={ () => {
 									if ( frontPageId ) {
@@ -166,10 +166,10 @@ export default function HomeEdit( {
 								className="navigation-link-to__action-button"
 							>
 								{ __( 'Edit' ) }
-							</Button>
+							</WCButton>
 						) }
 					{ homeUrl && (
-						<Button
+						<WCButton
 							variant="secondary"
 							href={ homeUrl }
 							target="_blank"
@@ -179,7 +179,7 @@ export default function HomeEdit( {
 							className="navigation-link-to__action-button"
 						>
 							{ __( 'View' ) }
-						</Button>
+						</WCButton>
 					) }
 					<ToolsPanelItem
 						hasValue={ () => !! description }

@@ -5,6 +5,16 @@
 ### New Features
 
 -   Add the `--wpds-shadow-edge` token, the edge of a raised surface on its own, and the `--wpds-shadow-soft-xs`, `--wpds-shadow-soft-sm`, `--wpds-shadow-soft-md`, and `--wpds-shadow-soft-lg` tokens, the soft layers of each outer shadow without the edge. Each `--wpds-shadow-outer-*` token is `--wpds-shadow-edge` followed by the matching soft layers, and its value is unchanged. Use `--wpds-shadow-soft-xs` for a control that already has a border as its edge, such as a switch thumb ([#88983](https://github.com/WordPress/gutenberg/pull/88983)).
+-   Add `--wpds-color-foreground-content-neutral-strong` for headings and other high-emphasis text. It currently matches `--wpds-color-foreground-content-neutral`, which is also its build-time fallback and its value inside a `ThemeProvider` from an older version of the package. If you bundle this package, update `@wordpress/ui` too: inside a `ThemeProvider` from this version, popups from `@wordpress/ui` versions before 0.22 can show headings in an unreadable color ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Internal
+
+-   Remove `checkAccessibleCombinations` and its contrast table, which nothing called. Ramp generation already checks the contrast targets ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
+## 5.2.0 (2026-12-16)
+
+### New Features
+
 -   Add `DEFAULT_THEME_SETTINGS`, the values that `ThemeProvider` uses for the settings that are neither set nor inherited. Pass a value from it to reset that setting in a nested provider ([#87915](https://github.com/WordPress/gutenberg/pull/87915)).
 
 ### Enhancements

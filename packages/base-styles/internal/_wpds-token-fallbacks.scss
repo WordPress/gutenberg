@@ -84,6 +84,8 @@ $fallbacks: (
 	"--wpds-color-foreground-content-info": "#001b4f",
 	"--wpds-color-foreground-content-info-weak": "#0069d5",
 	"--wpds-color-foreground-content-neutral": "#1e1e1e",
+	"--wpds-color-foreground-content-neutral-strong":
+		"var(--wpds-color-foreground-content-neutral, #1e1e1e)",
 	"--wpds-color-foreground-content-neutral-weak": "#6e6e6e",
 	"--wpds-color-foreground-content-success": "#002900",
 	"--wpds-color-foreground-content-success-weak": "#007e2e",
