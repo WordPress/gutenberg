@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   Keep the options menu inside narrow panels on screens with a long title or description, such as Additional CSS.
+-   Keep the options menu inside narrow panels on screens with a long title or description, such as Additional CSS ([#88964](https://github.com/WordPress/gutenberg/pull/88964)).
 -   Use the `custom-` prefix for new shadows and text shadows and skip theme slugs when adding custom shadows, text shadows or font sizes ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
 
 ## 2.4.0 (2026-12-16)
