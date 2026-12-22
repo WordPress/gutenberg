@@ -907,16 +907,13 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// 480px width or less
 				let horizontalPadding = 0;
 				let verticalPadding = 160;
-				// Phones in landscape have width to spare but little height, so the
-				// padding is swapped.
-				const isSmallLandscape =
-					480 < window.innerWidth &&
-					window.innerWidth <= 960 &&
-					window.innerWidth > window.innerHeight;
 				// Greater than 480px wide and less than or equal to 960px
 				if ( 480 < window.innerWidth ) {
-					horizontalPadding = isSmallLandscape ? 160 : 80;
-					verticalPadding = isSmallLandscape ? 80 : 160;
+					// Phones in landscape have width to spare but little height, so the
+					// padding is swapped.
+					const isLandscape = window.innerWidth > window.innerHeight;
+					horizontalPadding = isLandscape ? 160 : 80;
+					verticalPadding = isLandscape ? 80 : 160;
 				}
 				// Greater than 960px wide
 				if ( 960 < window.innerWidth ) {
@@ -929,19 +926,11 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// hidden until a caption is set, so it measures a hidden copy that
 				// holds one line. The image is centered, so the room is kept on
 				// both sides. Images without a caption get the same room, so
-				// images keep their size when navigating a gallery. A small
-				// landscape screen can't spare that room, so there it's kept only
-				// when an image in the lightbox has a caption.
-				const needsCaptionSpace =
-					! isSmallLandscape ||
-					state.galleryImages.some(
-						( imageId ) =>
-							!! imageId && !! state.metadata[ imageId ]?.caption
-					);
+				// images keep their size when navigating a gallery.
 				const captionMeasure = document.querySelector< HTMLElement >(
 					'.wp-lightbox-overlay .wp-lightbox-caption-measure'
 				);
-				if ( needsCaptionSpace && captionMeasure ) {
+				if ( captionMeasure ) {
 					// Rounds up so subpixel heights can't leave the panel short.
 					const captionSpace = Math.ceil(
 						captionMeasure.getBoundingClientRect().height
