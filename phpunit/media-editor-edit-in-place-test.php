@@ -1,8 +1,7 @@
 <?php
 /**
  * Tests for editing attachments in place over the REST API: the commit
- * primitive, a file sent with an attachment update, the `mode` argument of
- * `/edit`, and the restore link.
+ * primitive, the `mode` argument of `/edit`, and the restore link.
  *
  * `IMAGE_EDIT_OVERWRITE` is a constant, so only the default path, which keeps
  * every previous file, is covered here.
@@ -70,24 +69,11 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 	 * name an edit would use, and returns the path. Stands in for the image
 	 * editor's output in the commit tests.
 	 */
-	private function stage_edit_file( $id, $source = null ) {
+	private function stage_edit_file( $id ) {
 		$backup_sizes = get_post_meta( $id, '_wp_attachment_backup_sizes', true );
 		$new_path     = gutenberg_media_editor_get_edit_file_path( $id, is_array( $backup_sizes ) ? $backup_sizes : array() );
-		copy( $source ? $source : get_attached_file( $id ), $new_path );
+		copy( get_attached_file( $id ), $new_path );
 		return $new_path;
-	}
-
-	/**
-	 * Updates the attachment with a file as the raw body, the way
-	 * `POST /wp/v2/media` takes an upload. Other fields go in the query string.
-	 */
-	private function file_request( $id, $file, $content_type, $query = array() ) {
-		$request = new WP_REST_Request( 'PUT', '/wp/v2/media/' . $id );
-		$request->set_query_params( $query );
-		$request->set_header( 'Content-Type', $content_type );
-		$request->set_header( 'Content-Disposition', 'attachment; filename=' . wp_basename( $file ) );
-		$request->set_body( file_get_contents( $file ) );
-		return rest_do_request( $request );
 	}
 
 	private function get_item_links( $id, $context = 'edit' ) {
@@ -225,103 +211,23 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$edit = $routes['/wp/v2/media/(?P<id>[\d]+)/edit'][0]['args'];
 		$this->assertArrayHasKey( 'modifiers', $edit );
 		$this->assertSame( array( 'copy', 'replace', 'restore' ), $edit['mode']['enum'] );
-
-		// Only the update handler of the item route gains `generate_sub_sizes`.
-		foreach ( $routes['/wp/v2/media/(?P<id>[\d]+)'] as $handler ) {
-			if ( isset( $handler['methods']['PUT'] ) ) {
-				$this->assertSame( 'boolean', $handler['args']['generate_sub_sizes']['type'] );
-			} else {
-				$this->assertArrayNotHasKey( 'generate_sub_sizes', $handler['args'] );
-			}
-		}
 	}
 
-	public function test_update_rejects_a_non_boolean_generate_sub_sizes() {
-		$id       = $this->make_attachment();
-		$response = $this->file_request( $id, DIR_TESTDATA . '/images/test-image.jpg', 'image/jpeg', array( 'generate_sub_sizes' => 'maybe' ) );
-
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'rest_invalid_param', $response->as_error()->get_error_code() );
-		$this->assertEmpty( get_post_meta( $id, '_wp_attachment_backup_sizes', true ) );
-	}
-
-	public function test_update_with_a_file_replaces_the_file_in_place() {
-		$id       = $this->make_attachment();
-		$old_url  = wp_get_attachment_url( $id );
-		$response = $this->file_request( $id, DIR_TESTDATA . '/images/test-image.jpg', 'image/jpeg' );
-
-		$this->assertSame( 200, $response->get_status() );
-		$data = $response->get_data();
-		$this->assertSame( $id, $data['id'] );
-		$this->assertNotSame( $old_url, $data['source_url'] );
-		$this->assertMatchesRegularExpression( '/-e[0-9]+\.jpg$/', $data['source_url'] );
-
-		$size = wp_getimagesize( DIR_TESTDATA . '/images/test-image.jpg' );
-		$this->assertSame( $size[0], $data['media_details']['width'] );
-		$this->assertSame( $size[1], $data['media_details']['height'] );
-		$this->assertArrayHasKey( 'full-orig', get_post_meta( $id, '_wp_attachment_backup_sizes', true ) );
-		$this->assertNotEmpty( $data['media_details']['sizes'] );
-	}
-
-	public function test_update_with_a_file_saves_the_other_fields_too() {
-		$id       = $this->make_attachment();
-		$response = $this->file_request( $id, DIR_TESTDATA . '/images/test-image.jpg', 'image/jpeg', array( 'alt_text' => 'Replaced' ) );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( 'Replaced', $response->get_data()['alt_text'] );
-	}
-
-	public function test_update_with_a_file_can_leave_the_sub_sizes_to_the_client() {
-		$id       = $this->make_attachment();
-		$old_meta = wp_get_attachment_metadata( $id );
-		$response = $this->file_request( $id, DIR_TESTDATA . '/images/test-image.jpg', 'image/jpeg', array( 'generate_sub_sizes' => 'false' ) );
-
-		$this->assertSame( 200, $response->get_status() );
-		$meta = wp_get_attachment_metadata( $id );
-		$this->assertSame( array(), $meta['sizes'] );
-		$this->assertMatchesRegularExpression( '/-e[0-9]+\.jpg$/', $meta['file'] );
-
-		// The previous sizes are backed up for restore, not regenerated.
-		$backup_sizes = get_post_meta( $id, '_wp_attachment_backup_sizes', true );
-		$this->assertSame( $old_meta['sizes']['thumbnail']['file'], $backup_sizes['thumbnail-orig']['file'] );
-	}
-
-	public function test_update_without_a_file_is_untouched() {
-		$id       = $this->make_attachment();
-		$old_file = get_attached_file( $id );
-
-		$request = new WP_REST_Request( 'PUT', '/wp/v2/media/' . $id );
-		$request->set_body_params( array( 'alt_text' => 'Only text' ) );
-		$response = rest_do_request( $request );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( 'Only text', $response->get_data()['alt_text'] );
-		$this->assertSame( $old_file, get_attached_file( $id ) );
-		$this->assertEmpty( get_post_meta( $id, '_wp_attachment_backup_sizes', true ) );
-	}
-
-	public function test_update_with_a_file_rejects_a_different_file_type() {
-		$id       = $this->make_attachment();
-		$response = $this->file_request( $id, DIR_TESTDATA . '/images/test-image.png', 'image/png' );
-
-		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'rest_upload_invalid_type', $response->as_error()->get_error_code() );
-	}
-
-	public function test_update_with_a_file_rejects_a_non_image_attachment() {
+	public function test_edit_in_replace_mode_rejects_a_non_image_attachment() {
 		$id       = $this->make_attachment( '/images/test-alpha.pdf' );
-		$response = $this->file_request( $id, DIR_TESTDATA . '/images/test-alpha.pdf', 'application/pdf' );
+		$response = $this->edit_request( $id, array( 'mode' => 'replace' ) );
 
 		$this->assertSame( 400, $response->get_status() );
 		$this->assertSame( 'rest_cannot_edit_file_type', $response->as_error()->get_error_code() );
 	}
 
-	public function test_update_with_a_file_is_forbidden_without_the_capability() {
+	public function test_edit_in_replace_mode_is_forbidden_without_the_capability() {
 		$id = $this->make_attachment();
 		wp_set_current_user( self::$subscriber_id );
-		$response = $this->file_request( $id, DIR_TESTDATA . '/images/test-image.jpg', 'image/jpeg' );
+		$response = $this->edit_request( $id, array( 'mode' => 'replace' ) );
 
 		$this->assertSame( 403, $response->get_status() );
+		$this->assertEmpty( get_post_meta( $id, '_wp_attachment_backup_sizes', true ) );
 	}
 
 	public function test_edit_in_replace_mode_crops_the_attachment_itself() {
