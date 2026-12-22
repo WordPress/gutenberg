@@ -5,7 +5,7 @@
 	"title": "Post Template",
 	"category": "theme",
 	"ancestor": [ "core/query" ],
-	"description": "Design how each post in the query is displayed, using blocks like the title, date, featured image, excerpt and more.",
+	"description": "Design how each post in the query is displayed, using blocks like the title, date, featured image, content or excerpt, and more.",
 	"textdomain": "default",
 	"usesContext": [
 		"queryId",

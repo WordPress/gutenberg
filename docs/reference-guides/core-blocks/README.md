@@ -714,7 +714,7 @@ Display the next or previous post link that is adjacent to the current post.
 
 ## Post Template
 
-Design how each post in the query is displayed, using blocks like the title, date, featured image, excerpt and more.
+Design how each post in the query is displayed, using blocks like the title, date, featured image, content or excerpt, and more.
 
 -	**Name:** [core/post-template](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-template/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
