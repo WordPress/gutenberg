@@ -34,10 +34,9 @@ function isFocusLost( ownerDocument: Document ) {
  * out, so it is where the user is. Back can also appear with the editor itself,
  * which some entities open in, such as a synced pattern.
  *
- * Focus that is somewhere, such as on the button that opened a pattern for
- * editing in place, is left where it is.
+ * Focus that is somewhere is left where it is.
  *
- * @param hasBackButton Whether Back is shown.
+ * @param hasBackButton Whether Back is shown as the way back to another entity.
  * @param backRef       The Back button.
  */
 export default function useFocusBackOnArrival(

@@ -140,7 +140,9 @@ export default function DocumentBar( props: {
 		!! onNavigateToPreviousEntityRecord || !! unlockedPatternInfo;
 	const entityTitle = isTemplate ? templateTitle : documentTitle;
 	const backRef = useRef< HTMLButtonElement >( null );
-	useFocusBackOnArrival( hasBackButton, backRef );
+	// Only navigating to another entity takes the page, and focus with it,
+	// away. A pattern edited in place stays on the page, where focus is.
+	useFocusBackOnArrival( !! onNavigateToPreviousEntityRecord, backRef );
 
 	// Use pattern info if a pattern block is unlocked, otherwise use document/entity info
 	const title =
