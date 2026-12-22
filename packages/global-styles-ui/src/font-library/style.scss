@@ -209,7 +209,7 @@ $footer-height: 90px;
 .font-library-modal__tablist-container {
 	position: sticky;
 	top: 0;
-	border-bottom: 1px solid var(--wpds-color-stroke-surface-neutral);
+	padding-block-end: variables.$grid-unit-10;
 	background: colors.$white;
 	z-index: 1;
 }

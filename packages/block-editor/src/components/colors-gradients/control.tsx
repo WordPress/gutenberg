@@ -157,7 +157,7 @@ function ColorGradientControlInner( {
 										: !! canChooseAColor && TAB_IDS.color
 								}
 							>
-								<WCTabs.TabList>
+								<WCTabs.TabList fill>
 									<WCTabs.Tab tabId={ TAB_IDS.color }>
 										{ __( 'Color' ) }
 									</WCTabs.Tab>

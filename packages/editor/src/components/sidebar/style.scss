@@ -3,8 +3,9 @@
 @use "@wordpress/base-styles/variables" as *;
 
 .components-panel__header.editor-sidebar__panel-tabs {
-	padding-left: 0;
-	padding-right: $grid-unit-10;
+	padding-inline: $grid-unit-20 $grid-unit-10;
+	// The tabs have a track of their own, so they need no divider.
+	border-bottom: none;
 
 	.components-button.has-icon {
 		padding: 0;
@@ -13,12 +14,6 @@
 			display: flex;
 		}
 	}
-}
-
-// Overlap the header's bottom border, so the selected tab's indicator
-// covers it, as in the inserter.
-.editor-sidebar__panel-tablist {
-	margin-bottom: -$border-width;
 }
 
 .editor-post-summary .components-v-stack:empty {

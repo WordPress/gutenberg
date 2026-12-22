@@ -33,7 +33,14 @@ export const Tab = forwardRef<
 			{ ...otherProps }
 			className={ clsx( styles.tab, className ) }
 		>
-			<span className={ styles[ 'tab-children' ] }>{ children }</span>
+			<span
+				className={ styles[ 'tab-children' ] }
+				data-label={
+					typeof children === 'string' ? children : undefined
+				}
+			>
+				{ children }
+			</span>
 		</AriakitTab>
 	);
 } );

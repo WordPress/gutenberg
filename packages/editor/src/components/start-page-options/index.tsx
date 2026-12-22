@@ -251,7 +251,7 @@ function StartPageOptionsModal( { onClose }: { onClose: () => void } ) {
 							label={ __( 'Search' ) }
 							placeholder={ __( 'Search' ) }
 						/>
-						<Tabs.List>
+						<Tabs.List variant="minimal">
 							{ patternCategories.map( ( { name, label } ) => (
 								<Tabs.Tab key={ name } value={ name }>
 									{ label }

@@ -29,21 +29,17 @@
 }
 
 .block-editor-tabbed-sidebar__tablist-and-close-button {
-	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	display: flex;
 	justify-content: space-between;
-	padding-right: $grid-unit-10;
+	gap: $grid-unit-10;
+	padding-block: $grid-unit-10;
+	padding-inline: $grid-unit-20 $grid-unit-10;
 }
-
 
 .block-editor-tabbed-sidebar__close-button {
 	/* stylelint-disable-next-line property-disallowed-list -- This should be removed when https://github.com/WordPress/gutenberg/issues/59013 is fixed. */
 	order: 1;
 	align-self: center;
-}
-
-.block-editor-tabbed-sidebar__tablist {
-	margin-bottom: -$border-width;
 }
 
 .block-editor-tabbed-sidebar__tabpanel {

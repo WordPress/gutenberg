@@ -70,7 +70,10 @@ export default function PreferencesModalTabs( {
 					onSelect={ setActiveMenu }
 					orientation="vertical"
 				>
-					<WCTabs.TabList className="preferences__tabs-tablist">
+					<WCTabs.TabList
+						variant="minimal"
+						className="preferences__tabs-tablist"
+					>
 						{ tabs.map( ( tab ) => (
 							<WCTabs.Tab
 								tabId={ tab.name }

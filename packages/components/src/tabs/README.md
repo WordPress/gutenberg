@@ -137,6 +137,30 @@ It is responsible for rendering the list of tabs.
 The children elements, which should include one or more instances of the
 `Tabs.Tab` component.
 
+##### `fill`
+
+ - Type: `boolean`
+ - Required: No
+ - Default: `false`
+
+Whether horizontal tabs share the width of the list equally. By default,
+tabs are as wide as their labels.
+
+Use it for a few short labels or icons that should span a narrow
+container, such as a sidebar.
+
+##### `variant`
+
+ - Type: `"minimal" | "default"`
+ - Required: No
+ - Default: `default`
+
+The visual variant of the tab list.
+
+- `default`: the tabs sit on a track that spans the container, and the
+  selected tab is a lighter surface.
+- `minimal`: the tabs have no track, and a line marks the selected tab.
+
 ### Tabs.Tab
 
 Renders a single tab.

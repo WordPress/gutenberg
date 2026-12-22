@@ -25,7 +25,7 @@ const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 
 function SidebarHeader( { selectedWidgetAreaBlock }: SidebarHeaderProps ) {
 	return (
-		<WCTabs.TabList className="edit-widgets-sidebar__panel-tablist">
+		<WCTabs.TabList fill>
 			<WCTabs.Tab tabId={ WIDGET_AREAS_IDENTIFIER }>
 				{ selectedWidgetAreaBlock
 					? selectedWidgetAreaBlock.attributes.name

@@ -314,18 +314,13 @@ function ViewConfigContent() {
 				>
 					<Tabs.List
 						variant="minimal"
+						fill
 						className="dataviews-view-config__tablist"
 					>
-						<Tabs.Tab
-							value="appearance"
-							className="dataviews-view-config__tab"
-						>
+						<Tabs.Tab value="appearance">
 							{ __( 'Appearance' ) }
 						</Tabs.Tab>
-						<Tabs.Tab
-							value="properties"
-							className="dataviews-view-config__tab"
-						>
+						<Tabs.Tab value="properties">
 							{ __( 'Properties' ) }
 						</Tabs.Tab>
 					</Tabs.List>

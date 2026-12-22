@@ -20,6 +20,20 @@
 
 			position: relative;
 
+			/* The default variant sits on a track, which gives the tabs a
+			 * boundary of their own in any container. */
+			&.is-default-variant {
+				--_wp-ui-tabs-track-padding: 2px;
+
+				box-sizing: border-box;
+				padding: var(--_wp-ui-tabs-track-padding);
+				border-radius: var(--wpds-border-radius-md);
+				background-color: var(--wpds-color-background-surface-neutral-weak);
+
+				/* Contain the layers below: selected surface, label, focus ring. */
+				isolation: isolate;
+			}
+
 			&[data-orientation="horizontal"] {
 				--fade-width: 4rem;
 				--fade-gradient-base: transparent 0%, #000 var(--fade-width);
@@ -54,6 +68,11 @@
 				&.is-minimal-variant {
 					gap: 1rem;
 				}
+
+				/* The track spans its container even when the tabs don't. */
+				&:is(.is-default-variant, .is-fill) {
+					width: 100%;
+				}
 			}
 
 			&[data-orientation="vertical"] {
@@ -70,16 +89,37 @@
 
 			position: absolute;
 			pointer-events: none;
+
+			/* A surface behind the selected tab's label. */
+			.is-default-variant > & {
+				/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical properties are necessary for the indicator to work as expected. */
+				left: 0;
+				top: 0;
+				z-index: 0;
+				width: var(--active-tab-width);
+				height: var(--active-tab-height);
+				translate: var(--active-tab-left) var(--active-tab-top);
+				border-radius: var(--wpds-border-radius-sm);
+				background-color: var(--wpds-color-background-interactive-neutral);
+
+				/* Forced colors mode drops the fill. */
+				@media (forced-colors: active) {
+					box-sizing: border-box;
+					border: var(--wpds-border-width-focus) solid CanvasText;
+				}
+			}
+		}
+
+		.is-minimal-variant > .indicator {
 			z-index: 1;
 			background-color: var(--wpds-color-foreground-interactive-neutral);
 
 			@media not (forced-colors: active) {
-				.tablist:has(
+				.is-minimal-variant:has(
 					> .tab[aria-selected="true"]:not(
 						[data-disabled]
 					):focus-visible
-				)
-				& {
+				) > & {
 					background-color: var(--wpds-color-foreground-interactive-neutral-active);
 				}
 			}
@@ -120,8 +160,7 @@
 			padding: 0;
 
 			/* Positioning */
-			z-index: 1;
-			flex: 1 0 auto;
+			flex: none;
 			position: relative;
 			display: flex;
 			align-items: center;
@@ -130,14 +169,15 @@
 			cursor: var(--wpds-cursor-control);
 
 			/* Typography */
-			font-family: var(--wpds-typography-font-family-body);
-			font-size: var(--wpds-typography-font-size-md);
+			--_gcd-button-font-family: var(--wpds-typography-font-family-body);
+			--_gcd-button-font-size: var(--wpds-typography-font-size-md);
+			--_gcd-button-font-weight: var(--wpds-typography-font-weight-default);
+
 			white-space: nowrap;
 
 			/* Characters in some languages (e.g. Japanese) may have a native higher line-height. */
 
 			line-height: 1.2;
-			font-weight: 400;
 			color: var(--wpds-color-foreground-interactive-neutral);
 
 			&:is([aria-selected="true"], [data-disabled]) {
@@ -152,6 +192,16 @@
 				}
 			}
 
+			.is-minimal-variant & {
+				z-index: 1;
+				flex: 1 0 auto;
+			}
+
+			.is-fill[data-orientation="horizontal"] & {
+				flex: 1 1 0;
+				min-width: fit-content;
+			}
+
 			&:not([data-disabled]):is(
 				:not([aria-selected="true"]):hover,
 				:not([aria-selected="true"]):active,
@@ -159,7 +209,7 @@
 			) {
 				color: var(--wpds-color-foreground-interactive-neutral-active);
 
-				&::after {
+				.is-minimal-variant > &::after {
 					background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 					box-shadow:
 						0 0 0 var(--_wp-ui-tabs-background-overhang, 0)
@@ -194,11 +244,51 @@
 			}
 
 			[data-orientation="horizontal"] & {
+				scroll-margin: 24px;
+			}
+
+			.is-default-variant & {
+				/* The track is as tall as a control, including its padding. */
+				min-height: calc(var(--wpds-dimension-size-md) - 2 * var(--_wp-ui-tabs-track-padding));
+				min-width: calc(1.5 * var(--wpds-dimension-size-md));
+				padding-inline: var(--wpds-dimension-padding-sm);
+
+				@media not (prefers-reduced-motion) {
+					transition: color 0.1s linear;
+				}
+
+				&:not(
+					[aria-selected="true"],
+					[data-disabled],
+					:hover,
+					:active,
+					:focus-visible
+				) {
+					color: var(--wpds-color-foreground-interactive-neutral-weak);
+				}
+
+				/* The focus ring paints above the selected surface. */
+				&::after {
+					content: "";
+					z-index: 1;
+					inset: 0;
+				}
+
+				/* The surface alone has too little contrast with the track, so
+				 * the label's color and weight, and the icon's stroke, mark the selection. */
+				&[aria-selected="true"] {
+					--_gcd-button-font-weight: var(--wpds-typography-font-weight-emphasis);
+
+					svg[stroke-width] {
+						stroke-width: 2px;
+					}
+				}
+			}
+
+			.is-minimal-variant[data-orientation="horizontal"] & {
 				--_wp-ui-tabs-background-inset: calc((48px - var(--wpds-dimension-size-md)) / 2);
 
-				padding-inline: var(--wpds-dimension-padding-lg);
 				height: 48px; /* TODO: use semantic size/height tokens when available */
-				scroll-margin: 24px;
 
 				/* Leave space between the background and the selection indicator. */
 				&::after {
@@ -252,7 +342,7 @@
 				}
 			}
 
-			[data-orientation="vertical"] & {
+			.is-minimal-variant[data-orientation="vertical"] & {
 				padding: var(--wpds-dimension-padding-md);
 				min-height: var(--wpds-dimension-size-lg);
 
@@ -301,6 +391,29 @@
 
 			display: flex;
 			align-items: center;
+
+			.is-default-variant & {
+				position: relative;
+				z-index: 1;
+			}
+
+			/* Reserve the width of the emphasized label, so selecting a tab
+			 * doesn't move the others. */
+			.is-default-variant &[data-label] {
+				flex-direction: column;
+
+				&::after {
+					content: attr(data-label) / "";
+					height: 0;
+					overflow: hidden;
+					visibility: hidden;
+					font-weight: var(--wpds-typography-font-weight-emphasis);
+				}
+			}
+
+			.is-default-variant[data-orientation="vertical"] &[data-label] {
+				align-items: flex-start;
+			}
 
 			[data-orientation="horizontal"] & {
 				justify-content: center;

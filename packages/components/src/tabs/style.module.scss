@@ -9,8 +9,27 @@
 		flex-direction: column;
 	}
 
+	// The tabs sit on a track, which gives them a boundary of their own in any
+	// container.
+	&.is-default-variant {
+		--_wp-components-tabs-track-padding: 2px;
+
+		box-sizing: border-box;
+		padding: var(--_wp-components-tabs-track-padding);
+		border-radius: var(--wpds-border-radius-md);
+		background-color: var(--wpds-color-background-surface-neutral-weak);
+
+		// Contain the layers below: selected surface, label, focus ring.
+		isolation: isolate;
+	}
+
 	&:where([aria-orientation="horizontal"]) {
 		width: fit-content;
+		min-width: 0;
+	}
+
+	&:where([aria-orientation="horizontal"]):where(.is-default-variant, .is-fill) {
+		width: 100%;
 	}
 
 	--direction-factor: 1;
@@ -24,29 +43,73 @@
 		--selected-start: var(--selected-right, 0);
 	}
 
+	position: relative;
+
+	// The selection indicator.
+	&::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		inset-inline-start: 0;
+		pointer-events: none;
+	}
+
+	// A surface behind the selected tab's label.
+	&.is-default-variant::before {
+		z-index: 0;
+		box-sizing: border-box;
+		width: calc(var(--selected-width, 0) * 1px);
+		height: calc(var(--selected-height, 0) * 1px);
+		transform:
+			translate(calc(var(--selected-start) * var(--direction-factor) * 1px), calc(var(--selected-top, 0) * 1px));
+		border-radius: var(--wpds-border-radius-sm);
+		background-color: var(--wpds-color-background-interactive-neutral);
+
+		// Forced colors mode drops the fill.
+		@media (forced-colors: active) {
+			border: var(--wpds-border-width-focus) solid CanvasText;
+		}
+	}
+
+	// A line along the edge of the selected tab.
+	&.is-minimal-variant::before {
+		z-index: 1;
+		background-color: var(--wpds-color-foreground-interactive-neutral);
+
+		// Forced colors mode replaces other background colors with `Canvas`.
+		@media (forced-colors: active) {
+			background-color: CanvasText;
+		}
+	}
+
+	&.is-minimal-variant[aria-orientation="horizontal"]::before {
+		top: auto;
+		bottom: 0;
+		width: calc(var(--selected-width, 0) * 1px);
+		height: var(--wp-admin-border-width-focus);
+		transform: translateX(calc(var(--selected-start) * var(--direction-factor) * 1px));
+	}
+
+	&.is-minimal-variant[aria-orientation="vertical"]::before {
+		top: var(--wpds-dimension-padding-md);
+		width: var(--wp-admin-border-width-focus);
+		height: max(0px, calc(var(--selected-height, 0) * 1px - 2 * var(--wpds-dimension-padding-md)));
+		transform: translateY(calc(var(--selected-top, 0) * 1px));
+	}
+
+	// Nothing to mark when no tab is selected.
+	&:not(:has([aria-selected="true"]))::before {
+		display: none;
+	}
+
 	@media not (prefers-reduced-motion) {
 		&[data-indicator-animated]::before {
-			transition-property: transform;
+			transition-property: transform, width, height;
 			transition-duration: 0.2s;
 			transition-timing-function: ease-out;
 		}
 	}
-	position: relative;
-	&::before {
-		content: "";
-		position: absolute;
-		pointer-events: none;
-		transform-origin: var(--direction-start) top;
-		color: var(--wpds-color-foreground-interactive-neutral);
 
-		// Windows high contrast mode.
-		outline: 2px solid transparent;
-		outline-offset: -1px;
-	}
-
-	/* Using a large value to avoid antialiasing rounding issues
-			when scaling in the transform, see: https://stackoverflow.com/a/52159123 */
-	--antialiasing-factor: 100;
 	&[aria-orientation="horizontal"] {
 		--fade-width: 64px;
 		--fade-gradient-base: transparent 0%, #000 var(--fade-width);
@@ -62,39 +125,6 @@
 				linear-gradient(to right, var(--fade-gradient-composed)),
 				linear-gradient(to left, var(--fade-gradient-composed));
 		}
-
-		&::before {
-			bottom: 0;
-			height: 0;
-			width: calc(var(--antialiasing-factor) * 1px);
-			transform:
-				translateX(calc(var(--selected-start) * var(--direction-factor) * 1px))
-				scaleX(calc(var(--selected-width, 0) / var(--antialiasing-factor)));
-			border-bottom: var(--wp-admin-border-width-focus) solid currentColor;
-		}
-	}
-	&:has(
-		[aria-selected="true"]:not([aria-disabled="true"])[data-focus-visible]
-	)::before {
-		color: var(--wpds-color-foreground-interactive-neutral-active);
-	}
-
-	&[aria-orientation="vertical"] {
-		@media not (prefers-reduced-motion) {
-			&[data-indicator-animated]::before {
-				transition-property: transform, height;
-			}
-		}
-
-		&::before {
-			top: var(--wpds-dimension-padding-md);
-			inset-inline-start: 0;
-			z-index: 1;
-			width: var(--wp-admin-border-width-focus);
-			height: max(0px, calc(var(--selected-height, 0) * 1px - 2 * var(--wpds-dimension-padding-md)));
-			transform: translateY(calc(var(--selected-top, 0) * 1px));
-			background-color: currentColor;
-		}
 	}
 }
 
@@ -105,7 +135,6 @@
 	border: none;
 	box-shadow: none;
 
-	flex: 1 0 auto;
 	white-space: nowrap;
 	display: flex;
 	align-items: center;
@@ -116,6 +145,7 @@
 	font-weight: 400;
 	font-size: var(--wpds-typography-font-size-md);
 	color: var(--wpds-color-foreground-interactive-neutral);
+	position: relative;
 
 	&:is([aria-selected="true"], [aria-disabled="true"]) {
 		cursor: default;
@@ -131,11 +161,6 @@
 		[data-focus-visible]
 	) {
 		color: var(--wpds-color-foreground-interactive-neutral-active);
-
-		&::after {
-			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
-			opacity: 1;
-		}
 	}
 
 	&:focus:not(:disabled) {
@@ -143,16 +168,17 @@
 		outline: none;
 	}
 
+	[aria-orientation="horizontal"] & {
+		scroll-margin: 24px;
+	}
+
 	// Interaction background and focus indicator.
-	position: relative;
-	isolation: isolate;
 	&::after {
+		content: "";
 		position: absolute;
-		z-index: -1;
+		inset: 0;
 		pointer-events: none;
 		border-radius: var(--wpds-border-radius-sm);
-
-		// Animation
 		opacity: 0;
 
 		@media not (prefers-reduced-motion) {
@@ -164,40 +190,116 @@
 	// so a hovered tab does not look focused there.
 	&[data-focus-visible]::after {
 		outline: var(--wp-admin-border-width-focus) solid var(--wpds-color-stroke-focus);
+		outline-offset: calc(-1 * var(--wp-admin-border-width-focus));
 		opacity: 1;
 	}
 
-	[aria-orientation="horizontal"] & {
-		padding-inline: 16px;
-		height: 48px;
-		scroll-margin: 24px;
+	.is-default-variant > & {
+		flex: none;
 
-		// Center a background one control tall in the tab, with the same
-		// clearance on every side, so it stays clear of the selection indicator.
+		// The track is as tall as a control, including its padding.
+		min-height: calc(var(--wpds-dimension-size-md) - 2 * var(--_wp-components-tabs-track-padding));
+		min-width: calc(1.5 * var(--wpds-dimension-size-md));
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-padding-sm);
+
+		@media not (prefers-reduced-motion) {
+			transition: color 0.1s linear;
+		}
+
+		&:not(
+			[aria-selected="true"],
+			[aria-disabled="true"],
+			:hover,
+			:active,
+			[data-focus-visible]
+		) {
+			color: var(--wpds-color-foreground-interactive-neutral-weak);
+		}
+
+		// The surface alone has too little contrast with the track, so the
+		// label's color and weight, and the icon's stroke, mark the selection.
+		&[aria-selected="true"] {
+			font-weight: var(--wpds-typography-font-weight-emphasis);
+
+			svg[stroke-width] {
+				stroke-width: 2px;
+			}
+		}
+
+		// The focus ring paints above the selected surface.
 		&::after {
-			content: "";
-			inset: calc((48px - var(--wpds-dimension-size-md)) / 2);
-			outline-offset: calc(-1 * var(--wp-admin-border-width-focus));
+			z-index: 1;
 		}
 	}
 
-	[aria-orientation="vertical"] & {
-		padding: var(--wpds-dimension-padding-md);
-		min-height: var(--wpds-dimension-size-lg);
+	.is-minimal-variant > & {
+		flex: 1 0 auto;
+		isolation: isolate;
 
 		&::after {
-			content: "";
-			inset: 0;
-			outline-offset: calc(-1 * var(--wp-admin-border-width-focus));
+			z-index: -1;
 		}
+
+		&:not([aria-disabled="true"]):is(
+			:not([aria-selected="true"]):hover,
+			:not([aria-selected="true"]):active,
+			[data-focus-visible]
+		)::after {
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+			opacity: 1;
+		}
+	}
+
+	.is-minimal-variant[aria-orientation="horizontal"] > & {
+		padding-inline: var(--wpds-dimension-padding-lg);
+		height: 48px;
+
+		// Center a background one control tall in the tab, so it stays clear
+		// of the selection indicator.
+		&::after {
+			inset: calc((48px - var(--wpds-dimension-size-md)) / 2);
+		}
+	}
+
+	.is-minimal-variant[aria-orientation="vertical"] > & {
+		padding: var(--wpds-dimension-padding-md);
+		min-height: var(--wpds-dimension-size-lg);
+	}
+
+	.is-fill[aria-orientation="horizontal"] > & {
+		flex: 1 1 0;
+		min-width: fit-content;
 	}
 }
 
 .tab-children {
 	flex-grow: 1;
-
 	display: flex;
 	align-items: center;
+
+	.is-default-variant & {
+		position: relative;
+		z-index: 1;
+	}
+
+	// Reserve the width of the emphasized label, so selecting a tab doesn't
+	// move the others.
+	.is-default-variant &[data-label] {
+		flex-direction: column;
+
+		&::after {
+			content: attr(data-label) / "";
+			height: 0;
+			overflow: hidden;
+			visibility: hidden;
+			font-weight: var(--wpds-typography-font-weight-emphasis);
+		}
+	}
+
+	.is-default-variant[aria-orientation="vertical"] &[data-label] {
+		align-items: flex-start;
+	}
 
 	[aria-orientation="horizontal"] & {
 		justify-content: center;

@@ -60,7 +60,7 @@ function DropdownContent( {
 				) }
 				{ tabs.length > 1 && (
 					<Tabs.Root defaultValue={ defaultTabId }>
-						<Tabs.List>
+						<Tabs.List fill>
 							{ tabs.map( ( tab ) => (
 								<Tabs.Tab key={ tab.key } value={ tab.key }>
 									{ tab.label }

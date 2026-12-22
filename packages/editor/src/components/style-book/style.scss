@@ -38,7 +38,8 @@
 
 	display: flex;
 	width: 100%;
-	padding-right: 56px;
+	padding-block: $grid-unit-10;
+	padding-inline: $grid-unit-20 56px;
 	background: $white;
 }
 
