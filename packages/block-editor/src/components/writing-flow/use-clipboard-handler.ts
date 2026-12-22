@@ -1,4 +1,9 @@
-import { pasteHandler, hasBlockSupport } from '@wordpress/blocks';
+import {
+	pasteHandler,
+	hasBlockSupport,
+	createBlock,
+	getDefaultBlockName,
+} from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import {
 	documentHasSelection,
@@ -193,8 +198,6 @@ export default function useClipboardHandler() {
 				! isMultiSelection &&
 				isBlockEntirelySelected( ownerDocument, clientId );
 			const isFullySelected = __unstableIsFullySelected();
-			// A string can't replace a selection across blocks: rich text would
-			// only paste into one of them.
 			const mode =
 				isFullySelected || isMultiSelection ? 'BLOCKS' : 'AUTO';
 
@@ -205,7 +208,8 @@ export default function useClipboardHandler() {
 					: event.clipboardData
 			)!;
 			const isInternal = clipboardData.getData( 'rich-text' ) === 'true';
-			if ( isInternal ) {
+			// Rich text can't paste across blocks.
+			if ( isInternal && ! isMultiSelection ) {
 				return { type: 'native' };
 			}
 			const { plainText, html, files } = getPasteEventData( {
@@ -216,9 +220,17 @@ export default function useClipboardHandler() {
 				return { type: 'none' };
 			}
 
-			const blocks = files.length
-				? getBlocksFromFiles( files )
-				: pasteHandler( { HTML: html, plainText, mode } );
+			let blocks;
+			if ( files.length ) {
+				blocks = getBlocksFromFiles( files );
+			} else if ( isInternal ) {
+				// Copied from rich text: don't filter, or formats get lost.
+				blocks = [
+					createBlock( getDefaultBlockName()!, { content: html } ),
+				];
+			} else {
+				blocks = pasteHandler( { HTML: html, plainText, mode } );
+			}
 
 			// Inline paste: let rich text handle it.
 			if ( typeof blocks === 'string' ) {

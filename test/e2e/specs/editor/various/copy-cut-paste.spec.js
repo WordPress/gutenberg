@@ -633,6 +633,49 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		);
 	} );
 
+	test( 'should paste text copied in the editor over partial cross-block selection', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		for ( const content of [
+			'A block',
+			'B block',
+			'C <strong>word</strong>',
+		] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+		const paragraphs = editor.canvas.locator(
+			'role=document[name="Block: Paragraph"i]'
+		);
+		// Copy part of a paragraph.
+		await paragraphs.nth( 2 ).click();
+		await pageUtils.pressKeys( 'End' );
+		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 4 } );
+		await pageUtils.pressKeys( 'primary+c' );
+		// Partial select from the first two blocks.
+		await paragraphs.nth( 1 ).click();
+		await pageUtils.pressKeys( 'Home' );
+		await pageUtils.pressKeys( 'ArrowRight', { times: 2 } );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect.poll( editor.getEditedPostContent ).toBe(
+			`<!-- wp:paragraph -->
+<p>A <strong>word</strong></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>C <strong>word</strong></p>
+<!-- /wp:paragraph -->`
+		);
+	} );
+
 	test( 'should cut partial selection and merge like a normal `delete` - not forward', async ( {
 		editor,
 		page,
