@@ -1,6 +1,7 @@
 import { speak } from '@wordpress/a11y';
-import { useEffect, useRef, useState } from '@wordpress/element';
-import { check, copySmall } from '@wordpress/icons';
+import { useCopyToClipboard } from '@wordpress/compose';
+import { useEffect, useState } from '@wordpress/element';
+import { check, copy, error } from '@wordpress/icons';
 import {
 	// Storybook documentation only, which does not run in a WordPress environment.
 	// eslint-disable-next-line @wordpress/use-recommended-components
@@ -8,47 +9,27 @@ import {
 } from '@wordpress/ui';
 import styles from './copy-token-button.module.css';
 
-const COPIED_DURATION_MS = 2000;
+const FEEDBACK_TIMEOUT = 2000;
 
-/**
- * Copies text with the Clipboard API, falling back to `execCommand` where
- * clipboard access is denied (for example in some embedded frames).
- *
- * @param text Text to copy.
- * @return Whether the text was copied.
- */
-async function copyText( text: string ) {
-	try {
-		await navigator.clipboard.writeText( text );
-		return true;
-	} catch {
-		const textarea = document.createElement( 'textarea' );
-		textarea.value = text;
-		textarea.setAttribute( 'readonly', '' );
-		textarea.style.position = 'fixed';
-		textarea.style.opacity = '0';
-		document.body.appendChild( textarea );
-		textarea.select();
-		try {
-			return document.execCommand( 'copy' );
-		} catch {
-			return false;
-		} finally {
-			textarea.remove();
-		}
-	}
-}
+type CopyResult = 'idle' | 'copied' | 'error';
+
+const RESULT_ICON = {
+	idle: copy,
+	copied: check,
+	error,
+};
 
 /**
  * Icon button that copies a token as a `var()` reference. It is revealed when
  * its token row is hovered or focused (see the `data-token-row` attribute),
- * and briefly confirms the copy visually, in its tooltip, and with a polite
- * live-region announcement.
+ * and stays visible while its icon shows the result.
+ *
+ * Follows the "Design System/Patterns/Copy to Clipboard" pattern.
  *
  * @param props
  * @param props.name        Token CSS custom property name.
  * @param props.describedBy Id of the element naming the token, so that the
- *                          otherwise identical "Copy to clipboard" buttons are told apart.
+ *                          otherwise identical "Copy" buttons are told apart.
  */
 export function CopyTokenButton( {
 	name,
@@ -57,40 +38,47 @@ export function CopyTokenButton( {
 	name: string;
 	describedBy: string;
 } ) {
-	const [ copied, setCopied ] = useState( false );
-	const timeoutRef = useRef< ReturnType< typeof setTimeout > | undefined >(
-		undefined
-	);
+	// Each result is a new object, so a repeat of the same outcome restarts
+	// the time the icon stays visible.
+	const [ feedback, setFeedback ] = useState< { result: CopyResult } >( {
+		result: 'idle',
+	} );
 
-	useEffect( () => () => clearTimeout( timeoutRef.current ), [] );
-
-	const label = copied ? 'Copied' : 'Copy to clipboard';
-
-	const onClick = async () => {
-		if ( ! ( await copyText( `var(${ name })` ) ) ) {
-			// Do not claim success when nothing was copied.
+	useEffect( () => {
+		if ( feedback.result === 'idle' ) {
 			return;
 		}
-		setCopied( true );
-		speak( 'Copied' );
-		clearTimeout( timeoutRef.current );
-		timeoutRef.current = setTimeout(
-			() => setCopied( false ),
-			COPIED_DURATION_MS
+		const timeoutId = setTimeout(
+			() => setFeedback( { result: 'idle' } ),
+			FEEDBACK_TIMEOUT
 		);
-	};
+		return () => clearTimeout( timeoutId );
+	}, [ feedback ] );
+
+	function report( result: Exclude< CopyResult, 'idle' >, message: string ) {
+		setFeedback( { result } );
+		speak( message );
+	}
+
+	const ref = useCopyToClipboard< HTMLButtonElement >(
+		`var(${ name })`,
+		() => report( 'copied', 'Copied to clipboard' ),
+		() => report( 'error', "Couldn't copy to clipboard." )
+	);
 
 	return (
 		<IconButton
+			ref={ ref }
 			className={ styles.button }
-			data-copied={ copied || undefined }
+			data-copy-result={
+				feedback.result === 'idle' ? undefined : feedback.result
+			}
 			variant="minimal"
 			tone="neutral"
-			size="small"
-			icon={ copied ? check : copySmall }
-			label={ label }
+			size="compact"
+			icon={ RESULT_ICON[ feedback.result ] }
+			label="Copy"
 			aria-describedby={ describedBy }
-			onClick={ onClick }
 		/>
 	);
 }

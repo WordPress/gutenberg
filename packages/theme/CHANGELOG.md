@@ -4,6 +4,7 @@
 
 ### Internal
 
+-   Add a copy button and a share link to each token in the Storybook design tokens docs, and show the Color, Border, Dimension, and Typography tokens as tables ([#85389](https://github.com/WordPress/gutenberg/pull/85389)).
 -   Remove `checkAccessibleCombinations` and its contrast table, which nothing called. Ramp generation already checks the contrast targets ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
 
 ## 5.2.0 (2026-12-16)

@@ -6,12 +6,8 @@
 	:global([data-token-row]):hover &,
 	:global([data-token-row]):focus-within &,
 	&:focus-visible,
-	&[data-copied] {
+	&[data-copy-result] {
 		opacity: 1;
-	}
-
-	&[data-copied] {
-		color: var(--wpds-color-foreground-content-success-weak);
 	}
 
 	/* Without hover, the control must always be reachable. */
@@ -33,8 +29,8 @@
 	align-items: center;
 	justify-content: center;
 	box-sizing: border-box;
-	width: 24px;
-	height: 24px;
+	width: var(--wpds-dimension-size-md);
+	height: var(--wpds-dimension-size-md);
 	border-radius: var(--wpds-border-radius-sm);
 	font-family: var(--wpds-typography-font-family-mono);
 	font-size: var(--wpds-typography-font-size-md);
