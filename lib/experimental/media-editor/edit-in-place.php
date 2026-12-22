@@ -43,40 +43,6 @@
  */
 
 /**
- * The image types `/edit` accepts, from
- * `WP_REST_Attachments_Controller::edit_media_item()`.
- */
-const GUTENBERG_MEDIA_EDITOR_EDITABLE_IMAGE_TYPES = array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/heic' );
-
-/**
- * Checks that an attachment is an image this file can edit.
- *
- * @param int $attachment_id Attachment ID.
- * @return true|WP_Error True when editable.
- */
-function gutenberg_media_editor_check_editable_image( $attachment_id ) {
-	if ( ! in_array( get_post_mime_type( $attachment_id ), GUTENBERG_MEDIA_EDITOR_EDITABLE_IMAGE_TYPES, true ) ) {
-		return new WP_Error(
-			'rest_cannot_edit_file_type',
-			__( 'This type of file cannot be edited.', 'gutenberg' ),
-			array( 'status' => 400 )
-		);
-	}
-
-	$meta = wp_get_attachment_metadata( $attachment_id );
-	$file = get_attached_file( $attachment_id );
-	if ( ! is_array( $meta ) || empty( $meta['file'] ) || ! $file || ! file_exists( $file ) ) {
-		return new WP_Error(
-			'rest_unknown_attachment',
-			__( 'Unable to get meta information for file.', 'gutenberg' ),
-			array( 'status' => 404 )
-		);
-	}
-
-	return true;
-}
-
-/**
  * Returns the path to save an edited full-size image to.
  *
  * Same naming as `wp_save_image()`: the current filename with any `-e<digits>`
@@ -84,16 +50,16 @@ function gutenberg_media_editor_check_editable_image( $attachment_id ) {
  * With `IMAGE_EDIT_OVERWRITE`, once the original is backed up, later edits
  * overwrite the current edited file instead.
  *
- * @param int   $attachment_id Attachment ID.
- * @param array $backup_sizes  The `_wp_attachment_backup_sizes` meta.
+ * @param int $attachment_id Attachment ID.
  * @return string Absolute path.
  */
-function gutenberg_media_editor_get_edit_file_path( $attachment_id, $backup_sizes ) {
-	$path     = get_attached_file( $attachment_id );
-	$basename = wp_basename( $path );
-	$dirname  = dirname( $path );
-	$ext      = pathinfo( $path, PATHINFO_EXTENSION );
-	$filename = pathinfo( $path, PATHINFO_FILENAME );
+function gutenberg_media_editor_get_edit_file_path( $attachment_id ) {
+	$path         = get_attached_file( $attachment_id );
+	$basename     = wp_basename( $path );
+	$dirname      = dirname( $path );
+	$ext          = pathinfo( $path, PATHINFO_EXTENSION );
+	$filename     = pathinfo( $path, PATHINFO_FILENAME );
+	$backup_sizes = get_post_meta( $attachment_id, '_wp_attachment_backup_sizes', true );
 
 	if ( defined( 'IMAGE_EDIT_OVERWRITE' ) && IMAGE_EDIT_OVERWRITE
 		&& isset( $backup_sizes['full-orig'] ) && $backup_sizes['full-orig']['file'] !== $basename
@@ -323,28 +289,23 @@ function gutenberg_media_editor_apply_modifiers( WP_Image_Editor $editor, array 
 }
 
 /**
- * The original that the first in-place edit backed up, unless the attachment
- * is serving it again.
+ * Whether the attachment has a backed-up original that it is not currently
+ * serving.
  *
  * The same test `wp_image_editor()` uses to offer "Restore original image": a
  * `full-orig` entry whose file is not the current one.
  *
  * @param int $attachment_id Attachment ID.
- * @return array|null The `full-orig` entry of `_wp_attachment_backup_sizes`
- *                    (`file`, `width`, `height`, `filesize`), or null.
+ * @return bool
  */
-function gutenberg_media_editor_get_backup_original( $attachment_id ) {
+function gutenberg_media_editor_can_restore_original( $attachment_id ) {
 	$backup_sizes = get_post_meta( $attachment_id, '_wp_attachment_backup_sizes', true );
 	if ( ! is_array( $backup_sizes ) || empty( $backup_sizes['full-orig']['file'] ) ) {
-		return null;
+		return false;
 	}
 
 	$file = get_attached_file( $attachment_id );
-	if ( ! $file || wp_basename( $file ) === $backup_sizes['full-orig']['file'] ) {
-		return null;
-	}
-
-	return $backup_sizes['full-orig'];
+	return $file && wp_basename( $file ) !== $backup_sizes['full-orig']['file'];
 }
 
 /**
@@ -354,7 +315,7 @@ function gutenberg_media_editor_get_backup_original( $attachment_id ) {
  * @return true|WP_Error True when restored.
  */
 function gutenberg_media_editor_restore_image( $attachment_id ) {
-	if ( ! gutenberg_media_editor_get_backup_original( $attachment_id ) ) {
+	if ( ! gutenberg_media_editor_can_restore_original( $attachment_id ) ) {
 		return new WP_Error(
 			'rest_no_image_backup',
 			__( 'There is no original image to restore.', 'gutenberg' ),
@@ -405,7 +366,7 @@ function gutenberg_media_editor_add_restore_link( $response, $post, $request ) {
 	if ( ! current_user_can( 'upload_files' ) || ! current_user_can( 'edit_post', $post->ID ) ) {
 		return $response;
 	}
-	if ( ! gutenberg_media_editor_get_backup_original( $post->ID ) ) {
+	if ( ! gutenberg_media_editor_can_restore_original( $post->ID ) ) {
 		return $response;
 	}
 
@@ -461,9 +422,14 @@ function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, calla
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	require_once ABSPATH . 'wp-admin/includes/image-edit.php';
 
-	$editable = gutenberg_media_editor_check_editable_image( $attachment_id );
-	if ( is_wp_error( $editable ) ) {
-		return $editable;
+	// The image types core's handler accepts.
+	$supported_types = array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/heic' );
+	if ( ! in_array( get_post_mime_type( $attachment_id ), $supported_types, true ) ) {
+		return new WP_Error(
+			'rest_cannot_edit_file_type',
+			__( 'This type of file cannot be edited.', 'gutenberg' ),
+			array( 'status' => 400 )
+		);
 	}
 
 	$image_meta = wp_get_attachment_metadata( $attachment_id );
@@ -500,8 +466,7 @@ function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, calla
 		return $editor;
 	}
 
-	$backup_sizes = get_post_meta( $attachment_id, '_wp_attachment_backup_sizes', true );
-	$new_path     = gutenberg_media_editor_get_edit_file_path( $attachment_id, is_array( $backup_sizes ) ? $backup_sizes : array() );
+	$new_path = gutenberg_media_editor_get_edit_file_path( $attachment_id );
 
 	$saved = wp_save_image_file( $new_path, $editor, get_post_mime_type( $attachment_id ), $attachment_id );
 	if ( ! $saved || is_wp_error( $saved ) ) {
@@ -559,47 +524,6 @@ function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, calla
 }
 
 /**
- * Whether a route handler, as registered, accepts an HTTP method.
- *
- * `rest_endpoints` runs before the server normalises `methods`, so it may be
- * a comma-separated string (`WP_REST_Server::EDITABLE`) or an array of them.
- *
- * @param array  $handler The route handler.
- * @param string $method  HTTP method.
- * @return bool
- */
-function gutenberg_media_editor_handler_has_method( array $handler, $method ) {
-	if ( empty( $handler['methods'] ) ) {
-		return false;
-	}
-	$methods = (array) $handler['methods'];
-	$methods = array_merge( ...array_map( static fn( $m ) => explode( ',', $m ), array_filter( $methods, 'is_string' ) ) );
-	return in_array( $method, array_map( 'trim', $methods ), true );
-}
-
-/**
- * Wraps a route handler's callback so that the original is passed to the
- * given function as its second argument.
- *
- * @param array    $handler The route handler.
- * @param string   $key     The handler key holding the callable, `callback`.
- * @param callable $wrapper Function taking the request and the original callable.
- * @return array The handler with the callable replaced.
- */
-function gutenberg_media_editor_wrap_handler_callback( array $handler, $key, callable $wrapper ) {
-	if ( empty( $handler[ $key ] ) || ! is_callable( $handler[ $key ] ) ) {
-		return $handler;
-	}
-
-	$original        = $handler[ $key ];
-	$handler[ $key ] = static function ( WP_REST_Request $request ) use ( $wrapper, $original ) {
-		return call_user_func( $wrapper, $request, $original );
-	};
-
-	return $handler;
-}
-
-/**
  * Adds the `mode` argument to core's `/wp/v2/media/<id>/edit` route.
  *
  * On `rest_endpoints`, which the server applies to the registered routes
@@ -616,22 +540,22 @@ function gutenberg_media_editor_wrap_handler_callback( array $handler, $key, cal
 function gutenberg_media_editor_filter_rest_endpoints( $endpoints ) {
 	$edit_route = '/wp/v2/media/(?P<id>[\d]+)/edit';
 
-	if ( isset( $endpoints[ $edit_route ] ) ) {
-		foreach ( $endpoints[ $edit_route ] as $index => $handler ) {
-			if ( ! is_int( $index ) || ! gutenberg_media_editor_handler_has_method( $handler, 'POST' ) ) {
-				continue;
-			}
-			$handler['args']['mode'] = array(
-				'description' => __( 'Whether to save the edited image as a new attachment, in place of this attachment\'s file, or to restore the original this attachment\'s file replaced.', 'gutenberg' ),
-				'type'        => 'string',
-				'enum'        => array( 'copy', 'replace', 'restore' ),
-				'default'     => 'copy',
-			);
-			$handler                 = gutenberg_media_editor_wrap_handler_callback( $handler, 'callback', 'gutenberg_media_editor_edit_media_item' );
-
-			$endpoints[ $edit_route ][ $index ] = $handler;
-		}
+	// The route has a single handler, for POST.
+	if ( ! isset( $endpoints[ $edit_route ][0]['callback'] ) ) {
+		return $endpoints;
 	}
+
+	$original = $endpoints[ $edit_route ][0]['callback'];
+
+	$endpoints[ $edit_route ][0]['args']['mode'] = array(
+		'description' => __( 'Whether to save the edited image as a new attachment, in place of this attachment\'s file, or to restore the original this attachment\'s file replaced.', 'gutenberg' ),
+		'type'        => 'string',
+		'enum'        => array( 'copy', 'replace', 'restore' ),
+		'default'     => 'copy',
+	);
+	$endpoints[ $edit_route ][0]['callback']     = static function ( WP_REST_Request $request ) use ( $original ) {
+		return gutenberg_media_editor_edit_media_item( $request, $original );
+	};
 
 	return $endpoints;
 }

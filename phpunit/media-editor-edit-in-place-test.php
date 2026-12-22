@@ -70,8 +70,7 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 	 * editor's output in the commit tests.
 	 */
 	private function stage_edit_file( $id ) {
-		$backup_sizes = get_post_meta( $id, '_wp_attachment_backup_sizes', true );
-		$new_path     = gutenberg_media_editor_get_edit_file_path( $id, is_array( $backup_sizes ) ? $backup_sizes : array() );
+		$new_path = gutenberg_media_editor_get_edit_file_path( $id );
 		copy( get_attached_file( $id ), $new_path );
 		return $new_path;
 	}
@@ -108,7 +107,7 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 
 	public function test_edit_file_path_adds_a_suffix_next_to_the_current_file() {
 		$id   = $this->make_attachment();
-		$path = gutenberg_media_editor_get_edit_file_path( $id, array() );
+		$path = gutenberg_media_editor_get_edit_file_path( $id );
 
 		$this->assertSame( dirname( get_attached_file( $id ) ), dirname( $path ) );
 		// The upload may have been given a numeric suffix if an earlier test left a file of the same name.
