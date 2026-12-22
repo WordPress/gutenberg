@@ -3327,14 +3327,16 @@ class WP_Theme_JSON_Gutenberg {
 				 * Look up the preset size across all origins.
 				 * Check block-level settings first (core/button), then top-level settings.
 				 */
-				$dimension_sizes = ( $settings['blocks']['core/button']['dimensions']['dimensionSizes'] ?? array() )
-					+ ( $settings['dimensions']['dimensionSizes'] ?? array() );
+				$dimension_sizes = array_merge(
+					array_values( (array) ( $settings['blocks']['core/button']['dimensions']['dimensionSizes'] ?? array() ) ),
+					array_values( (array) ( $settings['dimensions']['dimensionSizes'] ?? array() ) )
+				);
 				foreach ( $dimension_sizes as $origin_sizes ) {
 					if ( ! is_array( $origin_sizes ) ) {
 						continue;
 					}
 					foreach ( $origin_sizes as $preset ) {
-						if ( isset( $preset['slug'] ) && $slug === $preset['slug'] && isset( $preset['size'] ) ) {
+						if ( isset( $preset['slug'] ) && is_string( $preset['slug'] ) && _wp_to_kebab_case( $preset['slug'] ) === $slug && isset( $preset['size'] ) ) {
 							$size = $preset['size'];
 							if ( is_string( $size ) && str_ends_with( $size, '%' ) ) {
 								$percentage = (float) $size;
