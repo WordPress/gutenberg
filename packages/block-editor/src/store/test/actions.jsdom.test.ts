@@ -1862,7 +1862,9 @@ describe( 'actions', () => {
 							{
 								type: 'block',
 								blocks: [ 'core/test-paragraph' ],
-								transform: ( attributes: object ) =>
+								transform: (
+									attributes: Record< string, unknown >
+								) =>
 									createBlock( 'core/test-quote', {}, [
 										createBlock(
 											'core/test-paragraph',
