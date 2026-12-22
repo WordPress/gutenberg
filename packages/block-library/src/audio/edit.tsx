@@ -34,6 +34,21 @@ import type { AudioAttributes, AudioPreloadItem, MediaAudio } from './types';
 import { MediaControl } from '../utils/media-control';
 
 const ALLOWED_MEDIA_TYPES = [ 'audio' ];
+const COVER_ALLOWED_MEDIA_TYPES = [ 'image' ];
+
+/**
+ * Returns the featured image of an audio file picked from the media library,
+ * which WordPress also fills from album art embedded in the file.
+ *
+ * @param media The selected audio file.
+ *
+ * @return The image URL, or `undefined` when the file has none.
+ */
+function getCoverFromMedia( media: MediaAudio ) {
+	const src = media.image?.src;
+	// Without a featured image, `image` holds the file's type icon instead.
+	return src && src !== media.icon ? src : undefined;
+}
 
 const PRELOAD_ITEMS: AudioPreloadItem[] = [
 	{ value: null, label: __( 'Browser default' ) },
@@ -46,7 +61,7 @@ const PRELOAD_ITEMS: AudioPreloadItem[] = [
  * Renders the `core/audio` block on the editor.
  *
  * @param props                   React props.
- * @param props.attributes        Block attributes: `blob`, `src`, `caption`, `id`, `autoplay`, `loop` and `preload`.
+ * @param props.attributes        Block attributes: `blob`, `src`, `caption`, `id`, `autoplay`, `loop`, `preload` and `cover`.
  * @param props.className         Class name generated for the block.
  * @param props.setAttributes     Callback for updating block attributes.
  * @param props.onReplace         Callback for replacing this block with other blocks.
@@ -63,7 +78,7 @@ function AudioEdit( {
 	isSelected: isSingleSelected,
 	insertBlocksAfter,
 }: BlockEditProps< AudioAttributes > ) {
-	const { id, autoplay, loop, preload, src } = attributes;
+	const { id, autoplay, cover, loop, preload, src } = attributes;
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
@@ -126,6 +141,7 @@ function AudioEdit( {
 			src: media.url,
 			id: media.id,
 			caption: media.caption,
+			cover: getCoverFromMedia( media ),
 		} );
 		setTemporaryURL( undefined );
 	}
@@ -136,12 +152,26 @@ function AudioEdit( {
 			id: undefined,
 			caption: undefined,
 			blob: undefined,
+			cover: undefined,
 		} );
 		setTemporaryURL( undefined );
 	}
 
+	function onSelectCover( media?: { url?: string } ) {
+		// Wait for an upload to finish rather than saving its temporary URL.
+		if ( ! media?.url || isBlobURL( media.url ) ) {
+			return;
+		}
+		setAttributes( { cover: media.url } );
+	}
+
+	function onResetCover() {
+		setAttributes( { cover: undefined } );
+	}
+
 	const classes = clsx( className, {
 		'is-transient': !! temporaryURL,
+		'has-cover': !! cover,
 	} );
 
 	const blockProps = useBlockProps( {
@@ -197,6 +227,28 @@ function AudioEdit( {
 						emptyLabel={ __( 'Add audio' ) }
 					/>
 				</ToolsPanelItem>
+				{ !! src && (
+					<ToolsPanelItem
+						label={ __( 'Cover image' ) }
+						hasValue={ () => !! cover }
+						onDeselect={ onResetCover }
+						isShownByDefault
+					>
+						<MediaControl
+							mediaUrl={ cover }
+							mediaType="image"
+							filename={ getFilename( cover ?? '' ) }
+							allowedTypes={ COVER_ALLOWED_MEDIA_TYPES }
+							onSelect={ onSelectCover }
+							onSelectURL={ ( url: string ) =>
+								setAttributes( { cover: url } )
+							}
+							onError={ onUploadError }
+							onReset={ onResetCover }
+							emptyLabel={ __( 'Add cover image' ) }
+						/>
+					</ToolsPanelItem>
+				) }
 			</ToolsPanel>
 		</InspectorControls>
 	);
@@ -308,6 +360,13 @@ function AudioEdit( {
 				</ToolsPanel>
 			</InspectorControls>
 			<figure { ...blockProps }>
+				{ cover && (
+					<img
+						className="wp-block-audio__cover"
+						src={ cover }
+						alt=""
+					/>
+				) }
 				<audio
 					// @ts-expect-error `controls` is typed boolean, but trunk passes `"controls"`.
 					controls="controls"

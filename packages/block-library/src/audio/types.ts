@@ -15,6 +15,13 @@ export interface MediaAudio {
 	id?: number;
 	url?: string;
 	caption?: string;
+	/**
+	 * The file's featured image, or its type icon when it has none. Only
+	 * set when the file is picked from the media library.
+	 */
+	image?: { src?: string };
+	/** The file's type icon. */
+	icon?: string;
 }
 
 export interface AudioPreloadItem {
