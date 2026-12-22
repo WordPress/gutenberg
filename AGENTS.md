@@ -103,3 +103,4 @@ For full architecture details, see `docs/explanations/architecture/`.
 
 -   Ensure build passes.
 -   Fix all formatting/linting issues; these are enforced through CI in PRs.
+-   The person who opens the PR owns it. Do not post review replies or test-report comments for them. See [CONTRIBUTING.md](/CONTRIBUTING.md).
