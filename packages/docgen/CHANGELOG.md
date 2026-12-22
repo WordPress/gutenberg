@@ -4,6 +4,7 @@
 
 ### Breaking Changes
 
+-   Raise the minimum required Node.js version to `>=24.18.0`, matching Gutenberg's requirement ([#88720](https://github.com/WordPress/gutenberg/pull/88720)).
 -   The CLI parses its options with Node.js's `util.parseArgs` instead of Commander ([#88706](https://github.com/WordPress/gutenberg/pull/88706)):
     -   Boolean options no longer take a value. `--debug=true`, `--debug=false`, `--no-debug=true`, `--no-debug=false` and the same forms of `--to-token` fail. Use `--debug`, `--no-debug`, `--to-token` or `--no-to-token`.
     -   A value that starts with `-` and is longer than one character fails when given as a separate argument, as in `--ignore '-|^speak$'`. Give it inline instead: `--ignore='-|^speak$'`. A lone `-` is still accepted.
@@ -13,6 +14,10 @@
 ### Bug Fixes
 
 -   Resolve absolute entry point, `--output` and `--formatter` paths instead of reading them as relative to the working directory ([#88721](https://github.com/WordPress/gutenberg/pull/88721)).
+
+### Internal
+
+-   Update `remark` to 15 and drop the direct `remark-parse` and `unified` dependencies. GFM syntax (autolink literals, footnotes, tables, strikethrough, task lists) now comes from `remark-gfm`. The Markdown formatter recognizes ordered lists that directly follow a paragraph in a description ([#81915](https://github.com/WordPress/gutenberg/pull/81915)).
 
 ## 4.3.0 (2026-12-16)
 
