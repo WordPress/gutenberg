@@ -30,6 +30,7 @@ export interface GalleryLayout {
 export interface GalleryViewportStyle {
 	columns?: number;
 	imageCrop?: boolean;
+	fillLastRow?: boolean;
 	aspectRatio?: string;
 	captionPosition?: ImageCaptionPosition;
 	spacing?: {
@@ -55,6 +56,7 @@ export interface GalleryAttributes extends Record< string, unknown > {
 	caption?: string;
 	captionPosition?: ImageCaptionPosition;
 	imageCrop: boolean;
+	fillLastRow: boolean;
 	randomOrder: boolean;
 	fixedHeight: boolean;
 	linkTarget?: string;
@@ -207,6 +209,7 @@ export interface GalleryStylesProps {
 	style?: GalleryStyle;
 	clientId: string;
 	isFlexLayout: boolean;
+	fillLastRow?: boolean;
 	responsiveMediaQueries: Record< string, string >;
 }
 

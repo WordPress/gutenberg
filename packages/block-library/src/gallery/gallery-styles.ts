@@ -6,7 +6,10 @@ import {
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { unlock } from '../lock-unlock';
-import { getGalleryResponsiveCSS } from './responsive-styles';
+import {
+	getBaseFillLastRowCSS,
+	getGalleryResponsiveCSS,
+} from './responsive-styles';
 import type {
 	GalleryStyle,
 	GalleryStylesProps,
@@ -55,12 +58,14 @@ function getBlockGapValue( style?: GalleryStyle | GalleryViewportStyle ) {
  * @param props.style                  Gallery block style attribute.
  * @param props.clientId               Gallery block client ID.
  * @param props.isFlexLayout           Whether the Gallery uses the Flex layout.
+ * @param props.fillLastRow            Whether images in an incomplete last row stretch to fill it.
  * @param props.responsiveMediaQueries Map of viewport keys to media queries.
  */
 export default function GalleryStyles( {
 	style,
 	clientId,
 	isFlexLayout,
+	fillLastRow,
 	responsiveMediaQueries,
 }: GalleryStylesProps ) {
 	const selector = `.wp-block-gallery-${ clientId }`;
@@ -93,6 +98,10 @@ export default function GalleryStyles( {
 		const blockGap =
 			styleBlockGap === undefined ? globalGalleryBlockGap : styleBlockGap;
 		css += getGalleryGapCustomPropertyStyle( selector, blockGap );
+
+		if ( fillLastRow === false ) {
+			css += getBaseFillLastRowCSS( selector );
+		}
 
 		Object.entries( responsiveMediaQueries ).forEach(
 			( [ viewport, mediaQuery ] ) => {

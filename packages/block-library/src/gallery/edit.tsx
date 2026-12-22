@@ -553,6 +553,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 				style={ attributes.style }
 				clientId={ clientId }
 				isFlexLayout={ isFlexLayout }
+				fillLastRow={ attributes.fillLastRow }
 				responsiveMediaQueries={ responsiveMediaQueries }
 			/>
 			{ isDynamic ? (

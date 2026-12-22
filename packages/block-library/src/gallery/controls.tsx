@@ -111,6 +111,7 @@ export default function GalleryControls( {
 		columns,
 		captionPosition,
 		imageCrop,
+		fillLastRow,
 		randomOrder,
 		linkTarget,
 		linkTo,
@@ -198,6 +199,8 @@ export default function GalleryControls( {
 
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
+	const baseFillLastRow =
+		typeof fillLastRow === 'boolean' ? fillLastRow : true;
 	// Use the implicit Overlay position for display and viewport comparisons.
 	const baseCaptionPosition = getGalleryCaptionPosition( captionPosition );
 	const viewportCaptionPosition = isValidImageCaptionPosition(
@@ -215,12 +218,19 @@ export default function GalleryControls( {
 		isViewportStyleState &&
 		Object.hasOwn( viewportStyle, 'imageCrop' ) &&
 		typeof viewportStyle.imageCrop === 'boolean';
+	const hasViewportFillLastRow =
+		isViewportStyleState &&
+		Object.hasOwn( viewportStyle, 'fillLastRow' ) &&
+		typeof viewportStyle.fillLastRow === 'boolean';
 	const activeColumns = hasViewportColumns
 		? viewportStyle.columns
 		: baseColumns;
 	const activeImageCrop = hasViewportImageCrop
 		? viewportStyle.imageCrop
 		: baseImageCrop;
+	const activeFillLastRow = hasViewportFillLastRow
+		? viewportStyle.fillLastRow
+		: baseFillLastRow;
 
 	const currentOrder =
 		appliedSort &&
@@ -321,6 +331,7 @@ export default function GalleryControls( {
 				baseSettings: {
 					columns: baseColumns,
 					imageCrop: baseImageCrop,
+					fillLastRow: baseFillLastRow,
 					aspectRatio: baseAspectRatio,
 					captionPosition: baseCaptionPosition,
 				},
@@ -335,6 +346,10 @@ export default function GalleryControls( {
 
 	function toggleImageCrop() {
 		setGallerySettings( { imageCrop: ! activeImageCrop } );
+	}
+
+	function toggleFillLastRow() {
+		setGallerySettings( { fillLastRow: ! activeFillLastRow } );
 	}
 
 	function toggleOpenInNewTab( openInNewTab: boolean ) {
@@ -429,6 +444,7 @@ export default function GalleryControls( {
 				...( showFlexLayoutControls && {
 					columns: undefined,
 					imageCrop: undefined,
+					fillLastRow: undefined,
 				} ),
 				captionPosition: undefined,
 				...( ! multiGallerySelection && { aspectRatio: undefined } ),
@@ -443,6 +459,7 @@ export default function GalleryControls( {
 			...( showFlexLayoutControls && {
 				columns: undefined,
 				imageCrop: true,
+				fillLastRow: true,
 			} ),
 		} );
 
@@ -658,6 +675,30 @@ export default function GalleryControls( {
 						label={ __( 'Crop images to fit' ) }
 						checked={ activeImageCrop }
 						onChange={ toggleImageCrop }
+					/>
+				</ToolsPanelItem>
+			) }
+			{ showFlexLayoutControls && (
+				<ToolsPanelItem
+					isShownByDefault
+					label={ __( 'Fill last row' ) }
+					hasValue={ () =>
+						isViewportStyleState
+							? hasViewportFillLastRow
+							: ! activeFillLastRow
+					}
+					onDeselect={ () =>
+						setGallerySettings( {
+							fillLastRow: isViewportStyleState
+								? undefined
+								: true,
+						} )
+					}
+				>
+					<ToggleControl
+						label={ __( 'Fill last row' ) }
+						checked={ activeFillLastRow }
+						onChange={ toggleFillLastRow }
 					/>
 				</ToolsPanelItem>
 			) }
