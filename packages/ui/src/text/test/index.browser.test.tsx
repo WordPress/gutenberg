@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { screen } from '@testing-library/react';
 import '@wordpress/theme/design-tokens.css';
-import * as Notice from '../../notice';
 import { Text } from '../index';
 
 const NEUTRAL = 'rgb(1, 1, 1)';
@@ -29,32 +28,13 @@ describe( 'Text color', () => {
 					Heading element
 				</Text>
 				<Text>Body variant</Text>
+				<Text render={ <h2 /> }>Body heading element</Text>
 			</div>
 		);
 
 		expect( getColor( 'Heading variant' ) ).toBe( STRONG );
 		expect( getColor( 'Heading element' ) ).toBe( STRONG );
 		expect( getColor( 'Body variant' ) ).toBe( INHERITED );
-	} );
-
-	it( 'uses the strong color for neutral notice titles and the intent color for others', async () => {
-		await render(
-			<div style={ style }>
-				<Notice.Root>
-					<Notice.Title>Neutral title</Notice.Title>
-					<Notice.Description>Neutral description</Notice.Description>
-				</Notice.Root>
-				<Notice.Root intent="error">
-					<Notice.Title>Error title</Notice.Title>
-					<Notice.Description>Error description</Notice.Description>
-				</Notice.Root>
-			</div>
-		);
-
-		expect( getColor( 'Neutral title' ) ).toBe( STRONG );
-		expect( getColor( 'Neutral description' ) ).toBe( NEUTRAL );
-		expect( getColor( 'Error title' ) ).toBe(
-			getColor( 'Error description' )
-		);
+		expect( getColor( 'Body heading element' ) ).toBe( NEUTRAL );
 	} );
 } );

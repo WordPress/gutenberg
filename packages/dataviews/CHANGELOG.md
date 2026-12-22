@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   DataViews: Use the `--wpds-color-foreground-content-neutral-strong` token for group headings ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll ([#88729](https://github.com/WordPress/gutenberg/pull/88729)).
 
 ### Bug Fixes

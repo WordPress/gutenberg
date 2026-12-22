@@ -52,5 +52,9 @@ describe( 'token fallback generation', () => {
 		expect(
 			fallbacks[ '--wpds-color-background-interactive-brand-strong' ]
 		).toBe( '#f3f3f3' );
+		// The strong token is newer, so it falls back to the neutral one.
+		expect(
+			fallbacks[ '--wpds-color-foreground-content-neutral-strong' ]
+		).toBe( 'var(--wpds-color-foreground-content-neutral, #1e1e1e)' );
 	} );
 } );

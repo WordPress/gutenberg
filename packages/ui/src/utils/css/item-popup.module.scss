@@ -342,10 +342,11 @@
 			height: var(--wpds-dimension-size-3xs);
 		}
 
-		/* Override the color of the `Text` heading variant that renders the label. */
+		/*
+		 * Override the color of the `Text` heading variant that renders the label.
+		 * A label rendered as a heading element keeps the heading color.
+		 */
 		.group-label {
-			--_gcd-heading-color: var(--wpds-color-foreground-content-neutral-weak);
-
 			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
 	}

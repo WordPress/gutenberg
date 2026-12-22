@@ -1160,7 +1160,7 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like headings with strong emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#1e1e1e',
+		fallback: 'var(--wpds-color-foreground-content-neutral, #1e1e1e)',
 		modes: {
 			default: {
 				$value: {

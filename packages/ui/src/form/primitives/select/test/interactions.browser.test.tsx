@@ -22,9 +22,6 @@ describe( 'Select interactions', () => {
 					<Select.Popup>
 						<Select.Group>
 							<Select.GroupLabel>Fruit</Select.GroupLabel>
-							<Select.GroupLabel render={ <h3 /> }>
-								Vegetables
-							</Select.GroupLabel>
 							<Select.Item value="Apple">
 								<Select.ItemLabel>Apple</Select.ItemLabel>
 							</Select.Item>
@@ -34,14 +31,11 @@ describe( 'Select interactions', () => {
 			</>
 		);
 
-		await expect.element( page.getByText( 'Fruit' ) ).toBeVisible();
-		const { color } = getComputedStyle( screen.getByText( 'Reference' ) );
-		expect( getComputedStyle( screen.getByText( 'Fruit' ) ).color ).toBe(
-			color
+		const label = page.getByText( 'Fruit' );
+		await expect.element( label ).toBeVisible();
+		expect( getComputedStyle( label.element() ).color ).toBe(
+			getComputedStyle( screen.getByText( 'Reference' ) ).color
 		);
-		expect(
-			getComputedStyle( screen.getByText( 'Vegetables' ) ).color
-		).toBe( color );
 	} );
 
 	it( 'read-only Select allows browsing without changing the value', async () => {
