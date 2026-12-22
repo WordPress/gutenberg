@@ -15,6 +15,7 @@
 -   Cover: Stop the featured image effect re-running after its own writes, and skip it in previews, which made a Cover in a template part inside a Query Loop re-render in an endless loop ([#76521](https://github.com/WordPress/gutenberg/pull/76521)).
 -   Template Part: Show the description of a template part's area when the part has none of its own, instead of a blank line ([#88737](https://github.com/WordPress/gutenberg/pull/88737)).
 -   Query Total, Post Template, Query No Results and the Query Pagination blocks: Use page 1 when the page number in the URL is 0, negative or not a number. Query Total no longer shows a negative range, and the Post Template no longer lists no posts or the posts of another page ([#88734](https://github.com/WordPress/gutenberg/pull/88734)).
+-   Media & Text: Ignore an unsupported file dropped on the placeholder, instead of showing a loading spinner that never finishes ([#88911](https://github.com/WordPress/gutenberg/pull/88911)).
 
 ## 12.4.0 (2026-12-16)
 
@@ -63,6 +64,7 @@
 -   Table: Apply Global Styles link and caption colours to the caption by moving the block's root selector to the figure. `wp_get_block_css_selector( 'core/table' )` now returns `.wp-block-table` ([#87227](https://github.com/WordPress/gutenberg/pull/87227)).
 -   Image, Audio, Video, File, Playlist Track: Upload a pasted or dropped file once, instead of once more for every block preview, such as each post in a Query Loop ([#88494](https://github.com/WordPress/gutenberg/pull/88494)).
 -   Image: Open the overridden image in the lightbox when a synced pattern overrides the image ([#88519](https://github.com/WordPress/gutenberg/pull/88519)).
+-   RSS: Fix PHP deprecation notices for feed items without a title or link ([#86836](https://github.com/WordPress/gutenberg/pull/86836)).
 
 ## 12.3.0 (2026-12-02)
 

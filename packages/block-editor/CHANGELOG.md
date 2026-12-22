@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Bug Fixes
 
@@ -14,6 +15,12 @@
 -   Fit text: Hide the Fit text control and its small font size warning for blocks that aren't in the `default` editing mode, so a content-only block, such as the template's Title in the page editor, no longer gets a Typography panel holding only that control ([#88743](https://github.com/WordPress/gutenberg/pull/88743)).
 -   `updateBlock`: Ignore `innerBlocks` updates instead of leaking them into block state, and log a development warning directing callers to `replaceInnerBlocks` ([#87953](https://github.com/WordPress/gutenberg/pull/87953)).
 -   Color block support: A block transform no longer copies a gradient onto a block that already has a background color, or a background color onto a block that already has a gradient. Before, a Cover block with a gradient that was changed to the Group block inside it gave that Group both colors ([#88112](https://github.com/WordPress/gutenberg/pull/88112)).
+-   Block visibility: Keep each selected block's own setting for a checkbox left indeterminate in the "Hide blocks" modal, instead of overwriting it for every selected block ([#87276](https://github.com/WordPress/gutenberg/pull/87276)).
+-   Hide the Remove button in the "This block can only be used once" warning when the block can't be removed, instead of throwing an error on click ([#86714](https://github.com/WordPress/gutenberg/pull/86714)).
+
+### Internal
+
+-   Block editor store: Support selecting an explicit list of blocks across different parents ([#88405](https://github.com/WordPress/gutenberg/pull/88405)).
 
 ## 20.3.0 (2026-12-16)
 

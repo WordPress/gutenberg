@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 -   `switchToBlockType`: Always pass the original blocks to the `blocks.switchToBlockType.transformedBlock` filter as an array, also when the function gets a single block object. Before, a block changed this way (for example a heading changed to a paragraph with Backspace) lost its color, font size, CSS class and metadata ([#88112](https://github.com/WordPress/gutenberg/pull/88112)).
+-   `pasteHandler`: Keep text that follows a paragraph in the pasted HTML in its own paragraph, instead of joining it onto that paragraph ([#88909](https://github.com/WordPress/gutenberg/pull/88909)).
 
 ## 17.4.0 (2026-12-16)
 
