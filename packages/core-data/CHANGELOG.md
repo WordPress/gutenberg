@@ -6,6 +6,10 @@
 
 -   Add the public `getViewConfig( kind, name, options )` selector, which returns the view configuration of an entity. It was a private selector before ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
 
+### Enhancements
+
+-   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements
