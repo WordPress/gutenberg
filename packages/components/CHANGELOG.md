@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. Legacy `--wp-components-color-foreground` overrides no longer affect `Heading`, and `Panel` titles no longer inherit a custom text color. Use the `color` prop of `Heading`, or set the color on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Internal
 
