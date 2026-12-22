@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Type declarations: Stop inlining React DOM attribute types into the published declarations of component hooks and polymorphic components, so they type-check with `@types/react` 18 again ([#84526](https://github.com/WordPress/gutenberg/pull/84526)).
+-   Type declarations: Stop inlining React DOM attribute types into the published declarations of component hooks and polymorphic components, so they no longer reference React 19-only types ([#84526](https://github.com/WordPress/gutenberg/pull/84526)).
 
 ### Internal
 
