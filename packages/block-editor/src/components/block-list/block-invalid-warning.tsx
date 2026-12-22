@@ -7,6 +7,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import Warning from '../warning';
 import BlockCompare from '../block-compare';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import type { InvalidBlock } from '../block-compare/types';
 import type { WarningSecondaryAction } from '../warning/types';
 
@@ -40,7 +41,9 @@ export default function BlockInvalidWarning( {
 		},
 		[ clientId ]
 	);
-	const { replaceBlock } = useDispatch( blockEditorStore );
+	const { replaceBlock, recoverBlock } = unlock(
+		useDispatch( blockEditorStore )
+	);
 
 	const [ compare, setCompare ] = useState( false );
 	const onCompareClose = useCallback( () => setCompare( false ), [] );
@@ -59,14 +62,6 @@ export default function BlockInvalidWarning( {
 			toBlocks() {
 				const newBlocks = blockToBlocks( block );
 				return replaceBlock( block.clientId, newBlocks );
-			},
-			toRecoveredBlock() {
-				const recoveredBlock = createBlock(
-					block.name,
-					block.attributes,
-					block.innerBlocks
-				);
-				return replaceBlock( block.clientId, recoveredBlock );
 			},
 		} ),
 		[ block, replaceBlock ]
@@ -96,7 +91,7 @@ export default function BlockInvalidWarning( {
 					<WCButton
 						__next40pxDefaultSize
 						key="recover"
-						onClick={ convert.toRecoveredBlock }
+						onClick={ () => recoverBlock( clientId ) }
 						variant="primary"
 					>
 						{ __( 'Attempt recovery' ) }
