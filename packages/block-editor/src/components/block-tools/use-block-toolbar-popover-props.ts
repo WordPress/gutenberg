@@ -1,13 +1,7 @@
 import { useEvent, useRefEffect } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { getScrollContainer } from '@wordpress/dom';
-import {
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { useLayoutEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { isRTL } from '@wordpress/i18n';
 import { store as blockEditorStore } from '../../store';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
@@ -205,8 +199,9 @@ export default function useBlockToolbarPopoverProps( {
 	);
 	const [ parentSelectorOffset, setParentSelectorOffset ] = useState( 0 );
 
-	// Separate states, so that React skips the render when neither changes.
-	const updateProps = useCallback( () => {
+	// Stable, so that nothing is observed again when the props change. The
+	// states are separate, so that React skips the render when neither changes.
+	const updateProps = useEvent( () => {
 		setProps(
 			getProps(
 				contentElement,
@@ -230,29 +225,20 @@ export default function useBlockToolbarPopoverProps( {
 				)
 			);
 		}
-	}, [
-		contentElement,
-		selectedBlockElement,
-		scrollContainer,
-		toolbarHeight,
-		isSticky,
-		toolbarRef,
-	] );
+	} );
 
-	// Stable, so that the popover isn't observed again when the props change.
-	const onPopoverChange = useEvent( updateProps );
 	const popoverRef = useRefEffect(
 		( popoverNode: HTMLElement ) => {
 			popoverNodeRef.current = popoverNode;
 			setToolbarHeight( popoverNode.offsetHeight );
 			// On mount, the layout effect below runs before the popover renders.
-			onPopoverChange();
+			updateProps();
 
 			// The parent selector's room changes with its contents, such as
 			// the inserter next to it.
 			const view = popoverNode.ownerDocument.defaultView;
 			const resizeObserver = view?.ResizeObserver
-				? new view.ResizeObserver( onPopoverChange )
+				? new view.ResizeObserver( updateProps )
 				: undefined;
 			resizeObserver?.observe( popoverNode );
 
@@ -261,17 +247,21 @@ export default function useBlockToolbarPopoverProps( {
 				popoverNodeRef.current = null;
 			};
 		},
-		[ onPopoverChange ]
+		[ updateProps ]
 	);
 
 	// Update props when the block is moved. This also ensures the props are
 	// correct on initial mount, and when the selected block or content element
-	// changes (since the callback ref will update). The selected block can also
-	// change without `clientId`, as the children of a block that captures
-	// toolbars share its popover, and that can add or remove the parent selector.
+	// changes. The selected block can also change without `clientId`, as the
+	// children of a block that captures toolbars share its popover, and that can
+	// add or remove the parent selector.
 	useLayoutEffect( updateProps, [
 		blockIndex,
 		selectedClientId,
+		contentElement,
+		selectedBlockElement,
+		toolbarHeight,
+		isSticky,
 		updateProps,
 	] );
 
