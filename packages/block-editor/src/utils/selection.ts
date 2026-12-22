@@ -1,6 +1,4 @@
-import { getBlockType } from '@wordpress/blocks';
-import { RichTextData, toHTMLString } from '@wordpress/rich-text';
-import type { RichTextValue } from '@wordpress/rich-text';
+import { RichTextData } from '@wordpress/rich-text';
 
 /**
  * A robust way to retain selection position through various
@@ -31,28 +29,6 @@ export function retrieveSelectedAttribute(
 			value.toString().indexOf( START_OF_SELECTED_AREA ) !== -1
 		);
 	} );
-}
-
-/**
- * Convert a rich text value to the type its block attribute stores: a
- * `RichTextData` instance for a `rich-text` attribute, and an HTML string
- * otherwise. This matches what `createBlock` stores, so a block's rich text
- * attribute keeps one type whichever way the block was made or edited.
- *
- * @param blockName    The block name.
- * @param attributeKey The attribute key.
- * @param value        The rich text value.
- * @return The attribute value.
- */
-export function toRichTextAttributeValue(
-	blockName: string,
-	attributeKey: string,
-	value: RichTextValue
-): RichTextData | string {
-	const definition = getBlockType( blockName )?.attributes?.[ attributeKey ];
-	return definition?.type === 'rich-text'
-		? new RichTextData( value )
-		: toHTMLString( { value } );
 }
 
 type BlockTypeWithAttributes = {

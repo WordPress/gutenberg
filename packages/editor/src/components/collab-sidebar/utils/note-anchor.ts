@@ -5,7 +5,7 @@ import {
 	findNoteRange,
 	removeNoteFormat,
 } from './note-format';
-import { toAttribute, toNoteRecord, toRecord } from './rich-text';
+import { toNoteRecord, toRecord } from './rich-text';
 import type {
 	BlockAttributes,
 	BlockSelection,
@@ -170,7 +170,7 @@ export function wrapInlineNote(
 	id: NoteId,
 	start: number,
 	end: number
-): string | RichTextData | null {
+): RichTextData | null {
 	if ( ! ( value instanceof RichTextData ) ) {
 		return null;
 	}
@@ -180,7 +180,7 @@ export function wrapInlineNote(
 		start,
 		end
 	);
-	return toAttribute( record, value );
+	return new RichTextData( record );
 }
 
 /**
@@ -194,7 +194,7 @@ export function wrapInlineNote(
 export function removeInlineNote(
 	attributes: BlockAttributes | null | undefined,
 	noteId: NoteId
-): ( NoteAnchor & { text: string; value: string | RichTextData } ) | null {
+): ( NoteAnchor & { text: string; value: RichTextData } ) | null {
 	const found = findNoteInBlock( attributes, noteId );
 	const current = found && attributes?.[ found.attributeKey ];
 	if ( ! found || ! ( current instanceof RichTextData ) ) {
@@ -204,6 +204,6 @@ export function removeInlineNote(
 	return {
 		...found,
 		text: record.text.slice( found.start, found.end ),
-		value: toAttribute( record, current ),
+		value: new RichTextData( record ),
 	};
 }

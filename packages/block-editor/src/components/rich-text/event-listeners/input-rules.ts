@@ -1,6 +1,5 @@
 import {
 	insert,
-	RichTextData,
 	toHTMLString,
 	privateApis as richTextPrivateApis,
 } from '@wordpress/rich-text';
@@ -37,17 +36,14 @@ export function findSelection(
 
 		if ( attributeKey ) {
 			// The selected attribute holds the marker character.
-			const value = blocks[ i ].attributes[ attributeKey ] as
-				string | RichTextData;
-			// To do: refactor this to use rich text's selection instead, so
-			// we no longer have to use on this hack inserting a special
-			// character.
-			const html = value.toString().replace( START_OF_SELECTED_AREA, '' );
-			// Keep the attribute's type, which the block's transform set.
-			blocks[ i ].attributes[ attributeKey ] =
-				value instanceof RichTextData
-					? RichTextData.fromHTMLString( html )
-					: html;
+			blocks[ i ].attributes[ attributeKey ] = (
+				blocks[ i ].attributes[ attributeKey ] as string
+			 )
+				// To do: refactor this to use rich text's selection instead, so
+				// we no longer have to use on this hack inserting a special
+				// character.
+				.toString()
+				.replace( START_OF_SELECTED_AREA, '' );
 			return [ blocks[ i ].clientId, attributeKey, 0, 0 ];
 		}
 

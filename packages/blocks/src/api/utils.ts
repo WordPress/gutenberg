@@ -370,6 +370,29 @@ export function isBlockRegistered( name: string ): boolean {
 }
 
 /**
+ * Convert an attribute value to the type its schema stores: an HTML string
+ * becomes `RichTextData` for a `rich-text` attribute, and `RichTextData`
+ * becomes an HTML string for a `string` attribute. Any other value is
+ * returned as it is.
+ *
+ * @param schema The attribute's schema.
+ * @param value  The attribute value.
+ * @return The value, of the type the schema stores.
+ */
+export function toAttributeValueType(
+	schema: Pick< BlockAttribute, 'type' > | undefined,
+	value: unknown
+): unknown {
+	if ( schema?.type === 'rich-text' && typeof value === 'string' ) {
+		return RichTextData.fromHTMLString( value );
+	}
+	if ( schema?.type === 'string' && value instanceof RichTextData ) {
+		return value.toHTMLString();
+	}
+	return value;
+}
+
+/**
  * Ensure attributes contains only values defined by block type, and merge
  * default values for missing attributes.
  *
@@ -393,20 +416,13 @@ export function sanitizeBlockAttributes(
 			const value = attributes[ key ];
 
 			if ( undefined !== value ) {
-				if ( schema.type === 'rich-text' ) {
-					if ( value instanceof RichTextData ) {
-						accumulator[ key ] = value;
-					} else if ( typeof value === 'string' ) {
-						accumulator[ key ] =
-							RichTextData.fromHTMLString( value );
-					}
-				} else if (
-					schema.type === 'string' &&
-					value instanceof RichTextData
+				const converted = toAttributeValueType( schema, value );
+				// A rich-text attribute only holds rich text data.
+				if (
+					schema.type !== 'rich-text' ||
+					converted instanceof RichTextData
 				) {
-					accumulator[ key ] = value.toHTMLString();
-				} else {
-					accumulator[ key ] = value;
+					accumulator[ key ] = converted;
 				}
 			} else {
 				const _default = getDefault( schema );

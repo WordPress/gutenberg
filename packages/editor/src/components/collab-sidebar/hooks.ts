@@ -11,8 +11,6 @@ import {
 } from '@wordpress/element';
 import type { RefObject } from 'react';
 import { useEvent } from '@wordpress/compose';
-import { getBlockType } from '@wordpress/blocks';
-import { RichTextData } from '@wordpress/rich-text';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
 import type { Comment } from '@wordpress/core-data';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
@@ -267,27 +265,6 @@ export function useNoteActions() {
 		__unstableMarkLastChangeAsPersistent,
 	} = useDispatch( blockEditorStore );
 
-	// Splitting and merging store rich text as an HTML string, but the
-	// marker helpers only write rich text data.
-	const getNoteAttributes = (
-		clientId: string
-	): BlockAttributes | null | undefined => {
-		const attributes = getBlockAttributes( clientId );
-		if ( ! attributes ) {
-			return attributes;
-		}
-		const schema = getBlockType( getBlockName( clientId )! )?.attributes;
-		return Object.fromEntries(
-			Object.entries( attributes ).map( ( [ key, value ] ) => [
-				key,
-				typeof value === 'string' &&
-				schema?.[ key ]?.type === 'rich-text'
-					? RichTextData.fromHTMLString( value )
-					: value,
-			] )
-		);
-	};
-
 	const onError = ( error: unknown ) => {
 		const err = error as { message?: string; code?: string };
 		const errorMessage =
@@ -324,7 +301,7 @@ export function useNoteActions() {
 	) => {
 		const attributesByClientId: Record< string, BlockAttributes > = {};
 		for ( const clientId of clientIds ) {
-			const attributes = getNoteAttributes( clientId );
+			const attributes = getBlockAttributes( clientId );
 			if ( ! attributes ) {
 				continue;
 			}
@@ -354,7 +331,7 @@ export function useNoteActions() {
 			: getNoteRanges( {
 					blocks: clientIds.map( ( clientId ) => ( {
 						clientId,
-						attributes: getNoteAttributes( clientId ),
+						attributes: getBlockAttributes( clientId ),
 						attributeKey: getTextAttributeKey(
 							clientId,
 							getBlockName,

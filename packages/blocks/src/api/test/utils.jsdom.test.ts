@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { RichTextData } from '@wordpress/rich-text';
 import type { BlockType } from '../../types';
 import { partial } from '../../store/test/fixtures/types';
 import '../../store';
@@ -21,6 +22,7 @@ import {
 	__experimentalSanitizeBlockAttributes,
 	getBlockAttributesNamesByRole,
 	isContentBlock,
+	toAttributeValueType,
 } from '../utils';
 
 const noop = () => null;
@@ -293,6 +295,40 @@ describe( 'isBlockRegistered', () => {
 		expect( isBlockRegistered( 'core/not-registered-test-block' ) ).toBe(
 			false
 		);
+	} );
+} );
+
+describe( 'toAttributeValueType', () => {
+	it( 'converts an HTML string to rich text data for a rich-text attribute', () => {
+		const value = toAttributeValueType( { type: 'rich-text' }, '<b>a</b>' );
+		expect( value ).toBeInstanceOf( RichTextData );
+		expect( String( value ) ).toBe( '<b>a</b>' );
+	} );
+
+	it( 'converts rich text data to an HTML string for a string attribute', () => {
+		expect(
+			toAttributeValueType(
+				{ type: 'string' },
+				RichTextData.fromHTMLString( '<b>a</b>' )
+			)
+		).toBe( '<b>a</b>' );
+	} );
+
+	it( 'returns a value of the right type as it is', () => {
+		const value = RichTextData.fromHTMLString( 'a' );
+		expect( toAttributeValueType( { type: 'rich-text' }, value ) ).toBe(
+			value
+		);
+		expect( toAttributeValueType( { type: 'string' }, 'a' ) ).toBe( 'a' );
+	} );
+
+	it( 'returns other values as they are', () => {
+		const value = [ 'a' ];
+		expect( toAttributeValueType( { type: 'rich-text' }, value ) ).toBe(
+			value
+		);
+		expect( toAttributeValueType( { type: 'number' }, 'a' ) ).toBe( 'a' );
+		expect( toAttributeValueType( undefined, 'a' ) ).toBe( 'a' );
 	} );
 } );
 
