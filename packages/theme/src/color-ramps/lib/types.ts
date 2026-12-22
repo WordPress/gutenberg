@@ -122,19 +122,13 @@ export type ForegroundScaleConfig = {
 		| {
 				mode: 'gamut-relative';
 		  };
-	steps: readonly ( {
+	steps: readonly {
+		name: ForegroundRampStep;
 		contrast: {
 			references: readonly BaseRampStep[];
 			target: number;
 		};
-	} & (
-		| {
-				name: Extract< ForegroundRampStep, BaseRampStep >;
-				/** Preserve a base color when it meets every WCAG floor. */
-				preserveAnchor: true;
-		  }
-		| { name: ForegroundRampStep; preserveAnchor?: false }
-	) )[];
+	}[];
 };
 
 export type RampConfig = {

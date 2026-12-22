@@ -79,7 +79,6 @@ const FOREGROUND_PERCEPTUAL_TARGETS = {
 const FOREGROUND_SCALE_STEPS = [
 	{
 		name: 'fgSurface2',
-		preserveAnchor: true,
 		contrast: { references: [ 'surface3' ], target: 3 },
 	},
 	{

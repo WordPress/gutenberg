@@ -25,7 +25,7 @@ Perceptual spacing is a preference; configured WCAG contrast floors take priorit
 
 1. **Choose the background direction.** [`buildBgRamp`](./index.ts) starts with the black or white endpoint offering more WCAG contrast. Near the crossover, it can compare both directions, accepting a switch only within the seed-drift and contrast checks.
 2. **Solve base colors.** [`buildRamp`](./lib/index.ts) builds dependencies first and searches OKLCH lightness for each contrast target. Chroma tapering preserves the authored desaturation choices. If a required target fails, it searches for an adjusted seed lightness and rebuilds the base ramp.
-3. **Rebalance surfaces and strokes.** [`buildPerceptualSteps`](./lib/build-perceptual-steps.ts) owns these spacing rules. Surfaces use OKLr lightness, retaining each step's hue and chroma before fitting it into sRGB. SF1–SF3 run from darker to lighter around SF2. SF4–SF6 extend beyond them in the ramp's main direction. Strokes use OKLab to measure color differences, with WCAG checks and ST1 as an anchor.
+3. **Space surfaces and strokes.** [`buildPerceptualSteps`](./lib/build-perceptual-steps.ts) owns these spacing rules. The elevation surfaces SF1–SF3 keep their base colors and run from darker to lighter. The emphasis surfaces SF4–SF6 extend beyond them in the ramp's main direction, evenly spaced in OKLr lightness, and keep each step's hue and chroma before fitting into sRGB. Strokes use OKLab to measure color differences, with WCAG checks and ST1 as an anchor.
 4. **Place foregrounds.** [`buildForegroundScale`](./lib/build-foreground-scale.ts) uses APCA, which treats light-on-dark and dark-on-light contrast differently. It compares foregrounds to the background ramp's reference. Neutral foregrounds retain tapering; accents preserve the seed's share of available chroma. WCAG floors apply to configured surfaces in both ramps. If the preferred gaps cannot fit, FGS4 moves toward its WCAG floor to leave range for FGS5. Near black or white, sRGB has little room for chroma, so FGS4 stops short of its preferred contrast when it would otherwise keep less than 80% of the highest chroma available above its minimum. Neutral paths stay below the chroma minimum and keep the preferred contrast. Rounded hex output is checked and corrected where possible.
 5. **Build accents, then map tokens.** Accents run the same passes, inheriting the completed background's direction and a bounded version of its SF2 lightness. [`use-theme-provider-styles.ts`](../use-theme-provider-styles.ts) maps the results to semantic CSS properties using the generated alias map.
 
@@ -33,7 +33,7 @@ Surface foregrounds use FGS2 for disabled controls, FGS3 for weak emphasis, FGS4
 
 ## Checks and generated files
 
-Ramp warnings report unmet step constraints. [`theme-provider-color-warnings.ts`](../theme-provider-color-warnings.ts) also checks listed semantic text/background pairs. Neither repairs colors or proves every possible pairing accessible.
+Ramp warnings report contrast targets that the base colors miss, and foregrounds that miss their WCAG floors in the final colors. The base contrast targets of SF4–SF6 only set the range to space them in, so the final steps can sit closer together than those targets without a warning. [`theme-provider-color-warnings.ts`](../theme-provider-color-warnings.ts) also checks listed semantic text/background pairs. Neither repairs colors or proves every possible pairing accessible.
 
 After changing configuration or the algorithm, run this from the repository root:
 

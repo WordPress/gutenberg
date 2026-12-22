@@ -512,37 +512,17 @@ export function buildForegroundScale(
 	const strongEndpoint = getColorAtLightness(
 		ramp.direction === 'lighter' ? 1 : 0
 	);
-	const colors = new Map< ForegroundRampStep, PlainColorObject >();
-
-	for ( const step of config.steps.filter(
-		( stepConfig ) => stepConfig.preserveAnchor === true
-	) ) {
-		const currentColor = clampSerializedColorToGamut(
-			ramp.ramp[ step.name ]
-		);
-		colors.set(
-			step.name,
-			meetsContrastTarget(
-				currentColor,
-				references[ step.name ],
-				step.contrast.target
-			)
-				? currentColor
-				: findColorAtContrastTarget( {
-						getColorAtLightness: ( lightness ) =>
-							getChromaPreservingColorForLightness(
-								currentColor,
-								lightness
-							),
-						weakColor: currentColor,
-						strongColor: strongEndpoint,
-						references: references[ step.name ],
-						target: step.contrast.target,
-					} )
-		);
-	}
-
-	const fgSurface2 = colors.get( 'fgSurface2' )!;
+	const baseFgSurface2 = clampSerializedColorToGamut( ramp.ramp.fgSurface2 );
+	// Keep the base color's own chroma, instead of the foreground path's.
+	const getFgSurface2AtLightness: GetColorForLightness = ( lightness ) =>
+		getChromaPreservingColorForLightness( baseFgSurface2, lightness );
+	const fgSurface2 = findColorAtContrastTarget( {
+		getColorAtLightness: getFgSurface2AtLightness,
+		weakColor: baseFgSurface2,
+		strongColor: strongEndpoint,
+		references: references.fgSurface2,
+		target: steps.fgSurface2.contrast.target,
+	} );
 	const fgSurface3 = findColorAtContrastTarget( {
 		getColorAtLightness,
 		weakColor: getColorAtLightness( get( fgSurface2, [ OKLCH, 'l' ] ) ),
@@ -678,22 +658,19 @@ export function buildForegroundScale(
 		} );
 	}
 
-	colors.set( 'fgSurface3', fgSurface3 );
-	colors.set( 'fgSurface4', normalColor );
-	colors.set( 'fgSurface5', strongColor );
-
+	const colors: Record< ForegroundRampStep, PlainColorObject > = {
+		fgSurface2,
+		fgSurface3,
+		fgSurface4: normalColor,
+		fgSurface5: strongColor,
+	};
 	const nextRamp = { ...ramp.ramp } as Ramp;
 	for ( const step of config.steps ) {
-		const color = colors.get( step.name )!;
 		nextRamp[ step.name ] = serializeColorMeetingContrast( {
-			color,
+			color: colors[ step.name ],
 			getColorAtLightness:
-				step.preserveAnchor && step !== strongStep
-					? ( lightness ) =>
-							getChromaPreservingColorForLightness(
-								color,
-								lightness
-							)
+				step.name === 'fgSurface2'
+					? getFgSurface2AtLightness
 					: getColorAtLightness,
 			strongColor,
 			references: references[ step.name ],

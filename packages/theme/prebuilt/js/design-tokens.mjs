@@ -193,16 +193,16 @@ export const tokens = /** @type {const} */ ( {
 		$description: 'Background color for surfaces with weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#f6f6f6',
+		fallback: '#f3f3f3',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.965, 0.965, 0.965 ],
-					hex: '#f6f6f6',
+					components: [ 0.953, 0.953, 0.953 ],
+					hex: '#f3f3f3',
 					alpha: 1,
 				},
-				css: '#f6f6f6',
+				css: '#f3f3f3',
 			},
 		},
 	},
@@ -212,16 +212,16 @@ export const tokens = /** @type {const} */ ( {
 		$type: 'color',
 		group: 'color',
 		fallback:
-			'color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 9%, white)',
+			'color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 10%, white)',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.925, 0.941, 0.984 ],
-					hex: '#ecf0fb',
+					components: [ 0.922, 0.937, 0.98 ],
+					hex: '#ebeffa',
 					alpha: 1,
 				},
-				css: '#ecf0fb',
+				css: '#ebeffa',
 			},
 		},
 	},
@@ -1178,16 +1178,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#707070',
+		fallback: '#6e6e6e',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.439, 0.439, 0.439 ],
-					hex: '#707070',
+					components: [ 0.431, 0.431, 0.431 ],
+					hex: '#6e6e6e',
 					alpha: 1,
 				},
-				css: '#707070',
+				css: '#6e6e6e',
 			},
 		},
 	},
@@ -1214,16 +1214,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with success tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#2f7c43',
+		fallback: '#2f7b42',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.184, 0.486, 0.263 ],
-					hex: '#2f7c43',
+					components: [ 0.184, 0.482, 0.259 ],
+					hex: '#2f7b42',
 					alpha: 1,
 				},
-				css: '#2f7c43',
+				css: '#2f7b42',
 			},
 		},
 	},
@@ -1250,16 +1250,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with info tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#006ec5',
+		fallback: '#006dc4',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0, 0.431, 0.773 ],
-					hex: '#006ec5',
+					components: [ 0, 0.427, 0.769 ],
+					hex: '#006dc4',
 					alpha: 1,
 				},
-				css: '#006ec5',
+				css: '#006dc4',
 			},
 		},
 	},
@@ -1286,16 +1286,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with warning tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#876625',
+		fallback: '#866625',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.529, 0.4, 0.145 ],
-					hex: '#876625',
+					components: [ 0.525, 0.4, 0.145 ],
+					hex: '#866625',
 					alpha: 1,
 				},
-				css: '#876625',
+				css: '#866625',
 			},
 		},
 	},
@@ -1358,16 +1358,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with error tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#d51a1a',
+		fallback: '#d41919',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.835, 0.102, 0.102 ],
-					hex: '#d51a1a',
+					components: [ 0.831, 0.098, 0.098 ],
+					hex: '#d41919',
 					alpha: 1,
 				},
-				css: '#d51a1a',
+				css: '#d41919',
 			},
 		},
 	},
@@ -1484,16 +1484,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for interactive elements with neutral tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#707070',
+		fallback: '#6e6e6e',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.439, 0.439, 0.439 ],
-					hex: '#707070',
+					components: [ 0.431, 0.431, 0.431 ],
+					hex: '#6e6e6e',
 					alpha: 1,
 				},
-				css: '#707070',
+				css: '#6e6e6e',
 			},
 		},
 	},

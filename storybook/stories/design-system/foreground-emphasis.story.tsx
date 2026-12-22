@@ -21,7 +21,7 @@ export default meta;
 const themes = [
 	{ name: 'Light', background: '#fcfcfc', primary: '#3858e9' },
 	{ name: 'Dark', background: '#1e1e1e', primary: '#3858e9' },
-	{ name: 'Ectoplasm', background: '#4f386e', primary: '#646c3e' },
+	{ name: 'Ectoplasm', background: '#544769', primary: '#606e00' },
 ];
 
 /**

@@ -253,91 +253,51 @@ function findColorMeetingWcag( {
 }
 
 /**
- * Balance SF1/SF3 around SF2 in OKLr lightness, clipping each endpoint
- * independently. Space SF4-SF6 beyond the elevation steps in the ramp direction
- * where room remains.
+ * Space SF4-SF6 evenly in OKLr lightness, beyond the elevation surfaces
+ * (SF1-SF3) in the ramp direction where room remains. SF1-SF3 keep the colors
+ * that meet their contrast targets.
  *
  * @param ramp Base ramp with SF1-SF3 already ordered by elevation.
  */
-function rebuildSurfaces( ramp: BaseRampResult ) {
-	const nextRamp = { ...ramp.ramp };
-	const surface1Lightness = getPerceptualLightness( ramp.ramp.surface1 );
+function rebuildEmphasisSurfaces( ramp: BaseRampResult ) {
+	const isLighter = ramp.direction === 'lighter';
+	const emphasisDirection = isLighter ? 1 : -1;
 	const surface2Lightness = getPerceptualLightness( ramp.ramp.surface2 );
-	const surface3Lightness = getPerceptualLightness( ramp.ramp.surface3 );
-	const authoredElevationGap =
-		( surface2Lightness -
-			surface1Lightness +
-			surface3Lightness -
-			surface2Lightness ) /
-		2;
-	const elevationGap = Math.max( 0.001, authoredElevationGap );
-	// Clip each side independently. Requiring equal gaps at black or white
-	// would also collapse the side that still has room.
-	const targetSurface1Lightness = clampUnitInterval(
-		surface2Lightness - elevationGap
+	// Distances from SF2 in the ramp direction.
+	const elevationDistance = Math.abs(
+		getPerceptualLightness(
+			isLighter ? ramp.ramp.surface3 : ramp.ramp.surface1
+		) - surface2Lightness
 	);
-	const targetSurface3Lightness = clampUnitInterval(
-		surface2Lightness + elevationGap
-	);
-	const emphasisDirection = ramp.direction === 'lighter' ? 1 : -1;
-	const sameDirectionElevationLightness =
-		ramp.direction === 'lighter'
-			? targetSurface3Lightness
-			: targetSurface1Lightness;
-	const authoredSurface6Distance = Math.abs(
-		getPerceptualLightness( ramp.ramp.surface6 ) - surface2Lightness
-	);
-	const maximumEmphasisDistance =
-		ramp.direction === 'lighter'
-			? 1 - surface2Lightness
-			: surface2Lightness;
-	const minimumEmphasisDistance =
-		Math.abs( sameDirectionElevationLightness - surface2Lightness ) +
-		MINIMUM_CROSS_LANE_LIGHTNESS_GAP * 3;
 	const surface6Distance = Math.min(
-		maximumEmphasisDistance,
-		Math.max( authoredSurface6Distance, minimumEmphasisDistance )
+		isLighter ? 1 - surface2Lightness : surface2Lightness,
+		Math.max(
+			Math.abs(
+				getPerceptualLightness( ramp.ramp.surface6 ) - surface2Lightness
+			),
+			elevationDistance + MINIMUM_CROSS_LANE_LIGHTNESS_GAP * 3
+		)
 	);
-	const surface6Lightness =
-		surface2Lightness + emphasisDirection * surface6Distance;
-	const availableAfterElevation = Math.abs(
-		surface6Lightness - sameDirectionElevationLightness
+	const surface4Distance = Math.max(
+		surface6Distance / 3,
+		elevationDistance +
+			Math.min(
+				MINIMUM_CROSS_LANE_LIGHTNESS_GAP,
+				( surface6Distance - elevationDistance ) / 3
+			)
 	);
-	const crossLaneGap = Math.min(
-		MINIMUM_CROSS_LANE_LIGHTNESS_GAP,
-		availableAfterElevation / 3
-	);
-	const minimumSurface4Lightness =
-		sameDirectionElevationLightness + emphasisDirection * crossLaneGap;
-	const evenlySpacedSurface4Lightness =
-		surface2Lightness + emphasisDirection * ( surface6Distance / 3 );
-	const surface4Lightness =
-		ramp.direction === 'lighter'
-			? Math.max(
-					evenlySpacedSurface4Lightness,
-					minimumSurface4Lightness
-				)
-			: Math.min(
-					evenlySpacedSurface4Lightness,
-					minimumSurface4Lightness
-				);
-	const surface5Lightness =
-		surface4Lightness + ( surface6Lightness - surface4Lightness ) / 2;
-	const targetLightnesses = {
-		surface1: targetSurface1Lightness,
-		surface2: surface2Lightness,
-		surface3: targetSurface3Lightness,
-		surface4: surface4Lightness,
-		surface5: surface5Lightness,
-		surface6: surface6Lightness,
-	} as const;
+	const distances = {
+		surface4: surface4Distance,
+		surface5: ( surface4Distance + surface6Distance ) / 2,
+		surface6: surface6Distance,
+	};
 
-	for ( const [ step, lightness ] of Object.entries( targetLightnesses ) ) {
-		nextRamp[ step as keyof typeof targetLightnesses ] =
-			getColorForPerceptualLightness(
-				ramp.ramp[ step as keyof typeof targetLightnesses ],
-				lightness
-			);
+	const nextRamp = { ...ramp.ramp };
+	for ( const step of [ 'surface4', 'surface5', 'surface6' ] as const ) {
+		nextRamp[ step ] = getColorForPerceptualLightness(
+			ramp.ramp[ step ],
+			surface2Lightness + emphasisDirection * distances[ step ]
+		);
 	}
 
 	return nextRamp;
@@ -461,7 +421,7 @@ function rebuildStrokes(
 }
 
 /**
- * Rebalance surface lightness and stroke strength without replacing the
+ * Space the emphasis surfaces and adjust stroke strength without replacing the
  * chroma policy established by the base ramp configuration.
  *
  * @param ramp           Base ramp to adjust.
@@ -474,7 +434,7 @@ export function buildPerceptualSteps(
 	ColorSpace.register( sRGB );
 	const surfaceResult = {
 		...ramp,
-		ramp: rebuildSurfaces( ramp ),
+		ramp: rebuildEmphasisSurfaces( ramp ),
 	};
 
 	return {
