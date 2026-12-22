@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `GradientPicker`, `CustomGradientPicker`: Add a subtle border to the gradient bar and round the gradient preview to match the bar's corners ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+-   `GradientPicker`, `CustomGradientPicker`: Add a subtle border to the gradient bar and round the gradient preview to match the bar's corners ([#88956](https://github.com/WordPress/gutenberg/pull/88956)).
 
 ### Internal
 
