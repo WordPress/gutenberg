@@ -36,6 +36,25 @@ const widgetType: WidgetType = {
 	],
 };
 
+// The same type with a medium-relevance attribute: its dropdown trigger
+// stays in the toolbar beside the inline controls.
+const widgetTypeWithDropdown: WidgetType = {
+	...widgetType,
+	attributes: [
+		...( widgetType.attributes ?? [] ),
+		{
+			id: 'format',
+			label: 'Format',
+			type: 'text',
+			elements: [
+				{ value: 'full', label: 'Full' },
+				{ value: 'compact', label: 'Compact' },
+			],
+			relevance: 'medium',
+		},
+	],
+};
+
 const layout: DashboardWidget[] = [
 	{
 		uuid: 'w1',
@@ -53,13 +72,19 @@ const resolveWidgetModule: ResolveWidgetModule = async () => ( {
 	default: TestWidget as ComponentType< WidgetRenderProps< unknown > >,
 } );
 
-function Tile( { width }: { width: number } ) {
+function Tile( {
+	width,
+	type = widgetType,
+}: {
+	width: number;
+	type?: WidgetType;
+} ) {
 	return (
 		<div style={ { width } }>
 			<WidgetDashboard
 				layout={ layout }
 				onLayoutChange={ () => {} }
-				widgetTypes={ [ widgetType ] }
+				widgetTypes={ [ type ] }
 				resolveWidgetModule={ resolveWidgetModule }
 				gridSettings={ { model: 'grid', columns: 1, rowHeight: 200 } }
 			>
@@ -127,6 +152,32 @@ describe( 'WidgetHeader fit', () => {
 		expect( clippedInline ).toEqual( [] );
 		expect( collapsedAt ).toBeDefined();
 		expect( isInline() ).toBe( true );
+	} );
+
+	it( 'counts the dropdown trigger of medium-relevance attributes beside the inline controls', async () => {
+		const view = await render(
+			<Tile width={ 600 } type={ widgetTypeWithDropdown } />
+		);
+		await screen.findByTestId( 'body' );
+		await waitFor( () => expect( isInline() ).toBe( true ) );
+		expect(
+			screen.getByRole( 'button', { name: 'Widget controls' } )
+		).toBeVisible();
+
+		const clippedInline = [];
+		let collapsedAt;
+		for ( let width = 600; width >= 240; width -= 4 ) {
+			await view.rerender(
+				<Tile width={ width } type={ widgetTypeWithDropdown } />
+			);
+			await nextFrame();
+			if ( isInline() && titleClip() > 0.05 ) {
+				clippedInline.push( width );
+			}
+			collapsedAt ??= isInline() ? undefined : width;
+		}
+		expect( clippedInline ).toEqual( [] );
+		expect( collapsedAt ).toBeDefined();
 	} );
 
 	it( 'keeps a focused infotip mounted, with the title in its popup, once the controls collapse', async () => {

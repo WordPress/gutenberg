@@ -50,6 +50,7 @@ import type {
 interface SnapshotAttributes {
 	metric?: 'views' | 'visitors' | 'orders';
 	period?: 'day' | 'week' | 'month';
+	format?: 'full' | 'compact';
 	label?: string;
 }
 
@@ -71,6 +72,14 @@ const PERIODS: {
 	{ value: 'month', label: 'Last 30 days' },
 ];
 
+const FORMATS: {
+	value: NonNullable< SnapshotAttributes[ 'format' ] >;
+	label: string;
+}[] = [
+	{ value: 'full', label: 'Full number' },
+	{ value: 'compact', label: 'Compact number' },
+];
+
 // Deterministic sample counts keyed by metric, then period.
 const SAMPLE_COUNTS: Record<
 	NonNullable< SnapshotAttributes[ 'metric' ] >,
@@ -87,6 +96,7 @@ function TrafficSnapshotWidget( {
 	const {
 		metric = 'views',
 		period = 'week',
+		format = 'full',
 		label = 'Traffic',
 	} = attributes ?? {};
 
@@ -110,7 +120,10 @@ function TrafficSnapshotWidget( {
 					fontSize: 'var(--wpds-typography-font-size-2xl)',
 				} }
 			>
-				{ SAMPLE_COUNTS[ metric ][ period ].toLocaleString( 'en-US' ) }
+				{ SAMPLE_COUNTS[ metric ][ period ].toLocaleString(
+					'en-US',
+					format === 'compact' ? { notation: 'compact' } : undefined
+				) }
 			</strong>
 			<span
 				style={ {
@@ -124,7 +137,8 @@ function TrafficSnapshotWidget( {
 	);
 }
 
-// Three attributes; only `metric` and `period` carry `relevance: 'high'`.
+// Four attributes across the relevance scale: `metric` and `period` are
+// `'high'`, `format` is `'medium'`, and `label` keeps the default `'low'`.
 const SNAPSHOT_FIELDS: WidgetAttributeField< SnapshotAttributes >[] = [
 	{
 		id: 'metric',
@@ -141,6 +155,13 @@ const SNAPSHOT_FIELDS: WidgetAttributeField< SnapshotAttributes >[] = [
 		relevance: 'high',
 	},
 	{
+		id: 'format',
+		label: 'Format',
+		type: 'text',
+		elements: FORMATS,
+		relevance: 'medium',
+	},
+	{
 		id: 'label',
 		label: 'Label',
 		type: 'text',
@@ -155,13 +176,18 @@ const trafficSnapshotWidgetType: WidgetType = {
 		'Sample metric widget used to exercise the inline attribute controls.',
 	help: {
 		content:
-			'Three attributes. <strong>Metric</strong> and <strong>Period</strong> are <strong>high</strong> relevance — two fields in the header. <strong>Label</strong> is <strong>low</strong>, behind the settings button.',
+			'Four attributes. <strong>Metric</strong> and <strong>Period</strong> are <strong>high</strong> relevance: two fields in the header. <strong>Format</strong> is <strong>medium</strong>, in the dropdown beside them. <strong>Label</strong> is <strong>low</strong>, behind the settings button.',
 	},
 	icon: chartBar,
 	renderModule: 'demo/widgets/traffic-snapshot/render',
 	attributes: SNAPSHOT_FIELDS as WidgetType[ 'attributes' ],
 	example: {
-		attributes: { metric: 'views', period: 'week', label: 'Traffic' },
+		attributes: {
+			metric: 'views',
+			period: 'week',
+			format: 'full',
+			label: 'Traffic',
+		},
 	},
 };
 
@@ -570,13 +596,23 @@ const INITIAL_LAYOUT: DashboardWidget[] = [
 	{
 		uuid: 'traffic-snapshot-wide',
 		type: 'demo/traffic-snapshot',
-		attributes: { metric: 'views', period: 'week', label: 'Traffic' },
+		attributes: {
+			metric: 'views',
+			period: 'week',
+			format: 'full',
+			label: 'Traffic',
+		},
 		placement: { width: 2, height: 1, order: 1 },
 	},
 	{
 		uuid: 'traffic-snapshot-narrow',
 		type: 'demo/traffic-snapshot',
-		attributes: { metric: 'visitors', period: 'month', label: 'Audience' },
+		attributes: {
+			metric: 'visitors',
+			period: 'month',
+			format: 'full',
+			label: 'Audience',
+		},
 		placement: { width: 1, height: 1, order: 2 },
 	},
 	{
@@ -804,17 +840,17 @@ export const Default: StoryObj = {
 		docs: {
 			description: {
 				story: `
-In normal mode the dashboard promotes every \`relevance: 'high'\` attribute into the tile header as a bare inline control beside the identity, plus the settings entry point when a non-promoted attribute exists.
+In normal mode the dashboard promotes every \`relevance: 'high'\` attribute into the tile header as a bare inline control beside the identity, holds every \`relevance: 'medium'\` attribute in a dropdown beside them, and adds the settings entry point when an attribute is neither.
 
 Two demo types exercise that policy:
 
-- \`demo/traffic-snapshot\` declares three attributes: \`metric\` and \`period\` are \`relevance: 'high'\`, and \`label\` stays on the settings surface.
+- \`demo/traffic-snapshot\` declares four attributes: \`metric\` and \`period\` are \`relevance: 'high'\`, \`format\` is \`relevance: 'medium'\`, and \`label\` stays on the settings surface.
 - \`demo/goal-progress\` declares a single attribute at \`relevance: 'high'\`: with nothing left for the settings surface, the inline presentation shows no settings entry point.
 
 Their tiles compare the header presentations:
 
-- The two-column tile fits the identity and both inline controls, so they stay in the header.
-- The one-column traffic tile does not: the promoted fields collapse into a dropdown holding them as a form, while the settings trigger stays in the toolbar beside it.
+- The two-column tile fits the identity and both inline controls, so they stay in the header, with the dropdown holding \`format\` beside them.
+- The one-column traffic tile does not: the inline fields collapse into that dropdown, ahead of \`format\`, while the settings trigger stays in the toolbar beside it.
 - The one-column goal tile carries a single promoted field and no settings surface, so its toolbar holds that field and the actions menu.
 
 The widget only declares relevance; the fit is measured by the chrome, so the same declaration adapts to any tile width. Resize the canvas to watch the headers switch presentations.
