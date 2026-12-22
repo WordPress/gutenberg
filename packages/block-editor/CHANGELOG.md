@@ -8,6 +8,7 @@
 
 ### Bug Fixes
 
+-   Writing flow: Typing, Backspace, Delete or Enter over a text selection across blocks no longer deletes a block that is locked against removal, and the selection is kept ([#88660](https://github.com/WordPress/gutenberg/pull/88660)).
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
 -   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
 -   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).
@@ -29,7 +30,6 @@
 
 ### Bug Fixes
 
--   Writing flow: Typing, Backspace, Delete or Enter over a text selection across blocks no longer deletes a block that is locked against removal, and the selection is kept ([#88660](https://github.com/WordPress/gutenberg/pull/88660)).
 -   `mergeBlocks`: Pressing Delete at the end of the text inside a Group, Cover or Media & Text block no longer deletes the following List, Table, Quote, Columns, Buttons, Cover or Custom HTML block. Only an empty text block is removed when the previous block can't be merged into ([#88515](https://github.com/WordPress/gutenberg/pull/88515)).
 -   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
