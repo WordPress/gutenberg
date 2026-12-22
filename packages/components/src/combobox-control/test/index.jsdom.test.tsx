@@ -379,6 +379,28 @@ describe( 'ComboboxControl Enter key', () => {
 		expect( onChange ).not.toHaveBeenCalled();
 		expect( input ).toHaveValue( '' );
 	} );
+
+	it( 'does not select a suggestion while the options are loading', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<ComboboxControl
+				options={ timezones }
+				label={ defaultLabelText }
+				onChange={ onChange }
+				isLoading
+			/>
+		);
+		const input = getInput( defaultLabelText );
+
+		// The input matches an option, but the list is hidden while loading.
+		await user.type( input, 'Greenwich' );
+		expect( screen.queryAllByRole( 'option' ) ).toHaveLength( 0 );
+
+		await user.keyboard( '{Enter}' );
+		expect( onChange ).not.toHaveBeenCalled();
+		expect( input ).toHaveValue( 'Greenwich' );
+	} );
 } );
 
 describe.each( [
