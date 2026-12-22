@@ -3,6 +3,7 @@ import pluginCSS from '@terrazzo/plugin-css';
 import { makeCSSVar } from '@terrazzo/token-tools/css';
 import pluginTokenData from './bin/terrazzo-plugin-token-data/index.ts';
 import pluginDsTokenDocs from './bin/terrazzo-plugin-ds-tokens-docs/index.ts';
+import flattenShadowAliases from './bin/terrazzo-plugin-flatten-shadow-aliases/index.ts';
 import inlineAliasValues from './bin/terrazzo-plugin-inline-alias-values/index.ts';
 import typescriptTypes from './bin/terrazzo-plugin-typescript-types/index.ts';
 import { SEMANTIC_COLOR_CONTRAST_PAIRS } from './src/semantic-color-contrast-pairs.ts';
@@ -32,6 +33,7 @@ const config: Config = {
 	alphabetize: false,
 
 	plugins: [
+		flattenShadowAliases(),
 		inlineAliasValues( {
 			pattern: /^wpds-color\.primitive\./,
 			filename: 'src/prebuilt/ts/color-tokens.ts',

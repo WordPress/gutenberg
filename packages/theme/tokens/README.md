@@ -18,7 +18,7 @@ The design system follows the [Design Tokens Format Module](https://www.designto
 | `cursor.json`     | Cursor values for interactive controls                                                                                           |
 | `shadow.json`     | Box shadows for raised surfaces, with their values for the default background seed                                               |
 
-`ThemeProvider` recomputes the shadow tokens at runtime from `SHADOW_LEVELS` in `src/shadow.ts`, which holds the same layers. When you change a shadow in `shadow.json`, change `SHADOW_LEVELS` to match. `src/test/shadow.test.ts` fails when the two disagree.
+`ThemeProvider` recomputes the shadow tokens at runtime from `SHADOW_EDGE` and `SHADOW_SOFT` in `src/shadow.ts`, which hold the same layers. In `shadow.json`, each `outer` level lists `{wpds-shadow.edge}` and its `soft` level as its layers, and the `terrazzo-plugin-flatten-shadow-aliases` build plugin joins them into one shadow. When you change the edge or a soft level in `shadow.json`, change `SHADOW_EDGE` or `SHADOW_SOFT` to match. `src/test/shadow.test.ts` fails when the two disagree.
 
 Each JSON file contains both primitive and semantic token definitions in a hierarchical structure. `wpds.resolver.json` composes those base sources with inline corner-radius and pixel-density overrides. The default `subtle` and `standard` contexts are empty, so their values come from `border.json`. These files are the source of truth for the design system and are processed during the build step to generate published assets in `/prebuilt` and internal TypeScript sources in `/src/prebuilt`.
 

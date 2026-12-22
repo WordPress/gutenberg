@@ -124,7 +124,8 @@ const WithBackgroundPicker = () => {
 
 /**
  * Each `--wpds-shadow-outer-*` token is the edge of the surface, a 1px ring
- * and a contact shadow, followed by four soft black layers. Their opacity is
+ * and a contact shadow (`--wpds-shadow-edge`), followed by four soft black
+ * layers (`--wpds-shadow-soft-*`). Their opacity is
  * scaled for the `ThemeProvider`'s neutral surface color, so the shadow darkens
  * that color by about the same perceived amount as it darkens white, up to a
  * cap. On dark colors, the ring turns white.

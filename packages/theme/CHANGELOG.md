@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Add the `--wpds-shadow-edge` token, the edge of a raised surface on its own, and the `--wpds-shadow-soft-xs`, `--wpds-shadow-soft-sm`, `--wpds-shadow-soft-md`, and `--wpds-shadow-soft-lg` tokens, the soft layers of each outer shadow without the edge. Each `--wpds-shadow-outer-*` token is `--wpds-shadow-edge` followed by the matching soft layers, and its value is unchanged. Use `--wpds-shadow-soft-xs` for a control that already has a border as its edge, such as a switch thumb ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
 -   Add `DEFAULT_THEME_SETTINGS`, the values that `ThemeProvider` uses for the settings that are neither set nor inherited. Pass a value from it to reset that setting in a nested provider ([#87915](https://github.com/WordPress/gutenberg/pull/87915)).
 
 ### Enhancements

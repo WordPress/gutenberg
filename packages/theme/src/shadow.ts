@@ -54,42 +54,50 @@ export const SHADOW_EDGE: ShadowLayer[] = [
 	{ offsetY: 1, blur: 1, opacity: 0.06 },
 ];
 
+type ShadowLevel = 'xs' | 'sm' | 'md' | 'lg';
+
 /**
- * Each shadow level is `SHADOW_EDGE` followed by four soft black layers, with
- * their opacity on a white background. Keep in sync with `tokens/shadow.json`,
- * which holds the default values (tested in `test/shadow.test.ts`).
+ * The soft layers of each shadow level, without the edge: four black layers,
+ * with their opacity on a white background. Keep in sync with
+ * `tokens/shadow.json`, which holds the default values (tested in
+ * `test/shadow.test.ts`).
  */
-export const SHADOW_LEVELS: Record< 'xs' | 'sm' | 'md' | 'lg', ShadowLayer[] > =
-	{
-		xs: [
-			...SHADOW_EDGE,
-			{ offsetY: 1, blur: 1, opacity: 0.03 },
-			{ offsetY: 1, blur: 2, opacity: 0.02 },
-			{ offsetY: 3, blur: 3, opacity: 0.02 },
-			{ offsetY: 4, blur: 4, opacity: 0.01 },
-		],
-		sm: [
-			...SHADOW_EDGE,
-			{ offsetY: 1, blur: 2, opacity: 0.05 },
-			{ offsetY: 2, blur: 3, opacity: 0.04 },
-			{ offsetY: 6, blur: 6, opacity: 0.03 },
-			{ offsetY: 8, blur: 8, opacity: 0.02 },
-		],
-		md: [
-			...SHADOW_EDGE,
-			{ offsetY: 2, blur: 3, opacity: 0.05 },
-			{ offsetY: 4, blur: 5, opacity: 0.04 },
-			{ offsetY: 12, blur: 12, opacity: 0.03 },
-			{ offsetY: 16, blur: 16, opacity: 0.02 },
-		],
-		lg: [
-			...SHADOW_EDGE,
-			{ offsetY: 5, blur: 15, opacity: 0.08 },
-			{ offsetY: 15, blur: 27, opacity: 0.07 },
-			{ offsetY: 30, blur: 36, opacity: 0.04 },
-			{ offsetY: 50, blur: 43, opacity: 0.02 },
-		],
-	};
+export const SHADOW_SOFT: Record< ShadowLevel, ShadowLayer[] > = {
+	xs: [
+		{ offsetY: 1, blur: 1, opacity: 0.03 },
+		{ offsetY: 1, blur: 2, opacity: 0.02 },
+		{ offsetY: 3, blur: 3, opacity: 0.02 },
+		{ offsetY: 4, blur: 4, opacity: 0.01 },
+	],
+	sm: [
+		{ offsetY: 1, blur: 2, opacity: 0.05 },
+		{ offsetY: 2, blur: 3, opacity: 0.04 },
+		{ offsetY: 6, blur: 6, opacity: 0.03 },
+		{ offsetY: 8, blur: 8, opacity: 0.02 },
+	],
+	md: [
+		{ offsetY: 2, blur: 3, opacity: 0.05 },
+		{ offsetY: 4, blur: 5, opacity: 0.04 },
+		{ offsetY: 12, blur: 12, opacity: 0.03 },
+		{ offsetY: 16, blur: 16, opacity: 0.02 },
+	],
+	lg: [
+		{ offsetY: 5, blur: 15, opacity: 0.08 },
+		{ offsetY: 15, blur: 27, opacity: 0.07 },
+		{ offsetY: 30, blur: 36, opacity: 0.04 },
+		{ offsetY: 50, blur: 43, opacity: 0.02 },
+	],
+};
+
+/**
+ * Each outer shadow level: `SHADOW_EDGE` followed by the level's soft layers.
+ */
+export const SHADOW_LEVELS = Object.fromEntries(
+	Object.entries( SHADOW_SOFT ).map( ( [ level, layers ] ) => [
+		level,
+		[ ...SHADOW_EDGE, ...layers ],
+	] )
+) as Record< ShadowLevel, ShadowLayer[] >;
 
 /**
  * CIELAB lightness (L*) of a color, from its sRGB channels.
@@ -164,8 +172,10 @@ const toHexAlpha = ( opacity: number ) =>
 		.padStart( 2, '0' );
 
 /**
- * Get the `--wpds-shadow-outer-*` custom properties for a background color, in
- * the same format as the static design tokens stylesheet.
+ * Get the shadow custom properties for a background color, in the same format
+ * as the static design tokens stylesheet: `--wpds-shadow-edge`, the
+ * `--wpds-shadow-soft-*` layers without the edge, and the
+ * `--wpds-shadow-outer-*` levels made of both.
  *
  * Every black layer's opacity is scaled for the background. On a dark
  * background, the ring turns white, since a black one barely shows there.
@@ -183,8 +193,7 @@ export function shadowTokensCSS( background: string ): [ string, string ][] {
 			)
 		) < RING_LIGHTNESS_MAX;
 
-	return Object.entries( SHADOW_LEVELS ).map( ( [ level, layers ] ) => [
-		`--wpds-shadow-outer-${ level }`,
+	const toCSS = ( layers: ShadowLayer[] ) =>
 		layers
 			.map( ( { offsetY, blur, spread = 0, opacity, ring } ) => {
 				// Like the token build, leave out trailing zero lengths.
@@ -204,6 +213,21 @@ export function shadowTokensCSS( background: string ): [ string, string ][] {
 					Math.min( opacity * scale, LAYER_OPACITY_MAX )
 				) }`;
 			} )
-			.join( ', ' ),
-	] );
+			.join( ', ' );
+
+	return [
+		[ '--wpds-shadow-edge', toCSS( SHADOW_EDGE ) ],
+		...Object.entries( SHADOW_SOFT ).map(
+			( [ level, layers ] ): [ string, string ] => [
+				`--wpds-shadow-soft-${ level }`,
+				toCSS( layers ),
+			]
+		),
+		...Object.entries( SHADOW_LEVELS ).map(
+			( [ level, layers ] ): [ string, string ] => [
+				`--wpds-shadow-outer-${ level }`,
+				toCSS( layers ),
+			]
+		),
+	];
 }
