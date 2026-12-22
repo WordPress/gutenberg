@@ -14,6 +14,7 @@ import { getPopulatedCategories } from './components/inserter/block-patterns-tab
 import { PrivateListView } from './components/list-view';
 import InspectorControlsLastItem from './components/inspector-controls/last-item';
 import { PrivateBlockInspectorEditOriginal } from './components/block-inspector/edit-original-slot-fill';
+import GlobalElementOverlay from './components/global-element-overlay';
 import { useHasBlockToolbar } from './components/block-toolbar/use-has-block-toolbar';
 import { showPlaceholderKey as blockToolbarShowPlaceholderKey } from './components/block-toolbar';
 import { cleanEmptyObject, usePrivateStyleOverride } from './hooks/utils';
@@ -92,6 +93,7 @@ export const privateApis = {};
 lock( privateApis, {
 	...globalStyles,
 	PrivateBlockInspectorEditOriginal,
+	GlobalElementOverlay,
 	ExperimentalBlockCanvas,
 	BlockCanvasCover,
 	ExperimentalBlockEditorProvider,

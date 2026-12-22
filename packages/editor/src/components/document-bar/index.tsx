@@ -26,6 +26,7 @@ import usePageTypeBadge from '../../utils/pageTypeBadge';
 import { getStylesCanvasTitle } from '../styles-canvas';
 import { unlock } from '../../lock-unlock';
 import useEditedSectionDetails from './useEditedSectionDetails';
+import useFocusBackOnArrival from './use-focus-back-on-arrival';
 
 const { getTemplateInfo } = unlock( coreDataPrivateApis );
 const MotionButton = motion.create( WCButton );
@@ -138,6 +139,10 @@ export default function DocumentBar( props: {
 	const hasBackButton =
 		!! onNavigateToPreviousEntityRecord || !! unlockedPatternInfo;
 	const entityTitle = isTemplate ? templateTitle : documentTitle;
+	const backRef = useRef< HTMLButtonElement >( null );
+	// Only navigating to another entity takes the page, and focus with it,
+	// away. A pattern edited in place stays on the page, where focus is.
+	useFocusBackOnArrival( !! onNavigateToPreviousEntityRecord, backRef );
 
 	// Use pattern info if a pattern block is unlocked, otherwise use document/entity info
 	const title =
@@ -175,6 +180,7 @@ export default function DocumentBar( props: {
 			<AnimatePresence>
 				{ hasBackButton && (
 					<MotionButton
+						ref={ backRef }
 						className="editor-document-bar__back"
 						icon={ isRTL() ? chevronRightSmall : chevronLeftSmall }
 						onClick={ handleBackClick }

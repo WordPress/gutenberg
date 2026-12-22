@@ -12,6 +12,7 @@ import {
 	InspectorControls,
 	__experimentalBlockPatternsList as BlockPatternsList,
 	BlockControls,
+	useBlockEditingMode,
 } from '@wordpress/block-editor';
 import {
 	PanelBody,
@@ -30,6 +31,7 @@ import TemplatePartSelectionModal from './selection-modal';
 import { TemplatePartAdvancedControls } from './advanced-controls';
 import TemplatePartInnerBlocks from './inner-blocks';
 import { createTemplatePartId } from './utils/create-template-part-id';
+import { getEditLabel } from './utils/get-edit-label';
 import EditOriginalInspectorButton from '../../utils/edit-original-inspector-button';
 import {
 	useAlternativeBlockPatterns,
@@ -201,6 +203,10 @@ export default function TemplatePartEdit( {
 	const blockProps = useBlockProps();
 	const isPlaceholder = ! slug;
 	const isEntityAvailable = ! isPlaceholder && ! isMissing && isResolved;
+	const editLabel = getEditLabel( area );
+	// Seen from a page, the part opens from a button laid over it, which the
+	// inspector's button matches. See TemplatePartInnerBlocks.
+	const isSeenFromPage = useBlockEditingMode() === 'contentOnly';
 	const TagName = ( tagName || areaObject.tagName ) as ElementType;
 
 	const onPatternSelect = async ( pattern: { blocks: Block[] } ) => {
@@ -263,6 +269,7 @@ export default function TemplatePartEdit( {
 					clientId={ clientId }
 					postType="wp_template_part"
 					postId={ templatePartId! }
+					label={ isSeenFromPage ? editLabel : undefined }
 				/>
 				{ isEntityAvailable &&
 					onNavigateToEntityRecord &&
@@ -351,6 +358,7 @@ export default function TemplatePartEdit( {
 						postId={ templatePartId! }
 						hasInnerBlocks={ hasInnerBlocks }
 						layout={ layout }
+						editLabel={ editLabel }
 					/>
 				) }
 				{ ! isPlaceholder && ! isResolved && (
