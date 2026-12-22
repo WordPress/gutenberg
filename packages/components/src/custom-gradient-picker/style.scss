@@ -10,8 +10,8 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 	height: $grid-unit-60;
 	position: relative;
 	z-index: 1;
-	outline: $border-width solid var(--wpds-color-stroke-surface-neutral);
-	outline-offset: -$border-width;
+	outline: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	outline-offset: calc(-1 * var(--wpds-border-width-xs));
 
 	@media (forced-colors: active) {
 		outline-color: CanvasText;
@@ -25,8 +25,8 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 		position: absolute;
 		// Leave room for the bar's edge, so the gradient doesn't bleed past
 		// its anti-aliased corners.
-		inset: $border-width;
-		border-radius: max(0px, var(--wpds-border-radius-sm) - $border-width);
+		inset: var(--wpds-border-width-xs);
+		border-radius: max(0px, var(--wpds-border-radius-sm) - var(--wpds-border-width-xs));
 	}
 
 	.components-custom-gradient-picker__markers-container {
