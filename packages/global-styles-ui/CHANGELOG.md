@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for the dates in the revisions list ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ### Bug Fixes
 
 -   Keep the options menu inside narrow panels on screens with a long title or description, such as Additional CSS.

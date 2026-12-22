@@ -14,14 +14,19 @@
 		 * trigger.
 		 */
 		.heading-wrapper {
-			--_gcd-heading-color: inherit;
-			--_gcd-heading-font-size: inherit;
-			--_gcd-heading-font-weight: inherit;
-			--_gcd-heading-margin: 0;
+			/* Not `inherit`, which would inherit the custom property itself. */
+			--_gcd-heading-color: currentColor;
+			--_gcd-heading-font-weight: var(--wpds-typography-font-weight-default);
 
 			/* Properties not covered by the defense file. */
 			font-family: inherit;
 			line-height: inherit;
+		}
+
+		/* Clear the wrapper's values, so headings inside it keep their own. */
+		.header {
+			--_gcd-heading-color: initial;
+			--_gcd-heading-font-weight: initial;
 		}
 
 		.header-content {
