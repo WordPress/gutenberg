@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   POC: Pattern editing shows pages in their template by default, the Options menu switches between pattern and block content, and the Content block offers "Edit template".
+-   POC: Pattern editing shows pages in their template by default, the Options menu switches between pattern and block content, and the Content block offers "Edit template" ([#88977](https://github.com/WordPress/gutenberg/pull/88977)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the titles in the publish panel, the collaborators popover, the revisions list, the resolved notes, and the error screen, and for the "Most used" terms heading ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 
