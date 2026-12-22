@@ -4,7 +4,10 @@ import {
 	getUnregisteredTypeHandlerName,
 	store as blocksStore,
 } from '@wordpress/blocks';
-import { __unstableMotion as motion } from '@wordpress/components';
+import {
+	__unstableMotion as motion,
+	__experimentalUseSlotFills as useSlotFills,
+} from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef } from '@wordpress/element';
 import type { ReactNode } from 'react';
@@ -30,7 +33,9 @@ import InspectorControlsSingleColumn from '../inspector-controls-tabs/single-col
 import { SectionStyleControls } from '../inspector-controls-tabs/styles-tab';
 import useInspectorControlsTabs from '../inspector-controls-tabs/use-inspector-controls-tabs';
 import { isSingleColumnBlockInspector } from '../inspector-controls-tabs/utils';
-import { PrivateInspectorControlsStyleStateAdvanced } from '../inspector-controls/groups';
+import inspectorGroups, {
+	PrivateInspectorControlsStyleStateAdvanced,
+} from '../inspector-controls/groups';
 import InspectorControlsLastItem from '../inspector-controls/last-item';
 import AdvancedControls from '../inspector-controls-tabs/advanced-controls-panel';
 import PositionControls from '../inspector-controls-tabs/position-controls-panel';
@@ -230,6 +235,17 @@ function useDrilldownFocus( renderedBlockClientId?: string | null ) {
 }
 
 function BlockInspector() {
+	// Inside a pattern, the single-column inspector only drills in to a
+	// block that has controls to show there: its content or its list. A
+	// block such as Paragraph is edited on the canvas, so the inspector stays
+	// on the pattern. Only the selected block in a pattern adds these
+	// fills, and only once it's selected, so the inspector shows the pattern
+	// until they appear.
+	const contentFills = useSlotFills( inspectorGroups.content.name );
+	const listFills = useSlotFills( inspectorGroups.list.name );
+	const hasDrilldownControls = !! (
+		contentFills?.length || listFills?.length
+	);
 	const {
 		selectedBlockCount,
 		renderedBlockName,
@@ -244,71 +260,78 @@ function BlockInspector() {
 		showStateOnCanvas,
 		isResponsiveEditing,
 		blockStatesEditingEnabled,
-	} = useSelect( ( select ) => {
-		const {
-			getSettings,
-			getSelectedBlockClientId,
-			getSelectedBlockClientIds,
-			getSelectedBlockCount,
-			getBlockName,
-			getParentSectionBlock,
-			isSectionBlock: _isSectionBlock,
-			getEditedContentOnlySection,
-			isWithinEditedContentOnlySection,
-			getBlockEditingMode,
-			getSelectedBlockStyleState,
-			isSelectedBlockStyleStateShownOnCanvas,
-			isResponsiveEditing: _isResponsiveEditing,
-		} = unlock( select( blockEditorStore ) );
-		const { getBlockStyles } = select( blocksStore );
-		const _selectedBlockClientId = getSelectedBlockClientId();
-		const isWithinEditedSection = isWithinEditedContentOnlySection(
-			_selectedBlockClientId
-		);
-		const parentSectionClientId = getParentSectionBlock(
-			_selectedBlockClientId
-		);
-		// The single-column inspector drills in to a block inside a pattern,
-		// showing its own controls, with a way back to the pattern. The tabs
-		// show the pattern instead, with the block's controls below.
-		const isDrilledIn =
-			!! parentSectionClientId && isSingleColumnBlockInspector();
-		const _renderedBlockClientId =
-			isWithinEditedSection || isDrilledIn
-				? _selectedBlockClientId
-				: parentSectionClientId || _selectedBlockClientId;
-		const _renderedBlockName =
-			_renderedBlockClientId && getBlockName( _renderedBlockClientId );
-		const _blockType =
-			_renderedBlockName && getBlockType( _renderedBlockName );
-		const selectedBlockClientIds = getSelectedBlockClientIds();
-		const _isSectionBlockInSelection = selectedBlockClientIds.some(
-			( id: string ) => _isSectionBlock( id )
-		);
-		const blockStyles =
-			_renderedBlockName && getBlockStyles( _renderedBlockName );
-		const _hasBlockStyles = blockStyles && blockStyles.length > 0;
+	} = useSelect(
+		( select ) => {
+			const {
+				getSettings,
+				getSelectedBlockClientId,
+				getSelectedBlockClientIds,
+				getSelectedBlockCount,
+				getBlockName,
+				getParentSectionBlock,
+				isSectionBlock: _isSectionBlock,
+				getEditedContentOnlySection,
+				isWithinEditedContentOnlySection,
+				getBlockEditingMode,
+				getSelectedBlockStyleState,
+				isSelectedBlockStyleStateShownOnCanvas,
+				isResponsiveEditing: _isResponsiveEditing,
+			} = unlock( select( blockEditorStore ) );
+			const { getBlockStyles } = select( blocksStore );
+			const _selectedBlockClientId = getSelectedBlockClientId();
+			const isWithinEditedSection = isWithinEditedContentOnlySection(
+				_selectedBlockClientId
+			);
+			const parentSectionClientId = getParentSectionBlock(
+				_selectedBlockClientId
+			);
+			// The single-column inspector drills in to a block inside a pattern,
+			// showing its own controls, with a way back to the pattern. The tabs
+			// show the pattern instead, with the block's controls below.
+			const isDrilledIn =
+				!! parentSectionClientId &&
+				isSingleColumnBlockInspector() &&
+				hasDrilldownControls;
+			const _renderedBlockClientId =
+				isWithinEditedSection || isDrilledIn
+					? _selectedBlockClientId
+					: parentSectionClientId || _selectedBlockClientId;
+			const _renderedBlockName =
+				_renderedBlockClientId &&
+				getBlockName( _renderedBlockClientId );
+			const _blockType =
+				_renderedBlockName && getBlockType( _renderedBlockName );
+			const selectedBlockClientIds = getSelectedBlockClientIds();
+			const _isSectionBlockInSelection = selectedBlockClientIds.some(
+				( id: string ) => _isSectionBlock( id )
+			);
+			const blockStyles =
+				_renderedBlockName && getBlockStyles( _renderedBlockName );
+			const _hasBlockStyles = blockStyles && blockStyles.length > 0;
 
-		return {
-			selectedBlockCount: getSelectedBlockCount(),
-			renderedBlockClientId: _renderedBlockClientId,
-			renderedBlockName: _renderedBlockName,
-			blockType: _blockType,
-			isSectionBlockInSelection: _isSectionBlockInSelection,
-			isSectionBlock: _isSectionBlock( _renderedBlockClientId ),
-			hasBlockStyles: _hasBlockStyles,
-			editedContentOnlySection: getEditedContentOnlySection(),
-			blockEditingMode: getBlockEditingMode( _renderedBlockClientId ),
-			selectedBlockStyleState: _renderedBlockClientId
-				? getSelectedBlockStyleState( _renderedBlockClientId )
-				: undefined,
-			showStateOnCanvas: isSelectedBlockStyleStateShownOnCanvas(
-				_renderedBlockClientId
-			),
-			isResponsiveEditing: _isResponsiveEditing(),
-			blockStatesEditingEnabled: getSettings().blockStatesEditingEnabled,
-		};
-	}, [] );
+			return {
+				selectedBlockCount: getSelectedBlockCount(),
+				renderedBlockClientId: _renderedBlockClientId,
+				renderedBlockName: _renderedBlockName,
+				blockType: _blockType,
+				isSectionBlockInSelection: _isSectionBlockInSelection,
+				isSectionBlock: _isSectionBlock( _renderedBlockClientId ),
+				hasBlockStyles: _hasBlockStyles,
+				editedContentOnlySection: getEditedContentOnlySection(),
+				blockEditingMode: getBlockEditingMode( _renderedBlockClientId ),
+				selectedBlockStyleState: _renderedBlockClientId
+					? getSelectedBlockStyleState( _renderedBlockClientId )
+					: undefined,
+				showStateOnCanvas: isSelectedBlockStyleStateShownOnCanvas(
+					_renderedBlockClientId
+				),
+				isResponsiveEditing: _isResponsiveEditing(),
+				blockStatesEditingEnabled:
+					getSettings().blockStatesEditingEnabled,
+			};
+		},
+		[ hasDrilldownControls ]
+	);
 
 	useDrilldownFocus( renderedBlockClientId );
 
