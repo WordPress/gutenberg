@@ -1750,6 +1750,79 @@ describe( 'actions', () => {
 			expect( dispatch.removeBlock ).not.toHaveBeenCalled();
 			expect( dispatch.selectionChange ).not.toHaveBeenCalled();
 		} );
+
+		it( 'should remove an empty blockA if blockB is locked against removal', () => {
+			[ 'core/test-heading', 'core/test-paragraph' ].forEach( ( name ) =>
+				registerBlockType(
+					name,
+					partial< BlockConfiguration >( {
+						apiVersion: 3,
+						attributes: {
+							content: {
+								type: 'string',
+								role: 'content',
+							},
+						},
+						merge( attributes, attributesToMerge ) {
+							return {
+								content:
+									attributes.content +
+									' ' +
+									attributesToMerge.content,
+							};
+						},
+						save: noop,
+						category: 'text',
+						title: name,
+					} )
+				)
+			);
+			const blockA = deepFreeze( {
+				clientId: 'chicken',
+				name: 'core/test-heading',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const blockB = deepFreeze( {
+				clientId: 'ribs',
+				name: 'core/test-paragraph',
+				attributes: { content: 'ribs' },
+				innerBlocks: [],
+			} );
+
+			const select = {
+				getBlock: ( clientId: string ) =>
+					[ blockA, blockB ].find( ( b ) => b.clientId === clientId ),
+				getBlockEditingMode: () => 'default',
+				canRemoveBlock: ( clientId: string ) => clientId !== 'ribs',
+				isBlockSelected: ( clientId: string ) => clientId === 'chicken',
+			};
+			const dispatch = Object.assign( vi.fn(), {
+				replaceBlocks: vi.fn(),
+				removeBlock: vi.fn(),
+				selectBlock: vi.fn(),
+				selectionChange: vi.fn(),
+			} );
+
+			mergeBlocks(
+				blockA.clientId,
+				blockB.clientId
+			)(
+				thunkArgs( {
+					select,
+					dispatch,
+					registry: { batch: ( fn: () => void ) => fn() },
+				} )
+			);
+
+			expect( dispatch.removeBlock ).toHaveBeenCalledTimes( 1 );
+			expect( dispatch.removeBlock ).toHaveBeenCalledWith(
+				'chicken',
+				false
+			);
+			expect( dispatch.selectBlock ).toHaveBeenCalledWith( 'ribs', 0 );
+			expect( dispatch.replaceBlocks ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	describe( 'validateBlocksToTemplate', () => {

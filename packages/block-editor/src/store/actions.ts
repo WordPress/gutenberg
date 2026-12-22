@@ -1382,13 +1382,32 @@ export const mergeBlocks =
 		if (
 			! blockAType ||
 			select.getBlockEditingMode( clientIdA ) === 'disabled' ||
-			select.getBlockEditingMode( clientIdB ) === 'disabled' ||
-			! select.canRemoveBlock( clientIdB )
+			select.getBlockEditingMode( clientIdB ) === 'disabled'
 		) {
 			return;
 		}
 
 		const blockB = select.getBlock( clientIdB )!;
+
+		// An unmodified default block adds nothing to the merge. Neither
+		// does an empty text block of a different type, where merging would
+		// transform blockB into blockA's type instead (a paragraph deleted
+		// into an empty heading became a heading), so remove blockA in both
+		// cases. The merge function requirement keeps containers out: a
+		// columns block has no content attributes, so it would otherwise
+		// always count as empty and be removed on Backspace instead of
+		// selected.
+		const shouldRemoveBlockA =
+			isUnmodifiedDefaultBlock( blockA ) ||
+			( !! blockAType.merge &&
+				blockA.name !== blockB.name &&
+				isUnmodifiedBlock( blockA, 'content' ) );
+
+		// Merging removes blockB, so don't merge a block that is locked
+		// against removal. Removing an empty blockA above it is still fine.
+		if ( ! shouldRemoveBlockA && ! select.canRemoveBlock( clientIdB ) ) {
+			return;
+		}
 
 		if (
 			! blockAType.merge &&
@@ -1460,20 +1479,7 @@ export const mergeBlocks =
 			return;
 		}
 
-		// An unmodified default block adds nothing to the merge. Neither
-		// does an empty text block of a different type, where merging would
-		// transform blockB into blockA's type instead (a paragraph deleted
-		// into an empty heading became a heading), so remove blockA in both
-		// cases. The merge function requirement keeps containers out: a
-		// columns block has no content attributes, so it would otherwise
-		// always count as empty and be removed on Backspace instead of
-		// selected.
-		if (
-			isUnmodifiedDefaultBlock( blockA ) ||
-			( !! blockAType.merge &&
-				blockA.name !== blockB.name &&
-				isUnmodifiedBlock( blockA, 'content' ) )
-		) {
+		if ( shouldRemoveBlockA ) {
 			const isASelected = select.isBlockSelected( clientIdA );
 
 			if ( isASelected ) {
