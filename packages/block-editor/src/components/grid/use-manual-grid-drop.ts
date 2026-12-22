@@ -1,10 +1,15 @@
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
+import { store as noticesStore } from '@wordpress/notices';
 import { store as blockEditorStore } from '../../store';
-import { getUpdatedChildLayoutStyle } from '../../hooks/layout-child-utils';
 import { hasViewportBlockStyleState } from '../../hooks/block-style-state';
 import { isPlainObject } from '../../utils/object';
-import type { ChildLayoutBlockStyle } from '../../hooks/types';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
+import {
+	getGridChildUpdates,
+	isUnstackingEdit,
+} from './use-update-grid-child-layout';
+import type { GridBlockAttributes, GridBlockStyle } from './mobile-stacking';
 import type { GridDropBlock, GridDropPlacement } from './types';
 
 type ManualGridDropItem = GridDropBlock & GridDropPlacement;
@@ -13,7 +18,9 @@ type ManualGridDropItem = GridDropBlock & GridDropPlacement;
  * Returns a callback that applies a manual grid drop.
  *
  * The callback updates each dropped block's grid position and spans for its
- * selected style state.
+ * selected style state. A drop on mobile into a grid that stacks there turns
+ * stacking off, and a block dropped past the last row of the grid grows it,
+ * as any other change to a grid item does (see `getGridChildUpdates`).
  * For default viewport drops, it places dropped blocks among existing siblings
  * by starting row, then by starting column, so the DOM follows the grid's
  * reading order. The existing siblings keep their relative order.
@@ -129,32 +136,54 @@ export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 		sourceRootClientId: string | null
 	) => {
 		const clientIds = items.map( ( { clientId } ) => clientId );
-		const updates: Record<
-			string,
-			{ style: ChildLayoutBlockStyle | undefined }
-		> = {};
+		const updates: Record< string, GridBlockAttributes > = {};
+		const gridAttributes = getBlockAttributes( gridClientId );
+		const isUnstacking = items.some( ( { selectedState } ) =>
+			// A dragged block has a selected style state.
+			isUnstackingEdit( selectedState!, gridAttributes )
+		);
 		for ( const { clientId, attributes, selectedState, rect } of items ) {
-			updates[ clientId ] = {
-				style: getUpdatedChildLayoutStyle(
-					isPlainObject( attributes.style )
-						? ( attributes.style as ChildLayoutBlockStyle )
-						: undefined,
-					{
+			// Each block's change builds on the ones before it, which can
+			// have unstacked or grown the grid.
+			Object.assign(
+				updates,
+				getGridChildUpdates( {
+					clientId,
+					style: ( updates[ clientId ]?.style ??
+						( isPlainObject( attributes.style )
+							? attributes.style
+							: undefined ) ) as GridBlockStyle | undefined,
+					change: {
 						columnStart: rect.columnStart,
 						rowStart: rect.rowStart,
 						columnSpan: rect.columnSpan,
 						rowSpan: rect.rowSpan,
 					},
-					selectedState
-				),
-			};
+					// A dragged block has a selected style state.
+					selectedState: selectedState!,
+					gridClientId,
+					gridAttributes: {
+						...gridAttributes,
+						...updates[ gridClientId ],
+					},
+					children: getBlockOrder( gridClientId ).map(
+						( childClientId: string ) => ( {
+							clientId: childClientId,
+							attributes: {
+								...getBlockAttributes( childClientId ),
+								...updates[ childClientId ],
+							},
+						} )
+					),
+				} )
+			);
 		}
 		const hasViewportPlacement = items.some( ( { selectedState } ) =>
 			hasViewportBlockStyleState( selectedState )
 		);
 		const reorderSelection = ! hasViewportPlacement && items.length > 1;
 		registry.batch( () => {
-			updateBlockAttributes( clientIds, updates, {
+			updateBlockAttributes( Object.keys( updates ), updates, {
 				uniqueByBlock: true,
 			} );
 			// Reparent the whole selection together, so move permissions are
@@ -190,5 +219,17 @@ export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 			// that update the same style attributes without changing block order.
 			__unstableMarkLastChangeAsPersistent();
 		} );
+		if ( isUnstacking ) {
+			// Looked up when needed, as only editors with notices show it.
+			registry
+				.dispatch( noticesStore )
+				.createInfoNotice(
+					__( 'Stack on mobile turned off for this grid.' ),
+					{
+						type: 'snackbar',
+						id: 'block-editor/grid-unstacked-on-mobile',
+					}
+				);
+		}
 	};
 }
