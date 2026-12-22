@@ -4,7 +4,7 @@
 .editor-optimize-media-dialog__compare {
 	position: relative;
 	overflow: hidden;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	background: $gray-100;
 	line-height: 0;
 
@@ -21,15 +21,21 @@
 	inset: 0;
 	height: 100%;
 	clip-path: inset(0 0 0 var(--editor-optimize-media-position));
+
+	// `inset()` takes physical sides, so mirror it to keep the visible part
+	// on the inline-end side of the divider.
+	&:dir(rtl) {
+		clip-path: inset(0 var(--editor-optimize-media-position) 0 0);
+	}
 }
 
 .editor-optimize-media-dialog__divider {
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	left: var(--editor-optimize-media-position);
+	// Offset by half the width to center it, in either direction.
+	inset-inline-start: calc(var(--editor-optimize-media-position) - 1px);
 	width: 2px;
-	transform: translateX(-50%);
 	background: $white;
 	box-shadow: 0 0 0 1px rgba($black, 0.2);
 	pointer-events: none;
@@ -39,7 +45,7 @@
 	position: absolute;
 	top: $grid-unit-10;
 	padding: $grid-unit-05 $grid-unit-10;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	background: rgba($black, 0.6);
 	color: $white;
 	font-size: $helptext-font-size;
@@ -47,11 +53,11 @@
 	pointer-events: none;
 
 	&.is-before {
-		left: $grid-unit-10;
+		inset-inline-start: $grid-unit-10;
 	}
 
 	&.is-after {
-		right: $grid-unit-10;
+		inset-inline-end: $grid-unit-10;
 	}
 }
 
