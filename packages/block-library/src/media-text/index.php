@@ -135,7 +135,7 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 		} elseif ( $is_video ) {
 			$media_tag = '<video controls src="' . esc_url( $media_url ) . '"></video>';
 		} else {
-			$media_tag = '<img' . ( $media_id > 0 ? ' class="wp-image-' . $media_id . '"' : '' ) . ' src="' . esc_url( $media_url ) . '"' . ( $has_bound_alt ? ' alt="' . esc_attr( $media_alt ) . '"' : '' ) . ' />';
+			$media_tag = '<img' . ( $media_id > 0 ? ' class="wp-image-' . $media_id . '"' : '' ) . ' src="' . esc_url( $media_url ) . '" alt="' . esc_attr( $media_alt ) . '" />';
 		}
 
 		$content = $media_processor->get_updated_html();

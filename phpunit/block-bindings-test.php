@@ -497,7 +497,7 @@ HTML;
 		$result        = $block->render();
 
 		$this->assertMatchesRegularExpression(
-			'#<figure\s+class="wp-block-media-text__media"\s*><img src="https://example.com/updated-image.jpg" /></figure>#',
+			'#<figure\s+class="wp-block-media-text__media"\s*><img src="https://example.com/updated-image.jpg" alt="" /></figure>#',
 			$result,
 			'The bound image should be rendered in the media figure.'
 		);
