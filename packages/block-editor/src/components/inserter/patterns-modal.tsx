@@ -1,5 +1,4 @@
 import PatternsExplorerModal from './block-patterns-explorer';
-import { usePatternCategories } from './block-patterns-tab/use-pattern-categories';
 import { allPatternsCategory } from './block-patterns-tab/utils';
 
 /**
@@ -14,15 +13,9 @@ export default function PatternsModal( {
 	insertionIndex: number;
 	onClose: () => void;
 } ) {
-	const categories = usePatternCategories( rootClientId );
 	return (
 		<PatternsExplorerModal
-			initialCategory={
-				categories.find(
-					( { name } ) => name === allPatternsCategory.name
-				) ?? categories[ 0 ]
-			}
-			patternCategories={ categories }
+			initialCategory={ allPatternsCategory }
 			rootClientId={ rootClientId }
 			insertionIndex={ insertionIndex }
 			onModalClose={ onClose }
