@@ -15,6 +15,7 @@ import type { CurriedSelectorsOf } from '@wordpress/data';
 import { cloneBlock } from '@wordpress/blocks';
 import {
 	__experimentalUseDropZone as useDropZone,
+	useEvent,
 	useMergeRefs,
 } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
@@ -38,6 +39,8 @@ import {
 	getGridCellAtPoint,
 	getLandingPixelRect,
 } from './get-grid-drop-target';
+import { subscribeToGridItemPointerDrag } from './start-grid-item-drag';
+import type { GridItemPointerDragEvent } from './start-grid-item-drag';
 import { getAlignmentGuides } from './get-alignment-guides';
 import type { AlignmentGuide } from './get-alignment-guides';
 import type { GridBlockStyle, GridStyleLayout } from './mobile-stacking';
@@ -825,11 +828,14 @@ function useGridVisualizerDropZone(
 	 * Whether the drag is of blocks from an inserter, which haven't been
 	 * inserted yet, that can all be inserted into the grid.
 	 *
-	 * @param event A drag event.
+	 * @param event              A drag event, or a touch drag's position.
+	 * @param event.dataTransfer The drag's data, which a touch drag doesn't have.
 	 *
 	 * @return Whether they can be dropped in the grid.
 	 */
-	function isInserterDragToGrid( event: DragEvent ) {
+	function isInserterDragToGrid( event: {
+		dataTransfer?: DragEvent[ 'dataTransfer' ];
+	} ) {
 		return canInsertBlockNamesInGrid(
 			blockEditorSelectors,
 			getInserterDragBlockNames( event.dataTransfer ),
@@ -847,7 +853,10 @@ function useGridVisualizerDropZone(
 	 *
 	 * @return The landing cells, or undefined if the drag isn't over a cell.
 	 */
-	function getInserterLanding( event: DragEvent, dropZone: HTMLElement ) {
+	function getInserterLanding(
+		event: Pick< DragEvent, 'clientX' | 'clientY' >,
+		dropZone: HTMLElement
+	) {
 		const point = getDropPoint( event, dropZone );
 		if ( ! point ) {
 			return;
@@ -869,7 +878,11 @@ function useGridVisualizerDropZone(
 		} );
 	}
 
-	function highlightDrop( event: DragEvent ) {
+	function highlightDrop(
+		// A touch drag has no drag data.
+		event: Pick< DragEvent, 'clientX' | 'clientY' > &
+			Partial< Pick< DragEvent, 'dataTransfer' > >
+	) {
 		const dropZone = dropZoneElementRef.current;
 		const drop = dropZone ? getDrop( event, dropZone ) : undefined;
 		if ( drop ) {
@@ -946,6 +959,43 @@ function useGridVisualizerDropZone(
 			),
 			guides: getDropGuides( landing, draggedClientIds, measurements ),
 		} );
+	}
+
+	/**
+	 * Drops the dragged blocks where they would land.
+	 *
+	 * @param event The `drop` event, which a touch drag from a drag handle
+	 *              doesn't have.
+	 */
+	function dropOnTarget( event?: DragEvent ) {
+		const dropZone = dropZoneElementRef.current;
+		// A touch drag drops where it was last shown to land.
+		const drop =
+			event && dropZone
+				? getDrop( event, dropZone )
+				: lastDropRef.current;
+		const inserterLanding = lastInserterLandingRef.current;
+		clearPreview();
+		if ( drop ) {
+			commitDrop( drop.items, drop.sourceRootClientId );
+			return;
+		}
+		if ( ! inserterLanding || ! event ) {
+			return;
+		}
+		// The blocks dragged from an inserter are in the drop's data.
+		const { type, blocks } = parseDropEvent( event );
+		if (
+			type === 'inserter' &&
+			blocks?.length &&
+			canInsertBlockNamesInGrid(
+				blockEditorSelectors,
+				blocks.map( ( block ) => block.name ),
+				gridClientId
+			)
+		) {
+			insertInserterBlocks( blocks, inserterLanding );
+		}
 	}
 
 	/**
@@ -1032,33 +1082,30 @@ function useGridVisualizerDropZone(
 		onDragOver: highlightDrop,
 		onDragLeave: clearPreview,
 		onDragEnd: clearPreview,
-		onDrop( event: DragEvent ) {
-			const dropZone = dropZoneElementRef.current;
-			const drop = dropZone ? getDrop( event, dropZone ) : undefined;
-			const inserterLanding = lastInserterLandingRef.current;
-			clearPreview();
-			if ( drop ) {
-				commitDrop( drop.items, drop.sourceRootClientId );
-				return;
-			}
-			if ( ! inserterLanding ) {
-				return;
-			}
-			// The blocks dragged from an inserter are in the drop's data.
-			const { type, blocks } = parseDropEvent( event );
-			if (
-				type === 'inserter' &&
-				blocks?.length &&
-				canInsertBlockNamesInGrid(
-					blockEditorSelectors,
-					blocks.map( ( block ) => block.name ),
-					gridClientId
-				)
-			) {
-				insertInserterBlocks( blocks, inserterLanding );
-			}
-		},
+		onDrop: dropOnTarget,
 	} );
+
+	// A touch drag from a drag handle doesn't use the browser's drag and
+	// drop, so it is followed here. The drop zone of the innermost grid under
+	// the touch takes it, as it would a drag.
+	const onPointerDrag = useEvent(
+		( { type, clientX, clientY, dropZone }: GridItemPointerDragEvent ) => {
+			const isOverDropZone =
+				!! dropZoneElementRef.current &&
+				dropZone === dropZoneElementRef.current;
+			if ( type === 'move' && isOverDropZone ) {
+				highlightDrop( { clientX, clientY } );
+			} else if ( type === 'drop' && isOverDropZone ) {
+				dropOnTarget();
+			} else {
+				clearPreview();
+			}
+		}
+	);
+	useEffect(
+		() => subscribeToGridItemPointerDrag( onPointerDrag ),
+		[ onPointerDrag ]
+	);
 
 	return useMergeRefs( [ dropZoneElementRef, dropZoneRef ] );
 }
