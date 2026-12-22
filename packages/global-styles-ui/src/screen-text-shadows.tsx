@@ -28,14 +28,17 @@ export default function ScreenTextShadows() {
 	);
 
 	const addCustomTextShadow = () => {
-		const index = getNewIndexFromPresets( custom.presets, 'text-shadow-' );
+		const index = getNewIndexFromPresets(
+			[ ...theme.presets, ...custom.presets ],
+			'custom-'
+		);
 		custom.setPresets( [
 			...custom.presets,
 			{
 				/* translators: %d: is an index for a preset */
 				name: sprintf( __( 'Text Shadow %d' ), index ),
 				textShadow: DEFAULT_TEXT_SHADOW,
-				slug: `text-shadow-${ index }`,
+				slug: `custom-${ index }`,
 			},
 		] );
 	};

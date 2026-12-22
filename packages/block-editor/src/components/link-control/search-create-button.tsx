@@ -4,7 +4,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { plus } from '@wordpress/icons';
 import type { LinkControlSearchCreateProps } from './types';
 
-export const LinkControlSearchCreate = ( {
+const LinkControlSearchCreate = ( {
 	searchTerm,
 	onClick,
 	itemProps,

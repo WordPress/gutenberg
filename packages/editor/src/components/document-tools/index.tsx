@@ -35,7 +35,6 @@ function DocumentTools( {
 		const { get } = select( preferencesStore );
 		const {
 			isListViewOpened,
-			getEditorMode,
 			getInserterSidebarToggleRef,
 			getListViewToggleRef,
 		} = unlock( select( editorStore ) );
@@ -51,7 +50,6 @@ function DocumentTools( {
 			listViewToggleRef: getListViewToggleRef(),
 			showIconLabels: get( 'core', 'showIconLabels' ),
 			isDistractionFree: get( 'core', 'distractionFree' ),
-			isVisualMode: getEditorMode() === 'visual',
 		};
 	}, [] );
 

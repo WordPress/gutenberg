@@ -8,13 +8,6 @@ import {
 } from '@wordpress/icons';
 import type { Preset } from '../preset-input-control/types';
 
-export const DEFAULT_VALUES = {
-	topLeft: undefined,
-	topRight: undefined,
-	bottomLeft: undefined,
-	bottomRight: undefined,
-};
-
 export const RANGE_CONTROL_MAX_SIZE = 8;
 
 export const EMPTY_ARRAY: Preset[] = [];
