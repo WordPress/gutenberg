@@ -145,6 +145,7 @@ export type ListViewContextValue = {
 	listViewInstanceId?: number | string;
 	rootClientId?: string | null;
 	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
+	showListViewBlockAppenders?: boolean;
 	treeGridElementRef?: RefObject< HTMLElement | null >;
 	updateExpansion: UpdateListViewExpansion;
 };
@@ -191,6 +192,8 @@ export type PrivateListViewProps = ListViewProps & {
 	additionalBlockContent?: ComponentType< AdditionalBlockContentProps > | null;
 	/** Flag to render the selected block's content controls in a popover anchored to its row. Defaults to `false`. */
 	showContentPopover?: boolean;
+	/** Flag to also show an appender inside nested blocks that have their own List View, such as Buttons. Defaults to `false`. */
+	showListViewBlockAppenders?: boolean;
 };
 
 /**

@@ -141,6 +141,12 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 	const { isOpened, expandRevision, handleToggle } =
 		useListViewPanelState( clientId );
 
+	// Inside a pattern, the single-column inspector lists the menu in the
+	// pattern's Content tree.
+	if ( showBlockTitle && isSingleColumnBlockInspector() ) {
+		return null;
+	}
+
 	if ( ! showBlockTitle ) {
 		// Without tabs, the List View tab no longer names this panel, so it
 		// gets a title. The header below still names the selected menu.

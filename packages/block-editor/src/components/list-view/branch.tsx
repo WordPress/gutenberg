@@ -7,7 +7,11 @@ import { memo } from '@wordpress/element';
 import { AsyncModeProvider, useSelect } from '@wordpress/data';
 import { Appender } from './appender';
 import ListViewBlock from './block';
-import { useInsertedBlockClientId, useListViewTreeState } from './context';
+import {
+	useInsertedBlockClientId,
+	useListViewContext,
+	useListViewTreeState,
+} from './context';
 import {
 	BLOCK_LIST_ITEM_HEIGHT,
 	getDragDisplacementValues,
@@ -78,21 +82,31 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		isLastBranch = true,
 	} = props;
 
-	const { canParentExpand, isParentSynced } = useSelect(
-		( select ) => {
-			if ( ! parentId ) {
-				return { canParentExpand: true, isParentSynced: false };
-			}
-			const { canEditBlock, isSyncedBlock } = unlock(
-				select( blockEditorStore )
-			);
-			return {
-				canParentExpand: canEditBlock( parentId ),
-				isParentSynced: isSyncedBlock( parentId ),
-			};
-		},
-		[ parentId ]
-	);
+	const { showListViewBlockAppenders } = useListViewContext();
+	const { canParentExpand, isParentSynced, isParentListViewBlock } =
+		useSelect(
+			( select ) => {
+				if ( ! parentId ) {
+					return {
+						canParentExpand: true,
+						isParentSynced: false,
+						isParentListViewBlock: false,
+					};
+				}
+				const {
+					canEditBlock,
+					isSyncedBlock,
+					shouldRenderBlockListView,
+				} = unlock( select( blockEditorStore ) );
+				return {
+					canParentExpand: canEditBlock( parentId ),
+					isParentSynced: isSyncedBlock( parentId ),
+					isParentListViewBlock:
+						shouldRenderBlockListView( parentId ),
+				};
+			},
+			[ parentId ]
+		);
 
 	const syncedBranch = isSyncedBranch || isParentSynced;
 
@@ -110,8 +124,13 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		return null;
 	}
 
-	// Only show the appender at the first level.
-	const showAppender = showAppenderProp && level === 1;
+	// Only show the appender at the first level, unless the list also shows
+	// one inside each nested block that has its own List View, as its own
+	// List View panel would.
+	const showAppender =
+		showAppenderProp &&
+		( level === 1 ||
+			( !! showListViewBlockAppenders && isParentListViewBlock ) );
 	const filteredBlocks = blocks.filter( Boolean );
 	const blockCount = filteredBlocks.length;
 	// The appender means an extra row in List View, so add 1 to the row count.

@@ -543,6 +543,13 @@ $block-navigation-max-indent: 8;
 	visibility: hidden;
 }
 
+// A nested appender lines up with the blocks it adds to.
+@for $i from 2 through $block-navigation-max-indent {
+	[aria-level="#{ $i }"] .list-view-appender {
+		margin-inline-start: ($grid-unit-30 * ( $i - 1 ));
+	}
+}
+
 // Point downwards when open.
 .block-editor-list-view-leaf[data-expanded="true"]
 .block-editor-list-view__expander

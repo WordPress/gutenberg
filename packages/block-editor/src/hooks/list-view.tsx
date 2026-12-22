@@ -79,12 +79,19 @@ export function ListViewPanel( {
 	const blockType = getBlockType( name );
 	const title = blockType?.title || name;
 
-	// The List View only shows a single block's inner blocks.
-	if ( ! isEnabled || isNestedListView || isMultiSelected ) {
+	const showBlockTitle = isSelectionWithinCurrentSection;
+
+	// The List View only shows a single block's inner blocks. Inside a
+	// pattern, the single-column inspector lists them in the pattern's
+	// Content tree instead.
+	if (
+		! isEnabled ||
+		isNestedListView ||
+		isMultiSelected ||
+		( showBlockTitle && isSingleColumnBlockInspector() )
+	) {
 		return null;
 	}
-
-	const showBlockTitle = isSelectionWithinCurrentSection;
 	// In pattern editing, several blocks' lists can show at once, so each
 	// is named after its block. Otherwise the List View tab gives the panel
 	// its context. Without tabs, the panel needs a title of its own, and

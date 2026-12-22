@@ -1,8 +1,10 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef } from '@wordpress/element';
+import { PanelBody } from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
 import { TAB_LIST_VIEW, TAB_SETTINGS, TAB_STYLES } from './utils';
 import StylesTab from './styles-tab';
-import ContentTab from './content-tab';
+import { PrivateListView } from '../list-view';
 import AdvancedControls from './advanced-controls-panel';
 import { ListViewContentPopover } from '../inspector-controls/list-view-content-popover';
 import InspectorControls from '../inspector-controls';
@@ -96,7 +98,21 @@ export default function InspectorControlsSingleColumn( {
 
 	return (
 		<div className="block-editor-block-inspector__single-column">
-			<ContentTab contentClientIds={ contentClientIds } />
+			{ /* A pattern's content blocks form one tree, so a block with its
+			own List View, such as Buttons, lists its items in place instead
+			of in a panel of its own. */ }
+			{ isSectionBlock && !! contentClientIds?.length && (
+				<PanelBody title={ __( 'Content' ) }>
+					<PrivateListView
+						rootClientId={ clientId }
+						isExpanded
+						// A pattern takes no new blocks, but blocks with
+						// their own List View, such as Buttons, do.
+						showListViewBlockAppenders
+						description={ __( 'Content' ) }
+					/>
+				</PanelBody>
+			) }
 			<InspectorControls.Slot group="content" />
 			<InspectorControls.Slot group="list" ref={ listViewRef } />
 			<ListViewContentPopover listViewRef={ listViewRef } />
