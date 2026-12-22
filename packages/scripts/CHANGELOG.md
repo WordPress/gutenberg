@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `start`: With `--experimental-modules`, build the script modules of blocks and view files added after the watch started ([#PRNUM](https://github.com/WordPress/gutenberg/pull/PRNUM)).
+
 ## 38.0.0 (2026-12-16)
 
 ### Breaking Changes
