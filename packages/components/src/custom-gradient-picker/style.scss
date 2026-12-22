@@ -23,8 +23,7 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 
 	.components-custom-gradient-picker__gradient-bar-background {
 		position: absolute;
-		// Leave room for the bar's edge, so the gradient doesn't bleed past
-		// its anti-aliased corners.
+		// Leave room for the bar's outline, which the gradient layer would otherwise cover.
 		inset: var(--wpds-border-width-xs);
 		border-radius: max(0px, var(--wpds-border-radius-sm) - var(--wpds-border-width-xs));
 	}
