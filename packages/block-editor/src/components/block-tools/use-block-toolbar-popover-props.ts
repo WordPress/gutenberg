@@ -1,4 +1,4 @@
-import { useRefEffect } from '@wordpress/compose';
+import { useEvent, useRefEffect } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { getScrollContainer } from '@wordpress/dom';
 import {
@@ -54,12 +54,9 @@ const RESTRICTED_HEIGHT_PROPS = {
  * @return The room in pixels.
  */
 function getParentSelectorRoom(
-	popoverNode: HTMLElement | null,
-	toolbarNode: HTMLElement | null | undefined
+	popoverNode: HTMLElement,
+	toolbarNode: HTMLElement
 ) {
-	if ( ! popoverNode || ! toolbarNode ) {
-		return 0;
-	}
 	const popoverRect = popoverNode.getBoundingClientRect();
 	const toolbarRect = toolbarNode.getBoundingClientRect();
 	// With text labels, the toolbar can wrap below the parent selector, and
@@ -171,12 +168,16 @@ export default function useBlockToolbarPopoverProps( {
 }: UseBlockToolbarPopoverPropsOptions ) {
 	const selectedBlockElement = useBlockElement( clientId );
 	const [ toolbarHeight, setToolbarHeight ] = useState( 0 );
-	const { blockIndex, isSticky } = useSelect(
+	const { blockIndex, isSticky, selectedClientId } = useSelect(
 		( select ) => {
-			const { getBlockIndex, getBlockAttributes } =
-				select( blockEditorStore );
+			const {
+				getBlockIndex,
+				getBlockAttributes,
+				getSelectedBlockClientId,
+			} = select( blockEditorStore );
 			return {
 				blockIndex: getBlockIndex( clientId ),
+				selectedClientId: getSelectedBlockClientId(),
 				isSticky: hasStickyOrFixedPositionValue(
 					// The function reads the position style, if any.
 					getBlockAttributes( clientId ) as
@@ -193,12 +194,6 @@ export default function useBlockToolbarPopoverProps( {
 		return getScrollContainer( contentElement );
 	}, [ contentElement ] );
 	const popoverNodeRef = useRef< HTMLElement | null >( null );
-	const [ parentSelectorRoom, setParentSelectorRoom ] = useState( 0 );
-	const updateParentSelectorRoom = useCallback( () => {
-		setParentSelectorRoom(
-			getParentSelectorRoom( popoverNodeRef.current, toolbarRef?.current )
-		);
-	}, [ toolbarRef ] );
 	const [ props, setProps ] = useState( () =>
 		getProps(
 			contentElement,
@@ -209,33 +204,6 @@ export default function useBlockToolbarPopoverProps( {
 		)
 	);
 	const [ parentSelectorOffset, setParentSelectorOffset ] = useState( 0 );
-
-	const popoverRef = useRefEffect(
-		( popoverNode: HTMLElement ) => {
-			popoverNodeRef.current = popoverNode;
-			setToolbarHeight( popoverNode.offsetHeight );
-			// On mount, the layout effect below runs before the popover renders.
-			updateParentSelectorRoom();
-
-			// The room changes with the parent selector's contents, such as
-			// the inserter next to it.
-			const view = popoverNode.ownerDocument.defaultView;
-			const resizeObserver = view?.ResizeObserver
-				? new view.ResizeObserver( updateParentSelectorRoom )
-				: undefined;
-			resizeObserver?.observe( popoverNode );
-
-			return () => {
-				resizeObserver?.disconnect();
-				popoverNodeRef.current = null;
-			};
-		},
-		[ updateParentSelectorRoom ]
-	);
-
-	// Selecting a block can add or remove the parent selector without changing
-	// `clientId`: the children of a block that captures toolbars share its popover.
-	useLayoutEffect( updateParentSelectorRoom );
 
 	// Separate states, so that React skips the render when neither changes.
 	const updateProps = useCallback( () => {
@@ -248,26 +216,64 @@ export default function useBlockToolbarPopoverProps( {
 				isSticky
 			)
 		);
-		setParentSelectorOffset(
-			getParentSelectorOffset(
-				contentElement,
-				selectedBlockElement,
-				parentSelectorRoom
-			)
-		);
+		// While the popover isn't rendered, for example when typing, keep the
+		// last offset for when it shows again.
+		if ( popoverNodeRef.current && toolbarRef?.current ) {
+			setParentSelectorOffset(
+				getParentSelectorOffset(
+					contentElement,
+					selectedBlockElement,
+					getParentSelectorRoom(
+						popoverNodeRef.current,
+						toolbarRef.current
+					)
+				)
+			);
+		}
 	}, [
 		contentElement,
 		selectedBlockElement,
 		scrollContainer,
 		toolbarHeight,
 		isSticky,
-		parentSelectorRoom,
+		toolbarRef,
 	] );
+
+	// Stable, so that the popover isn't observed again when the props change.
+	const onPopoverChange = useEvent( updateProps );
+	const popoverRef = useRefEffect(
+		( popoverNode: HTMLElement ) => {
+			popoverNodeRef.current = popoverNode;
+			setToolbarHeight( popoverNode.offsetHeight );
+			// On mount, the layout effect below runs before the popover renders.
+			onPopoverChange();
+
+			// The parent selector's room changes with its contents, such as
+			// the inserter next to it.
+			const view = popoverNode.ownerDocument.defaultView;
+			const resizeObserver = view?.ResizeObserver
+				? new view.ResizeObserver( onPopoverChange )
+				: undefined;
+			resizeObserver?.observe( popoverNode );
+
+			return () => {
+				resizeObserver?.disconnect();
+				popoverNodeRef.current = null;
+			};
+		},
+		[ onPopoverChange ]
+	);
 
 	// Update props when the block is moved. This also ensures the props are
 	// correct on initial mount, and when the selected block or content element
-	// changes (since the callback ref will update).
-	useLayoutEffect( updateProps, [ blockIndex, updateProps ] );
+	// changes (since the callback ref will update). The selected block can also
+	// change without `clientId`, as the children of a block that captures
+	// toolbars share its popover, and that can add or remove the parent selector.
+	useLayoutEffect( updateProps, [
+		blockIndex,
+		selectedClientId,
+		updateProps,
+	] );
 
 	// Update props when the viewport is resized or the block is resized.
 	useLayoutEffect( () => {
