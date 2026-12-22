@@ -1,18 +1,29 @@
+import clsx from 'clsx';
 import {
 	getBlockType,
 	serialize,
 	store as blocksStore,
 } from '@wordpress/blocks';
-import { DropdownMenu, MenuGroup, MenuItem } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { chevronDown, chevronUp, moreVertical } from '@wordpress/icons';
-import { Children, cloneElement } from '@wordpress/element';
+import { useCallback, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
-import { pipe, useCopyToClipboard } from '@wordpress/compose';
-import type { ComponentProps } from 'react';
+import {
+	pipe,
+	useCopyToClipboard,
+	useMergeRefs,
+	useRefEffect,
+} from '@wordpress/compose';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import type { Block } from '@wordpress/blocks';
 import BlockActions from '../block-actions';
+import BlockLockModal from '../block-lock/modal';
+import { BlockRenameModal } from '../block-rename';
 import NoteIconSlotFill from '../../components/collab/note-icon-slot';
 import BlockHTMLConvertButton from './block-html-convert-button';
 import __unstableBlockSettingsMenuFirstItem from './block-settings-menu-first-item';
@@ -21,12 +32,9 @@ import BlockParentSelectorMenuItem from './block-parent-selector-menu-item';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
+import { toMenuParts, useLegacyItemsNavigation } from './menu-parts';
+import { OpenDialogContext, type BlockDialogName } from './open-dialog-context';
 import type { BlockSettingsDropdownProps, CopyMenuItemProps } from './types';
-
-const POPOVER_PROPS: ComponentProps< typeof DropdownMenu >[ 'popoverProps' ] = {
-	className: 'block-editor-block-settings-menu__popover',
-	placement: 'bottom-start',
-};
 
 function CopyMenuItem( {
 	clientIds,
@@ -61,23 +69,69 @@ function CopyMenuItem( {
 	);
 	const copyMenuItemLabel = label ? label : __( 'Copy' );
 	return (
-		<MenuItem ref={ ref } shortcut={ shortcut }>
-			{ copyMenuItemLabel }
-		</MenuItem>
+		<Menu.Item ref={ ref } closeOnClick={ false } shortcut={ shortcut }>
+			<Menu.ItemLabel>{ copyMenuItemLabel }</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }
 
 export function BlockSettingsDropdown( {
-	clientId,
 	clientIds,
 	children,
 	__experimentalSelectBlock,
 	isContentOnlyListView,
-	...props
+	icon = moreVertical,
+	label = __( 'Options' ),
+	className,
+	open,
+	onToggle,
+	popoverProps,
+	toggleProps,
+	disableOpenOnArrowDown,
 }: BlockSettingsDropdownProps ) {
 	// Get the client id of the current block for this menu, if one is set.
 	const count = clientIds.length;
 	const firstBlockClientId = clientIds[ 0 ];
+	const [ isOpenState, setIsOpenState ] = useState( false );
+	const [ dialog, setDialog ] = useState< {
+		name: BlockDialogName;
+		clientId: string;
+	} | null >( null );
+	const triggerRef = useRef< HTMLButtonElement >( null );
+	const isClosingRef = useRef( false );
+	const focusedBeforeOpenRef = useRef< HTMLElement | null >( null );
+	const popupRef = useMergeRefs( [
+		useLegacyItemsNavigation(),
+		useRefEffect( ( popup: HTMLElement ) => {
+			focusedBeforeOpenRef.current = popup.ownerDocument
+				.activeElement as HTMLElement | null;
+		}, [] ),
+	] );
+	const isOpen = open ?? isOpenState;
+	const setIsOpen = ( nextOpen: boolean ) => {
+		isClosingRef.current = ! nextOpen;
+		setIsOpenState( nextOpen );
+		onToggle?.( nextOpen );
+	};
+	const onClose = () => setIsOpen( false );
+	// The menu returns the focus once its popup is removed. A dialog an item
+	// opens mounts before that, and would later return the focus to the removed
+	// item. A click reaches the popup after the item has handled it, and before
+	// the dialog mounts.
+	const onPopupClick = () => {
+		if ( isClosingRef.current ) {
+			( triggerRef.current ?? focusedBeforeOpenRef.current )?.focus( {
+				preventScroll: true,
+			} );
+		}
+	};
+	const openDialog = useCallback(
+		( name: BlockDialogName, dialogClientId: string ) =>
+			setDialog( { name, clientId: dialogClientId } ),
+		[]
+	);
+	const closeDialog = () => setDialog( null );
+	const { as: Toggle = WCButton, ...restToggleProps } = toggleProps ?? {};
 
 	const {
 		firstParentClientId,
@@ -144,23 +198,18 @@ export function BlockSettingsDropdown( {
 
 	const { moveBlocksDown, moveBlocksUp } = useDispatch( blockEditorStore );
 
-	// `MenuItem` renders no shortcut for `null`.
 	const shortcuts = useSelect( ( select ) => {
-		const { getShortcutRepresentation } = select( keyboardShortcutsStore );
+		const { getKeyboardShortcut } = select( keyboardShortcutsStore );
+		const getShortcut = ( name: string ) =>
+			getKeyboardShortcut( name ) ?? undefined;
 		return {
-			copy: getShortcutRepresentation( 'core/block-editor/copy' ),
-			cut: getShortcutRepresentation( 'core/block-editor/cut' ),
-			duplicate: getShortcutRepresentation(
-				'core/block-editor/duplicate'
-			),
-			remove: getShortcutRepresentation( 'core/block-editor/remove' ),
-			insertAfter: getShortcutRepresentation(
-				'core/block-editor/insert-after'
-			),
-			insertBefore: getShortcutRepresentation(
-				'core/block-editor/insert-before'
-			),
-		} as Record< string, string | undefined >;
+			copy: getShortcut( 'core/block-editor/copy' ),
+			cut: getShortcut( 'core/block-editor/cut' ),
+			duplicate: getShortcut( 'core/block-editor/duplicate' ),
+			remove: getShortcut( 'core/block-editor/remove' ),
+			insertAfter: getShortcut( 'core/block-editor/insert-after' ),
+			insertBefore: getShortcut( 'core/block-editor/insert-before' ),
+		};
 	}, [] );
 	const hasSelectedBlocks = selectedBlockClientIds.length > 0;
 
@@ -205,51 +254,98 @@ export function BlockSettingsDropdown( {
 		! parentBlockIsSelected && !! firstParentClientId;
 
 	return (
-		<BlockActions
-			clientIds={ clientIds }
-			__experimentalUpdateSelection={ ! __experimentalSelectBlock }
-		>
-			{ ( {
-				canCopyStyles,
-				canDuplicate,
-				canInsertBlock,
-				canRemove,
-				onDuplicate,
-				onInsertAfter,
-				onInsertBefore,
-				onRemove,
-				onCopy,
-				onPasteStyles,
-			} ) => {
-				// It is possible that some plugins register fills for this menu
-				// even if Core doesn't render anything in the block settings menu.
-				// in which case, we may want to render the menu anyway.
-				// That said for now, we can start more conservative.
-				const isEmpty =
-					! canRemove &&
-					! canDuplicate &&
-					! canInsertBlock &&
-					isContentOnly;
+		<>
+			<BlockActions
+				clientIds={ clientIds }
+				__experimentalUpdateSelection={ ! __experimentalSelectBlock }
+			>
+				{ ( {
+					canCopyStyles,
+					canDuplicate,
+					canInsertBlock,
+					canRemove,
+					onDuplicate,
+					onInsertAfter,
+					onInsertBefore,
+					onRemove,
+					onCopy,
+					onPasteStyles,
+				} ) => {
+					// It is possible that some plugins register fills for this menu
+					// even if Core doesn't render anything in the block settings menu.
+					// in which case, we may want to render the menu anyway.
+					// That said for now, we can start more conservative.
+					const isEmpty =
+						! canRemove &&
+						! canDuplicate &&
+						! canInsertBlock &&
+						isContentOnly;
 
-				if ( isEmpty ) {
-					return null;
-				}
+					if ( isEmpty ) {
+						return null;
+					}
 
-				return (
-					<DropdownMenu
-						icon={ moreVertical }
-						label={ __( 'Options' ) }
-						className="block-editor-block-settings-menu"
-						popoverProps={ POPOVER_PROPS }
-						noIcons
-						{ ...props }
-					>
-						{ ( { onClose } ) => (
-							<>
-								<MenuGroup>
+					return (
+						<Menu.Root
+							modal={ false }
+							open={ isOpen }
+							onOpenChange={ setIsOpen }
+						>
+							<div
+								className={ clsx(
+									'block-editor-block-settings-menu',
+									className
+								) }
+							>
+								<Menu.Trigger
+									ref={ triggerRef }
+									disabled={ toggleProps?.disabled }
+									onKeyDown={ ( event ) => {
+										// The List View moves between rows
+										// with the arrow keys.
+										if (
+											disableOpenOnArrowDown &&
+											( event.key === 'ArrowDown' ||
+												event.key === 'ArrowUp' )
+										) {
+											event.preventBaseUIHandler();
+										}
+									} }
+									render={
+										<Toggle
+											{ ...restToggleProps }
+											className={ clsx(
+												'components-dropdown-menu__toggle',
+												restToggleProps.className
+											) }
+											icon={ icon }
+											label={ label }
+											size={ restToggleProps.size }
+										/>
+									}
+								/>
+							</div>
+							<Menu.Popup
+								ref={ popupRef }
+								onClick={ onPopupClick }
+								aria-label={ label }
+								className={ clsx(
+									'block-editor-block-settings-menu__popover',
+									popoverProps?.className
+								) }
+								positioner={
+									<Menu.Positioner
+										anchor={ popoverProps?.anchor }
+										side="bottom"
+									/>
+								}
+							>
+								<Menu.Group>
 									<__unstableBlockSettingsMenuFirstItem.Slot
 										fillProps={ { onClose } }
-									/>
+									>
+										{ ( fills ) => toMenuParts( fills ) }
+									</__unstableBlockSettingsMenuFirstItem.Slot>
 									{ shouldShowBlockParentMenuItem && (
 										<BlockParentSelectorMenuItem
 											parentClientId={
@@ -260,32 +356,42 @@ export function BlockSettingsDropdown( {
 									) }
 									{ canMove && isContentOnlyListView && (
 										<>
-											<MenuItem
-												icon={ chevronUp }
+											<Menu.Item
+												prefix={
+													<Menu.PrefixIcon
+														icon={ chevronUp }
+													/>
+												}
 												disabled={ isFirst }
-												accessibleWhenDisabled
-												onClick={ pipe( onClose, () => {
+												onClick={ () => {
 													moveBlocksUp(
 														clientIds,
 														firstParentClientId
 													);
-												} ) }
+												} }
 											>
-												{ __( 'Move up' ) }
-											</MenuItem>
-											<MenuItem
-												icon={ chevronDown }
+												<Menu.ItemLabel>
+													{ __( 'Move up' ) }
+												</Menu.ItemLabel>
+											</Menu.Item>
+											<Menu.Item
+												prefix={
+													<Menu.PrefixIcon
+														icon={ chevronDown }
+													/>
+												}
 												disabled={ isLast }
-												accessibleWhenDisabled
-												onClick={ pipe( onClose, () => {
+												onClick={ () => {
 													moveBlocksDown(
 														clientIds,
 														firstParentClientId
 													);
-												} ) }
+												} }
 											>
-												{ __( 'Move down' ) }
-											</MenuItem>
+												<Menu.ItemLabel>
+													{ __( 'Move down' ) }
+												</Menu.ItemLabel>
+											</Menu.Item>
 										</>
 									) }
 									{ canEdit && count === 1 && (
@@ -312,41 +418,40 @@ export function BlockSettingsDropdown( {
 										/>
 									) }
 									{ canDuplicate && (
-										<MenuItem
+										<Menu.Item
 											onClick={ pipe(
-												onClose,
 												onDuplicate,
 												updateSelectionAfterDuplicate
 											) }
 											shortcut={ shortcuts.duplicate }
 										>
-											{ __( 'Duplicate' ) }
-										</MenuItem>
+											<Menu.ItemLabel>
+												{ __( 'Duplicate' ) }
+											</Menu.ItemLabel>
+										</Menu.Item>
 									) }
 									{ canInsertBlock && ! isZoomOut && (
 										<>
-											<MenuItem
-												onClick={ pipe(
-													onClose,
-													onInsertBefore
-												) }
+											<Menu.Item
+												onClick={ onInsertBefore }
 												shortcut={
 													shortcuts.insertBefore
 												}
 											>
-												{ __( 'Add before' ) }
-											</MenuItem>
-											<MenuItem
-												onClick={ pipe(
-													onClose,
-													onInsertAfter
-												) }
+												<Menu.ItemLabel>
+													{ __( 'Add before' ) }
+												</Menu.ItemLabel>
+											</Menu.Item>
+											<Menu.Item
+												onClick={ onInsertAfter }
 												shortcut={
 													shortcuts.insertAfter
 												}
 											>
-												{ __( 'Add after' ) }
-											</MenuItem>
+												<Menu.ItemLabel>
+													{ __( 'Add after' ) }
+												</Menu.ItemLabel>
+											</Menu.Item>
 										</>
 									) }
 									{ canEdit && (
@@ -357,58 +462,82 @@ export function BlockSettingsDropdown( {
 											} }
 										/>
 									) }
-								</MenuGroup>
+								</Menu.Group>
 								{ canCopyStyles && ! isContentOnly && (
-									<MenuGroup>
-										<CopyMenuItem
-											clientIds={ clientIds }
-											onCopy={ onCopy }
-											label={ __( 'Copy styles' ) }
-											eventType="copyStyles"
-										/>
-										{ canEdit && (
-											<MenuItem onClick={ onPasteStyles }>
-												{ __( 'Paste styles' ) }
-											</MenuItem>
-										) }
-									</MenuGroup>
+									<>
+										<Menu.Separator />
+										<Menu.Group>
+											<CopyMenuItem
+												clientIds={ clientIds }
+												onCopy={ onCopy }
+												label={ __( 'Copy styles' ) }
+												eventType="copyStyles"
+											/>
+											{ canEdit && (
+												<Menu.Item
+													closeOnClick={ false }
+													onClick={ onPasteStyles }
+												>
+													<Menu.ItemLabel>
+														{ __( 'Paste styles' ) }
+													</Menu.ItemLabel>
+												</Menu.Item>
+											) }
+										</Menu.Group>
+									</>
 								) }
 								{ ! isContentOnly && (
-									<BlockSettingsMenuControls.Slot
-										fillProps={ {
-											onClose,
-											count,
-											firstBlockClientId,
-										} }
-										clientIds={ clientIds }
-									/>
-								) }
-								{ typeof children === 'function'
-									? children( { onClose } )
-									: // @ts-expect-error Passes the callback as the children, so no child is cloned.
-										Children.map( ( child ) =>
-											cloneElement( child, { onClose } )
-										) }
-								{ canRemove && (
-									<MenuGroup>
-										<MenuItem
-											onClick={ pipe(
+									<OpenDialogContext.Provider
+										value={ openDialog }
+									>
+										<BlockSettingsMenuControls.Slot
+											fillProps={ {
 												onClose,
-												onRemove,
-												updateSelectionAfterRemove
-											) }
-											shortcut={ shortcuts.remove }
-										>
-											{ __( 'Delete' ) }
-										</MenuItem>
-									</MenuGroup>
+												count,
+												firstBlockClientId,
+											} }
+											clientIds={ clientIds }
+										/>
+									</OpenDialogContext.Provider>
 								) }
-							</>
-						) }
-					</DropdownMenu>
-				);
-			} }
-		</BlockActions>
+								{ typeof children === 'function' &&
+									toMenuParts( children( { onClose } ) ) }
+								{ canRemove && (
+									<>
+										<Menu.Separator />
+										<Menu.Group>
+											<Menu.Item
+												onClick={ pipe(
+													onRemove,
+													updateSelectionAfterRemove
+												) }
+												shortcut={ shortcuts.remove }
+											>
+												<Menu.ItemLabel>
+													{ __( 'Delete' ) }
+												</Menu.ItemLabel>
+											</Menu.Item>
+										</Menu.Group>
+									</>
+								) }
+							</Menu.Popup>
+						</Menu.Root>
+					);
+				} }
+			</BlockActions>
+			{ dialog?.name === 'lock' && (
+				<BlockLockModal
+					clientId={ dialog.clientId }
+					onClose={ closeDialog }
+				/>
+			) }
+			{ dialog?.name === 'rename' && (
+				<BlockRenameModal
+					clientId={ dialog.clientId }
+					onClose={ closeDialog }
+				/>
+			) }
+		</>
 	);
 }
 

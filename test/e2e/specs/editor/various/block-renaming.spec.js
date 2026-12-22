@@ -41,13 +41,7 @@ test.describe( 'Block Renaming', () => {
 
 			const renameMenuItem = page.getByRole( 'menuitem', {
 				name: 'Rename',
-				includeHidden: true, // the option is hidden behind modal but assertion is still valid.
 			} );
-
-			await expect( renameMenuItem ).toHaveAttribute(
-				'aria-expanded',
-				'true'
-			);
 
 			const renameModal = page.getByRole( 'dialog', {
 				name: 'Rename',
@@ -80,13 +74,12 @@ test.describe( 'Block Renaming', () => {
 
 			await expect( renameModal ).toBeHidden();
 
-			// Check that focus is transferred back to original "Rename" menu item.
-			await expect( renameMenuItem ).toBeFocused();
-
-			await expect( renameMenuItem ).toHaveAttribute(
-				'aria-expanded',
-				'false'
-			);
+			// Check that focus is transferred back to the button of the menu.
+			await expect(
+				page
+					.getByRole( 'toolbar', { name: 'Block tools' } )
+					.getByRole( 'button', { name: 'Options' } )
+			).toBeFocused();
 
 			await pageUtils.pressKeys( 'access+o' );
 			const listView = page.getByRole( 'treegrid', {

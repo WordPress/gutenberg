@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import type { BlockType, BlockVariation } from '@wordpress/blocks';
 import type { createSlotFill, DropdownMenu } from '@wordpress/components';
+import type { WPKeyboardShortcut } from '@wordpress/keycodes';
 
 type SlotFill = ReturnType< typeof createSlotFill >;
 
@@ -25,7 +26,7 @@ export interface CopyMenuItemProps {
 	/** Label of the menu item. */
 	label?: string;
 	/** Keyboard shortcut of the menu item. */
-	shortcut?: string;
+	shortcut?: WPKeyboardShortcut;
 	/** What the menu item does with the copied blocks. */
 	eventType?: CopyEventType;
 	/** Whether to update the selection after cutting. */
@@ -59,8 +60,6 @@ export type BlockSettingsMenuProps = BlockSettingsDropdownProps;
 export interface BlockModeToggleProps {
 	/** Client ID of the block. */
 	clientId: string;
-	/** Called after the mode is toggled. */
-	onToggle?: () => void;
 }
 
 export interface BlockHTMLConvertButtonProps {
