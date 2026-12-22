@@ -1,5 +1,6 @@
 import { Button as WCButton } from '@wordpress/components';
 import {
+	Field,
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
 } from '@wordpress/ui';
@@ -222,12 +223,9 @@ export default function MediaEditorImageControls( {
 						role="group"
 						aria-label={ __( 'Rotate' ) }
 					>
-						<span
-							className="media-editor-image-controls__label"
-							aria-hidden="true"
-						>
+						<Field.VisualLabel aria-hidden="true">
 							{ __( 'Rotate' ) }
-						</span>
+						</Field.VisualLabel>
 						<div className="media-editor-image-controls__buttons">
 							{ rotateButtons }
 						</div>
@@ -237,12 +235,9 @@ export default function MediaEditorImageControls( {
 						role="group"
 						aria-label={ __( 'Flip' ) }
 					>
-						<span
-							className="media-editor-image-controls__label"
-							aria-hidden="true"
-						>
+						<Field.VisualLabel aria-hidden="true">
 							{ __( 'Flip' ) }
-						</span>
+						</Field.VisualLabel>
 						<div className="media-editor-image-controls__buttons">
 							{ flipButtons }
 						</div>
@@ -253,12 +248,9 @@ export default function MediaEditorImageControls( {
 					role="group"
 					aria-label={ __( 'Zoom' ) }
 				>
-					<span
-						className="media-editor-image-controls__label"
-						aria-hidden="true"
-					>
+					<Field.VisualLabel aria-hidden="true">
 						{ __( 'Zoom' ) }
-					</span>
+					</Field.VisualLabel>
 					<div className="media-editor-image-controls__buttons">
 						{ zoomButtons }
 					</div>

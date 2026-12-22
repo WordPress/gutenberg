@@ -200,8 +200,7 @@
 .label.label.label {
 	font-size: var(--wpds-typography-font-size-md);
 	font-weight: var(--wpds-typography-font-weight-default);
-	line-height: 1.4;
-	color: var(--wpds-color-foreground-content-neutral);
+	line-height: var(--wpds-typography-line-height-xs);
 	box-sizing: border-box;
 	display: block;
 	padding-block: 0;

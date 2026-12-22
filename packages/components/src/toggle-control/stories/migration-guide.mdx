@@ -95,6 +95,8 @@ import { Field, Stack, Switch } from '@wordpress/ui';
 </Field.Root>;
 ```
 
+In `@wordpress/ui` 0.29.0 and earlier, `Field.Label` shows small bold uppercase text by default. On those versions, add `variant="plain"` to the `Field.Label` to match the labels of the legacy control. Later versions ignore the prop.
+
 ## FormToggle
 
 `FormToggle.onChange` receives an input change event. `Switch.onCheckedChange` receives the next checked state as a boolean, so remove any `event.target.checked` access:
