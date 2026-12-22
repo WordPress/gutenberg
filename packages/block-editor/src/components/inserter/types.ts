@@ -184,7 +184,6 @@ export interface PatternsExplorerProps {
 	/** Explicit index to insert the chosen pattern at. */
 	insertionIndex?: number;
 	onModalClose: () => void;
-	patternCategories?: PatternCategory[];
 }
 
 export interface PatternExplorerSidebarProps {

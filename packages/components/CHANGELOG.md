@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Internal
+
+-   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements
