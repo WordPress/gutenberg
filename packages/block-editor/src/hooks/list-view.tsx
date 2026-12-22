@@ -10,6 +10,7 @@ import InspectorControls from '../components/inspector-controls/fill';
 import { PrivateBlockContext } from '../components/block-list/private-block-context';
 import useListViewPanelState from '../components/use-list-view-panel-state';
 import { unlock } from '../lock-unlock';
+import { isSingleColumnBlockInspector } from '../components/inspector-controls-tabs/utils';
 
 export const LIST_VIEW_SUPPORT_KEY = 'listView';
 
@@ -84,11 +85,21 @@ export function ListViewPanel( {
 	}
 
 	const showBlockTitle = isSelectionWithinCurrentSection;
+	// In pattern editing, several blocks' lists can show at once, so each
+	// is named after its block. Otherwise the List View tab gives the panel
+	// its context. Without tabs, the panel needs a title of its own, and
+	// the block's name would repeat the block card above it.
+	let panelTitle;
+	if ( showBlockTitle ) {
+		panelTitle = title;
+	} else if ( isSingleColumnBlockInspector() ) {
+		panelTitle = __( 'Items' );
+	}
 
 	return (
 		<InspectorControls group="list">
 			<PanelBody
-				title={ showBlockTitle ? title : undefined }
+				title={ panelTitle }
 				opened={ isOpened }
 				onToggle={ handleToggle }
 			>

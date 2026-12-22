@@ -29,6 +29,7 @@ import { default as InspectorControlsTabs } from '../inspector-controls-tabs';
 import InspectorControlsSingleColumn from '../inspector-controls-tabs/single-column';
 import { SectionStyleControls } from '../inspector-controls-tabs/styles-tab';
 import useInspectorControlsTabs from '../inspector-controls-tabs/use-inspector-controls-tabs';
+import { isSingleColumnBlockInspector } from '../inspector-controls-tabs/utils';
 import { PrivateInspectorControlsStyleStateAdvanced } from '../inspector-controls/groups';
 import InspectorControlsLastItem from '../inspector-controls/last-item';
 import AdvancedControls from '../inspector-controls-tabs/advanced-controls-panel';
@@ -453,8 +454,7 @@ const BlockInspectorSingleBlock = ( {
 	// The experiment replaces the tabs with one list, but only where tabs
 	// are in use: `blockInspectorTabs` can still turn them off.
 	const isSingleColumn =
-		!! window.__experimentalSingleColumnBlockInspector &&
-		availableTabs?.length > 0;
+		isSingleColumnBlockInspector() && availableTabs?.length > 0;
 	const isEditingStyleState =
 		( hasViewportBlockStyleState( selectedBlockStyleState ) &&
 			isResponsiveEditing ) ||

@@ -10,15 +10,6 @@ import { unlock } from '../../lock-unlock';
 import { store as blockEditorStore } from '../../store';
 import type { InspectorControlsSingleColumnProps } from './types';
 
-declare global {
-	interface Window {
-		/**
-		 * Whether the single-column block inspector experiment is enabled.
-		 */
-		__experimentalSingleColumnBlockInspector?: boolean;
-	}
-}
-
 /**
  * Renders every inspector group in one list instead of splitting them
  * into tabs. Panels are ordered by what they describe: the block's own
