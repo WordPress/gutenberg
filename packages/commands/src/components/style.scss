@@ -71,7 +71,7 @@
 	margin-inline-start: auto;
 	padding-inline-start: $grid-unit-30;
 	color: $gray-700;
-	font-size: $default-font-size;
+	font-size: var(--wpds-typography-font-size-md);
 	line-height: $default-line-height;
 	text-align: end;
 

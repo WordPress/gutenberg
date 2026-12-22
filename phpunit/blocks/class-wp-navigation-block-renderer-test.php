@@ -63,8 +63,8 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 		// Invoke the private method.
 		$result = $method->invoke( null, $site_title_block );
 
-		$expected = '<li class="wp-block-navigation-item"><h1 class="wp-block-site-title"><a href="http://' . WP_TESTS_DOMAIN . '" target="_self" rel="home">Test Blog</a></h1></li>';
-		$this->assertEquals( $expected, $result );
+		$expected = '<li class="wp-block-navigation-item"><h1 class="wp-block-site-title"><a href="http://' . WP_TESTS_DOMAIN . '/" target="_self" rel="home">Test Blog</a></h1></li>';
+		$this->assertEqualHTML( $expected, $result );
 	}
 
 	/**
@@ -104,7 +104,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 		$result = $method->invoke( null, $heading_block );
 
 		$expected = '<div class="wp-block-testsuite-sample-block">Hello World</div>';
-		$this->assertEquals( $expected, $result );
+		$this->assertEqualHTML( $expected, $result );
 
 		unregister_block_type( 'testsuite/sample-block' );
 	}
@@ -160,7 +160,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 		$result = $method->invoke( null, $heading_block );
 
 		$expected = '<li class="wp-block-navigation-item"><div class="wp-block-testsuite-sample-block">Hello World</div></li>';
-		$this->assertEquals( $expected, $result );
+		$this->assertEqualHTML( $expected, $result );
 
 		remove_filter( 'block_core_navigation_listable_blocks', $filter_needs_list_item_wrapper_function, 10, 1 );
 
@@ -184,7 +184,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 
 		$actual   = $method->invoke( null, $attributes );
 		$expected = new WP_Block_List( array(), $attributes );
-		$this->assertEquals( $actual, $expected );
+		$this->assertEquals( $expected, $actual );
 		$this->assertCount( 0, $actual );
 	}
 
@@ -390,7 +390,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 	 *
 	 * @covers WP_Navigation_Block_Renderer::get_responsive_container_markup
 	 *
-	 * @see https://github.com/WordPress/gutenberg/issues/77510
+	 * @link https://github.com/WordPress/gutenberg/issues/77510
 	 */
 	public function test_shortcode_block_in_navigation_overlay_is_rendered() {
 		add_shortcode(
@@ -510,7 +510,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 	 *
 	 * @covers WP_Navigation_Block_Renderer::render
 	 *
-	 * @see https://github.com/WordPress/gutenberg/issues/82288
+	 * @link https://github.com/WordPress/gutenberg/issues/82288
 	 */
 	public function test_submenu_detection_is_not_shared_between_navigation_blocks() {
 		$view_module = '@wordpress/block-library/navigation/view';

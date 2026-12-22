@@ -174,9 +174,10 @@ export interface InserterMediaCategory {
 		search_items?: string;
 	};
 	/**
-	 * The media type of the media category.
+	 * The media type of the media category. `file` covers documents, such as
+	 * PDFs, and other non-media files, which are inserted as File blocks.
 	 */
-	mediaType: 'image' | 'audio' | 'video';
+	mediaType: 'image' | 'audio' | 'video' | 'file';
 	/**
 	 * The function to fetch media items for the category. Returning an
 	 * `InserterMediaResponse` instead of a plain array opts the category into
@@ -410,16 +411,12 @@ export type Settings = Record< string | symbol, unknown > & {
 	__experimentalCreatePageEntity?: ( page: {
 		title: string;
 		status: string;
-	} ) => Promise<
-		| {
-				id: number;
-				type: string;
-				title: { rendered: string };
-				link: string;
-		  }
-		// A failed save resolves without a page.
-		| undefined
-	>;
+	} ) => Promise< {
+		id: number;
+		type: string;
+		title: { rendered: string };
+		link: string;
+	} >;
 	__experimentalUserCanCreatePages?: boolean;
 	/** Opens an entity, such as a template part, for editing. */
 	onNavigateToEntityRecord?: ( params: {
@@ -456,7 +453,7 @@ export type Settings = Record< string | symbol, unknown > & {
 	[ isIsolatedEditorKey ]?: boolean;
 	[ reusableBlocksSelectKey ]?: (
 		select: typeof globalSelect
-	) => UserPattern[] | null;
+	) => UserPattern[] | null | undefined;
 	[ sectionRootClientIdKey ]?: string;
 	[ selectBlockPatternsKey ]?: (
 		select: typeof globalSelect
@@ -638,7 +635,7 @@ export type Action =
 			type: 'INSERT_BLOCKS';
 			blocks: Block[];
 			index?: number;
-			rootClientId?: string;
+			rootClientId?: string | null;
 			updateSelection?: boolean;
 			initialPosition?: InitialPosition;
 			meta?: BlocksMeta;
@@ -652,12 +649,20 @@ export type Action =
 	| {
 			type: 'MOVE_BLOCKS_TO_POSITION';
 			clientIds: string[];
-			fromRootClientId?: string;
-			toRootClientId?: string;
+			fromRootClientId?: string | null;
+			toRootClientId?: string | null;
 			index?: number;
 	  }
-	| { type: 'MOVE_BLOCKS_UP'; clientIds: string[]; rootClientId?: string }
-	| { type: 'MOVE_BLOCKS_DOWN'; clientIds: string[]; rootClientId?: string }
+	| {
+			type: 'MOVE_BLOCKS_UP';
+			clientIds: string[];
+			rootClientId?: string | null;
+	  }
+	| {
+			type: 'MOVE_BLOCKS_DOWN';
+			clientIds: string[];
+			rootClientId?: string | null;
+	  }
 	| {
 			type: 'MULTI_SELECT';
 			start: string;
@@ -793,7 +798,11 @@ export type Action =
 	| { type: 'TOGGLE_LIST_VIEW_PANEL'; clientId: string; isOpen: boolean }
 	| { type: 'TOGGLE_SELECTION'; isSelectionEnabled: boolean }
 	| { type: 'UNSET_BLOCK_EDITING_MODE'; clientId: string }
-	| { type: 'UPDATE_BLOCK'; clientId: string; updates: Partial< Block > }
+	| {
+			type: 'UPDATE_BLOCK';
+			clientId: string;
+			updates: Partial< Omit< Block, 'innerBlocks' > >;
+	  }
 	| {
 			type: 'UPDATE_BLOCK_ATTRIBUTES';
 			clientIds: string[];
@@ -814,6 +823,11 @@ export type Action =
 	| { type: 'UPDATE_SETTINGS'; settings: Settings; reset?: boolean };
 
 export type RemoveBlocksAction = Extract< Action, { type: 'REMOVE_BLOCKS' } >;
+
+export type UpdateBlockAttributesAction = Extract<
+	Action,
+	{ type: 'UPDATE_BLOCK_ATTRIBUTES' }
+>;
 
 export type Reducer< S > = ( state: S | undefined, action: Action ) => S;
 

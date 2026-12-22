@@ -6,6 +6,12 @@
 
 -   Replace the `cmdk` dependency with the `Autocomplete` primitive from `@wordpress/ui` to resolve accessibility issues ([#83263](https://github.com/WordPress/gutenberg/pull/83263)).
 
+## 2.4.0 (2026-12-16)
+
+## 2.3.0 (2026-12-02)
+
+## 2.2.0 (2026-11-18)
+
 ## 2.1.0 (2026-11-04)
 
 ## 2.0.0 (2026-10-20)
