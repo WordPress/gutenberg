@@ -981,16 +981,17 @@ function MediaEditorContent( {
 		replacementSource,
 	} );
 	const handleRestoreOriginal = useCallback( () => {
-		// Restoring discards every pending edit, as the menu item says, so
-		// nothing staged against the attachment being replaced reaches a save.
-		clearEntityRecordEdits( 'postType', 'attachment', id );
 		if ( canRestoreInPlace ) {
 			// Immediate, as the classic screen's "Restore original image" is:
 			// the backed-up file is not exposed, so there is nothing to
-			// preview before saving.
+			// preview before saving. It discards the pending edits itself
+			// once the request succeeds.
 			restoreOriginal();
 			return;
 		}
+		// Restoring discards every pending edit, as the menu item says, so
+		// nothing staged against the attachment being replaced reaches a save.
+		clearEntityRecordEdits( 'postType', 'attachment', id );
 		if ( onEditOriginal && originalId ) {
 			onEditOriginal( originalId );
 			return;

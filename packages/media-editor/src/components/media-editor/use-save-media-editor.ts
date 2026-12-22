@@ -330,6 +330,9 @@ export function useSaveMediaEditor( {
 				// `/edit` requires a `src`.
 				data: { src: media?.source_url, mode: 'restore' },
 			} ) ) as Media;
+			// Restoring discards pending edits, but only once it has worked,
+			// so a failed request leaves them in place.
+			clearEntityRecordEdits( 'postType', 'attachment', id );
 			// The canvas reloads from the restored record's URL.
 			receiveEntityRecords(
 				'postType',
@@ -351,6 +354,7 @@ export function useSaveMediaEditor( {
 			setIsSaving( false );
 		}
 	}, [
+		clearEntityRecordEdits,
 		createErrorNotice,
 		id,
 		media?.source_url,

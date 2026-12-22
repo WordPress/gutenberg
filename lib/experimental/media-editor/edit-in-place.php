@@ -18,7 +18,7 @@
  *   modifiers core does, then commits the result in place. The default,
  *   `copy`, matches what the REST API does prior to this change.
  * - `mode=restore` on the same route wraps `wp_restore_image()`, which puts
- *   the backed-up original and its sizes back as the attachments main image.
+ *   the backed-up original and its sizes back as the attachment's main image.
  *   Core's image editor AJAX action has the same `restore` beside `save`. An
  *   attachment that can be restored carries a `wp:action-restore-original`
  *   link in the edit context, the way core advertises other available
@@ -29,7 +29,7 @@
  * `/finalize` and reuse the commit bookkeeping and the restore mode.
  *
  * Which attachments controller class is active depends on a filter, so this file
- * uses filters rather than subclassing the Attachments controlller itself.
+ * uses filters rather than subclassing the Attachments controller itself.
  *
  * The change to core's `/edit` route (argument, callback) is made on `rest_endpoints`,
  * so the argument is validated and described like any other, and the link is injected

@@ -255,6 +255,26 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertFileExists( get_attached_file( $id ) );
 	}
 
+	public function test_edit_in_replace_mode_saves_the_title_and_parent_on_the_attachment() {
+		$id      = $this->make_attachment();
+		$post_id = self::factory()->post->create();
+
+		$response = $this->edit_request(
+			$id,
+			array(
+				'mode'  => 'replace',
+				'title' => 'Cropped title',
+				'post'  => $post_id,
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertSame( 'Cropped title', $data['title']['raw'] );
+		$this->assertSame( $post_id, $data['post'] );
+		$this->assertSame( $post_id, get_post( $id )->post_parent );
+	}
+
 	public function test_edit_in_replace_mode_rejects_an_unknown_src() {
 		$id       = $this->make_attachment();
 		$response = $this->edit_request(
