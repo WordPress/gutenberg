@@ -14,7 +14,7 @@ const BORDER_RADIUS_KEYWORDS = new Set( [
 	'revert-layer',
 ] );
 
-export function getBoxShadow( value: number ) {
+function getBoxShadow( value: number ) {
 	const boxShadowColor = `rgba(0, 0, 0, ${ value / 20 })`;
 	const boxShadow = `0 ${ value }px ${ value * 2 }px 0
 	${ boxShadowColor }`;

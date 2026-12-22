@@ -6,6 +6,10 @@
 
 -   Type declarations: Stop inlining React DOM attribute types into the published declarations of component hooks and polymorphic components, so they type-check with `@types/react` 18 again ([#84526](https://github.com/WordPress/gutenberg/pull/84526)).
 
+### Internal
+
+-   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements
