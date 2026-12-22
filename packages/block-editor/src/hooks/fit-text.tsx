@@ -435,13 +435,12 @@ function FitTextInspectorControl( props: FitTextControlProps ) {
 
 /*
  * Fit-text requires that layout calculations be done even when a block is not
- * currently selected. Therefore, the regular hooking approach using an
- * exported `edit` method is not enough, and we must use this HoC with the
- * `editor.BlockEdit` filter.
+ * currently selected. The exported `edit` only renders for selected blocks, so
+ * the calculations need this HoC with the `editor.BlockEdit` filter.
  */
 const addFitTextControl = createHigherOrderComponent( ( BlockEdit ) => {
 	return function AddFitTextControl( props: BlockEditHookProps ) {
-		const { name, attributes, clientId, isSelected, setAttributes } = props;
+		const { name, attributes, clientId, isSelected } = props;
 		// The block attributes include the fit text attributes.
 		const { fitText } = attributes as FitTextAttributes;
 		const supportsFitText = hasBlockSupport( name, FIT_TEXT_SUPPORT_KEY );
@@ -451,14 +450,6 @@ const addFitTextControl = createHigherOrderComponent( ( BlockEdit ) => {
 		return (
 			<>
 				<BlockEdit { ...props } />
-				<FitTextInspectorControl
-					clientId={ clientId }
-					fitText={ fitText }
-					setAttributes={ setAttributes }
-					name={ name }
-					fontSize={ ( attributes as FitTextAttributes ).fontSize }
-					style={ ( attributes as FitTextAttributes ).style }
-				/>
 				{ fitText && (
 					<FitTextFontSize
 						fitText={ fitText }
@@ -483,5 +474,5 @@ export default {
 	addSaveProps,
 	attributeKeys: [ 'fitText', 'fontSize', 'style' ],
 	hasSupport: hasFitTextSupport,
-	edit: () => null,
+	edit: FitTextInspectorControl,
 };
