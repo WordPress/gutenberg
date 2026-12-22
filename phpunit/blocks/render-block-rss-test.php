@@ -39,10 +39,7 @@ class Tests_Blocks_Render_Rss extends WP_UnitTestCase {
 			'https://example.com/testrss-no-link.xml'  => 'feed-without-link.xml',
 		);
 
-		if ( isset( $feeds[ $url ] ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$body = file_get_contents( GUTENBERG_DIR_TESTDATA . 'feed/' . $feeds[ $url ] );
-		} else {
+		if ( ! isset( $feeds[ $url ] ) ) {
 			return $response;
 		}
 
@@ -50,7 +47,8 @@ class Tests_Blocks_Render_Rss extends WP_UnitTestCase {
 			'headers'  => array(
 				'content-type' => 'application/rss+xml; charset=UTF-8',
 			),
-			'body'     => $body,
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			'body'     => file_get_contents( GUTENBERG_DIR_TESTDATA . 'feed/' . $feeds[ $url ] ),
 			'response' => array(
 				'code'    => 200,
 				'message' => 'OK',
