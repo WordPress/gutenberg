@@ -143,6 +143,7 @@ export function EntitiesSavedStatesExtensible( {
 					variant="tertiary"
 					size={ isInline ? undefined : 'compact' }
 					onClick={ secondaryAction.onClick }
+					className="entities-saved-states__secondary-action"
 				>
 					{ secondaryAction.label }
 				</FlexItem>
