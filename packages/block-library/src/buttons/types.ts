@@ -16,6 +16,11 @@ export interface ButtonsDeprecatedAttributes extends ButtonsAttributes {
 	align?: string;
 }
 
+export interface ButtonTransformAttributes {
+	className?: string;
+	[ key: string ]: unknown;
+}
+
 export interface ParagraphTransformAttributes {
 	content?: string;
 	[ key: string ]: unknown;
