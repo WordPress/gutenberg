@@ -12,6 +12,13 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 	z-index: 1;
 	box-shadow: inset 0 0 0 $border-width var(--wpds-color-stroke-surface-neutral);
 
+	@media (forced-colors: active) {
+		// Box shadows are removed in forced colors mode, so draw the edge
+		// with an outline in the same place.
+		outline: $border-width solid CanvasText;
+		outline-offset: -$border-width;
+	}
+
 	&.has-gradient {
 		@include checkerboard-background( 12px );
 	}
