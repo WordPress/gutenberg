@@ -1174,11 +1174,6 @@
 			"count": 1
 		}
 	},
-	"packages/components/src/input-control/input-field.tsx": {
-		"react-hooks/immutability": {
-			"count": 2
-		}
-	},
 	"packages/components/src/number-control/index.tsx": {
 		"react-hooks/refs": {
 			"count": 2
@@ -1644,11 +1639,6 @@
 	"packages/editor/src/components/global-styles-sidebar/welcome-guide.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
-		}
-	},
-	"packages/editor/src/components/global-styles/header.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 5
 		}
 	},
 	"packages/editor/src/components/list-view-sidebar/list-view-outline.tsx": {

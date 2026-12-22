@@ -62,7 +62,8 @@ const config: StorybookConfig = {
 		reactDocgen: 'react-docgen-typescript',
 		// Revisit the animation docgen warning after the parser fix ships:
 		// https://github.com/styleguidist/react-docgen-typescript/issues/529
-		// Should match defaults in Storybook except for the propFilter.
+		// Keep Storybook's defaults for enum extraction, optional prop types,
+		// and stringified default values.
 		// https://github.com/storybookjs/storybook/blob/3e34a288c8fabc7d5b5cc43b28ae9d674c48e3ea/code/core/src/core-server/presets/common-preset.ts#L162-L168
 		reactDocgenTypescriptOptions: {
 			/*
