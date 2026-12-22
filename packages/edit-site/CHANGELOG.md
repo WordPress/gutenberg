@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Sidebar: Use the `--wpds-color-foreground-content-neutral-strong` token for headings ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Sidebar: Show the current item with a solid brand background, and hovered or focused items with a neutral background ([#  - See `gh event listen --help` for other event types.](https://github.com/WordPress/gutenberg/pull/  - See `gh event listen --help` for other event types.)).
 
 ### Bug Fixes
 
