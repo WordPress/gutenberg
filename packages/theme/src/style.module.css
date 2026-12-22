@@ -1,3 +1,13 @@
 .wrapper {
 	display: contents;
 }
+
+/*
+ * Match `OLDER_PROVIDER_ALIASES` in `terrazzo.config.ts` for a page whose design
+ * tokens stylesheet is older and doesn't have that rule. An older provider would
+ * otherwise inherit the strong content color of a current provider around it.
+ */
+[data-wpds-corner-radius][style*="--wpds-color-foreground-content-neutral:"] {
+	/* stylelint-disable-next-line plugin-wpds/no-setting-wpds-custom-properties -- This package owns the tokens. */
+	--wpds-color-foreground-content-neutral-strong: var(--wpds-color-foreground-content-neutral);
+}

@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add `--wpds-color-foreground-content-neutral-strong` for headings and other high-emphasis text. It currently matches `--wpds-color-foreground-content-neutral`, which is also its build-time fallback and its value inside a `ThemeProvider` from an older version of the package ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Add `--wpds-color-foreground-content-neutral-strong` for headings and other high-emphasis text. It currently matches `--wpds-color-foreground-content-neutral`, which is also its build-time fallback and its value inside a `ThemeProvider` from an older version of the package, including one nested in a current `ThemeProvider` ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Internal
 
