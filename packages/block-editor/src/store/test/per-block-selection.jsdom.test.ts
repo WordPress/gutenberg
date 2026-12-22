@@ -497,6 +497,25 @@ describe( 'block selection with multiSelectClientIds', () => {
 		}
 	);
 
+	it( 'clears the hover style preview when a per-block selection leaves the previewed block unselected', () => {
+		const [ a, b, c ] = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		const selectors = registry.select( store );
+		const { multiSelectClientIds, setSelectedBlockStyleState } =
+			unlock( actions );
+		actions.selectBlock( b );
+		setSelectedBlockStyleState( b, { pseudo: ':hover' } );
+		expect( selectors.getSelectedBlockStyleState( b ).pseudo ).toBe(
+			':hover'
+		);
+
+		multiSelectClientIds( [ a, c ] );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [ a, c ] );
+		expect( selectors.getSelectedBlockStyleState( b ).pseudo ).toBe(
+			'default'
+		);
+	} );
+
 	it( 'distinguishes per-block multi-selection from a range of the same adjacent blocks', () => {
 		const ids = blocks.slice( 0, 3 ).map( ( block ) => block.clientId );
 		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );

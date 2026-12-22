@@ -2716,6 +2716,7 @@ export function selectedBlockStyleState(
 
 		case 'CLEAR_SELECTED_BLOCK':
 		case 'MULTI_SELECT':
+		case 'MULTI_SELECT_CLIENT_IDS':
 			return undefined;
 
 		case 'REMOVE_BLOCKS':
