@@ -1052,6 +1052,11 @@ test.describe( 'Navigation block - List view editing', () => {
 			item1.y + item1.height / 2 + 4,
 			{ steps: 5 }
 		);
+		await page.mouse.move(
+			item1.x + item1.width / 2,
+			item1.y + item1.height / 2 + 8,
+			{ steps: 5 }
+		);
 		await expect( listView ).toHaveClass( /is-dragging/ );
 
 		await expect( submenuAppender ).toBeHidden();
