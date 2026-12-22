@@ -4,27 +4,22 @@ import { useEffect, useRef } from '@wordpress/element';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import { useBlockEditContext } from '../block-edit';
 
 interface GlobalElementOverlayProps {
-	/** The global element's block. */
-	clientId: string;
 	/** What the button says: "Edit header", for one. */
 	label: string;
 	/** Opens the element in its own editor. */
 	onEdit: () => void;
-	/**
-	 * Names the element itself rather than the block showing it, such as
-	 * `wp_template_part:theme//header`, so focus can come back to its button
-	 * when the page is shown again, which gives every block a new client ID.
-	 */
-	returnKey: string;
 }
 
 /**
- * The element whose button last opened it, until focus is back on that button
- * or something else has it.
+ * Whether one of these buttons opened something, until focus is back on the
+ * button of the block the editor selects again on the way back, or something
+ * else has it. The editor restores that selection itself, so where a page
+ * shows the same element twice, focus returns to the one that was opened.
  */
-let pendingReturnKey: string | undefined;
+let isReturnPending = false;
 
 // How long focus is waited for after the element comes back on screen. Long
 // enough for the way back out to finish animating away, short enough that a
@@ -67,21 +62,17 @@ function isFocusLost( element: HTMLElement ) {
  *
  * Focus follows the user there and back. Pressing the button selects the
  * element, so the editor can restore that selection on the way back, and focus
- * returns to the button once the page is shown again. Where the page shows the
- * same element more than once, focus returns to the first of them.
+ * returns to the button of the block it selects once the page is shown again.
  *
- * @param props           Component props.
- * @param props.clientId  The global element's block.
- * @param props.label     What the button says.
- * @param props.onEdit    Opens the element in its own editor.
- * @param props.returnKey Names the element, for focus to come back to it.
+ * @param props        Component props.
+ * @param props.label  What the button says.
+ * @param props.onEdit Opens the element in its own editor.
  */
 export default function GlobalElementOverlay( {
-	clientId,
 	label,
 	onEdit,
-	returnKey,
 }: GlobalElementOverlayProps ) {
+	const { clientId, isSelected } = useBlockEditContext();
 	// Zoomed out, the page is arranged by its sections, and a global element
 	// is one of them like any other.
 	const isZoomOut = useSelect(
@@ -90,6 +81,9 @@ export default function GlobalElementOverlay( {
 	);
 	const { selectBlock } = useDispatch( blockEditorStore );
 	const buttonRef = useRef< HTMLButtonElement >( null );
+	// Only a button shown after one was pressed is a way back to it: the one
+	// pressed is selected as it is pressed, but has its focus already.
+	const isShownOnReturn = useRef( isReturnPending ).current;
 
 	/*
 	 * Until it is selected, a block whose inner blocks are controlled, such as
@@ -113,7 +107,12 @@ export default function GlobalElementOverlay( {
 	}, [] );
 
 	useEffect( () => {
-		if ( isZoomOut || pendingReturnKey !== returnKey ) {
+		if (
+			isZoomOut ||
+			! isShownOnReturn ||
+			! isSelected ||
+			! isReturnPending
+		) {
 			return;
 		}
 
@@ -121,7 +120,7 @@ export default function GlobalElementOverlay( {
 		const interval = setInterval( () => {
 			elapsed += RETURN_INTERVAL;
 			const button = buttonRef.current;
-			if ( ! button || pendingReturnKey !== returnKey ) {
+			if ( ! button || ! isReturnPending ) {
 				clearInterval( interval );
 				return;
 			}
@@ -130,17 +129,17 @@ export default function GlobalElementOverlay( {
 			// The editor may restore focus to the element's block itself,
 			// along with its selection, which is as good as lost here.
 			if ( isFocusLost( button ) || ( block && active === block ) ) {
-				pendingReturnKey = undefined;
+				isReturnPending = false;
 				clearInterval( interval );
 				button.focus();
 			} else if ( elapsed >= RETURN_TIMEOUT ) {
-				pendingReturnKey = undefined;
+				isReturnPending = false;
 				clearInterval( interval );
 			}
 		}, RETURN_INTERVAL );
 
 		return () => clearInterval( interval );
-	}, [ isZoomOut, returnKey ] );
+	}, [ isZoomOut, isShownOnReturn, isSelected ] );
 
 	if ( isZoomOut ) {
 		return null;
@@ -158,8 +157,10 @@ export default function GlobalElementOverlay( {
 					// on, which is selected here instead: the editor keeps the
 					// selection to restore when the user comes back.
 					event.stopPropagation();
-					selectBlock( clientId );
-					pendingReturnKey = returnKey;
+					if ( clientId ) {
+						selectBlock( clientId );
+					}
+					isReturnPending = true;
 					onEdit();
 				} }
 			>

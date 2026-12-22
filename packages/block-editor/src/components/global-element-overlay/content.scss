@@ -28,6 +28,11 @@
 	// The element stays the thing clicked: a click on the tint selects it.
 	pointer-events: none;
 	background: color-mix(in srgb, var(--wp-block-synced-color) 8%, transparent);
+	// A tint alone all but disappears on a dark element. The outline shows the
+	// element's edges on any background, so the button reads as belonging to
+	// the editor rather than to the element's content.
+	outline: 1px solid var(--wp-block-synced-color);
+	outline-offset: -1px;
 	opacity: 0;
 
 	@media (prefers-reduced-motion: no-preference) {

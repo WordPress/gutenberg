@@ -151,6 +151,26 @@ function ReusableBlockControl( {
 	);
 }
 
+/**
+ * Whether any of a synced pattern's blocks is bound to a source, such as
+ * pattern overrides or post meta. The editor lets those be edited from the
+ * instance on the page; the rest of the pattern only from its own editor.
+ *
+ * @param blocks The pattern's blocks.
+ * @return Whether any of them has a binding.
+ */
+function hasBoundBlocks( blocks?: Block[] ): boolean {
+	return !! blocks?.some(
+		( block ) =>
+			Object.keys(
+				(
+					block.attributes?.metadata as
+						{ bindings?: Record< string, unknown > } | undefined
+				 )?.bindings ?? {}
+			).length > 0 || hasBoundBlocks( block.innerBlocks )
+	);
+}
+
 const EMPTY_OBJECT: Record< string, unknown > = {};
 const EMPTY_ARRAY: Block[] = [];
 
@@ -313,20 +333,22 @@ function ReusableBlockEdit( {
 		}
 	};
 
+	const hasBound = useMemo( () => hasBoundBlocks( blocks ), [ blocks ] );
+
 	/*
 	 * The pattern is a global element: it opens in its own editor from the
 	 * button laid over it, which takes the place of the toolbar's "Edit
 	 * original". The rest of its toolbar stays, since moving, detaching and
 	 * removing it are still the page's to do.
 	 *
-	 * A pattern with overrides is partly edited here, on the page, and a
-	 * button over it would stand in the way of that. It keeps "Edit original"
-	 * in its toolbar instead.
+	 * A pattern with bound blocks, such as overrides, is partly edited here,
+	 * on the page, and a button over it would stand in the way of that. It
+	 * keeps "Edit original" in its toolbar instead.
 	 */
 	const hasOverlay =
 		! isResolving &&
 		! isMissing &&
-		! canOverrideBlocks &&
+		! hasBound &&
 		canUserEdit &&
 		!! onNavigateToEntityRecord &&
 		blockEditingMode !== 'disabled';
@@ -357,6 +379,7 @@ function ReusableBlockEdit( {
 						clientId={ clientId }
 						postType="wp_block"
 						postId={ ref }
+						label={ hasOverlay ? __( 'Edit pattern' ) : undefined }
 					/>
 					<ReusableBlockControl
 						recordId={ ref }
@@ -377,10 +400,8 @@ function ReusableBlockEdit( {
 					{ innerBlocksProps.children }
 					{ hasOverlay && (
 						<GlobalElementOverlay
-							clientId={ clientId }
 							label={ __( 'Edit pattern' ) }
 							onEdit={ handleEditOriginal }
-							returnKey={ `wp_block:${ ref }` }
 						/>
 					) }
 				</div>

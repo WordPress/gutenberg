@@ -18,6 +18,11 @@ interface EditOriginalInspectorButtonProps {
 	postType: string;
 	/** The entity's ID. The button is disabled while it's unknown. */
 	postId?: number | string;
+	/**
+	 * What the button says, where the block names the entity's editor some
+	 * other way, such as "Edit header". Defaults to "Edit original".
+	 */
+	label?: string;
 }
 
 /**
@@ -30,11 +35,13 @@ interface EditOriginalInspectorButtonProps {
  * @param props.clientId Client ID of the block that renders the entity.
  * @param props.postType The entity's post type.
  * @param props.postId   The entity's ID.
+ * @param props.label    What the button says.
  */
 export default function EditOriginalInspectorButton( {
 	clientId,
 	postType,
 	postId,
+	label,
 }: EditOriginalInspectorButtonProps ) {
 	const { canUserEdit, onNavigateToEntityRecord } = useSelect(
 		( select ) => {
@@ -82,7 +89,7 @@ export default function EditOriginalInspectorButton( {
 							accessibleWhenDisabled
 							disabled={ ! postId }
 						>
-							{ __( 'Edit original' ) }
+							{ label ?? __( 'Edit original' ) }
 						</WCButton>
 					</Stack>
 				)

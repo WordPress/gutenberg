@@ -25,8 +25,6 @@ type EditorLayout = NonNullable<
 type LayoutConfig = TemplatePartAttributes[ 'layout' ];
 
 interface InnerBlocksProps {
-	/** The template part block. */
-	clientId: string;
 	postId: string;
 	hasInnerBlocks?: boolean;
 	layout?: LayoutConfig;
@@ -123,7 +121,6 @@ function NonEditableTemplatePartPreview( {
 }
 
 function EditableTemplatePartInnerBlocks( {
-	clientId,
 	postId: id,
 	hasInnerBlocks,
 	layout,
@@ -173,18 +170,12 @@ function EditableTemplatePartInnerBlocks( {
 	return (
 		<TagName { ...innerBlocksProps } onDoubleClick={ onEdit }>
 			{ innerBlocksProps.children }
-			<GlobalElementOverlay
-				clientId={ clientId }
-				label={ editLabel }
-				onEdit={ onEdit }
-				returnKey={ `wp_template_part:${ id }` }
-			/>
+			<GlobalElementOverlay label={ editLabel } onEdit={ onEdit } />
 		</TagName>
 	);
 }
 
 export default function TemplatePartInnerBlocks( {
-	clientId,
 	postId: id,
 	hasInnerBlocks,
 	layout,
@@ -220,7 +211,6 @@ export default function TemplatePartInnerBlocks( {
 
 	return (
 		<TemplatePartInnerBlocksComponent
-			clientId={ clientId }
 			postId={ id }
 			hasInnerBlocks={ hasInnerBlocks }
 			layout={ layout }

@@ -8,7 +8,7 @@
 
 ### Enhancements
 
--   Template Part, Pattern: While a page is edited with its template shown, a template part shows a button that names it, such as "Edit header", instead of a block toolbar, and opens it in its own editor. A synced pattern without overrides shows "Edit pattern" in place of its toolbar's "Edit original" ([#88738](https://github.com/WordPress/gutenberg/pull/88738)).
+-   Template Part, Pattern: While a page is edited with its template shown, a template part shows a button that names it, such as "Edit header", instead of a block toolbar, and opens it in its own editor. A synced pattern none of whose blocks is bound to a source, such as pattern overrides, shows "Edit pattern" in place of "Edit original" ([#88738](https://github.com/WordPress/gutenberg/pull/88738)).
 
 ### Bug Fixes
 
