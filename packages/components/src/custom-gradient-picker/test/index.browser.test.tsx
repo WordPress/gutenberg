@@ -159,31 +159,41 @@ describe( 'CustomGradientPicker', () => {
 	} );
 
 	describe( 'control point removal', () => {
-		it( 'moves focus to the previous point after removing the last one', async () => {
-			const user = userEvent.setup();
-			await render(
-				<ControlledCustomGradientPicker initialValue="linear-gradient(90deg,#ff0000 0%,#00ff00 50%,#0000ff 100%)" />
-			);
+		it.each( [
+			[ 'next', 'a middle', 50, 100 ],
+			[ 'previous', 'the last', 100, 50 ],
+		] )(
+			'moves focus to the %s point after removing %s one',
+			async ( _target, _removed, position, focusedPosition ) => {
+				const user = userEvent.setup();
+				await render(
+					<ControlledCustomGradientPicker initialValue="linear-gradient(90deg,#ff0000 0%,#00ff00 50%,#0000ff 100%)" />
+				);
 
-			screen
-				.getByRole( 'button', {
-					name: /position 100% with color code/,
-				} )
-				.focus();
-			await user.keyboard( '[Enter]' );
-			(
-				await screen.findByRole( 'button', {
-					name: 'Remove Control Point',
-				} )
-			).focus();
-			await user.keyboard( '[Enter]' );
+				screen
+					.getByRole( 'button', {
+						name: new RegExp(
+							`position ${ position }% with color code`
+						),
+					} )
+					.focus();
+				await user.keyboard( '[Enter]' );
+				(
+					await screen.findByRole( 'button', {
+						name: 'Remove Control Point',
+					} )
+				).focus();
+				await user.keyboard( '[Enter]' );
 
-			expect(
-				screen.getByRole( 'button', {
-					name: /position 50% with color code/,
-				} )
-			).toHaveFocus();
-		} );
+				expect(
+					screen.getByRole( 'button', {
+						name: new RegExp(
+							`position ${ focusedPosition }% with color code`
+						),
+					} )
+				).toHaveFocus();
+			}
+		);
 	} );
 
 	describe( 'GradientTypePicker selection', () => {
