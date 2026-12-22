@@ -3471,6 +3471,7 @@ export const __experimentalGetActiveBlockIdByBlockNames = createSelector(
 	( state: State, validBlockNames: string[] ) => [
 		state.selection.selectionStart.clientId,
 		state.selection.selectionEnd.clientId,
+		state.selection.orderedSelectionClientIds,
 		validBlockNames,
 	]
 );

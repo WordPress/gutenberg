@@ -122,6 +122,29 @@ describe( 'block selection with multiSelectClientIds', () => {
 		);
 	} );
 
+	it( 'updates the active parent when the first selected block changes without moving the start and end', () => {
+		const [ a, , c, , e ] = blocks;
+		const firstParent = createBlock( 'core/test-selection', {}, [ a ] );
+		const secondParent = createBlock( 'core/test-selection', {}, [ c, e ] );
+		const actions = registry.dispatch( store );
+		const selectors = registry.select( store );
+		const { multiSelectClientIds } = unlock( actions );
+		const blockNames = [ 'core/test-selection' ];
+		actions.resetBlocks( [ firstParent, secondParent ] );
+
+		multiSelectClientIds( [ a.clientId, e.clientId ] );
+		expect(
+			selectors.__experimentalGetActiveBlockIdByBlockNames( blockNames )
+		).toBe( firstParent.clientId );
+
+		multiSelectClientIds( [ c.clientId, e.clientId ] );
+		expect( selectors.getBlockSelectionStart() ).toBe( e.clientId );
+		expect( selectors.getBlockSelectionEnd() ).toBe( e.clientId );
+		expect(
+			selectors.__experimentalGetActiveBlockIdByBlockNames( blockNames )
+		).toBe( secondParent.clientId );
+	} );
+
 	it( 'ignores duplicate and missing client IDs and supports zero or one selected block', () => {
 		const id = blocks[ 0 ].clientId;
 		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
