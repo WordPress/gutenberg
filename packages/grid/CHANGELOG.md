@@ -10,7 +10,7 @@
 
 ### Bug Fixes
 
--   `DashboardGrid` and `DashboardLanes`: The drag preview's shadow scales with the lifted preview, so the edge the `--wpds-shadow-outer-*` tokens draw stays visible while dragging ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+-   `DashboardGrid` and `DashboardLanes`: The drag preview's shadow scales with the lifted preview, so the edge the `--wpds-shadow-outer-*` tokens draw stays visible while dragging ([#88984](https://github.com/WordPress/gutenberg/pull/88984)).
 
 ## 0.13.0 (2026-12-02)
 
