@@ -6,6 +6,10 @@
 
 -   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
 
+### Enhancements
+
+-   Image: Show a spinner in the lightbox while the next image loads after a swipe ([#88793](https://github.com/WordPress/gutenberg/pull/88793)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
