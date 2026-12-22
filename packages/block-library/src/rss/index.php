@@ -57,8 +57,7 @@ function render_block_core_rss( $attributes ) {
 		if ( empty( $title ) ) {
 			$title = __( '(no title)' );
 		}
-		$link = $item->get_link();
-		$link = esc_url( $link );
+		$link = esc_url( (string) $item->get_link() );
 
 		if ( $link ) {
 			$title = "<a href='{$link}'{$link_attributes}>{$title}</a>";
@@ -94,7 +93,7 @@ function render_block_core_rss( $attributes ) {
 		}
 
 		$excerpt     = '';
-		$description = $item->get_description();
+		$description = (string) $item->get_description();
 		if ( $attributes['displayExcerpt'] && ! empty( $description ) ) {
 			$excerpt = html_entity_decode( $description, ENT_QUOTES, get_option( 'blog_charset' ) );
 			$excerpt = esc_attr( wp_trim_words( $excerpt, $attributes['excerptLength'], ' [&hellip;]' ) );

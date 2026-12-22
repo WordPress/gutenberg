@@ -33,13 +33,13 @@ class Tests_Blocks_Render_Rss extends WP_UnitTestCase {
 	 */
 	public function mock_http_request( $response, $args, $url ) {
 		$feeds = array(
-			'https://example.com/testrss.xml'     => 'feed-with-gmt-offset.xml',
-			'https://example.com/testrss-dst.xml' => 'feed-across-dst.xml',
+			'https://example.com/testrss.xml'          => 'feed-with-gmt-offset.xml',
+			'https://example.com/testrss-dst.xml'      => 'feed-across-dst.xml',
+			'https://example.com/testrss-no-title.xml' => 'feed-without-title.xml',
+			'https://example.com/testrss-no-link.xml'  => 'feed-without-link.xml',
 		);
 
-		if ( 'https://example.com/testrss-no-title.xml' === $url ) {
-			$body = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Test RSS Feed</title><link>https://www.example.com</link><description>An item without a title.</description><item><link>https://www.example.com/untitled</link><guid isPermaLink="true">https://www.example.com/untitled</guid><description>A post without a title.</description><pubDate>Wed, 19 Mar 2025 10:00:00 +0000</pubDate></item></channel></rss>';
-		} elseif ( isset( $feeds[ $url ] ) ) {
+		if ( isset( $feeds[ $url ] ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			$body = file_get_contents( GUTENBERG_DIR_TESTDATA . 'feed/' . $feeds[ $url ] );
 		} else {
@@ -164,5 +164,28 @@ class Tests_Blocks_Render_Rss extends WP_UnitTestCase {
 		$rendered_html = gutenberg_render_block_core_rss( $attributes );
 
 		$this->assertStringContainsString( '(no title)', $rendered_html );
+	}
+
+	/**
+	 * Test that an item without a link renders its title without a link.
+	 *
+	 * @covers ::gutenberg_render_block_core_rss
+	 */
+	public function test_rss_item_without_link() {
+		$this->setup_block_context();
+
+		$attributes = array(
+			'feedURL'        => 'https://example.com/testrss-no-link.xml',
+			'itemsToShow'    => 1,
+			'displayExcerpt' => false,
+			'displayAuthor'  => false,
+			'displayDate'    => false,
+			'blockLayout'    => 'list',
+		);
+
+		$rendered_html = gutenberg_render_block_core_rss( $attributes );
+
+		$this->assertStringContainsString( 'A post without a link', $rendered_html );
+		$this->assertStringNotContainsString( '<a ', $rendered_html );
 	}
 }
