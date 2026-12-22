@@ -1409,9 +1409,13 @@ export const mergeBlocks =
 			return;
 		}
 
+		// This branch moves blockB's inner blocks into blockA and then removes
+		// blockB, so skip it when blockB is locked. An empty blockA is then
+		// removed below instead.
 		if (
 			! blockAType.merge &&
-			getBlockSupport( blockA.name, '__experimentalOnMerge' )
+			getBlockSupport( blockA.name, '__experimentalOnMerge' ) &&
+			select.canRemoveBlock( clientIdB )
 		) {
 			// If there's no merge function defined, attempt merging inner
 			// blocks.
