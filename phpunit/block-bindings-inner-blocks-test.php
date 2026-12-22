@@ -334,12 +334,6 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	 */
 	public function test_value_of_a_source_that_is_not_registered_is_skipped() {
 		$block = new WP_Block( parse_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"test/not-registered"}}}} --><div class="wp-block-group"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div><!-- /wp:group -->' )[0] );
-		if ( function_exists( '_block_bindings_parse_bound_inner_blocks' ) ) {
-			$this->assertFalse( has_filter( 'block_bindings_source_value', 'gutenberg_block_bindings_replace_inner_blocks' ) );
-		} else {
-			$value = apply_filters( 'block_bindings_source_value', '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->', 'test/not-registered', array(), $block, 'innerBlocks' );
-			$this->assertNull( $value );
-		}
 		$this->assertStringContainsString( '>Default</p>', $block->render() );
 	}
 
@@ -402,6 +396,21 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$output      = $this->render_group();
 		$this->assertStringContainsString( '>Nested own</p>', $output );
 		$this->assertSame( 2, substr_count( $output, '<div class="wp-block-group">' ) );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_rendering_the_same_binding_from_its_source_uses_the_fallback() {
+		$this->value_callback = function () {
+			if ( 1 === $this->inner_blocks_calls ) {
+				$this->assertStringContainsString( '>Default</p>', $this->render_group() );
+			}
+			return '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		};
+
+		$this->assertStringContainsString( '>One</p>', $this->render_group() );
+		$this->assertSame( 1, $this->inner_blocks_calls );
 	}
 
 	/**
@@ -1188,6 +1197,25 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	/**
 	 * @ticket 66415
 	 */
+	public function test_rejected_values_do_not_spend_the_budget() {
+		$this->value_callback = function ( $source_args ) {
+			$item = $source_args['item'] ?? null;
+			if ( null !== $item ) {
+				return 101 === $item ? '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->' : null;
+			}
+			$value = '';
+			foreach ( range( 1, 101 ) as $number ) {
+				$value .= $this->bound_group_markup( array( 'item' => $number ) );
+			}
+			return $value;
+		};
+
+		$this->assertStringContainsString( '>Supplied</p>', $this->render_group() );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_budget_starts_again_for_the_next_outermost_bound_block() {
 		$this->value_callback = function () {
 			$value = '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->';
@@ -1200,5 +1228,209 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$output = $this->render_group();
 
 		$this->assertSame( 101, substr_count( $output, '>Supplied</p>' ) );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::wp_trim_excerpt
+	 */
+	public function test_automatic_excerpt_strips_shortcodes_from_supplied_blocks() {
+		$post        = self::factory()->post->create_and_get( array( 'post_content' => $this->bound_group_markup() ) );
+		$this->value = '<!-- wp:paragraph --><p>Text [sample]</p><!-- /wp:paragraph -->';
+		add_shortcode(
+			'sample',
+			static function () {
+				return 'Rendered';
+			}
+		);
+		$excerpt = wp_trim_excerpt( '', $post );
+		remove_shortcode( 'sample' );
+
+		$this->assertSame( 'Text', $excerpt );
+		$this->assertStringContainsString( 'Text [sample]', $this->render_group() );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_does_not_filter_an_independent_render() {
+		register_block_type(
+			'test/format',
+			array(
+				'render_callback' => static function () {
+					return 'Formatted';
+				},
+			)
+		);
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$separate    = null;
+		$render      = static function ( $html ) use ( &$separate ) {
+			$separate = do_blocks( '<!-- wp:test/format /-->' );
+			return $html;
+		};
+		add_filter( 'render_block_core/paragraph', $render );
+		$excerpt = excerpt_remove_blocks( $this->bound_group_markup() );
+		remove_filter( 'render_block_core/paragraph', $render );
+
+		$this->assertSame( 'Formatted', $separate );
+		$this->assertStringContainsString( '>One</p>', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_of_saved_children_skips_the_group_render_filter() {
+		$append = static function ( $html ) {
+			return $html . ' Subscribe';
+		};
+		add_filter( 'render_block_core/group', $append );
+		$excerpt = excerpt_remove_blocks( $this->bound_group_markup() );
+		remove_filter( 'render_block_core/group', $append );
+
+		$this->assertSame( 'Nested own', wp_strip_all_tags( $excerpt ) );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::wp_trim_excerpt
+	 */
+	public function test_bound_excerpt_uses_the_requested_post_inside_a_wrapper() {
+		$current   = self::factory()->post->create_and_get();
+		$markup    = '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"test/parent-post"}}}} --><div></div><!-- /wp:group -->';
+		$requested = self::factory()->post->create_and_get(
+			array(
+				'post_excerpt' => '',
+				'post_content' => '<!-- wp:group --><div>' . $markup . '</div><!-- /wp:group -->',
+			)
+		);
+		register_block_bindings_source(
+			'test/parent-post',
+			array(
+				'label'              => 'Post',
+				'uses_context'       => array( 'postId', 'postType' ),
+				'get_value_callback' => static function ( $args, $block ) {
+					return sprintf( '<!-- wp:paragraph --><p>%s %d</p><!-- /wp:paragraph -->', $block->context['postType'], $block->context['postId'] );
+				},
+			)
+		);
+
+		$GLOBALS['post'] = $current;
+		$this->assertSame( 'post ' . $requested->ID, get_the_excerpt( $requested ) );
+		$this->assertSame( $current, $GLOBALS['post'] );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_has_the_text_of_the_value() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Two</p><!-- /wp:paragraph -->';
+		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
+		$this->assertStringContainsString( '>One</p>', $excerpt );
+		$this->assertStringContainsString( '>Two</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Default', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_of_a_rejected_value_has_the_text_of_the_own_inner_blocks() {
+		$this->value = 'Plain text';
+		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
+		$this->assertStringContainsString( '>Default</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Plain text', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_of_the_value_is_sanitized() {
+		$this->value = '<!-- wp:paragraph --><p>One<script>alert(1)</script></p><!-- /wp:paragraph -->';
+		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
+		$this->assertStringContainsString( 'One', $excerpt );
+		$this->assertStringNotContainsString( '<script', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_leaves_out_the_blocks_of_the_value_that_excerpts_do_not_allow() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:code --><pre class="wp-block-code"><code>Code</code></pre><!-- /wp:code -->';
+		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
+		$this->assertStringContainsString( '>One</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Code', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_leaves_out_the_hidden_blocks_of_the_value() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:paragraph {"metadata":{"blockVisibility":false}} --><p>Hidden</p><!-- /wp:paragraph -->';
+		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
+		$this->assertStringContainsString( '>One</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Hidden', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_leaves_out_the_blocks_that_excerpts_do_not_allow_from_the_value_of_a_group_without_own_inner_blocks() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:code --><pre class="wp-block-code"><code>Code</code></pre><!-- /wp:code -->';
+		$excerpt     = excerpt_remove_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-group"></div><!-- /wp:group -->' );
+		$this->assertStringContainsString( '>One</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Code', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_has_the_text_of_the_value_of_a_group_inside_another_group() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$excerpt     = excerpt_remove_blocks( '<!-- wp:group --><div class="wp-block-group">' . $this->bound_group_markup( array(), 'Default' ) . '</div><!-- /wp:group -->' );
+		$this->assertStringContainsString( '>One</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Default', $excerpt );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::excerpt_remove_blocks
+	 */
+	public function test_excerpt_ignores_bindings_to_the_same_source_inside_the_value() {
+		$this->value = $this->bound_group_markup();
+		$excerpt     = excerpt_remove_blocks( $this->bound_group_markup( array(), 'Default' ) );
+		$this->assertStringContainsString( '>Nested own</p>', $excerpt );
+		$this->assertStringNotContainsString( 'Default', $excerpt );
+		$this->assertSame( 2, substr_count( $excerpt, '<div class="wp-block-group">' ) );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_reading_the_blocks_excerpts_allow_does_not_change_parsing() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		apply_filters( 'excerpt_allowed_blocks', array( 'core/group', 'core/paragraph' ) );
+
+		$this->assertSame( 'core/group', parse_blocks( $this->bound_group_markup() )[0]['blockName'] );
+		$this->assertSame( 0, $this->inner_blocks_calls );
 	}
 }

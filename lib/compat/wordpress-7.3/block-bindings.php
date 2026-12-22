@@ -5,8 +5,7 @@
  * A block bindings source supplies the inner blocks of a Group or Column block
  * through `metadata.bindings.innerBlocks`. Block markup replaces the fallback
  * inner blocks, an empty string removes them, and any other value keeps them.
- * Automatic excerpts use the fallback inner blocks when present. Without
- * fallback blocks, the excerpt renders the bound block.
+ * Automatic excerpts show the supplied inner blocks too.
  *
  * In Core, this goes in `get_block_bindings_supported_attributes()`,
  * `get_block_editor_settings()` and `wp-includes/block-bindings/inner-blocks.php`.
@@ -121,11 +120,13 @@ function gutenberg_block_bindings_forget_rendered_inner_blocks( $block_content, 
 				--Gutenberg_Block_Bindings_Inner_Blocks::$rendering[ $index ]['nested_renders'];
 				break;
 			}
-			$own                     = $rendering['own_inner_blocks'];
-			$instance->parsed_block  = array_merge( $instance->parsed_block, $own['parsed_block'] );
-			$instance->inner_blocks  = $own['inner_blocks'];
-			$instance->inner_content = $own['inner_content'];
-			$instance->inner_html    = $own['inner_html'];
+			$own = $rendering['own_inner_blocks'];
+			if ( null !== $own ) {
+				$instance->parsed_block  = array_merge( $instance->parsed_block, $own['parsed_block'] );
+				$instance->inner_blocks  = $own['inner_blocks'];
+				$instance->inner_content = $own['inner_content'];
+				$instance->inner_html    = $own['inner_html'];
+			}
 			Gutenberg_Block_Bindings_Inner_Blocks::$rendering = array_slice( Gutenberg_Block_Bindings_Inner_Blocks::$rendering, 0, $index );
 			break;
 		}
@@ -269,19 +270,111 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
 }
 
 /**
+ * Starts tracking the source call of a bound block.
+ *
+ * The block keeps its fallback inner blocks, and its source isn't called, when:
+ *
+ * - The binding comes from `__default`, not from the block itself.
+ * - The source isn't registered.
+ * - The same source call is already running or rendering, so sources can't loop
+ *   forever. A source call is the source, its arguments, the context it uses,
+ *   and the block name and attributes.
+ * - The outermost binding has supplied 100 nested bindings, counting siblings.
+ *
+ * @since 7.3.0
+ *
+ * @param WP_Block $block The block instance.
+ * @return bool Whether to call the source.
+ */
+function gutenberg_block_bindings_start_inner_blocks( $block ) {
+	// A filter can render the same instance again while its children are rendering.
+	foreach ( Gutenberg_Block_Bindings_Inner_Blocks::$rendering as $index => $rendering ) {
+		if ( $rendering['bound_block'] === $block ) {
+			++Gutenberg_Block_Bindings_Inner_Blocks::$rendering[ $index ]['nested_renders'];
+			return false;
+		}
+	}
+
+	$binding     = _wp_array_get( $block->parsed_block, array( 'attrs', 'metadata', 'bindings', 'innerBlocks' ) );
+	$source_name = is_array( $binding ) ? ( $binding['source'] ?? null ) : null;
+	$source      = is_string( $source_name ) ? get_block_bindings_source( $source_name ) : null;
+	if ( ! is_array( $binding ) || null === $source ) {
+		return false;
+	}
+
+	// WP_Block adds the context of the source right before calling it.
+	$get_available_context = Closure::bind(
+		static function ( WP_Block $block ) {
+			return $block->available_context;
+		},
+		null,
+		WP_Block::class
+	);
+	$available_context     = $get_available_context( $block );
+
+	$uses_context = array_flip( (array) $source->uses_context );
+	$context      = array_intersect_key( $available_context, $uses_context ) + array_intersect_key( $block->context, $uses_context );
+	$source_args  = isset( $binding['args'] ) && is_array( $binding['args'] ) ? $binding['args'] : array();
+	$source_call  = array( $source->name, $source_args, $context, $block->name, $block->attributes );
+	wp_recursive_ksort( $source_call );
+
+	$is_nested = array() !== Gutenberg_Block_Bindings_Inner_Blocks::$rendering;
+	if ( $is_nested && Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent >= 100 ) {
+		return false;
+	}
+	foreach ( Gutenberg_Block_Bindings_Inner_Blocks::$rendering as $rendering ) {
+		if ( $rendering['source_call'] === $source_call ) {
+			return false;
+		}
+	}
+
+	Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent = $is_nested ? Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent + 1 : 0;
+	Gutenberg_Block_Bindings_Inner_Blocks::$rendering[]  = array(
+		'bound_block'      => $block,
+		'source_name'      => $source->name,
+		'source_call'      => $source_call,
+		'nested_renders'   => 0,
+		'own_inner_blocks' => null,
+	);
+	return true;
+}
+
+/**
+ * Leaves `innerBlocks` out of the attributes a rendering block can bind when its
+ * source must not run.
+ *
+ * `WP_Block` reads these attributes right before it calls the sources, and no
+ * other hook runs there, so the block instance comes from the call stack.
+ *
+ * @since 7.3.0
+ *
+ * @param string[] $supported_attributes The attributes supported by block bindings.
+ * @return string[] The supported attributes.
+ */
+function gutenberg_block_bindings_maybe_skip_inner_blocks( $supported_attributes ) {
+	if ( ! in_array( 'innerBlocks', $supported_attributes, true ) ) {
+		return $supported_attributes;
+	}
+
+	foreach ( debug_backtrace( DEBUG_BACKTRACE_PROVIDE_OBJECT | DEBUG_BACKTRACE_IGNORE_ARGS, 6 ) as $frame ) {
+		$block = $frame['object'] ?? null;
+		if ( $block instanceof WP_Block && 'process_block_bindings' === $frame['function'] ) {
+			return gutenberg_block_bindings_start_inner_blocks( $block )
+				? $supported_attributes
+				: array_values( array_diff( $supported_attributes, array( 'innerBlocks' ) ) );
+		}
+	}
+	return $supported_attributes;
+}
+add_filter( 'block_bindings_supported_attributes_core/group', 'gutenberg_block_bindings_maybe_skip_inner_blocks', PHP_INT_MAX );
+add_filter( 'block_bindings_supported_attributes_core/column', 'gutenberg_block_bindings_maybe_skip_inner_blocks', PHP_INT_MAX );
+
+/**
  * Replaces the inner blocks of a bound block with the ones its source supplies.
  * During rendering, returns null so the value never becomes an attribute.
  *
- * The block keeps its fallback inner blocks when:
- *
- * - The binding comes from `__default`, not from the block itself.
- * - The value supplies no inner blocks.
- * - The same source call is already rendering, so supplied blocks can't loop
- *   forever. A source call is the source, its arguments, the context it uses,
- *   and the block name and attributes. A source that renders its own binding
- *   before returning isn't covered.
- * - The outermost binding has supplied 100 nested bindings, counting siblings.
- * - The block has no element to put them in.
+ * The block keeps its fallback inner blocks when the value supplies none, or
+ * when the block has no element to put them in.
  *
  * @since 7.3.0
  *
@@ -293,85 +386,43 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
  * @return mixed The value, or null when rendering a Group or Column binding.
  */
 function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $source_args, $block_instance, $attribute_name ) {
-	if ( 'innerBlocks' !== $attribute_name || ! in_array( $block_instance->name, array( 'core/group', 'core/column' ), true ) ) {
+	$depth     = count( Gutenberg_Block_Bindings_Inner_Blocks::$rendering ) - 1;
+	$rendering = Gutenberg_Block_Bindings_Inner_Blocks::$rendering[ $depth ] ?? null;
+
+	// Anything else is a direct read of a source, not the block's own binding.
+	if (
+		'innerBlocks' !== $attribute_name ||
+		null === $rendering ||
+		$rendering['bound_block'] !== $block_instance ||
+		$rendering['source_name'] !== $source_name ||
+		null !== $rendering['own_inner_blocks']
+	) {
 		return $value;
 	}
-
-	$source = get_block_bindings_source( $source_name );
-	if ( null === $source ) {
-		return null;
-	}
-
-	// Older Core runs this filter for direct source reads too. Only the block's
-	// own binding pass has a matching render filter to restore the children.
-	$trace = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 8 );
-	foreach ( $trace as $index => $frame ) {
-		if ( WP_Block_Bindings_Source::class === ( $frame['class'] ?? null ) && 'get_value' === $frame['function'] ) {
-			$caller = $trace[ $index + 1 ] ?? array();
-			break;
-		}
-	}
-	if ( WP_Block::class !== ( $caller['class'] ?? null ) || 'process_block_bindings' !== ( $caller['function'] ?? null ) ) {
-		return $value;
-	}
-
-	// A filter can render the same instance again while its children are rendering.
-	foreach ( Gutenberg_Block_Bindings_Inner_Blocks::$rendering as $index => $rendering ) {
-		if ( $rendering['bound_block'] === $block_instance ) {
-			++Gutenberg_Block_Bindings_Inner_Blocks::$rendering[ $index ]['nested_renders'];
-			return null;
-		}
-	}
-
-	$own_binding_source = _wp_array_get( $block_instance->parsed_block, array( 'attrs', 'metadata', 'bindings', 'innerBlocks', 'source' ) );
-	if ( $own_binding_source !== $source_name || ! is_string( $value ) || ! gutenberg_block_bindings_is_inner_blocks_value( $value ) ) {
-		return null;
-	}
-
-	$context     = array_intersect_key( $block_instance->context, array_flip( (array) $source->uses_context ) );
-	$source_call = array( $source_name, $source_args, $context, $block_instance->name, $block_instance->attributes );
-	wp_recursive_ksort( $source_call );
-	foreach ( Gutenberg_Block_Bindings_Inner_Blocks::$rendering as $rendering ) {
-		if ( $rendering['source_call'] === $source_call ) {
-			return null;
-		}
-	}
-
-	$depth = count( Gutenberg_Block_Bindings_Inner_Blocks::$rendering );
-	if ( $depth > 0 && Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent >= 100 ) {
-		return null;
-	}
-
-	$own_inner_blocks = array(
-		'parsed_block'  => array_intersect_key( $block_instance->parsed_block, array_flip( array( 'innerBlocks', 'innerContent', 'innerHTML' ) ) ),
-		'inner_blocks'  => $block_instance->inner_blocks,
-		'inner_content' => $block_instance->inner_content,
-		'inner_html'    => $block_instance->inner_html,
-	);
-
-	// Expanding an embed can render another block with the same binding.
-	Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent = $depth > 0 ? Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent + 1 : 0;
-	Gutenberg_Block_Bindings_Inner_Blocks::$rendering[]  = array(
-		'bound_block'      => $block_instance,
-		'source_call'      => $source_call,
-		'nested_renders'   => 0,
-		'own_inner_blocks' => $own_inner_blocks,
-	);
 
 	try {
-		$blocks        = gutenberg_block_bindings_parse_bound_inner_blocks( $value );
-		$inner_content = gutenberg_block_bindings_get_inner_content_with_slots( $block_instance->parsed_block['innerContent'] ?? null, count( $blocks ) );
-		if ( null === $inner_content ) {
-			return null;
+		if ( is_string( $value ) && gutenberg_block_bindings_is_inner_blocks_value( $value ) ) {
+			$blocks        = gutenberg_block_bindings_parse_bound_inner_blocks( $value );
+			$inner_content = gutenberg_block_bindings_get_inner_content_with_slots( $block_instance->parsed_block['innerContent'] ?? null, count( $blocks ) );
 		}
 	} finally {
-		if ( ! isset( $inner_content ) ) {
+		if ( ! isset( $blocks, $inner_content ) ) {
 			Gutenberg_Block_Bindings_Inner_Blocks::$rendering = array_slice( Gutenberg_Block_Bindings_Inner_Blocks::$rendering, 0, $depth );
 			if ( $depth > 0 ) {
 				--Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent;
 			}
 		}
 	}
+	if ( ! isset( $blocks, $inner_content ) ) {
+		return null;
+	}
+
+	Gutenberg_Block_Bindings_Inner_Blocks::$rendering[ $depth ]['own_inner_blocks'] = array(
+		'parsed_block'  => array_intersect_key( $block_instance->parsed_block, array_flip( array( 'innerBlocks', 'innerContent', 'innerHTML' ) ) ),
+		'inner_blocks'  => $block_instance->inner_blocks,
+		'inner_content' => $block_instance->inner_content,
+		'inner_html'    => $block_instance->inner_html,
+	);
 
 	$block_instance->parsed_block['innerBlocks']  = $blocks;
 	$block_instance->parsed_block['innerContent'] = $inner_content;
@@ -383,3 +434,4 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 	return null;
 }
 add_filter( 'block_bindings_source_value', 'gutenberg_block_bindings_replace_inner_blocks', PHP_INT_MAX, 5 );
+add_filter( 'excerpt_allowed_blocks', array( 'Gutenberg_Block_Bindings_Excerpt_Parser', 'start' ), PHP_INT_MAX );
