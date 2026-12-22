@@ -5,6 +5,7 @@ import {
 	cloneSanitizedBlock,
 	findTransform,
 	getBlockTransforms,
+	isUnmodifiedDefaultBlock,
 	pasteHandler,
 	store as blocksStore,
 } from '@wordpress/blocks';
@@ -108,12 +109,12 @@ export function onBlockDrop(
 			const sourceBlockIndex = getBlockIndex( sourceClientIds![ 0 ] );
 
 			// Skip moving blocks when the drop keeps their order, including
-			// drops between the dragged blocks. Custom insertion behavior may
-			// still change their visual placement.
+			// drops between or on the dragged blocks. Custom insertion behavior
+			// may still change their visual placement.
 			const lastSameOrderIndex =
 				operation === 'insert'
 					? sourceBlockIndex + sourceClientIds!.length
-					: sourceBlockIndex;
+					: sourceBlockIndex + sourceClientIds!.length - 1;
 			if (
 				sourceRootClientId === targetRootClientId &&
 				targetBlockIndex >= sourceBlockIndex &&
@@ -264,9 +265,9 @@ export default function useOnBlockDrop(
 		getBlockIndex,
 		getClientIdsOfDescendants,
 		getBlockOrder,
-		getBlocksByClientId,
 		getSettings,
 		getBlock,
+		getSelectedBlockClientIds,
 	} = useSelect( blockEditorStore );
 	const { getGroupingBlockName } = useSelect( blocksStore );
 	const {
@@ -276,6 +277,7 @@ export default function useOnBlockDrop(
 		clearSelectedBlock,
 		replaceBlocks,
 		removeBlocks,
+		selectBlock,
 	} = useDispatch( blockEditorStore );
 	const registry = useRegistry();
 
@@ -291,11 +293,17 @@ export default function useOnBlockDrop(
 			}
 			const clientIds = getBlockOrder( targetRootClientId );
 			const clientId = clientIds[ targetBlockIndex ];
-			if ( operation === 'replace' ) {
+			const target = getBlock( clientId );
+			if (
+				operation === 'replace' &&
+				target &&
+				// The target can get content during the drag.
+				isUnmodifiedDefaultBlock( target )
+			) {
 				replaceBlocks( clientId, blocks, undefined, initialPosition );
 			} else if ( operation === 'group' ) {
 				// The drop target block exists.
-				const targetBlock = getBlock( clientId )!;
+				const targetBlock = target!;
 				if ( nearestSide === 'left' ) {
 					blocks.push( targetBlock );
 				} else {
@@ -367,50 +375,67 @@ export default function useOnBlockDrop(
 			sourceRootClientId: string | null,
 			insertIndex: number
 		) => {
-			if ( operation === 'replace' ) {
-				const targetBlockClientIds =
-					getBlockOrder( targetRootClientId );
-				const targetBlockClientId =
-					targetBlockClientIds[ targetBlockIndex ];
-
-				registry.batch( () => {
-					onBlocksDrop?.( sourceClientIds, sourceRootClientId );
-					// Re-read the dragged blocks in case custom drop behavior
-					// updated them.
-					const sourceBlocks = getBlocksByClientId(
-						sourceClientIds
-					) as Block[];
-					// Remove the source blocks.
-					removeBlocks( sourceClientIds, false );
-					// Replace the target block with the source blocks.
-					replaceBlocks(
-						targetBlockClientId,
-						sourceBlocks,
-						undefined,
-						0
-					);
-				} );
-			} else {
-				registry.batch( () => {
-					onBlocksDrop?.( sourceClientIds, sourceRootClientId );
-					moveBlocksToPosition(
-						sourceClientIds,
-						sourceRootClientId,
-						targetRootClientId,
-						insertIndex
-					);
-				} );
+			// Another user can move the dragged blocks during the drag. Moving a
+			// block from a parent it has left would duplicate it, and a move
+			// within a parent takes the blocks that follow the first one.
+			const sourceOrder = getBlockOrder( sourceRootClientId );
+			const sourceIndex = sourceOrder.indexOf( sourceClientIds[ 0 ] );
+			const isSameParent = sourceRootClientId === targetRootClientId;
+			if (
+				sourceClientIds.some( ( clientId, index ) =>
+					isSameParent
+						? sourceOrder[ sourceIndex + index ] !== clientId
+						: ! sourceOrder.includes( clientId )
+				)
+			) {
+				return;
 			}
+
+			const targetClientId =
+				getBlockOrder( targetRootClientId )[ targetBlockIndex ];
+
+			registry.batch( () => {
+				onBlocksDrop?.( sourceClientIds, sourceRootClientId );
+				moveBlocksToPosition(
+					sourceClientIds,
+					sourceRootClientId,
+					targetRootClientId,
+					insertIndex
+				);
+
+				if ( operation !== 'replace' ) {
+					return;
+				}
+
+				// Keep the target unless the blocks are now before it and it is
+				// still empty. The move can be refused, and the target can get
+				// content during the drag.
+				const order = getBlockOrder( targetRootClientId );
+				const lastClientId = sourceClientIds.at( -1 )!;
+				if (
+					order[ order.indexOf( targetClientId ) - 1 ] !==
+						lastClientId ||
+					! isUnmodifiedDefaultBlock( getBlock( targetClientId )! )
+				) {
+					return;
+				}
+
+				if ( getSelectedBlockClientIds().includes( targetClientId ) ) {
+					selectBlock( lastClientId );
+				}
+				removeBlocks( targetClientId, false );
+			} );
 		},
 		[
 			operation,
+			getBlock,
 			getBlockOrder,
-			getBlocksByClientId,
+			getSelectedBlockClientIds,
 			moveBlocksToPosition,
 			onBlocksDrop,
 			registry,
 			removeBlocks,
-			replaceBlocks,
+			selectBlock,
 			targetBlockIndex,
 			targetRootClientId,
 		]

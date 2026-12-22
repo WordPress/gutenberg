@@ -14,6 +14,8 @@
 -   Fit text: Hide the Fit text control and its small font size warning for blocks that aren't in the `default` editing mode, so a content-only block, such as the template's Title in the page editor, no longer gets a Typography panel holding only that control ([#88743](https://github.com/WordPress/gutenberg/pull/88743)).
 -   `updateBlock`: Ignore `innerBlocks` updates instead of leaking them into block state, and log a development warning directing callers to `replaceInnerBlocks` ([#87953](https://github.com/WordPress/gutenberg/pull/87953)).
 -   Block visibility: Keep each selected block's own setting for a checkbox left indeterminate in the "Hide blocks" modal, instead of overwriting it for every selected block ([#87276](https://github.com/WordPress/gutenberg/pull/87276)).
+-   Drag and drop: Keep blocks selected and draggable after dropping them on an empty paragraph, and no longer lose or duplicate them ([#72987](https://github.com/WordPress/gutenberg/issues/72987)).
+-   Drag and drop: Fix selecting text inside a block right after dragging it in Safari ([#72987](https://github.com/WordPress/gutenberg/issues/72987)).
 
 ## 20.3.0 (2026-12-16)
 
