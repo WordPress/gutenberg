@@ -25,7 +25,7 @@
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		column-gap: 1em;
-		align-items: center;
+		align-items: start;
 
 		> :not(.wp-block-audio__cover) {
 			grid-column: 2;
@@ -35,7 +35,7 @@
 
 .wp-block-audio__cover {
 	grid-row: 1 / span 2;
-	width: min(8em, 30vw);
+	width: 4.5em;
 	aspect-ratio: 1;
 	object-fit: cover;
 }
