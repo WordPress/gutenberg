@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `--wpds-color-foreground-content-neutral-strong` for headings and other high-emphasis text. It currently matches `--wpds-color-foreground-content-neutral`, which is also its build-time fallback and its value inside a `ThemeProvider` from an older version of the package. If you bundle this package, update `@wordpress/ui` too: inside a `ThemeProvider` from this version, popups from `@wordpress/ui` versions before 0.22 can show headings in an unreadable color ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Internal
+
+-   Remove `checkAccessibleCombinations` and its contrast table, which nothing called. Ramp generation already checks the contrast targets ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
 ## 5.2.0 (2026-12-16)
 
 ### New Features
