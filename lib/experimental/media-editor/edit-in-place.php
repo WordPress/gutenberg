@@ -2,25 +2,24 @@
 /**
  * Edits attachments in place over the REST API.
  *
- * Core's `/wp/v2/media/<id>/edit` saves an edit as a new attachment. The
- * classic Edit Media screen does the opposite in `wp_save_image()`: it keeps
- * the attachment and swaps its file for a new `-e<suffix>` one, keeping the
- * previous files listed in `_wp_attachment_backup_sizes` so that
- * `wp_restore_image()` can bring them back. Only admin-ajax reaches that path.
+ * Core's `/wp/v2/media/<id>/edit` endpoint saves an edit as a new attachment.
+ * The classic Edit Media screen instead preserves the attachment and swaps
+ * its file for a new `-e<suffix>` one, keeping the previous files listed in
+ * `_wp_attachment_backup_sizes` so that `wp_restore_image()` can restore them.
+ * In core, only admin-ajax reaches that path, it isn't available in the REST API.
  *
- * This file brings the same behaviour to REST, in three parts:
+ * This file brings the same behaviour to the REST API:
  *
- * - `gutenberg_media_editor_commit_image_file()` is the primitive: given a
- *   full-size image file already saved next to the current one, it does the
+ * - `gutenberg_media_editor_commit_image_file()` provides the main logic:
+ *   given a full-size image file already saved next to the current one, it does the
  *   bookkeeping `wp_save_image()` does. The backup meta is the same, so the
  *   classic screen's "Restore original image" keeps working on the result.
  * - `/wp/v2/media/<id>/edit` gains a `mode` argument. `replace` runs the same
  *   modifiers core does, then commits the result in place. The default,
- *   `copy`, is core's behaviour untouched. This is the server-side processing
- *   path.
+ *   `copy`, matches what the REST API does prior to this change.
  * - `mode=restore` on the same route wraps `wp_restore_image()`, which puts
- *   the backed-up original and its sizes back under their own names. Core's
- *   image editor AJAX action has the same `restore` beside `save`. An
+ *   the backed-up original and its sizes back as the attachments main image.
+ *   Core's image editor AJAX action has the same `restore` beside `save`. An
  *   attachment that can be restored carries a `wp:action-restore-original`
  *   link in the edit context, the way core advertises other available
  *   actions; nothing about the backup itself is exposed.
@@ -29,14 +28,16 @@
  * the browser is not covered; it would send its files through `/sideload` and
  * `/finalize` and reuse the commit bookkeeping and the restore mode.
  *
- * Which attachments controller class is active depends on a filter, so nothing
- * here subclasses it: the change to core's `/edit` route (argument, callback)
- * is made on `rest_endpoints`, so the argument is validated and described
- * like any other, and the link rides `rest_prepare_attachment`. In core they
- * are changes to the controller's `register_routes()`, `edit_media_item()` and
- * `prepare_links()`, and the commit and modifier functions would be shared
- * with `wp_save_image()`. Moving this out of the experiment means a
- * `lib/compat/wordpress-7.x/` home and a backport entry.
+ * Which attachments controller class is active depends on a filter, so this file
+ * uses filters rather than subclassing the Attachments controlller itself.
+ *
+ * The change to core's `/edit` route (argument, callback) is made on `rest_endpoints`,
+ * so the argument is validated and described like any other, and the link is injected
+ * via `rest_prepare_attachment`.
+ *
+ * In core these will be changes to the controller's `register_routes()`,
+ * `edit_media_item()` and `prepare_links()`, and the commit and modifier functions
+ * would be shared with `wp_save_image()`.
  *
  * @package gutenberg
  */
