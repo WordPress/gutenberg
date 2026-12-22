@@ -9,7 +9,7 @@ import { focus } from '@wordpress/dom';
 import {
 	ToolbarButton,
 	NavigableMenu,
-	Button,
+	Button as WCButton,
 	MenuItem,
 	ToggleControl,
 	TextControl,
@@ -101,13 +101,7 @@ const ImageURLInputUI = ( {
 
 		let updatedRel;
 		if ( newLinkTarget ) {
-			const rels = ( rel ?? '' ).split( ' ' );
-			NEW_TAB_REL.forEach( ( relVal ) => {
-				if ( ! rels.includes( relVal ) ) {
-					rels.push( relVal );
-				}
-			} );
-			updatedRel = rels.join( ' ' );
+			updatedRel = rel || undefined;
 		} else {
 			const rels = ( rel ?? '' )
 				.split( ' ' )
@@ -279,7 +273,7 @@ const ImageURLInputUI = ( {
 							{ __( 'Scales the image with a lightbox effect' ) }
 						</p>
 					</div>
-					<Button
+					<WCButton
 						icon={ linkOff }
 						label={ __( 'Disable enlarge on click' ) }
 						onClick={ () => {
@@ -308,7 +302,7 @@ const ImageURLInputUI = ( {
 						onEditLinkClick={ startEditLink }
 						urlLabel={ urlLabel }
 					/>
-					<Button
+					<WCButton
 						icon={ linkOff }
 						label={ __( 'Remove link' ) }
 						onClick={ () => {

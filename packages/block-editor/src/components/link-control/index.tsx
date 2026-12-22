@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 	Notice as WCNotice,
 	TextControl,
@@ -130,7 +130,7 @@ function LinkControl( {
 
 	/**
 	 * Sets the open/closed state of the Advanced Settings Drawer,
-	 * optionlly persisting the state to the user's preferences.
+	 * optionally persisting the state to the user's preferences.
 	 *
 	 * Note that Block Editor components can be consumed by non-WordPress
 	 * environments which may not have preferences setup.
@@ -153,7 +153,6 @@ function LinkControl( {
 	const isMountingRef = useRef( true );
 	const wrapperNode = useRef< HTMLDivElement >( null );
 	const wrapperRef = useMergeRefs( [ wrapperNode, useNativeUndo() ] );
-	const textInputRef = useRef< HTMLInputElement >( null );
 	const searchInputRef = useRef< HTMLInputElement >( null );
 	// TODO: Remove entityUrlFallbackRef and previewValue in favor of value prop after taxonomy entity binding
 	// is stable and returns the correct URL instead of null while resolving when creating the entity.
@@ -596,7 +595,7 @@ function LinkControl( {
 		>
 			{ isCreatingPage && (
 				<div className="block-editor-link-control__loading">
-					<WCSpinner /> { __( 'Creating' ) }…
+					<WCSpinner /> { __( 'Creating…' ) }
 				</div>
 			) }
 
@@ -611,7 +610,6 @@ function LinkControl( {
 					>
 						{ showTextControl && (
 							<TextControl
-								ref={ textInputRef }
 								className="block-editor-link-control__field block-editor-link-control__text-content"
 								label={ __( 'Text' ) }
 								// An absent title leaves the field uncontrolled.
@@ -719,14 +717,14 @@ function LinkControl( {
 					justify="right"
 					className="block-editor-link-control__search-actions"
 				>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ handleCancel }
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ isDisabled ? noop : handleSubmit }
@@ -734,7 +732,7 @@ function LinkControl( {
 						aria-disabled={ isDisabled }
 					>
 						{ __( 'Apply' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			) }
 
@@ -765,7 +763,7 @@ function SearchSuffixControl( {
 }: SearchSuffixControlProps ) {
 	if ( isEntity ) {
 		return (
-			<Button
+			<WCButton
 				icon={ linkOff }
 				onClick={ onUnlink }
 				// Set whenever `isEntity` is.
@@ -783,7 +781,7 @@ function SearchSuffixControl( {
 
 	return (
 		<InputControlSuffixWrapper variant="control">
-			<Button
+			<WCButton
 				onClick={ isDisabled ? noop : onSubmit }
 				label={ __( 'Apply' ) }
 				icon={ keyboardReturn }

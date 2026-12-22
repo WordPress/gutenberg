@@ -20,7 +20,7 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	// The stub stands in for every store's actions.
 	useDispatch: ( () => ( {
 		saveEntityRecords: vi.fn(),
-	} ) ) as unknown as typeof useDispatch,
+	} ) ) as typeof useDispatch,
 	useSelect: vi.fn(),
 } ) );
 

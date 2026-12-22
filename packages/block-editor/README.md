@@ -273,9 +273,17 @@ _Returns_
 
 - `Element`: Element.
 
+### BlockStyle
+
+A block's `style` attribute, or a part of it.
+
 ### BlockStyles
 
 Undocumented declaration.
+
+### BlockStyleState
+
+The viewport and pseudo state whose styles a block's controls edit.
 
 ### BlockTitle
 
@@ -313,7 +321,7 @@ _Parameters_
 
 - _props_ `Object`: Components props.
 - _props.hideDragHandle_ `boolean`: Show or hide the Drag Handle for drag and drop functionality.
-- _props.variant_ `string`: Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+- _props.variant_ `string`: Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
 
 ### BlockTools
 
@@ -651,6 +659,18 @@ _Returns_
 
 - `Object`: The style object for the selected state, if found.
 
+### getTransformClassesAndStyles
+
+Provides the class name and inline styles for a block's transform support attributes.
+
+_Parameters_
+
+- _attributes_ `StyleAttributes`: Block attributes.
+
+_Returns_
+
+- Transform block support derived class name and inline styles.
+
 ### getTypographyClassesAndStyles
 
 Provides the CSS class names and inline styles for a block's typography support attributes.
@@ -815,6 +835,14 @@ _Related_
 _Related_
 
 - <https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/media-upload/README.md>
+
+### MediaUploadFunction
+
+A media upload function, flagged when it is the provider's interceptor.
+
+### MediaUploadOptions
+
+Parameters of the media upload function.
 
 ### MultiSelectScrollIntoView
 
@@ -1116,7 +1144,10 @@ Undocumented declaration.
 
 ### useBlockDisplayInformation
 
-Hook used to try to find a matching block variation and return the appropriate information for display reasons. In order to to try to find a match we need to things: 1. Block's client id to extract it's current attributes. 2. A block variation should have set `isActive` prop to a proper function.
+Hook used to try to find a matching block variation and return the appropriate information for display reasons. In order to to try to find a match we need to things:
+
+1.  Block's client id to extract it's current attributes.
+2.  A block variation should have set `isActive` prop to a proper function.
 
 If for any reason a block variation match cannot be found, the returned information come from the Block Type. If no blockType is found with the provided clientId, returns null.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { render, renderHook } from 'vitest-browser-react';
 import type { FontFamilyPreset } from '@wordpress/global-styles-engine';
 import TypographyPanel, { useHasTypographyPanel } from '../typography-panel';
@@ -533,6 +533,74 @@ describe( 'TypographyPanel — inheritedValue round-trip', () => {
 			} );
 
 			expect( onChange ).not.toHaveBeenCalled();
+		} );
+
+		const pickFontFamily = async ( name: string ) => {
+			await userEvent.click(
+				screen.getByRole( 'combobox', { name: 'Font' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'option', { name } )
+			);
+		};
+
+		it( 'picking Default does not save the inherited font weight', async () => {
+			const onChange = vi.fn();
+
+			await renderPanel( {
+				inheritedValue: {
+					typography: {
+						fontFamily: 'Georgia, serif',
+						fontWeight: '300',
+					},
+				},
+				settings: settingsWithFonts,
+				onChange,
+			} );
+			await pickFontFamily( 'Default' );
+
+			expect( onChange ).toHaveBeenCalledTimes( 1 );
+			expect( onChange.mock.calls[ 0 ][ 0 ] ).toEqual( {
+				typography: { fontFamily: undefined },
+			} );
+		} );
+
+		it( 'picking a family adjusts only the local font weight', async () => {
+			const onChange = vi.fn();
+			const fontFace = [
+				{ fontFamily: 'Inter', fontStyle: 'normal', fontWeight: '400' },
+				{ fontFamily: 'Inter', fontStyle: 'normal', fontWeight: '700' },
+			];
+
+			await renderPanel( {
+				value: { typography: { fontWeight: '300' } },
+				inheritedValue: { typography: { fontStyle: 'italic' } },
+				settings: {
+					typography: {
+						...settingsWithFonts.typography,
+						fontFamilies: {
+							theme: [
+								{
+									slug: 'inter',
+									name: 'Inter',
+									fontFamily: 'Inter, sans-serif',
+									fontFace,
+								},
+							],
+						},
+					},
+				},
+				onChange,
+			} );
+			await pickFontFamily( 'Inter' );
+
+			expect( onChange ).toHaveBeenCalledTimes( 1 );
+			expect( onChange.mock.calls[ 0 ][ 0 ] ).toEqual( {
+				typography: {
+					fontFamily: 'var:preset|font-family|inter',
+					fontWeight: '400',
+				},
+			} );
 		} );
 	} );
 
@@ -1132,9 +1200,11 @@ describe( 'TypographyPanel text gradient', () => {
 		await userEvent.click(
 			screen.getByRole( 'button', { name: /Gradient/ } )
 		);
-		expect(
-			await screen.findByText( 'Low contrast gradient' )
-		).toBeVisible();
+		const notice = await screen.findByText( 'Low contrast gradient' );
+		// The popover fades in from opacity 0, which `toBeVisible` counts as
+		// hidden, so wait for the fade to finish.
+		await waitFor( () => expect( notice ).toBePositionedPopover() );
+		expect( notice ).toBeVisible();
 	} );
 
 	it( 'keeps the gradient control usable while a background gradient is set', async () => {
