@@ -232,18 +232,15 @@ test.describe( 'Comments', () => {
 		} );
 		await expect( commentTemplate ).toContainText( 'Comment number 2' );
 
-		// Hold the request for the number of comment pages, which saving a
-		// note makes again.
-		let releasePageCount;
-		const pageCountReleased = new Promise( ( resolve ) => {
-			releasePageCount = resolve;
-		} );
-		let heldRequests = 0;
+		/*
+		 * Notes are saved through the notes route, so saving one must not
+		 * make the Comments block count its pages again.
+		 */
+		let pageCountRequests = 0;
 		await page.route( '**/wp/v2/comments**', async ( route ) => {
 			const url = decodeURIComponent( route.request().url() );
 			if ( url.includes( '_fields=id' ) && url.includes( 'parent=0' ) ) {
-				heldRequests++;
-				await pageCountReleased;
+				pageCountRequests++;
 			}
 			await route.continue();
 		} );
@@ -261,11 +258,9 @@ test.describe( 'Comments', () => {
 			page.getByRole( 'treeitem', { name: 'Note: A note' } )
 		).toBeVisible();
 
-		await expect.poll( () => heldRequests ).toBe( 1 );
-		await expect( commentTemplate ).toContainText( 'Comment number 2' );
-		releasePageCount();
 		await expect( commentTemplate ).toContainText( 'Comment number 2' );
 		await expect( commentTemplate ).not.toContainText( 'Comment number 1' );
+		expect( pageCountRequests ).toBe( 0 );
 	} );
 
 	test( 'A button allows the block to switch from legacy mode to editable mode', async ( {

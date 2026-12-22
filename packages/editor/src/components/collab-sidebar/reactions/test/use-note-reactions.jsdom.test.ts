@@ -1,65 +1,62 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyReactionDelta } from '../use-note-reactions';
+import apiFetch from '@wordpress/api-fetch';
+import {
+	applyReactionSummary,
+	fetchNoteReactions,
+} from '../use-note-reactions';
 
-// The editor store pulls in viewport listeners that jsdom can't run.
-vi.mock( import( '../../../../store' ), () => ( { store: {} } ) as never );
+vi.mock( import( '@wordpress/api-fetch' ) );
 
-describe( 'applyReactionDelta', () => {
-	it( 'records the added reaction as the current user reaction', () => {
-		const note = {
+const summary = { 2764: { count: 2, current_user_reaction: 99 } };
+
+describe( 'applyReactionSummary', () => {
+	it( 'replaces the summary of a reply inside the thread', () => {
+		const thread = {
 			id: 1,
-			reaction_summary: { 2764: { count: 1, current_user_reaction: 0 } },
+			reaction_summary: {},
+			replies: [
+				{ id: 2, reaction_summary: {} },
+				{ id: 3, reaction_summary: {} },
+			],
 		};
 
-		expect(
-			applyReactionDelta( note, '2764', { added: 99 } ).reaction_summary
-		).toEqual( { 2764: { count: 2, current_user_reaction: 99 } } );
-	} );
-
-	it( 'ignores an added reaction that is already counted', () => {
-		const note = {
+		expect( applyReactionSummary( thread, 3, summary ) ).toEqual( {
 			id: 1,
-			reaction_summary: { 2764: { count: 2, current_user_reaction: 99 } },
-		};
-
-		expect( applyReactionDelta( note, '2764', { added: 99 } ) ).toBe(
-			note
-		);
-	} );
-
-	it( 'clears the current user reaction when one is removed', () => {
-		const note = {
-			id: 1,
-			reaction_summary: { 2764: { count: 2, current_user_reaction: 99 } },
-		};
-
-		expect(
-			applyReactionDelta( note, '2764', { removed: 99 } ).reaction_summary
-		).toEqual( {
-			2764: { count: 1, current_user_reaction: 0 },
+			reaction_summary: {},
+			replies: [
+				{ id: 2, reaction_summary: {} },
+				{ id: 3, reaction_summary: summary },
+			],
 		} );
 	} );
 
-	it( 'drops the entry when the last reaction is removed', () => {
-		const note = {
-			id: 1,
-			reaction_summary: { 2764: { count: 1, current_user_reaction: 99 } },
-		};
+	it( 'leaves the cached thread untouched', () => {
+		const thread = { id: 1, reaction_summary: {}, replies: [] };
 
-		expect(
-			applyReactionDelta( note, '2764', { removed: 99 } ).reaction_summary
-		).toEqual( {} );
+		applyReactionSummary( thread, 1, summary );
+
+		expect( thread.reaction_summary ).toEqual( {} );
 	} );
+} );
 
-	it( 'ignores a removal another refresh already folded in', () => {
-		// Someone else's reaction remains after a refresh cleared ours.
-		const note = {
-			id: 1,
-			reaction_summary: { 2764: { count: 1, current_user_reaction: 0 } },
-		};
+describe( 'fetchNoteReactions', () => {
+	it( 'shares one request between overlapping calls for a note', async () => {
+		const response = { note: 1, reactions: {}, reactors: {} };
+		vi.mocked( apiFetch ).mockResolvedValue( response );
 
-		expect( applyReactionDelta( note, '2764', { removed: 99 } ) ).toBe(
-			note
-		);
+		const [ first, second ] = await Promise.all( [
+			fetchNoteReactions( 1 ),
+			fetchNoteReactions( 1 ),
+		] );
+
+		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/wp/v2/notes/1/reactions',
+		} );
+		expect( first ).toBe( response );
+		expect( second ).toBe( response );
+
+		await fetchNoteReactions( 1 );
+		expect( apiFetch ).toHaveBeenCalledTimes( 2 );
 	} );
 } );
