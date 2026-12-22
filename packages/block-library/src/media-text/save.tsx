@@ -29,10 +29,11 @@ export default function save( {
 	} = attributes;
 	const mediaSizeSlug = attributes.mediaSizeSlug || DEFAULT_MEDIA_SIZE_SLUG;
 	const newRel = ! rel ? undefined : rel;
+	const mediaTypeToRender = mediaType || 'image';
 
 	const imageClasses = clsx( {
-		[ `wp-image-${ mediaId }` ]: mediaId && mediaType === 'image',
-		[ `size-${ mediaSizeSlug }` ]: mediaId && mediaType === 'image',
+		[ `wp-image-${ mediaId }` ]: mediaId && mediaTypeToRender === 'image',
+		[ `size-${ mediaSizeSlug }` ]: mediaId && mediaTypeToRender === 'image',
 	} );
 
 	const positionStyles = imageFill
@@ -92,7 +93,7 @@ export default function save( {
 					} ) }
 				/>
 				<figure className="wp-block-media-text__media">
-					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
+					{ ( mediaTypeRenders[ mediaTypeToRender ] || noop )() }
 				</figure>
 			</div>
 		);
@@ -100,7 +101,7 @@ export default function save( {
 	return (
 		<div { ...useBlockProps.save( { className, style } ) }>
 			<figure className="wp-block-media-text__media">
-				{ ( mediaTypeRenders[ mediaType! ] || noop )() }
+				{ ( mediaTypeRenders[ mediaTypeToRender ] || noop )() }
 			</figure>
 			<div
 				{ ...useInnerBlocksProps.save( {
