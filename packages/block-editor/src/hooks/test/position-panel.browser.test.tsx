@@ -147,14 +147,65 @@ describe( 'PositionPanelPure offset', () => {
 		} );
 	} );
 
-	it( 'has no offset controls in a viewport state', async () => {
+	it( 'shows the inherited edge and offset in a viewport state', async () => {
 		setViewport( '@mobile' );
 		await setup( { type: 'sticky', bottom: '20px' } );
 
-		expect(
-			page.getByRole( 'radio', { name: 'Bottom' } ).query()
-		).not.toBeInTheDocument();
+		await expect
+			.element( page.getByRole( 'radio', { name: 'Bottom' } ) )
+			.toBeChecked();
+		// Inherited, so there is nothing to reset and the control stays hidden.
 		expect( offsetInput().query() ).not.toBeInTheDocument();
+	} );
+
+	it( 'clears the default edge when a viewport picks the other one', async () => {
+		setViewport( '@mobile' );
+		const setAttributes = await setup( { type: 'sticky', top: '20px' } );
+
+		await userEvent.click( page.getByRole( 'radio', { name: 'Bottom' } ) );
+
+		expect( setAttributes ).toHaveBeenLastCalledWith( {
+			style: {
+				position: { type: 'sticky', top: '20px' },
+				'@mobile': { position: { top: 'auto', bottom: '20px' } },
+			},
+		} );
+	} );
+
+	it( 'resets a viewport offset to the default one', async () => {
+		setViewport( '@mobile' );
+		const setAttributes = await setup(
+			{ type: 'sticky', top: '20px' },
+			{ '@mobile': { position: { top: '5px', bottom: 'auto' } } }
+		);
+
+		await toggleOffset();
+
+		expect( setAttributes ).toHaveBeenCalledWith( {
+			style: {
+				position: { type: 'sticky', top: '20px' },
+				'@mobile': { position: { top: '20px', bottom: 'auto' } },
+			},
+		} );
+	} );
+
+	it( 'gives a viewport its own edge when there is none to inherit', async () => {
+		setViewport( '@mobile' );
+		const setAttributes = await setup( { type: '' } );
+
+		await userEvent.click(
+			page.getByRole( 'combobox', { name: 'Position' } )
+		);
+		await userEvent.click( page.getByRole( 'option', { name: /Sticky/ } ) );
+
+		expect( setAttributes ).toHaveBeenLastCalledWith( {
+			style: {
+				position: { type: '' },
+				'@mobile': {
+					position: { type: 'sticky', top: '0px', bottom: 'auto' },
+				},
+			},
+		} );
 	} );
 
 	it( 'clears all sides when the position type changes', async () => {
@@ -225,4 +276,22 @@ describe( 'PositionPanelPure offset', () => {
 			},
 		} );
 	} );
+} );
+
+it( 'computes the PHP output for an `auto` top to `auto`', async () => {
+	// As `lib/block-supports/position.php` prints it.
+	const { container } = await render(
+		<div
+			style={ {
+				position: 'sticky',
+				top: 'calc(auto + var(--wp-admin--admin-bar--position-offset, 0px))',
+				bottom: '0px',
+			} }
+		/>
+	);
+	const element = container.firstElementChild as HTMLElement;
+
+	expect( element.computedStyleMap().get( 'top' )?.toString() ).toBe(
+		'auto'
+	);
 } );

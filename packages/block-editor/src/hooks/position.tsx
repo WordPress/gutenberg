@@ -33,8 +33,6 @@ import type {
 	PositionCSSOptions,
 	PositionPanelProps,
 	PositionStyle,
-	PositionValueProps,
-	ResetPositionProps,
 	ResponsivePositionCSSOptions,
 } from './types';
 
@@ -333,17 +331,6 @@ export function hasPositionSupport( blockType: string | BlockType ): boolean {
 }
 
 /**
- * Checks if there is a current value in the position block support attributes.
- *
- * @param props            Block props.
- * @param props.attributes Block attributes.
- * @return Whether or not the block has a position value set.
- */
-export function hasPositionValue( props: PositionValueProps ): boolean {
-	return props.attributes.style?.position?.type !== undefined;
-}
-
-/**
  * Checks if the block is currently set to a sticky or fixed position.
  * This check is helpful for determining how to position block toolbars or other elements.
  *
@@ -355,35 +342,6 @@ export function hasStickyOrFixedPositionValue(
 ): boolean {
 	const positionType = attributes?.style?.position?.type;
 	return positionType === 'sticky' || positionType === 'fixed';
-}
-
-/**
- * Resets the position block support attributes. This can be used when disabling
- * the position support controls for a block via a `ToolsPanel`.
- *
- * @param props               Block props.
- * @param props.attributes    Block's attributes.
- * @param props.setAttributes Function to set block's attributes.
- */
-export function resetPosition( {
-	attributes = {},
-	setAttributes,
-}: ResetPositionProps ) {
-	const { style = {} }: { style?: PositionBlockStyle } = attributes;
-
-	setAttributes( {
-		style: cleanEmptyObject( {
-			...style,
-			position: {
-				...style?.position,
-				type: undefined,
-				top: undefined,
-				right: undefined,
-				bottom: undefined,
-				left: undefined,
-			},
-		} ),
-	} );
 }
 
 /**
@@ -497,25 +455,23 @@ export function PositionPanelPure( {
 		// `0px` is preferred over `0` as it can be used in `calc()` functions.
 		// In the future, it could be useful to allow for an offset value.
 		const placementValue = '0px';
-		// A viewport state that inherits a bottom edge needs no `top`.
-		const inheritsBottom =
-			isViewportState &&
-			style?.position?.top === undefined &&
-			style?.position?.bottom !== undefined;
+		const isPositioned = next === 'sticky' || next === 'fixed';
 
 		if ( isViewportState ) {
+			// A viewport state inherits the default edge. With none to inherit
+			// it needs its own, which a later default edge must not add to.
+			const needsEdge =
+				isPositioned &&
+				style?.position?.top === undefined &&
+				style?.position?.bottom === undefined;
 			const newStateStyle = {
 				...stateStyle,
 				position: {
 					...stateStyle?.position,
 					type: next,
-					top:
-						( next === 'sticky' || next === 'fixed' ) &&
-						! inheritsBottom
-							? placementValue
-							: undefined,
+					top: needsEdge ? placementValue : undefined,
 					right: undefined,
-					bottom: undefined,
+					bottom: needsEdge ? 'auto' : undefined,
 					left: undefined,
 				},
 			};
@@ -531,10 +487,7 @@ export function PositionPanelPure( {
 			position: {
 				...style?.position,
 				type: next,
-				top:
-					next === 'sticky' || next === 'fixed'
-						? placementValue
-						: undefined,
+				top: isPositioned ? placementValue : undefined,
 				right: undefined,
 				bottom: undefined,
 				left: undefined,
@@ -551,24 +504,43 @@ export function PositionPanelPure( {
 		: DEFAULT_OPTION;
 
 	const isSticky = value === STICKY_OPTION.value;
+	const position = isViewportState
+		? { ...style?.position, ...stateStyle?.position }
+		: style?.position;
+	// `auto` is how a viewport state clears an edge set by the default one.
+	// PHP wraps `top` in `calc()`, where `auto` computes back to `auto`.
+	const isEdgeSet = ( side?: number | string ) =>
+		side !== undefined && side !== 'auto';
 	const stickyEdge =
-		style?.position?.top === undefined &&
-		style?.position?.bottom !== undefined
+		! isEdgeSet( position?.top ) && isEdgeSet( position?.bottom )
 			? 'bottom'
 			: 'top';
-	const offset = style?.position?.[ stickyEdge ];
+	const offset = isEdgeSet( position?.[ stickyEdge ] )
+		? position?.[ stickyEdge ]
+		: undefined;
+	// Viewport states reset to the default viewport's offset for the edge.
+	const resetOffset = String(
+		( isViewportState && style?.position?.[ stickyEdge ] ) || '0px'
+	);
 
 	const setStickyOffset = ( edge: 'top' | 'bottom', next: string ) => {
+		// A viewport state sets both edges, so it can't inherit a second one.
+		const other = isViewportState ? 'auto' : undefined;
+		const source = isViewportState ? stateStyle : style;
+		const newStyle = {
+			...source,
+			position: {
+				...source?.position,
+				top: other,
+				bottom: other,
+				[ edge ]: next,
+			},
+		};
+
 		setAttributes( {
-			style: cleanEmptyObject( {
-				...style,
-				position: {
-					...style?.position,
-					top: undefined,
-					bottom: undefined,
-					[ edge ]: next,
-				},
-			} ),
+			style: isViewportState
+				? setStyleForState( style, selectedState, newStyle )
+				: cleanEmptyObject( newStyle ),
 		} );
 	};
 
@@ -597,8 +569,7 @@ export function PositionPanelPure( {
 						);
 					} }
 				/>
-				{ /* Offsets are set on the default viewport only. */ }
-				{ isSticky && ! isViewportState && (
+				{ isSticky && (
 					<>
 						<ToggleGroupControl
 							isBlock
@@ -607,7 +578,7 @@ export function PositionPanelPure( {
 							onChange={ ( edge ) =>
 								setStickyOffset(
 									edge as 'top' | 'bottom',
-									offset ?? '0px'
+									String( offset ?? '0px' )
 								)
 							}
 						>
@@ -623,11 +594,12 @@ export function PositionPanelPure( {
 						<ToolsPanelItem
 							label={ __( 'Position offset' ) }
 							hasValue={ () =>
-								offset !== undefined && offset !== '0px'
+								offset !== undefined &&
+								String( offset ) !== resetOffset
 							}
-							// Keep `0px`, or the block stops sticking.
+							// Keep a value, or the block stops sticking.
 							onDeselect={ () =>
-								setStickyOffset( stickyEdge, '0px' )
+								setStickyOffset( stickyEdge, resetOffset )
 							}
 						>
 							<UnitControl
