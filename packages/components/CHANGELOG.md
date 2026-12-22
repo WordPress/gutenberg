@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `FormToggle` and `ResizableBox`: Use the `--wpds-shadow-soft-xs` token for the shadow of the toggle thumb and the resize handles, so it strengthens on dark themes like the other shadows ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+-   `FormToggle` and `ResizableBox`: Use the `--wpds-shadow-soft-xs` token for the shadow of the toggle thumb and the resize handles, so it strengthens on dark themes like the other shadows ([#88983](https://github.com/WordPress/gutenberg/pull/88983)).
 -   `PanelBody`: Type the `title` prop as `ReactNode`, which it already renders. Pass only text or inline elements ([#88153](https://github.com/WordPress/gutenberg/pull/88153)).
 -   `CustomSelectControl`, `Menu`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`, `Toolbar`, `ToolbarGroup`, and `Tooltip`: Hide the stroke, and let the `--wpds-shadow-outer-*` tokens draw the edge. The border or outline still shows in forced-colors mode. `FormToggle` keeps the border on its thumb and `ResizableBox` keeps the accent ring on its handles, each with a static shadow ([#88013](https://github.com/WordPress/gutenberg/pull/88013)).
 -   `AlignmentMatrixControl`, `Badge`, `BorderControl`, `Button`, `ButtonGroup`, `ColorPalette`, `CustomGradientPicker`, `CustomSelectControl`, `DropZone`, `FocalPointPicker`, `FormTokenField`, `InputControl`, `PaletteEdit`, `Placeholder`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`, `Toolbar`, and `UnitControl`: Use the `--wpds-border-radius-*` tokens for their corner radii, so they follow the `cornerRadius` setting of `ThemeProvider` ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
