@@ -12,6 +12,7 @@ export default function PublishButtonLabel() {
 	const isSmallerThanMediumViewport = useViewportMatch( 'medium', '<' );
 	const {
 		isPublished,
+		isScheduled,
 		isBeingScheduled,
 		isSaving,
 		isPublishing,
@@ -24,6 +25,7 @@ export default function PublishButtonLabel() {
 	} = useSelect( ( select ) => {
 		const {
 			isCurrentPostPublished,
+			isCurrentPostScheduled,
 			isEditedPostBeingScheduled,
 			isSavingPost,
 			isPublishingPost,
@@ -34,6 +36,7 @@ export default function PublishButtonLabel() {
 		} = select( editorStore );
 		return {
 			isPublished: isCurrentPostPublished(),
+			isScheduled: isCurrentPostScheduled(),
 			isBeingScheduled: isEditedPostBeingScheduled(),
 			isSaving: isSavingPost(),
 			isPublishing: isPublishingPost(),
@@ -58,7 +61,7 @@ export default function PublishButtonLabel() {
 		/* translators: button label text should, if possible, be under 16 characters. */
 		return __( 'Saving…' );
 	}
-	if ( ! hasPublishAction ) {
+	if ( ! hasPublishAction && ! isPublished && ! isScheduled ) {
 		// TODO: this is because "Submit for review" string is too long in some languages.
 		// @see https://github.com/WordPress/gutenberg/issues/10475
 		return isSmallerThanMediumViewport
