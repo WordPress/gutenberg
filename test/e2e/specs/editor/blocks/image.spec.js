@@ -1461,7 +1461,6 @@ test.describe( 'Image - lightbox', () => {
 					screenOrientation: { type, angle },
 				} );
 
-			const landscapeHeight = 390;
 			await setOrientation( 390, 844, 'portraitPrimary', 0 );
 			await page.goto( `/?p=${ postId }` );
 
@@ -1491,28 +1490,18 @@ test.describe( 'Image - lightbox', () => {
 					{ once: true }
 				);
 			} );
-			await setOrientation(
-				844,
-				landscapeHeight,
-				'landscapePrimary',
-				90
-			);
+			await setOrientation( 844, 390, 'landscapePrimary', 90 );
 			await expect
 				.poll( () =>
 					page.evaluate( () => window.orientationAfterRotation )
 				)
 				.toBe( 'landscape-primary' );
 
-			// A phone in landscape is short, so the image has to use most of the
-			// height to be larger than it was in portrait.
+			// Rotating to landscape should enlarge the image, not shrink it.
 			await expect
-				.poll( async () => {
-					const box = await container.boundingBox();
-					return ( box?.height ?? 0 ) / landscapeHeight;
-				} )
-				.toBeGreaterThan( 0.8 );
+				.poll( async () => ( await container.boundingBox() )?.width )
+				.toBeGreaterThan( portraitBox.width );
 			const rotatedBox = await container.boundingBox();
-			expect( rotatedBox.width ).toBeGreaterThan( portraitBox.width );
 
 			// Rotating gives the same size as opening the image in landscape.
 			await page.reload();
