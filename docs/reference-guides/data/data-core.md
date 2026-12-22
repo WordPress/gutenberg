@@ -47,7 +47,7 @@ _Usage_
 
 _Parameters_
 
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -95,7 +95,7 @@ _Usage_
 
 _Parameters_
 
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -360,7 +360,7 @@ _Parameters_
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
 - _recordId_ `EntityRecordKey`: Is omitted for keyless entities.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available "Retrieve a [Entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available "Retrieve a \[Entity kind]".
 
 _Returns_
 
@@ -407,7 +407,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -422,7 +422,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -437,7 +437,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -532,7 +532,7 @@ _Parameters_
 - _name_ `string`: Entity name.
 - _recordKey_ `EntityRecordKey`: The key of the entity record whose revisions you want to fetch.
 - _revisionKey_ `EntityRecordKey`: The revision's key.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a [entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a \[entity kind]".
 
 _Returns_
 
@@ -548,7 +548,7 @@ _Parameters_
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
 - _recordKey_ `EntityRecordKey`: The key of the entity record whose revisions you want to fetch.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a [Entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a \[Entity kind]".
 
 _Returns_
 
@@ -605,6 +605,23 @@ _Returns_
 
 - `ET.User< 'edit' >[]`: Users list.
 
+### getViewConfig
+
+Returns the view configuration for the given entity type.
+
+The `options` are only read by the resolver, to request a subset of the config via the REST API `_fields` parameter. They do not affect what is returned here: partial responses are merged in the reducer, so the returned object may accumulate properties across requests for the same entity.
+
+_Parameters_
+
+- _state_ `State`: Data state.
+- _kind_ `string`: Entity kind.
+- _name_ `string`: Entity name.
+- _options_ `GetViewConfigOptions`: Optional. The subset of the config to request.
+
+_Returns_
+
+- `Record< string, any >`: The view configuration. Its properties are undefined until loaded.
+
 ### hasEditsForEntityRecord
 
 Returns true if the specified entity record has edits, and false otherwise.
@@ -647,7 +664,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -787,7 +804,7 @@ _Returns_
 
 ## Actions
 
-<!-- START TOKEN(Autogenerated actions|../../../packages/core-data/src/actions.js) -->
+<!-- START TOKEN(Autogenerated actions|../../../packages/core-data/src/actions.ts) -->
 
 ### addEntities
 
@@ -795,11 +812,11 @@ Returns an action object used in adding new entities.
 
 _Parameters_
 
-- _entities_ `Array`: Entities received.
+- _entities_ `Array< EntityConfig >`: Entities received.
 
 _Returns_
 
-- `Object`: Action object.
+- `ActionOf< 'ADD_ENTITIES' >`: Action object.
 
 ### clearEntityRecordEdits
 
@@ -809,11 +826,11 @@ _Parameters_
 
 - _kind_ `string`: Kind of the entity.
 - _name_ `string`: Name of the entity.
-- _recordId_ `[number|string]`: Is omitted for keyless entities.
+- _recordId_ `number | string`: Is omitted for keyless entities.
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### deleteEntityRecord
 
@@ -823,11 +840,11 @@ _Parameters_
 
 - _kind_ `string`: Kind of the deleted entity.
 - _name_ `string`: Name of the deleted entity.
-- _recordId_ `number|string`: Record ID of the deleted entity.
-- _query_ `?Object`: Special query parameters for the DELETE API call.
-- _options_ `[Object]`: Delete options.
-- _options.\_\_unstableFetch_ `[Function]`: Internal use only. Function to call instead of `apiFetch()`. Must return a promise.
-- _options.throwOnError_ `[boolean]`: If false, this action suppresses all the exceptions. Defaults to false.
+- _recordId_ `string | number`: Record ID of the deleted entity.
+- _query_ `Query | null`: Special query parameters for the DELETE API call.
+- _options_ `DeleteEntityRecordOptions`: Delete options.
+- _options.\_\_unstableFetch_ `DeleteEntityRecordOptions[ '__unstableFetch' ]`: Internal use only. Function to call instead of `apiFetch()`. Must return a promise.
+- _options.throwOnError_ `DeleteEntityRecordOptions[ 'throwOnError' ]`: If false, this action suppresses all the exceptions. Defaults to false.
 
 ### editEntityRecord
 
@@ -837,15 +854,15 @@ _Parameters_
 
 - _kind_ `string`: Kind of the edited entity record.
 - _name_ `string`: Name of the edited entity record.
-- _recordId_ `number|string|undefined`: Pass `undefined` for keyless entities.
-- _edits_ `Object`: The edits.
-- _options_ `Object`: Options for the edit.
-- _options.undoIgnore_ `[boolean]`: Whether to ignore the edit in undo history or not.
-- _options.isCached_ `[boolean]`: Whether the edit is transient (e.g. typing). Transient edits are staged and eventually merged into the preceding undo level instead of creating a new one.
+- _recordId_ `number | string | undefined`: Pass `undefined` for keyless entities.
+- _edits_ `object`: The edits.
+- _options_ `EditEntityRecordOptions`: Options for the edit.
+- _options.undoIgnore_ `EditEntityRecordOptions[ 'undoIgnore' ]`: Whether to ignore the edit in undo history or not.
+- _options.isCached_ `EditEntityRecordOptions[ 'isCached' ]`: Whether the edit is transient (e.g. typing). Transient edits are staged and eventually merged into the preceding undo level instead of creating a new one.
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### receiveDefaultTemplateId
 
@@ -853,12 +870,12 @@ Returns an action object used to set the template for a given query.
 
 _Parameters_
 
-- _query_ `Object`: The lookup query.
+- _query_ `Query`: The lookup query.
 - _templateId_ `string`: The resolved template id.
 
 _Returns_
 
-- `Object`: Action object.
+- `ActionOf< 'RECEIVE_DEFAULT_TEMPLATE' >`: Action object.
 
 ### receiveEntityRecords
 
@@ -868,15 +885,15 @@ _Parameters_
 
 - _kind_ `string`: Kind of the received entity record.
 - _name_ `string`: Name of the received entity record.
-- _records_ `Array|Object`: Records received.
-- _query_ `?Object`: Query Object.
-- _invalidateCache_ `?boolean`: Should invalidate query caches.
-- _edits_ `?Object`: Edits to reset.
-- _meta_ `?Object`: Meta information about pagination.
+- _records_ `object | Array< object >`: Records received.
+- _query_ `Query | null | undefined`: Query Object.
+- _invalidateCache_ `boolean | null`: Should invalidate query caches.
+- _edits_ `object | null | undefined`: Edits to reset.
+- _meta_ `QueriedMeta | null | undefined`: Meta information about pagination.
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### receiveNavigationFallbackId
 
@@ -884,11 +901,11 @@ Returns an action object signalling that the fallback Navigation Menu id has bee
 
 _Parameters_
 
-- _fallbackId_ `integer`: the id of the fallback Navigation Menu
+- _fallbackId_ `number | null | undefined`: the id of the fallback Navigation Menu
 
 _Returns_
 
-- `Object`: Action object.
+- `ActionOf< 'RECEIVE_NAVIGATION_FALLBACK_ID' >`: Action object.
 
 ### receiveRevisions
 
@@ -898,11 +915,11 @@ _Parameters_
 
 - _kind_ `string`: Kind of the received entity record revisions.
 - _name_ `string`: Name of the received entity record revisions.
-- _recordKey_ `number|string`: The key of the entity record whose revisions you want to fetch.
-- _records_ `Array|Object`: Revisions received.
-- _query_ `?Object`: Query Object.
-- _invalidateCache_ `?boolean`: Should invalidate query caches.
-- _meta_ `?Object`: Meta information about pagination.
+- _recordKey_ `number | string`: The key of the entity record whose revisions you want to fetch.
+- _records_ `object | Array< object >`: Revisions received.
+- _query_ `Query | null`: Query Object.
+- _invalidateCache_ `boolean | null`: Should invalidate query caches.
+- _meta_ `QueriedMeta | null`: Meta information about pagination.
 
 ### receiveThemeSupports
 
@@ -912,7 +929,7 @@ Returns an action object used in signalling that the index has been received.
 
 _Returns_
 
-- `Object`: Action object.
+- `{ type: 'DO_NOTHING'; }`: Action object.
 
 ### receiveUploadPermissions
 
@@ -926,7 +943,7 @@ _Parameters_
 
 _Returns_
 
-- `Object`: Action object.
+- `ActionOf< 'RECEIVE_USER_PERMISSION' >`: Action object.
 
 ### redo
 
@@ -940,8 +957,8 @@ _Parameters_
 
 - _kind_ `string`: Kind of the entity.
 - _name_ `string`: Name of the entity.
-- _recordId_ `[number|string]`: Is omitted for keyless entities.
-- _options_ `[Object]`: Saving options.
+- _recordId_ `number | string`: Is omitted for keyless entities.
+- _options_ `SaveEntityRecordOptions`: Saving options.
 
 ### saveEntityRecord
 
@@ -951,14 +968,14 @@ _Parameters_
 
 - _kind_ `string`: Kind of the received entity.
 - _name_ `string`: Name of the received entity.
-- _record_ `Object`: Record to be saved.
-- _options_ `Object`: Saving options.
-- _options.isAutosave_ `[boolean]`: Whether this is an autosave.
-- _options.\_\_unstableFetch_ `[Function]`: Internal use only. Function to call instead of `apiFetch()`. Must return a promise.
-- _options.throwOnError_ `[boolean]`: If false, this action suppresses all the exceptions. Defaults to false.
+- _record_ `object`: Record to be saved.
+- _options_ `SaveEntityRecordOptions`: Saving options.
+- _options.isAutosave_ `SaveEntityRecordOptions[ 'isAutosave' ]`: Whether this is an autosave.
+- _options.\_\_unstableFetch_ `SaveEntityRecordOptions[ '__unstableFetch' ]`: Internal use only. Function to call instead of `apiFetch()`. Must return a promise.
+- _options.throwOnError_ `SaveEntityRecordOptions[ 'throwOnError' ]`: If false, this action suppresses all the exceptions. Defaults to false.
 
 ### undo
 
 Action triggered to undo the last edit to an entity record, if any.
 
-<!-- END TOKEN(Autogenerated actions|../../../packages/core-data/src/actions.js) -->
+<!-- END TOKEN(Autogenerated actions|../../../packages/core-data/src/actions.ts) -->

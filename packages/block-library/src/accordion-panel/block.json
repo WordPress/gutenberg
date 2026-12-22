@@ -4,7 +4,7 @@
 	"name": "core/accordion-panel",
 	"title": "Accordion Panel",
 	"category": "design",
-	"description": "Contains the hidden or revealed content beneath the heading.",
+	"description": "Contain the hidden or revealed content beneath the heading.",
 	"parent": [ "core/accordion-item" ],
 	"usesContext": [ "core/accordion-open-by-default" ],
 	"supports": {
@@ -17,7 +17,10 @@
 		},
 		"color": {
 			"background": true,
-			"gradients": true
+			"gradients": true,
+			"link": true,
+			"heading": true,
+			"button": true
 		},
 		"interactivity": true,
 		"spacing": {

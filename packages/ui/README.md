@@ -11,9 +11,9 @@ While similar in scope to `@wordpress/components`, there are a few key differenc
 - `@wordpress/components` grew organically as a collection of unrelated UI elements for WordPress screens. In contrast, this package is an implementation of a design system that guarantees user- and developer-facing cohesion between components.
 - Unlike `@wordpress/components`, this package is not bundled as a WordPress script available on the `window.wp` global and is instead distributed as an npm package that follows [semantic versioning](https://semver.org/) for release changes.
 
-`@wordpress/theme`, `@wordpress/ui`, and `@wordpress/icons` form the foundational layer of the Design System. Higher-level compositional packages, including `@wordpress/dataviews` and `@wordpress/admin-ui`, build common solutions from those foundations. See the version-matched [Design System introduction](../../storybook/stories/design-system/introduction.mdx) in a Gutenberg checkout, or the [latest copy on Gutenberg trunk](https://github.com/WordPress/gutenberg/blob/trunk/storybook/stories/design-system/introduction.mdx) when reading this package outside the monorepo.
+`@wordpress/theme`, `@wordpress/ui`, and `@wordpress/icons` form the foundational layer of the Design System. Higher-level compositional packages, including `@wordpress/dataviews` and `@wordpress/admin-ui`, build common solutions from those foundations. See the [Design System introduction](https://github.com/WordPress/gutenberg/blob/trunk/storybook/stories/design-system/introduction.mdx).
 
-This package includes many common UI components, but equivalent components can still live in `@wordpress/components`. For current component-by-component guidance, including when an existing `@wordpress/components` component remains the recommended choice, see the version-matched [`use-recommended-components` rule documentation](../eslint-plugin/docs/rules/use-recommended-components.md) in a Gutenberg checkout, or the [latest copy on Gutenberg trunk](https://github.com/WordPress/gutenberg/blob/trunk/packages/eslint-plugin/docs/rules/use-recommended-components.md) when reading this package outside the monorepo.
+Some components in `@wordpress/components` are still the recommended choice. The [`use-recommended-components` ESLint rule](https://github.com/WordPress/gutenberg/blob/trunk/packages/eslint-plugin/docs/rules/use-recommended-components.md) tells you which component to use.
 
 This is a companion to the `@wordpress/theme` package that provides:
 
@@ -24,7 +24,7 @@ This is a companion to the `@wordpress/theme` package that provides:
 
 Install using NPM:
 
-```
+```bash
 npm install @wordpress/ui
 ```
 
@@ -40,7 +40,7 @@ In standard WordPress editor screens (such as the post editor or the site editor
 
 The components ship with built-in fallback values for all CSS custom properties, so they work out of the box without any theme setup. For full theming capabilities, it's recommended that you install and load the design tokens stylesheet:
 
-```
+```bash
 npm install @wordpress/theme
 ```
 
@@ -87,9 +87,15 @@ function App() {
 }
 ```
 
-This opts the app into a shared body-level overlay container so `@wordpress/ui` overlays reliably stack above `@wordpress/components` overlays. The opt-in is one-way and idempotent. It is not needed in standard WordPress editor screens, where the slot auto-enables based on `window.wp.components`.
+This opts the app into a shared body-level overlay container so `@wordpress/ui` overlays reliably stack above `@wordpress/components` overlays. The opt-in is one-way and idempotent. It is shared across React roots and `@wordpress/ui` package copies in the same window and remains enabled after the calling component unmounts. Explicit portal containers still take precedence. It is not needed in standard WordPress editor screens, where the slot auto-enables based on `window.wp.components`.
 
 ## Usage
+
+### Component names
+
+Component names describe what the component is, with modifiers for its appearance or purpose. `IconButton` is a button that displays an icon. `ButtonLink` is a link styled as a button. `Dialog.CloseIconButton`, `Drawer.CloseIconButton`, and `Notice.CloseIconButton` provide icon buttons for close or dismiss actions.
+
+Compound components group related parts under one name. For example, `ButtonLink.Icon` renders an icon inside `ButtonLink`, and `Menu.LinkItem` is a link item within a menu. See [Component naming](https://github.com/WordPress/gutenberg/tree/HEAD/packages/ui/CONTRIBUTING.md#component-naming) for contributor guidance.
 
 ### Basic Component Usage
 
@@ -231,7 +237,13 @@ The `onXChange` callback is distinct from the native DOM `onChange` event handle
 
 Components that wrap native form elements may still support native event handlers (like `onChange`, `onInput`) for interoperability, but `onXChange` is the recommended approach within this package.
 
-For guidance on implementing this pattern in new components, see [Controlled and uncontrolled props](./CONTRIBUTING.md#controlled-and-uncontrolled-props).
+For guidance on implementing this pattern in new components, see [Controlled and uncontrolled props](https://github.com/WordPress/gutenberg/tree/HEAD/packages/ui/CONTRIBUTING.md#controlled-and-uncontrolled-props).
+
+## Agent skills
+
+This package ships the `wp-package-ui` [agent skill](https://agentskills.io/) in its `skills` directory. It guides AI coding agents in projects that use the package to build interfaces by choosing, composing and styling `@wordpress/ui` components.
+
+Agents read skills only from their own skills directory, so your package manager or a helper tool has to link it there.
 
 ## Contributing to this package
 

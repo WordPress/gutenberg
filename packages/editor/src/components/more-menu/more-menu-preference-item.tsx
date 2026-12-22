@@ -1,10 +1,10 @@
-import { speak } from '@wordpress/a11y';
-import { useDispatch, useSelect } from '@wordpress/data';
-import { __, sprintf } from '@wordpress/i18n';
-import { store as preferencesStore } from '@wordpress/preferences';
-// eslint-disable-next-line @wordpress/use-recommended-components
-import { Menu } from '@wordpress/ui';
+import { privateApis as preferencesPrivateApis } from '@wordpress/preferences';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import type { ComponentProps, ReactNode } from 'react';
+import { unlock } from '../../lock-unlock';
 
 type MoreMenuPreferenceItemProps = {
 	/**
@@ -53,12 +53,15 @@ type MoreMenuPreferenceItemProps = {
 	onToggle?: () => void;
 };
 
+const { usePreferenceToggle } = unlock( preferencesPrivateApis );
+
 /**
  * Renders a menu item toggling a preference between true and false.
  *
- * Duplicates `PreferenceToggleMenuItem` of the preferences package, which
- * cannot render the parts of the menu itself: `@wordpress/ui` is bundled into
- * each package, so its parts only share their context within one package.
+ * The preferences package cannot render this item itself: `@wordpress/ui` is
+ * bundled into each package, so its parts only share their context within one
+ * package. The state, toggling and announcement come from the preferences
+ * package instead.
  */
 export default function MoreMenuPreferenceItem( {
 	scope,
@@ -69,45 +72,23 @@ export default function MoreMenuPreferenceItem( {
 	messageDeactivated,
 	shortcut,
 	handleToggling = true,
-	onToggle = () => null,
+	onToggle,
 }: MoreMenuPreferenceItemProps ) {
-	const isActive = useSelect(
-		( select ) => !! select( preferencesStore ).get( scope, name ),
-		[ scope, name ]
-	);
-	const { toggle } = useDispatch( preferencesStore );
-
-	function speakMessage() {
-		if ( isActive ) {
-			speak(
-				messageDeactivated ||
-					sprintf(
-						/* translators: %s: preference name, e.g. 'Fullscreen mode' */
-						__( 'Preference deactivated - %s' ),
-						label
-					)
-			);
-		} else {
-			speak(
-				messageActivated ||
-					sprintf(
-						/* translators: %s: preference name, e.g. 'Fullscreen mode' */
-						__( 'Preference activated - %s' ),
-						label
-					)
-			);
-		}
-	}
+	const { isActive, toggle } = usePreferenceToggle( {
+		scope,
+		name,
+		label,
+		messageActivated,
+		messageDeactivated,
+		toggle: handleToggling ? undefined : () => {},
+	} );
 
 	return (
 		<Menu.CheckboxItem
 			checked={ isActive }
 			onCheckedChange={ () => {
-				onToggle();
-				if ( handleToggling ) {
-					toggle( scope, name );
-				}
-				speakMessage();
+				onToggle?.();
+				toggle();
 			} }
 			shortcut={ shortcut }
 		>

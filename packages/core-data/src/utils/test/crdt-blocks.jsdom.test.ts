@@ -20,7 +20,7 @@ vi.mock( import( 'uuid' ), () => ( {
 } ) );
 
 /**
- * Mock @wordpress/blocks module
+ * Mock `@wordpress/blocks` module
  */
 vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -1252,6 +1252,170 @@ describe( 'crdt-blocks', () => {
 			const block2 = yblocks.get( 0 );
 			expect( block2.has( 'isValid' ) ).toBe( false );
 			expect( block2.has( 'originalContent' ) ).toBe( false );
+		} );
+
+		describe( 'when a saved post is loaded again', () => {
+			const createParagraph = (
+				content: string,
+				attributes: Block[ 'attributes' ] = {}
+			): Block => ( {
+				clientId: `stored-${ content }`,
+				name: 'core/paragraph',
+				isValid: true,
+				attributes: { content, ...attributes },
+				innerBlocks: [],
+			} );
+
+			// The parser gives a block a new clientId, sets `originalContent`
+			// and leaves out attributes without a value.
+			const reload = ( block: Block ): Block => ( {
+				...block,
+				clientId: `reloaded-${ block.clientId }`,
+				originalContent: `<p>${ block.attributes.content }</p>`,
+				attributes: Object.fromEntries(
+					Object.entries( block.attributes ).filter(
+						( [ , value ] ) => undefined !== value
+					)
+				),
+				innerBlocks: block.innerBlocks.map( reload ),
+			} );
+
+			const getContents = ( blocks: YBlocks ) =>
+				blocks
+					.toArray()
+					.map( ( block ) =>
+						String( block.get( 'attributes' )?.get( 'content' ) )
+					);
+
+			it( 'keeps the other blocks in place when a block is added', () => {
+				const stored = [ 'A', 'B', 'C', 'D' ].map( ( content ) =>
+					createParagraph( content )
+				);
+				mergeCrdtBlocks( yblocks, stored, null );
+				const [ a, b, c, d ] = yblocks.toArray();
+
+				const reloaded = stored.map( reload );
+				reloaded.splice( 1, 0, createParagraph( 'New' ) );
+				mergeCrdtBlocks( yblocks, reloaded, null );
+
+				const after = yblocks.toArray();
+				expect( getContents( yblocks ) ).toEqual( [
+					'A',
+					'New',
+					'B',
+					'C',
+					'D',
+				] );
+				expect( after[ 0 ] ).toBe( a );
+				expect( after[ 2 ] ).toBe( b );
+				expect( after[ 3 ] ).toBe( c );
+				expect( after[ 4 ] ).toBe( d );
+			} );
+
+			it( 'keeps the other blocks in place when an attribute was cleared before', () => {
+				const stored = [
+					createParagraph( 'A' ),
+					createParagraph( 'B' ),
+					createParagraph( 'C', { align: undefined } ),
+				];
+				mergeCrdtBlocks( yblocks, stored, null );
+				const [ , b, c ] = yblocks.toArray();
+
+				mergeCrdtBlocks(
+					yblocks,
+					stored.map( reload ).slice( 1 ),
+					null
+				);
+
+				expect( getContents( yblocks ) ).toEqual( [ 'B', 'C' ] );
+				expect( yblocks.get( 0 ) ).toBe( b );
+				expect( yblocks.get( 1 ) ).toBe( c );
+			} );
+
+			it( 'stores the new originalContent of blocks and inner blocks', () => {
+				const stored = [
+					{
+						...createParagraph( 'Outer' ),
+						innerBlocks: [ createParagraph( 'Inner' ) ],
+					},
+					{
+						...createParagraph( 'A' ),
+						originalContent: '<p>Old</p>',
+					},
+				];
+				mergeCrdtBlocks( yblocks, stored, null );
+				mergeCrdtBlocks( yblocks, stored.map( reload ), null );
+
+				const outer = yblocks.get( 0 );
+				expect( outer.get( 'originalContent' ) ).toBe( '<p>Outer</p>' );
+				expect(
+					outer
+						.get( 'innerBlocks' )
+						?.get( 0 )
+						.get( 'originalContent' )
+				).toBe( '<p>Inner</p>' );
+				expect( yblocks.get( 1 ).get( 'originalContent' ) ).toBe(
+					'<p>A</p>'
+				);
+			} );
+
+			it( 'does not treat invalid blocks with different originalContent as equal', () => {
+				// The content of an invalid block is its `originalContent`.
+				const createInvalid = ( originalContent: string ): Block => ( {
+					...createParagraph( '' ),
+					isValid: false,
+					originalContent,
+				} );
+				mergeCrdtBlocks(
+					yblocks,
+					[
+						createInvalid( '<b>1</b>' ),
+						createInvalid( '<b>2</b>' ),
+					],
+					null
+				);
+				const second = yblocks.get( 1 );
+
+				mergeCrdtBlocks(
+					yblocks,
+					[ createInvalid( '<b>2</b>' ) ],
+					null
+				);
+
+				expect( yblocks.length ).toBe( 1 );
+				expect( yblocks.get( 0 ) ).toBe( second );
+			} );
+
+			it( 'keeps the text of a collaborator when a block is removed at the same time', () => {
+				const stored = [ 'A', 'B', 'C', 'D' ].map( ( content ) =>
+					createParagraph( content )
+				);
+				mergeCrdtBlocks( yblocks, stored, null );
+
+				const otherDoc = new Y.Doc();
+				Y.applyUpdate( otherDoc, Y.encodeStateAsUpdate( doc ) );
+				const otherYBlocks = otherDoc.getArray< YBlock >();
+				const otherText = otherYBlocks
+					.get( 3 )
+					.get( 'attributes' )
+					?.get( 'content' ) as Y.Text;
+				otherText.insert( 1, ' typed' );
+
+				mergeCrdtBlocks(
+					yblocks,
+					stored.map( reload ).filter( ( _, index ) => 1 !== index ),
+					null
+				);
+
+				Y.applyUpdate( doc, Y.encodeStateAsUpdate( otherDoc ) );
+				Y.applyUpdate( otherDoc, Y.encodeStateAsUpdate( doc ) );
+
+				const expected = [ 'A', 'C', 'D typed' ];
+				expect( getContents( yblocks ) ).toEqual( expected );
+				expect( getContents( otherYBlocks ) ).toEqual( expected );
+
+				otherDoc.destroy();
+			} );
 		} );
 
 		it( 'deletes rich-text attributes when removed from block', () => {
@@ -2935,6 +3099,189 @@ describe( 'crdt-blocks', () => {
 			mergeRichTextUpdate( yText, 'Hi 👋🏽!', asHtmlStringIndex( 6 ) );
 
 			expect( yText.toString() ).toBe( 'Hi 👋🏽!' );
+		} );
+
+		it( 'keeps peers in sync when replacing a happy face with a neutral face', () => {
+			const docA = new Y.Doc();
+			const docB = new Y.Doc();
+			const textA = docA.getText( 'content' );
+			textA.insert( 0, 'a 😀 b' );
+			Y.applyUpdate( docB, Y.encodeStateAsUpdate( docA ) );
+			mergeRichTextUpdate( textA, 'a 😐 b' );
+			Y.applyUpdate( docB, Y.encodeStateAsUpdate( docA ) );
+			expect( textA.toString() ).toBe( 'a 😐 b' );
+			expect( docB.getText( 'content' ).toString() ).toBe( 'a 😐 b' );
+		} );
+
+		it( 'keeps peers in sync when concurrently formatting text containing emoji', () => {
+			const docA = new Y.Doc();
+			const docB = new Y.Doc();
+			const textA = docA.getText( 'content' );
+			const textB = docB.getText( 'content' );
+
+			textA.insert( 0, 'the 😀 quick brown fox' );
+			Y.applyUpdate( docB, Y.encodeStateAsUpdate( docA ) );
+
+			// Peer A wraps "quick" in strong
+			mergeRichTextUpdate(
+				textA,
+				'the 😀 <strong>quick</strong> brown fox'
+			);
+
+			// Peer B wraps "😀 quick" in em
+			mergeRichTextUpdate( textB, 'the <em>😀 quick</em> brown fox' );
+
+			// Synchronize peers
+			Y.applyUpdate( docA, Y.encodeStateAsUpdate( docB ) );
+			Y.applyUpdate( docB, Y.encodeStateAsUpdate( docA ) );
+
+			expect( textA.toString() ).toBe( textB.toString() );
+			// Emojis and tags must not be corrupted
+			expect( textA.toString() ).toContain( '😀' );
+			expect( textA.toString() ).not.toContain( '\uFFFD' );
+		} );
+	} );
+
+	describe( 'mergeRichTextUpdate - concurrent formatting on overlapping text', () => {
+		it( 'does not interleave or garble tags when peers format overlapping text', () => {
+			const peerADoc = new Y.Doc();
+			const peerBDoc = new Y.Doc();
+
+			const textA = peerADoc.getText( 'content' );
+			const textB = peerBDoc.getText( 'content' );
+
+			const base = 'the quick brown fox';
+			textA.insert( 0, base );
+			Y.applyUpdate( peerBDoc, Y.encodeStateAsUpdate( peerADoc ) );
+
+			// Peer A wraps "quick" in strong
+			mergeRichTextUpdate(
+				textA,
+				'the <strong data-test="strong">quick</strong> brown fox'
+			);
+
+			// Peer B wraps "ick brown" in a link
+			mergeRichTextUpdate(
+				textB,
+				'the qu<a href="https://example.com">ick brown</a> fox'
+			);
+
+			// Synchronize the two peers
+			const updateA = Y.encodeStateAsUpdate( peerADoc );
+			const updateB = Y.encodeStateAsUpdate( peerBDoc );
+			Y.applyUpdate( peerADoc, updateB );
+			Y.applyUpdate( peerBDoc, updateA );
+
+			expect( textA.toString() ).toBe( textB.toString() );
+			const merged = textA.toString();
+			// Tags should not interleave (e.g. `<str<a` or `<a<strong` or broken attributes)
+			expect( merged ).not.toMatch( /<[^>]*<|>[^<]*>/ );
+		} );
+
+		it( 'prevents tag shredding when attributes share substrings with formatted text (href collision)', () => {
+			const peerADoc = new Y.Doc();
+			const peerBDoc = new Y.Doc();
+
+			const textA = peerADoc.getText( 'content' );
+			const textB = peerBDoc.getText( 'content' );
+
+			const base = 'the href brown fox';
+			textA.insert( 0, base );
+			Y.applyUpdate( peerBDoc, Y.encodeStateAsUpdate( peerADoc ) );
+
+			// Peer A bolds "href"
+			mergeRichTextUpdate( textA, 'the <strong>href</strong> brown fox' );
+
+			// Peer B links "href brown"
+			mergeRichTextUpdate(
+				textB,
+				'the <a href="https://example.com/">href brown</a> fox'
+			);
+
+			// Synchronize the two peers
+			const updateA = Y.encodeStateAsUpdate( peerADoc );
+			const updateB = Y.encodeStateAsUpdate( peerBDoc );
+			Y.applyUpdate( peerADoc, updateB );
+			Y.applyUpdate( peerBDoc, updateA );
+
+			expect( textA.toString() ).toBe( textB.toString() );
+			const merged = textA.toString();
+
+			// Tags should be atomic and never shredded (e.g. `<a href</strong>="..."`)
+			expect( merged ).not.toContain( '<a href</strong>' );
+			expect( merged ).toContain( '<a href="https://example.com/">' );
+			expect( merged ).toContain( '<strong>' );
+			expect( merged ).toContain( '</strong>' );
+			expect( merged ).toContain( '</a>' );
+			expect( merged ).not.toMatch( /<[^>]*<|>[^<]*>/ );
+		} );
+
+		it( 'handles attributes containing angle brackets inside quotes atomically', () => {
+			const peerADoc = new Y.Doc();
+			const peerBDoc = new Y.Doc();
+
+			const textA = peerADoc.getText( 'content' );
+			const textB = peerBDoc.getText( 'content' );
+
+			const base = 'the quick brown fox';
+			textA.insert( 0, base );
+			Y.applyUpdate( peerBDoc, Y.encodeStateAsUpdate( peerADoc ) );
+
+			// Peer A inserts tag with angle bracket inside quote
+			mergeRichTextUpdate(
+				textA,
+				'the <span title="a > b">quick</span> brown fox'
+			);
+
+			// Peer B adds emphasis to "quick brown"
+			mergeRichTextUpdate( textB, 'the <em>quick brown</em> fox' );
+
+			const updateA = Y.encodeStateAsUpdate( peerADoc );
+			const updateB = Y.encodeStateAsUpdate( peerBDoc );
+			Y.applyUpdate( peerADoc, updateB );
+			Y.applyUpdate( peerBDoc, updateA );
+
+			expect( textA.toString() ).toBe( textB.toString() );
+			const merged = textA.toString();
+
+			expect( merged ).toContain( '<span title="a > b">' );
+			expect( merged ).toContain( '</span>' );
+			expect( merged ).toContain( '<em>' );
+			expect( [
+				'the <span title="a > b"><em>quick</span> brown</em> fox',
+				'the <em><span title="a > b">quick</span> brown</em> fox',
+			] ).toContain( merged );
+		} );
+
+		it( 'keeps both changes when two peers change different attributes of the same link', () => {
+			const peerADoc = new Y.Doc();
+			const peerBDoc = new Y.Doc();
+			const textA = peerADoc.getText( 'content' );
+			const textB = peerBDoc.getText( 'content' );
+			textA.insert(
+				0,
+				'see <a href="https://old.example/">the docs</a> now'
+			);
+			Y.applyUpdate( peerBDoc, Y.encodeStateAsUpdate( peerADoc ) );
+			// Peer A changes the link URL.
+			mergeRichTextUpdate(
+				textA,
+				'see <a href="https://new.example/">the docs</a> now'
+			);
+			// Peer B sets the same link to open in a new tab.
+			mergeRichTextUpdate(
+				textB,
+				'see <a href="https://old.example/" target="_blank" rel="noreferrer noopener">the docs</a> now'
+			);
+			// Synchronize the two peers
+			const updateA = Y.encodeStateAsUpdate( peerADoc );
+			const updateB = Y.encodeStateAsUpdate( peerBDoc );
+			Y.applyUpdate( peerADoc, updateB );
+			Y.applyUpdate( peerBDoc, updateA );
+			expect( textA.toString() ).toBe( textB.toString() );
+			expect( textA.toString() ).toBe(
+				'see <a href="https://new.example/" target="_blank" rel="noreferrer noopener">the docs</a> now'
+			);
 		} );
 	} );
 

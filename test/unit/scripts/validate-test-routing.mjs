@@ -3,13 +3,13 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { globSync } from 'glob';
 import {
 	discoverTestFiles,
 	findOverlappingVitestProjectTests,
 	getVitestTestsByProject,
 	VITEST_PROJECT_NAMES,
 } from './discover-test-files.mjs';
+import { globFiles } from './find-files.mts';
 import { resolvePackageBin } from './resolve-package-bin.mjs';
 import { collectJestInfrastructureEntries } from './test-infrastructure-policy.mjs';
 import { sourceHasTestEnvironmentOverride } from './test-environment-overrides.mjs';
@@ -145,37 +145,30 @@ const vitestTests = new Set(
 );
 
 // Retain only the public Jest adapter, legacy E2E/reporting packages, and the
-// active lint rules that support Vitest and legacy consumers.
+// runner-neutral jest-dom rules and Jest lint rules for legacy consumers.
 const retainedJestInfrastructure = [
-	'dependency:packages/e2e-tests/package.json:peerDependencies.jest',
 	'dependency:packages/eslint-plugin/package.json:dependencies.eslint-plugin-jest',
 	'dependency:packages/report-flaky-tests/package.json:dependencies.@jest/test-result',
 	'dependency:packages/report-flaky-tests/package.json:dependencies.jest-message-util',
 	'dependency:packages/scripts/package.json:peerDependencies.jest',
-	'dependency:tools/eslint/package.json:dependencies.eslint-plugin-jest',
 	'dependency:tools/eslint/package.json:dependencies.eslint-plugin-jest-dom',
 ];
-const infrastructureFiles = globSync(
+const infrastructureFiles = globFiles(
 	[
 		'**/package.json',
 		'**/*jest*.config.*',
 		'.github/{actions,workflows}/**/*.{yml,yaml}',
 	],
-	{
-		cwd: ROOT_DIR,
-		dot: true,
-		nodir: true,
-		ignore: [
-			'**/node_modules/**',
-			'**/build/**',
-			'**/build-module/**',
-			'**/build-style/**',
-			'**/build-types/**',
-			'**/build-wp/**',
-			'vendor/**',
-			'**/.git/**',
-		],
-	}
+	ROOT_DIR,
+	[
+		'**/node_modules',
+		'**/build',
+		'**/build-module',
+		'**/build-style',
+		'**/build-types',
+		'**/build-wp',
+		'vendor',
+	]
 );
 const jestInfrastructure = collectJestInfrastructureEntries(
 	infrastructureFiles,

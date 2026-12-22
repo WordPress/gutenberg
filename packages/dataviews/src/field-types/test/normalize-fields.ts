@@ -546,6 +546,123 @@ describe( 'normalizeFields: default getValue', () => {
 				separatorThousand: '.',
 			} );
 		} );
+
+		describe( 'invalid values', () => {
+			// Fields can come from untyped JavaScript or serialized data, and
+			// TypeScript accepts an explicit `undefined` for any of these keys.
+			const getFormat = ( type: string, format: unknown ) =>
+				normalizeFields( [
+					{ id: 'field', type, format } as Field< {} >,
+				] )[ 0 ].format;
+			const getDefaultFormat = ( type: string ) =>
+				normalizeFields( [ { id: 'field', type } as Field< {} > ] )[ 0 ]
+					.format;
+
+			it.each( [
+				[ 'date', 'date', [ undefined, null, 123, {} ] ],
+				[
+					'date',
+					'weekStartsOn',
+					[
+						undefined,
+						null,
+						-1,
+						7,
+						1.5,
+						'',
+						'1.5',
+						'monday',
+						NaN,
+						{},
+					],
+				],
+				[ 'datetime', 'datetime', [ undefined, null, 123, {} ] ],
+				[ 'time', 'time', [ undefined, null, 123, {} ] ],
+				[ 'number', 'separatorThousand', [ undefined, 5 ] ],
+				[ 'number', 'separatorDecimal', [ undefined, null, 5 ] ],
+				[
+					'number',
+					'decimals',
+					[ undefined, null, -1, 101, 1.5, '', 'abc', NaN, Infinity ],
+				],
+				[ 'integer', 'separatorThousand', [ undefined, 5 ] ],
+			] )(
+				'falls back to the default %s `%s` for invalid values',
+				( type, key, invalidValues ) => {
+					const defaultFormat = getDefaultFormat( type );
+					for ( const value of invalidValues ) {
+						expect( getFormat( type, { [ key ]: value } ) ).toEqual(
+							defaultFormat
+						);
+					}
+				}
+			);
+
+			it( 'keeps the valid keys of a format that has an invalid key', () => {
+				expect(
+					getFormat( 'number', {
+						decimals: 101,
+						separatorDecimal: ',',
+					} )
+				).toEqual( {
+					separatorThousand: ',',
+					separatorDecimal: ',',
+					decimals: 2,
+				} );
+			} );
+
+			it.each( [
+				[ 'weekStartsOn', [ undefined, null, 7, 1.5, 'monday', NaN ] ],
+				[ 'decimals', [ undefined, null, 101, NaN ] ],
+				[ 'time', [ undefined, null, 123, {} ] ],
+			] )(
+				'drops an invalid `%s` from a type that does not define it',
+				( key, invalidValues ) => {
+					// For example, a text field that uses the date control.
+					for ( const value of invalidValues ) {
+						expect(
+							getFormat( 'text', { [ key ]: value, date: 'F j' } )
+						).toEqual( { date: 'F j' } );
+					}
+				}
+			);
+
+			it( 'keeps keys that the type does not define', () => {
+				expect( getFormat( 'text', { date: 'F j, Y' } ) ).toEqual( {
+					date: 'F j, Y',
+				} );
+			} );
+
+			it( 'converts numeric strings for `weekStartsOn` and `decimals`', () => {
+				expect(
+					getFormat( 'date', { weekStartsOn: '1' } )
+				).toMatchObject( { weekStartsOn: 1 } );
+				expect(
+					getFormat( 'number', { decimals: ' 3 ' } )
+				).toMatchObject( { decimals: 3 } );
+			} );
+
+			it.each( [ false, null ] )(
+				'keeps showing no thousands separator for `%s`, as before',
+				( separatorThousand ) => {
+					expect(
+						getFormat( 'integer', { separatorThousand } )
+					).toEqual( { separatorThousand: '' } );
+				}
+			);
+
+			it( 'accepts the bounds of the valid ranges', () => {
+				expect(
+					getFormat( 'date', { weekStartsOn: 6 } )
+				).toMatchObject( { weekStartsOn: 6 } );
+				expect(
+					getFormat( 'number', { decimals: 100 } )
+				).toMatchObject( { decimals: 100 } );
+				expect(
+					getFormat( 'integer', { separatorThousand: '' } )
+				).toEqual( { separatorThousand: '' } );
+			} );
+		} );
 	} );
 
 	describe( 'sort', () => {

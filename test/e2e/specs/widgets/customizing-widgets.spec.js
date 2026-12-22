@@ -299,7 +299,9 @@ test.describe( 'Widgets Customizer', () => {
 		const headingBlock = page.locator(
 			'role=document[name="Block: Heading 2"i] >> text="First Heading"'
 		);
-		await expect( headingBlock ).toBeFocused();
+		await expect
+			.poll( () => editor.ownsSelection( headingBlock ) )
+			.toBe( true );
 	} );
 
 	test( 'should clear block selection', async ( {
@@ -372,8 +374,11 @@ test.describe( 'Widgets Customizer', () => {
 		const legacyWidgetBlock =
 			await widgetsCustomizerPage.addBlock( 'Legacy Widget' );
 		await page
-			.locator( 'role=combobox[name="Legacy widget"i]' )
-			.selectOption( 'test_widget' );
+			.getByRole( 'combobox', { name: 'Legacy widget', exact: true } )
+			.click();
+		await page
+			.getByRole( 'option', { name: 'Test Widget', exact: true } )
+			.click();
 
 		await expect(
 			legacyWidgetBlock.locator(
@@ -583,7 +588,7 @@ test.describe( 'Widgets Customizer', () => {
 			.getByRole( 'button', { name: 'Typography options' } )
 			.click();
 		await page
-			.getByRole( 'menuitemcheckbox', { name: 'Show Drop cap' } )
+			.getByRole( 'menuitemcheckbox', { name: 'Drop cap, show' } )
 			.click();
 
 		await page.getByRole( 'checkbox', { name: 'Drop cap' } ).click();
@@ -656,7 +661,7 @@ test.describe( 'Widgets Customizer', () => {
 		await expect( welcomeGuideHeading ).toBeHidden();
 
 		await page
-			.getByRole( 'toolbar', { name: 'Document tools' } )
+			.locator( '.customize-widgets-header' )
 			.getByRole( 'button', { name: 'Options', exact: true } )
 			.click();
 		// The welcome guide is not a preference, so the item is a plain menu
@@ -664,6 +669,30 @@ test.describe( 'Widgets Customizer', () => {
 		await page.getByRole( 'menuitem', { name: 'Welcome Guide' } ).click();
 
 		await expect( welcomeGuideHeading ).toBeVisible();
+	} );
+
+	test( 'should close the Options menu when clicking on the preview', async ( {
+		page,
+		widgetsCustomizerPage,
+	} ) => {
+		await widgetsCustomizerPage.visitCustomizerPage();
+		await widgetsCustomizerPage.expandWidgetArea( 'Footer #1' );
+
+		await page
+			.locator( '.customize-widgets-header' )
+			.getByRole( 'button', { name: 'Options', exact: true } )
+			.click();
+		const optionsMenu = page.getByRole( 'menu', { name: 'Options' } );
+		await expect( optionsMenu ).toBeVisible();
+
+		// Wait for the preview to load, so the click lands inside the iframe
+		// rather than on its wrapper.
+		await expect(
+			widgetsCustomizerPage.previewFrame.locator( 'body' )
+		).toBeVisible();
+		await page.locator( '#customize-preview' ).click();
+
+		await expect( optionsMenu ).toBeHidden();
 	} );
 
 	// Check for regressions of https://github.com/WordPress/gutenberg/issues/57678.
@@ -716,9 +745,9 @@ test.describe( 'Widgets Customizer', () => {
 		const inserterToggle = documentTools.getByRole( 'button', {
 			name: 'Add block',
 		} );
-		const optionsToggle = documentTools.getByRole( 'button', {
-			name: 'Options',
-		} );
+		const optionsToggle = page
+			.locator( '.customize-widgets-header' )
+			.getByRole( 'button', { name: 'Options', exact: true } );
 
 		await undoButton.focus();
 		await expect( undoButton ).toBeFocused();
@@ -730,19 +759,19 @@ test.describe( 'Widgets Customizer', () => {
 		await page.keyboard.press( 'ArrowRight' );
 		await expect( inserterToggle ).toBeFocused();
 		await page.keyboard.press( 'ArrowRight' );
-		await expect( optionsToggle ).toBeFocused();
-		await page.keyboard.press( 'ArrowRight' );
 		await expect( undoButton ).toBeFocused();
 		await page.keyboard.press( 'ArrowLeft' );
-		await expect( optionsToggle ).toBeFocused();
+		await expect( inserterToggle ).toBeFocused();
 		await page.keyboard.press( 'Home' );
 		await expect( undoButton ).toBeFocused();
 		await page.keyboard.press( 'End' );
-		await expect( optionsToggle ).toBeFocused();
+		await expect( inserterToggle ).toBeFocused();
 
-		// The toolbar is a single tab stop.
+		// The toolbar is a single tab stop, followed by the options menu
+		// toggle, like in the other editors.
 		await page.keyboard.press( 'Tab' );
 		await expect( documentTools.locator( ':focus' ) ).toHaveCount( 0 );
+		await expect( optionsToggle ).toBeFocused();
 	} );
 
 	test( 'should undo and redo changes from the document tools', async ( {

@@ -1,10 +1,10 @@
-import type { ReactNode, ComponentType } from 'react';
+import type { ReactNode } from 'react';
 
 /**
  * Icon type supporting multiple formats:
  * - Dashicon strings (e.g., "dashicons-admin-generic")
  * - JSX elements
- * - SVG icons from @wordpress/icons
+ * - SVG icons from `@wordpress/icons`
  * - Data URLs for images
  */
 export type IconType = string | React.JSX.Element | ReactNode;
@@ -16,15 +16,6 @@ export interface MenuItem {
 	icon?: IconType;
 	parent?: string;
 	parent_type?: 'drilldown' | 'dropdown';
-}
-
-/**
- * Route surfaces exported from content_module.
- * Stage is required, inspector is optional.
- */
-export interface RouteSurfaces {
-	stage?: ComponentType;
-	inspector?: ComponentType;
 }
 
 /**

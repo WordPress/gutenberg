@@ -15,6 +15,7 @@ import {
 	useRef,
 	forwardRef,
 } from '@wordpress/element';
+import { inertValue } from '@wordpress/react-inert-value';
 import { MEDIA_ASPECT_RATIOS } from '../../../constants';
 import ItemActions from '../../dataviews-item-actions';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
@@ -74,7 +75,7 @@ interface GridItemProps< Item > extends HTMLAttributes< HTMLDivElement > {
 }
 
 const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
-	function GridItem(
+	function UnforwardedGridItem(
 		{
 			view,
 			selection,
@@ -120,7 +121,7 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 			[ forwardedRef ]
 		);
 		useIntersectionObserver( elementRef, posinset );
-		const instanceId = useInstanceId( GridItem );
+		const instanceId = useInstanceId( UnforwardedGridItem );
 
 		const isSelected = selection.includes( id );
 
@@ -211,27 +212,27 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 						/>
 					</div>
 				) }
-				{ showTitle && (
-					<div className="dataviews-view-grid__title-actions">
-						<ItemClickWrapper
-							item={ item }
-							isItemClickable={ isItemClickable }
-							onClickItem={ onClickItem }
-							renderItemLink={ renderItemLink }
-							className="dataviews-view-grid__title-field dataviews-title-field"
-							{ ...titleA11yProps }
-							title={
-								titleField?.getValueFormatted( {
-									item,
-									field: titleField,
-								} ) || undefined
-							}
-						>
-							{ renderedTitleField }
-						</ItemClickWrapper>
-					</div>
-				) }
 				<Stack direction="column" gap="xs">
+					{ showTitle && (
+						<div className="dataviews-view-grid__title-actions">
+							<ItemClickWrapper
+								item={ item }
+								isItemClickable={ isItemClickable }
+								onClickItem={ onClickItem }
+								renderItemLink={ renderItemLink }
+								className="dataviews-view-grid__title-field dataviews-title-field"
+								{ ...titleA11yProps }
+								title={
+									titleField?.getValueFormatted( {
+										item,
+										field: titleField,
+									} ) || undefined
+								}
+							>
+								{ renderedTitleField }
+							</ItemClickWrapper>
+						</div>
+					) }
 					{ showDescription && descriptionField?.render && (
 						<descriptionField.render
 							item={ item }
@@ -321,7 +322,7 @@ interface CompositeGridProps< Item > {
 	data: Item[];
 	isInfiniteScroll: boolean;
 	className?: string;
-	inert?: string;
+	inert?: boolean;
 	isLoading?: boolean;
 	view: ViewGridType;
 	fields: NormalizedField< Item >[];
@@ -343,7 +344,7 @@ export default function CompositeGrid< Item >( {
 	data,
 	isInfiniteScroll,
 	className,
-	inert,
+	inert = false,
 	isLoading,
 	view,
 	fields,
@@ -409,7 +410,7 @@ export default function CompositeGrid< Item >( {
 
 	/*
 	 * This is the maximum width that an image can achieve in the grid. The reasoning is:
-	 * The biggest min image width available is 430px (see /dataviews-layouts/grid/preview-size-picker.tsx).
+	 * The biggest min image width available is 430px (see /dataviews-layouts/utils/preview-size-picker.tsx).
 	 * Because the grid is responsive, once there is room for another column, the images shrink to accommodate it.
 	 * So each image will never grow past 2*430px plus a little more to account for the gaps.
 	 */
@@ -452,8 +453,7 @@ export default function CompositeGrid< Item >( {
 						}
 						role="feed"
 						focusWrap
-						// @ts-expect-error `inert` is not declared in React 18's HTML attribute types.
-						inert={ inert }
+						inert={ inertValue( inert ) }
 					>
 						{ /* Render placeholders for unloaded items in first row */ }
 						{ Array.from( { length: placeholdersNeeded } ).map(
@@ -550,8 +550,7 @@ export default function CompositeGrid< Item >( {
 						aria-busy={ isLoading }
 						aria-rowcount={ totalRows }
 						ref={ resizeObserverRef }
-						// @ts-expect-error `inert` is not declared in React 18's HTML attribute types.
-						inert={ inert }
+						inert={ inertValue( inert ) }
 					>
 						{ chunk( data, gridColumns ).map( ( row, i ) => (
 							<Composite.Row

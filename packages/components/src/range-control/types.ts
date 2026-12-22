@@ -100,8 +100,7 @@ export type RangeControlProps = Pick<
 		/**
 		 * CSS color string for the `RangeControl` wrapper.
 		 *
-		 * @default COLORS.theme.accent
-		 * @see /packages/components/src/utils/colors-values.js
+		 * @default The component accent color
 		 */
 		color?: CSSProperties[ 'color' ];
 		/**
@@ -144,7 +143,7 @@ export type RangeControlProps = Pick<
 		 *
 		 * @default () => void
 		 */
-		onChange?: ( value?: number ) => void;
+		onChange?: ( value: number | undefined ) => void;
 		/**
 		 * Callback for when `RangeControl` input gains focus.
 		 *
@@ -200,6 +199,12 @@ export type RangeControlProps = Pick<
 		 */
 		showTooltip?: boolean;
 		/**
+		 * Adjusts the size of the control.
+		 *
+		 * @default 'default'
+		 */
+		size?: 'default' | 'compact';
+		/**
 		 * CSS color string to customize the track element's background.
 		 */
 		trackColor?: CSSProperties[ 'color' ];
@@ -232,31 +237,14 @@ export type InputRangeProps = {
 	value?: number | '';
 };
 
-export type WrapperProps = {
-	color?: CSSProperties[ 'color' ];
-	marks?: RangeMarks;
-};
-
-export type ThumbProps = {
-	isFocused?: boolean;
-	disabled?: boolean;
-};
-
 export type TooltipProps = {
 	show?: boolean;
-	placement?: string;
 	inputRef?: RefObject< HTMLElement | null >;
 	tooltipPlacement?: string;
 	value?: ControlledRangeValue;
 	renderTooltipContent?: (
 		value?: ControlledRangeValue
 	) => string | number | null | undefined;
-	zIndex?: number;
-};
-
-export type TrackProps = {
-	disabled: boolean;
-	trackColor: CSSProperties[ 'color' ];
 };
 
 export type UseControlledRangeValueArgs = {

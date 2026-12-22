@@ -2,7 +2,7 @@ import {
 	__experimentalHeading as Heading,
 	__experimentalSpacer as Spacer,
 	Dropdown,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useMemo, useRef, useState } from '@wordpress/element';
@@ -41,7 +41,7 @@ function DropdownHeader( {
 				) }
 				<Spacer style={ { flex: 1 } } />
 				{ onClose && (
-					<Button
+					<WCButton
 						label={ __( 'Close' ) }
 						icon={ closeSmall }
 						onClick={ onClose }
@@ -80,14 +80,15 @@ function PanelDropdown< Item >( {
 	);
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
-		() => ( {
-			// Anchor the popover to the middle of the entire row so that it doesn't
-			// move around when the label changes.
-			anchor: popoverAnchor,
-			placement: 'left-start',
-			offset: 36,
-			shift: true,
-		} ),
+		() =>
+			( {
+				// Anchor the popover to the middle of the entire row so that it doesn't
+				// move around when the label changes.
+				anchor: popoverAnchor,
+				placement: 'left-start',
+				offset: 36,
+				shift: true,
+			} ) as const,
 		[ popoverAnchor ]
 	);
 	const [ dialogRef, dialogProps ] = useDialog( {

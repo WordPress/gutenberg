@@ -4,14 +4,16 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
 import type { Form } from '@wordpress/dataviews';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
-	__experimentalHStack as HStack,
+	Popover as WCPopover,
 } from '@wordpress/components';
-import { useEffect, useMemo, useState } from '@wordpress/element';
+import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { loadEditorAssets } from '@wordpress/lazy-editor';
+import { inertValue } from '@wordpress/react-inert-value';
 import { unlock } from '@wordpress/routes-lock-unlock';
+import { Stack } from '@wordpress/ui';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 
@@ -30,7 +32,8 @@ const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 function withEditorAssets( FieldEdit: any ) {
 	return function EditWithEditorAssets( props: any ) {
 		const [ isReady, setIsReady ] = useState(
-			() => !! ( window as any ).wp?.media
+			() =>
+				!! ( window as Window & { wp?: { media?: unknown } } ).wp?.media
 		);
 		useEffect( () => {
 			if ( ! isReady ) {
@@ -44,8 +47,7 @@ function withEditorAssets( FieldEdit: any ) {
 			<div
 				aria-busy={ ! isReady || undefined }
 				style={ ! isReady ? { opacity: 0.6 } : undefined }
-				// @ts-expect-error inert not typed properly
-				inert={ ! isReady ? 'true' : undefined }
+				inert={ inertValue( ! isReady ) }
 			>
 				<FieldEdit { ...props } />
 			</div>
@@ -59,6 +61,8 @@ interface QuickEditModalProps {
 	postType: string;
 	postId: string[];
 	closeModal: () => void;
+	/** Called once the edits are saved, before the modal closes. */
+	onSave?: () => void;
 	quickEditForm: Form | undefined;
 }
 
@@ -66,14 +70,18 @@ export function QuickEditModal( {
 	postType,
 	postId,
 	closeModal,
+	onSave: onSaved,
 	quickEditForm,
 }: QuickEditModalProps ) {
 	const isBulk = postId.length > 1;
 
+	const [ modalElement, setModalElement ] = useState< HTMLDivElement | null >(
+		null
+	);
 	const [ localEdits, setLocalEdits ] = useState< Record< string, any > >(
 		{}
 	);
-	const { record, hasFinishedResolution, canSwitchTemplate } = useSelect(
+	const { record, hasFinishedResolution } = useSelect(
 		( select ) => {
 			const store = select( coreDataStore );
 			const { getEditedEntityRecord } = store;
@@ -87,24 +95,12 @@ export function QuickEditModal( {
 
 			const args = [ 'postType', postType, postId[ 0 ] ] as const;
 
-			const { getHomePage, getPostsPageId } = unlock(
-				select( coreDataStore )
-			);
-			const singlePostId = String( postId[ 0 ] );
-			const isPostsPage =
-				singlePostId !== undefined && getPostsPageId() === singlePostId;
-			const isFrontPage =
-				singlePostId !== undefined &&
-				postType === 'page' &&
-				getHomePage()?.postId === singlePostId;
-
 			return {
 				record: getEditedEntityRecord( ...args ),
 				hasFinishedResolution: ( store as any ).hasFinishedResolution(
 					'getEditedEntityRecord',
 					args
 				),
-				canSwitchTemplate: ! isPostsPage && ! isFrontPage,
 			};
 		},
 		[ postType, postId, isBulk ]
@@ -116,22 +112,6 @@ export function QuickEditModal( {
 	const fields = useMemo(
 		() =>
 			_fields?.map( ( field: any ) => {
-				if ( field.id === 'status' ) {
-					return {
-						...field,
-						elements: field.elements.filter(
-							( element: { value: string } ) =>
-								element.value !== 'trash'
-						),
-					};
-				}
-
-				if ( field.id === 'template' ) {
-					return {
-						...field,
-						readOnly: ! canSwitchTemplate,
-					};
-				}
 				if ( field.id === 'featured_media' && field.Edit ) {
 					return {
 						...field,
@@ -141,7 +121,7 @@ export function QuickEditModal( {
 
 				return field;
 			} ),
-		[ _fields, canSwitchTemplate ]
+		[ _fields ]
 	);
 
 	const form = useMemo( (): Form => {
@@ -162,27 +142,6 @@ export function QuickEditModal( {
 	}, [ isBulk, quickEditForm ] );
 
 	const onChange = ( edits: Record< string, any > ) => {
-		const currentData: Record< string, any > = {
-			...record,
-			...localEdits,
-		};
-
-		if (
-			edits.status &&
-			edits.status !== 'future' &&
-			currentData?.status === 'future' &&
-			new Date( currentData.date ) > new Date()
-		) {
-			edits.date = null;
-		}
-		if (
-			edits.status &&
-			edits.status === 'private' &&
-			currentData?.password
-		) {
-			edits.password = '';
-		}
-
 		setLocalEdits( ( prev ) => ( { ...prev, ...edits } ) );
 	};
 	useEffect( () => {
@@ -203,11 +162,14 @@ export function QuickEditModal( {
 		} else {
 			await saveEditedEntityRecord( 'postType', postType, postId[ 0 ] );
 		}
+		onSaved?.();
 		closeModal?.();
 	};
 
 	return (
 		<Modal
+			ref={ setModalElement }
+			size="small"
 			overlayClassName="dataviews-action-modal__quick-edit"
 			__experimentalHideHeader
 			onRequestClose={ closeModal }
@@ -230,22 +192,30 @@ export function QuickEditModal( {
 					/>
 				) }
 			</div>
-			<HStack className="dataviews-action-modal__quick-edit-footer">
-				<Button
+			<Stack
+				direction="row"
+				align="center"
+				gap="sm"
+				className="dataviews-action-modal__quick-edit-footer"
+			>
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ closeModal }
 				>
 					{ __( 'Cancel' ) }
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					__next40pxDefaultSize
 					variant="primary"
 					onClick={ onSave }
 				>
 					{ __( 'Done' ) }
-				</Button>
-			</HStack>
+				</WCButton>
+			</Stack>
+			{ modalElement &&
+				// Keep popovers inside modal isolation but outside the clipped frame.
+				createPortal( <WCPopover.Slot />, modalElement ) }
 		</Modal>
 	);
 }

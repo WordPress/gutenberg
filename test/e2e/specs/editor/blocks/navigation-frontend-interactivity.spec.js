@@ -10,6 +10,7 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 
 	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllTemplates( 'wp_template_part' );
+		await requestUtils.deleteAllPosts();
 		await requestUtils.deleteAllPages();
 		await requestUtils.deleteAllMenus();
 	} );
@@ -41,53 +42,7 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 			} );
 		} );
 
-		test( 'Overlay menu interactions', async ( { page, pageUtils } ) => {
-			await page.goto( '/' );
-			const overlayMenuFirstElement = page.getByRole( 'link', {
-				name: 'Item 1',
-			} );
-			const openMenuButton = page.getByRole( 'button', {
-				name: 'Open menu',
-			} );
-
-			const closeMenuButton = page.getByRole( 'button', {
-				name: 'Close menu',
-			} );
-
-			// Test: overlay menu opens on click on open menu button
-			await expect( overlayMenuFirstElement ).toBeHidden();
-			await openMenuButton.click();
-			await expect( overlayMenuFirstElement ).toBeVisible();
-
-			// Test: overlay menu focuses on first element after opening
-			await expect( overlayMenuFirstElement ).toBeFocused();
-
-			// Test: overlay menu traps focus
-			await pageUtils.pressKeys( 'Tab', { times: 2, delay: 50 } );
-			await expect( closeMenuButton ).toBeFocused();
-			await pageUtils.pressKeys( 'Shift+Tab', { times: 2, delay: 50 } );
-			await expect( overlayMenuFirstElement ).toBeFocused();
-
-			// Test: overlay menu closes on click on close menu button
-			await closeMenuButton.click();
-			await expect( overlayMenuFirstElement ).toBeHidden();
-
-			// Test: overlay menu closes on ESC key
-			await openMenuButton.click();
-			await expect( overlayMenuFirstElement ).toBeVisible();
-			await pageUtils.pressKeys( 'Escape' );
-			await expect( overlayMenuFirstElement ).toBeHidden();
-			await expect( openMenuButton ).toBeFocused();
-		} );
-
-		/**
-		 * These are already tested within the Overlay Interactions test above, but Safari is flakey on the Tab
-		 * keypresses (passes 50 - 70% of the time). Tab keypresses are testing fine manually in Safari, but not
-		 * in the test. Once we figure out why the Tab keypresses are flakey in the test, we can
-		 * remove this test and only rely on the Overlay Interactions test above and add a (@firefox, @webkit)
-		 * directive to the describe() statement. https://github.com/WordPress/gutenberg/pull/55198
-		 */
-		test( 'Overlay menu interactions in Safari (@webkit)', async ( {
+		test( 'Overlay menu interactions (@webkit)', async ( {
 			page,
 			pageUtils,
 		} ) => {
@@ -127,6 +82,113 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 			await pageUtils.pressKeys( 'Escape' );
 			await expect( overlayMenuFirstElement ).toBeHidden();
 			await expect( openMenuButton ).toBeFocused();
+		} );
+
+		test.describe( 'Fade out', () => {
+			// Slow the animation down, so the fade can be observed.
+			const slowFadeStyles = `
+				.wp-block-navigation__responsive-container.is-menu-open,
+				.wp-block-navigation__responsive-container.is-menu-open.is-menu-closing {
+					animation-duration: 1s !important;
+				}
+			`;
+
+			test.beforeEach( async ( { page } ) => {
+				await page.emulateMedia( { reducedMotion: 'no-preference' } );
+			} );
+
+			test( 'keeps the overlay displayed until it has faded out', async ( {
+				page,
+			} ) => {
+				await page.goto( '/' );
+				await page.addStyleTag( { content: slowFadeStyles } );
+				const overlay = page.locator(
+					'.wp-block-navigation__responsive-container.is-menu-open'
+				);
+				const root = page.locator( 'html' );
+
+				await page.getByRole( 'button', { name: 'Open menu' } ).click();
+				await expect( overlay ).toBeVisible();
+
+				await page
+					.getByRole( 'button', { name: 'Close menu' } )
+					.click();
+
+				// The overlay is still displayed, and the page still can't scroll.
+				await expect( overlay ).toHaveClass( /is-menu-closing/ );
+				await expect( overlay ).toBeVisible();
+				await expect( root ).toHaveClass( /has-modal-open/ );
+
+				// Once the fade is over, the overlay is removed.
+				await expect( overlay ).toBeHidden();
+				await expect( root ).not.toHaveClass( /has-modal-open/ );
+			} );
+
+			test( 'cancels the fade when the menu is reopened', async ( {
+				page,
+			} ) => {
+				await page.goto( '/' );
+				await page.addStyleTag( { content: slowFadeStyles } );
+				const overlay = page.locator(
+					'.wp-block-navigation__responsive-container.is-menu-open'
+				);
+				const root = page.locator( 'html' );
+				const openMenuButton = page.getByRole( 'button', {
+					name: 'Open menu',
+				} );
+
+				await openMenuButton.click();
+				await expect( overlay ).toBeVisible();
+				await page
+					.getByRole( 'button', { name: 'Close menu' } )
+					.click();
+				await expect( overlay ).toHaveClass( /is-menu-closing/ );
+
+				// Reopen while the overlay is still fading out.
+				await openMenuButton.click();
+				await expect( overlay ).not.toHaveClass( /is-menu-closing/ );
+
+				// The overlay is still open after the fade would have ended.
+				await page.evaluate(
+					() =>
+						new Promise( ( resolve ) =>
+							setTimeout( resolve, 1300 )
+						)
+				);
+				await expect( overlay ).toBeVisible();
+				await expect( root ).toHaveClass( /has-modal-open/ );
+				await expect(
+					page.getByRole( 'link', { name: 'Item 1' } )
+				).toBeVisible();
+			} );
+
+			test( 'closes right away when the overlay has no animation', async ( {
+				page,
+			} ) => {
+				await page.goto( '/' );
+				await page.addStyleTag( {
+					content:
+						'.wp-block-navigation__responsive-container.is-menu-open { animation: none !important; }',
+				} );
+				const overlay = page.locator(
+					'.wp-block-navigation__responsive-container.is-menu-open'
+				);
+
+				await page.getByRole( 'button', { name: 'Open menu' } ).click();
+				await expect( overlay ).toBeVisible();
+				await page
+					.getByRole( 'button', { name: 'Close menu' } )
+					.click();
+
+				// There is no fade to wait for.
+				await expect( page.locator( '.is-menu-closing' ) ).toHaveCount(
+					0
+				);
+				await expect( overlay ).toBeHidden();
+				await expect( page.locator( 'html' ) ).not.toHaveClass(
+					/has-modal-open/
+				);
+			} );
 		} );
 	} );
 
@@ -386,7 +448,7 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 		 * These are already tested within the Submenu Interactions test above, but Safari is flakey on the
 		 * Tab keypresses (passes 50 - 70% of the time). Tab keypresses are testing fine manually in Safari,
 		 * but not in the test. Once we figure out why the Tab keypresses are flakey in the test, we can
-		 * remove this test and only rely on the Submenu interactions test above and add a (@firefox, @webkit)
+		 * remove this test and only rely on the Submenu interactions test above and add a (`@firefox`, `@webkit`)
 		 * directive to the describe() statement. https://github.com/WordPress/gutenberg/pull/55198
 		 */
 		test( 'Submenu interactions on Safari (@webkit)', async ( {

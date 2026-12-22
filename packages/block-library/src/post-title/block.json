@@ -4,7 +4,7 @@
 	"name": "core/post-title",
 	"title": "Title",
 	"category": "theme",
-	"description": "Displays the title of a post, page, or any other content-type.",
+	"description": "Display the title of a post, page, or any other content-type.",
 	"textdomain": "default",
 	"usesContext": [ "postId", "postType", "queryId" ],
 	"attributes": {
@@ -60,6 +60,10 @@
 				"link": true
 			}
 		},
+		"dimensions": {
+			"minHeight": true,
+			"minWidth": true
+		},
 		"shadow": true,
 		"spacing": {
 			"margin": true,
@@ -75,6 +79,8 @@
 			"__experimentalTextTransform": true,
 			"__experimentalTextDecoration": true,
 			"__experimentalLetterSpacing": true,
+			"textShadow": true,
+			"fitText": true,
 			"__experimentalDefaultControls": {
 				"fontSize": true
 			}

@@ -1,13 +1,11 @@
 const path = require( 'path' );
 const fs = require( 'fs' );
 const readline = require( 'readline' );
-const { join } = require( 'path' );
-const { command } = require( 'execa' );
 const glob = require( 'fast-glob' );
 const { inc: semverInc, parse: semverParse } = require( 'semver' );
-const { rimraf } = require( 'rimraf' );
-const SimpleGit = require( 'simple-git' );
+const { simpleGit } = require( 'simple-git' );
 const { log, formats } = require( '../lib/logger' );
+const runNpm = require( '../lib/run-npm.cts' );
 const {
 	askForConfirmation,
 	runStep,
@@ -41,6 +39,13 @@ const NPM_RELEASE_TAG_PUSH_BATCH_SIZE = 25;
  * not on npm yet.
  */
 const NPM_RELEASE_PREPARED_REF_PREFIX = 'refs/npm-release';
+/*
+ * WordPress `X.Y` releases have no branch sync step, so without this the first
+ * push of the prepared commit is a batch of scratch tag refs, which GitHub has
+ * rejected with "Timed out validating the rule." Pushing the commit to a
+ * long-lived staging branch first sends it in a single, ordinary branch push.
+ */
+const NPM_RELEASE_STAGING_BRANCH_PREFIX = 'publish-npm-packages';
 
 class NpmReleaseVerificationPendingError extends Error {}
 
@@ -60,7 +65,7 @@ class NpmReleaseVerificationPendingError extends Error {}
  * @typedef WPPackagesCommandOptions
  *
  * @property {boolean} [ci]             Disables interactive mode when executed in CI mode.
- * @property {string}  [repositoryPath] Relative path to the git repository.
+ * @property {string}  [repositoryPath] Path to the git repository, relative to the working directory or absolute.
  * @property {SemVer}  [semver]         The selected semantic versioning. Defaults to `patch`.
  * @property {string}  [wpVersion]      The major WordPress version number, example: `6.0`.
  */
@@ -95,8 +100,14 @@ async function checkoutNpmReleaseBranch( {
 	 * Lerna assumes that all packages need publishing if it can't access
 	 * the necessary information.
 	 */
-	await SimpleGit( gitWorkingDirectoryPath )
+	await simpleGit( gitWorkingDirectoryPath )
 		.fetch( 'origin', npmReleaseBranch, [ '--depth=999' ] )
+		// A destination ref lets Git follow tags for Lerna.
+		// A separate fetch keeps --depth from applying to each tag.
+		.fetch(
+			'origin',
+			`refs/heads/${ npmReleaseBranch }:refs/remotes/origin/${ npmReleaseBranch }`
+		)
 		.checkout( npmReleaseBranch );
 	log(
 		'>> The local npm release branch ' +
@@ -136,7 +147,7 @@ async function runNpmReleaseBranchSyncStep( pluginReleaseBranch, config ) {
 			`>> Syncing the latest plugin release to "${ pluginReleaseBranch }".`
 		);
 
-		const repo = SimpleGit( gitWorkingDirectoryPath );
+		const repo = simpleGit( gitWorkingDirectoryPath );
 
 		/*
 		 * Replace content from remote branch.
@@ -316,7 +327,7 @@ async function updatePackages( config ) {
 		);
 	}
 
-	const { commit: commitHash } = await SimpleGit( gitWorkingDirectoryPath )
+	const { commit: commitHash } = await simpleGit( gitWorkingDirectoryPath )
 		.add( [ './*' ] )
 		.commit( 'Update changelog files' );
 
@@ -348,7 +359,7 @@ async function runPushGitChangesStep( {
 				abortMessage
 			);
 		}
-		await SimpleGit( gitWorkingDirectoryPath ).push(
+		await simpleGit( gitWorkingDirectoryPath ).push(
 			'origin',
 			npmReleaseBranch
 		);
@@ -368,7 +379,7 @@ async function runPushGitChangesStep( {
  */
 async function getNpmReleasePackages( gitWorkingDirectoryPath, deps = {} ) {
 	const {
-		git = SimpleGit( gitWorkingDirectoryPath ),
+		git = simpleGit( gitWorkingDirectoryPath ),
 		globFn = glob,
 		readJSON = readJSONFile,
 	} = deps;
@@ -550,7 +561,7 @@ async function getRemoteBranchSha(
 	branchName,
 	deps = {}
 ) {
-	const { git = SimpleGit( gitWorkingDirectoryPath ) } = deps;
+	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const branchRef = `refs/heads/${ branchName }`;
 	const output = await git.raw( 'ls-remote', '--heads', 'origin', branchRef );
 	const matchingLine = output
@@ -580,7 +591,7 @@ async function isCommitOnRemoteBranch(
 ) {
 	const {
 		getRemoteBranchShaFn = getRemoteBranchSha,
-		git = SimpleGit( gitWorkingDirectoryPath ),
+		git = simpleGit( gitWorkingDirectoryPath ),
 	} = deps;
 	const remoteSha = await getRemoteBranchShaFn(
 		gitWorkingDirectoryPath,
@@ -612,7 +623,7 @@ async function isCommitOnRemoteBranch(
 async function getRemoteTagShas(
 	gitWorkingDirectoryPath,
 	tagNames,
-	{ git = SimpleGit( gitWorkingDirectoryPath ) } = {}
+	{ git = simpleGit( gitWorkingDirectoryPath ) } = {}
 ) {
 	if ( tagNames.length === 0 ) {
 		return new Map();
@@ -757,13 +768,13 @@ async function runNpmPublishPreflight(
 	{ distTag, gitWorkingDirectoryPath, publishCommit, releasePackages },
 	deps = {}
 ) {
-	const { commandFn = command } = deps;
+	const { commandFn = runNpm } = deps;
 	/*
 	 * `npm whoami` fails for every credential problem that happens in practice:
 	 * a missing, expired, or revoked auth token, or an unreachable registry.
 	 */
 	log( '>> Checking npm authentication.' );
-	const { stdout: whoamiOutput } = await commandFn( 'npm whoami', {
+	const { stdout: whoamiOutput } = await commandFn( [ 'whoami' ], {
 		cwd: gitWorkingDirectoryPath,
 		stdio: 'pipe',
 	} );
@@ -774,16 +785,23 @@ async function runNpmPublishPreflight(
 	// TODO: Consider bounded concurrency here if this preflight becomes too slow.
 	// Keep registry checks sequential so errors stay easy to read.
 	for ( const { name, version } of releasePackages ) {
-		let registryPackage;
+		let registryOutput;
 		try {
 			const { stdout } = await commandFn(
-				`npm view ${ name }@${ version } version gitHead dist-tags --json`,
+				[
+					'view',
+					`${ name }@${ version }`,
+					'version',
+					'gitHead',
+					'dist-tags',
+					'--json',
+				],
 				{
 					cwd: gitWorkingDirectoryPath,
 					stdio: 'pipe',
 				}
 			);
-			registryPackage = parseNpmJsonOutput(
+			registryOutput = parseNpmJsonOutput(
 				stdout,
 				`${ name }@${ version } metadata`
 			);
@@ -792,6 +810,25 @@ async function runNpmPublishPreflight(
 				continue;
 			}
 			throw error;
+		}
+
+		/* npm v12 always returns an array; older versions return an object for a single match. */
+		const registryPackages = Array.isArray( registryOutput )
+			? registryOutput
+			: [ registryOutput ];
+		if ( registryPackages.length !== 1 ) {
+			throw new Error(
+				`Expected npm registry lookup for ${ name }@${ version } to return one version, got ${ registryPackages.length }.`
+			);
+		}
+
+		const [ registryPackage ] = registryPackages;
+		if ( ! registryPackage || typeof registryPackage !== 'object' ) {
+			throw new Error(
+				`Expected npm registry lookup for ${ name }@${ version } to return package metadata, got ${ JSON.stringify(
+					registryPackage
+				) }.`
+			);
 		}
 
 		const {
@@ -845,7 +882,7 @@ async function pushNpmReleaseGitMetadata(
 	deps = {}
 ) {
 	const {
-		git = SimpleGit( gitWorkingDirectoryPath ),
+		git = simpleGit( gitWorkingDirectoryPath ),
 		isCommitOnRemoteBranchFn = isCommitOnRemoteBranch,
 		runPhase = runNpmReleasePhase,
 		verifyRemoteNpmReleaseBranchFn = verifyRemoteNpmReleaseBranch,
@@ -941,6 +978,21 @@ function getNpmReleasePreparedRefs( npmReleaseBranch ) {
 }
 
 /**
+ * Builds the staging branch name for a WordPress `X.Y` release.
+ *
+ * The branch is kept between releases. Each release force-pushes its prepared
+ * commit there, which is the release branch tip plus the version commit, so
+ * after a completed release it matches the release branch.
+ *
+ * @param {string} npmReleaseBranch Npm release branch, e.g. `wp/7.1`.
+ *
+ * @return {string} Staging branch name, e.g. `publish-npm-packages/wp/7.1`.
+ */
+function getNpmReleaseStagingBranch( npmReleaseBranch ) {
+	return `${ NPM_RELEASE_STAGING_BRANCH_PREFIX }/${ npmReleaseBranch }`;
+}
+
+/**
  * Returns safe inspection and cleanup guidance for a prepared release.
  *
  * @param {string} npmReleaseBranch Npm release branch.
@@ -959,6 +1011,10 @@ function getNpmReleasePreparedStateRecoveryInstructions( npmReleaseBranch ) {
  * release set from the tags Lerna left at `HEAD`, so a resumed runner without
  * them sees an empty release, skips publishing, pushes no tags, and reports
  * success.
+ *
+ * WordPress `X.Y` releases first force-push the commit to the
+ * `publish-npm-packages/wp/X.Y` staging branch, the only ref this writes outside
+ * `refs/npm-release`.
  *
  * @param {Object}   options                         Options.
  * @param {string}   options.gitWorkingDirectoryPath Git working directory path.
@@ -981,9 +1037,24 @@ async function pushNpmReleasePreparedCommit(
 	},
 	deps = {}
 ) {
-	const { git = SimpleGit( gitWorkingDirectoryPath ) } = deps;
+	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
 	log( '>> Persisting the prepared release state before publishing.' );
+	if ( releaseType === 'wp' ) {
+		const stagingBranch = getNpmReleaseStagingBranch( npmReleaseBranch );
+		log( `>> Pushing the prepared commit to "${ stagingBranch }".` );
+		/*
+		 * Force, because a release abandoned before finishing leaves a commit
+		 * here that the release branch never received.
+		 */
+		await git.raw(
+			'push',
+			'--no-follow-tags',
+			'--force',
+			'origin',
+			`${ publishCommit }:refs/heads/${ stagingBranch }`
+		);
+	}
 	for ( const packageTagChunk of chunk(
 		packageTags,
 		NPM_RELEASE_TAG_PUSH_BATCH_SIZE
@@ -1045,7 +1116,7 @@ async function getNpmReleasePreparedState(
 	preparedCommit,
 	deps = {}
 ) {
-	const { git = SimpleGit( gitWorkingDirectoryPath ) } = deps;
+	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
 	const output = await git.raw(
 		'ls-remote',
@@ -1095,7 +1166,7 @@ async function getNpmReleasePreparedCommit(
 	npmReleaseBranch,
 	deps = {}
 ) {
-	const { git = SimpleGit( gitWorkingDirectoryPath ) } = deps;
+	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
 	const output = await git.raw( 'ls-remote', 'origin', refs.commit );
 	const [ sha ] = output.trim().split( /\s+/ );
@@ -1117,7 +1188,7 @@ async function getNpmReleasePreparedTagNames(
 	npmReleaseBranch,
 	deps = {}
 ) {
-	const { git = SimpleGit( gitWorkingDirectoryPath ) } = deps;
+	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
 	const output = await git.raw(
 		'ls-remote',
@@ -1145,7 +1216,7 @@ async function restoreNpmReleasePreparedTags(
 	npmReleaseBranch,
 	deps = {}
 ) {
-	const { git = SimpleGit( gitWorkingDirectoryPath ) } = deps;
+	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
 	log( '>> Restoring the package tags prepared by the previous run.' );
 	await git.raw(
@@ -1169,7 +1240,7 @@ async function deleteNpmReleasePreparedCommit(
 	npmReleaseBranch,
 	deps = {}
 ) {
-	const { git = SimpleGit( gitWorkingDirectoryPath ) } = deps;
+	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
 	const output = await git.raw(
 		'ls-remote',
@@ -1252,7 +1323,7 @@ async function isNpmReleaseGitMetadataPublished(
 	const {
 		getPreparedTagNamesFn = getNpmReleasePreparedTagNames,
 		getRemoteBranchShaFn = getRemoteBranchSha,
-		git = SimpleGit( gitWorkingDirectoryPath ),
+		git = simpleGit( gitWorkingDirectoryPath ),
 		isCommitOnRemoteBranchFn = isCommitOnRemoteBranch,
 		verifyRemotePackageTagsFn = verifyRemotePackageTags,
 	} = deps;
@@ -1301,21 +1372,25 @@ async function isNpmReleaseGitMetadataPublished(
  *
  * @param {Object}   options                         Options.
  * @param {string}   options.gitWorkingDirectoryPath Git working directory path.
+ * @param {boolean}  [options.legacyPeerDeps]        Whether to install with `--legacy-peer-deps`.
  * @param {Object}   deps                            Dependencies.
  * @param {Function} deps.commandFn                  Command runner.
  */
 async function installNpmReleaseDependencies(
-	{ gitWorkingDirectoryPath },
+	{ gitWorkingDirectoryPath, legacyPeerDeps = false },
 	deps = {}
 ) {
-	const { commandFn = command } = deps;
+	const { commandFn = runNpm } = deps;
 	log( '>> Installing npm packages.' );
-	await commandFn( 'npm ci', {
-		cwd: gitWorkingDirectoryPath,
-	} );
+	await commandFn(
+		[ 'ci', ...( legacyPeerDeps ? [ '--legacy-peer-deps' ] : [] ) ],
+		{
+			cwd: gitWorkingDirectoryPath,
+		}
+	);
 
 	log( '>> Current npm user:' );
-	await commandFn( 'npm whoami', {
+	await commandFn( [ 'whoami' ], {
 		cwd: gitWorkingDirectoryPath,
 		stdio: 'inherit',
 	} );
@@ -1337,7 +1412,7 @@ async function getNpmReleasePreparedChangelogCommit(
 	preparedCommit,
 	deps = {}
 ) {
-	const { git = SimpleGit( gitWorkingDirectoryPath ) } = deps;
+	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const output = await git.raw(
 		'show',
 		'--no-patch',
@@ -1379,13 +1454,13 @@ function getNpmReleasePreparedPluginBranch(
  */
 async function resumePreparedNpmRelease( config, deps = {} ) {
 	const {
-		commandFn = command,
+		commandFn = runNpm,
 		deletePreparedCommitFn = deleteNpmReleasePreparedCommit,
 		getPreparedChangelogCommitFn = getNpmReleasePreparedChangelogCommit,
 		getPreparedCommitFn = getNpmReleasePreparedCommit,
 		getPreparedPluginReleaseBranchFn = getNpmReleasePreparedPluginBranch,
 		getPreparedStateFn = getNpmReleasePreparedState,
-		git = SimpleGit( config.gitWorkingDirectoryPath ),
+		git = simpleGit( config.gitWorkingDirectoryPath ),
 		isGitMetadataPublishedFn = isNpmReleaseGitMetadataPublished,
 		publishVersionedPackagesToNpmFn = publishVersionedPackagesToNpm,
 		restorePreparedTagsFn = restoreNpmReleasePreparedTags,
@@ -1473,7 +1548,15 @@ async function resumePreparedNpmRelease( config, deps = {} ) {
 				git,
 			}
 		);
-		await installNpmReleaseDependencies( config, { commandFn } );
+		// The prepared commit of a `next` release has a lockfile that lerna
+		// wrote with `--legacy-peer-deps`, and `npm ci` needs the same flag.
+		await installNpmReleaseDependencies(
+			{
+				gitWorkingDirectoryPath,
+				legacyPeerDeps: releaseType === 'next',
+			},
+			{ commandFn }
+		);
 		await publishVersionedPackagesToNpmFn( {
 			distTag,
 			gitWorkingDirectoryPath,
@@ -1528,8 +1611,8 @@ async function publishVersionedPackagesToNpm(
 	deps = {}
 ) {
 	const {
-		commandFn = command,
-		git = SimpleGit( gitWorkingDirectoryPath ),
+		commandFn = runNpm,
+		git = simpleGit( gitWorkingDirectoryPath ),
 		getNpmReleasePackagesFn = getNpmReleasePackages,
 		pushNpmReleaseGitMetadataFn = pushNpmReleaseGitMetadata,
 		pushPreparedCommitFn = pushNpmReleasePreparedCommit,
@@ -1541,7 +1624,19 @@ async function publishVersionedPackagesToNpm(
 		gitWorkingDirectoryPath
 	);
 	const publishCommit = await git.revparse( [ 'HEAD' ] );
-	const publishCommand = `npm exec --no -- lerna publish from-package --dist-tag ${ distTag } --git-head ${ publishCommit } ${ yesFlag } ${ noVerifyAccessFlag }`;
+	const publishArgs = [
+		'exec',
+		'--no',
+		'--',
+		'lerna',
+		'publish',
+		'from-package',
+		'--dist-tag',
+		distTag,
+		'--git-head',
+		publishCommit,
+		...[ yesFlag, noVerifyAccessFlag ].filter( Boolean ),
+	];
 	const getPublishedPackageNames = () =>
 		runNpmPublishPreflightFn( {
 			distTag,
@@ -1555,7 +1650,7 @@ async function publishVersionedPackagesToNpm(
 			return;
 		}
 		log( '>> Publishing modified packages to npm.' );
-		await commandFn( publishCommand, {
+		await commandFn( publishArgs, {
 			cwd: gitWorkingDirectoryPath,
 			stdio: 'inherit',
 		} );
@@ -1684,8 +1779,8 @@ async function publishPackagesToNpm(
 	deps = {}
 ) {
 	const {
-		commandFn = command,
-		git = SimpleGit( gitWorkingDirectoryPath ),
+		commandFn = runNpm,
+		git = simpleGit( gitWorkingDirectoryPath ),
 		publishVersionedPackagesToNpmFn = publishVersionedPackagesToNpm,
 	} = deps;
 	await installNpmReleaseDependencies(
@@ -1712,10 +1807,32 @@ async function publishPackagesToNpm(
 		);
 
 		await commandFn(
-			`npm exec --no -- lerna version pre${ minimumVersionBump } --preid next.v.${ timestamp } --no-private --no-push ${ yesFlag }`,
+			[
+				'exec',
+				'--no',
+				'--',
+				'lerna',
+				'version',
+				`pre${ minimumVersionBump }`,
+				'--preid',
+				`next.v.${ timestamp }`,
+				'--no-private',
+				'--no-push',
+				// npm never matches a prerelease version against a plain range,
+				// so peer dependencies between packages (e.g. `>=10.0.0`) would
+				// fail the lockfile update that lerna runs after the bump.
+				'--npm-client-args=--legacy-peer-deps',
+				...( yesFlag ? [ yesFlag ] : [] ),
+			],
 			{
 				cwd: gitWorkingDirectoryPath,
 				stdio: 'inherit',
+				// The version commit's hook runs `npm ls`, which rejects a
+				// lockfile written with `--legacy-peer-deps`.
+				env: {
+					...process.env,
+					GUTENBERG_VALIDATE_PACKAGE_LOCK: 'NEVER',
+				},
 			}
 		);
 	} else {
@@ -1723,12 +1840,27 @@ async function publishPackagesToNpm(
 			'>> Bumping version of public packages changed since the last release.'
 		);
 		await commandFn(
-			`npm exec --no -- lerna version ${ minimumVersionBump } --no-private --no-push ${ yesFlag }`,
+			[
+				'exec',
+				'--no',
+				'--',
+				'lerna',
+				'version',
+				minimumVersionBump,
+				'--no-private',
+				'--no-push',
+				...( yesFlag ? [ yesFlag ] : [] ),
+			],
 			{
 				cwd: gitWorkingDirectoryPath,
 				stdio: 'inherit',
 			}
 		);
+	}
+
+	const afterCommitHash = await git.revparse( [ '--short', 'HEAD' ] );
+	if ( afterCommitHash === beforeCommitHash ) {
+		return;
 	}
 
 	await publishVersionedPackagesToNpmFn( {
@@ -1740,11 +1872,6 @@ async function publishPackagesToNpm(
 		releaseType,
 		yesFlag,
 	} );
-
-	const afterCommitHash = await git.revparse( [ '--short', 'HEAD' ] );
-	if ( afterCommitHash === beforeCommitHash ) {
-		return;
-	}
 
 	return afterCommitHash;
 }
@@ -1889,7 +2016,7 @@ async function backportCommitsToBranch(
 
 	log( `>> Backporting commits to "${ branchName }".` );
 
-	const repo = SimpleGit( gitWorkingDirectoryPath );
+	const repo = simpleGit( gitWorkingDirectoryPath );
 
 	/*
 	 * Reset any local changes and replace them with the origin branch's copy.
@@ -1977,7 +2104,7 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 			config.abortMessage,
 			async () => {
 				log( '>> Cloning the Git repository' );
-				await SimpleGit().clone(
+				await simpleGit().clone(
 					pluginConfig.gitRepositoryURL,
 					gitPath,
 					[ '--depth=1', '--no-single-branch' ]
@@ -2006,9 +2133,9 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 		'Cleaning failed',
 		async () =>
 			await Promise.all(
-				temporaryFolders
-					.filter( ( tempDir ) => fs.existsSync( tempDir ) )
-					.map( ( tempDir ) => rimraf( tempDir ) )
+				temporaryFolders.map( ( tempDir ) =>
+					fs.promises.rm( tempDir, { recursive: true, force: true } )
+				)
 			)
 	);
 
@@ -2044,7 +2171,7 @@ function getConfig(
 		abortMessage: 'Aborting!',
 		distTag,
 		gitWorkingDirectoryPath:
-			repositoryPath && join( process.cwd(), repositoryPath ),
+			repositoryPath && path.resolve( repositoryPath ),
 		interactive: ! ci,
 		minimumVersionBump: semver,
 		npmReleaseBranch,
@@ -2106,6 +2233,7 @@ module.exports = {
 	getNpmReleasePreparedPluginBranch,
 	getNpmReleasePreparedRefs,
 	getNpmReleasePreparedTagNames,
+	getNpmReleaseStagingBranch,
 	getNpmReleasePreparedState,
 	getNpmReleasePackages,
 	getNpmReleaseGitRecoveryCommands,
