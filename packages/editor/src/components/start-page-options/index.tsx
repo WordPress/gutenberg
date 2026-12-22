@@ -329,8 +329,8 @@ export default function StartPageOptions() {
 			return {
 				postType: currentPostType,
 				postId: getCurrentPostId(),
-				// Read reactively so that dismissing the guide re-runs the
-				// effect below and opens this modal in its place.
+				// Read reactively so that dismissing the guide re-renders this
+				// component and shows the queued modal.
 				isWelcomeGuideActive: select( interfaceStore ).isModalActive(
 					WELCOME_GUIDE_MODAL_NAME
 				),
