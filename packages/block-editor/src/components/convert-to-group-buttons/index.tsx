@@ -1,12 +1,15 @@
-import { MenuItem } from '@wordpress/components';
 import { _x } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { displayShortcut } from '@wordpress/keycodes';
+import { keyboardShortcut } from '@wordpress/keycodes';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
 import useConvertToGroupButtonProps from './use-convert-to-group-button-props';
 import BlockGroupToolbar from './toolbar';
-import type { ConvertToGroupButtonComponentProps } from './types';
+import type { ConvertToGroupButtonProps } from './types';
 
 function ConvertToGroupButton( {
 	clientIds,
@@ -15,8 +18,7 @@ function ConvertToGroupButton( {
 	onUngroup,
 	blocksSelection,
 	groupingBlockName,
-	onClose = () => {},
-}: ConvertToGroupButtonComponentProps ) {
+}: ConvertToGroupButtonProps ) {
 	const { getSelectedBlockClientIds } = useSelect( blockEditorStore );
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 	const onConvertToGroup = () => {
@@ -49,32 +51,26 @@ function ConvertToGroupButton( {
 	return (
 		<>
 			{ isGroupable && (
-				<MenuItem
+				<Menu.Item
 					shortcut={
 						selectedBlockClientIds.length > 1
-							? displayShortcut.primary( 'g' )
+							? keyboardShortcut.primary( 'g' )
 							: undefined
 					}
-					onClick={ () => {
-						onConvertToGroup();
-						onClose();
-					} }
+					onClick={ onConvertToGroup }
 				>
-					{ _x( 'Group', 'verb' ) }
-				</MenuItem>
+					<Menu.ItemLabel>{ _x( 'Group', 'verb' ) }</Menu.ItemLabel>
+				</Menu.Item>
 			) }
 			{ isUngroupable && (
-				<MenuItem
-					onClick={ () => {
-						onConvertFromGroup();
-						onClose();
-					} }
-				>
-					{ _x(
-						'Ungroup',
-						'Ungrouping blocks from within a grouping block back into individual blocks within the Editor'
-					) }
-				</MenuItem>
+				<Menu.Item onClick={ onConvertFromGroup }>
+					<Menu.ItemLabel>
+						{ _x(
+							'Ungroup',
+							'Ungrouping blocks from within a grouping block back into individual blocks within the Editor'
+						) }
+					</Menu.ItemLabel>
+				</Menu.Item>
 			) }
 		</>
 	);

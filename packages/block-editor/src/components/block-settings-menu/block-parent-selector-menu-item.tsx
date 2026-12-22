@@ -1,8 +1,11 @@
 import { useRef } from '@wordpress/element';
-import { MenuItem } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import BlockIcon from '../block-icon';
 import { useShowHoveredOrFocusedGestures } from '../block-toolbar/utils';
 import { store as blockEditorStore } from '../../store';
@@ -17,7 +20,7 @@ export default function BlockParentSelectorMenuItem( {
 
 	// Allows highlighting the parent block outline when focusing or hovering
 	// the parent block selector within the child.
-	const menuItemRef = useRef< HTMLButtonElement >( null );
+	const menuItemRef = useRef< HTMLDivElement >( null );
 	const gesturesProps = useShowHoveredOrFocusedGestures( {
 		ref: menuItemRef,
 		highlightParent: true,
@@ -28,17 +31,19 @@ export default function BlockParentSelectorMenuItem( {
 	}
 
 	return (
-		<MenuItem
+		<Menu.Item
 			{ ...gesturesProps }
 			ref={ menuItemRef }
-			icon={ <BlockIcon icon={ parentBlockType.icon } /> }
+			prefix={ <BlockIcon icon={ parentBlockType.icon } /> }
 			onClick={ () => selectBlock( parentClientId ) }
 		>
-			{ sprintf(
-				/* translators: %s: Name of the block's parent. */
-				__( 'Select parent block (%s)' ),
-				parentBlockType.title
-			) }
-		</MenuItem>
+			<Menu.ItemLabel>
+				{ sprintf(
+					/* translators: %s: Name of the block's parent. */
+					__( 'Select parent block (%s)' ),
+					parentBlockType.title
+				) }
+			</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }

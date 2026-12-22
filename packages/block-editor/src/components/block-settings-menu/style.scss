@@ -1,0 +1,42 @@
+// Fills the menu can't convert take the full width of its grid.
+.block-editor-block-settings-menu__legacy-items {
+	grid-column: 1 / -1;
+
+	// An item of the menu that a component renders joins the grid of its group.
+	&:has([data-block-settings-menu-item]) {
+		display: contents;
+
+		> * {
+			grid-column: 1 / -1;
+		}
+	}
+
+	[data-block-settings-menu-item][role] {
+		white-space: normal;
+	}
+
+	// The legacy items have a 1px border that the menu's items don't, so it's
+	// taken out of their padding to line up the labels.
+	&.components-dropdown-menu__menu .components-menu-item__button.components-button {
+		padding-inline: calc(var(--wpds-dimension-padding-sm) - var(--wpds-border-width-xs));
+	}
+}
+
+// Fills may render nothing, and an empty group doesn't need its separator.
+.block-editor-block-settings-menu__controls-separator:not(:has(+ [role="group"] > :not(.block-editor-block-settings-menu__legacy-items:empty))) {
+	&,
+	+ [role="group"] {
+		display: none;
+	}
+}
+
+// The menu only sets this gap for the icons of a group's direct children.
+[role="group"]:has(> .block-editor-block-settings-menu__legacy-items [data-block-settings-menu-item="with-icon"]) {
+	--wp-ui-menu-group-prefix-gap: var(--wpds-dimension-gap-xs);
+}
+
+.block-editor-block-settings-menu__popover[role="menu"] {
+	--wp-ui-menu-min-width: 246px;
+	// The menu is long, so it takes all the room there is before it scrolls.
+	max-height: var(--available-height);
+}

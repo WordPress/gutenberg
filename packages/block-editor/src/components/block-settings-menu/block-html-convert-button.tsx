@@ -1,5 +1,4 @@
 import { __ } from '@wordpress/i18n';
-import { MenuItem } from '@wordpress/components';
 import {
 	rawHandler,
 	getBlockContent,
@@ -7,6 +6,10 @@ import {
 } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { useDispatch, useSelect } from '@wordpress/data';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import type { BlockHTMLConvertButtonProps } from './types';
@@ -27,7 +30,7 @@ function BlockHTMLConvertButton( { clientId }: BlockHTMLConvertButtonProps ) {
 	}
 
 	return (
-		<MenuItem
+		<Menu.Item
 			onClick={ () => {
 				const rootClientId = getBlockRootClientId( clientId );
 				const blocks = getInsertableBlocks(
@@ -42,8 +45,8 @@ function BlockHTMLConvertButton( { clientId }: BlockHTMLConvertButtonProps ) {
 				}
 			} }
 		>
-			{ __( 'Convert to Blocks' ) }
-		</MenuItem>
+			<Menu.ItemLabel>{ __( 'Convert to Blocks' ) }</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }
 

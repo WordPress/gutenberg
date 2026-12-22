@@ -2,16 +2,17 @@ import { useViewportMatch } from '@wordpress/compose';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useMemo, createPortal } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
 import {
 	BlockList,
 	BlockToolbar,
 	BlockInspector,
 	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
 	__unstableBlockSettingsMenuFirstItem,
 } from '@wordpress/block-editor';
 import { uploadMedia } from '@wordpress/media-utils';
 import { store as preferencesStore } from '@wordpress/preferences';
-import BlockInspectorButton from '../block-inspector-button';
 import Header from '../header';
 import useInserter from '../inserter/use-inserter';
 import SidebarEditorProvider from './sidebar-editor-provider';
@@ -21,7 +22,7 @@ import BlockAppender from '../block-appender';
 import { unlock } from '../../lock-unlock';
 import type { MediaUploadArgs, SidebarBlockEditorProps } from './types';
 
-const { ExperimentalBlockCanvas: BlockCanvas } = unlock(
+const { ExperimentalBlockCanvas: BlockCanvas, BlockSettingsMenuItem } = unlock(
 	blockEditorPrivateApis
 );
 
@@ -60,6 +61,7 @@ export default function SidebarBlockEditor( {
 			),
 		};
 	}, [] );
+	const { getSelectedBlockClientId } = useSelect( blockEditorStore );
 	const settings = useMemo( () => {
 		let mediaUploadBlockEditor;
 		if ( hasUploadPermissions ) {
@@ -139,10 +141,20 @@ export default function SidebarBlockEditor( {
 
 			<__unstableBlockSettingsMenuFirstItem>
 				{ ( { onClose } ) => (
-					<BlockInspectorButton
-						inspector={ inspector }
-						closeMenu={ onClose }
-					/>
+					<BlockSettingsMenuItem
+						onClick={ () => {
+							// Open the inspector.
+							inspector.open( {
+								returnFocusWhenClose: document.getElementById(
+									`block-${ getSelectedBlockClientId() }`
+								),
+							} );
+							// Then close the dropdown menu.
+							onClose();
+						} }
+					>
+						{ __( 'Show more settings' ) }
+					</BlockSettingsMenuItem>
 				) }
 			</__unstableBlockSettingsMenuFirstItem>
 		</>

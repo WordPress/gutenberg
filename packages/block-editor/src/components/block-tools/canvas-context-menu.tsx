@@ -12,6 +12,8 @@ import { unlock } from '../../lock-unlock';
 type CanvasContextMenuState = {
 	/** Tells one right-click's menu from the next. */
 	id: number;
+	/** Whether the menu is open. */
+	isOpen: boolean;
 	/** The blocks the menu acts on. */
 	clientIds: string[];
 	/** Places the menu at the cursor. */
@@ -233,6 +235,7 @@ export function useCanvasContextMenu() {
 		event.preventDefault();
 		setMenu( {
 			id: event.timeStamp,
+			isOpen: true,
 			clientIds,
 			anchor: getCursorAnchor( event, target ),
 		} );
@@ -240,9 +243,12 @@ export function useCanvasContextMenu() {
 
 	// The menu closes itself a moment after the focus leaves it, by which
 	// time a second right-click may have opened another. Only the menu that
-	// is still open is cleared.
+	// is still open is closed. It stays mounted, as it renders the dialogs its
+	// items open.
 	const closeMenu = ( closing: CanvasContextMenuState ) =>
-		setMenu( ( current ) => ( current === closing ? null : current ) );
+		setMenu( ( current ) =>
+			current === closing ? { ...current, isOpen: false } : current
+		);
 
 	return { onContextMenu, onMouseDown, menu, closeMenu };
 }
@@ -272,7 +278,7 @@ export function CanvasContextMenu( {
 	return (
 		<BlockSettingsDropdown
 			clientIds={ menu.clientIds }
-			open
+			open={ menu.isOpen }
 			onToggle={ ( isOpen: boolean ) => {
 				if ( ! isOpen ) {
 					onClose( menu );

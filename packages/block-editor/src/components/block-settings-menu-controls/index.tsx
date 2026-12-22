@@ -1,10 +1,13 @@
 import {
 	createSlotFill,
-	MenuGroup,
 	__experimentalStyleProvider as StyleProvider,
 } from '@wordpress/components';
 import { Children } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import type { ComponentProps } from 'react';
 import {
 	useConvertToGroupButtonProps,
@@ -13,6 +16,7 @@ import {
 import { BlockLockMenuItem, useBlockLock } from '../block-lock';
 import { store as blockEditorStore } from '../../store';
 import BlockModeToggle from '../block-settings-menu/block-mode-toggle';
+import { toMenuParts } from '../block-settings-menu/menu-parts';
 import { BlockRenameControl, useBlockRename } from '../block-rename';
 import { BlockVisibilityViewportMenuItem } from '../block-visibility';
 import type {
@@ -96,41 +100,42 @@ const BlockSettingsMenuControlsSlot = ( {
 				}
 
 				return (
-					<MenuGroup>
-						{ showConvertToGroupButton && (
-							<ConvertToGroupButton
-								{ ...convertToGroupButtonProps }
-								onClose={ fillProps?.onClose }
-							/>
-						) }
-						{ canEdit && showLockButton && (
-							<BlockLockMenuItem
-								clientId={ selectedClientIds[ 0 ] }
-							/>
-						) }
-						{ canEdit && showRenameButton && (
-							<BlockRenameControl
-								clientId={ selectedClientIds[ 0 ] }
-							/>
-						) }
-						{ canEdit && showVisibilityButton && (
-							<BlockVisibilityViewportMenuItem
-								clientIds={ selectedClientIds }
-							/>
-						) }
-						{ fills }
-						{ canEdit &&
-							fillProps?.count === 1 &&
-							! isContentOnly && (
-								<BlockModeToggle
-									// The menu of a single block passes its client ID.
-									clientId={
-										fillProps?.firstBlockClientId as string
-									}
-									onToggle={ fillProps?.onClose }
+					<>
+						<Menu.Separator className="block-editor-block-settings-menu__controls-separator" />
+						<Menu.Group>
+							{ showConvertToGroupButton && (
+								<ConvertToGroupButton
+									{ ...convertToGroupButtonProps }
 								/>
 							) }
-					</MenuGroup>
+							{ canEdit && showLockButton && (
+								<BlockLockMenuItem
+									clientId={ selectedClientIds[ 0 ] }
+								/>
+							) }
+							{ canEdit && showRenameButton && (
+								<BlockRenameControl
+									clientId={ selectedClientIds[ 0 ] }
+								/>
+							) }
+							{ canEdit && showVisibilityButton && (
+								<BlockVisibilityViewportMenuItem
+									clientIds={ selectedClientIds }
+								/>
+							) }
+							{ toMenuParts( fills ) }
+							{ canEdit &&
+								fillProps?.count === 1 &&
+								! isContentOnly && (
+									<BlockModeToggle
+										// The menu of a single block passes its client ID.
+										clientId={
+											fillProps?.firstBlockClientId as string
+										}
+									/>
+								) }
+						</Menu.Group>
+					</>
 				);
 			} }
 		</Slot>

@@ -1,4 +1,3 @@
-import { MenuItem } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	privateApis as blockEditorPrivateApis,
@@ -9,7 +8,9 @@ import { getUnregisteredTypeHandlerName } from '@wordpress/blocks';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { unlock } from '../../lock-unlock';
 
-const { NoteIconSlotFill } = unlock( blockEditorPrivateApis );
+const { BlockSettingsMenuItem, NoteIconSlotFill } = unlock(
+	blockEditorPrivateApis
+);
 
 function NoteMenuItem( {
 	clientIds,
@@ -56,14 +57,14 @@ function NoteMenuItem( {
 	}
 
 	return (
-		<MenuItem
+		<BlockSettingsMenuItem
 			onClick={ onClick }
 			disabled={ isDisabled }
 			info={ infoText }
 			shortcut={ shortcut as string | undefined }
 		>
 			{ __( 'Add note' ) }
-		</MenuItem>
+		</BlockSettingsMenuItem>
 	);
 }
 

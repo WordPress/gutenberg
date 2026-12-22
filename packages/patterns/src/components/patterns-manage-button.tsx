@@ -1,33 +1,29 @@
-import {
-	MenuItem,
-	__experimentalConfirmDialog as ConfirmDialog,
-} from '@wordpress/components';
+import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { isReusableBlock } from '@wordpress/blocks';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { useState } from '@wordpress/element';
-import { store as blockEditorStore } from '@wordpress/block-editor';
+import {
+	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
 import { addQueryArgs } from '@wordpress/url';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as patternsStore } from '../store';
 import { unlock } from '../lock-unlock';
-import type { PatternsManageButtonProps } from './types';
+import type {
+	PatternDetachDialogProps,
+	PatternManageMenuItemsProps,
+} from './types';
 
-function PatternsManageButton( {
-	clientId,
-	onClose,
-}: PatternsManageButtonProps ) {
-	const [ showConfirmDialog, setShowConfirmDialog ] = useState( false );
+const { BlockSettingsMenuItem } = unlock( blockEditorPrivateApis );
 
-	const {
-		attributes,
-		canDetach,
-		isVisible,
-		managePatternsUrl,
-		isSyncedPattern,
-		isUnsyncedPattern,
-		canEdit,
-	} = useSelect(
+/**
+ * What the block options menu can do with a pattern block.
+ *
+ * @param clientId Client ID of the block.
+ */
+function usePatternMenuState( clientId: string ) {
+	return useSelect(
 		( select ) => {
 			const { canRemoveBlock, getBlock, canEditBlock } =
 				select( blockEditorStore );
@@ -50,8 +46,6 @@ function PatternsManageButton( {
 				} );
 
 			return {
-				// The menu only renders for a block that is in the editor.
-				attributes: block!.attributes,
 				canEdit: canEditBlock( clientId ),
 				// For unsynced patterns, detaching is simply removing the `patternName` attribute.
 				// For synced patterns, the `core:block` block is replaced with its inner blocks,
@@ -79,18 +73,58 @@ function PatternsManageButton( {
 		},
 		[ clientId ]
 	);
+}
 
-	const { updateBlockAttributes } = useDispatch( blockEditorStore );
-
-	// Ignore reason: false positive of the lint rule.
-	// eslint-disable-next-line @wordpress/no-unused-vars-before-return
-	const { convertSyncedPatternToStatic } = unlock(
-		useDispatch( patternsStore )
-	);
+/**
+ * Menu items of a pattern block.
+ *
+ * @return The menu items or null.
+ */
+export function PatternManageMenuItems( {
+	clientId,
+	onDetach,
+}: PatternManageMenuItemsProps ) {
+	const { canDetach, canEdit, isVisible, managePatternsUrl } =
+		usePatternMenuState( clientId );
 
 	if ( ! isVisible || ! canEdit ) {
 		return null;
 	}
+
+	return (
+		<>
+			{ canDetach && (
+				<BlockSettingsMenuItem
+					onClick={ onDetach }
+					aria-haspopup="dialog"
+				>
+					{ __( 'Detach' ) }
+				</BlockSettingsMenuItem>
+			) }
+			<BlockSettingsMenuItem href={ managePatternsUrl }>
+				{ __( 'Manage patterns' ) }
+			</BlockSettingsMenuItem>
+		</>
+	);
+}
+
+/**
+ * The dialog that confirms detaching a pattern block, and detaches it.
+ *
+ * @return The dialog.
+ */
+export default function PatternDetachDialog( {
+	clientId,
+	onClose,
+}: PatternDetachDialogProps ) {
+	const { isSyncedPattern, isUnsyncedPattern } =
+		usePatternMenuState( clientId );
+
+	const { getBlockAttributes } = useSelect( blockEditorStore );
+	const { updateBlockAttributes } = useDispatch( blockEditorStore );
+	const { convertSyncedPatternToStatic } = unlock(
+		useDispatch( patternsStore )
+	);
 
 	const handleDetach = () => {
 		if ( isSyncedPattern ) {
@@ -99,46 +133,31 @@ function PatternsManageButton( {
 
 		if ( isUnsyncedPattern ) {
 			const { patternName, ...attributesWithoutPatternName } =
-				attributes?.metadata ?? {};
+				getBlockAttributes( clientId )?.metadata ?? {};
 			updateBlockAttributes( clientId, {
 				metadata: attributesWithoutPatternName,
 			} );
 		}
-		onClose?.();
-		setShowConfirmDialog( false );
+		onClose();
 	};
 
 	return (
-		<>
-			{ canDetach && (
-				<>
-					<MenuItem onClick={ () => setShowConfirmDialog( true ) }>
-						{ __( 'Detach' ) }
-					</MenuItem>
-					<ConfirmDialog
-						isOpen={ showConfirmDialog }
-						onConfirm={ handleDetach }
-						onCancel={ () => setShowConfirmDialog( false ) }
-						confirmButtonText={ __( 'Detach' ) }
-						size="medium"
-						title={ __( 'Detach pattern?' ) }
-						__experimentalHideHeader={ false }
-					>
-						{ isSyncedPattern
-							? __(
-									'The blocks will be separated from the original pattern and will be fully editable. Future changes to the pattern will not apply here.'
-								)
-							: __(
-									'Blocks will no longer be associated with this pattern and will be fully editable.'
-								) }
-					</ConfirmDialog>
-				</>
-			) }
-			<MenuItem href={ managePatternsUrl }>
-				{ __( 'Manage patterns' ) }
-			</MenuItem>
-		</>
+		<ConfirmDialog
+			isOpen
+			onConfirm={ handleDetach }
+			onCancel={ onClose }
+			confirmButtonText={ __( 'Detach' ) }
+			size="medium"
+			title={ __( 'Detach pattern?' ) }
+			__experimentalHideHeader={ false }
+		>
+			{ isSyncedPattern
+				? __(
+						'The blocks will be separated from the original pattern and will be fully editable. Future changes to the pattern will not apply here.'
+					)
+				: __(
+						'Blocks will no longer be associated with this pattern and will be fully editable.'
+					) }
+		</ConfirmDialog>
 	);
 }
-
-export default PatternsManageButton;
