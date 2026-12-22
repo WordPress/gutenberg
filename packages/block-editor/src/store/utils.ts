@@ -31,7 +31,6 @@ export const isFiltered = Symbol( 'isFiltered' );
 
 /**
  * Removes a block's client ID when an ancestor's ID is also supplied.
- * The block moves with its ancestor rather than being moved independently.
  * For [parent, child, sibling], returns [parent, sibling] in the same order.
  *
  * @param clientIds       Block client IDs to filter.

@@ -37,11 +37,6 @@ export type YFullSelection = {
 	selectionClientIds?: string[];
 };
 
-export interface YSelectionHistory {
-	selection: YFullSelection;
-	backupSelections?: YFullSelection[];
-}
-
 export interface BlockSelectionHistory {
 	addSelection: ( selection: YFullSelection ) => void;
 	getSelectionHistory: () => YFullSelection[];

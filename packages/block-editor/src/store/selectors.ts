@@ -871,11 +871,11 @@ function getSelectionNestingAncestor( state: State ) {
 }
 
 /**
- * Returns the current selection set of block client IDs (multiselection or single selection).
+ * Returns the selected block client IDs in document order. Includes single-block selections and multi-selections. A per-block multi-selection can include non-contiguous blocks from different parents.
  *
  * @param {Object} state Editor state.
  *
- * @return {Array} Multi-selected block client IDs.
+ * @return {Array} Selected block client IDs in document order.
  */
 export const getSelectedBlockClientIds = createSelector(
 	( state: State ) => {
@@ -931,6 +931,7 @@ export const getSelectedBlockClientIds = createSelector(
 /**
  * Returns the current multi-selection set of block client IDs, or an empty
  * array if there is no multi-selection.
+ * A per-block multi-selection can include non-contiguous blocks from different parents.
  *
  * @param {Object} state Editor state.
  *
@@ -3507,6 +3508,7 @@ export const __experimentalGetActiveBlockIdByBlockNames = createSelector(
 	( state: State, validBlockNames: string[] ) => [
 		state.selection.selectionStart.clientId,
 		state.selection.selectionEnd.clientId,
+		state.selection.orderedSelectionClientIds,
 		validBlockNames,
 	]
 );

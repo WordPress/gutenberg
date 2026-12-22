@@ -643,7 +643,7 @@ _Returns_
 
 ### getMultiSelectedBlockClientIds
 
-Returns the current multi-selection set of block client IDs, or an empty array if there is no multi-selection.
+Returns the current multi-selection set of block client IDs, or an empty array if there is no multi-selection. A per-block multi-selection can include non-contiguous blocks from different parents.
 
 _Parameters_
 
@@ -800,7 +800,7 @@ _Returns_
 
 ### getSelectedBlockClientIds
 
-Returns the current selection set of block client IDs (multiselection or single selection).
+Returns the selected block client IDs in document order. Includes single-block selections and multi-selections. A per-block multi-selection can include non-contiguous blocks from different parents.
 
 _Parameters_
 
@@ -808,7 +808,7 @@ _Parameters_
 
 _Returns_
 
-- `Array`: Multi-selected block client IDs.
+- `Array`: Selected block client IDs in document order.
 
 ### getSelectedBlockCount
 
@@ -1886,12 +1886,12 @@ _Returns_
 
 ### updateBlock
 
-Action that updates the block with the specified client ID.
+Action that updates the block with the specified client ID. Ignores `innerBlocks`; use `replaceInnerBlocks` instead.
 
 _Parameters_
 
 - _clientId_ `string`: Block client ID.
-- _updates_ `Object`: Block attributes to be merged.
+- _updates_ `Object`: Block properties to be merged.
 
 _Returns_
 

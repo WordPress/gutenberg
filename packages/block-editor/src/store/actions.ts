@@ -18,6 +18,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { create, insert, remove, toHTMLString } from '@wordpress/rich-text';
 import deprecated from '@wordpress/deprecated';
+import warning from '@wordpress/warning';
 import type { Block, BlockType } from '@wordpress/blocks';
 import type { RichTextData } from '@wordpress/rich-text';
 import {
@@ -174,13 +175,22 @@ export function updateBlockAttributes(
 
 /**
  * Action that updates the block with the specified client ID.
+ * Ignores `innerBlocks`; use `replaceInnerBlocks` instead.
  *
  * @param {string} clientId Block client ID.
- * @param {Object} updates  Block attributes to be merged.
+ * @param {Object} updates  Block properties to be merged.
  *
  * @return {Object} Action object.
  */
-export function updateBlock( clientId: string, updates: Partial< Block > ) {
+export function updateBlock(
+	clientId: string,
+	updates: Partial< Omit< Block, 'innerBlocks' > >
+) {
+	if ( updates && 'innerBlocks' in updates ) {
+		warning(
+			'Passing `innerBlocks` to `updateBlock` is not supported and will be ignored. Use `replaceInnerBlocks` instead.'
+		);
+	}
 	return {
 		type: 'UPDATE_BLOCK',
 		clientId,
@@ -1471,7 +1481,8 @@ export const mergeBlocks =
 		if (
 			! blockAType ||
 			select.getBlockEditingMode( clientIdA ) === 'disabled' ||
-			select.getBlockEditingMode( clientIdB ) === 'disabled'
+			select.getBlockEditingMode( clientIdB ) === 'disabled' ||
+			! select.canRemoveBlock( clientIdB )
 		) {
 			return;
 		}
