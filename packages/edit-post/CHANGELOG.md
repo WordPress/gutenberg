@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the lighter `--wpds-color-stroke-surface-neutral-weak` token for the dividers between meta boxes ([#88991](https://github.com/WordPress/gutenberg/pull/88991)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements

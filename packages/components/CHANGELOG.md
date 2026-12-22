@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   `Panel` and `ToolsPanel`: Use the lighter `--wpds-color-stroke-surface-neutral-weak` token for the dividers. The outline of `Panel` keeps its color ([#88991](https://github.com/WordPress/gutenberg/pull/88991)).
 
 ### Internal
 
