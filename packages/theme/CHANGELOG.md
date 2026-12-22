@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Internal
+
+-   Remove `checkAccessibleCombinations` and its contrast table, which nothing called. Ramp generation already checks the contrast targets ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
+## 5.2.0 (2026-12-16)
+
+### New Features
+
+-   Add `DEFAULT_THEME_SETTINGS`, the values that `ThemeProvider` uses for the settings that are neither set nor inherited. Pass a value from it to reset that setting in a nested provider ([#87915](https://github.com/WordPress/gutenberg/pull/87915)).
+
+## 5.1.0 (2026-12-02)
+
 ### New Features
 
 -   Add `--wpds-shadow-outer-xs`, `--wpds-shadow-outer-sm`, `--wpds-shadow-outer-md`, and `--wpds-shadow-outer-lg` tokens. With the default background seed they match the `$elevation-*` shadows in `@wordpress/base-styles`. `ThemeProvider` strengthens them as its neutral surface color gets darker, up to 5× for the darkest colors ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).

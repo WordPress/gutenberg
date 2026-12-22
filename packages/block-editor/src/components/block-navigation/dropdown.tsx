@@ -1,6 +1,6 @@
 import type { ForwardedRef } from 'react';
 import deprecated from '@wordpress/deprecated';
-import { Button, Dropdown } from '@wordpress/components';
+import { Button as WCButton, Dropdown } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { forwardRef } from '@wordpress/element';
@@ -20,7 +20,7 @@ function BlockNavigationDropdownToggle( {
 	...props
 }: BlockNavigationDropdownToggleProps ) {
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			{ ...props }
 			ref={ innerRef }

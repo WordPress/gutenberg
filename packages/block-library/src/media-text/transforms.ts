@@ -237,4 +237,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockConfiguration< MediaTextAttributes >[ 'transforms' ];
+export default transforms as BlockConfiguration< MediaTextAttributes >[ 'transforms' ];

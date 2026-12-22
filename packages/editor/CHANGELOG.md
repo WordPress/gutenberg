@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
+
+### Deprecations
+
+-   Restore the `getTemplatePartIcon` export, which was removed without a deprecation notice, and deprecate it. Use the icons from `@wordpress/icons` directly instead ([#88040](https://github.com/WordPress/gutenberg/pull/88040)).
+
+### Bug Fixes
+
+-   Saving: Fail a save or autosave that gets no response within 60 seconds, instead of staying on "Saving" until the page is reloaded ([#88708](https://github.com/WordPress/gutenberg/pull/88708)).
+-   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).
+-   Post schedule label: Show the full date instead of "Today" or "Tomorrow" when the user's and site's UTC offsets differ on the scheduled date, and show the site's timezone abbreviation for that date ([#88780](https://github.com/WordPress/gutenberg/pull/88780)).
+-   Start page options: Don't open the "Choose a pattern" modal while a welcome guide is showing. The guide introduces the editor itself, so it now takes precedence, and the pattern modal opens once the guide is dismissed ([#81276](https://github.com/WordPress/gutenberg/pull/81276)).
+
+## 16.4.0 (2026-12-16)
+
+### Enhancements
+
+-   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
+-   Save failures: The notice's details explain an invalid JSON response from its HTTP status, instead of showing only the error code or no details at all ([#85050](https://github.com/WordPress/gutenberg/pull/85050)).
+
+### Bug Fixes
+
+-   Link: Show why creating a page from the link popover failed, such as being offline, instead of an unknown error ([#88516](https://github.com/WordPress/gutenberg/pull/88516)).
+-   Preview menu: Allow turning responsive styles on or off when Desktop is selected ([#87932](https://github.com/WordPress/gutenberg/pull/87932)).
+-   `mediaUpload`: Call the `onSuccess` callback once all uploads in a batch settle, instead of forwarding the unsupported option to `uploadMedia()` ([#88292](https://github.com/WordPress/gutenberg/pull/88292)).
+-   Site editor Styles panel: Keep previewing the selected revision after a reload, and after the Style Book is turned off ([#88232](https://github.com/WordPress/gutenberg/pull/88232)).
+-   Notes: Pass `'info'` instead of `'snackbar'` as the notice status in `createNotice` snackbar calls ([#88149](https://github.com/WordPress/gutenberg/pull/88149)).
+-   Block Visibility: Don't crash the Blocks preferences panel when the `allowedBlockTypes` setting is `false` ([#88141](https://github.com/WordPress/gutenberg/pull/88141)).
+-   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
+-   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
+-   Document Bar: Don't report the document as not found while its request is running ([#88055](https://github.com/WordPress/gutenberg/pull/88055)).
+-   Preferences: In the Blocks tab, keep the focused block or search field visible below the sticky category title and hidden blocks count ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).
+
+### Internal
+
+-   Remove the internal components of the old post summary, which the DataForm-based inspector replaced ([#87902](https://github.com/WordPress/gutenberg/pull/87902)).
+
+## 16.3.0 (2026-12-02)
+
 ### New Features
 
 -   Inserter: Add a Files tab to the media library in the Media tab, which lists documents and other non-media files and inserts them as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).

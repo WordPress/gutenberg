@@ -58,7 +58,11 @@ function PostTimeToReadEdit( {
 
 		const totalWords = wordCount( content || '', wordCountType );
 
-		const readingSpeed = averageReadingSpeed ?? 189;
+		// Fall back to the default reading speed to avoid a division by zero.
+		const readingSpeed =
+			averageReadingSpeed && averageReadingSpeed > 0
+				? averageReadingSpeed
+				: 189;
 
 		// Add "time to read" part, if enabled.
 		if ( displayMode === 'time' ) {
@@ -75,7 +79,7 @@ function PostTimeToReadEdit( {
 				if ( minMinutes === maxMinutes ) {
 					maxMinutes = maxMinutes + 1;
 				}
-				// translators: %1$s: minimum minutes, %2$s: maximum minutes to read the post.
+				// translators: 1: minimum minutes, 2: maximum minutes to read the post.
 				const rangeLabel = _x(
 					'%1$s–%2$s minutes',
 					'Range of minutes to read'
