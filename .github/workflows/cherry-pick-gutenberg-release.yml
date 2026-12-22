@@ -29,9 +29,8 @@ env:
     # resolved by picking the highest `release/X.Y` branch.
     BACKPORT_LABEL: 'Backport to Gutenberg RC'
     # Hidden marker left in the conflict comment, so a PR that failed to
-    # cherry-pick onto a given branch is not retried (and commented on) on
-    # every run. It carries the target branch, so the PR is retried once
-    # against the next release branch.
+    # cherry-pick onto a given branch is not commented on again. It is retried
+    # whenever there is something else to pick.
     CONFLICT_MARKER: '<!-- gutenberg-release-cherry-pick-conflict:'
 
 jobs:
@@ -72,6 +71,17 @@ jobs:
                         return;
                       }
                       const targetBranch = `release/${version}`;
+                      // Between a stable release and the next branch cut, the highest
+                      // branch has already shipped. Labeled PRs wait for the next one.
+                      try {
+                        await github.rest.repos.getReleaseByTag({ owner, repo, tag: `v${version}.0` });
+                        core.info(`${version} is already released; waiting for the next release branch.`);
+                        return;
+                      } catch (error) {
+                        if (error.status !== 404) {
+                          throw error;
+                        }
+                      }
                       const marker = `${process.env.CONFLICT_MARKER} ${targetBranch} -->`;
                       core.info(`Target branch: ${targetBranch}`);
 
@@ -97,14 +107,13 @@ jobs:
                           github.rest.issues.listComments,
                           { owner, repo, issue_number: pr.number, per_page: 100 }
                         );
-                        if (comments.some(comment => comment.body?.includes(marker))) {
-                          core.info(`#${pr.number}: already conflicted on ${targetBranch}, skipping.`);
-                          continue;
-                        }
                         prs.push({
                           number: pr.number,
                           sha: pr.merge_commit_sha,
-                          mergedAt: pr.merged_at
+                          mergedAt: pr.merged_at,
+                          reported: comments.some(
+                            comment => comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker)
+                          )
                         });
                       }
 
@@ -113,7 +122,7 @@ jobs:
                       core.info(`PRs to cherry-pick: ${prs.map(pr => `#${pr.number}`).join(', ') || 'none'}`);
                       core.setOutput('version', version);
                       core.setOutput('prs', JSON.stringify(prs));
-                      core.setOutput('count', prs.length);
+                      core.setOutput('count', prs.filter(pr => !pr.reported).length);
 
             - name: Checkout repository
               if: steps.find.outputs.count > 0
@@ -145,6 +154,17 @@ jobs:
                       for (const pr of prs) {
                         const exitCode = await exec.exec('git', ['cherry-pick', pr.sha], { ignoreReturnCode: true });
                         if (exitCode === 0) {
+                          // GUTENBERG_TOKEN cannot push workflow changes, and one
+                          // refused commit would block the push for every PR.
+                          const { stdout: workflows } = await exec.getExecOutput(
+                            'git',
+                            ['diff', '--name-only', 'HEAD^', 'HEAD', '--', '.github/workflows']
+                          );
+                          if (workflows.trim()) {
+                            await exec.exec('git', ['reset', '--hard', 'HEAD^']);
+                            conflicted.push(pr);
+                            continue;
+                          }
                           const { stdout } = await exec.getExecOutput('git', ['rev-parse', 'HEAD']);
                           picked.push({ ...pr, cherryPickSha: stdout.trim() });
                           continue;
@@ -186,12 +206,6 @@ jobs:
                       }
 
                       for (const pr of [...picked, ...alreadyPicked]) {
-                        await github.rest.issues.removeLabel({
-                          owner,
-                          repo,
-                          issue_number: pr.number,
-                          name: process.env.BACKPORT_LABEL
-                        });
                         if (milestone) {
                           await github.rest.issues.update({
                             owner,
@@ -208,15 +222,21 @@ jobs:
                             ? `I just cherry-picked this PR to the ${targetBranch} branch to get it included in the next release: ${pr.cherryPickSha}`
                             : `This PR is already on the ${targetBranch} branch, so I removed the \`${process.env.BACKPORT_LABEL}\` label.`
                         });
+                        await github.rest.issues.removeLabel({
+                          owner,
+                          repo,
+                          issue_number: pr.number,
+                          name: process.env.BACKPORT_LABEL
+                        });
                       }
 
-                      for (const pr of conflicted) {
+                      for (const pr of conflicted.filter(({ reported }) => !reported)) {
                         await github.rest.issues.createComment({
                           owner,
                           repo,
                           issue_number: pr.number,
                           body: `${process.env.CONFLICT_MARKER} ${targetBranch} -->
-                      There was a conflict while trying to cherry-pick the commit to the ${targetBranch} branch. Please resolve the conflict manually and create a PR to the ${targetBranch} branch, then remove the \`${process.env.BACKPORT_LABEL}\` label.
+                      This PR could not be cherry-picked to the ${targetBranch} branch automatically, because it conflicts or changes \`.github/workflows\`. Please cherry-pick it manually and create a PR to the ${targetBranch} branch, then remove the \`${process.env.BACKPORT_LABEL}\` label.
 
                       PRs to ${targetBranch} are similar to PRs to trunk, but you should base your PR on the ${targetBranch} branch instead of trunk.
 
