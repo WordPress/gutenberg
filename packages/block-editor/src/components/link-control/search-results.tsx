@@ -75,7 +75,6 @@ function LinkControlSearchResults( {
 										suggestion,
 										index
 									) }
-									isSelected={ index === selectedSuggestion }
 								/>
 							);
 						}
