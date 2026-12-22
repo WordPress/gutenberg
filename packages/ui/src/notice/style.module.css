@@ -113,10 +113,6 @@
 	}
 
 	@layer compositions {
-		/*
-		 * The title uses the text color of the notice, not the heading color, for
-		 * every intent. `--wp-ui-notice-text-color` is public and sets both.
-		 */
 		.title {
 			--_gcd-heading-color: var(--wp-ui-notice-text-color);
 

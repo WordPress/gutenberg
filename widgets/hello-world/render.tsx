@@ -17,7 +17,7 @@ export default function HelloWorld( { attributes }: HelloWorldRenderProps ) {
 			justify="center"
 			className={ clsx( styles.root ) }
 		>
-			<Text variant="heading-2xl" className={ styles.message }>
+			<Text variant="heading-2xl">
 				{ attributes?.message || 'Hello World' }
 			</Text>
 		</Stack>

@@ -4,37 +4,34 @@ import { screen } from '@testing-library/react';
 import '@wordpress/theme/design-tokens.css';
 import { Text } from '../index';
 
-const NEUTRAL = 'rgb(1, 1, 1)';
-const STRONG = 'rgb(2, 2, 2)';
-const INHERITED = 'rgb(3, 3, 3)';
+const STRONG = 'rgb(1, 1, 1)';
+const INHERITED = 'rgb(2, 2, 2)';
 
-/* eslint-disable @wordpress/no-setting-ds-tokens -- The two tokens have the same value, so this fixture gives them different ones. */
 const style = {
-	'--wpds-color-foreground-content-neutral': NEUTRAL,
+	// eslint-disable-next-line @wordpress/no-setting-ds-tokens -- The strong and normal tokens have the same value, so this fixture gives the strong one its own.
 	'--wpds-color-foreground-content-neutral-strong': STRONG,
 	color: INHERITED,
 } as React.CSSProperties;
-/* eslint-enable @wordpress/no-setting-ds-tokens */
 
 const getColor = ( text: string ) =>
 	getComputedStyle( screen.getByText( text ) ).color;
 
 describe( 'Text color', () => {
-	it( 'uses the strong color for heading variants only', async () => {
+	it( 'depends on the rendered element, not on the variant', async () => {
 		await render(
 			<div style={ style }>
+				<Text>Body variant</Text>
 				<Text variant="heading-md">Heading variant</Text>
+				<Text render={ <h2 /> }>Body heading element</Text>
 				<Text variant="heading-md" render={ <h2 /> }>
 					Heading element
 				</Text>
-				<Text>Body variant</Text>
-				<Text render={ <h2 /> }>Body heading element</Text>
 			</div>
 		);
 
-		expect( getColor( 'Heading variant' ) ).toBe( STRONG );
-		expect( getColor( 'Heading element' ) ).toBe( STRONG );
 		expect( getColor( 'Body variant' ) ).toBe( INHERITED );
-		expect( getColor( 'Body heading element' ) ).toBe( NEUTRAL );
+		expect( getColor( 'Heading variant' ) ).toBe( INHERITED );
+		expect( getColor( 'Body heading element' ) ).toBe( STRONG );
+		expect( getColor( 'Heading element' ) ).toBe( STRONG );
 	} );
 } );

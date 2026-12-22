@@ -15,17 +15,11 @@ export function Banner() {
 				gap="sm"
 				direction="column"
 			>
-				<Text
-					variant="heading-2xl"
-					className={ styles[ 'banner-heading' ] }
-				>
+				<Text variant="heading-2xl">
 					{ __( 'Welcome to WordPress!' ) }
 				</Text>
 
-				<Text
-					variant="heading-lg"
-					className={ styles[ 'banner-heading' ] }
-				>
+				<Text variant="heading-lg">
 					<Link
 						className={ styles[ 'banner-link' ] }
 						href="/wp-admin/about.php"
