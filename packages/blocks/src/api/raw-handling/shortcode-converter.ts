@@ -20,6 +20,9 @@ function segmentHTMLToShortcodeBlock(
 	lastIndex: number = 0,
 	excludedBlockNames: string[] = []
 ): Array< string | Block > {
+	// Shortcodes before `lastIndex` were already handled, so only look after it.
+	const remainingHTML = HTML.slice( lastIndex );
+
 	// Get all matches.
 	const transformsFrom = getBlockTransforms( 'from' ).filter(
 		(
@@ -33,7 +36,7 @@ function segmentHTMLToShortcodeBlock(
 		( transform ) =>
 			excludedBlockNames.indexOf( transform.blockName ) === -1 &&
 			castArray( transform.tag ).some( ( tag ) =>
-				regexp( tag ).test( HTML )
+				regexp( tag ).test( remainingHTML )
 			)
 	);
 
@@ -43,7 +46,7 @@ function segmentHTMLToShortcodeBlock(
 
 	const transformTags = castArray( transformation.tag );
 	const transformTag = transformTags.find( ( tag ) =>
-		regexp( tag ).test( HTML )
+		regexp( tag ).test( remainingHTML )
 	);
 
 	const previousIndex = lastIndex;

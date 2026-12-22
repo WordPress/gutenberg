@@ -345,4 +345,22 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		expect( reverseTransformed[ 4 ] ).toBe( '' );
 		expect( reverseTransformed ).toHaveLength( 5 );
 	} );
+
+	it( 'should convert a shortcode after an inline shortcode of another type', () => {
+		const original = `<p>Look at [my-gallery ids="1,2"] here.</p>
+<p>[my-broccoli id="42"]</p>`;
+
+		const transformed = segmentHTMLToShortcodeBlock( original, 0 );
+
+		expect( transformed[ 0 ] ).toBe(
+			`<p>Look at [my-gallery ids="1,2"] here.</p>\n`
+		);
+		const expectedBlock = createBlock( 'test/broccoli', { id: 42 } );
+		// clientId will always be random.
+		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[my-broccoli id="42"]';
+		expect( transformed[ 1 ] ).toEqual( expectedBlock );
+		expect( transformed[ 2 ] ).toBe( '' );
+		expect( transformed ).toHaveLength( 3 );
+	} );
 } );
