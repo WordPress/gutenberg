@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Run destructive and idempotent abilities with PUT, which sends the input in the request body. Fall back to DELETE on WordPress versions before 7.3.
+
 ## 0.27.0 (2026-12-16)
 
 ## 0.26.0 (2026-12-02)
