@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Use the `custom-` prefix for new shadows and text shadows and skip theme slugs when adding custom shadows, text shadows or font sizes ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Bug Fixes

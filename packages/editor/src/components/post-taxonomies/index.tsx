@@ -19,7 +19,7 @@ const identity: TaxonomyWrapper = ( x ) => x;
  *
  * @return An array of JSX elements representing the visible taxonomies.
  */
-export function PostTaxonomies( {
+function PostTaxonomies( {
 	taxonomyWrapper = identity,
 }: {
 	taxonomyWrapper?: TaxonomyWrapper;
