@@ -29,10 +29,15 @@ test.describe( 'Templates added with the theme_templates filters', () => {
 		page,
 		requestUtils,
 	} ) => {
-		const post = await requestUtils.createPost( {
-			title: 'Filtered template post',
-			status: 'draft',
-			template: 'e2e-filtered-template',
+		// `createPost` takes no template, so create the post through the REST API.
+		const post = await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/posts',
+			data: {
+				title: 'Filtered template post',
+				status: 'draft',
+				template: 'e2e-filtered-template',
+			},
 		} );
 		await admin.editPost( post.id );
 		await editor.openDocumentSettingsSidebar();
@@ -51,6 +56,7 @@ test.describe( 'Templates added with the theme_templates filters', () => {
 		const post = await requestUtils.createPost( {
 			title: 'Filtered template post',
 			status: 'draft',
+			date_gmt: new Date().toISOString(),
 		} );
 		await admin.editPost( post.id );
 		await editor.openDocumentSettingsSidebar();
