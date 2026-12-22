@@ -1,19 +1,35 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { useState } from '@wordpress/element';
 import NumberControl from '..';
+import type { NumberControlProps } from '../types';
 
-function StatefulNumberControl( { disabled }: { disabled?: boolean } ) {
+function StatefulNumberControl(
+	props: Omit< NumberControlProps, 'value' | 'onChange' >
+) {
 	const [ value, setValue ] = useState< string | undefined >( '5' );
 
-	return (
-		<NumberControl
-			disabled={ disabled }
-			value={ value }
-			onChange={ setValue }
-		/>
-	);
+	return <NumberControl value={ value } onChange={ setValue } { ...props } />;
+}
+
+const defaultPointerEventInit = {
+	bubbles: true,
+	cancelable: true,
+	composed: true,
+};
+
+// This is used instead of `fireEvent` in testing drag gestures to potentially reproduce extra
+// calls to `onDragEnd` that otherwise won’t happen due to fireEvent flushing re-renders.
+function emitPointerEvent(
+	type: 'down' | 'up' | 'move',
+	target: Element | Window,
+	init: PointerEventInit
+) {
+	const event = new PointerEvent( `pointer${ type }`, {
+		...defaultPointerEventInit,
+		...init,
+	} );
+	target.dispatchEvent( event );
 }
 
 async function dragInput(
@@ -31,12 +47,12 @@ async function dragInput(
 		clientX: 50,
 	};
 	let [ y, ...yMoves ] = yList;
-	fireEvent.pointerDown( input, { ...pointer, clientY: y } );
+	emitPointerEvent( 'down', input, { ...pointer, clientY: y } );
 	for ( y of yMoves ) {
-		fireEvent.pointerMove( window, { ...pointer, clientY: y } );
+		emitPointerEvent( 'move', window, { ...pointer, clientY: y } );
 		await moveCallbacks?.[ y ]?.();
 	}
-	fireEvent.pointerUp( window, { ...pointer, clientY: y, buttons: 0 } );
+	emitPointerEvent( 'up', window, { ...pointer, clientY: y, buttons: 0 } );
 }
 
 describe( 'NumberControl drag to change value', () => {
@@ -81,10 +97,11 @@ describe( 'NumberControl drag to change value', () => {
 	} );
 
 	it( 'interrupts a drag when a parent becomes disabled', async () => {
+		const dragEnd = vi.fn();
 		function Disabler( { disabled }: { disabled?: boolean } ) {
 			return (
 				<fieldset disabled={ disabled }>
-					<StatefulNumberControl />
+					<StatefulNumberControl onDragEnd={ dragEnd } />
 				</fieldset>
 			);
 		}
@@ -93,11 +110,14 @@ describe( 'NumberControl drag to change value', () => {
 			await screen.rerender( <Disabler disabled /> );
 		const input = screen.getByRole( 'spinbutton' );
 
-		await dragInput( input.element(), 'mouse', [ 100, 80, 40 ], {
+		// There must be at lease two movements after the one at which the
+		// parent is disabled to potentially reproduce extra calls to onDragEnd.
+		await dragInput( input.element(), 'mouse', [ 100, 80, 40, 34 ], {
 			'80': renderDisabled,
 		} );
 
 		await expect.element( input ).toHaveValue( 15 );
+		expect( dragEnd ).toHaveBeenCalledOnce();
 	} );
 
 	it( 'normalizes drag multiplication for fractional values with spinFactor without floating-point inaccuracies', async () => {
