@@ -1641,11 +1641,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles/header.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 5
-		}
-	},
 	"packages/editor/src/components/list-view-sidebar/list-view-outline.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1

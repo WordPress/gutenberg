@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ### Bug Fixes
 
 -   `ComboboxControl`: Enter selects an option only while the suggestions list shows it. Before, Enter could select an option the user could not see: one highlighted for earlier input when no option matched, or one picked while the list was closed or loading ([#88059](https://github.com/WordPress/gutenberg/pull/88059)).
