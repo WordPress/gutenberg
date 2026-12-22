@@ -410,7 +410,7 @@ function MediaTextEdit( {
 					>
 						<WCTextareaControl
 							label={ __( 'Alternative text' ) }
-							value={ mediaAlt }
+							value={ mediaAlt || '' }
 							onChange={ onMediaAltChange }
 							help={
 								<>
