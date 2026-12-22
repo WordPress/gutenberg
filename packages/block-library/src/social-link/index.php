@@ -26,7 +26,7 @@ function render_block_core_social_link( $attributes, $content, $block ) {
 	$url          = $attributes['url'] ?? false;
 	$text         = $text ? $text : block_core_social_link_get_name( $service );
 	$rel_attr     = $attributes['rel'] ?? null;
-	$rel          = is_string( $rel_attr ) ? $rel_attr : '';
+	$rel          = is_string( $rel_attr ) ? trim( $rel_attr ) : '';
 	$show_labels  = array_key_exists( 'showLabels', $block->context ) ? $block->context['showLabels'] : false;
 
 	// Don't render a link if there is no URL set.
@@ -76,10 +76,10 @@ function render_block_core_social_link( $attributes, $content, $block ) {
 	$processor = new WP_HTML_Tag_Processor( $link );
 	$processor->next_tag( 'a' );
 	if ( $open_in_new_tab ) {
-		$processor->set_attribute( 'rel', trim( $rel . ' nofollow' ) );
 		$processor->set_attribute( 'target', '_blank' );
-	} elseif ( '' !== $rel ) {
-		$processor->set_attribute( 'rel', trim( $rel ) );
+	}
+	if ( '' !== $rel ) {
+		$processor->set_attribute( 'rel', $rel );
 	}
 	return $processor->get_updated_html();
 }
