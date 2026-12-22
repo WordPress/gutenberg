@@ -342,17 +342,19 @@ class WP_Navigation_Block_Renderer {
 
 		// Add directives to the submenu if needed.
 		if ( $has_submenus && $is_interactive ) {
-			// Mirrors the client state, so a submenu that starts open is
+			// Mirrors the client state, so an inline submenu that starts open is
 			// already expanded in the server-rendered markup.
-			wp_interactivity_state(
-				'core/navigation',
-				array(
-					'isSubmenuOpen' => static function () {
-						$context = wp_interactivity_get_context();
-						return in_array( true, $context['submenuOpenedBy'] ?? array(), true );
-					},
-				)
-			);
+			if ( block_core_navigation_has_inline_submenus( $attributes ) ) {
+				wp_interactivity_state(
+					'core/navigation',
+					array(
+						'isSubmenuOpen' => static function () {
+							$context = wp_interactivity_get_context();
+							return in_array( true, $context['submenuOpenedBy'] ?? array(), true );
+						},
+					)
+				);
+			}
 
 			$tags              = new WP_HTML_Tag_Processor( $inner_blocks_html );
 			$inner_blocks_html = block_core_navigation_add_directives_to_submenu( $tags, $attributes );

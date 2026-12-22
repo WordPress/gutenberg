@@ -655,8 +655,25 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The server state that expands inline submenus is registered for every
-	 * interactive menu with submenus, so it must leave the others closed.
+	 * The server state that expands inline submenus is shared by every menu on
+	 * the page, so it must leave the menus that are not inline closed.
+	 *
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_dropdown_submenu_stays_closed_after_an_inline_menu_is_rendered() {
+		$this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+		$states = $this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+
+		$this->assertSame(
+			array( 'false', 'false' ),
+			wp_list_pluck( $states, 'aria_expanded' ),
+			'A dropdown menu rendered after an inline menu should start closed.'
+		);
+	}
+
+	/**
+	 * Only menus with inline submenus register the server state that expands
+	 * them, and the others must start closed.
 	 *
 	 * @dataProvider data_non_inline_submenu_attributes
 	 *
