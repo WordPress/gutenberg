@@ -2968,22 +2968,22 @@ class LookupTable extends ParsedData {
 		this.markFilteringSet = p.uint16;
 	}
 	get rightToLeft() {
-		return this.lookupFlag & ( 1 === 1 );
+		return ( this.lookupFlag & 0x0001 ) === 0x0001;
 	}
 	get ignoreBaseGlyphs() {
-		return this.lookupFlag & ( 2 === 2 );
+		return ( this.lookupFlag & 0x0002 ) === 0x0002;
 	}
 	get ignoreLigatures() {
-		return this.lookupFlag & ( 4 === 4 );
+		return ( this.lookupFlag & 0x0004 ) === 0x0004;
 	}
 	get ignoreMarks() {
-		return this.lookupFlag & ( 8 === 8 );
+		return ( this.lookupFlag & 0x0008 ) === 0x0008;
 	}
 	get useMarkFilteringSet() {
-		return this.lookupFlag & ( 16 === 16 );
+		return ( this.lookupFlag & 0x0010 ) === 0x0010;
 	}
 	get markAttachmentType() {
-		return this.lookupFlag & ( 65280 === 65280 );
+		return ( this.lookupFlag & 0xff00 ) === 0xff00;
 	}
 	getSubTable( index ) {
 		const builder = this.ctType === `GSUB` ? GSUBtables : GPOStables;
