@@ -175,7 +175,7 @@ Use an outer shadow token to raise a surface above the content beneath it. Choos
 | Floating surface anchored to a trigger | Popover, menu, select list | `--wpds-shadow-outer-md` |
 | Surface above the whole page           | Dialog, drawer             | `--wpds-shadow-outer-lg` |
 
-- Every shadow token draws the edge of the surface: a 1px ring around it and a short contact shadow under it. The ring is black on light backgrounds and white on dark ones. Don't add a visible stroke to a surface that uses a shadow token, or the edge doubles up.
+- Every shadow token draws the edge of the surface: a 1px ring around it and a short contact shadow under it. The ring is black on light backgrounds and white on dark ones. Don't add a visible stroke to a surface that uses a shadow token, or the edge doubles up. The ring is drawn outside the surface, so a parent that clips its overflow can cut it off. Leave at least 1px of space around the surface.
 - A control that already has a border as its edge, such as a switch thumb, doesn't need a shadow token's edge. Give it a static shadow instead.
 - Forced-colors mode removes box shadows. Give the surface a transparent border or outline: forced-colors mode draws it in `CanvasText`, so the edge of the surface stays visible, and the surface keeps its size.
 - The shadow tokens assume that the area behind the surface uses its `ThemeProvider`'s `--wpds-color-background-surface-neutral`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
