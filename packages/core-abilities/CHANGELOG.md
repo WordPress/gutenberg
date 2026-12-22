@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Run destructive and idempotent abilities with PUT, which sends the input in the request body. Fall back to DELETE on WordPress versions before 7.3.
+-   Run destructive and idempotent abilities with PUT, which sends the input in the request body. Fall back to DELETE on WordPress versions before 7.3 ([#88985](https://github.com/WordPress/gutenberg/pull/88985)).
 
 ## 0.27.0 (2026-12-16)
 
