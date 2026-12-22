@@ -3652,6 +3652,7 @@ function withOrderedBlockSelection(
 		const nextState = reducer( state, action );
 		const current = nextState.selection;
 		const perBlockClientIds = current.perBlockSelectionClientIds;
+
 		if (
 			! perBlockClientIds ||
 			( state?.blocks.order === nextState.blocks.order &&
@@ -3659,6 +3660,7 @@ function withOrderedBlockSelection(
 		) {
 			return nextState;
 		}
+
 		const uniqueIds = new Set( perBlockClientIds );
 		const orderedIds: string[] = [];
 		const collectSelectedClientIds = ( rootClientId: string ) => {
@@ -3672,6 +3674,7 @@ function withOrderedBlockSelection(
 			}
 		};
 		collectSelectedClientIds( '' );
+
 		// Filter the per-block IDs against the IDs found in the block tree.
 		// Keep selection order so the last selected block sets the start and end.
 		const orderedIdSet = new Set( orderedIds );
@@ -3680,6 +3683,7 @@ function withOrderedBlockSelection(
 		);
 		const clientId = selectedIds[ selectedIds.length - 1 ];
 		const selectedBlock = clientId ? { clientId } : {};
+
 		const {
 			selectionRangeClientIds: rangeIds,
 			selectionStart,
@@ -3689,9 +3693,11 @@ function withOrderedBlockSelection(
 		let endId = selectionEnd.clientId;
 		let selectedRange: string[] | undefined;
 		let isRangeOnly = false;
+
 		if ( rangeIds && state ) {
 			const startRemains = !! startId && orderedIdSet.has( startId );
 			const endRemains = !! endId && orderedIdSet.has( endId );
+
 			if ( ! startRemains || ! endRemains ) {
 				// Use the old range direction to move a removed start or end
 				// inward to a block still selected by the range.
@@ -3706,6 +3712,7 @@ function withOrderedBlockSelection(
 				const isBackward =
 					previousSiblings.indexOf( previousStart ) >
 					previousSiblings.indexOf( previousEnd );
+
 				const remainingId =
 					( startRemains && startId ) || ( endRemains && endId );
 				const root = remainingId
@@ -3722,15 +3729,18 @@ function withOrderedBlockSelection(
 										orderedIdSet.has( id )
 								) ?? [] )
 						: [];
+
 				if ( isBackward ) {
 					remainingRange.reverse();
 				}
+
 				startId = startRemains ? startId : remainingRange[ 0 ];
 				endId = endRemains
 					? endId
 					: remainingRange[ remainingRange.length - 1 ];
 			}
 		}
+
 		if (
 			rangeIds &&
 			startId &&
@@ -3745,11 +3755,13 @@ function withOrderedBlockSelection(
 				[];
 			const startIndex = siblings.indexOf( startId );
 			const endIndex = siblings.indexOf( endId );
+
 			if ( startIndex !== -1 && endIndex !== -1 ) {
 				// Keep the range adjustable after a block is removed from it.
 				selectedRange = rangeIds.filter( ( id ) =>
 					orderedIdSet.has( id )
 				);
+
 				// An ordinary range includes every sibling between the start and end.
 				// Only switch if it would keep exactly the same blocks selected.
 				const from = Math.min( startIndex, endIndex );
@@ -3762,6 +3774,7 @@ function withOrderedBlockSelection(
 						.every( ( id ) => orderedIdSet.has( id ) );
 			}
 		}
+
 		const hasPerBlockSelection = orderedIds.length > 1 && ! isRangeOnly;
 		const nextSelection = {
 			selectionStart: selectedRange
@@ -3776,6 +3789,7 @@ function withOrderedBlockSelection(
 				} ),
 			} ),
 		};
+
 		const reconciledSelection =
 			state && fastDeepEqual( state.selection, nextSelection )
 				? state.selection
