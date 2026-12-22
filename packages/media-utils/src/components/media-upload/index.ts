@@ -22,9 +22,9 @@ const DEFAULT_EMPTY_GALLERY: number[] = [];
  * @return The default media workflow.
  */
 const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
-	const { media } = ( window as MediaWindow ).wp!;
+	const { wp } = window as MediaWindow;
 
-	return media.view.MediaFrame.Select.extend( {
+	return wp.media.view.MediaFrame.Select.extend( {
 		/**
 		 * Enables the Set Featured Image Button.
 		 *
@@ -32,7 +32,7 @@ const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
 		 */
 		featuredImageToolbar( toolbar: object ) {
 			this.createSelectToolbar( toolbar, {
-				text: media.view.l10n.setFeaturedImage,
+				text: wp.media.view.l10n.setFeaturedImage,
 				state: this.options.state,
 			} );
 		},
@@ -42,7 +42,7 @@ const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
 		 */
 		editState() {
 			const selection = this.state( 'featured-image' ).get( 'selection' );
-			const view = new media.view.EditImage( {
+			const view = new wp.media.view.EditImage( {
 				model: selection.single(),
 				controller: this,
 			} ).render();
@@ -66,8 +66,8 @@ const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
 			this.on( 'content:render:edit-image', this.editState, this );
 
 			this.states.add( [
-				new media.controller.FeaturedImage(),
-				new media.controller.EditImage( {
+				new wp.media.controller.FeaturedImage(),
+				new wp.media.controller.EditImage( {
 					model: this.options.editImage,
 				} ),
 			] );
@@ -81,12 +81,12 @@ const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
  * @return The default media workflow.
  */
 const getSingleMediaFrame = (): MediaFrameConstructor => {
-	const { media } = ( window as MediaWindow ).wp!;
+	const { wp } = window as MediaWindow;
 
 	// Extend the default Select frame, and use the same `createStates` method as in core,
 	// but with the addition of `filterable: 'uploaded'` to the Library state, so that
 	// the user can filter the media library by uploaded media.
-	return media.view.MediaFrame.Select.extend( {
+	return wp.media.view.MediaFrame.Select.extend( {
 		/**
 		 * Create the default states on the frame.
 		 */
@@ -100,14 +100,14 @@ const getSingleMediaFrame = (): MediaFrameConstructor => {
 			// Add the default states.
 			this.states.add( [
 				// Main states.
-				new media.controller.Library( {
-					library: media.query( options.library ),
+				new wp.media.controller.Library( {
+					library: wp.media.query( options.library ),
 					multiple: options.multiple,
 					title: options.title,
 					priority: 20,
 					filterable: 'uploaded', // Allow filtering by uploaded images.
 				} ),
-				new media.controller.EditImage( {
+				new wp.media.controller.EditImage( {
 					model: options.editImage,
 				} ),
 			] );
@@ -121,27 +121,27 @@ const getSingleMediaFrame = (): MediaFrameConstructor => {
  * @return The default media workflow.
  */
 const getGalleryDetailsMediaFrame = (): MediaFrameConstructor => {
-	const { media } = ( window as MediaWindow ).wp!;
+	const { wp } = window as MediaWindow;
 	/**
 	 * Custom gallery details frame.
 	 *
 	 * @see {@link https://github.com/xwp/wp-core-media-widgets/blob/905edbccfc2a623b73a93dac803c5335519d7837/wp-admin/js/widgets/media-gallery-widget.js}
 	 */
-	return media.view.MediaFrame.Post.extend( {
+	return wp.media.view.MediaFrame.Post.extend( {
 		/**
 		 * Set up gallery toolbar.
 		 */
 		galleryToolbar() {
 			const editing = this.state().get( 'editing' );
 			this.toolbar.set(
-				new media.view.Toolbar( {
+				new wp.media.view.Toolbar( {
 					controller: this,
 					items: {
 						insert: {
 							style: 'primary',
 							text: editing
-								? media.view.l10n.updateGallery
-								: media.view.l10n.insertGallery,
+								? wp.media.view.l10n.updateGallery
+								: wp.media.view.l10n.insertGallery,
 							priority: 80,
 							requires: { library: true },
 
@@ -175,25 +175,25 @@ const getGalleryDetailsMediaFrame = (): MediaFrameConstructor => {
 			this.on( 'toolbar:create:main-gallery', this.galleryToolbar, this );
 
 			this.states.add( [
-				new media.controller.Library( {
+				new wp.media.controller.Library( {
 					id: 'gallery',
-					title: media.view.l10n.createGalleryTitle,
+					title: wp.media.view.l10n.createGalleryTitle,
 					priority: 40,
 					toolbar: 'main-gallery',
 					filterable: 'uploaded',
 					multiple: 'add',
 					editable: false,
 
-					library: media.query( {
+					library: wp.media.query( {
 						type: 'image',
 						...this.options.library,
 					} ),
 				} ),
-				new media.controller.EditImage( {
+				new wp.media.controller.EditImage( {
 					model: this.options.editImage,
 				} ),
 
-				new media.controller.GalleryEdit( {
+				new wp.media.controller.GalleryEdit( {
 					library: this.options.selection,
 					editing: this.options.editing,
 					menu: 'gallery',
@@ -201,7 +201,7 @@ const getGalleryDetailsMediaFrame = (): MediaFrameConstructor => {
 					multiple: true,
 				} ),
 
-				new media.controller.GalleryAdd(),
+				new wp.media.controller.GalleryAdd(),
 			] );
 		},
 	} );
@@ -230,9 +230,9 @@ const slimImageObject = ( img: MediaAttachment ) => {
 };
 
 const getAttachmentsCollection = ( ids?: number | number[] ) => {
-	const { media } = ( window as MediaWindow ).wp!;
+	const { wp } = window as MediaWindow;
 
-	return media.query( {
+	return wp.media.query( {
 		order: 'ASC',
 		orderby: 'post__in',
 		post__in: ids,
@@ -302,7 +302,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 			return;
 		}
 
-		const { media } = ( window as MediaWindow ).wp!;
+		const { wp } = window as MediaWindow;
 
 		this.lastGalleryValue = value;
 
@@ -320,7 +320,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 			this.GalleryDetailsMediaFrame = getGalleryDetailsMediaFrame();
 		}
 		const attachments = getAttachmentsCollection( value );
-		const selection = new media.model.Selection( attachments.models, {
+		const selection = new wp.media.model.Selection( attachments.models, {
 			props: attachments.props.toJSON(),
 			multiple,
 		} );
@@ -332,7 +332,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 			editing: !! value?.length,
 			...( allowedTypes && { library: { type: allowedTypes } } ),
 		} );
-		media.frame = this.frame;
+		wp.media.frame = this.frame;
 		this.initializeListeners();
 	}
 
@@ -340,11 +340,11 @@ class MediaUpload extends Component< MediaUploadProps > {
 	 * Initializes the Media Library requirements for the featured image flow.
 	 */
 	buildAndSetFeatureImageFrame() {
-		const { media } = ( window as MediaWindow ).wp!;
+		const { wp } = window as MediaWindow;
 		const { value: featuredImageId, multiple, allowedTypes } = this.props;
 		const featuredImageFrame = getFeaturedImageMediaFrame();
 		const attachments = getAttachmentsCollection( featuredImageId );
-		const selection = new media.model.Selection( attachments.models, {
+		const selection = new wp.media.model.Selection( attachments.models, {
 			props: attachments.props.toJSON(),
 		} );
 		this.frame = new featuredImageFrame( {
@@ -354,13 +354,13 @@ class MediaUpload extends Component< MediaUploadProps > {
 			selection,
 			editing: featuredImageId,
 		} );
-		media.frame = this.frame;
+		wp.media.frame = this.frame;
 		// In order to select the current featured image when opening
 		// the media library we have to set the appropriate settings.
 		// Currently they are set in php for the post editor, but
 		// not for site editor.
-		media.view.settings.post = {
-			...media.view.settings.post,
+		wp.media.view.settings.post = {
+			...wp.media.view.settings.post,
 			featuredImageId: featuredImageId || -1,
 		};
 	}
@@ -369,7 +369,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	 * Initializes the Media Library requirements for the single image flow.
 	 */
 	buildAndSetSingleMediaFrame() {
-		const { media } = ( window as MediaWindow ).wp!;
+		const { wp } = window as MediaWindow;
 		const {
 			allowedTypes,
 			multiple = false,
@@ -392,7 +392,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 
 		const singleImageFrame = getSingleMediaFrame();
 		const attachments = getAttachmentsCollection( value );
-		const selection = new media.model.Selection( attachments.models, {
+		const selection = new wp.media.model.Selection( attachments.models, {
 			props: attachments.props.toJSON(),
 		} );
 		this.frame = new singleImageFrame( {
@@ -401,7 +401,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 			selection,
 			...frameConfig,
 		} );
-		media.frame = this.frame;
+		wp.media.frame = this.frame;
 	}
 
 	componentWillUnmount() {
@@ -449,7 +449,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	}
 
 	onOpen() {
-		const { media } = ( window as MediaWindow ).wp!;
+		const { wp } = window as MediaWindow;
 		const { value } = this.props;
 		this.updateCollection();
 
@@ -480,7 +480,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 
 		if ( ! isGallery ) {
 			valueArray.forEach( ( id ) => {
-				selection.add( media.attachment( id ) );
+				selection.add( wp.media.attachment( id ) );
 			} );
 		}
 
