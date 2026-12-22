@@ -1196,16 +1196,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with success tone and normal emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#1b4f29',
+		fallback: '#004606',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.106, 0.31, 0.161 ],
-					hex: '#1b4f29',
+					components: [ 0, 0.275, 0.024 ],
+					hex: '#004606',
 					alpha: 1,
 				},
-				css: '#1b4f29',
+				css: '#004606',
 			},
 		},
 	},
@@ -1214,16 +1214,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with success tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#2f7b42',
+		fallback: '#007e2f',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.184, 0.482, 0.259 ],
-					hex: '#2f7b42',
+					components: [ 0, 0.494, 0.184 ],
+					hex: '#007e2f',
 					alpha: 1,
 				},
-				css: '#2f7b42',
+				css: '#007e2f',
 			},
 		},
 	},
@@ -1232,16 +1232,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with info tone and normal emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#004580',
+		fallback: '#003780',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0, 0.271, 0.502 ],
-					hex: '#004580',
+					components: [ 0, 0.216, 0.502 ],
+					hex: '#003780',
 					alpha: 1,
 				},
-				css: '#004580',
+				css: '#003780',
 			},
 		},
 	},
@@ -1250,16 +1250,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with info tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#006dc4',
+		fallback: '#0069d5',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0, 0.427, 0.769 ],
-					hex: '#006dc4',
+					components: [ 0, 0.412, 0.835 ],
+					hex: '#0069d5',
 					alpha: 1,
 				},
-				css: '#006dc4',
+				css: '#0069d5',
 			},
 		},
 	},
@@ -1268,16 +1268,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with warning tone and normal emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#594215',
+		fallback: '#513300',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.349, 0.259, 0.082 ],
-					hex: '#594215',
+					components: [ 0.318, 0.2, 0 ],
+					hex: '#513300',
 					alpha: 1,
 				},
-				css: '#594215',
+				css: '#513300',
 			},
 		},
 	},
@@ -1286,16 +1286,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with warning tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#866625',
+		fallback: '#916200',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.525, 0.4, 0.145 ],
-					hex: '#866625',
+					components: [ 0.569, 0.384, 0 ],
+					hex: '#916200',
 					alpha: 1,
 				},
-				css: '#866625',
+				css: '#916200',
 			},
 		},
 	},
@@ -1304,16 +1304,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with caution tone and normal emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#514513',
+		fallback: '#473800',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.318, 0.271, 0.075 ],
-					hex: '#514513',
+					components: [ 0.278, 0.22, 0 ],
+					hex: '#473800',
 					alpha: 1,
 				},
-				css: '#514513',
+				css: '#473800',
 			},
 		},
 	},
@@ -1322,16 +1322,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with caution tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#7b6a21',
+		fallback: '#816900',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.482, 0.416, 0.129 ],
-					hex: '#7b6a21',
+					components: [ 0.506, 0.412, 0 ],
+					hex: '#816900',
 					alpha: 1,
 				},
-				css: '#7b6a21',
+				css: '#816900',
 			},
 		},
 	},
@@ -1340,16 +1340,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with error tone and normal emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#850c0c',
+		fallback: '#780000',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.522, 0.047, 0.047 ],
-					hex: '#850c0c',
+					components: [ 0.471, 0, 0 ],
+					hex: '#780000',
 					alpha: 1,
 				},
-				css: '#850c0c',
+				css: '#780000',
 			},
 		},
 	},
@@ -1358,16 +1358,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for content like text with error tone and weak emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#d41919',
+		fallback: '#d1201d',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.831, 0.098, 0.098 ],
-					hex: '#d41919',
+					components: [ 0.82, 0.125, 0.114 ],
+					hex: '#d1201d',
 					alpha: 1,
 				},
-				css: '#d41919',
+				css: '#d1201d',
 			},
 		},
 	},
@@ -1539,16 +1539,16 @@ export const tokens = /** @type {const} */ ( {
 		$type: 'color',
 		group: 'color',
 		fallback:
-			'color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 80%, black)',
+			'color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 97%, white)',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.114, 0.153, 0.749 ],
-					hex: '#1d27bf',
+					components: [ 0.231, 0.365, 0.933 ],
+					hex: '#3b5dee',
 					alpha: 1,
 				},
-				css: '#1d27bf',
+				css: '#3b5dee',
 			},
 		},
 	},
@@ -1558,16 +1558,16 @@ export const tokens = /** @type {const} */ ( {
 		$type: 'color',
 		group: 'color',
 		fallback:
-			'color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 35%, black)',
+			'color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 72%, black)',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.012, 0.024, 0.231 ],
-					hex: '#03063b',
+					components: [ 0.09, 0.078, 0.678 ],
+					hex: '#1714ad',
 					alpha: 1,
 				},
-				css: '#03063b',
+				css: '#1714ad',
 			},
 		},
 	},
@@ -1648,16 +1648,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for interactive elements with error tone and normal emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#850c0c',
+		fallback: '#d1201d',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.522, 0.047, 0.047 ],
-					hex: '#850c0c',
+					components: [ 0.82, 0.125, 0.114 ],
+					hex: '#d1201d',
 					alpha: 1,
 				},
-				css: '#850c0c',
+				css: '#d1201d',
 			},
 		},
 	},
@@ -1666,16 +1666,16 @@ export const tokens = /** @type {const} */ ( {
 			'Foreground color for interactive elements with error tone and normal emphasis that are hovered, focused, or active.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#260101',
+		fallback: '#780000',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.149, 0.004, 0.004 ],
-					hex: '#260101',
+					components: [ 0.471, 0, 0 ],
+					hex: '#780000',
 					alpha: 1,
 				},
-				css: '#260101',
+				css: '#780000',
 			},
 		},
 	},

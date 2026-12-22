@@ -97,8 +97,8 @@
 				"fgSurface3": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.235, 0.369, 0.918 ],
-						"hex": "#3c5eea"
+						"components": [ 0.231, 0.365, 0.933 ],
+						"hex": "#3b5dee"
 					}
 				},
 				"stroke3": {
@@ -153,15 +153,15 @@
 				"fgSurface4": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.114, 0.153, 0.749 ],
-						"hex": "#1d27bf"
+						"components": [ 0.09, 0.078, 0.678 ],
+						"hex": "#1714ad"
 					}
 				},
 				"fgSurface5": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.012, 0.024, 0.231 ],
-						"hex": "#03063b"
+						"components": [ 0.012, 0, 0.235 ],
+						"hex": "#03003c"
 					}
 				}
 			},
@@ -225,8 +225,8 @@
 				"fgSurface3": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0, 0.427, 0.769 ],
-						"hex": "#006dc4"
+						"components": [ 0, 0.412, 0.835 ],
+						"hex": "#0069d5"
 					}
 				},
 				"fgSurface2": {
@@ -309,15 +309,15 @@
 				"fgSurface4": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0, 0.271, 0.502 ],
-						"hex": "#004580"
+						"components": [ 0, 0.216, 0.502 ],
+						"hex": "#003780"
 					}
 				},
 				"fgSurface5": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0, 0.075, 0.165 ],
-						"hex": "#00132a"
+						"components": [ 0, 0.047, 0.216 ],
+						"hex": "#000c37"
 					}
 				}
 			},
@@ -381,8 +381,8 @@
 				"fgSurface3": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.184, 0.482, 0.259 ],
-						"hex": "#2f7b42"
+						"components": [ 0, 0.494, 0.184 ],
+						"hex": "#007e2f"
 					}
 				},
 				"fgSurface2": {
@@ -465,15 +465,15 @@
 				"fgSurface4": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.106, 0.31, 0.161 ],
-						"hex": "#1b4f29"
+						"components": [ 0, 0.275, 0.024 ],
+						"hex": "#004606"
 					}
 				},
 				"fgSurface5": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.016, 0.09, 0.031 ],
-						"hex": "#041708"
+						"components": [ 0, 0.09, 0 ],
+						"hex": "#001700"
 					}
 				}
 			},
@@ -537,8 +537,8 @@
 				"fgSurface3": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.525, 0.4, 0.145 ],
-						"hex": "#866625"
+						"components": [ 0.569, 0.384, 0 ],
+						"hex": "#916200"
 					}
 				},
 				"fgSurface2": {
@@ -621,15 +621,15 @@
 				"fgSurface4": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.349, 0.259, 0.082 ],
-						"hex": "#594215"
+						"components": [ 0.318, 0.2, 0 ],
+						"hex": "#513300"
 					}
 				},
 				"fgSurface5": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.106, 0.071, 0.012 ],
-						"hex": "#1b1203"
+						"components": [ 0.125, 0.059, 0 ],
+						"hex": "#200f00"
 					}
 				}
 			},
@@ -693,8 +693,8 @@
 				"fgSurface3": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.831, 0.098, 0.098 ],
-						"hex": "#d41919"
+						"components": [ 0.82, 0.125, 0.114 ],
+						"hex": "#d1201d"
 					}
 				},
 				"fgSurface2": {
@@ -777,15 +777,15 @@
 				"fgSurface4": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.522, 0.047, 0.047 ],
-						"hex": "#850c0c"
+						"components": [ 0.471, 0, 0 ],
+						"hex": "#780000"
 					}
 				},
 				"fgSurface5": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.149, 0.004, 0.004 ],
-						"hex": "#260101"
+						"components": [ 0.149, 0, 0 ],
+						"hex": "#260000"
 					}
 				}
 			},
@@ -1005,8 +1005,8 @@
 				"fgSurface3": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.482, 0.416, 0.129 ],
-						"hex": "#7b6a21"
+						"components": [ 0.506, 0.412, 0 ],
+						"hex": "#816900"
 					}
 				},
 				"fgSurface2": {
@@ -1089,15 +1089,15 @@
 				"fgSurface4": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.318, 0.271, 0.075 ],
-						"hex": "#514513"
+						"components": [ 0.278, 0.22, 0 ],
+						"hex": "#473800"
 					}
 				},
 				"fgSurface5": {
 					"$value": {
 						"colorSpace": "srgb",
-						"components": [ 0.094, 0.078, 0.008 ],
-						"hex": "#181402"
+						"components": [ 0.106, 0.071, 0 ],
+						"hex": "#1b1200"
 					}
 				}
 			}
@@ -1430,11 +1430,11 @@
 					"$description": "Foreground color for interactive elements with neutral tone and weak emphasis, in their disabled state."
 				},
 				"brand": {
-					"$value": "{wpds-color.primitive.primary.fgSurface4}",
+					"$value": "{wpds-color.primitive.primary.fgSurface3}",
 					"$description": "Foreground color for interactive elements with brand tone and normal emphasis."
 				},
 				"brand-active": {
-					"$value": "{wpds-color.primitive.primary.fgSurface5}",
+					"$value": "{wpds-color.primitive.primary.fgSurface4}",
 					"$description": "Foreground color for interactive elements with brand tone and normal emphasis that are hovered, focused, or active."
 				},
 				"brand-disabled": {
@@ -1454,11 +1454,11 @@
 					"$description": "Foreground color for interactive elements with brand tone and strong emphasis, in their disabled state."
 				},
 				"error": {
-					"$value": "{wpds-color.primitive.error.fgSurface4}",
+					"$value": "{wpds-color.primitive.error.fgSurface3}",
 					"$description": "Foreground color for interactive elements with error tone and normal emphasis."
 				},
 				"error-active": {
-					"$value": "{wpds-color.primitive.error.fgSurface5}",
+					"$value": "{wpds-color.primitive.error.fgSurface4}",
 					"$description": "Foreground color for interactive elements with error tone and normal emphasis that are hovered, focused, or active."
 				},
 				"error-disabled": {

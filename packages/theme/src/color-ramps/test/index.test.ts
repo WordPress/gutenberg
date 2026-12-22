@@ -8,7 +8,6 @@ import {
 	to,
 	HSL,
 	OKLCH,
-	OKLCH_sRGB as OklchSrgb,
 	OKLrab,
 	sRGB,
 } from 'colorjs.io/fn';
@@ -428,30 +427,21 @@ describe( 'buildRamps', () => {
 			BG_RAMP_CONFIG.foregroundScale.perceptualTargets.normalToActive
 		).toBe( MINIMUM_INTERACTION_STATE_APCA_INTERVAL );
 
-		const backgroundRamp = buildBgRamp( '#cc4541' );
-		const primaryRamp = buildAccentRamp(
-			'primary',
-			'#1a1a1a',
-			backgroundRamp
-		);
+		// Rounding #fdfdfd leaves the interval just short of the target.
+		const { ramp } = buildBgRamp( '#454545' );
 		const normalContrast = getPerceptualContrastMagnitude(
-			backgroundRamp.ramp.surface2,
-			primaryRamp.ramp.fgSurface4
-		);
-		const activeContrast = getPerceptualContrastMagnitude(
-			backgroundRamp.ramp.surface2,
-			primaryRamp.ramp.fgSurface5
+			ramp.surface2,
+			ramp.fgSurface4
 		);
 
-		expect( activeContrast - normalContrast ).toBeGreaterThanOrEqual(
-			MINIMUM_INTERACTION_STATE_APCA_INTERVAL
-		);
-		expect( primaryRamp.ramp.fgSurface5 ).toBe( '#fefefe' );
+		expect( ramp.fgSurface5 ).toBe( '#fefefe' );
 		expect(
-			getPerceptualContrastMagnitude(
-				backgroundRamp.ramp.surface2,
-				'#fdfdfd'
-			) - normalContrast
+			getPerceptualContrastMagnitude( ramp.surface2, '#fefefe' ) -
+				normalContrast
+		).toBeGreaterThanOrEqual( MINIMUM_INTERACTION_STATE_APCA_INTERVAL );
+		expect(
+			getPerceptualContrastMagnitude( ramp.surface2, '#fdfdfd' ) -
+				normalContrast
 		).toBeLessThan( MINIMUM_INTERACTION_STATE_APCA_INTERVAL );
 	} );
 
@@ -567,35 +557,89 @@ describe( 'buildRamps', () => {
 		}
 	} );
 
-	it( 'keeps accent chroma in normal emphasis near the light endpoint', () => {
-		const backgroundRamp = buildBgRamp( '#1e1e1e' );
-		const primaryRamp = buildAccentRamp(
+	it.each( [
+		{ background: '#fcfcfc', primary: '#3858e9' },
+		{ background: '#1e1e1e', primary: '#3858e9' },
+		{ background: '#5b534d', primary: '#916745' }, // WP Admin "coffee"
+		{ background: '#933330', primary: '#ad631e' }, // WP Admin "sunrise"
+	] )(
+		'keeps colored controls tinted and their active state visible for $background and $primary',
+		( { background, primary } ) => {
+			const backgroundRamp = buildBgRamp( background );
+			for ( const accentRamp of [
+				buildAccentRamp( 'primary', primary, backgroundRamp ),
+				buildAccentRamp(
+					'error',
+					DEFAULT_SEED_COLORS.error,
+					backgroundRamp
+				),
+			] ) {
+				const { fgSurface3, fgSurface4 } = accentRamp.ramp;
+				const interval =
+					getPerceptualContrastMagnitude(
+						backgroundRamp.ramp.surface2,
+						fgSurface4
+					) -
+					getPerceptualContrastMagnitude(
+						backgroundRamp.ramp.surface2,
+						fgSurface3
+					);
+
+				expect( interval ).toBeGreaterThan( 19 );
+				expect( interval ).toBeLessThan( 21 );
+				expect(
+					get( to( fgSurface3, OKLCH ), [ OKLCH, 'c' ] )
+				).toBeGreaterThan( 0.06 );
+				expect(
+					get( to( fgSurface4, OKLCH ), [ OKLCH, 'c' ] )
+				).toBeGreaterThan( 0.02 );
+			}
+		}
+	);
+
+	it( 'keeps a visible active state for colored controls when the preferred intervals cannot fit', () => {
+		const backgroundRamp = buildBgRamp( '#a8a8a8' );
+		const { ramp } = buildAccentRamp(
 			'primary',
 			DEFAULT_SEED_COLORS.primary,
 			backgroundRamp
 		);
-		const weakContrast = getPerceptualContrastMagnitude(
-			backgroundRamp.ramp.surface2,
-			primaryRamp.ramp.fgSurface3
-		);
-		const normalContrast = getPerceptualContrastMagnitude(
-			backgroundRamp.ramp.surface2,
-			primaryRamp.ramp.fgSurface4
-		);
 
 		expect(
-			get( to( primaryRamp.ramp.fgSurface4, OKLCH ), [ OKLCH, 'c' ] )
-		).toBeGreaterThan( 0.09 );
-		expect( normalContrast - weakContrast ).toBeGreaterThanOrEqual(
-			ACCENT_RAMP_CONFIG.foregroundScale.perceptualTargets.weakToNormal
-		);
-		expect( primaryRamp.warnings ).toBeUndefined();
+			getPerceptualContrastMagnitude(
+				backgroundRamp.ramp.surface2,
+				ramp.fgSurface4
+			) -
+				getPerceptualContrastMagnitude(
+					backgroundRamp.ramp.surface2,
+					ramp.fgSurface3
+				)
+		).toBeGreaterThan( 8 );
+	} );
+
+	it( 'raises weak emphasis above its WCAG floor on dark backgrounds', () => {
+		const { weakContrast } =
+			BG_RAMP_CONFIG.foregroundScale.perceptualTargets;
+		const backgroundRamp = buildBgRamp( '#1e1e1e' );
+
+		for ( const { ramp } of [
+			backgroundRamp,
+			buildAccentRamp(
+				'primary',
+				DEFAULT_SEED_COLORS.primary,
+				backgroundRamp
+			),
+		] ) {
+			expect(
+				getPerceptualContrastMagnitude(
+					backgroundRamp.ramp.surface2,
+					ramp.fgSurface3
+				)
+			).toBeCloseTo( weakContrast, 0 );
+		}
 	} );
 
 	it( 'keeps neutral normal emphasis at the preferred contrast', () => {
-		const { normalContrast } =
-			BG_RAMP_CONFIG.foregroundScale.perceptualTargets;
-
 		for ( const background of [ '#fcfcfc', '#1e1e1e' ] ) {
 			const backgroundRamp = buildBgRamp( background );
 
@@ -604,59 +648,24 @@ describe( 'buildRamps', () => {
 					backgroundRamp.ramp.surface2,
 					backgroundRamp.ramp.fgSurface4
 				)
-			).toBeCloseTo( normalContrast, 0 );
+			).toBeCloseTo( 90, 0 );
 		}
 	} );
 
-	it( 'separates weak, normal, and active semantic foregrounds', () => {
-		const backgroundRamp = buildBgRamp( DEFAULT_SEED_COLORS.background );
-		const ramps = [
-			backgroundRamp,
-			buildAccentRamp(
-				'primary',
-				DEFAULT_SEED_COLORS.primary,
-				backgroundRamp
-			),
-			buildAccentRamp(
-				'error',
-				DEFAULT_SEED_COLORS.error,
-				backgroundRamp
-			),
-		];
-
-		for ( const ramp of ramps ) {
-			const contrasts = [
-				getPerceptualContrastMagnitude(
-					backgroundRamp.ramp.surface2,
-					ramp.ramp.fgSurface3
-				),
-				getPerceptualContrastMagnitude(
-					backgroundRamp.ramp.surface2,
-					ramp.ramp.fgSurface4
-				),
-				getPerceptualContrastMagnitude(
-					backgroundRamp.ramp.surface2,
-					ramp.ramp.fgSurface5
-				),
-			];
-			const normalInterval = contrasts[ 1 ] - contrasts[ 0 ];
-			const activeInterval = contrasts[ 2 ] - contrasts[ 1 ];
-
-			expect( normalInterval ).toBeGreaterThanOrEqual( 12 );
-			expect( activeInterval ).toBeGreaterThanOrEqual(
-				MINIMUM_INTERACTION_STATE_APCA_INTERVAL
-			);
-		}
-
-		const normalContrasts = ramps.map( ( ramp ) =>
-			getPerceptualContrastMagnitude(
-				backgroundRamp.ramp.surface2,
-				ramp.ramp.fgSurface4
-			)
+	it( 'separates weak, normal, and strong neutral foregrounds', () => {
+		const { ramp } = buildBgRamp( DEFAULT_SEED_COLORS.background );
+		const [ weak, normal, strong ] = [
+			ramp.fgSurface3,
+			ramp.fgSurface4,
+			ramp.fgSurface5,
+		].map( ( color ) =>
+			getPerceptualContrastMagnitude( ramp.surface2, color )
 		);
-		expect(
-			Math.max( ...normalContrasts ) - Math.min( ...normalContrasts )
-		).toBeLessThan( 1 );
+
+		expect( normal - weak ).toBeGreaterThanOrEqual( 12 );
+		expect( strong - normal ).toBeGreaterThanOrEqual(
+			MINIMUM_INTERACTION_STATE_APCA_INTERVAL
+		);
 	} );
 
 	it.each( perceptualSampleCombinations )(
@@ -816,63 +825,6 @@ describe( 'buildRamps', () => {
 				expect(
 					getContrast( ramp.ramp.surface3, ramp.ramp.stroke3 )
 				).toBeGreaterThanOrEqual( 3 );
-			}
-		}
-	);
-
-	it.each( [
-		{ background: '#4f386e', primary: '#608010' },
-		{ background: '#fcfcfc', primary: '#ffd700' },
-		{ background: '#1e1e1e', primary: '#00ffff' },
-	] )(
-		"preserves the accent seed's gamut-relative chroma for $background and $primary",
-		( { background, primary } ) => {
-			const backgroundRamp = buildBgRamp( background );
-			const primaryRamp = buildAccentRamp(
-				'primary',
-				primary,
-				backgroundRamp
-			);
-			const [ , chroma, hue ] = to(
-				primaryRamp.ramp.bgFill1,
-				OklchSrgb
-			).coords;
-
-			for ( const step of [
-				'fgSurface3',
-				'fgSurface4',
-				'fgSurface5',
-			] as const ) {
-				// Near white, rounding one RGB channel can change the measured
-				// relative chroma substantially. Check that the seed's hue and
-				// relative chroma reproduce the exact emitted foreground.
-				const foreground = primaryRamp.ramp[ step ];
-				const lightness = get( foreground, [ OKLCH, 'l' ] );
-				let low = 0;
-				let high = 1;
-				let emitted;
-				for ( let i = 0; i < 20; i++ ) {
-					const mid = ( low + high ) / 2;
-					emitted = getColorString(
-						to(
-							{
-								space: OklchSrgb,
-								coords: [ mid, chroma, hue ],
-								alpha: 1,
-							},
-							OKLCH
-						)
-					);
-					if ( emitted === foreground ) {
-						break;
-					}
-					if ( get( emitted, [ OKLCH, 'l' ] ) < lightness ) {
-						low = mid;
-					} else {
-						high = mid;
-					}
-				}
-				expect( emitted ).toBe( foreground );
 			}
 		}
 	);

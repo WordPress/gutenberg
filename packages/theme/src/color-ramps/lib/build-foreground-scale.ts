@@ -3,7 +3,6 @@ import {
 	contrastAPCA,
 	get,
 	OKLCH,
-	OKLCH_sRGB as OklchSrgb,
 	parse,
 	sRGB,
 	to,
@@ -44,61 +43,33 @@ function getChromaPreservingColorForLightness(
 }
 
 /**
- * Create an OKLCH-lightness path using the configured chroma policy. Relative
- * chroma keeps the seed's proportion of the available sRGB chroma; tapering
- * retains the configured neutral treatment. The relative-chroma cache belongs
- * to this path, so its colors must be treated as read-only.
+ * Create an OKLCH-lightness path using the configured chroma policy. Without
+ * tapering, colors keep the seed's own chroma and only lose what sRGB cannot
+ * show at that lightness.
  *
- * @param seed   Color supplying hue and chroma.
- * @param config Foreground chroma policy.
+ * @param seed         Color supplying hue and chroma.
+ * @param taperOptions Chroma tapering, if any.
  */
 function createColorForLightness(
 	seed: PlainColorObject,
-	config: ForegroundScaleConfig
+	taperOptions: ForegroundScaleConfig[ 'taperChromaOptions' ]
 ): GetColorForLightness {
-	if ( config.chroma.mode === 'tapered' ) {
-		const taperOptions = config.chroma.options;
-		return ( lightness ) => {
-			const tapered = taperChroma( seed, lightness, taperOptions );
-			if ( 'l' in tapered && 'c' in tapered ) {
-				return clampToGamut( {
-					space: OKLCH,
-					coords: [
-						tapered.l,
-						tapered.c,
-						get( seed, [ OKLCH, 'h' ] ),
-					],
-					alpha: seed.alpha,
-				} );
-			}
-
-			return clampToGamut( tapered );
-		};
+	if ( ! taperOptions ) {
+		return ( lightness ) =>
+			getChromaPreservingColorForLightness( seed, lightness );
 	}
 
-	// Relative-chroma gamut searches resolve "oklch.c" by name internally.
-	ColorSpace.register( OKLCH );
-	const relativeSeed = to( seed, OklchSrgb );
-	const relativeChroma = get( relativeSeed, [ OklchSrgb, 'c' ] );
-	const hue = get( relativeSeed, [ OklchSrgb, 'h' ] );
-	const colorCache = new Map< number, PlainColorObject >();
-
 	return ( lightness ) => {
-		const cachedColor = colorCache.get( lightness );
-		if ( cachedColor ) {
-			return cachedColor;
+		const tapered = taperChroma( seed, lightness, taperOptions );
+		if ( 'l' in tapered && 'c' in tapered ) {
+			return clampToGamut( {
+				space: OKLCH,
+				coords: [ tapered.l, tapered.c, get( seed, [ OKLCH, 'h' ] ) ],
+				alpha: seed.alpha,
+			} );
 		}
 
-		const color = to(
-			{
-				space: OklchSrgb,
-				coords: [ lightness, relativeChroma, hue ],
-				alpha: seed.alpha,
-			},
-			OKLCH
-		);
-		colorCache.set( lightness, color );
-		return color;
+		return clampToGamut( tapered );
 	};
 }
 
@@ -259,79 +230,6 @@ function findColorAtPerceptualContrast( {
 	);
 }
 
-const CHROMA_RETENTION_SAMPLES = 4;
-const CHROMA_RETENTION_ITERATIONS = 8;
-
-/**
- * Move a foreground from its preferred position toward its minimum until it
- * keeps the configured share of the highest chroma available in between.
- * Chroma along a single-hue lightness path rises to a cusp and then falls, so
- * the search returns the passing lightness closest to the preferred color.
- *
- * @param options                     Search inputs.
- * @param options.getColorAtLightness Color path indexed by OKLCH lightness.
- * @param options.minimumColor        Weakest allowed foreground.
- * @param options.preferredColor      Foreground at the preferred contrast.
- * @param options.share               Share of the highest chroma to keep.
- * @param options.minimumChroma       Highest chroma below which to do nothing.
- */
-function findColorRetainingChroma( {
-	getColorAtLightness,
-	minimumColor,
-	preferredColor,
-	share,
-	minimumChroma,
-}: {
-	getColorAtLightness: GetColorForLightness;
-	minimumColor: PlainColorObject;
-	preferredColor: PlainColorObject;
-	share: number;
-	minimumChroma: number;
-} ) {
-	const minimumLightness = get( minimumColor, [ OKLCH, 'l' ] );
-	const preferredLightness = get( preferredColor, [ OKLCH, 'l' ] );
-	if ( minimumLightness === preferredLightness ) {
-		return preferredColor;
-	}
-
-	const getChroma = ( lightness: number ) =>
-		get( getColorAtLightness( lightness ), [ OKLCH, 'c' ] ) || 0;
-	// Index 0 is the preferred color; the last index is the minimum.
-	const samples = Array.from(
-		{ length: CHROMA_RETENTION_SAMPLES + 1 },
-		( _, index ) => {
-			const lightness =
-				preferredLightness +
-				( ( minimumLightness - preferredLightness ) * index ) /
-					CHROMA_RETENTION_SAMPLES;
-			return { lightness, chroma: getChroma( lightness ) };
-		}
-	);
-	const highestChroma = Math.max(
-		...samples.map( ( { chroma } ) => chroma )
-	);
-	const threshold = share * highestChroma;
-	if ( highestChroma < minimumChroma || samples[ 0 ].chroma >= threshold ) {
-		return preferredColor;
-	}
-
-	const passingIndex = samples.findIndex(
-		( { chroma } ) => chroma >= threshold
-	);
-	let failingLightness = samples[ passingIndex - 1 ].lightness;
-	let passingLightness = samples[ passingIndex ].lightness;
-	for ( let i = 0; i < CHROMA_RETENTION_ITERATIONS; i++ ) {
-		const lightness = ( failingLightness + passingLightness ) / 2;
-		if ( getChroma( lightness ) >= threshold ) {
-			passingLightness = lightness;
-		} else {
-			failingLightness = lightness;
-		}
-	}
-
-	return getColorAtLightness( passingLightness );
-}
-
 /**
  * Correct a WCAG shortfall introduced by color serialization. Search only
  * toward the supplied strong color, then fall back to it if no sampled color
@@ -479,7 +377,10 @@ export function buildForegroundScale(
 	// APCA resolves sRGB by name, even for color objects.
 	ColorSpace.register( sRGB );
 	const seed = clampSerializedColorToGamut( ramp.ramp[ config.seed ] );
-	const getColorAtLightness = createColorForLightness( seed, config );
+	const getColorAtLightness = createColorForLightness(
+		seed,
+		config.taperChromaOptions
+	);
 	// Parse and convert this once. APCA evaluates it for every intermediate
 	// foreground candidate.
 	const displayBackground = to(
@@ -515,12 +416,37 @@ export function buildForegroundScale(
 		references: references.fgSurface2,
 		target: steps.fgSurface2.contrast.target,
 	} );
-	const fgSurface3 = findColorAtContrastTarget( {
+	const maximumStrongContrast = getPerceptualContrastMagnitude(
+		displayBackground,
+		strongEndpoint
+	);
+	const {
+		weakContrast,
+		getNormalContrast,
+		endpointReserve,
+		weakToNormal,
+		normalToActive,
+	} = config.perceptualTargets;
+	const weakToNormalTarget =
+		weakToNormal + PERCEPTUAL_INTERVAL_SERIALIZATION_TOPUP;
+	const normalToActiveTarget =
+		normalToActive + PERCEPTUAL_INTERVAL_SERIALIZATION_TOPUP;
+	const fgSurface3 = findColorAtPerceptualContrast( {
+		background: displayBackground,
 		getColorAtLightness,
-		weakColor: getColorAtLightness( get( fgSurface2, [ OKLCH, 'l' ] ) ),
+		weakColor: findColorAtContrastTarget( {
+			getColorAtLightness,
+			weakColor: getColorAtLightness( get( fgSurface2, [ OKLCH, 'l' ] ) ),
+			strongColor: strongEndpoint,
+			references: references.fgSurface3,
+			target: steps.fgSurface3.contrast.target,
+		} ),
 		strongColor: strongEndpoint,
-		references: references.fgSurface3,
-		target: steps.fgSurface3.contrast.target,
+		// Leave room for the stronger steps.
+		target: Math.min(
+			weakContrast,
+			maximumStrongContrast - weakToNormalTarget - normalToActiveTarget
+		),
 	} );
 	const fgSurface3Contrast = getPerceptualContrastMagnitude(
 		displayBackground,
@@ -537,20 +463,6 @@ export function buildForegroundScale(
 		displayBackground,
 		minimumFgSurface4
 	);
-	const maximumStrongContrast = getPerceptualContrastMagnitude(
-		displayBackground,
-		strongEndpoint
-	);
-	const {
-		normalContrast: preferredNormalContrast,
-		endpointReserve,
-		weakToNormal,
-		normalToActive,
-	} = config.perceptualTargets;
-	const weakToNormalTarget =
-		weakToNormal + PERCEPTUAL_INTERVAL_SERIALIZATION_TOPUP;
-	const normalToActiveTarget =
-		normalToActive + PERCEPTUAL_INTERVAL_SERIALIZATION_TOPUP;
 	const minimumNormalContrast = Math.max(
 		minimumFgSurface4Contrast,
 		fgSurface3Contrast + weakToNormalTarget
@@ -567,18 +479,22 @@ export function buildForegroundScale(
 	if ( minimumNormalContrast <= maximumPreferredNormalContrast ) {
 		requestedNormalContrast = Math.max(
 			minimumNormalContrast,
-			Math.min( preferredNormalContrast, maximumPreferredNormalContrast )
+			Math.min(
+				getNormalContrast( fgSurface3Contrast ),
+				maximumPreferredNormalContrast
+			)
 		);
 	} else if ( minimumNormalContrast <= maximumAbsoluteNormalContrast ) {
 		// Spend the endpoint reserve only when the semantic intervals need it.
 		requestedNormalContrast = minimumNormalContrast;
 	} else {
-		// Both preferred intervals do not fit. Keep FGS4 at its WCAG floor so
-		// every remaining bit of perceptual range belongs to FGS5.
-		requestedNormalContrast = Math.min(
-			maximumStrongContrast,
-			minimumFgSurface4Contrast
-		);
+		// Both preferred intervals do not fit. Give every remaining bit of
+		// perceptual range to the interval that controls use: FGS4 to FGS5, or
+		// FGS3 to FGS4 when there is no interval above FGS4 to preserve.
+		requestedNormalContrast =
+			normalToActive > 0
+				? minimumFgSurface4Contrast
+				: maximumStrongContrast;
 	}
 	let normalColor = findColorAtPerceptualContrast( {
 		background: displayBackground,
@@ -587,20 +503,6 @@ export function buildForegroundScale(
 		strongColor: strongEndpoint,
 		target: requestedNormalContrast,
 	} );
-	if ( requestedNormalContrast > minimumNormalContrast ) {
-		normalColor = findColorRetainingChroma( {
-			getColorAtLightness,
-			minimumColor: findColorAtPerceptualContrast( {
-				background: displayBackground,
-				getColorAtLightness,
-				weakColor: minimumFgSurface4,
-				strongColor: strongEndpoint,
-				target: minimumNormalContrast,
-			} ),
-			preferredColor: normalColor,
-			...config.perceptualTargets.chromaRetention,
-		} );
-	}
 	normalColor = findColorAtContrastTarget( {
 		getColorAtLightness,
 		weakColor: normalColor,

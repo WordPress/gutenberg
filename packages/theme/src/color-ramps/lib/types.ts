@@ -94,34 +94,19 @@ export type ForegroundScaleConfig = {
 	/** Background step used to measure the APCA contrast range. */
 	perceptualReference: BaseRampStep;
 	perceptualTargets: {
-		/** Preferred APCA contrast for normal content and resting controls. */
-		normalContrast: number;
+		/** Preferred APCA contrast for weak emphasis. */
+		weakContrast: number;
+		/** Preferred APCA contrast for normal emphasis. */
+		getNormalContrast: ( weakContrast: number ) => number;
 		/** APCA contrast left unused unless the foreground intervals need it. */
 		endpointReserve: number;
 		/** Minimum APCA interval from weak to normal emphasis. */
 		weakToNormal: number;
-		/** Minimum APCA interval from a resting control to its active state. */
+		/** Minimum APCA interval from normal to strong emphasis. */
 		normalToActive: number;
-		/**
-		 * Lower normal emphasis toward its minimum when reaching the preferred
-		 * contrast would cost too much chroma. Normal emphasis keeps at least
-		 * `share` of the highest chroma available between its minimum and
-		 * preferred contrast. Paths whose highest chroma is below
-		 * `minimumChroma` are treated as neutral and keep the preferred contrast.
-		 */
-		chromaRetention: {
-			share: number;
-			minimumChroma: number;
-		};
 	};
-	chroma:
-		| {
-				mode: 'tapered';
-				options: TaperChromaOptions;
-		  }
-		| {
-				mode: 'gamut-relative';
-		  };
+	/** Desaturate toward black and white. Otherwise, keep the seed's chroma. */
+	taperChromaOptions?: TaperChromaOptions;
 	steps: readonly {
 		name: ForegroundRampStep;
 		contrast: {

@@ -57,24 +57,35 @@ const highContrastInvertedFillConfig: RampStepConfig = {
 	taperChromaOptions: FG_TAPER_CHROMA,
 };
 
+// These are design targets, not accessibility thresholds. WCAG ratios remain
+// the hard gates for every surface on which a foreground can appear.
 const FOREGROUND_PERCEPTUAL_TARGETS = {
-	// These are design targets, not accessibility thresholds. WCAG ratios remain
-	// the hard gates for every surface on which a foreground can appear.
-	// Prefer strong normal text, but lower it when that is necessary to preserve
-	// a visible active state before the gamut endpoint.
-	normalContrast: 90,
+	// WCAG overstates the contrast of light text on dark backgrounds, so its
+	// floor alone would leave weak text dim there.
+	weakContrast: 60,
 	// Let strong content and interaction states approach black or white.
 	// WCAG remains a hard floor.
 	endpointReserve: 1,
-	// Separate weak supporting content from normal content, while leaving a
-	// smaller interval for strong content and interaction states.
+	// Separate weak supporting content from normal content.
 	weakToNormal: 12,
+};
+const NEUTRAL_FOREGROUND_PERCEPTUAL_TARGETS = {
+	...FOREGROUND_PERCEPTUAL_TARGETS,
+	// Prefer strong normal text, but lower it when that is necessary to preserve
+	// a visible active state before the gamut endpoint.
+	getNormalContrast: () => 90,
 	normalToActive: 10,
-	// Near black or white, sRGB has little room for chroma. Stop normal
-	// emphasis before it loses most of its color. Neutral paths stay below
-	// the chroma minimum, so this does not move gray text.
-	chromaRetention: { share: 0.8, minimumChroma: 0.04 },
-} as const;
+};
+const ACCENT_FOREGROUND_PERCEPTUAL_TARGETS = {
+	...FOREGROUND_PERCEPTUAL_TARGETS,
+	// Colored controls rest at weak emphasis and move to normal emphasis when
+	// active. Near black or white, sRGB has little room for chroma, so a fixed
+	// distance keeps the active color both visible and recognizably colored.
+	getNormalContrast: ( weakContrast: number ) => weakContrast + 20,
+	// No control moves from normal to strong emphasis, so give weak and normal
+	// emphasis all the available range.
+	normalToActive: 0,
+};
 
 const FOREGROUND_SCALE_STEPS = [
 	{
@@ -312,10 +323,10 @@ export const BG_RAMP_CONFIG: RampConfig = {
 	foregroundScale: {
 		seed: 'surface2',
 		perceptualReference: 'surface2',
-		perceptualTargets: FOREGROUND_PERCEPTUAL_TARGETS,
-		chroma: {
-			mode: 'tapered',
-			options: { ...FG_TAPER_CHROMA, preserveNearGrayTint: true },
+		perceptualTargets: NEUTRAL_FOREGROUND_PERCEPTUAL_TARGETS,
+		taperChromaOptions: {
+			...FG_TAPER_CHROMA,
+			preserveNearGrayTint: true,
 		},
 		steps: FOREGROUND_SCALE_STEPS,
 	},
@@ -391,8 +402,7 @@ export const ACCENT_RAMP_CONFIG: RampConfig = {
 	foregroundScale: {
 		seed: 'bgFill1',
 		perceptualReference: 'surface2',
-		perceptualTargets: FOREGROUND_PERCEPTUAL_TARGETS,
-		chroma: { mode: 'gamut-relative' },
+		perceptualTargets: ACCENT_FOREGROUND_PERCEPTUAL_TARGETS,
 		steps: FOREGROUND_SCALE_STEPS,
 	},
 };

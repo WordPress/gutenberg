@@ -8,7 +8,7 @@
 
 ### Enhancements
 
--   Generate color ramps with more even steps in light, dark, and tinted themes. Body text and resting controls are softer, headings and active controls are stronger, and brand and status text keep more of their color on dark and tinted surfaces. The `step` of an `onColorWarnings` ramp warning can now be `fgSurface5`, so add it to any TypeScript code that lists every step ([#82294](https://github.com/WordPress/gutenberg/pull/82294)).
+-   Generate color ramps with more even steps in light, dark, and tinted themes. Body text and neutral resting controls are softer, headings and neutral active controls are stronger, and brand and status text keep more of their color on dark and tinted surfaces. The `step` of an `onColorWarnings` ramp warning can now be `fgSurface5`, so add it to any TypeScript code that lists every step ([#82294](https://github.com/WordPress/gutenberg/pull/82294)).
 
 ### Internal
 

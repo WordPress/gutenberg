@@ -134,17 +134,17 @@
 	/* Background color for tracks with a neutral tone and weak emphasis (eg. scrollbar track). */
 	--wpds-color-background-track-neutral-weak: #f0f0f0;
 	/* Foreground color for content like text with caution tone and normal emphasis. */
-	--wpds-color-foreground-content-caution: #514513;
+	--wpds-color-foreground-content-caution: #473800;
 	/* Foreground color for content like text with caution tone and weak emphasis. */
-	--wpds-color-foreground-content-caution-weak: #7b6a21;
+	--wpds-color-foreground-content-caution-weak: #816900;
 	/* Foreground color for content like text with error tone and normal emphasis. */
-	--wpds-color-foreground-content-error: #850c0c;
+	--wpds-color-foreground-content-error: #780000;
 	/* Foreground color for content like text with error tone and weak emphasis. */
-	--wpds-color-foreground-content-error-weak: #d41919;
+	--wpds-color-foreground-content-error-weak: #d1201d;
 	/* Foreground color for content like text with info tone and normal emphasis. */
-	--wpds-color-foreground-content-info: #004580;
+	--wpds-color-foreground-content-info: #003780;
 	/* Foreground color for content like text with info tone and weak emphasis. */
-	--wpds-color-foreground-content-info-weak: #006dc4;
+	--wpds-color-foreground-content-info-weak: #0069d5;
 	/* Foreground color for content like text with normal emphasis. */
 	--wpds-color-foreground-content-neutral: #464646;
 	/* Foreground color for content like headings with strong emphasis. */
@@ -152,17 +152,17 @@
 	/* Foreground color for content like text with weak emphasis. */
 	--wpds-color-foreground-content-neutral-weak: #6e6e6e;
 	/* Foreground color for content like text with success tone and normal emphasis. */
-	--wpds-color-foreground-content-success: #1b4f29;
+	--wpds-color-foreground-content-success: #004606;
 	/* Foreground color for content like text with success tone and weak emphasis. */
-	--wpds-color-foreground-content-success-weak: #2f7b42;
+	--wpds-color-foreground-content-success-weak: #007e2f;
 	/* Foreground color for content like text with warning tone and normal emphasis. */
-	--wpds-color-foreground-content-warning: #594215;
+	--wpds-color-foreground-content-warning: #513300;
 	/* Foreground color for content like text with warning tone and weak emphasis. */
-	--wpds-color-foreground-content-warning-weak: #866625;
+	--wpds-color-foreground-content-warning-weak: #916200;
 	/* Foreground color for interactive elements with brand tone and normal emphasis. */
-	--wpds-color-foreground-interactive-brand: #1d27bf;
+	--wpds-color-foreground-interactive-brand: #3b5dee;
 	/* Foreground color for interactive elements with brand tone and normal emphasis that are hovered, focused, or active. */
-	--wpds-color-foreground-interactive-brand-active: #03063b;
+	--wpds-color-foreground-interactive-brand-active: #1714ad;
 	/* Foreground color for interactive elements with brand tone and normal emphasis, in their disabled state. */
 	--wpds-color-foreground-interactive-brand-disabled: #8b8b8b;
 	/* Foreground color for interactive elements with brand tone and strong emphasis. */
@@ -172,9 +172,9 @@
 	/* Foreground color for interactive elements with brand tone and strong emphasis, in their disabled state. */
 	--wpds-color-foreground-interactive-brand-strong-disabled: #8b8b8b;
 	/* Foreground color for interactive elements with error tone and normal emphasis. */
-	--wpds-color-foreground-interactive-error: #850c0c;
+	--wpds-color-foreground-interactive-error: #d1201d;
 	/* Foreground color for interactive elements with error tone and normal emphasis that are hovered, focused, or active. */
-	--wpds-color-foreground-interactive-error-active: #260101;
+	--wpds-color-foreground-interactive-error-active: #780000;
 	/* Foreground color for interactive elements with error tone and normal emphasis, in their disabled state. */
 	--wpds-color-foreground-interactive-error-disabled: #8b8b8b;
 	/* Foreground color for interactive elements with error tone and strong emphasis. */

@@ -16,6 +16,7 @@ export default {
 	],
 	'primary-surface4': [ 'background-interactive-brand-weak-active' ],
 	'primary-bgFill1': [ 'background-interactive-brand-strong' ],
+	'primary-fgSurface3': [ 'foreground-interactive-brand' ],
 	'primary-stroke3': [
 		'background-indicator-brand',
 		'background-thumb-brand',
@@ -33,8 +34,7 @@ export default {
 		'foreground-interactive-brand-strong-active',
 	],
 	'primary-surface1': [ 'background-surface-brand' ],
-	'primary-fgSurface4': [ 'foreground-interactive-brand' ],
-	'primary-fgSurface5': [ 'foreground-interactive-brand-active' ],
+	'primary-fgSurface4': [ 'foreground-interactive-brand-active' ],
 	'info-surface2': [ 'background-surface-info-weak' ],
 	'info-surface4': [ 'background-surface-info' ],
 	'info-fgSurface3': [ 'foreground-content-info-weak' ],
@@ -69,7 +69,10 @@ export default {
 		'background-interactive-error-weak-active',
 		'background-surface-error',
 	],
-	'error-fgSurface3': [ 'foreground-content-error-weak' ],
+	'error-fgSurface3': [
+		'foreground-content-error-weak',
+		'foreground-interactive-error',
+	],
 	'error-stroke3': [
 		'stroke-interactive-error',
 		'stroke-interactive-error-strong',
@@ -82,9 +85,8 @@ export default {
 	'error-stroke1': [ 'stroke-surface-error' ],
 	'error-fgSurface4': [
 		'foreground-content-error',
-		'foreground-interactive-error',
+		'foreground-interactive-error-active',
 	],
-	'error-fgSurface5': [ 'foreground-interactive-error-active' ],
 	'bg-surface2': [ 'background-surface-neutral' ],
 	'bg-fgFill': [ 'background-thumb-neutral-disabled' ],
 	'bg-surface5': [
