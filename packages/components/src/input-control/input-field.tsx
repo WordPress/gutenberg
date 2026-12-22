@@ -160,13 +160,18 @@ function InputField(
 				target,
 			};
 
-			// Ends gesture if the element is disabled.
-			if ( ( target as HTMLInputElement ).matches( ':disabled' ) ) {
+			// Ensure the completion of the drag if the consumer calls `cancel`.
+			dragProps.cancel = () => {
 				cancel();
 				if ( isDragging ) {
 					onDragEnd( dragProps );
 					dragEnd( dragProps );
 				}
+			};
+
+			// Ends gesture if the element is disabled.
+			if ( ( target as HTMLInputElement ).matches( ':disabled' ) ) {
+				dragProps.cancel();
 				return;
 			}
 
