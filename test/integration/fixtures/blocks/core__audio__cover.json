@@ -1,0 +1,14 @@
+[
+	{
+		"name": "core/audio",
+		"isValid": true,
+		"attributes": {
+			"src": "https://example.com/episode.mp3",
+			"caption": "",
+			"autoplay": false,
+			"loop": false,
+			"cover": "https://example.com/cover.jpg"
+		},
+		"innerBlocks": []
+	}
+]

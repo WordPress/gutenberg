@@ -46,6 +46,13 @@
 			"source": "attribute",
 			"selector": "audio",
 			"attribute": "preload"
+		},
+		"cover": {
+			"type": "string",
+			"source": "attribute",
+			"selector": ".wp-block-audio__cover",
+			"attribute": "src",
+			"role": "content"
 		}
 	},
 	"supports": {
