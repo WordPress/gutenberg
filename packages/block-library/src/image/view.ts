@@ -66,8 +66,7 @@ const touchDrag: LightboxTouchDragState = {
 	// used to wipe the drag out from under the finger. Nothing is bound to the
 	// containers, so what is written here stays written.
 	slideEls: [],
-	// Animations currently running on `slideEls`, so an interrupted gesture can
-	// stop them.
+	// Animations to stop when the gesture is interrupted.
 	animations: [],
 	// Finishes a committed swipe once its slide is over. Held so that a new
 	// gesture can settle a swipe still in flight rather than stranding it.
