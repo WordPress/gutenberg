@@ -2,7 +2,7 @@ import { createHigherOrderComponent } from '@wordpress/compose';
 import { addFilter } from '@wordpress/hooks';
 import type { CustomizeWindow } from '../types';
 
-const wp = ( window as Window & CustomizeWindow ).wp!;
+const { wp } = window as CustomizeWindow;
 
 const withWideWidgetDisplay = createHigherOrderComponent(
 	( BlockEdit ) => ( props ) => {
