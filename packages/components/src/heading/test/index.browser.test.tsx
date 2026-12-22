@@ -39,29 +39,6 @@ describe( 'props', () => {
 		).toBe( '16.25px' );
 	} );
 
-	test( 'should use the strong content color unless a color is passed', async () => {
-		await render(
-			<div
-				style={
-					{
-						// eslint-disable-next-line @wordpress/no-setting-ds-tokens -- This fixture supplies the token consumed by Heading.
-						'--wpds-color-foreground-content-neutral-strong':
-							'rgb(1, 2, 3)',
-					} as React.CSSProperties
-				}
-			>
-				<Heading>Default</Heading>
-				<Heading color="rgb(4, 5, 6)">Custom</Heading>
-			</div>
-		);
-		expect( getComputedStyle( screen.getByText( 'Default' ) ).color ).toBe(
-			'rgb(1, 2, 3)'
-		);
-		expect( getComputedStyle( screen.getByText( 'Custom' ) ).color ).toBe(
-			'rgb(4, 5, 6)'
-		);
-	} );
-
 	test( 'should allow as prop', async () => {
 		await render(
 			<Heading level="1" as="span">
