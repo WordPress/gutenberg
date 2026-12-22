@@ -152,3 +152,36 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 	grid-column: 1 / -1;
 	text-align: center;
 }
+
+.wp-block-gallery.has-nested-images:where(.is-layout-grid) {
+	--wp--gallery-grid-image-crop: false;
+
+	&.is-cropped {
+		--wp--gallery-grid-image-crop: true;
+	}
+}
+
+// A viewport can override the crop setting without changing the saved class.
+@container style(--wp--gallery-grid-image-crop: true) {
+	.wp-block-gallery.has-nested-images:where(.is-layout-grid) figure.wp-block-image:not(#individual-image) {
+		display: flex;
+		flex-direction: column;
+		align-self: stretch;
+
+		// Let linked images fill the cell while leaving room for outside captions.
+		> div:not(.components-drop-zone),
+		> a {
+			display: flex;
+			flex-direction: column;
+			flex: 1 1 auto;
+			min-height: 0;
+		}
+
+		img {
+			width: 100% !important;
+			// Override the editor's inline height: auto while cropping.
+			height: 100% !important;
+			object-fit: cover;
+		}
+	}
+}
