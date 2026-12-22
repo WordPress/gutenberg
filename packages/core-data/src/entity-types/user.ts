@@ -91,8 +91,11 @@ declare module './base-entity-records' {
 			>;
 			/**
 			 * Avatar URLs for the user.
+			 *
+			 * Missing when avatars are turned off in the site's
+			 * discussion settings (the `show_avatars` option).
 			 */
-			avatar_urls: AvatarUrls;
+			avatar_urls?: AvatarUrls;
 			/**
 			 * Meta fields.
 			 */

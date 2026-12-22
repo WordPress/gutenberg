@@ -6,6 +6,10 @@
 
 -   Add the public `getViewConfig( kind, name, options )` selector, which returns the view configuration of an entity. It was a private selector before ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
 
+### Bug Fixes
+
+-   Make `avatar_urls` on the `User` type and `author_avatar_urls` on the `Comment` type optional. The REST API leaves them out when avatars are turned off, so TypeScript code that reads them needs to handle `undefined`.
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements

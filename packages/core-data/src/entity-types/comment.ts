@@ -74,8 +74,11 @@ declare module './base-entity-records' {
 			type: string;
 			/**
 			 * Avatar URLs for the comment author.
+			 *
+			 * Missing when avatars are turned off in the site's
+			 * discussion settings (the `show_avatars` option).
 			 */
-			author_avatar_urls: AvatarUrls;
+			author_avatar_urls?: AvatarUrls;
 			/**
 			 * Meta fields.
 			 */
