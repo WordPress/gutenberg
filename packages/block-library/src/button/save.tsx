@@ -73,7 +73,10 @@ export default function save( {
 				value={ text }
 				target={ isButtonTag ? null : linkTarget }
 				rel={ isButtonTag ? null : rel }
-				aria-label={ ariaLabel || undefined }
+				// An `<a>` without `href` has a generic role, which prohibits `aria-label`.
+				aria-label={
+					ariaLabel && ( isButtonTag || url ) ? ariaLabel : undefined
+				}
 			/>
 		</div>
 	);
