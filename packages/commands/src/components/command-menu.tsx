@@ -280,6 +280,10 @@ function CommandPalette( { onClose }: { onClose: () => void } ) {
 		} );
 	}, [] );
 
+	// Loader hooks rebuild their commands, callbacks included, on every render.
+	// `resolvedMap` keeps the previous entries while they look the same, so the
+	// list does not re-render needlessly, which means its callbacks can be stale.
+	// Running a command therefore looks up the latest callback first.
 	const runCommand: RunCommand = useCallback( ( command, closeMenu ) => {
 		recordUsage( command.name );
 		const latest = [ ...latestLoaderCommands.current.values() ]
@@ -323,9 +327,31 @@ function CommandPalette( { onClose }: { onClose: () => void } ) {
 		[ contextualCommands, staticCommands, allLoaderCommands ]
 	);
 
+	// Commands with equal scores keep their order here, so list them the way
+	// the `cmdk` palette rendered its results: static commands and loaders
+	// first, then contextual ones, each loader's commands in loader order.
+	const searchableCommands = useMemo( () => {
+		const fromLoaders = ( loaders: typeof staticLoaders ) =>
+			loaders.flatMap(
+				( { name } ) => resolvedMap.get( name ) ?? EMPTY_COMMANDS
+			);
+		return dedupeCommands( [
+			...staticCommands,
+			...fromLoaders( staticLoaders ),
+			...contextualCommands,
+			...fromLoaders( contextualLoaders ),
+		] );
+	}, [
+		staticCommands,
+		staticLoaders,
+		contextualCommands,
+		contextualLoaders,
+		resolvedMap,
+	] );
+
 	const groups = useMemo( () => {
 		if ( search ) {
-			const results = rankCommands( allCommands, search );
+			const results = rankCommands( searchableCommands, search );
 			return results.length
 				? [
 						{
@@ -366,6 +392,7 @@ function CommandPalette( { onClose }: { onClose: () => void } ) {
 		return result;
 	}, [
 		search,
+		searchableCommands,
 		allCommands,
 		recentlyUsedNames,
 		contextualCommands,
