@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Sidebar: Use the `--wpds-color-foreground-content-neutral-strong` token for headings ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ### Bug Fixes
 
+-   Navigation: Keep special characters such as `&` in the name of a duplicated navigation menu, instead of saving HTML entities like `&#038;` ([#88919](https://github.com/WordPress/gutenberg/pull/88919)).
 -   Announce the current screen to screen readers ("Pages", "Templates", or the item being edited) instead of the template shown in the preview, and only when the screen changes. Do not announce on first load or when a search, filter or selection changes the URL. The document title now names the current screen, and pages and posts are labeled "Page" and "Post" instead of "Template" ([#84586](https://github.com/WordPress/gutenberg/pull/84586)).
 
 ## 8.4.0 (2026-12-16)
