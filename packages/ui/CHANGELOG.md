@@ -6,6 +6,7 @@
 
 -   `Link`, `Menu.LinkItem`: Remove the new-tab indicator and notice when `target` is `"_self"`, `"_parent"`, or `"_top"`, even with `openInNewTab`. Keep the notice as the accessible description when the link has an `aria-label` or `aria-labelledby` ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
 -   `Item.LinkRow`: With `openInNewTab` and a named `target`, show the new-tab arrow and notice, as `Link` does. With an `aria-label` or `aria-labelledby`, keep the description from `aria-description` or `title` next to the notice ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
+-   `CollapsibleCard.Header`: When rendered as an `h1` to `h6` element, keep the font weight of plain text and the text color of the card, instead of using heading styles ([#88960](https://github.com/WordPress/gutenberg/pull/88960)).
 
 ### Internal
 
