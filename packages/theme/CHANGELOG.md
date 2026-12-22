@@ -8,7 +8,7 @@
 
 ### Enhancements
 
--   The `--wpds-shadow-outer-*` tokens now draw the edge of a raised surface: a 1px ring, black on light backgrounds and white on dark ones, and a 1px contact shadow. A surface that uses a token no longer needs a stroke, and one that keeps its stroke shows a double edge ([#88013](https://github.com/WordPress/gutenberg/pull/88013)).
+-   The `--wpds-shadow-outer-*` tokens now draw the edge of a raised surface: a 1px ring, black on light backgrounds and white on dark ones, and a 1px contact shadow. A surface that uses a token no longer needs a stroke, and one that keeps its stroke shows a double edge. This includes components from a plugin that bundles an older `@wordpress/ui`, until the plugin updates ([#88013](https://github.com/WordPress/gutenberg/pull/88013)).
 
 ## 5.1.0 (2026-12-02)
 

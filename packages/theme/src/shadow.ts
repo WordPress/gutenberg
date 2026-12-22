@@ -39,11 +39,6 @@ type ShadowLayer = {
 	spread?: number;
 	opacity: number;
 	/**
-	 * A sharp layer draws the edge, so it isn't held to `LAYER_OPACITY_MAX`,
-	 * which only stops the soft layers from turning into a dark band.
-	 */
-	sharp?: boolean;
-	/**
 	 * The ring around the surface, which turns white on dark backgrounds.
 	 */
 	ring?: boolean;
@@ -55,8 +50,8 @@ type ShadowLayer = {
  * them.
  */
 export const SHADOW_EDGE: ShadowLayer[] = [
-	{ offsetY: 0, blur: 0, spread: 1, opacity: 0.08, sharp: true, ring: true },
-	{ offsetY: 1, blur: 1, opacity: 0.06, sharp: true },
+	{ offsetY: 0, blur: 0, spread: 1, opacity: 0.08, ring: true },
+	{ offsetY: 1, blur: 1, opacity: 0.06 },
 ];
 
 /**
@@ -191,7 +186,7 @@ export function shadowTokensCSS( background: string ): [ string, string ][] {
 	return Object.entries( SHADOW_LEVELS ).map( ( [ level, layers ] ) => [
 		`--wpds-shadow-outer-${ level }`,
 		layers
-			.map( ( { offsetY, blur, spread = 0, opacity, sharp, ring } ) => {
+			.map( ( { offsetY, blur, spread = 0, opacity, ring } ) => {
 				// Like the token build, leave out trailing zero lengths.
 				const lengths = [ 0, offsetY, blur, spread ];
 				while ( lengths.length > 2 && lengths.at( -1 ) === 0 ) {
@@ -205,9 +200,8 @@ export function shadowTokensCSS( background: string ): [ string, string ][] {
 						RING_OPACITY_DARK
 					) }`;
 				}
-				const max = sharp ? 1 : LAYER_OPACITY_MAX;
 				return `${ length } #000000${ toHexAlpha(
-					Math.min( opacity * scale, max )
+					Math.min( opacity * scale, LAYER_OPACITY_MAX )
 				) }`;
 			} )
 			.join( ', ' ),

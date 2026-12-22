@@ -95,12 +95,12 @@ describe( 'shadow', () => {
 		expect( getShadowScale( '#000000' ) ).toBe( 5 );
 	} );
 
-	it( 'caps each soft layer at 25% opacity, but not the edge', () => {
+	it( 'caps every black layer at 25% opacity', () => {
 		const lg = Object.fromEntries( shadowTokensCSS( '#000000' ) )[
 			'--wpds-shadow-outer-lg'
 		];
 		expect( lg ).toBe(
-			'0px 0px 0px 1px #ffffff1a, 0px 1px 1px #0000004d, 0px 5px 15px #00000040, 0px 15px 27px #00000040, 0px 30px 36px #00000033, 0px 50px 43px #0000001a'
+			'0px 0px 0px 1px #ffffff1a, 0px 1px 1px #00000040, 0px 5px 15px #00000040, 0px 15px 27px #00000040, 0px 30px 36px #00000033, 0px 50px 43px #0000001a'
 		);
 	} );
 
@@ -116,7 +116,7 @@ describe( 'shadow', () => {
 			'0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f',
 		] );
 		expect( [ ...edge( '#1e1e1e' ) ] ).toEqual( [
-			'0px 0px 0px 1px #ffffff1a, 0px 1px 1px #0000004d',
+			'0px 0px 0px 1px #ffffff1a, 0px 1px 1px #00000040',
 		] );
 	} );
 } );
