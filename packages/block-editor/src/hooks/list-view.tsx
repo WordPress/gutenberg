@@ -50,9 +50,10 @@ export function ListViewPanel( {
 		useDispatch( blockEditorStore )
 	);
 
-	const { isEnabled, hasChildren, isNestedListView } = useSelect(
+	const { isEnabled, hasChildren, isNestedListView, isSelected } = useSelect(
 		( select ) => {
 			const {
+				isBlockSelected,
 				getBlockCount,
 				getBlockParents,
 				shouldRenderBlockListView,
@@ -71,6 +72,7 @@ export function ListViewPanel( {
 				isEnabled: shouldRenderBlockListView( clientId ),
 				hasChildren: !! getBlockCount( clientId ),
 				isNestedListView: _isNestedListView,
+				isSelected: isBlockSelected( clientId ),
 			};
 		},
 		[ clientId ]
@@ -83,24 +85,26 @@ export function ListViewPanel( {
 
 	// The List View only shows a single block's inner blocks. Inside a
 	// pattern, the single-column inspector lists them in the pattern's
-	// Content tree instead.
+	// Content tree, and only shows this panel once it drills in to the
+	// block.
 	if (
 		! isEnabled ||
 		isNestedListView ||
 		isMultiSelected ||
-		( showBlockTitle && isSingleColumnBlockInspector() )
+		( showBlockTitle && isSingleColumnBlockInspector() && ! isSelected )
 	) {
 		return null;
 	}
 	// In pattern editing, several blocks' lists can show at once, so each
 	// is named after its block. Otherwise the List View tab gives the panel
 	// its context. Without tabs, the panel needs a title of its own, and
-	// the block's name would repeat the block card above it.
+	// the block's name would repeat the block card above it. The
+	// single-column inspector shows one block at a time, in patterns too.
 	let panelTitle;
-	if ( showBlockTitle ) {
-		panelTitle = title;
-	} else if ( isSingleColumnBlockInspector() ) {
+	if ( isSingleColumnBlockInspector() ) {
 		panelTitle = __( 'Items' );
+	} else if ( showBlockTitle ) {
+		panelTitle = title;
 	}
 
 	return (

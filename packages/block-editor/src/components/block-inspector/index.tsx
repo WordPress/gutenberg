@@ -6,7 +6,7 @@ import {
 } from '@wordpress/blocks';
 import { __unstableMotion as motion } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useRef } from '@wordpress/element';
+import { useEffect, useRef } from '@wordpress/element';
 import type { ReactNode } from 'react';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Menu, pending WordPress/gutenberg#76135.
@@ -186,6 +186,49 @@ function StyleStateInspectorSlots( {
 	);
 }
 
+/**
+ * Keeps keyboard focus in the single-column inspector as it drills in to a
+ * block inside a pattern and back out. Replacing the inspector's contents
+ * drops focus, so it moves to the back arrow when drilling in, and to the
+ * block's row in the pattern's tree when going back. Focus that is already
+ * somewhere else, such as on the canvas, stays where it is.
+ *
+ * @param renderedBlockClientId The block the inspector shows.
+ */
+function useDrilldownFocus( renderedBlockClientId?: string | null ) {
+	const previousClientIdRef = useRef( renderedBlockClientId );
+	useEffect( () => {
+		const previousClientId = previousClientIdRef.current;
+		previousClientIdRef.current = renderedBlockClientId;
+		if (
+			! isSingleColumnBlockInspector() ||
+			! previousClientId ||
+			previousClientId === renderedBlockClientId
+		) {
+			return;
+		}
+		const { ownerDocument } = document.body;
+		const frame = window.requestAnimationFrame( () => {
+			const { activeElement } = ownerDocument;
+			if ( activeElement && activeElement !== ownerDocument.body ) {
+				return;
+			}
+			const inspector = ownerDocument.querySelector(
+				'.block-editor-block-inspector'
+			);
+			const target =
+				inspector?.querySelector< HTMLElement >(
+					`[data-block="${ previousClientId }"] .block-editor-list-view-block-select-button`
+				) ??
+				inspector?.querySelector< HTMLElement >(
+					'.block-editor-block-card__back-button'
+				);
+			target?.focus();
+		} );
+		return () => window.cancelAnimationFrame( frame );
+	}, [ renderedBlockClientId ] );
+}
+
 function BlockInspector() {
 	const {
 		selectedBlockCount,
@@ -222,10 +265,18 @@ function BlockInspector() {
 		const isWithinEditedSection = isWithinEditedContentOnlySection(
 			_selectedBlockClientId
 		);
-		const _renderedBlockClientId = isWithinEditedSection
-			? _selectedBlockClientId
-			: getParentSectionBlock( _selectedBlockClientId ) ||
-				_selectedBlockClientId;
+		const parentSectionClientId = getParentSectionBlock(
+			_selectedBlockClientId
+		);
+		// The single-column inspector drills in to a block inside a pattern,
+		// showing its own controls, with a way back to the pattern. The tabs
+		// show the pattern instead, with the block's controls below.
+		const isDrilledIn =
+			!! parentSectionClientId && isSingleColumnBlockInspector();
+		const _renderedBlockClientId =
+			isWithinEditedSection || isDrilledIn
+				? _selectedBlockClientId
+				: parentSectionClientId || _selectedBlockClientId;
 		const _renderedBlockName =
 			_renderedBlockClientId && getBlockName( _renderedBlockClientId );
 		const _blockType =
@@ -258,6 +309,8 @@ function BlockInspector() {
 			blockStatesEditingEnabled: getSettings().blockStatesEditingEnabled,
 		};
 	}, [] );
+
+	useDrilldownFocus( renderedBlockClientId );
 
 	// Separate useSelect for contentClientIds with proper dependencies
 	const contentClientIds = useSelect(

@@ -1,12 +1,11 @@
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect } from '@wordpress/element';
 import { PanelBody } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { TAB_LIST_VIEW, TAB_SETTINGS, TAB_STYLES } from './utils';
 import StylesTab from './styles-tab';
 import { PrivateListView } from '../list-view';
 import AdvancedControls from './advanced-controls-panel';
-import { ListViewContentPopover } from '../inspector-controls/list-view-content-popover';
 import InspectorControls from '../inspector-controls';
 import { unlock } from '../../lock-unlock';
 import { store as blockEditorStore } from '../../store';
@@ -38,11 +37,18 @@ export default function InspectorControlsSingleColumn( {
 	contentClientIds,
 	tabs,
 }: InspectorControlsSingleColumnProps ) {
-	const listViewRef = useRef< HTMLDivElement >( null );
-	const requestedTab = useSelect(
-		( select ) =>
-			unlock( select( blockEditorStore ) ).getRequestedInspectorTab(),
-		[]
+	const { requestedTab, isContentOnly } = useSelect(
+		( select ) => {
+			const { getRequestedInspectorTab, getBlockEditingMode } = unlock(
+				select( blockEditorStore )
+			);
+			return {
+				requestedTab: getRequestedInspectorTab(),
+				isContentOnly:
+					getBlockEditingMode( clientId ) === 'contentOnly',
+			};
+		},
+		[ clientId ]
 	);
 	const {
 		__unstableSetOpenListViewPanel: setOpenListViewPanel,
@@ -92,15 +98,21 @@ export default function InspectorControlsSingleColumn( {
 	// blocks while editing a page, don't get the stacked groups.
 	const hasTab = ( name: string ) =>
 		tabs.some( ( tab ) => tab.name === name );
+	// A block drilled in to inside a pattern only shows what can be edited
+	// there: its content and list. The pattern keeps its own styles.
+	const isDrilledIn = isContentOnly && ! isSectionBlock;
 	const isStacked = tabs.length === 1 && ! isSectionBlock;
-	const showStyles = hasTab( TAB_STYLES.name ) || isStacked;
-	const showAdvanced = hasTab( TAB_SETTINGS.name ) || isStacked;
+	const showStyles =
+		( hasTab( TAB_STYLES.name ) || isStacked ) && ! isDrilledIn;
+	const showAdvanced =
+		( hasTab( TAB_SETTINGS.name ) || isStacked ) && ! isDrilledIn;
 
 	return (
 		<div className="block-editor-block-inspector__single-column">
 			{ /* A pattern's content blocks form one tree, so a block with its
 			own List View, such as Buttons, lists its items in place instead
-			of in a panel of its own. */ }
+			of in a panel of its own. Selecting a block drills the inspector
+			in to it. */ }
 			{ isSectionBlock && !! contentClientIds?.length && (
 				<PanelBody title={ __( 'Content' ) }>
 					<PrivateListView
@@ -114,8 +126,7 @@ export default function InspectorControlsSingleColumn( {
 				</PanelBody>
 			) }
 			<InspectorControls.Slot group="content" />
-			<InspectorControls.Slot group="list" ref={ listViewRef } />
-			<ListViewContentPopover listViewRef={ listViewRef } />
+			<InspectorControls.Slot group="list" />
 			<InspectorControls.Slot />
 			<InspectorControls.Slot group="bindings" />
 			{ showStyles && (

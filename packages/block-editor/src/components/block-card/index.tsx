@@ -13,6 +13,7 @@ import {
 import { getBlockType } from '@wordpress/blocks';
 import { unlock } from '../../lock-unlock';
 import { store as blockEditorStore } from '../../store';
+import { isSingleColumnBlockInspector } from '../inspector-controls-tabs/utils';
 import BlockIcon from '../block-icon';
 import type { BlockCardProps, OptionalParentSelectButtonProps } from './types';
 
@@ -92,22 +93,35 @@ function BlockCard( {
 		( { title, icon, description } = blockType );
 	}
 
-	const { parentBlockClientId, parentBlockName } = useSelect(
+	const { parentBlockClientId, parentBlockName, isDrilledIn } = useSelect(
 		( select ) => {
 			if ( parentClientId || isChild || ! allowParentNavigation ) {
 				return {};
 			}
-			const { getBlockParents, getBlockName, shouldRenderBlockListView } =
-				unlock( select( blockEditorStore ) );
+			const {
+				getBlockParents,
+				getBlockName,
+				getParentSectionBlock,
+				shouldRenderBlockListView,
+			} = unlock( select( blockEditorStore ) );
+
+			// Inside a pattern, the single-column inspector drills in to the
+			// selected block, so the way back leads to the pattern.
+			const sectionClientId =
+				isSingleColumnBlockInspector() &&
+				getParentSectionBlock( clientId! );
 
 			// Find the top-most parent block that participates in List View.
 			// Parent navigation is only allowed for a block's card.
 			const parents = getBlockParents( clientId!, false );
-			const foundParentId = parents.find( ( parentId: string ) =>
-				shouldRenderBlockListView( parentId )
-			);
+			const foundParentId =
+				sectionClientId ||
+				parents.find( ( parentId: string ) =>
+					shouldRenderBlockListView( parentId )
+				);
 
 			return {
+				isDrilledIn: !! sectionClientId,
 				parentBlockClientId: foundParentId,
 				parentBlockName: foundParentId
 					? getBlockName( foundParentId )
@@ -137,8 +151,15 @@ function BlockCard( {
 					<Stack direction="row" align="center" justify="flex-start">
 						{ parentBlockClientId && (
 							<WCButton
+								className="block-editor-block-card__back-button"
 								onClick={ () =>
-									selectBlock( parentBlockClientId )
+									// Going back from a block inside a
+									// pattern keeps focus in the inspector,
+									// which moves it to the block's row.
+									selectBlock(
+										parentBlockClientId,
+										isDrilledIn ? null : undefined
+									)
 								}
 								label={
 									parentBlockName
