@@ -111,15 +111,6 @@ function gutenberg_media_editor_commit_image_file( $attachment_id, $new_path ) {
 		$backup_sizes = array();
 	}
 
-	$size = wp_getimagesize( $new_path );
-	if ( ! $size ) {
-		return new WP_Error(
-			'rest_unknown_image_file_type',
-			__( 'Unable to edit this image.', 'gutenberg' ),
-			array( 'status' => 500 )
-		);
-	}
-
 	$editor = wp_get_image_editor( $new_path );
 	if ( is_wp_error( $editor ) ) {
 		return new WP_Error(
@@ -128,6 +119,7 @@ function gutenberg_media_editor_commit_image_file( $attachment_id, $new_path ) {
 			array( 'status' => 500 )
 		);
 	}
+	$size = $editor->get_size();
 
 	$overwrite = defined( 'IMAGE_EDIT_OVERWRITE' ) && IMAGE_EDIT_OVERWRITE;
 	$path      = get_attached_file( $attachment_id );
@@ -163,8 +155,8 @@ function gutenberg_media_editor_commit_image_file( $attachment_id, $new_path ) {
 	}
 
 	$meta['file']     = _wp_relative_upload_path( $new_path );
-	$meta['width']    = $size[0];
-	$meta['height']   = $size[1];
+	$meta['width']    = $size['width'];
+	$meta['height']   = $size['height'];
 	$meta['filesize'] = wp_filesize( $new_path );
 
 	/*
@@ -379,19 +371,6 @@ function gutenberg_media_editor_add_restore_link( $response, $post, $request ) {
 }
 
 /**
- * Responds with the attachment in the edit context, from whichever
- * attachments controller is active.
- *
- * @param int $attachment_id Attachment ID.
- * @return WP_REST_Response
- */
-function gutenberg_media_editor_prepare_attachment_response( $attachment_id ) {
-	$request = new WP_REST_Request( 'GET', '/wp/v2/media/' . $attachment_id );
-	$request->set_param( 'context', 'edit' );
-	return rest_do_request( $request );
-}
-
-/**
  * Handles `POST /wp/v2/media/<id>/edit` with the `mode` argument.
  *
  * `copy` is core's handler, unchanged. `replace` applies the modifiers to the
@@ -412,7 +391,9 @@ function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, calla
 		if ( is_wp_error( $restored ) ) {
 			return $restored;
 		}
-		return gutenberg_media_editor_prepare_attachment_response( $attachment_id );
+		$get = new WP_REST_Request( 'GET', '/wp/v2/media/' . $attachment_id );
+		$get->set_param( 'context', 'edit' );
+		return rest_do_request( $get );
 	}
 
 	if ( 'replace' !== $request['mode'] ) {
@@ -486,41 +467,15 @@ function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, calla
 	}
 
 	// The post fields core's handler copies onto the new attachment go on
-	// this one instead. A string or `{ raw }` is accepted, as for posts.
-	$text_fields = array(
-		'title'       => 'post_title',
-		'caption'     => 'post_excerpt',
-		'description' => 'post_content',
-	);
-	$postarr     = array();
-	foreach ( $text_fields as $field => $column ) {
-		if ( ! isset( $request[ $field ] ) ) {
-			continue;
-		}
-		$value = $request[ $field ];
-		if ( is_array( $value ) ) {
-			$value = isset( $value['raw'] ) ? $value['raw'] : null;
-		}
-		if ( is_string( $value ) ) {
-			$postarr[ $column ] = $value;
+	// this one instead, through its own update, which responds with the
+	// attachment in the edit context.
+	$update = new WP_REST_Request( 'PUT', '/wp/v2/media/' . $attachment_id );
+	foreach ( array( 'title', 'caption', 'description', 'post', 'alt_text' ) as $field ) {
+		if ( isset( $request[ $field ] ) ) {
+			$update->set_param( $field, $request[ $field ] );
 		}
 	}
-	if ( isset( $request['post'] ) ) {
-		$postarr['post_parent'] = (int) $request['post'];
-	}
-	if ( $postarr ) {
-		$postarr['ID'] = $attachment_id;
-		$updated       = wp_update_post( wp_slash( $postarr ), true );
-		if ( is_wp_error( $updated ) ) {
-			$updated->add_data( array( 'status' => 500 ) );
-			return $updated;
-		}
-	}
-	if ( isset( $request['alt_text'] ) ) {
-		update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( $request['alt_text'] ) ) );
-	}
-
-	return gutenberg_media_editor_prepare_attachment_response( $attachment_id );
+	return rest_do_request( $update );
 }
 
 /**

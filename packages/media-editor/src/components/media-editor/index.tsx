@@ -74,8 +74,6 @@ import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorKeyboardShortcutsModal from '../media-editor-keyboard-shortcuts-modal';
 import {
 	MEDIA_EDITOR_NOTICES_CONTEXT,
-	getErrorMessage,
-	restoreOriginalImage,
 	useSaveMediaEditor,
 	type MediaEditorSaveMode,
 	type MediaEditorSaveResult,
@@ -785,12 +783,8 @@ function MediaEditorContent( {
 		[ id ]
 	);
 
-	const {
-		clearEntityRecordEdits,
-		editEntityRecord,
-		invalidateResolution,
-		receiveEntityRecords,
-	} = useDispatch( coreStore );
+	const { clearEntityRecordEdits, editEntityRecord, invalidateResolution } =
+		useDispatch( coreStore );
 	const { createErrorNotice, removeAllNotices } = useDispatch( noticesStore );
 	// `PluginArea` drops a plugin whose render throws; tell the user.
 	const handlePluginError = useCallback(
@@ -940,58 +934,6 @@ function MediaEditorContent( {
 	// The frame opens the edit root itself when it can; an in-place restore
 	// changes this attachment, so it happens here.
 	const opensOriginal = !! onEditOriginal && ! canRestoreInPlace;
-	const [ isRestoring, setIsRestoring ] = useState( false );
-	const handleRestoreOriginal = useCallback( async () => {
-		// Restoring discards every pending edit, as the menu item says, so
-		// nothing staged against the attachment being replaced reaches a save.
-		clearEntityRecordEdits( 'postType', 'attachment', id );
-		if ( canRestoreInPlace ) {
-			// Immediate, as the classic screen's "Restore original image" is:
-			// the file the server would show first is not exposed, so there is
-			// nothing to preview before saving. The canvas reloads from the
-			// restored record's URL.
-			setIsRestoring( true );
-			try {
-				const restored = await restoreOriginalImage(
-					id,
-					sourceMedia?.source_url
-				);
-				receiveEntityRecords(
-					'postType',
-					'attachment',
-					restored,
-					undefined,
-					true
-				);
-			} catch ( error ) {
-				createErrorNotice(
-					sprintf(
-						/* translators: %s: Error message. */
-						__( 'Could not restore the original image. %s' ),
-						getErrorMessage( error )
-					),
-					{ type: 'snackbar', context: MEDIA_EDITOR_NOTICES_CONTEXT }
-				);
-			} finally {
-				setIsRestoring( false );
-			}
-			return;
-		}
-		if ( onEditOriginal && originalId ) {
-			onEditOriginal( originalId );
-			return;
-		}
-		setIsSourceReplaced( true );
-	}, [
-		canRestoreInPlace,
-		clearEntityRecordEdits,
-		createErrorNotice,
-		id,
-		onEditOriginal,
-		originalId,
-		receiveEntityRecords,
-		sourceMedia?.source_url,
-	] );
 
 	// A bare replacement has no image editor change, so OR the flag in explicitly.
 	// Nothing saves named edits (`session.edits`), so `hasOutputEdits` leaves
@@ -1025,19 +967,43 @@ function MediaEditorContent( {
 	const togglePanel = useCallback( () => {
 		setChosenPanel( activePanel ? null : currentTab );
 	}, [ activePanel, currentTab ] );
-	const { isSaving: isSavingEdits, save: saveMediaEditor } =
-		useSaveMediaEditor( {
-			session,
-			id,
-			isImage,
-			media: sourceMedia,
-			onSaved,
-			saveMode,
-			replacementSource,
-		} );
-	// A restore changes the attachment like a save does, so it freezes the
-	// editor the same way.
-	const isSaving = isSavingEdits || isRestoring;
+	const {
+		isSaving,
+		save: saveMediaEditor,
+		restoreOriginal,
+	} = useSaveMediaEditor( {
+		session,
+		id,
+		isImage,
+		media: sourceMedia,
+		onSaved,
+		saveMode,
+		replacementSource,
+	} );
+	const handleRestoreOriginal = useCallback( () => {
+		// Restoring discards every pending edit, as the menu item says, so
+		// nothing staged against the attachment being replaced reaches a save.
+		clearEntityRecordEdits( 'postType', 'attachment', id );
+		if ( canRestoreInPlace ) {
+			// Immediate, as the classic screen's "Restore original image" is:
+			// the backed-up file is not exposed, so there is nothing to
+			// preview before saving.
+			restoreOriginal();
+			return;
+		}
+		if ( onEditOriginal && originalId ) {
+			onEditOriginal( originalId );
+			return;
+		}
+		setIsSourceReplaced( true );
+	}, [
+		canRestoreInPlace,
+		clearEntityRecordEdits,
+		id,
+		onEditOriginal,
+		originalId,
+		restoreOriginal,
+	] );
 
 	const handleChange = ( updates: Partial< Media > ) => {
 		// A save reads the pending edits once and then waits. An edit

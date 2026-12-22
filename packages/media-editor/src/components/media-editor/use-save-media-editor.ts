@@ -82,7 +82,7 @@ interface UseSaveMediaEditorArgs {
 	 *   details are saved there (no `/edit`);
 	 * - with a fresh crop, `/edit` runs against its id and url.
 	 * In `replace` mode restoring is a request of its own, see
-	 * `restoreOriginalImage()`, so there is never a replacement.
+	 * `restoreOriginal`, so there is never a replacement.
 	 */
 	replacementSource?: {
 		id: number;
@@ -92,8 +92,15 @@ interface UseSaveMediaEditorArgs {
 }
 
 interface UseSaveMediaEditorReturn {
+	/** True while a save or a restore is in flight. */
 	isSaving: boolean;
 	save: () => Promise< void >;
+	/**
+	 * Puts back the original that an in-place edit replaced, through `/edit`'s
+	 * `restore` mode. Available when the attachment carries the
+	 * `wp:action-restore-original` link.
+	 */
+	restoreOriginal: () => Promise< void >;
 }
 
 function getCropModifiers( session: MediaEditorSession ): Modifier[] {
@@ -123,8 +130,7 @@ function getCropModifiers( session: MediaEditorSession ): Modifier[] {
 
 function getMetadataEdits(
 	pendingEdits: PendingMetadataEdits,
-	media: Media | null | undefined,
-	saveMode: MediaEditorSaveMode
+	media?: Media | null
 ): Record< string, unknown > {
 	const metadataEdits: Record< string, unknown > = {};
 	for ( const key of METADATA_EDIT_KEYS ) {
@@ -132,39 +138,14 @@ function getMetadataEdits(
 			metadataEdits[ key ] = pendingEdits[ key ];
 		}
 	}
-	// In copy mode `/edit` creates a new attachment for the crop and doesn't
+	// The `/edit` endpoint creates a new attachment for the crop and doesn't
 	// inherit `post_parent` from the source (unlike title/caption/etc.), so
 	// carry the existing value across when the user hasn't explicitly edited
 	// it. Use a defined-check so an explicit `0` (unattached) is preserved.
-	// In replace mode the attachment keeps its own.
-	if (
-		saveMode === 'copy' &&
-		! ( 'post' in metadataEdits ) &&
-		media?.post !== undefined
-	) {
+	if ( ! ( 'post' in metadataEdits ) && media?.post !== undefined ) {
 		metadataEdits.post = media.post;
 	}
 	return metadataEdits;
-}
-
-/**
- * Puts back the original that an in-place edit replaced, through `/edit`'s
- * `restore` mode. Available when the attachment carries the
- * `wp:action-restore-original` link.
- *
- * @param id  The attachment to restore.
- * @param src The attachment's current file URL; `/edit` requires one.
- * @return The restored attachment, in the edit context.
- */
-export async function restoreOriginalImage(
-	id: number,
-	src: string | undefined
-): Promise< Media > {
-	return ( await apiFetch( {
-		path: `/wp/v2/media/${ id }/edit`,
-		method: 'POST',
-		data: { src, mode: 'restore' },
-	} ) ) as Media;
 }
 
 /**
@@ -174,7 +155,7 @@ export async function restoreOriginalImage(
  * @param error The rejection.
  * @return The message to show.
  */
-export function getErrorMessage( error: unknown ): string {
+function getErrorMessage( error: unknown ): string {
 	return error instanceof Error
 		? error.message
 		: ( ( error as { message?: string } )?.message ??
@@ -232,8 +213,7 @@ export function useSaveMediaEditor( {
 					) as PendingMetadataEdits;
 				const metadataEdits = getMetadataEdits(
 					pendingEdits,
-					targetMedia,
-					saveMode
+					targetMedia
 				);
 
 				saved = ( await apiFetch( {
@@ -340,5 +320,43 @@ export function useSaveMediaEditor( {
 		session,
 	] );
 
-	return { isSaving, save };
+	const restoreOriginal = useCallback( async () => {
+		removeAllNotices( 'snackbar', MEDIA_EDITOR_NOTICES_CONTEXT );
+		setIsSaving( true );
+		try {
+			const restored = ( await apiFetch( {
+				path: `/wp/v2/media/${ id }/edit`,
+				method: 'POST',
+				// `/edit` requires a `src`.
+				data: { src: media?.source_url, mode: 'restore' },
+			} ) ) as Media;
+			// The canvas reloads from the restored record's URL.
+			receiveEntityRecords(
+				'postType',
+				'attachment',
+				restored,
+				undefined,
+				true
+			);
+		} catch ( error ) {
+			createErrorNotice(
+				sprintf(
+					/* translators: %s: Error message. */
+					__( 'Could not restore the original image. %s' ),
+					getErrorMessage( error )
+				),
+				{ type: 'snackbar', context: MEDIA_EDITOR_NOTICES_CONTEXT }
+			);
+		} finally {
+			setIsSaving( false );
+		}
+	}, [
+		createErrorNotice,
+		id,
+		media?.source_url,
+		receiveEntityRecords,
+		removeAllNotices,
+	] );
+
+	return { isSaving, save, restoreOriginal };
 }
