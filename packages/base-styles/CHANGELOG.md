@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `$block-toolbar-height` is now 40px instead of 48px, so toolbar buttons sit 4px from the edge, like the items of a `Menu` ([#89034](https://github.com/WordPress/gutenberg/pull/89034)).
+
 ## 15.3.0 (2026-12-16)
 
 ### Enhancements

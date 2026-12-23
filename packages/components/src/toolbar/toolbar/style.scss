@@ -113,8 +113,8 @@
 		z-index: 1;
 
 		// Give all buttons extra padding to fit text.
-		padding-left: $grid-unit-20;
-		padding-right: $grid-unit-20;
+		padding-left: $grid-unit-15;
+		padding-right: $grid-unit-15;
 
 		// Don't show the focus inherited by the Button component.
 		&:focus:not(:disabled) {
@@ -130,10 +130,11 @@
 			border-radius: var(--wpds-border-radius-sm);
 			height: $grid-unit-40;
 
-			// Position the focus rectangle. Offsets are measured from the
-			// padding box, so subtract the button's reserved border.
-			left: $grid-unit-10 - $border-width;
-			right: $grid-unit-10 - $border-width;
+			// Position the focus rectangle, inset by the same 4px as the
+			// padding of a Menu. Offsets are measured from the padding box,
+			// so subtract the button's reserved border.
+			left: $grid-unit-05 - $border-width;
+			right: $grid-unit-05 - $border-width;
 			z-index: -1;
 
 			// Animate in.

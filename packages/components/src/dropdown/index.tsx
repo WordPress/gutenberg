@@ -1,12 +1,21 @@
 import clsx from 'clsx';
 import type { ForwardedRef } from 'react';
-import { useRef, useState } from '@wordpress/element';
+import { useContext, useRef, useState } from '@wordpress/element';
 import { useMergeRefs } from '@wordpress/compose';
 import deprecated from '@wordpress/deprecated';
 import { contextConnect, useContextSystem } from '../context';
 import { useControlledValue } from '../utils/hooks';
 import Popover from '../popover';
+import ToolbarContext from '../toolbar/toolbar-context';
 import type { DropdownProps, DropdownInternalContext } from './types';
+
+// Aligns dropdowns with the editor header.
+const DEFAULT_OFFSET = 13;
+
+// The gap that `Menu` leaves between its trigger and its popup.
+// TODO: Remove this and the toolbar check below once `Dropdown` and
+// `DropdownMenu` use this offset by default.
+const TOOLBAR_OFFSET = 8;
 
 const UnconnectedDropdown = (
 	props: DropdownProps,
@@ -45,6 +54,8 @@ const UnconnectedDropdown = (
 			hint: 'Note that the `position` prop will override any values passed through the `popoverProps.placement` prop.',
 		} );
 	}
+
+	const isInToolbar = !! useContext( ToolbarContext );
 
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
@@ -121,9 +132,7 @@ const UnconnectedDropdown = (
 					expandOnMobile={ expandOnMobile }
 					headerTitle={ headerTitle }
 					focusOnMount={ focusOnMount }
-					// This value is used to ensure that the dropdowns
-					// align with the editor header by default.
-					offset={ 13 }
+					offset={ isInToolbar ? TOOLBAR_OFFSET : DEFAULT_OFFSET }
 					anchor={
 						! popoverPropsHaveAnchor
 							? fallbackPopoverAnchor
