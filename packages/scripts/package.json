@@ -105,6 +105,7 @@
 		"jest": "^30",
 		"react": "^18 || ^19",
 		"react-dom": "^18 || ^19",
+		"typescript": ">=5",
 		"vite": "^7 || ^8",
 		"vitest": "^5"
 	},
@@ -116,6 +117,9 @@
 			"optional": true
 		},
 		"jest": {
+			"optional": true
+		},
+		"typescript": {
 			"optional": true
 		},
 		"vite": {
