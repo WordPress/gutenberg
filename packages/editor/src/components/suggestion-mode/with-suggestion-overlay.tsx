@@ -40,6 +40,7 @@ import useMoveGhosts from './use-move-ghosts';
 import {
 	isPartOfPendingInsertion,
 	isPartOfPendingInsertionCached,
+	shallowAttributeEquals,
 } from './store-interceptor';
 
 /**
@@ -260,10 +261,10 @@ function ProposedBlockEdit( {
 			),
 		[ props.name, attributes, after ]
 	);
-	const afterRef = useRef( after );
+	const currentRef = useRef( { after, attributes, mergedAttributes } );
 	useEffect( () => {
-		afterRef.current = after;
-	}, [ after ] );
+		currentRef.current = { after, attributes, mergedAttributes };
+	}, [ after, attributes, mergedAttributes ] );
 	const guardedSetAttributes = useCallback(
 		(
 			nextAttributes:
@@ -272,15 +273,35 @@ function ProposedBlockEdit( {
 						current: Record< string, any >
 				  ) => Record< string, any > )
 		) => {
-			const proposed = afterRef.current;
-			if ( proposed && typeof nextAttributes === 'object' ) {
-				for ( const key of Object.keys( nextAttributes ) ) {
-					if (
-						Object.prototype.hasOwnProperty.call( proposed, key )
-					) {
-						return;
-					}
-				}
+			const current = currentRef.current;
+			const proposedKeys = Object.keys( current.after ?? {} );
+			/*
+			 * An updater function (Table edits cells with one) can return
+			 * attributes it leaves alone, so look for a changed value. It is
+			 * tried on what the author sees and on the live attributes the
+			 * real setter would give it.
+			 */
+			const changesProposed =
+				typeof nextAttributes === 'function'
+					? proposedKeys.length > 0 &&
+						[ current.mergedAttributes, current.attributes ].some(
+							( from ) => {
+								const updates = nextAttributes( from ) ?? {};
+								return proposedKeys.some(
+									( key ) =>
+										Object.hasOwn( updates, key ) &&
+										! shallowAttributeEquals(
+											updates[ key ],
+											from[ key ]
+										)
+								);
+							}
+						)
+					: proposedKeys.some( ( key ) =>
+							Object.hasOwn( nextAttributes ?? {}, key )
+						);
+			if ( changesProposed ) {
+				return;
 			}
 			setAttributes( nextAttributes );
 		},
