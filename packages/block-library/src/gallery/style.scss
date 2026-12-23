@@ -177,7 +177,7 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 			min-height: 0;
 		}
 
-		img {
+		img:not(figcaption img) {
 			width: 100% !important;
 			// Override the editor's inline height: auto while cropping.
 			height: 100% !important;
