@@ -110,6 +110,13 @@
 		color: var(--wpds-color-foreground-content-neutral);
 	}
 
+	// The panel title, the month in the calendar heading, and the site title.
+	> div:first-child > strong,
+	.components-heading strong,
+	.components-site-name {
+		color: var(--wpds-color-foreground-content-neutral-strong);
+	}
+
 	.components-panel__body {
 		background: var(--wpds-color-background-surface-neutral-strong);
 		margin-left: -$grid-unit-20;
@@ -175,10 +182,12 @@
 }
 
 .post-publish-panel__postpublish-header {
+	color: var(--wpds-color-foreground-content-neutral-strong);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
 
 .post-publish-panel__postpublish-subheader {
+	color: var(--wpds-color-foreground-content-neutral-strong);
 	margin: 0 0 $grid-unit-10;
 }
 

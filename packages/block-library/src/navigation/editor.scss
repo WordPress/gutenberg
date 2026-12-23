@@ -67,6 +67,14 @@
 	}
 }
 
+// Keep the sticky or fixed parent lifted while a submenu stays open because
+// its item is selected, even after focus leaves the canvas.
+:is(.is-position-sticky, .is-position-fixed):has(
+	.wp-block-navigation .has-child:is(.is-selected, .has-child-selected)
+) {
+	z-index: 11;
+}
+
 // Show a submenu when generally dragging (is-dragging-components-draggable) if that
 // submenu has children (has-child) and is being dragged within (is-dragging-within).
 .is-dragging-components-draggable .has-child.is-dragging-within {
