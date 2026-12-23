@@ -18,10 +18,12 @@ import UnsavedChangesWarning from './components/unsaved-changes-warning';
 import { PrivateEntityProvider } from './entity-provider';
 import { lock } from './lock-unlock';
 import {
+	registerEntitySyncProvider,
 	CRDT_AUTOSAVE_SNAPSHOT_KEY,
 	entityContainsSnapshot,
 	getEntitySnapshot,
 	retryEntitySyncConnection,
+	canSyncPost,
 } from './sync';
 import {
 	SelectionType,
@@ -38,10 +40,12 @@ const lockedApis = {
 	UnsavedChangesWarning,
 	useEntityRecordsWithPermissions,
 	RECEIVE_INTERMEDIATE_RESULTS,
+	registerEntitySyncProvider,
 	CRDT_AUTOSAVE_SNAPSHOT_KEY,
 	entityContainsSnapshot,
 	getEntitySnapshot,
 	retrySyncConnection: retryEntitySyncConnection,
+	canSyncPost,
 	useActiveCollaborators,
 	useResolvedSelection,
 	useOnCollaboratorJoin,

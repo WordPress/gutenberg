@@ -18,7 +18,7 @@ if ( ! function_exists( 'gutenberg_register_sync_storage_post_type' ) ) {
 	 * Registers the custom post type for sync storage.
 	 */
 	function gutenberg_register_sync_storage_post_type() {
-		if ( ! wp_is_collaboration_enabled() ) {
+		if ( 'yjs' !== gutenberg_get_collaboration_engine() ) {
 			return;
 		}
 
@@ -62,7 +62,7 @@ if ( ! function_exists( 'gutenberg_register_collaboration_rest_routes' ) ) {
 	 * Registers REST API routes for collaborative editing.
 	 */
 	function gutenberg_register_collaboration_rest_routes(): void {
-		if ( ! wp_is_collaboration_enabled() ) {
+		if ( 'yjs' !== gutenberg_get_collaboration_engine() ) {
 			return;
 		}
 
@@ -103,7 +103,7 @@ if ( ! function_exists( 'wp_collaboration_register_meta' ) ) {
 	 * Registers post meta for persisting CRDT documents.
 	 */
 	function gutenberg_rest_api_crdt_post_meta() {
-		if ( ! wp_is_collaboration_enabled() ) {
+		if ( 'yjs' !== gutenberg_get_collaboration_engine() ) {
 			return;
 		}
 
@@ -155,6 +155,35 @@ if ( ! function_exists( 'wp_is_collaboration_enabled' ) ) {
 	}
 }
 
+/**
+ * Gets the collaboration engine for editor and REST requests.
+ *
+ * @since n.e.x.t
+ *
+ * @return string Engine slug, or an empty string if disabled or invalid.
+ */
+function gutenberg_get_collaboration_engine(): string {
+	if ( ! wp_is_collaboration_enabled() ) {
+		return '';
+	}
+
+	/**
+	 * Filters the sync engine used when collaboration is enabled.
+	 *
+	 * Use the same slug on editor and REST requests. Only the built-in
+	 * 'yjs' engine uses Gutenberg's sync routes and CRDT storage.
+	 * This filter is unstable and may change without notice.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param string $engine The sync engine slug. Default 'yjs'.
+	 */
+	$engine = apply_filters( '__unstable_wp_collaboration_engine', 'yjs' );
+
+	// An invalid selection must not silently start a different engine.
+	return is_string( $engine ) && sanitize_key( $engine ) === $engine ? $engine : '';
+}
+
 if ( ! function_exists( 'wp_is_post_type_collaboration_disabled' ) ) {
 	/**
 	 * Determines whether real-time collaboration is disabled for a post type.
@@ -182,10 +211,9 @@ if ( ! function_exists( 'wp_is_post_type_collaboration_disabled' ) ) {
 }
 
 /**
- * Disables real-time collaboration for post types that cannot persist the
- * CRDT document.
+ * Disables Yjs collaboration for post types that cannot persist the CRDT document.
  *
- * Collaboration stores its CRDT document in post meta. The REST API only
+ * Yjs stores its CRDT document in post meta. The REST API only
  * exposes post meta for post types that support custom fields, so enabling
  * collaboration for other post types can cause stale sync updates to replace
  * newer entity content.
@@ -195,7 +223,7 @@ if ( ! function_exists( 'wp_is_post_type_collaboration_disabled' ) ) {
  * @return bool Whether real-time collaboration is disabled for the post type.
  */
 function gutenberg_disable_collaboration_for_post_types_without_custom_fields( $disabled, $post_type ) {
-	if ( $disabled ) {
+	if ( $disabled || 'yjs' !== gutenberg_get_collaboration_engine() ) {
 		return $disabled;
 	}
 
@@ -560,7 +588,7 @@ function gutenberg_add_autosave_details_to_editor_settings( $settings, $block_ed
 		return $settings;
 	}
 
-	if ( ! wp_is_collaboration_enabled() ) {
+	if ( 'yjs' !== gutenberg_get_collaboration_engine() ) {
 		return $settings;
 	}
 

@@ -164,7 +164,23 @@ wp.data.select( 'core' ).getStatus( recordId );
 
 The store offers a private extension point for real-time collaboration with an entity sync manager. When one is registered, the store tells it when a record is loaded, edited, saved, and deleted, and lets it take over undo. The store itself knows nothing about how the syncing works.
 
-The interface lives in `src/entity-sync.ts`. `registerEntitySyncManager( manager )` and `getEntitySyncManager()` are internal to the package for now and are not exposed. Only one manager can be registered at a time. The `EntitySyncManager` type documents the interface.
+When the real-time collaboration experiment is enabled, Gutenberg uses Yjs by default. To select another engine, return its slug from the `__unstable_wp_collaboration_engine` PHP filter on editor and REST requests. This filter may change without notice.
+
+Declare `wp-core-data` as a dependency of the plugin script. Call the private `registerEntitySyncProvider( name, create )` API synchronously when the script runs. Use the same slug as the PHP filter. The script must run before the editor requests its first syncable record or collection. Core-data does not replay earlier loads if registration waits for `domReady`, a React effect, or asynchronous setup.
+
+The factory returns an `EntitySyncManager` (see `src/entity-sync.ts`). Its context provides `shouldSync`, `recordHandlers` and `collectionHandlers`. Only one matching provider can be active. If no provider is registered for the selected engine, the editor uses standard post locking. A provider that cannot sync on the page must not register. Reload the page to change engines.
+
+Implement `shouldSync( kind, name, recordId )` on the manager to decide which records to sync. The editor keeps the post lock when this returns `false`. The context’s `shouldSync( kind, name, recordId )` reports whether the site lets a record sync, or a collection when called without a record ID. It returns `false` for a post type that the site disabled through `wp_is_post_type_collaboration_disabled`. Only Yjs requires custom fields to store a shared document. Core-data sends local edits through `update()`.
+
+Use the `sync.providers` filter only to replace the Yjs transport. A provider for another engine must select its own transport. Yjs transports expect `ydoc`, `awareness` and `Y` when they connect.
+
+The manager can expose `services.getAwareness( objectType, objectId )` and `services.retry()`. For example, the editor calls `getAwareness( 'postType/post', '123' )` for post 123.
+
+If your provider supports awareness, create one awareness object per record synchronously in `load()`. Make it available through `getAwareness()` before the first `await`. The editor subscribes without waiting for `load()` to finish. If `getAwareness()` returns `undefined`, the editor can miss collaborator updates and save notifications for that post. Return the same object on each call and dispose of it when the record unloads.
+
+The factory context also provides two awareness helpers. Call `await getCollaboratorInfo( clientId )` once per session to get the local identity, browser and join time. Call `subscribeToSelectionChanges( listener )` to follow local selection changes even when the post content stays the same. The listener receives the current and previous selections. Each selection includes `selectionStart`, `selectionEnd` and `initialPosition`. Empty endpoints indicate deselection. Call the returned unsubscribe function when the provider stops tracking the selection.
+
+To show collaborators, implement `getCurrentState()` and `onStateChange( listener )` on the awareness object. Both use arrays of collaborators. To show cursors, implement `resolveSelection( selection, blocks )`. The editor passes the provider’s positions back to this method to get a local block client ID, rich text offset and attribute key. The provider can also implement `onPostSave( listener )` for save notifications and `getDebugData()` for diagnostics. Each subscription must return a function that removes the listener. See `EntityAwareness` in `src/entity-sync.ts`.
 
 ## Actions
 

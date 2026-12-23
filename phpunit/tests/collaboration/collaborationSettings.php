@@ -104,6 +104,53 @@ class Tests_Collaboration_Settings extends WP_UnitTestCase {
 			'window.__experimentalEnableRealTimeCollaboration = true;',
 			$this->get_core_data_inline_scripts()
 		);
+		$this->assertContains(
+			'window.__experimentalCollaborationEngine = "yjs";',
+			$this->get_core_data_inline_scripts()
+		);
+	}
+
+	public function test_external_engine_skips_yjs_storage_and_routes() {
+		$engine = static function () {
+			return 'intent-log';
+		};
+		add_filter( '__unstable_wp_collaboration_engine', $engine );
+		unregister_post_type( 'wp_sync_storage' );
+		unregister_meta_key( 'post', self::CRDT_DOC_META_KEY );
+		$storage_calls = did_filter( '__unstable_wp_sync_storage' );
+
+		try {
+			gutenberg_enable_experiments();
+			gutenberg_register_sync_storage_post_type();
+			gutenberg_rest_api_crdt_post_meta();
+			gutenberg_register_collaboration_rest_routes();
+
+			$this->assertTrue( wp_is_collaboration_enabled() );
+			$this->assertContains(
+				'window.__experimentalCollaborationEngine = "intent-log";',
+				$this->get_core_data_inline_scripts()
+			);
+			$this->assertFalse( post_type_exists( 'wp_sync_storage' ) );
+			$this->assertFalse( registered_meta_key_exists( 'post', self::CRDT_DOC_META_KEY ) );
+			$this->assertSame( $storage_calls, did_filter( '__unstable_wp_sync_storage' ) );
+		} finally {
+			remove_filter( '__unstable_wp_collaboration_engine', $engine );
+			gutenberg_register_sync_storage_post_type();
+			gutenberg_rest_api_crdt_post_meta();
+		}
+	}
+
+	public function test_invalid_engine_does_not_select_yjs() {
+		add_filter( '__unstable_wp_collaboration_engine', '__return_null' );
+		try {
+			gutenberg_enable_experiments();
+			$this->assertContains(
+				'window.__experimentalCollaborationEngine = "";',
+				$this->get_core_data_inline_scripts()
+			);
+		} finally {
+			remove_filter( '__unstable_wp_collaboration_engine', '__return_null' );
+		}
 	}
 
 	public function test_disabled_experiment_does_not_inject_collaboration_flag() {
@@ -117,7 +164,7 @@ class Tests_Collaboration_Settings extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_collaboration_is_disabled_for_post_type_without_custom_fields() {
+	public function test_only_yjs_requires_custom_fields_for_collaboration() {
 		register_post_type(
 			'rtc_no_meta',
 			array(
@@ -126,9 +173,16 @@ class Tests_Collaboration_Settings extends WP_UnitTestCase {
 			)
 		);
 
+		$engine = static function () {
+			return 'intent-log';
+		};
 		try {
 			$this->assertTrue( wp_is_post_type_collaboration_disabled( 'rtc_no_meta' ) );
+
+			add_filter( '__unstable_wp_collaboration_engine', $engine );
+			$this->assertFalse( wp_is_post_type_collaboration_disabled( 'rtc_no_meta' ) );
 		} finally {
+			remove_filter( '__unstable_wp_collaboration_engine', $engine );
 			unregister_post_type( 'rtc_no_meta' );
 		}
 	}

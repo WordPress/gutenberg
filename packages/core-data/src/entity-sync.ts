@@ -18,7 +18,8 @@ import type { ResolvedSelection, SelectionState } from './types';
  * inside of the manager.
  *
  * This is a private API (see `private-apis.ts`). Only one manager can be
- * registered at a time.
+ * registered at a time. A plugin registers the selected engine through
+ * `registerEntitySyncProvider` (see `sync.ts`).
  */
 
 export type EntitySyncRecord = Record< string, unknown >;
@@ -165,6 +166,11 @@ export interface EntityAwareness {
 
 /** Presence and connection controls supplied by the manager. */
 export interface EntitySyncServices {
+	/**
+	 * Create the record's awareness object synchronously in `load()` and
+	 * make it available here before the first `await`. The editor subscribes
+	 * without waiting for `load()` to finish.
+	 */
 	getAwareness?: (
 		objectType: string,
 		objectId: string | null

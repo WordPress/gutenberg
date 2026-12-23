@@ -8,6 +8,8 @@
 
 ### Enhancements
 
+-   Let plugins select a sync engine with the `__unstable_wp_collaboration_engine` filter and register it through the private `registerEntitySyncProvider( name, create )` API. Providers can read the local collaborator’s identity and selection and supply collaborator presence, selections and save notifications ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
+-   Keep the post lock when no provider is registered for the selected sync engine ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
 -   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ## 9.4.0 (2026-12-16)

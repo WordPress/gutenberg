@@ -707,21 +707,28 @@ export const isCollaborationEnabledForCurrentPost = createRegistrySelector(
 
 		const currentPostType = getCurrentPostType( state );
 		const currentPostId = getCurrentPostId( state );
-		const entityConfig = select( coreStore ).getEntityConfig(
-			'postType',
-			currentPostType as string
-		);
-		const syncConfig = entityConfig?.syncConfig;
+		if (
+			! currentPostType ||
+			currentPostId === null ||
+			! window.__experimentalEnableRealTimeCollaboration
+		) {
+			return false;
+		}
 
+		const syncConfig = select( coreStore ).getEntityConfig(
+			'postType',
+			currentPostType
+		)?.syncConfig;
 		return Boolean(
 			syncConfig &&
-			syncConfig.supportsPersistence &&
-			window.__experimentalEnableRealTimeCollaboration &&
-			false !==
-				syncConfig.shouldSync?.(
-					`postType/${ currentPostType }`,
-					currentPostId
-				)
+			syncConfig.shouldSync?.(
+				`postType/${ currentPostType }`,
+				currentPostId
+			) !== false &&
+			unlock( coreDataPrivateApis ).canSyncPost(
+				currentPostType,
+				currentPostId
+			)
 		);
 	}
 );
