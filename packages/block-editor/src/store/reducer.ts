@@ -776,28 +776,10 @@ const withBlockReset =
 			const fixedClientIds: string[] = [];
 			for ( const clientId of newState.controlledInnerBlocks ) {
 				const controlledOrder = newState.order.get( clientId )!;
-				// When the preserved sub-tree is unchanged, keep the previous
-				// entry so `getBlocks( clientId )` keeps its reference: the
-				// controller syncing those blocks to its entity would otherwise
-				// see a change it did not make and report it as an edit.
-				const previousEntry = state!.tree.get(
-					'controlled||' + clientId
+				const innerBlocks = controlledOrder.map(
+					( id ) => state!.tree.get( id ) as TreeBlock
 				);
-				const isUnchanged =
-					previousEntry?.innerBlocks.length ===
-						controlledOrder.length &&
-					controlledOrder.every(
-						( id, index ) =>
-							previousEntry.innerBlocks[ index ] ===
-							state!.tree.get( id )
-					);
-				const innerBlocks = isUnchanged
-					? previousEntry.innerBlocks
-					: controlledOrder.map(
-							( id ) => state!.tree.get( id ) as TreeBlock
-						);
 				const existingEntry = newState.tree.get( clientId );
-				// A preserved entry already has none, so it keeps its reference.
 				if ( existingEntry?.innerBlocks.length ) {
 					newState.tree.set( clientId, {
 						...existingEntry,
@@ -805,9 +787,17 @@ const withBlockReset =
 					} );
 					fixedClientIds.push( clientId );
 				}
+				// `useBlockSync` reports a new reference as an edit, so keep the
+				// previous one unless the blocks changed.
+				const previousEntry = state!.tree.get(
+					'controlled||' + clientId
+				);
 				newState.tree.set(
 					'controlled||' + clientId,
-					isUnchanged ? previousEntry : { innerBlocks }
+					previousEntry &&
+						isShallowEqual( previousEntry.innerBlocks, innerBlocks )
+						? previousEntry
+						: { innerBlocks }
 				);
 				const preserveTreeEntry = ( blockId: string ) => {
 					const treeEntry = state!.tree.get( blockId );
@@ -1705,38 +1695,6 @@ export function selection(
 
 			return nextSelection;
 		}
-		case 'RESET_BLOCKS':
-			if ( state.perBlockSelectionClientIds ) {
-				// Keep the selected client IDs for withOrderedBlockSelection to check against
-				// the updated blocks, including blocks nested inside action.blocks.
-				return state;
-			}
-			const startClientId = state?.selectionStart?.clientId;
-			const endClientId = state?.selectionEnd?.clientId;
-
-			// Do nothing if there's no selected block.
-			if ( ! startClientId && ! endClientId ) {
-				return state;
-			}
-
-			const resetClientIds = getFlattenedClientIds( action.blocks );
-
-			// If the start of the selection won't exist after reset, remove selection.
-			if ( ! startClientId || ! resetClientIds[ startClientId ] ) {
-				return {
-					selectionStart: {},
-					selectionEnd: {},
-				};
-			}
-
-			// If the end of the selection won't exist after reset, collapse selection.
-			if ( ! endClientId || ! resetClientIds[ endClientId ] ) {
-				return {
-					...state,
-					selectionEnd: state.selectionStart,
-				};
-			}
-			break;
 		case 'REMOVE_BLOCKS':
 			if ( state.perBlockSelectionClientIds ) {
 				// withOrderedBlockSelection removes client IDs for deleted blocks, including
@@ -3659,6 +3617,48 @@ function withAutomaticChangeReset( reducer: Reducer< State > ) {
 }
 
 /**
+ * Higher-order reducer which drops the selection of blocks that a reset
+ * removes. It reads the blocks left in the store because a reset also keeps the
+ * inner blocks of nested controllers, which `action.blocks` doesn't list.
+ *
+ * @param reducer Original state reducer.
+ * @return Enhanced reducer function.
+ */
+export function withSelectionReset(
+	reducer: Reducer< State >
+): Reducer< State > {
+	return ( state, action ) => {
+		const nextState = reducer( state, action );
+		const { selectionStart, selectionEnd, perBlockSelectionClientIds } =
+			nextState.selection;
+
+		if (
+			action.type !== 'RESET_BLOCKS' ||
+			// Left to withOrderedBlockSelection.
+			perBlockSelectionClientIds ||
+			( ! selectionStart.clientId && ! selectionEnd.clientId )
+		) {
+			return nextState;
+		}
+
+		const { byClientId } = nextState.blocks;
+		if ( ! byClientId.has( selectionStart.clientId! ) ) {
+			return {
+				...nextState,
+				selection: { selectionStart: {}, selectionEnd: {} },
+			};
+		}
+		if ( ! byClientId.has( selectionEnd.clientId! ) ) {
+			return {
+				...nextState,
+				selection: { selectionStart, selectionEnd: selectionStart },
+			};
+		}
+		return nextState;
+	};
+}
+
+/**
  * Reconciles per-block selections after block or selection changes. Removes
  * missing blocks and descendants of selected blocks and derives the selected
  * IDs in document order.
@@ -3823,6 +3823,7 @@ function withOrderedBlockSelection(
 
 export default pipe(
 	withDerivedBlockEditingModes,
+	withSelectionReset,
 	withOrderedBlockSelection,
 	withAutomaticChangeReset
 )( combinedReducers ) as Reducer< State >;

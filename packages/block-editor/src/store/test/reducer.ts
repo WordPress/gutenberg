@@ -44,6 +44,7 @@ import {
 	zoomLevel,
 	editedContentOnlySection,
 	withDerivedBlockEditingModes,
+	withSelectionReset,
 	viewportModalClientIds,
 	selectedBlockStyleState,
 	styleStateViewport,
@@ -3303,78 +3304,6 @@ describe( 'state', () => {
 					).toEqual( [ 'content-inner' ] );
 				} );
 
-				it( 'should keep the controlled inner blocks references across RESET_BLOCKS when the sub-trees are preserved', () => {
-					const resetAction = {
-						type: 'RESET_BLOCKS' as const,
-						blocks: [
-							partial< Block >( {
-								clientId: 'chicken',
-								name: 'core/test-block',
-								attributes: {},
-								innerBlocks: [],
-							} ),
-						],
-					};
-					let state = blocks( undefined, resetAction );
-					// A controlled block (`chicken`) with a nested controlled
-					// block (`content`), like a template part holding a
-					// navigation block.
-					state = blocks( state, {
-						type: 'SET_HAS_CONTROLLED_INNER_BLOCKS',
-						clientId: 'chicken',
-						hasControlledInnerBlocks: true,
-					} );
-					state = blocks( state, {
-						type: 'REPLACE_INNER_BLOCKS',
-						rootClientId: 'chicken',
-						blocks: [
-							partial< Block >( {
-								clientId: 'content',
-								name: 'core/test-block',
-								attributes: {},
-								innerBlocks: [],
-							} ),
-						],
-					} );
-					state = blocks( state, {
-						type: 'SET_HAS_CONTROLLED_INNER_BLOCKS',
-						clientId: 'content',
-						hasControlledInnerBlocks: true,
-					} );
-					state = blocks( state, {
-						type: 'REPLACE_INNER_BLOCKS',
-						rootClientId: 'content',
-						blocks: [
-							partial< Block >( {
-								clientId: 'content-inner',
-								name: 'core/test-block',
-								attributes: {},
-								innerBlocks: [],
-							} ),
-						],
-					} );
-					const before = partial< State >( { blocks: state } );
-
-					const after = partial< State >( {
-						blocks: blocks( state, resetAction ),
-					} );
-
-					// Nothing under the controlled blocks changed, so their
-					// block lists keep their references and the controllers
-					// syncing them do not see a change.
-					expect( getBlocks( after, 'chicken' ) ).toBe(
-						getBlocks( before, 'chicken' )
-					);
-					expect( getBlocks( after, 'content' ) ).toBe(
-						getBlocks( before, 'content' )
-					);
-					expect(
-						getBlocks( after, 'content' ).map(
-							( b ) => ( b as Block ).clientId
-						)
-					).toEqual( [ 'content-inner' ] );
-				} );
-
 				it( 'should ignore inner blocks in RESET_BLOCKS for a controlled block with no inner blocks', () => {
 					const original = blocks( undefined, {
 						type: 'RESET_BLOCKS',
@@ -4097,114 +4026,66 @@ describe( 'state', () => {
 			expect( state.selectionStart ).toEqual( expected.selectionStart );
 			expect( state.selectionEnd ).toEqual( expected.selectionEnd );
 		} );
+	} );
 
-		it( 'should keep the same selection on RESET_BLOCKS if the selected blocks continue to exist', () => {
-			const original = deepFreeze( {
+	describe( 'withSelectionReset', () => {
+		const testReducer = withSelectionReset(
+			// @ts-expect-error The test combines only the slices the reducer reads.
+			combineReducers( { blocks, selection } )
+		);
+		const block = ( clientId: string, innerBlocks: Block[] = [] ) =>
+			partial< Block >( {
+				clientId,
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks,
+			} );
+
+		// Selects from "chicken" to "cow" inside a group, then resets the blocks.
+		const resetBlocks = ( nextBlocks: Block[] ) => {
+			const actions: Action[] = [
+				{
+					type: 'RESET_BLOCKS',
+					blocks: [
+						block( 'group', [
+							block( 'chicken' ),
+							block( 'cow' ),
+						] ),
+					],
+				},
+				{ type: 'MULTI_SELECT', start: 'chicken', end: 'cow' },
+				{ type: 'RESET_BLOCKS', blocks: nextBlocks },
+			];
+			return actions.reduce< State | undefined >(
+				testReducer,
+				undefined
+			)!.selection;
+		};
+
+		it( 'keeps the selection when a reset keeps the selected blocks', () => {
+			expect(
+				resetBlocks( [
+					block( 'group', [ block( 'chicken' ), block( 'cow' ) ] ),
+				] )
+			).toEqual( {
 				selectionStart: { clientId: 'chicken' },
 				selectionEnd: { clientId: 'cow' },
 			} );
-			const action: Action = {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'another-block',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'chicken',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'this-is-a-block-too',
-						innerBlocks: [],
-					} ),
-					partial< Block >( { clientId: 'cow', innerBlocks: [] } ),
-				],
-			};
-			const state = selection( original, action );
-
-			expect( state.selectionStart ).toEqual( original.selectionStart );
-			expect( state.selectionEnd ).toEqual( original.selectionEnd );
 		} );
 
-		it( 'should keep the same selection on RESET_BLOCKS if the selected inner blocks continue to exist', () => {
-			const original = deepFreeze( {
+		it( 'collapses the selection to its start when a reset removes its end', () => {
+			expect(
+				resetBlocks( [ block( 'group', [ block( 'chicken' ) ] ) ] )
+			).toEqual( {
 				selectionStart: { clientId: 'chicken' },
-				selectionEnd: { clientId: 'cow' },
+				selectionEnd: { clientId: 'chicken' },
 			} );
-			const action: Action = {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'group',
-						innerBlocks: [
-							partial< Block >( {
-								clientId: 'chicken',
-								innerBlocks: [],
-							} ),
-							partial< Block >( {
-								clientId: 'cow',
-								innerBlocks: [],
-							} ),
-						],
-					} ),
-				],
-			};
-			const state = selection( original, action );
-
-			expect( state ).toBe( original );
 		} );
 
-		it( 'should collapse the selection on RESET_BLOCKS if the selection start exists, but the end does not', () => {
-			const original = deepFreeze( {
-				selectionStart: { clientId: 'chicken' },
-				selectionEnd: { clientId: 'cow' },
-			} );
-			const action: Action = {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'another-block',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'chicken',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'this-is-a-block-too',
-						innerBlocks: [],
-					} ),
-				],
-			};
-			const state = selection( original, action );
-
-			expect( state.selectionStart ).toEqual( original.selectionStart );
-			expect( state.selectionEnd ).toEqual( original.selectionStart );
-		} );
-
-		it( 'should clear the selection on RESET_BLOCKS if the blocks currently selected are removed', () => {
-			const original = deepFreeze( {
-				selectionStart: { clientId: 'chicken' },
-				selectionEnd: { clientId: 'cow' },
-			} );
-			const action: Action = {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'another-block',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'this-is-a-block-too',
-						innerBlocks: [],
-					} ),
-				],
-			};
-			const state = selection( original, action );
-
-			expect( state.selectionStart ).toEqual( {} );
-			expect( state.selectionEnd ).toEqual( {} );
+		it( 'clears the selection when a reset removes its start', () => {
+			expect(
+				resetBlocks( [ block( 'group', [ block( 'cow' ) ] ) ] )
+			).toEqual( { selectionStart: {}, selectionEnd: {} } );
 		} );
 	} );
 

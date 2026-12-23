@@ -3,8 +3,6 @@
 .editor-collaborators-presence__list.components-popover {
 	// Popover wrapper styles
 	.components-popover__content {
-		border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
-		border-width: var(--wpds-border-width-xs) 0 0 var(--wpds-border-width-xs);
 		border-radius: var(--wpds-border-radius-lg);
 		background: var(--wpds-color-background-surface-neutral-strong);
 		color: var(--wpds-color-foreground-content-neutral);
