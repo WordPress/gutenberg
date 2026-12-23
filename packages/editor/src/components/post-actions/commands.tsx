@@ -282,6 +282,9 @@ function PostActionsCommandsList( {
 		name: 'core/editor/post-actions',
 		hook: scopedLoader,
 		context: POST_ACTIONS_COMMAND_CONTEXT,
+		// With nothing in the context, as for an unmodified theme template,
+		// the document bar opens the ordinary palette instead of an empty one.
+		disabled: ! scopedCommands.length,
 	} );
 
 	if ( ! activeModalAction ) {

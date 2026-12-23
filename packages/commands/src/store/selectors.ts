@@ -1,17 +1,6 @@
 import { createSelector } from '@wordpress/data';
+import { getEffectiveContext } from './utils';
 import type { State } from './types';
-
-/**
- * Returns the context that decides which commands are contextual: the one the
- * palette was opened with, if any, otherwise the one the screen set.
- *
- * @param state State tree.
- *
- * @return Context.
- */
-function getEffectiveContext( state: State ) {
-	return state.openContext ?? state.context;
-}
 
 /**
  * Returns the registered static commands.
@@ -29,7 +18,7 @@ export const getCommands = createSelector(
 				command.context === getEffectiveContext( state );
 			return contextual ? isContextual : ! isContextual;
 		} ),
-	( state: State ) => [ state.commands, state.context, state.openContext ]
+	( state: State ) => [ state.commands, getEffectiveContext( state ) ]
 );
 
 /**
@@ -48,11 +37,7 @@ export const getCommandLoaders = createSelector(
 				loader.context === getEffectiveContext( state );
 			return contextual ? isContextual : ! isContextual;
 		} ),
-	( state: State ) => [
-		state.commandLoaders,
-		state.context,
-		state.openContext,
-	]
+	( state: State ) => [ state.commandLoaders, getEffectiveContext( state ) ]
 );
 
 /**
