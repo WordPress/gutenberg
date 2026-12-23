@@ -133,16 +133,18 @@ function wp_register_core_field_collections() {
 	// Patterns show their status, so a pattern that isn't published is
 	// visible as such, but can't change it: a pattern that isn't published
 	// leaves the Patterns screen and the inserter. The Patterns screen
-	// only lists published patterns, so it can't filter by status either.
+	// only lists published patterns, and theme patterns have no status, so
+	// it neither filters by status nor offers it as a column.
 	wp_update_entity_fields(
 		'core',
 		'postType',
 		'wp_block',
 		array(
 			array(
-				'id'       => 'status',
-				'readOnly' => true,
-				'filterBy' => false,
+				'id'           => 'status',
+				'readOnly'     => true,
+				'filterBy'     => false,
+				'enableHiding' => false,
 			),
 		)
 	);

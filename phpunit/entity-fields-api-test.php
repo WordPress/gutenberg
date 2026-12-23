@@ -849,6 +849,7 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 		$this->assertTrue( $fields['sync-status']['readOnly'] );
 		$this->assertTrue( $fields['status']['readOnly'], 'The status is shown, read-only.' );
 		$this->assertFalse( $fields['status']['filterBy'], 'The Patterns screen does not filter by status.' );
+		$this->assertFalse( $fields['status']['enableHiding'], 'The Patterns screen does not offer the status as a column.' );
 		$this->assertSame(
 			array( 'excerpt', 'sync-status', 'title' ),
 			array_column( wp_get_registered_entity_field_modules( 'postType', 'wp_block' ), 'fields', 'id' )['@wordpress/core-fields/wp_block']
