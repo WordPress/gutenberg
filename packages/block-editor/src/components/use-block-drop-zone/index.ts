@@ -12,7 +12,7 @@ import {
 	store as blocksStore,
 } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
-import useOnBlockDrop from '../use-on-block-drop';
+import useOnBlockDrop, { parseDropEvent } from '../use-on-block-drop';
 import {
 	getDistanceToNearestEdge,
 	isPointContainedByRect,
@@ -36,6 +36,10 @@ import type {
 const THRESHOLD_DISTANCE = 30;
 const MINIMUM_HEIGHT_FOR_THRESHOLD = 120;
 const MINIMUM_WIDTH_FOR_THRESHOLD = 120;
+const INITIAL_DROP_TARGET: BlockDropTarget = {
+	index: null,
+	operation: 'insert',
+};
 
 /**
  * Get the drop target position from a given drop point and the orientation.
@@ -312,10 +316,7 @@ export default function useBlockDropZone( {
 	isDisabled = false,
 }: BlockDropZoneConfig = {} ): RefCallback< HTMLElement > {
 	const registry = useRegistry();
-	const [ dropTarget, setDropTarget ] = useState< BlockDropTarget >( {
-		index: null,
-		operation: 'insert',
-	} );
+	const [ dropTarget, setDropTarget ] = useState( INITIAL_DROP_TARGET );
 
 	const { getBlockType, getBlockVariations, getGroupingBlockName } =
 		useSelect( blocksStore );
@@ -345,7 +346,7 @@ export default function useBlockDropZone( {
 		dropTarget.operation === 'before' || dropTarget.operation === 'after'
 			? parentBlockClientId
 			: targetRootClientId,
-		// Until a drag over sets it, a `null` index inserts at the end.
+		// A null index is only valid for inserting new blocks.
 		dropTarget.index as number,
 		{
 			operation: dropTarget.operation,
@@ -595,7 +596,17 @@ export default function useBlockDropZone( {
 	return useDropZone( {
 		dropZoneElement,
 		isDisabled,
-		onDrop: onBlockDrop,
+		onDrop( event ) {
+			// A short drag can end as the pointer enters the parent drop
+			// zone, before a dragover has determined where to move the block.
+			if (
+				dropTarget.index === null &&
+				parseDropEvent( event ).type === 'block'
+			) {
+				return;
+			}
+			onBlockDrop( event );
+		},
 		onDragOver( event ) {
 			// `currentTarget` is only available while the event is being
 			// handled, so get it now and pass it to the throttled function.
@@ -623,6 +634,7 @@ export default function useBlockDropZone( {
 		},
 		onDragEnd() {
 			throttled.cancel();
+			setDropTarget( INITIAL_DROP_TARGET );
 			stopDragging();
 			hideInsertionPoint();
 		},

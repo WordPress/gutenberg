@@ -535,6 +535,89 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 		await page.mouse.up();
 	} );
 
+	async function cancelGroupDrag( page, group, after ) {
+		await group.hover( { position: { x: 80, y: 40 } } );
+		await page.mouse.down();
+		const box = await after.boundingBox();
+		await page.mouse.move( box.x + 80, box.y + box.height - 2, {
+			steps: 10,
+		} );
+		// Cancel only once the target is below the last paragraph.
+		const indicator = page.getByTestId(
+			'block-list-insertion-point-indicator'
+		);
+		await expect
+			.poll( async () => ( await indicator.boundingBox() )?.y )
+			.toBeGreaterThan( box.y );
+		await page.keyboard.press( 'Escape' );
+		await page.mouse.up();
+		await expect( indicator ).toBeHidden();
+	}
+
+	for ( const cancelFirst of [ false, true ] ) {
+		test( `keeps a Group in place when the pointer moves slightly during a click${
+			cancelFirst ? ' after canceling a drag' : ''
+		}`, async ( { page, editor } ) => {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'Before' },
+			} );
+			await editor.insertBlock( {
+				name: 'core/group',
+				attributes: {
+					style: { spacing: { padding: { top: '80px' } } },
+				},
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Inside' },
+					},
+				],
+			} );
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'After' },
+			} );
+
+			const group = editor.canvas.getByRole( 'document', {
+				name: 'Block: Group',
+			} );
+			const after = editor.canvas.getByText( 'After', { exact: true } );
+			const blocks = await editor.getBlocks();
+
+			if ( cancelFirst ) {
+				await cancelGroupDrag( page, group, after );
+			}
+
+			await after.click();
+			expect( await editor.getBlocks() ).toEqual( blocks );
+
+			// Stay in the Group's padding. Release as soon as the drag
+			// enters the parent, before it receives a dragover.
+			const box = await group.boundingBox();
+			const x = box.x + 80;
+			const y = box.y + 40;
+			const body = editor.canvas.locator( 'body' );
+			await body.evaluate( ( node ) =>
+				node.addEventListener(
+					'dragstart',
+					() => ( node.dataset.dragStarted = 'true' ),
+					{ capture: true, once: true }
+				)
+			);
+			await page.mouse.move( x, y );
+			await page.mouse.down();
+			await page.mouse.move( x, y + 6 );
+			await page.mouse.move( x, y + 7 );
+			await page.mouse.up();
+
+			// Without a drag, this test would pass without reaching the fix.
+			await expect( body ).toHaveAttribute( 'data-drag-started', 'true' );
+			await expect( group ).toHaveClass( /is-selected/ );
+			expect( await editor.getBlocks() ).toEqual( blocks );
+		} );
+	}
+
 	test( 'can directly drag an image', async ( { page, editor } ) => {
 		await editor.insertBlock( { name: 'core/image' } );
 		await editor.insertBlock( {
