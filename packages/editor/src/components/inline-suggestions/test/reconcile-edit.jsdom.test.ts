@@ -29,6 +29,17 @@ const del = ( id: number | string, text: string, author?: number | string ) =>
 
 const rtd = ( html: string ) => RichTextData.fromHTMLString( html );
 
+// The value's HTML with each marker tag reduced to its kind and id.
+const outline = ( value: RichTextData ) =>
+	value
+		.toHTMLString()
+		.replace( /<mark [^>]*>/g, ( tag ) => {
+			const id = tag.match( /data-suggestion-id="(\d+)"/ )?.[ 1 ];
+			const kind = tag.match( /data-suggestion-type="(\w+)"/ )?.[ 1 ];
+			return `[${ kind } ${ id }:`;
+		} )
+		.replaceAll( '</mark>', ']' );
+
 describe( 'analyzeTextEdit', () => {
 	// U+1F600 and U+1F601 share their high surrogate; U+1F600 and U+10600
 	// share their low surrogate. A code-unit trim would split either pair.
@@ -287,16 +298,16 @@ describe( 'planEditMarkers', () => {
 		expect( planEditMarkers( prev, next ) ).toEqual( deletion );
 	} );
 
-	it( 'plans a del + add pair for a type-over of unmarked text', () => {
+	it( 'plans one replacement for a type-over of unmarked text', () => {
 		expect(
 			planEditMarkers( rtd( 'Hello world' ), rtd( 'Hello there' ) )
 		).toEqual( {
 			kind: 'replace',
 			actions: [
-				{ type: 'wrap-del', start: 6, end: 11, newNote: true },
 				{
-					type: 'insert-add',
-					at: 11,
+					type: 'replace',
+					start: 6,
+					end: 11,
 					text: 'there',
 					newNote: true,
 				},
@@ -341,8 +352,13 @@ describe( 'planEditMarkers', () => {
 		).toEqual( {
 			kind: 'replace',
 			actions: [
-				{ type: 'wrap-del', start: 2, end: 5, newNote: true },
-				{ type: 'insert-add', at: 5, text: 'the', newNote: true },
+				{
+					type: 'replace',
+					start: 2,
+					end: 5,
+					text: 'the',
+					newNote: true,
+				},
 			],
 		} );
 	} );
@@ -354,8 +370,7 @@ describe( 'planEditMarkers', () => {
 		const plan = planEditMarkers( prev, rtd( 'xabcZ' ), { authorId: 2 } );
 		expect( plan.kind ).toBe( 'replace' );
 		expect( plan.actions ).toEqual( [
-			{ type: 'wrap-del', start: 4, end: 5, newNote: true },
-			{ type: 'insert-add', at: 5, text: 'Z', newNote: true },
+			{ type: 'replace', start: 4, end: 5, text: 'Z', newNote: true },
 		] );
 	} );
 } );
@@ -392,6 +407,39 @@ describe( 'widenReplaceToWords', () => {
 		const widened = widenReplaceToWords( prev, next, edit );
 		expect( widened.removedText ).toBe( 'beta' );
 		expect( widened.insertedText ).toBe( 'BETA' );
+	} );
+
+	it( 'leaves the punctuation next to a replaced word alone', () => {
+		const prev = 'three kinds of writers: those who';
+		const next = 'three kinds of かきて: those who';
+		const edit = analyzeTextEdit( prev, next );
+		expect( widenReplaceToWords( prev, next, edit ) ).toEqual(
+			expect.objectContaining( {
+				removedText: 'writers',
+				insertedText: 'かきて',
+			} )
+		);
+	} );
+
+	it( 'does not take in the neighbouring words of text without spaces', () => {
+		const prev = '私は東京に住んでいます。';
+		const next = '私は大阪に住んでいます。';
+		const edit = analyzeTextEdit( prev, next );
+		expect( widenReplaceToWords( prev, next, edit ) ).toEqual(
+			expect.objectContaining( {
+				removedText: '東京',
+				insertedText: '大阪',
+			} )
+		);
+	} );
+
+	it( 'keeps an apostrophe inside the widened word', () => {
+		const prev = '(dont’s)';
+		const next = '(dont’z)';
+		const edit = analyzeTextEdit( prev, next );
+		expect( widenReplaceToWords( prev, next, edit ).removedText ).toBe(
+			'dont’s'
+		);
 	} );
 
 	it( 'caps widening so separator-free text is not swallowed whole', () => {
@@ -485,26 +533,28 @@ describe( 'applyEditPlan', () => {
 		expect( result.toHTMLString() ).not.toContain( 'gone' );
 	} );
 
-	it( 'applies a widened correction as a whole-word del + add pair', () => {
+	it( 'applies a widened correction as one whole-word replacement', () => {
 		const prev = rtd( 'a teh common typo' );
 		const { actions } = planEditMarkers( prev, rtd( 'a the common typo' ) );
 		const result = applyEditPlan( prev, actions, {
 			authorId: 2,
-			ids: [ 40, 41 ],
+			ids: [ 40 ],
 		} );
-		expect( findSuggestionText( result, 40 ) ).toBe( 'teh' );
-		expect( findSuggestionText( result, 41 ) ).toBe( 'the' );
+		expect( outline( result ) ).toBe(
+			'a [add 40:the][del 40:teh] common typo'
+		);
 	} );
 
-	it( 'applies a type-over as a del + add pair', () => {
+	it( 'applies a type-over as an add run ahead of the del run, under one id', () => {
 		const prev = rtd( 'Hello world' );
 		const { actions } = planEditMarkers( prev, rtd( 'Hello there' ) );
 		const result = applyEditPlan( prev, actions, {
 			authorId: 2,
-			ids: [ 30, 31 ],
+			ids: [ 30 ],
 		} );
-		expect( findSuggestionText( result, 30 ) ).toBe( 'world' );
-		expect( findSuggestionText( result, 31 ) ).toBe( 'there' );
+		expect( outline( result ) ).toBe(
+			'Hello [add 30:there][del 30:world]'
+		);
 	} );
 
 	it( 'keeps the formatting of a rich inserted run', () => {
@@ -529,12 +579,10 @@ describe( 'applyEditPlan', () => {
 		const { actions } = planEditMarkers( prev, next );
 		const result = applyEditPlan( prev, actions, {
 			authorId: 2,
-			ids: [ 50, 51 ],
+			ids: [ 50 ],
 		} );
-		expect( findSuggestionText( result, 50 ) ).toBe( 'world' );
-		expect( findSuggestionText( result, 51 ) ).toBe( 'there' );
-		expect( result.toHTMLString() ).toContain(
-			'<a href="https://example.com">'
+		expect( outline( result ) ).toBe(
+			'Hello [add 50:<a href="https://example.com">there</a>][del 50:world]'
 		);
 	} );
 
