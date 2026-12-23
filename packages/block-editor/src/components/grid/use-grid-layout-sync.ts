@@ -163,19 +163,10 @@ export function useGridLayoutSync( {
 						rowStart,
 						columnSpan,
 						rowSpan,
-						isFixedSize,
-						gridWidthAtInsertion,
 						...layout
 					} = attributes.style?.layout ?? {};
 
-					if (
-						columnStart ||
-						rowStart ||
-						columnSpan ||
-						rowSpan ||
-						isFixedSize === true ||
-						gridWidthAtInsertion !== undefined
-					) {
+					if ( columnStart || rowStart || columnSpan || rowSpan ) {
 						const hasEmptyLayoutAttribute =
 							Object.keys( layout ).length === 0;
 

@@ -271,57 +271,21 @@ function ManualGridVisualizer( {
 		},
 		[ gridClientId, isDragging ]
 	);
-	const { refsMap } = useContext( BlockRefs );
 	const occupiedRects = useMemo( () => {
 		if ( ! gridItemStyles ) {
 			return null;
 		}
 		const rects: GridRect[] = [];
-		for ( const [ clientId, style ] of Object.entries( gridItemStyles ) ) {
+		for ( const style of Object.values( gridItemStyles ) ) {
 			const {
 				columnStart,
 				rowStart,
 				columnSpan = 1,
 				rowSpan = 1,
-				isFixedSize,
 				// The style attribute is an object when set.
 			} = ( style as GridItemAttributes[ 'style' ] )?.layout ?? {};
 			if ( ! columnStart || ! rowStart ) {
 				continue;
-			}
-			if ( isFixedSize === true ) {
-				const element = refsMap.get( clientId );
-				if ( element?.parentElement === gridElement ) {
-					// The canvas can render a drawn area at a different size in
-					// a narrow preview. Read its grid lines from the live CSS.
-					const placement =
-						element.ownerDocument.defaultView!.getComputedStyle(
-							element
-						);
-					const renderedColumn = Number( placement.gridColumnStart );
-					const renderedRow = Number( placement.gridRowStart );
-					const renderedColumns = Number(
-						placement.gridColumnEnd.match( /^span (\d+)$/ )?.[ 1 ]
-					);
-					const renderedRows = Number(
-						placement.gridRowEnd.match( /^span (\d+)$/ )?.[ 1 ]
-					);
-					const renderedRect = new GridRect( {
-						columnStart: renderedColumn,
-						rowStart: renderedRow,
-						columnSpan: renderedColumns,
-						rowSpan: renderedRows,
-					} );
-					if (
-						renderedColumn > 0 &&
-						renderedRow > 0 &&
-						renderedRect.columnEnd <= gridInfo.numColumns &&
-						renderedRect.rowEnd <= gridInfo.numRows
-					) {
-						rects.push( renderedRect );
-						continue;
-					}
-				}
 			}
 			rects.push(
 				new GridRect( {
@@ -333,7 +297,7 @@ function ManualGridVisualizer( {
 			);
 		}
 		return rects;
-	}, [ gridElement, gridInfo, gridItemStyles, refsMap ] );
+	}, [ gridItemStyles ] );
 
 	const canSelectCell = useCallback(
 		( column: number, row: number ) =>
@@ -416,7 +380,6 @@ function ManualGridVisualizer( {
 							rowSpan={ selectedRect.rowSpan }
 							gridClientId={ gridClientId }
 							gridInfo={ gridInfo }
-							gridElement={ gridElement }
 							onInsert={ clearArea }
 						/>
 					) }
@@ -761,7 +724,6 @@ function GridVisualizerAppender( {
 	rowSpan,
 	gridClientId,
 	gridInfo,
-	gridElement,
 	onInsert,
 }: GridVisualizerCellPosition ) {
 	const {
@@ -791,12 +753,6 @@ function GridVisualizerAppender( {
 							rowStart: row,
 							...( columnSpan !== undefined && { columnSpan } ),
 							...( rowSpan !== undefined && { rowSpan } ),
-							...( columnSpan !== undefined &&
-								rowSpan !== undefined && {
-									isFixedSize: true,
-									gridWidthAtInsertion:
-										gridElement?.clientWidth || undefined,
-								} ),
 						},
 					},
 				} );

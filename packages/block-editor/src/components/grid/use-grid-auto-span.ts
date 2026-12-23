@@ -1,12 +1,8 @@
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useEffect, useRef } from '@wordpress/element';
 import { getBlockAttributesNamesByRole } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
-import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
 import { store as blockEditorStore } from '../../store';
-import { unlock } from '../../lock-unlock';
-import { useStyleOverride } from '../../hooks/utils';
-import { getStyleForState } from '../../hooks/block-style-state';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
 import {
 	getGridItemPlacement,
@@ -20,11 +16,7 @@ import {
 	getGridSpan,
 	measureGridItemAtRect,
 } from './grid-item-size';
-import type {
-	GridItemAttributes,
-	GridItemDimensions,
-	GridTrack,
-} from './types';
+import type { GridItemAttributes, GridItemDimensions } from './types';
 
 interface AutoSpanItemState {
 	appliedRect: GridRect;
@@ -32,8 +24,8 @@ interface AutoSpanItemState {
 	innerBlocks: Block[];
 	userColumnStart: number;
 	userRowStart: number;
-	extraColumnSpan: number;
-	extraRowSpan: number;
+	minimumColumnSpan: number;
+	minimumRowSpan: number;
 	autoColumnSpan: number;
 	autoRowSpan: number;
 	gridWidth: number;
@@ -50,7 +42,6 @@ interface AutoSpanItemState {
 
 interface AutoSpanState {
 	items: Map< string, AutoSpanItemState >;
-	initialGridWidth?: number;
 	rows?: {
 		base: number;
 		applied: number;
@@ -60,7 +51,6 @@ interface AutoSpanState {
 // Keep automatic span baselines across editor canvas remounts, such as when
 // switching previews. Client IDs are unique within an editor session.
 const autoSpanStates = new Map< string, AutoSpanState >();
-const { getResponsiveMediaQueries } = unlock( globalStylesEnginePrivateApis );
 
 const LAYOUT_STYLE_KEY = new Set( [ 'layout' ] );
 const GRID_PLACEMENT_KEYS = new Set( [
@@ -264,91 +254,8 @@ function getExpandedColumnRect(
 }
 
 /**
- * Measures overflow at the drawn size before growing the item's preview.
- *
- * @param options              Measurement options.
- * @param options.childId      Grid item's client ID.
- * @param options.element      Grid item's block element.
- * @param options.rect         Drawn rectangle.
- * @param options.rects        Rectangles occupied by grid items.
- * @param options.columnTracks Grid column tracks.
- * @param options.columnGap    Gap between columns.
- * @param options.rowHeight    Height of a grid row.
- * @param options.rowGap       Gap between rows.
- * @return Rectangle that fits the content, with the drawn size as a minimum.
- */
-function getDrawnAreaPreviewRect( {
-	childId,
-	element,
-	rect,
-	rects,
-	columnTracks,
-	columnGap,
-	rowHeight,
-	rowGap,
-}: {
-	childId: string;
-	element: HTMLElement;
-	rect: GridRect;
-	rects: ReadonlyMap< string, GridRect >;
-	columnTracks: GridTrack[];
-	columnGap: number;
-	rowHeight: number;
-	rowGap: number;
-} ): GridRect {
-	const { start, end } = columnTracks[ rect.columnStart - 1 ];
-	const availableWidth = columnTracks[ rect.columnEnd - 1 ].end - start;
-	const dimensions = measureGridItemAtRect( element, rect, rowHeight );
-	const contentWidth = Math.max(
-		dimensions.offsetWidth,
-		dimensions.scrollWidth
-	);
-	const widthRect =
-		contentWidth > availableWidth + 1
-			? getExpandedColumnRect(
-					childId,
-					rect,
-					getGridSpan( contentWidth, end - start, columnGap ),
-					columnTracks.length,
-					rects
-				)
-			: rect;
-	const { offsetHeight, scrollHeight } =
-		widthRect === rect
-			? dimensions
-			: measureGridItemAtRect( element, widthRect, rowHeight );
-	const contentHeight = Math.max( offsetHeight, scrollHeight );
-	const availableHeight = rect.rowSpan * ( rowHeight + rowGap ) - rowGap;
-	if ( contentHeight <= availableHeight + 1 ) {
-		return widthRect;
-	}
-	// A one-row measurement lets the row-span helper exclude overflow that
-	// persists regardless of how many rows the block spans.
-	const oneRowRect = new GridRect( { ...widthRect, rowSpan: 1 } );
-	const oneRowDimensions = measureGridItemAtRect(
-		element,
-		oneRowRect,
-		rowHeight
-	);
-	const rowSpan = getGridItemRowSpan(
-		element,
-		oneRowRect,
-		Math.max(
-			oneRowDimensions.offsetHeight,
-			oneRowDimensions.scrollHeight
-		),
-		rowHeight,
-		rowGap
-	);
-	return new GridRect( {
-		...widthRect,
-		rowSpan: Math.max( rect.rowSpan, rowSpan ),
-	} );
-}
-
-/**
  * In a manual grid, adjusts column and row spans to fit each item's content,
- * while retaining any extra spans added by the user. Automatically added
+ * while retaining sizes chosen by the user. Automatically added
  * spans may overlap other items. Column spans are capped at the column count
  * and may shift left to stay within the grid, while growing past the last row
  * adds rows.
@@ -371,20 +278,11 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 		( select ) => select( blockEditorStore ).getBlocks( clientId ),
 		[ clientId ]
 	);
-	const {
-		getBlockAttributes,
-		getBlockName,
-		getBlockOrder,
-		getBlocks,
-		getSettings,
-	} = useSelect( blockEditorStore );
+	const { getBlockAttributes, getBlockName, getBlockOrder, getBlocks } =
+		useSelect( blockEditorStore );
 	const { updateBlockAttributes, __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 	const refreshRef = useRef< ( () => void ) | undefined >( undefined );
-	const [ previewCSS, setPreviewCSS ] = useState( '' );
-	useStyleOverride( {
-		css: isManualPlacement && gridElement ? previewCSS : '',
-	} );
 
 	useEffect( () => {
 		let autoSpanState = autoSpanStates.get( clientId );
@@ -440,17 +338,15 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			}
 			const rowCount = rawRowCount;
 			const computedStyle = view.getComputedStyle( gridElement );
-			const clientWidth = gridElement.clientWidth;
 			// Grid tracks occupy the content box, while client dimensions include
 			// padding. Remove it when tracking changes to the grid width.
 			const gridWidth =
-				clientWidth -
+				gridElement.clientWidth -
 				getCSSPixelValue( computedStyle.paddingLeft ) -
 				getCSSPixelValue( computedStyle.paddingRight );
 			if ( gridWidth <= 0 ) {
 				return false;
 			}
-			autoSpanState.initialGridWidth ??= clientWidth;
 			// Responsive styles can change the number and size of tracks without
 			// changing the layout attributes.
 			const gridRowTracks = getGridTracks( gridElement, 'row', {
@@ -505,6 +401,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			}
 
 			let autoSpanRows = autoSpanState.rows;
+			const isInitialGridCheck = ! autoSpanRows;
 			if ( ! autoSpanRows || autoSpanRows.applied !== rowCount ) {
 				autoSpanRows = {
 					base: rowCount,
@@ -514,16 +411,6 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			}
 
 			const updates: Record< string, Record< string, unknown > > = {};
-			const previewRects = new Map< string, GridRect >();
-			const activeViewport = Object.entries(
-				getResponsiveMediaQueries(
-					getSettings()?.__experimentalFeatures?.viewport
-				)
-			).find(
-				( [ , query ] ) =>
-					typeof query === 'string' &&
-					view.matchMedia( query.slice( '@media '.length ) ).matches
-			)?.[ 0 ];
 			let needsFollowUpCheck = false;
 			for ( const element of getItemElements() ) {
 				const childId = element.getAttribute( 'data-block' );
@@ -536,52 +423,6 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 					continue;
 				}
 				const itemLayout = attributes.style?.layout ?? {};
-				if (
-					itemLayout.isFixedSize === true &&
-					isPositiveInteger( itemLayout.columnSpan ) &&
-					isPositiveInteger( itemLayout.rowSpan )
-				) {
-					autoSpanState.items.delete( childId );
-					resizeDimensions.delete( childId );
-					const { gridWidthAtInsertion } = itemLayout;
-					const referenceWidth = isPositiveInteger(
-						gridWidthAtInsertion
-					)
-						? gridWidthAtInsertion
-						: autoSpanState.initialGridWidth;
-					const viewportLayout = activeViewport
-						? getStyleForState( attributes.style, {
-								viewport: activeViewport,
-							} )?.layout
-						: undefined;
-					// At the original width, the block uses the drawn area even
-					// when a placeholder is replaced by the actual content.
-					if (
-						clientWidth + 1 < referenceWidth &&
-						rect.columnEnd <= columnCount &&
-						! (
-							viewportLayout &&
-							Object.keys( viewportLayout ).some( ( key ) =>
-								GRID_PLACEMENT_KEYS.has( key )
-							)
-						)
-					) {
-						const previewRect = getDrawnAreaPreviewRect( {
-							childId,
-							element,
-							rect,
-							rects,
-							columnTracks: gridColumnTracks,
-							columnGap,
-							rowHeight,
-							rowGap,
-						} );
-						if ( ! areGridRectsEqual( previewRect, rect ) ) {
-							previewRects.set( childId, previewRect );
-						}
-					}
-					continue;
-				}
 				const innerBlocks = getBlocks( childId );
 				let itemState = autoSpanState.items.get( childId );
 				let renderedAttributesChanged = false;
@@ -634,15 +475,31 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				const userColumnStart =
 					itemState?.userColumnStart ?? rect.columnStart;
 				const userRowStart = itemState?.userRowStart ?? rect.rowStart;
-				const oneCellRect = new GridRect( {
-					columnStart: userColumnStart,
+				const hasNewSize = ! itemState && ! isInitialGridCheck;
+				const chosenColumnSpan =
+					columnSpanChanged || hasNewSize
+						? rect.columnSpan
+						: itemState?.minimumColumnSpan;
+				const chosenRowSpan =
+					rowSpanChanged || hasNewSize
+						? rect.rowSpan
+						: itemState?.minimumRowSpan;
+				const measurementColumnSpan = Math.min(
+					chosenColumnSpan ?? 1,
+					columnCount
+				);
+				const measurementRect = new GridRect( {
+					columnStart: Math.min(
+						userColumnStart,
+						columnCount - measurementColumnSpan + 1
+					),
 					rowStart: userRowStart,
-					columnSpan: 1,
+					columnSpan: measurementColumnSpan,
 					rowSpan: 1,
 				} );
-				const oneCellDimensions = measureGridItemAtRect(
+				const measurementDimensions = measureGridItemAtRect(
 					element,
-					oneCellRect,
+					measurementRect,
 					rowHeight
 				);
 				const capturedDimensions = resizeDimensions.get( childId );
@@ -654,9 +511,9 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				resizeDimensions.delete( childId );
 				// Allow for sub-pixel rounding.
 				const contentWidth = Math.max(
-					oneCellDimensions.offsetWidth,
-					oneCellDimensions.scrollWidth,
-					rect.columnSpan === 1
+					measurementDimensions.offsetWidth,
+					measurementDimensions.scrollWidth,
+					rect.columnSpan === measurementColumnSpan
 						? ( dimensionsBeforeResponsiveReflow?.scrollWidth ?? 0 )
 						: 0
 				);
@@ -696,13 +553,18 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				} else if ( allowShrink ) {
 					preserveUserResize = false;
 				}
+				// DOM mutations and media loading may require new grid spans even
+				// when the block's content attributes are unchanged.
+				if (
+					allowShrink &&
+					itemState &&
+					measuredAutoColumnSpan !== itemState.autoColumnSpan
+				) {
+					preserveInitialColumnSpan = false;
+				}
 				const preserveColumnSpan =
 					hasUserColumnSpanOverride ||
 					preserveInitialColumnSpan ||
-					preserveUserResize;
-				const preserveRowSpan =
-					hasUserRowSpanOverride ||
-					preserveInitialRowSpan ||
 					preserveUserResize;
 				// Responsive content can adapt after an item grows, making a
 				// resize-only follow-up appear to fit in one cell. Keep the span
@@ -714,13 +576,17 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 								measuredAutoColumnSpan
 							)
 						: measuredAutoColumnSpan;
-				const extraColumnSpan = columnSpanChanged
-					? Math.max( 0, rect.columnSpan - autoColumnSpan )
-					: ( itemState?.extraColumnSpan ??
-						Math.max( 0, rect.columnSpan - autoColumnSpan ) );
+				// A chosen span is a minimum, so content that still fits within it
+				// does not enlarge the block. Infer the minimum from the saved size
+				// on reload, when the previous automatic span is unavailable.
+				const minimumColumnSpan =
+					chosenColumnSpan ??
+					( rect.columnSpan === autoColumnSpan
+						? 1
+						: rect.columnSpan );
 				const desiredColumnSpan = Math.min(
 					columnCount,
-					autoColumnSpan + extraColumnSpan
+					Math.max( autoColumnSpan, minimumColumnSpan )
 				);
 				const desiredWidthRect = preserveColumnSpan
 					? new GridRect( {
@@ -731,7 +597,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						} )
 					: getExpandedColumnRect(
 							childId,
-							oneCellRect,
+							measurementRect,
 							desiredColumnSpan,
 							columnCount,
 							rects
@@ -740,10 +606,10 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				// Measure height at the chosen width because widening can reduce the
 				// height of wrapped content.
 				const desiredWidthDimensions = areGridRectsEqual(
-					oneCellRect,
+					measurementRect,
 					desiredWidthRect
 				)
-					? oneCellDimensions
+					? measurementDimensions
 					: measureGridItemAtRect(
 							element,
 							desiredWidthRect,
@@ -753,7 +619,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 					desiredWidthDimensions.offsetHeight,
 					desiredWidthDimensions.scrollHeight,
 					rect.columnSpan === desiredWidthRect.columnSpan &&
-						rect.rowSpan === 1
+						rect.rowSpan === ( chosenRowSpan ?? 1 )
 						? ( dimensionsBeforeResponsiveReflow?.scrollHeight ??
 								0 )
 						: 0
@@ -765,6 +631,17 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 					rowHeight,
 					rowGap
 				);
+				if (
+					allowShrink &&
+					itemState &&
+					measuredAutoRowSpan !== itemState.autoRowSpan
+				) {
+					preserveInitialRowSpan = false;
+				}
+				const preserveRowSpan =
+					hasUserRowSpanOverride ||
+					preserveInitialRowSpan ||
+					preserveUserResize;
 				const autoRowSpan =
 					itemState &&
 					! canShrink &&
@@ -773,17 +650,16 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						itemState.appliedRect.columnSpan
 						? Math.max( itemState.autoRowSpan, measuredAutoRowSpan )
 						: measuredAutoRowSpan;
-				const extraRowSpan = rowSpanChanged
-					? Math.max( 0, rect.rowSpan - autoRowSpan )
-					: ( itemState?.extraRowSpan ??
-						Math.max( 0, rect.rowSpan - autoRowSpan ) );
+				const minimumRowSpan =
+					chosenRowSpan ??
+					( rect.rowSpan === autoRowSpan ? 1 : rect.rowSpan );
 				const desiredRect = new GridRect( {
 					columnStart: desiredWidthRect.columnStart,
 					rowStart: userRowStart,
 					columnSpan: desiredWidthRect.columnSpan,
 					rowSpan: preserveRowSpan
 						? rect.rowSpan
-						: autoRowSpan + extraRowSpan,
+						: Math.max( autoRowSpan, minimumRowSpan ),
 				} );
 
 				if ( ! itemState ) {
@@ -793,8 +669,8 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						innerBlocks,
 						userColumnStart,
 						userRowStart,
-						extraColumnSpan,
-						extraRowSpan,
+						minimumColumnSpan,
+						minimumRowSpan,
 						autoColumnSpan,
 						autoRowSpan,
 						gridWidth,
@@ -803,10 +679,12 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						// Treat saved spans smaller than their content as intentional
 						// overflow, preserving them across viewport changes too.
 						hasUserColumnSpanOverride:
+							isInitialGridCheck &&
 							preserveInitialColumnSpan &&
 							contentWidth >
 								rect.columnSpan * columnPitch - columnGap + 1,
 						hasUserRowSpanOverride:
+							isInitialGridCheck &&
 							preserveInitialRowSpan &&
 							rect.rowSpan < measuredAutoRowSpan,
 						preserveInitialColumnSpan,
@@ -823,8 +701,8 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				} else {
 					itemState.attributes = attributes;
 					itemState.innerBlocks = innerBlocks;
-					itemState.extraColumnSpan = extraColumnSpan;
-					itemState.extraRowSpan = extraRowSpan;
+					itemState.minimumColumnSpan = minimumColumnSpan;
+					itemState.minimumRowSpan = minimumRowSpan;
 					itemState.autoColumnSpan = autoColumnSpan;
 					itemState.autoRowSpan = autoRowSpan;
 					itemState.gridWidth = gridWidth;
@@ -873,24 +751,6 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				rects.values(),
 				autoSpanRows.base
 			);
-			// Resize only the canvas. The authored placement and row count stay
-			// intact when a post is saved from a narrower preview.
-			const previewRowCount = getRequiredGridRowCount(
-				previewRects.values(),
-				desiredRowCount
-			);
-			const previewRules = [];
-			if ( previewRowCount > desiredRowCount ) {
-				previewRules.push(
-					`#block-${ CSS.escape( clientId ) } { grid-auto-rows: minmax(1rem, 1fr); aspect-ratio: ${ columnCount } / ${ previewRowCount }; }`
-				);
-			}
-			for ( const [ childId, rect ] of previewRects ) {
-				previewRules.push(
-					`#block-${ CSS.escape( childId ) } { grid-column: ${ rect.columnStart } / span ${ rect.columnSpan }; grid-row: ${ rect.rowStart } / span ${ rect.rowSpan }; }`
-				);
-			}
-			setPreviewCSS( previewRules.join( '\n' ) );
 			if ( desiredRowCount !== rowCount ) {
 				const gridLayout = (
 					getBlockAttributes( clientId ) as { layout?: Layout }
@@ -1041,7 +901,6 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 		getBlockName,
 		getBlockOrder,
 		getBlocks,
-		getSettings,
 		updateBlockAttributes,
 		__unstableMarkNextChangeAsNotPersistent,
 	] );
