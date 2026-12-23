@@ -219,6 +219,27 @@ describe( 'useAutosaveNotice', () => {
 			expect( createWarningNotice ).toHaveBeenCalledTimes( 1 );
 		} );
 
+		it( 'suppresses the notice when collaboration is disabled but the document contains the snapshot', () => {
+			const { rerender } = renderAutosaveNotice( { settings } );
+
+			isCollaborationEnabledForCurrentPost.mockReturnValue( false );
+			vi.mocked( entityContainsSnapshot ).mockReturnValue( true );
+			rerender( { post: POST, recovery: false, settings } );
+
+			expect( createWarningNotice ).not.toHaveBeenCalled();
+		} );
+
+		it( 'suppresses the notice when the document contains the snapshot at the wait deadline', () => {
+			renderAutosaveNotice( { settings } );
+
+			vi.mocked( entityContainsSnapshot ).mockReturnValue( true );
+			act( () => {
+				vi.advanceTimersByTime( SNAPSHOT_STATUS_SYNC_WAIT_MS );
+			} );
+
+			expect( createWarningNotice ).not.toHaveBeenCalled();
+		} );
+
 		it( 'shows the notice at most once when the wait deadline expires', () => {
 			const { rerender } = renderAutosaveNotice( { settings } );
 
