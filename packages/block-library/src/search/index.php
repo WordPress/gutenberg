@@ -372,7 +372,8 @@ function apply_block_core_search_border_styles( $attributes, $property, &$wrappe
 }
 
 /**
- * Returns the CSS width for the search block, or null when no width is set.
+ * Returns the search block's width, or null when no width is set. A preset
+ * reference is returned as it is, for the style engine to resolve.
  *
  * The width lives in the `dimensions.width` block support. Content saved before
  * that support was adopted still carries the older `width` and `widthUnit`
@@ -383,18 +384,12 @@ function apply_block_core_search_border_styles( $attributes, $property, &$wrappe
  *
  * @param array $attributes The block attributes.
  *
- * @return string|null The CSS width, or null if none is set.
+ * @return string|null The width, or null if none is set.
  */
 function block_core_search_get_width( $attributes ) {
 	$width = $attributes['style']['dimensions']['width'] ?? null;
 
 	if ( is_string( $width ) && '' !== $width ) {
-		// Turn a preset reference such as `var:preset|dimension|50` into its CSS variable.
-		if ( str_starts_with( $width, 'var:preset|dimension|' ) ) {
-			$slug = _wp_to_kebab_case( substr( $width, strlen( 'var:preset|dimension|' ) ) );
-			return "var(--wp--preset--dimension--$slug)";
-		}
-
 		/*
 		 * The Width control's leftmost step is labelled "None" and writes the
 		 * string '0', meaning no width rather than a zero-width field. Either
@@ -435,17 +430,11 @@ function styles_for_block_core_search( $attributes ) {
 		'button-inside' === $attributes['buttonPosition'];
 	$show_label       = ( isset( $attributes['showLabel'] ) ) && false !== $attributes['showLabel'];
 
-	// Add width styles.
-	$width = block_core_search_get_width( $attributes );
-
-	if ( null !== $width ) {
-		$wrapper_styles[] = sprintf( 'width: %s;', esc_attr( $width ) );
-	}
-
-	// Add minimum width and height styles.
+	// Add width and minimum width and height styles.
 	$dimensions_styles = wp_style_engine_get_styles(
 		array(
 			'dimensions' => array(
+				'width'     => block_core_search_get_width( $attributes ),
 				'minWidth'  => $attributes['style']['dimensions']['minWidth'] ?? null,
 				'minHeight' => $attributes['style']['dimensions']['minHeight'] ?? null,
 			),
