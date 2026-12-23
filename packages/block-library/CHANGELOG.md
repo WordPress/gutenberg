@@ -31,6 +31,7 @@
 
 ### Enhancements
 
+-   Navigation Submenu: Target `.wp-block-navigation-submenu > .wp-block-navigation__submenu-container` for `border`, `color`, and `spacing.padding` selectors in `block.json` so `theme.json` and Global Styles apply to the dropdown container instead of the parent list item ([#85278](https://github.com/WordPress/gutenberg/pull/85278)).
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
