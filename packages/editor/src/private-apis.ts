@@ -18,6 +18,7 @@ import { StyleBookPreview } from './components/style-book';
 import { useGlobalStyles, useStyle } from './components/global-styles/hooks';
 import { GlobalStylesActionMenu } from './components/global-styles/menu';
 import UploadProgressSnackbar from './components/upload-progress-snackbar';
+import useRegisterWelcomeGuide from './components/start-page-options/use-register-welcome-guide';
 
 const { store: interfaceStore, ...remainingInterfaceApis } = interfaceApis;
 
@@ -37,6 +38,7 @@ lock( privateApis, {
 	ViewMoreMenuGroup,
 	ResizableEditor,
 	UploadProgressSnackbar,
+	useRegisterWelcomeGuide,
 	// Global Styles
 	GlobalStylesUIWrapper,
 	GlobalStylesActionMenu,
