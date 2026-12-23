@@ -330,8 +330,6 @@ export interface LightboxStore {
 		readonly hasNextImage: boolean;
 		readonly hasPreviousImage: boolean;
 		readonly overlayOpened: boolean;
-		readonly roleAttribute: string | null;
-		readonly ariaModal: string | null;
 		readonly ariaLabel: string | undefined;
 		readonly closeButtonAriaLabel: string | undefined;
 		readonly prevButtonAriaLabel: string | undefined;
@@ -349,6 +347,8 @@ export interface LightboxStore {
 		showPreviousImage: ( event: Event ) => void;
 		showNextImage: ( event: Event ) => void;
 		handleKeydown: ( event: KeyboardEvent ) => void;
+		handleCancel: ( event: Event ) => void;
+		handleClose: () => void;
 		handleTouchMove: ( event: TouchEvent ) => void;
 		handleTouchStart: ( event: TouchEvent ) => void;
 		handleTouchCancel: () => void;
@@ -363,7 +363,6 @@ export interface LightboxStore {
 		setOverlayStyles: () => void;
 		setButtonStyles: () => void;
 		setOverlayFocus: () => void;
-		setInertElements: () => void;
 		initTriggerButton: () => void;
 		setCaption: () => void;
 	};
