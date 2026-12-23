@@ -1,21 +1,26 @@
-/**
- * External dependencies
- */
-import { RuleTester } from 'eslint';
-
-/**
- * Internal dependencies
- */
+import { describe, it } from 'vitest';
+import configureRuleTester from '../../test-utils/configure-rule-tester';
 import rule from '../i18n-translator-comments';
 
+const RuleTester = configureRuleTester( { describe, it } );
+
 const ruleTester = new RuleTester( {
-	parserOptions: {
+	languageOptions: {
 		ecmaVersion: 6,
 	},
 } );
 
 ruleTester.run( 'i18n-translator-comments', rule, {
 	valid: [
+		{
+			code: `__( 'Done: 100%% %%s' )`,
+		},
+		{
+			// A variable argument must not crash the rule.
+			code: `
+// translators: %d: Number of items.
+_n( '%d item', plural, count )`,
+		},
 		{
 			code: `
 		// translators: %s: Color
@@ -105,6 +110,10 @@ _x( '"%1$s"/ %2$s', 'caption' );
 		},
 	],
 	invalid: [
+		{
+			code: `__( 'Done: 100%%%s' )`,
+			errors: [ { messageId: 'missing' } ],
+		},
 		{
 			code: `
 		sprintf( __( 'Color: %s' ), color );`,

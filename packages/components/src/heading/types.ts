@@ -1,21 +1,7 @@
-/**
- * Internal dependencies
- */
 import type { Props as TextProps } from '../text/types';
 
 export type HeadingSize =
-	| 1
-	| 2
-	| 3
-	| 4
-	| 5
-	| 6
-	| '1'
-	| '2'
-	| '3'
-	| '4'
-	| '5'
-	| '6';
+	1 | 2 | 3 | 4 | 5 | 6 | '1' | '2' | '3' | '4' | '5' | '6';
 
 export type HeadingProps = Omit< TextProps, 'isBlock' | 'color' | 'weight' > & {
 	/**
@@ -36,7 +22,7 @@ export type HeadingProps = Omit< TextProps, 'isBlock' | 'color' | 'weight' > & {
 	/**
 	 * Adjusts the text color.
 	 *
-	 * @default '#1e1e1e'
+	 * @default 'var(--wpds-color-foreground-content-neutral-strong)'
 	 */
 	color?: TextProps[ 'color' ];
 	/**

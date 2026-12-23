@@ -1,5 +1,11 @@
 <?php
 /**
+ * Script modules support for block metadata.
+ *
+ * @package gutenberg
+ */
+
+/**
  * Add module fields from block metadata to WP_Block_Type settings.
  *
  * This filter allows us to register modules from block metadata and attach additional fields to
@@ -151,10 +157,7 @@ function gutenberg_register_view_module_ids_rest_field() {
 		array(
 			'get_callback' => function ( $item ) {
 				$block_type = WP_Block_Type_Registry::get_instance()->get_registered( $item['name'] );
-				if ( isset( $block_type->view_script_module_ids ) ) {
-					return $block_type->view_script_module_ids;
-				}
-				return array();
+				return $block_type->view_script_module_ids ?? array();
 			},
 		)
 	);

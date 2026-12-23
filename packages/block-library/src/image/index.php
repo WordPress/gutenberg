@@ -6,8 +6,131 @@
  */
 
 /**
- * Renders the `core/image` block on the server,
- * adding a data-id attribute to the element if core/gallery has added on pre-render.
+ * Applies the Image's caption position at render time.
+ *
+ * @since 7.2.0
+ *
+ * @param array  $attributes       The block attributes.
+ * @param string $content          The rendered Image block.
+ * @param bool   $can_size_caption Whether the overlay can use the Image dimensions.
+ * @return string The Image block with its caption position styles.
+ */
+function block_core_image_render_caption_position( $attributes, $content, $can_size_caption ) {
+	$base_position = $attributes['captionPosition'] ?? null;
+	$style         = is_array( $attributes['style'] ?? null ) ? $attributes['style'] : array();
+	$mobile_style  = $style['@mobile'] ?? null;
+	$tablet_style  = $style['@tablet'] ?? null;
+	if (
+		null === $base_position &&
+		! ( is_array( $mobile_style ) && isset( $mobile_style['captionPosition'] ) ) &&
+		! ( is_array( $tablet_style ) && isset( $tablet_style['captionPosition'] ) )
+	) {
+		return $content;
+	}
+
+	if ( false === stripos( $content, '<figcaption' ) ) {
+		return $content;
+	}
+
+	$processor = new WP_HTML_Tag_Processor( $content );
+	if ( ! $processor->next_tag( 'FIGURE' ) ) {
+		return $content;
+	}
+	$can_size_caption = $can_size_caption && ! $processor->has_class( 'has-custom-border' ) && ! $processor->has_class( 'is-style-rounded' );
+	$width            = $attributes['width'] ?? null;
+	$height           = $attributes['height'] ?? null;
+	$size_slug        = $attributes['sizeSlug'] ?? null;
+	$has_size_slug    = is_string( $size_slug ) && '' !== $size_slug;
+
+	$get_caption_position_styles = static function ( $position, $width, $height ) use ( $can_size_caption, $has_size_slug ) {
+		if ( 'overlay' !== $position && 'outside' !== $position ) {
+			return array();
+		}
+
+		$declarations = array( '--wp--image-caption-position' => $position );
+		if ( 'overlay' === $position ) {
+			$declarations['position'] = 'relative';
+		}
+		if ( 'overlay' !== $position || ! $can_size_caption ) {
+			return $declarations;
+		}
+		$uses_resolution_width = $has_size_slug && in_array( $width, array( null, '', 'auto' ), true );
+		if ( is_string( $width ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $width ) ) {
+			$declarations['--wp--image-caption-width'] = $width;
+		} elseif ( $uses_resolution_width || ( is_string( $height ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $height ) ) ) {
+			$declarations['--wp--image-caption-display'] = 'grid';
+		}
+		return $declarations;
+	};
+
+	$base_styles     = $get_caption_position_styles( $base_position, $width, $height );
+	$viewport_styles = array();
+	if ( is_array( $mobile_style ) || is_array( $tablet_style ) ) {
+		$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
+		$media_queries     = array();
+		if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+			$media_queries = wp_get_viewport_media_queries( $viewport_settings );
+		} elseif ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+			$media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+		}
+
+		$defaults = array(
+			'--wp--image-caption-width'   => 'initial',
+			'--wp--image-caption-display' => 'initial',
+		);
+		foreach ( $media_queries as $viewport => $media_query ) {
+			$viewport_style = $style[ $viewport ] ?? null;
+			if ( ! is_array( $viewport_style ) ) {
+				continue;
+			}
+
+			$position     = $viewport_style['captionPosition'] ?? null;
+			$dimensions   = is_array( $viewport_style['dimensions'] ?? null ) ? $viewport_style['dimensions'] : array();
+			$declarations = $get_caption_position_styles(
+				in_array( $position, array( 'overlay', 'outside' ), true ) ? $position : $base_position,
+				$dimensions['width'] ?? $width,
+				$dimensions['height'] ?? $height
+			);
+			$overrides    = array_diff_assoc( $declarations + $defaults, $base_styles + $defaults );
+			if ( $overrides ) {
+				$viewport_styles[ $media_query ] = $overrides;
+			}
+		}
+	}
+
+	if ( $base_styles ) {
+		$declarations = new WP_Style_Engine_CSS_Declarations( $base_styles );
+		$inline_style = $processor->get_attribute( 'style' );
+		$processor->set_attribute(
+			'style',
+			$declarations->get_declarations_string() . ( is_string( $inline_style ) ? $inline_style : '' )
+		);
+	}
+
+	if ( $viewport_styles ) {
+		$style_id = wp_unique_id( 'image-caption-' );
+		$processor->set_attribute( 'data-image-caption-id', $style_id );
+		$rules = array();
+		foreach ( $viewport_styles as $media_query => $declarations ) {
+			foreach ( $declarations as $property => $value ) {
+				if ( 'position' !== $property ) {
+					$declarations[ $property ] = $value . ' !important';
+				}
+			}
+			$rules[] = array(
+				'selector'     => "figure[data-image-caption-id=\"{$style_id}\"]",
+				'declarations' => $declarations,
+				'rules_group'  => $media_query,
+			);
+		}
+		wp_style_engine_get_stylesheet_from_css_rules( $rules, array( 'context' => 'block-supports' ) );
+	}
+
+	return $processor->get_updated_html();
+}
+
+/**
+ * Renders the `core/image` block on the server.
  *
  * @since 5.9.0
  *
@@ -15,7 +138,7 @@
  * @param string   $content    The block content.
  * @param WP_Block $block      The block object.
  *
- * @return string The block content with the data-id attribute added.
+ * @return string The rendered block content.
  */
 function render_block_core_image( $attributes, $content, $block ) {
 	if ( false === stripos( $content, '<img' ) ) {
@@ -117,7 +240,7 @@ function render_block_core_image( $attributes, $content, $block ) {
 		 * if the way the blocks are rendered changes, or if a new kind of filter is
 		 * introduced.
 		 */
-		add_filter( 'render_block_core/image', 'block_core_image_render_lightbox', 15, 2 );
+		add_filter( 'render_block_core/image', 'block_core_image_render_lightbox', 15, 3 );
 	} else {
 		/*
 		 * Remove the filter if previously added by other Image blocks.
@@ -127,9 +250,12 @@ function render_block_core_image( $attributes, $content, $block ) {
 
 	$output = $processor->get_updated_html();
 	if ( ! empty( $figcaption_span ) ) {
-		return substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
+		$output = substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
 	}
-	return $output;
+	// Gallery items and wide or full alignments get their width from the layout.
+	$can_size_caption = ! isset( $block->context['imageCrop'] ) && ! in_array( $attributes['align'] ?? null, array( 'wide', 'full' ), true );
+
+	return block_core_image_render_caption_position( $attributes, $output, $can_size_caption );
 }
 
 /**
@@ -171,18 +297,59 @@ function block_core_image_get_lightbox_settings( $block ) {
  *
  * @since 6.4.0
  *
- * @param string $block_content Rendered block content.
- * @param array  $block         Block object.
+ * @param string   $block_content  Rendered block content.
+ * @param array    $block          Block object.
+ * @param WP_Block $block_instance Block instance.
  *
  * @return string Filtered block content.
  */
-function block_core_image_render_lightbox( $block_content, $block ) {
+function block_core_image_render_lightbox( $block_content, array $block, WP_Block $block_instance ) {
 	/*
 	 * If there's no IMG tag in the block then return the given block content
 	 * as-is. There's nothing that this code can knowingly modify to add the
 	 * lightbox behavior.
 	 */
-	$processor = new WP_HTML_Tag_Processor( $block_content );
+	$processor = new class( $block_content ) extends WP_HTML_Tag_Processor {
+		/**
+		 * Extracts a caption starting at the selected figure's opening tag.
+		 *
+		 * @since 7.3.0
+		 *
+		 * @return string Sanitized caption HTML, or an empty string.
+		 */
+		public function block_core_image_get_lightbox_caption(): string {
+			$figure_depth  = 1;
+			$caption_start = null;
+			$query         = array( 'tag_closers' => 'visit' );
+
+			while ( $figure_depth > 0 && $this->next_tag( $query ) ) {
+				$tag = $this->get_tag();
+				if ( 'FIGURE' === $tag ) {
+					$figure_depth += $this->is_tag_closer() ? -1 : 1;
+					continue;
+				}
+				if ( 1 !== $figure_depth || 'FIGCAPTION' !== $tag ) {
+					continue;
+				}
+
+				if ( ! $this->is_tag_closer() ) {
+					if ( null !== $caption_start ) {
+						return '';
+					}
+					$this->set_bookmark( 'caption' );
+					$opener        = $this->bookmarks['caption'];
+					$caption_start = $opener->start + $opener->length;
+				} elseif ( null !== $caption_start ) {
+					$this->set_bookmark( 'caption' );
+					$caption_end = $this->bookmarks['caption']->start;
+					return wp_kses_post( substr( $this->get_updated_html(), $caption_start, $caption_end - $caption_start ) );
+				}
+			}
+
+			return '';
+		}
+	};
+
 	if ( $processor->next_tag( 'figure' ) ) {
 		$processor->set_bookmark( 'figure' );
 	}
@@ -190,20 +357,36 @@ function block_core_image_render_lightbox( $block_content, $block ) {
 		return $block_content;
 	}
 
-	$alt               = $processor->get_attribute( 'alt' );
-	$img_uploaded_src  = $processor->get_attribute( 'src' );
-	$img_class_names   = $processor->get_attribute( 'class' );
-	$img_styles        = $processor->get_attribute( 'style' );
-	$img_width         = 'none';
-	$img_height        = 'none';
-	$img_srcset        = false;
-	$aria_label        = __( 'Enlarge' );
-	$dialog_aria_label = __( 'Enlarged image' );
+	$alt              = $processor->get_attribute( 'alt' );
+	$img_uploaded_src = $processor->get_attribute( 'src' );
+	$img_class_names  = $processor->get_attribute( 'class' );
+	$img_styles       = $processor->get_attribute( 'style' );
+	$img_width        = 'none';
+	$img_height       = 'none';
+	$img_srcset       = false;
 
-	if ( isset( $block['attrs']['id'] ) ) {
-		$img_uploaded_src = wp_get_attachment_url( $block['attrs']['id'] );
-		$img_metadata     = wp_get_attachment_metadata( $block['attrs']['id'] );
-		$img_srcset       = wp_get_attachment_image_srcset( $block['attrs']['id'] );
+	wp_interactivity_config(
+		'core/image',
+		array(
+			'defaultAriaLabel' => __( 'Enlarged image' ),
+			'closeButtonText'  => esc_html__( 'Close' ),
+			'prevButtonText'   => esc_html_x( 'Previous', 'previous image in lightbox' ),
+			'nextButtonText'   => esc_html_x( 'Next', 'next image in lightbox' ),
+		)
+	);
+
+	if ( $alt ) {
+		/* translators: %s: Image alt text. */
+		$custom_aria_label = sprintf( __( 'Enlarged image: %s' ), $alt );
+	}
+
+	// Read the id from the block instance, which has the values from block bindings.
+	if ( ! empty( $block_instance->attributes['id'] ) ) {
+		$img_uploaded_src = wp_get_attachment_url( $block_instance->attributes['id'] );
+		$img_metadata     = wp_get_attachment_metadata( $block_instance->attributes['id'] );
+		$has_dimensions   = ( $img_metadata['width'] ?? '' ) && ( $img_metadata['height'] ?? '' );
+		$srcset_size      = $has_dimensions ? array( $img_metadata['width'], $img_metadata['height'] ) : 'large';
+		$img_srcset       = wp_get_attachment_image_srcset( $block_instance->attributes['id'], $srcset_size );
 		$img_width        = $img_metadata['width'] ?? 'none';
 		$img_height       = $img_metadata['height'] ?? 'none';
 	}
@@ -213,25 +396,35 @@ function block_core_image_render_lightbox( $block_content, $block ) {
 	$figure_class_names = $processor->get_attribute( 'class' );
 	$figure_styles      = $processor->get_attribute( 'style' );
 
+	// Read the rendered caption so dynamic gallery images are covered too.
+	$caption = '';
+	if ( false !== stripos( $block_content, '<figcaption' ) ) {
+		$caption = $processor->block_core_image_get_lightbox_caption();
+		$processor->seek( 'figure' );
+	}
+
 	// Create unique id and set the image metadata in the state.
 	$unique_image_id = uniqid();
-
 	wp_interactivity_state(
 		'core/image',
 		array(
 			'metadata' => array(
 				$unique_image_id => array(
-					'uploadedSrc'      => $img_uploaded_src,
-					'lightboxSrcset'   => $img_srcset,
-					'figureClassNames' => $figure_class_names,
-					'figureStyles'     => $figure_styles,
-					'imgClassNames'    => $img_class_names,
-					'imgStyles'        => $img_styles,
-					'targetWidth'      => $img_width,
-					'targetHeight'     => $img_height,
-					'scaleAttr'        => $block['attrs']['scale'] ?? false,
-					'ariaLabel'        => $dialog_aria_label,
-					'alt'              => $alt,
+					'uploadedSrc'            => $img_uploaded_src,
+					'lightboxSrcset'         => $img_srcset,
+					'figureClassNames'       => $figure_class_names,
+					'figureStyles'           => $figure_styles,
+					'imgClassNames'          => $img_class_names,
+					'imgStyles'              => $img_styles,
+					'targetWidth'            => $img_width,
+					'targetHeight'           => $img_height,
+					'scaleAttr'              => $block['attrs']['scale'] ?? false,
+					'alt'                    => $alt,
+					'caption'                => $caption,
+					'galleryId'              => $block_instance->context['galleryId'] ?? null,
+					'customAriaLabel'        => $custom_aria_label ?? null,
+					'navigationButtonType'   => $block_instance->context['navigationButtonType'] ?? 'icon',
+					'triggerButtonAriaLabel' => __( 'Enlarge' ),
 				),
 			),
 		)
@@ -242,9 +435,7 @@ function block_core_image_render_lightbox( $block_content, $block ) {
 	$processor->set_attribute(
 		'data-wp-context',
 		wp_json_encode(
-			array(
-				'imageId' => $unique_image_id,
-			),
+			array( 'imageId' => $unique_image_id ),
 			JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
 		)
 	);
@@ -273,27 +464,42 @@ function block_core_image_render_lightbox( $block_content, $block ) {
 	$body_content = $processor->get_updated_html();
 
 	// Adds a button alongside image in the body content.
-	$img = null;
-	preg_match( '/<img[^>]+>/', $body_content, $img );
-
 	$button =
-		$img[0]
-		. '<button
+		'<button
 			class="lightbox-trigger"
 			type="button"
 			aria-haspopup="dialog"
-			aria-label="' . esc_attr( $aria_label ) . '"
+			data-wp-bind--aria-label="state.thisImage.triggerButtonAriaLabel"
 			data-wp-init="callbacks.initTriggerButton"
 			data-wp-on--click="actions.showLightbox"
-			data-wp-style--right="state.imageButtonRight"
-			data-wp-style--top="state.imageButtonTop"
+			data-wp-style--right="state.thisImage.buttonRight"
+			data-wp-style--top="state.thisImage.buttonTop"
 		>
 			<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 12 12">
 				<path fill="#fff" d="M2 0a2 2 0 0 0-2 2v2h1.5V2a.5.5 0 0 1 .5-.5h2V0H2Zm2 10.5H2a.5.5 0 0 1-.5-.5V8H0v2a2 2 0 0 0 2 2h2v-1.5ZM8 12v-1.5h2a.5.5 0 0 0 .5-.5V8H12v2a2 2 0 0 1-2 2H8Zm2-12a2 2 0 0 1 2 2v2h-1.5V2a.5.5 0 0 0-.5-.5H8V0h2Z" />
 			</svg>
 		</button>';
 
-	$body_content = preg_replace( '/<img[^>]+>/', $button, $body_content );
+	$button_processor = new class( $body_content ) extends WP_HTML_Tag_Processor {
+		/**
+		 * Inserts HTML immediately after the current token.
+		 *
+		 * @since 7.1.4
+		 *
+		 * @param string $html HTML to insert.
+		 */
+		public function block_core_image_insert_after( string $html ) {
+			$this->set_bookmark( 'here' );
+			$span = $this->bookmarks['here'];
+
+			$this->lexical_updates[] = new WP_HTML_Text_Replacement( $span->start + $span->length, 0, $html );
+		}
+	};
+
+	if ( $button_processor->next_tag( 'img' ) ) {
+		$button_processor->block_core_image_insert_after( $button );
+	}
+	$body_content = $button_processor->get_updated_html();
 
 	add_action( 'wp_footer', 'block_core_image_print_lightbox_overlay' );
 
@@ -304,7 +510,13 @@ function block_core_image_render_lightbox( $block_content, $block ) {
  * @since 6.5.0
  */
 function block_core_image_print_lightbox_overlay() {
-	$close_button_label = esc_attr__( 'Close' );
+	$dialog_label      = esc_attr__( 'Enlarged images' );
+	$close_button_text = esc_attr__( 'Close' );
+	$prev_button_text  = esc_attr_x( 'Previous', 'previous image in lightbox' );
+	$next_button_text  = esc_attr_x( 'Next', 'next image in lightbox' );
+	$close_button_icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m13.06 12 6.47-6.47-1.06-1.06L12 10.94 5.53 4.47 4.47 5.53 10.94 12l-6.47 6.47 1.06 1.06L12 13.06l6.47 6.47 1.06-1.06L13.06 12Z"></path></svg>';
+	$prev_button_icon  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M14.6 7l-1.2-1L8 12l5.4 6 1.2-1-4.6-5z"></path></svg>';
+	$next_button_icon  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M10.6 6L9.4 7l4.6 5-4.6 5 1.2 1 5.4-6z"></path></svg>';
 
 	// If the current theme does NOT have a `theme.json`, or the colors are not
 	// defined, it needs to set the background color & close button color to some
@@ -324,39 +536,47 @@ function block_core_image_print_lightbox_overlay() {
 	echo <<<HTML
 		<div
 			class="wp-lightbox-overlay zoom"
+			aria-label="{$dialog_label}"
 			data-wp-interactive="core/image"
 			data-wp-router-region='{ "id": "core/image-overlay", "attachTo": "body" }'
 			data-wp-key="wp-lightbox-overlay"
 			data-wp-context='{}'
 			data-wp-bind--role="state.roleAttribute"
-			data-wp-bind--aria-label="state.currentImage.ariaLabel"
+			data-wp-bind--aria-label="state.ariaLabel"
 			data-wp-bind--aria-modal="state.ariaModal"
 			data-wp-class--active="state.overlayEnabled"
 			data-wp-class--show-closing-animation="state.overlayOpened"
-			data-wp-watch="callbacks.setOverlayFocus"
+			data-wp-watch---focus="callbacks.setOverlayFocus"
+			data-wp-watch---inert="callbacks.setInertElements"
 			data-wp-on--keydown="actions.handleKeydown"
 			data-wp-on--touchstart="actions.handleTouchStart"
 			data-wp-on--touchmove="actions.handleTouchMove"
 			data-wp-on--touchend="actions.handleTouchEnd"
-			data-wp-on--click="actions.hideLightbox"
+			data-wp-on--touchcancel="actions.handleTouchCancel"
+			data-wp-on--wheel="actions.handleCaptionWheel"
 			data-wp-on-window--resize="callbacks.setOverlayStyles"
 			data-wp-on-window--scroll="actions.handleScroll"
 			data-wp-bind--style="state.overlayStyles"
 			tabindex="-1"
 			>
-				<button type="button" aria-label="$close_button_label" style="fill: $close_button_color" class="close-button">
-					<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m13.06 12 6.47-6.47-1.06-1.06L12 10.94 5.53 4.47 4.47 5.53 10.94 12l-6.47 6.47 1.06 1.06L12 13.06l6.47 6.47 1.06-1.06L13.06 12Z"></path></svg>
+				<button type="button" style="fill:{$close_button_color}" class="wp-lightbox-close-button" data-wp-on--click="actions.hideLightbox" data-wp-bind--aria-label="state.closeButtonAriaLabel">
+					<span class="wp-lightbox-close-icon" data-wp-bind--hidden="!state.hasNavigationIcon">{$close_button_icon}</span>
+					<span class="wp-lightbox-close-text" data-wp-bind--hidden="!state.hasNavigationText">{$close_button_text}</span>
 				</button>
-				<div class="lightbox-image-container">
-					<figure data-wp-bind--class="state.currentImage.figureClassNames" data-wp-bind--style="state.figureStyles">
-						<img data-wp-bind--alt="state.currentImage.alt" data-wp-bind--class="state.currentImage.imgClassNames" data-wp-bind--style="state.imgStyles" data-wp-bind--src="state.currentImage.currentSrc">
+				<button type="button" style="fill:{$close_button_color}" class="wp-lightbox-navigation-button wp-lightbox-navigation-button-prev" data-wp-bind--hidden="!state.hasNavigation" data-wp-on--click="actions.showPreviousImage" data-wp-bind--aria-label="state.prevButtonAriaLabel">
+					<span class="wp-lightbox-navigation-icon" data-wp-bind--hidden="!state.hasNavigationIcon">{$prev_button_icon}</span>
+					<span class="wp-lightbox-navigation-text" data-wp-bind--hidden="!state.hasNavigationText">{$prev_button_text}</span>
+				</button>
+				<div class="lightbox-image-container lightbox-thumbnail-container">
+					<figure data-wp-bind--class="state.selectedImage.figureClassNames" data-wp-bind--style="state.figureStyles">
+						<img data-wp-bind--alt="state.selectedImage.alt" data-wp-bind--class="state.selectedImage.imgClassNames" data-wp-bind--style="state.imgStyles" data-wp-bind--src="state.selectedImage.currentSrc">
 					</figure>
 				</div>
 				<div class="lightbox-image-container">
-					<figure data-wp-bind--class="state.currentImage.figureClassNames" data-wp-bind--style="state.figureStyles">
+					<figure data-wp-bind--class="state.selectedImage.figureClassNames" data-wp-bind--style="state.figureStyles">
 						<img
-							data-wp-bind--alt="state.currentImage.alt"
-							data-wp-bind--class="state.currentImage.imgClassNames"
+							data-wp-bind--alt="state.selectedImage.alt"
+							data-wp-bind--class="state.selectedImage.imgClassNames"
 							data-wp-bind--style="state.imgStyles"
 							data-wp-bind--src="state.enlargedSrc"
 							data-wp-bind--srcset="state.enlargedSrcset"
@@ -364,7 +584,25 @@ function block_core_image_print_lightbox_overlay() {
 						>
 					</figure>
 				</div>
-				<div class="scrim" style="background-color: $background_color" aria-hidden="true"></div>
+				<div class="wp-lightbox-caption-scroll" data-wp-bind--hidden="!state.selectedImage.caption">
+					<div class="wp-lightbox-caption-spacer" aria-hidden="true"></div>
+					<div class="wp-lightbox-caption-panel" style="background-color: {$background_color}">
+						<div
+							class="wp-element-caption wp-lightbox-caption"
+							data-wp-watch="callbacks.setCaption"
+						></div>
+					</div>
+				</div>
+				<div class="wp-lightbox-caption-panel wp-lightbox-caption-measure" aria-hidden="true">
+					<div class="wp-element-caption wp-lightbox-caption">&nbsp;</div>
+				</div>
+				<button type="button" style="fill:{$close_button_color}" class="wp-lightbox-navigation-button wp-lightbox-navigation-button-next" data-wp-bind--hidden="!state.hasNavigation" data-wp-on--click="actions.showNextImage" data-wp-bind--aria-label="state.nextButtonAriaLabel">
+					<span class="wp-lightbox-navigation-text" data-wp-bind--hidden="!state.hasNavigationText">{$next_button_text}</span>
+					<span class="wp-lightbox-navigation-icon" data-wp-bind--hidden="!state.hasNavigationIcon">{$next_button_icon}</span>
+				</button>
+				<div data-wp-text="state.ariaLabel" aria-live="polite" aria-atomic="true" class="screen-reader-text"></div>
+				<div class="scrim" style="background-color: {$background_color}" aria-hidden="true" data-wp-on--click="actions.hideLightbox"></div>
+				<svg class="wp-lightbox-loading-indicator" style="color:{$close_button_color}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="m 12 0 a 12 12 0 0 1 0 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
 		</div>
 HTML;
 }

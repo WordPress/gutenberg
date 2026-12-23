@@ -1,23 +1,15 @@
-/**
- * External dependencies
- */
 import { dequal } from 'dequal';
-
-/**
- * WordPress dependencies
- */
 import { useCallback, useMemo } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import type { View } from '@wordpress/dataviews';
-// @ts-ignore - Preferences package is not typed
 import { store as preferencesStore } from '@wordpress/preferences';
-
-/**
- * Internal dependencies
- */
 import { generatePreferenceKey } from './preference-keys';
-import { mergeActiveFilters, stripActiveFilterFields } from './filter-utils';
-import type { ViewConfig } from './types';
+import {
+	getApplicablePersistedView,
+	getUserModifications,
+	resolveView,
+} from './resolve-view';
+import type { ViewConfig, ViewOverrides } from './types';
 
 interface UseViewReturn {
 	view: View;
@@ -26,28 +18,15 @@ interface UseViewReturn {
 	resetToDefault: () => void;
 }
 
-function omit< T extends object, K extends keyof T >(
-	obj: T,
-	keys: K[]
-): Omit< T, K > {
-	const result = { ...obj };
-	for ( const key of keys ) {
-		delete result[ key ];
-	}
-	return result;
-}
-
 /**
  * Hook for managing DataViews view state with local persistence.
  *
- * @param config                     Configuration object for loading the view.
- * @param config.kind                Entity kind (e.g., 'postType', 'taxonomy', 'root').
- * @param config.name                Specific entity name.
- * @param config.slug                View identifier.
- * @param config.defaultView         Default view configuration.
- * @param config.activeFilters       Filters applied on top of the view but never persisted.
- * @param config.queryParams         Object with `page` and/or `search` from URL.
- * @param config.onChangeQueryParams Optional callback to update URL parameters.
+ * Only the properties the user actually modified are persisted: every other
+ * property keeps resolving out of the layers below, so a change to the default
+ * view, to the layout defaults or to the active view overrides keeps showing
+ * through.
+ *
+ * @param config Configuration object for loading the view.
  *
  * @return Object with current view, modification state, and update functions.
  */
@@ -57,89 +36,94 @@ export function useView( config: ViewConfig ): UseViewReturn {
 		name,
 		slug,
 		defaultView,
-		activeFilters,
+		defaultLayouts,
+		activeViewOverrides,
 		queryParams,
 		onChangeQueryParams,
 	} = config;
 
 	const preferenceKey = generatePreferenceKey( kind, name, slug );
-	const persistedView: View | undefined = useSelect(
+	const persistedView: ViewOverrides | undefined = useSelect(
 		( select ) => {
 			return select( preferencesStore ).get(
 				'core/views',
 				preferenceKey
-			) as View | undefined;
+			) as ViewOverrides | undefined;
 		},
 		[ preferenceKey ]
 	);
 	const { set } = useDispatch( preferencesStore );
 
-	const baseView: View = persistedView ?? defaultView;
-	const page = Number( queryParams?.page ?? baseView.page ?? 1 );
-	const search = queryParams?.search ?? baseView.search ?? '';
+	const page = Number( queryParams?.page ?? 1 );
+	const search = queryParams?.search ?? '';
 
-	// Merge URL query parameters (page, search) and activeFilters into the view
-	const view: View = useMemo( () => {
-		return mergeActiveFilters(
-			{
-				...baseView,
+	const view = useMemo(
+		() =>
+			resolveView( {
+				defaultView,
+				defaultLayouts,
+				activeViewOverrides,
+				persistedView,
 				page,
 				search,
-			},
-			activeFilters
-		);
-	}, [ baseView, page, search, activeFilters ] );
+			} ),
+		[
+			defaultView,
+			defaultLayouts,
+			activeViewOverrides,
+			persistedView,
+			page,
+			search,
+		]
+	);
 
-	const isModified = !! persistedView;
+	// A persisted `type` the layouts do not offer is ignored on read, so it
+	// does not count as a modification either: there is nothing to reset.
+	const applicablePersistedView = getApplicablePersistedView(
+		persistedView,
+		defaultLayouts
+	);
+	const isModified =
+		!! applicablePersistedView &&
+		Object.keys( applicablePersistedView ).length > 0;
 
 	const updateView = useCallback(
 		( newView: View ) => {
-			// Extract URL params (page, search) from the new view
-			const urlParams: { page?: number; search?: string } = {
-				page: newView?.page,
-				search: newView?.search,
+			// `page` and `search` live in the URL, not in the preference: they
+			// are reported back to the consumer instead of being persisted.
+			const newQueryParams = {
+				page: Number( newView?.page ?? 1 ),
+				search: newView?.search ?? '',
 			};
-			// Strip activeFilters and URL params before persisting
-			// Cast is safe: omitting page/search doesn't change the discriminant (type field)
-			const preferenceView = stripActiveFilterFields(
-				omit( newView, [ 'page', 'search' ] ) as View,
-				activeFilters
-			);
-
-			// If we have URL handling enabled, separate URL state from preference state
 			if (
 				onChangeQueryParams &&
-				! dequal( urlParams, { page, search } )
+				! dequal( newQueryParams, { page, search } )
 			) {
-				onChangeQueryParams( urlParams );
+				onChangeQueryParams( newQueryParams );
 			}
 
-			// Compare with baseView and defaultView after stripping activeFilters
-			const comparableBaseView = stripActiveFilterFields(
-				baseView,
-				activeFilters
-			);
-			const comparableDefaultView = stripActiveFilterFields(
+			const modifications = getUserModifications( newView, {
 				defaultView,
-				activeFilters
-			);
-
-			// Only persist non-URL preferences if different from baseView
-			if ( ! dequal( comparableBaseView, preferenceView ) ) {
-				if ( dequal( preferenceView, comparableDefaultView ) ) {
-					set( 'core/views', preferenceKey, undefined );
-				} else {
-					set( 'core/views', preferenceKey, preferenceView );
-				}
+				defaultLayouts,
+				activeViewOverrides,
+				persistedView,
+			} );
+			// Compared against the preference as stored, so a persisted `type`
+			// the layouts do not offer is written out on the first update.
+			if ( ! dequal( modifications, persistedView ) ) {
+				// `undefined` clears the preference: the user reverted every
+				// property they had modified.
+				set( 'core/views', preferenceKey, modifications );
 			}
 		},
 		[
 			onChangeQueryParams,
 			page,
 			search,
-			baseView,
 			defaultView,
-			activeFilters,
+			defaultLayouts,
+			activeViewOverrides,
+			persistedView,
 			set,
 			preferenceKey,
 		]

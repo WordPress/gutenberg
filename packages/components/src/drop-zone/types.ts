@@ -1,5 +1,3 @@
-export type DropType = 'file' | 'html' | 'default';
-
 export type DropZoneProps = {
 	/**
 	 * A CSS `class` to give to the wrapper element.
@@ -10,7 +8,7 @@ export type DropZoneProps = {
 	 *
 	 * @default "upload"
 	 */
-	icon?: JSX.Element;
+	icon?: React.JSX.Element;
 	/**
 	 * A string to be shown within the drop zone area.
 	 *

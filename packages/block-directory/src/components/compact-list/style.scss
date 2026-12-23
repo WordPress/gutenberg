@@ -22,7 +22,8 @@
 }
 
 .block-directory-compact-list__item-title {
-	font-weight: $font-weight-medium;
+	color: var(--wpds-color-foreground-content-neutral-strong);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
 
 .block-directory-compact-list__item-author {

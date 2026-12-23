@@ -5,13 +5,18 @@
 	"title": "Comment Content",
 	"category": "theme",
 	"ancestor": [ "core/comment-template" ],
-	"description": "Displays the contents of a comment.",
+	"description": "Display the contents of a comment.",
 	"textdomain": "default",
 	"usesContext": [ "commentId" ],
 	"supports": {
 		"anchor": true,
+		"background": {
+			"gradient": true
+		},
 		"color": {
 			"gradients": true,
+			"heading": true,
+			"button": true,
 			"link": true,
 			"__experimentalDefaultControls": {
 				"background": true,
