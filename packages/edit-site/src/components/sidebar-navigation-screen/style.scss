@@ -49,7 +49,7 @@ $list-min-items: 4;
 	// short window, the content stops scrolling on its own and the whole
 	// screen scrolls instead, so that only one area scrolls. Nothing is
 	// sticky, so nothing can hide the focused item.
-	@container (max-height: #{$sidebar-navigation-item-min-height * $list-min-items}) {
+	@container (max-height: #{$sidebar-navigation-item-min-height * $list-min-items + $sidebar-navigation-item-gap * ($list-min-items - 1)}) {
 		flex: none;
 		overflow-y: visible;
 	}

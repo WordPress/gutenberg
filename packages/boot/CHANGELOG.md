@@ -5,7 +5,7 @@
 ### Enhancements
 
 -   Sidebar: Use the `--wpds-color-foreground-content-neutral-strong` token for headings ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
--   Sidebar: Show hovered, focused, and current items with the same neutral background, and the current item in bold. Items now have a 2px gap ([#88980](https://github.com/WordPress/gutenberg/pull/88980)).
+-   Sidebar: Show hovered, current, and keyboard-focused items with the same neutral background, and use a 2px gap between items ([#88980](https://github.com/WordPress/gutenberg/pull/88980)).
 
 ### Bug Fixes
 

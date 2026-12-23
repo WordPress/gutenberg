@@ -8,7 +8,7 @@
 	padding: $grid-unit-10 6px $grid-unit-10 $grid-unit-20;
 	border: none;
 	position: relative;
-	margin-block-end: 2px;
+	margin-block-end: $sidebar-navigation-item-gap;
 	min-height: $sidebar-navigation-item-min-height;
 
 	// Extend the clickable area into the gaps, so there is no dead space
@@ -16,7 +16,7 @@
 	&::before {
 		content: "";
 		position: absolute;
-		inset-block: -2px;
+		inset-block: -$sidebar-navigation-item-gap;
 		inset-inline: 0;
 	}
 
