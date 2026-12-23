@@ -206,7 +206,7 @@ END;
 		$this->assertSame( 1, preg_match_all( '/(?<![\w-])is-layout-flow(?![\w-])/', $markup ), 'Layout classes should only be added once.' );
 	}
 
-	public function test_block_gap_layout_is_not_added_to_nested_replies() {
+	public function test_block_gap_layout_applies_to_nested_replies() {
 		update_option( 'thread_comments', true );
 		update_option( 'thread_comments_depth', 5 );
 
@@ -216,10 +216,13 @@ END;
 				'comment_parent'       => self::$comment_ids[0],
 				'comment_author'       => 'Test',
 				'comment_author_email' => 'test@example.org',
-				'comment_content'      => 'Reply',
+				'comment_content'      => 'Reply<ol><li>List in a reply</li></ol>',
 				'comment_approved'     => '1',
 			)
 		);
+
+		add_filter( 'wp_theme_json_data_theme', array( $this, 'filter_enable_block_gap' ) );
+		WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
 
 		$parsed_blocks = parse_blocks(
 			'<!-- wp:comment-template {"style":{"spacing":{"blockGap":"48px"}}} --><!-- wp:comment-content /--><!-- /wp:comment-template -->'
@@ -232,14 +235,28 @@ END;
 		);
 		$markup        = $block->render();
 
+		remove_filter( 'wp_theme_json_data_theme', array( $this, 'filter_enable_block_gap' ) );
+		WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+
 		$processor = new WP_HTML_Tag_Processor( $markup );
 		$this->assertTrue( $processor->next_tag( 'ol' ) );
-		$this->assertTrue( $processor->has_class( 'is-layout-flow' ), 'Outer list is missing the layout class.' );
+		$this->assertTrue( $processor->has_class( 'wp-block-comment-template' ) );
+		$outer_layout_classes = array_diff( iterator_to_array( $processor->class_list(), false ), array( 'wp-block-comment-template' ) );
+		$this->assertContains( 'is-layout-flow', $outer_layout_classes, 'Outer list is missing the layout class.' );
+		$this->assertMatchesRegularExpression(
+			'/\bwp-container-core-comment-template-is-layout-[a-z0-9]+\b/',
+			implode( ' ', $outer_layout_classes ),
+			'Outer list is missing the container class that carries the block gap.'
+		);
 
 		$this->assertTrue( $processor->next_tag( 'ol' ), 'Nested reply list was not rendered.' );
-		$this->assertNull( $processor->get_attribute( 'class' ), 'Nested reply list should not have layout classes.' );
+		$this->assertTrue( $processor->has_class( 'wp-block-comment-template__replies' ) );
+		$this->assertFalse( $processor->has_class( 'wp-block-comment-template' ), 'Nested reply list should not get the block class.' );
+		foreach ( $outer_layout_classes as $class_name ) {
+			$this->assertTrue( $processor->has_class( $class_name ), "Nested reply list is missing the {$class_name} class." );
+		}
 
-		$this->assertSame( 1, preg_match_all( '/(?<![\w-])is-layout-flow(?![\w-])/', $markup ), 'Layout classes should only be added once.' );
+		$this->assertSame( 2, preg_match_all( '/(?<![\w-])is-layout-flow(?![\w-])/', $markup ), 'Lists inside comment content should not get layout classes.' );
 		$this->assertStringContainsString( 'Reply', $markup );
 	}
 
