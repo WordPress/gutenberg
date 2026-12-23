@@ -1257,6 +1257,127 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 			{ name: 'core/paragraph', attributes: { content: 'Landing' } },
 		] );
 	} );
+
+	// Inserts a padded group between a paragraph and an empty paragraph.
+	async function insertGroupNextToEmptyParagraph( { editor } ) {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Landing' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: {
+				layout: { type: 'constrained' },
+				style: {
+					spacing: {
+						padding: {
+							top: '40px',
+							right: '40px',
+							bottom: '40px',
+							left: '40px',
+						},
+					},
+				},
+			},
+			innerBlocks: [
+				{ name: 'core/paragraph', attributes: { content: 'Inner' } },
+			],
+		} );
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		return {
+			landing: editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} ),
+			group: editor.canvas.getByRole( 'document', {
+				name: 'Block: Group',
+			} ),
+			emptyParagraph: editor.canvas.getByRole( 'document', {
+				name: 'Empty block',
+			} ),
+		};
+	}
+
+	// Drags the group by its padding to above the first paragraph.
+	async function dragGroupAboveLanding( { page }, { group, landing } ) {
+		await group.hover( { position: { x: 10, y: 10 } } );
+		await page.mouse.down();
+		const landingBox = await landing.first().boundingBox();
+		await dragTo( page, landingBox.x + 40, landingBox.y + 2 );
+		await expect(
+			page.locator( 'data-testid=block-list-insertion-point-indicator' )
+		).toBeVisible();
+		await page.mouse.up();
+	}
+
+	test( 'can drag a block again after dropping it on the empty paragraph next to it', async ( {
+		editor,
+		page,
+	} ) => {
+		const { landing, group, emptyParagraph } =
+			await insertGroupNextToEmptyParagraph( { editor } );
+
+		await group.hover( { position: { x: 10, y: 10 } } );
+		await page.mouse.down();
+		const box = await emptyParagraph.boundingBox();
+		await dragTo( page, box.x + box.width / 2, box.y + box.height / 2 );
+		// The drop target computation is throttled; wait until the empty
+		// paragraph is marked as the drop target before releasing.
+		await expect(
+			page.locator( 'data-testid=block-popover-drop-zone' )
+		).toBeVisible();
+		await page.mouse.up();
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'Landing' } },
+				{ name: 'core/group' },
+			] );
+
+		await dragGroupAboveLanding( { page }, { group, landing } );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/group' },
+				{ name: 'core/paragraph', attributes: { content: 'Landing' } },
+			] );
+	} );
+
+	test( 'selects text inside a block right after dragging that block', async ( {
+		editor,
+		page,
+	} ) => {
+		const { landing, group } = await insertGroupNextToEmptyParagraph( {
+			editor,
+		} );
+		await dragGroupAboveLanding( { page }, { group, landing } );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/group' },
+				{ name: 'core/paragraph', attributes: { content: 'Landing' } },
+				{ name: 'core/paragraph' },
+			] );
+
+		// Drag across the text, from its start to past its end.
+		const box = await group
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.boundingBox();
+		await page.mouse.move( box.x + 1, box.y + box.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move( box.x + 150, box.y + box.height / 2, {
+			steps: 10,
+		} );
+		await page.mouse.up();
+
+		await expect
+			.poll( () =>
+				editor.canvas
+					.locator( ':root' )
+					.evaluate( () => window.getSelection().toString() )
+			)
+			.toBe( 'Inner' );
+	} );
 } );
 
 test.describe( 'Draggable text (@firefox, @webkit)', () => {

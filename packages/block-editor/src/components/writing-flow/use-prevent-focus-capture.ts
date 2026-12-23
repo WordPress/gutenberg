@@ -55,6 +55,14 @@ export default function usePreventFocusCapture() {
 			elements.clear();
 		}
 
+		// WebKit fires neither `pointerup` nor `pointercancel` when the press
+		// turns into a drag. A prevented drag leaves the press in progress.
+		function onDragStart( event: DragEvent ) {
+			if ( ! event.defaultPrevented ) {
+				onPointerUp();
+			}
+		}
+
 		// Only presses in this canvas. The shared document listener runs after
 		// React's, so `defaultPrevented` is already known.
 		const unsubscribePointerDown = subscribeDelegatedListener(
@@ -72,10 +80,16 @@ export default function usePreventFocusCapture() {
 			'pointercancel',
 			onPointerUp
 		);
+		const unsubscribeDragStart = subscribeDelegatedListener(
+			defaultView,
+			'dragstart',
+			onDragStart as EventListener
+		);
 		return () => {
 			unsubscribePointerDown();
 			unsubscribePointerUp();
 			unsubscribePointerCancel();
+			unsubscribeDragStart();
 		};
 	}, [] );
 }
