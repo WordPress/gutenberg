@@ -142,6 +142,155 @@ test.describe( 'Classic', () => {
 	} );
 } );
 
+test.describe( 'Classic alignment', () => {
+	function logo( className = '', alt = 'WordPress logo' ) {
+		return `<img class="${ className }" src="/wp-includes/images/w-logo-blue.png" alt="${ alt }" width="80" height="80" />`;
+	}
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyfour' );
+	} );
+
+	test.beforeEach( async ( { admin } ) => {
+		await admin.createNewPost();
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'should preserve the spacing of text-only Classic blocks', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/freeform',
+			attributes: { content: '<p>Classic text</p>' },
+		} );
+		const block = editor.canvas.getByRole( 'document', {
+			name: 'Block: Classic',
+		} );
+		const paragraph = block.getByText( 'Classic text' );
+		await expect( paragraph ).toBeVisible();
+		expect( ( await block.boundingBox() ).height ).toBeCloseTo(
+			( await paragraph.boundingBox() ).height
+		);
+	} );
+
+	test( 'should let the following paragraph wrap around a floated Classic image', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/freeform',
+			attributes: { content: logo( 'alignright' ) },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Following paragraph' },
+		} );
+
+		async function checkWrapping( scope ) {
+			const image = scope.getByRole( 'img', { name: 'WordPress logo' } );
+			const paragraph = scope.getByText( 'Following paragraph' );
+			await expect( image ).toHaveCSS( 'float', 'right' );
+			const { y, height } = await image.boundingBox();
+			expect( ( await paragraph.boundingBox() ).y ).toBeLessThan(
+				y + height
+			);
+		}
+
+		await checkWrapping( editor.canvas );
+		await editor.canvas
+			.getByRole( 'img', { name: 'WordPress logo' } )
+			.click();
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Classic' } )
+		).toBeVisible();
+		await editor.clickBlockToolbarButton( 'Edit' );
+		await page
+			.getByRole( 'button', { name: 'Cancel', exact: true } )
+			.click();
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+		await checkWrapping( page );
+	} );
+
+	test( 'should align images in a nested Classic block without affecting Custom HTML', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.setContent( `<!-- wp:group -->
+<div class="wp-block-group"><!-- wp:freeform -->
+<p>${ logo( 'alignright', 'Classic image' ) }</p>
+<!-- /wp:freeform -->
+
+<!-- wp:html -->
+<p>${ logo( 'alignright', 'Custom HTML image' ) }</p>
+<!-- /wp:html --></div>
+<!-- /wp:group -->` );
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+		await expect(
+			page.getByRole( 'img', { name: 'Classic image' } )
+		).toHaveCSS( 'float', 'right' );
+		await expect(
+			page.getByRole( 'img', { name: 'Custom HTML image' } )
+		).toHaveCSS( 'float', 'none' );
+	} );
+
+	for ( const { alignment, float, position } of [
+		{ alignment: 'left', float: 'left', position: 0 },
+		{ alignment: 'center', float: 'none', position: 0.5 },
+		{ alignment: 'right', float: 'right', position: 1 },
+	] ) {
+		test( `should preserve ${ alignment } image alignment in the editor and on the published page`, async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/freeform',
+				attributes: { content: `${ logo() } Sample text` },
+			} );
+			await editor.clickBlockToolbarButton( 'Edit' );
+			const frame = page.frameLocator(
+				'iframe[title*="Rich Text Area"]'
+			);
+			await frame.getByRole( 'img', { name: 'WordPress logo' } ).click();
+			await page
+				.locator( `.mce-i-dashicon.dashicons-align-${ alignment }` )
+				.click();
+			await page.getByRole( 'button', { name: 'Save' } ).click();
+
+			async function checkAlignment( scope ) {
+				const image = scope.getByRole( 'img', {
+					name: 'WordPress logo',
+				} );
+				await expect( image ).toHaveCSS( 'float', float );
+				const relativePosition = await image.evaluate( ( element ) => {
+					const rect = element.getBoundingClientRect();
+					const parent =
+						element.parentElement.getBoundingClientRect();
+					return (
+						( rect.left - parent.left ) /
+						( parent.width - rect.width )
+					);
+				} );
+				expect( relativePosition ).toBeCloseTo( position );
+			}
+
+			await expect(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Classic',
+				} )
+			).toBeVisible();
+			await checkAlignment( editor.canvas );
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+			await checkAlignment( page );
+		} );
+	}
+} );
+
 class MediaUtils {
 	constructor( { page } ) {
 		this.page = page;
