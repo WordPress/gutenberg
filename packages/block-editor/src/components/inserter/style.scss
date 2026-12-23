@@ -149,7 +149,7 @@ $block-inserter-tabs-height: 44px;
 		transition: border-bottom-color 0.1s linear;
 	}
 	&.is-scrolled {
-		border-bottom-color: var(--wpds-color-stroke-surface-neutral);
+		border-bottom-color: var(--wpds-color-stroke-surface-neutral-weak);
 	}
 }
 
@@ -239,7 +239,7 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-inserter__insertable-blocks-at-selection:not(:empty) + .block-editor-inserter__all-blocks:not(:empty) {
-	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 }
 
 .block-editor-inserter__block-patterns-tabs-container {
@@ -301,7 +301,7 @@ $block-inserter-tabs-height: 44px;
 
 .block-editor-inserter__patterns-filter-help {
 	padding: $grid-unit-20;
-	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 	color: var(--wpds-color-foreground-content-neutral-weak);
 	min-width: 280px;
 }
@@ -327,7 +327,7 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-inserter__tips {
-	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 	padding: $grid-unit-20;
 	flex-shrink: 0;
 	position: relative; // prevents overscroll when block library is open
@@ -368,7 +368,7 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-inserter__quick-inserter-separator {
-	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 }
 
 .block-editor-inserter__popover.is-quick > .components-popover__content {
@@ -542,7 +542,7 @@ $media-grid-loading-min-height: 500px;
 		// Keeps the footer at its natural height rather than collapsing to make
 		// room for the scrolling grid above.
 		flex-shrink: 0;
-		border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
+		border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 		// Even all round, so the button is clear by the same amount top and
 		// bottom whether or not the pager is above it. Matches the 16px the
 		// "Explore all patterns" button has in the Patterns tab.

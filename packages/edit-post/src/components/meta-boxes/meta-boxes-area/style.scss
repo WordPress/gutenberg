@@ -22,7 +22,7 @@
 	}
 
 	.postbox-header {
-		border-top: $border-width solid $gray-200;
+		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 		border-bottom: 0;
 	}
 

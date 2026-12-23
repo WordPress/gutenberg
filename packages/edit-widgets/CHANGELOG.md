@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the List View panel title and the error screen titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Use the lighter `--wpds-color-stroke-surface-neutral-weak` token for the divider under the List View panel title ([#88991](https://github.com/WordPress/gutenberg/pull/88991)).
 
 ## 7.4.0 (2026-12-16)
 

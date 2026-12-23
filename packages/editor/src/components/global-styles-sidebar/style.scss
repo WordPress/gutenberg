@@ -63,7 +63,7 @@
 
 .editor-global-styles-sidebar__blocks-group {
 	padding-top: $grid-unit-30;
-	border-top: $border-width solid $gray-200;
+	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 }
 
 .editor-global-styles-sidebar__blocks-group-help {

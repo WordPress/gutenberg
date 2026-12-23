@@ -318,7 +318,7 @@
 
 .global-styles-ui-screen-variations {
 	margin-top: 16px;
-	border-top: 1px solid #ddd;
+	border-top: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
 
 	> * {
 		margin: 24px 16px;
@@ -336,7 +336,7 @@
 }
 
 .global-styles-ui-color-palette__tablist-container {
-	border-bottom: variables.$border-width solid colors.$gray-300;
+	border-bottom: variables.$border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 }
 
 .global-styles-ui-color-palette__tablist {
