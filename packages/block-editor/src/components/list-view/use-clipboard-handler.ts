@@ -60,6 +60,15 @@ export default function useClipboardHandler( {
 			event: ClipboardEvent,
 			selectedBlockClientIds: string[]
 		) {
+			// Cutting can't remove locked blocks, so leave the blocks and the
+			// clipboard as they are.
+			if (
+				event.type === 'cut' &&
+				! canRemoveBlocks( selectedBlockClientIds )
+			) {
+				return;
+			}
+
 			if ( selectedBlockClientIds.length === 1 ) {
 				flashBlock( selectedBlockClientIds[ 0 ] );
 			}
@@ -72,11 +81,6 @@ export default function useClipboardHandler( {
 			setClipboardBlocks( event, blocks, registry );
 
 			if ( event.type === 'cut' ) {
-				// Don't update the selection if the blocks cannot be deleted.
-				if ( ! canRemoveBlocks( selectedBlockClientIds ) ) {
-					return;
-				}
-
 				const [ firstBlockClientId ] = selectedBlockClientIds;
 				const hadSelection = getSelectedBlockClientIds().length > 0;
 				let blockToFocus =
