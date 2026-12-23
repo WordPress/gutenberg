@@ -165,8 +165,6 @@ export function PrivateBlockToolbar( {
 		};
 	}, [] );
 
-	const toolbarWrapperRef = useRef( null );
-
 	// Handles highlighting the current block outline on hover or focus of the
 	// block type toolbar area.
 	const nodeRef = useRef< HTMLDivElement >( null );
@@ -214,7 +212,7 @@ export function PrivateBlockToolbar( {
 			// this is not persisted. See https://github.com/WordPress/gutenberg/pull/25760#issuecomment-717906169
 			key={ toolbarKey }
 		>
-			<div ref={ toolbarWrapperRef } className={ innerClasses }>
+			<div className={ innerClasses }>
 				{ showParentSelector && ! isMultiToolbar && isLargeViewport && (
 					<BlockParentSelector />
 				) }

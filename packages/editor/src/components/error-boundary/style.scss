@@ -15,6 +15,10 @@
 	overflow-anchor: none;
 }
 
+.editor-error-boundary__report-title {
+	color: var(--wpds-color-foreground-content-neutral-strong);
+}
+
 .editor-error-boundary__report-section {
 	margin: 0;
 	white-space: pre-wrap;
