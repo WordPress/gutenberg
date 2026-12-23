@@ -9,6 +9,8 @@
  *     it was typed until the post is saved and reloaded. The helper plugin
  *     takes the capability from the administrator; one test signs in as a
  *     real Author.
+ *   - A value picked again while it is already suggested, which has to stay
+ *     a suggestion.
  */
 import { test, expect, Editor } from '@wordpress/e2e-test-utils-playwright';
 
@@ -434,6 +436,177 @@ test.describe( 'Suggestion mode: proposed attribute values', () => {
 			await expect(
 				sidebar.getByText( 'reset “Hero” to the default name' )
 			).toBeHidden();
+		} );
+	} );
+
+	test.describe( 'a value that is already suggested', () => {
+		async function pickHeading3( page: any ) {
+			// The toolbar names the live level, so it still says Heading 2.
+			await page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Heading 2', exact: true } )
+				.click();
+			await page.getByRole( 'menuitem', { name: /^Heading 3/ } ).click();
+		}
+
+		const pickAgain: Record<
+			string,
+			( utils: { page: any; pageUtils: any } ) => Promise< void >
+		> = {
+			'the block switcher': ( { page } ) => pickHeading3( page ),
+			'the heading shortcut': ( { pageUtils } ) =>
+				pageUtils.pressKeys( 'access+3' ),
+		};
+
+		for ( const [ name, pick ] of Object.entries( pickAgain ) ) {
+			test( `picking a suggested heading level again with ${ name } does not publish it`, async ( {
+				editor,
+				page,
+				pageUtils,
+			} ) => {
+				await editor.insertBlock( {
+					name: 'core/heading',
+					attributes: { content: 'Repeated level', level: 2 },
+				} );
+				await switchIntent( page, 'Suggesting' );
+				const heading = editor.canvas.getByRole( 'document', {
+					name: 'Block: Heading',
+				} );
+				await heading.click();
+
+				const saved = suggestionSavedPromise( page );
+				await pickHeading3( page );
+				await saved;
+				// Only a block linked to its note was affected.
+				await expect
+					.poll(
+						async () =>
+							( await firstBlockAttributes( page ) ).metadata
+								?.noteId
+					)
+					.toBeTruthy();
+
+				await heading.click();
+				await pick( { page, pageUtils } );
+
+				const { level, metadata } = await firstBlockAttributes( page );
+				expect( level ).toBe( 2 );
+				expect( metadata.suggestion.after ).toEqual( { level: 3 } );
+
+				await switchIntent( page, 'Editing' );
+				const postId = await editor.publishPost();
+				await page.goto( `/?p=${ postId }` );
+				await expect(
+					page.getByRole( 'heading', {
+						name: 'Repeated level',
+						level: 2,
+					} )
+				).toBeVisible();
+			} );
+		}
+
+		test( 'aligning a selection that includes a block with that alignment suggested keeps both pending', async ( {
+			editor,
+			page,
+		} ) => {
+			for ( const content of [ 'First', 'Second' ] ) {
+				await editor.insertBlock( {
+					name: 'core/paragraph',
+					attributes: { content },
+				} );
+			}
+			await switchIntent( page, 'Suggesting' );
+			const paragraphs = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+			const blockAttributes = async (): Promise< any[] > =>
+				( await editor.getBlocks( { full: true } ) ).map(
+					( { attributes } ) => attributes
+				);
+			// The toolbar reflects the first selected block, where picking the
+			// current alignment would toggle it off, so suggest on the last.
+			await editor.selectBlocks( paragraphs.last() );
+			const saved = suggestionSavedPromise( page );
+			await editor.clickBlockToolbarButton( 'Align text' );
+			await page
+				.getByRole( 'menuitemradio', { name: 'Align text center' } )
+				.click();
+			await saved;
+			await expect
+				.poll(
+					async () =>
+						( await blockAttributes() )[ 1 ].metadata?.noteId
+				)
+				.toBeTruthy();
+
+			await editor.selectBlocks( paragraphs.first(), paragraphs.last() );
+			await editor.clickBlockToolbarButton( 'Align text' );
+			await page
+				.getByRole( 'menuitemradio', { name: 'Align text center' } )
+				.click();
+
+			for ( const attributes of await blockAttributes() ) {
+				expect( attributes.style?.typography?.textAlign ).toBe(
+					undefined
+				);
+				expect(
+					attributes.metadata.suggestion.after.style.typography
+						.textAlign
+				).toBe( 'center' );
+			}
+		} );
+
+		test( 'typing in a table with a suggested row is declined while editing', async ( {
+			editor,
+			page,
+		} ) => {
+			const row = ( ...cells: string[] ) => ( {
+				cells: cells.map( ( content ) => ( { content, tag: 'td' } ) ),
+			} );
+			await editor.insertBlock( {
+				name: 'core/table',
+				attributes: { body: [ row( 'One', 'Two' ) ] },
+			} );
+			await switchIntent( page, 'Suggesting' );
+			const cells = editor.canvas.getByRole( 'textbox', {
+				name: 'Body cell text',
+			} );
+			await cells.first().click();
+			const saved = suggestionSavedPromise( page );
+			await editor.clickBlockToolbarButton( 'Edit table' );
+			await page
+				.getByRole( 'menuitem', { name: 'Insert row after' } )
+				.click();
+			await saved;
+			await expect( cells ).toHaveCount( 4 );
+
+			await switchIntent( page, 'Editing' );
+			await cells.first().click();
+			await page.keyboard.type( 'X' );
+
+			await expect(
+				page
+					.locator( '.components-snackbar-list' )
+					.getByText( /^This change overlaps a pending suggestion/ )
+			).toBeVisible();
+			const cellTexts = () =>
+				page.evaluate( () =>
+					window.wp.data
+						.select( 'core/block-editor' )
+						.getBlocks()[ 0 ]
+						.attributes.body.map( ( bodyRow: any ) =>
+							bodyRow.cells.map( ( cell: any ) =>
+								String( cell.content )
+							)
+						)
+				);
+			expect( await cellTexts() ).toEqual( [ [ 'One', 'Two' ] ] );
+
+			await acceptSuggestion( page );
+			expect( await cellTexts() ).toEqual( [
+				[ 'One', 'Two' ],
+				[ '', '' ],
+			] );
 		} );
 	} );
 
