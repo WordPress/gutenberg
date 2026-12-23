@@ -2966,4 +2966,12 @@ class WP_Block_Supports_States_Test extends WP_UnitTestCase {
 			$actual_stylesheet
 		);
 	}
+
+	/**
+	 * Tests that only the Gutenberg states filter renders block states.
+	 */
+	public function test_core_render_filter_is_replaced() {
+		$this->assertFalse( has_filter( 'render_block', 'wp_render_block_states_support' ) );
+		$this->assertSame( 10, has_filter( 'render_block', 'gutenberg_render_block_states_support' ) );
+	}
 }
