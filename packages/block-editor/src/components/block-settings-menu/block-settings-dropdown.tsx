@@ -9,6 +9,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { chevronDown, chevronUp, moreVertical } from '@wordpress/icons';
 import { useCallback, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { isShallowEqual } from '@wordpress/is-shallow-equal';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import {
 	pipe,
@@ -99,12 +100,20 @@ export function BlockSettingsDropdown( {
 	} | null >( null );
 	const triggerRef = useRef< HTMLButtonElement >( null );
 	const isClosingRef = useRef( false );
+	const popupRef = useRef< HTMLDivElement >( null );
 	const focusedBeforeOpenRef = useRef< HTMLElement | null >( null );
-	const popupRef = useMergeRefs( [
+	const mergedPopupRef = useMergeRefs( [
+		popupRef,
 		useLegacyItemsNavigation(),
 		useRefEffect( ( popup: HTMLElement ) => {
-			focusedBeforeOpenRef.current = popup.ownerDocument
-				.activeElement as HTMLElement | null;
+			const { activeElement } = popup.ownerDocument;
+			// In the iframed canvas, the focus is on an element of its document.
+			const focusedElement =
+				activeElement instanceof window.HTMLIFrameElement
+					? activeElement.contentDocument?.activeElement
+					: activeElement;
+			focusedBeforeOpenRef.current =
+				( focusedElement as HTMLElement | null | undefined ) ?? null;
 		}, [] ),
 	] );
 	const isOpen = open ?? isOpenState;
@@ -114,16 +123,17 @@ export function BlockSettingsDropdown( {
 		onToggle?.( nextOpen );
 	};
 	const onClose = () => setIsOpen( false );
-	// The menu returns the focus once its popup is removed. A dialog an item
-	// opens mounts before that, and would later return the focus to the removed
-	// item. A click reaches the popup after the item has handled it, and before
-	// the dialog mounts.
-	const onPopupClick = () => {
-		if ( isClosingRef.current ) {
-			( triggerRef.current ?? focusedBeforeOpenRef.current )?.focus( {
-				preventScroll: true,
-			} );
-		}
+	// The menu opened with a right-click has no trigger.
+	const getReturnElement = () =>
+		triggerRef.current ?? focusedBeforeOpenRef.current;
+	// Leaves the focus alone if it has already moved out of the menu, such as to
+	// a dialog or a new block.
+	const getFinalFocus = () => {
+		const { activeElement, body } = document;
+		return activeElement === body ||
+			popupRef.current?.contains( activeElement )
+			? getReturnElement()
+			: false;
 	};
 	const openDialog = useCallback(
 		( name: BlockDialogName, dialogClientId: string ) =>
@@ -195,6 +205,24 @@ export function BlockSettingsDropdown( {
 
 	const { getBlockOrder, getSelectedBlockClientIds } =
 		useSelect( blockEditorStore );
+
+	// The menu returns the focus once its popup is removed. A dialog an item
+	// opens mounts before that, and would later return the focus to the removed
+	// item. A click reaches the popup after the item has handled it, and before
+	// the dialog mounts.
+	const onPopupClick = () => {
+		if ( ! isClosingRef.current ) {
+			return;
+		}
+		// Focusing a block selects it, which would undo the selection an item made,
+		// such as of the block it added.
+		if (
+			triggerRef.current ||
+			isShallowEqual( clientIds, getSelectedBlockClientIds() )
+		) {
+			getReturnElement()?.focus( { preventScroll: true } );
+		}
+	};
 
 	const { moveBlocksDown, moveBlocksUp } = useDispatch( blockEditorStore );
 
@@ -326,7 +354,8 @@ export function BlockSettingsDropdown( {
 								/>
 							</div>
 							<Menu.Popup
-								ref={ popupRef }
+								ref={ mergedPopupRef }
+								finalFocus={ getFinalFocus }
 								onClick={ onPopupClick }
 								aria-label={ label }
 								className={ clsx(
