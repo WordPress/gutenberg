@@ -176,7 +176,7 @@ Use an outer shadow token to raise a surface above the content beneath it. Choos
 | Surface above the whole page           | Dialog, drawer             | `--wpds-shadow-outer-lg` |
 
 - Every shadow token draws the edge of the surface: a 1px ring around it and a short contact shadow under it. The ring is black on light backgrounds and white on dark ones. Don't add a visible stroke to a surface that uses a shadow token, or the edge doubles up. The ring is drawn outside the surface, so a parent that clips its overflow can cut it off. Leave at least 1px of space around the surface.
-- A control that already has a border as its edge, such as a switch thumb, doesn't need a shadow token's edge. Give it a static shadow instead.
+- A control that already has a border as its edge, such as a switch thumb, doesn't need a shadow token's edge. Use `--wpds-shadow-soft-xs`, the soft layers of `--wpds-shadow-outer-xs` without the edge. Each level has a `--wpds-shadow-soft-*` token, and `--wpds-shadow-edge` holds the edge on its own: every `--wpds-shadow-outer-*` token is `--wpds-shadow-edge` followed by the matching soft layers.
 - Forced-colors mode removes box shadows. Give the surface a transparent border or outline: forced-colors mode draws it in `CanvasText`, so the edge of the surface stays visible, and the surface keeps its size.
 - The shadow tokens assume that the area behind the surface uses its `ThemeProvider`'s `--wpds-color-background-surface-neutral`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
 
@@ -369,12 +369,17 @@ The semantic token set is role-based, not a complete matrix of every property, t
 
 ### Shadow
 
-| Variable name            | Description                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `--wpds-shadow-outer-xs` | Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles. |
-| `--wpds-shadow-outer-sm` | Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.     |
-| `--wpds-shadow-outer-md` | Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus.                        |
-| `--wpds-shadow-outer-lg` | Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers.                        |
+| Variable name            | Description                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--wpds-shadow-edge`     | Edge of a raised surface, in place of a stroke: a 1px ring around it and a 1px contact shadow under it. Every outer shadow starts with it. |
+| `--wpds-shadow-soft-xs`  | Soft layers of the xs outer shadow, without the edge. For a control that already has a border as its edge, such as a switch thumb.         |
+| `--wpds-shadow-soft-sm`  | Soft layers of the sm outer shadow, without the edge.                                                                                      |
+| `--wpds-shadow-soft-md`  | Soft layers of the md outer shadow, without the edge.                                                                                      |
+| `--wpds-shadow-soft-lg`  | Soft layers of the lg outer shadow, without the edge.                                                                                      |
+| `--wpds-shadow-outer-xs` | Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles.                               |
+| `--wpds-shadow-outer-sm` | Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.                                   |
+| `--wpds-shadow-outer-md` | Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus.                                                      |
+| `--wpds-shadow-outer-lg` | Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers.                                                      |
 
 ### Motion
 

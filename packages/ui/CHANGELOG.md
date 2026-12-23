@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   `Switch`: Use the `--wpds-shadow-soft-xs` token for the shadow of the thumb, so it strengthens on dark themes like the other shadows ([#88983](https://github.com/WordPress/gutenberg/pull/88983)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for overlay, `Card`, and `EmptyState` titles, and for the month titles in `Calendar` and `RangeCalendar`. `Card` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Bug Fixes

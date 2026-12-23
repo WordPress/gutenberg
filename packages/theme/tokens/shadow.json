@@ -1,55 +1,60 @@
 {
 	"wpds-shadow": {
 		"$type": "shadow",
-		"outer": {
+		"edge": {
+			"$value": [
+				{
+					"color": {
+						"colorSpace": "srgb",
+						"components": [ 0, 0, 0 ],
+						"alpha": 0.08
+					},
+					"offsetX": {
+						"value": 0,
+						"unit": "px"
+					},
+					"offsetY": {
+						"value": 0,
+						"unit": "px"
+					},
+					"blur": {
+						"value": 0,
+						"unit": "px"
+					},
+					"spread": {
+						"value": 1,
+						"unit": "px"
+					}
+				},
+				{
+					"color": {
+						"colorSpace": "srgb",
+						"components": [ 0, 0, 0 ],
+						"alpha": 0.06
+					},
+					"offsetX": {
+						"value": 0,
+						"unit": "px"
+					},
+					"offsetY": {
+						"value": 1,
+						"unit": "px"
+					},
+					"blur": {
+						"value": 1,
+						"unit": "px"
+					},
+					"spread": {
+						"value": 0,
+						"unit": "px"
+					}
+				}
+			],
+			"$description": "Edge of a raised surface, in place of a stroke: a 1px ring around it and a 1px contact shadow under it. Every outer shadow starts with it."
+		},
+		"soft": {
 			"xs": {
 				"$value": [
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.08
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 0,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 1,
-							"unit": "px"
-						}
-					},
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.06
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 1,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 1,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0,
-							"unit": "px"
-						}
-					},
 					{
 						"color": {
 							"colorSpace": "srgb",
@@ -143,56 +148,10 @@
 						}
 					}
 				],
-				"$description": "Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles."
+				"$description": "Soft layers of the xs outer shadow, without the edge. For a control that already has a border as its edge, such as a switch thumb."
 			},
 			"sm": {
 				"$value": [
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.08
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 0,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 1,
-							"unit": "px"
-						}
-					},
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.06
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 1,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 1,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0,
-							"unit": "px"
-						}
-					},
 					{
 						"color": {
 							"colorSpace": "srgb",
@@ -286,56 +245,10 @@
 						}
 					}
 				],
-				"$description": "Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars."
+				"$description": "Soft layers of the sm outer shadow, without the edge."
 			},
 			"md": {
 				"$value": [
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.08
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 0,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 1,
-							"unit": "px"
-						}
-					},
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.06
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 1,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 1,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0,
-							"unit": "px"
-						}
-					},
 					{
 						"color": {
 							"colorSpace": "srgb",
@@ -429,56 +342,10 @@
 						}
 					}
 				],
-				"$description": "Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus."
+				"$description": "Soft layers of the md outer shadow, without the edge."
 			},
 			"lg": {
 				"$value": [
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.08
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 0,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 1,
-							"unit": "px"
-						}
-					},
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.06
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 1,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 1,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0,
-							"unit": "px"
-						}
-					},
 					{
 						"color": {
 							"colorSpace": "srgb",
@@ -572,6 +439,24 @@
 						}
 					}
 				],
+				"$description": "Soft layers of the lg outer shadow, without the edge."
+			}
+		},
+		"outer": {
+			"xs": {
+				"$value": [ "{wpds-shadow.edge}", "{wpds-shadow.soft.xs}" ],
+				"$description": "Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles."
+			},
+			"sm": {
+				"$value": [ "{wpds-shadow.edge}", "{wpds-shadow.soft.sm}" ],
+				"$description": "Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars."
+			},
+			"md": {
+				"$value": [ "{wpds-shadow.edge}", "{wpds-shadow.soft.md}" ],
+				"$description": "Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus."
+			},
+			"lg": {
+				"$value": [ "{wpds-shadow.edge}", "{wpds-shadow.soft.lg}" ],
 				"$description": "Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers."
 			}
 		}

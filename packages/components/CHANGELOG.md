@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   `FormToggle` and `ResizableBox`: Use the `--wpds-shadow-soft-xs` token for the shadow of the toggle thumb and the resize handles, so it strengthens on dark themes like the other shadows ([#88983](https://github.com/WordPress/gutenberg/pull/88983)).
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Internal

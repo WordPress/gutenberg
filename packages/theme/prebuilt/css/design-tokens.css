@@ -329,6 +329,8 @@
 	--wpds-motion-easing-expressive: cubic-bezier(0.25, 0, 0, 1);
 	/* Nearly imperceptible easing for hover, color, and background transitions */
 	--wpds-motion-easing-subtle: cubic-bezier(0.15, 0, 0.15, 1);
+	/* Edge of a raised surface, in place of a stroke: a 1px ring around it and a 1px contact shadow under it. Every outer shadow starts with it. */
+	--wpds-shadow-edge: 0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f;
 	/* Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers. */
 	--wpds-shadow-outer-lg:
 		0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f,
@@ -346,6 +348,22 @@
 	--wpds-shadow-outer-xs:
 		0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 1px 1px #00000008,
 		0px 1px 2px #00000005, 0px 3px 3px #00000005, 0px 4px 4px #00000003;
+	/* Soft layers of the lg outer shadow, without the edge. */
+	--wpds-shadow-soft-lg:
+		0px 5px 15px #00000014, 0px 15px 27px #00000012,
+		0px 30px 36px #0000000a, 0px 50px 43px #00000005;
+	/* Soft layers of the md outer shadow, without the edge. */
+	--wpds-shadow-soft-md:
+		0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008,
+		0px 16px 16px #00000005;
+	/* Soft layers of the sm outer shadow, without the edge. */
+	--wpds-shadow-soft-sm:
+		0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008,
+		0px 8px 8px #00000005;
+	/* Soft layers of the xs outer shadow, without the edge. For a control that already has a border as its edge, such as a switch thumb. */
+	--wpds-shadow-soft-xs:
+		0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005,
+		0px 4px 4px #00000003;
 	/* Body font family */
 	--wpds-typography-font-family-body:
 		-apple-system, system-ui, "Segoe UI", "Roboto", "Oxygen-Sans", "Ubuntu",
