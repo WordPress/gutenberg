@@ -108,8 +108,20 @@ export function getTypographyFontSizeValue(
 		return defaultSize;
 	}
 
+	/*
+	 * When fluid typography is only enabled by the preset, treat it as enabled
+	 * so that `layout.wideSize` is still used as the default max viewport width.
+	 * This matches wp_get_typography_font_size_value() in PHP.
+	 */
 	const fluidTypographySettings =
-		getFluidTypographyOptionsFromSettings( settings )?.fluid ?? {};
+		getFluidTypographyOptionsFromSettings(
+			isFluidTypographyEnabled( settings?.typography )
+				? settings
+				: {
+						...settings,
+						typography: { ...settings?.typography, fluid: true },
+					}
+		)?.fluid ?? {};
 
 	const fluidFontSizeValue = getComputedFluidTypographyValue( {
 		minimumFontSize:

@@ -144,6 +144,26 @@ describe( 'typography utils', () => {
 					'clamp(17.905px, 1.119rem + ((1vw - 3.2px) * 5.608), 28px)',
 			},
 			{
+				message:
+					'should use `layout.wideSize` when fluid is only enabled by the preset',
+				preset: {
+					size: '28px',
+					name: 'preset',
+					slug: 'preset',
+					fluid: true,
+				},
+				settings: {
+					typography: {
+						fluid: false,
+					},
+					layout: {
+						wideSize: '500px',
+					},
+				},
+				expected:
+					'clamp(17.905px, 1.119rem + ((1vw - 3.2px) * 5.608), 28px)',
+			},
+			{
 				message: 'should return already clamped value',
 				preset: {
 					size: 'clamp(21px, 1.313rem + ((1vw - 7.68px) * 2.524), 42px)',
