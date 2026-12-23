@@ -87,6 +87,38 @@ function isInSiteEditor() {
 	);
 }
 
+// The classic site editor still loads when the extensible site editor
+// experiment is on, so check the page before the experiment.
+function isInClassicSiteEditor() {
+	return !! getPath( window.location.href )?.includes( 'site-editor.php' );
+}
+
+// Opens a screen of the site editor's Styles panel, such as `/css`.
+function goToStylesSection(
+	history: ReturnType< typeof useHistory >,
+	section: string
+) {
+	if ( isInClassicSiteEditor() ) {
+		// The Styles panel reads `preview` only when it mounts, so dropping it
+		// would close the Style Book but leave its button pressed.
+		const preview =
+			getQueryArg( window.location.href, 'preview' ) === 'stylebook'
+				? 'stylebook'
+				: undefined;
+		history.navigate( addQueryArgs( '/styles', { section, preview } ) );
+	} else if ( window.__experimentalExtensibleSiteEditor ) {
+		// This site editor's router only reads `p`, so `section` goes inside it.
+		document.location = addQueryArgs( getSiteEditorPage(), {
+			p: `/styles?section=${ section }`,
+		} );
+	} else {
+		document.location = addQueryArgs( getSiteEditorPage(), {
+			p: '/styles',
+			section,
+		} );
+	}
+}
+
 const getNavigationCommandLoaderPerPostType = (
 	postType: NavigationPostType
 ): CommandLoaderHook =>
@@ -351,14 +383,40 @@ const getSiteEditorBasicNavigationCommands = () =>
 					label: __( 'Go to: Styles' ),
 					category: 'view',
 					callback: ( { close } ) => {
+						// The classic site editor opens Styles with the Style
+						// Book, which the user can turn off for the visit.
+						// The extensible site editor does not yet, as its
+						// menu items cannot carry query args.
 						if ( isSiteEditor ) {
-							history.navigate( '/styles' );
+							if ( ! isInClassicSiteEditor() ) {
+								history.navigate( '/styles' );
+							} else if (
+								getQueryArg( window.location.href, 'p' ) ===
+								'/styles'
+							) {
+								// The Styles panel reads `preview` only when it
+								// mounts, so keep the Style Book as it is when
+								// already in Styles.
+								history.navigate(
+									addQueryArgs( '/styles', {
+										preview:
+											getQueryArg(
+												window.location.href,
+												'preview'
+											) === 'stylebook'
+												? 'stylebook'
+												: undefined,
+									} )
+								);
+							} else {
+								history.navigate( '/styles?preview=stylebook' );
+							}
 						} else {
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
-								{
-									p: '/styles',
-								}
+								window.__experimentalExtensibleSiteEditor
+									? { p: '/styles' }
+									: { p: '/styles', preview: 'stylebook' }
 							);
 						}
 						close();
@@ -449,7 +507,6 @@ const getSiteEditorBasicNavigationCommands = () =>
 const getGlobalStylesOpenCssCommands = () =>
 	function useGlobalStylesOpenCssCommands() {
 		const history = useHistory();
-		const isSiteEditor = isInSiteEditor();
 		const { canEditCSS, isBlockBasedTheme } = useSelect( ( select ) => {
 			const {
 				getEntityRecord,
@@ -481,22 +538,11 @@ const getGlobalStylesOpenCssCommands = () =>
 					category: 'view',
 					callback: ( { close } ) => {
 						close();
-
-						if ( isSiteEditor ) {
-							history.navigate( '/styles?section=/css' );
-						} else {
-							document.location = addQueryArgs(
-								getSiteEditorPage(),
-								{
-									p: '/styles',
-									section: '/css',
-								}
-							);
-						}
+						goToStylesSection( history, '/css' );
 					},
 				},
 			];
-		}, [ history, canEditCSS, isSiteEditor, isBlockBasedTheme ] );
+		}, [ history, canEditCSS, isBlockBasedTheme ] );
 
 		return {
 			isLoading: false,
@@ -507,15 +553,10 @@ const getGlobalStylesOpenCssCommands = () =>
 const getGlobalStylesOpenRevisionsCommands = () =>
 	function useGlobalStylesOpenRevisionsCommands() {
 		const history = useHistory();
-		// The classic site editor still loads when the extensible site editor
-		// experiment is on, so check the page before the experiment.
-		const isClassicSiteEditor = !! getPath(
-			window.location.href
-		)?.includes( 'site-editor.php' );
 		// In the classic site editor's edit mode, edit-site offers this command
 		// instead, to open revisions in the editor's own Styles sidebar.
 		const isClassicSiteEditorEditMode =
-			isClassicSiteEditor &&
+			isInClassicSiteEditor() &&
 			getQueryArg( window.location.href, 'canvas' ) === 'edit';
 		const { hasRevisions, isBlockBasedTheme } = useSelect( ( select ) => {
 			const {
@@ -553,27 +594,7 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 					icon: backup,
 					callback: ( { close } ) => {
 						close();
-
-						if ( isClassicSiteEditor ) {
-							history.navigate( '/styles?section=/revisions' );
-						} else if (
-							window.__experimentalExtensibleSiteEditor
-						) {
-							// This site editor's router only reads `p`, so
-							// `section` goes inside it.
-							document.location = addQueryArgs(
-								getSiteEditorPage(),
-								{ p: '/styles?section=/revisions' }
-							);
-						} else {
-							document.location = addQueryArgs(
-								getSiteEditorPage(),
-								{
-									p: '/styles',
-									section: '/revisions',
-								}
-							);
-						}
+						goToStylesSection( history, '/revisions' );
 					},
 				},
 			];
@@ -581,7 +602,6 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 			history,
 			hasRevisions,
 			isBlockBasedTheme,
-			isClassicSiteEditor,
 			isClassicSiteEditorEditMode,
 		] );
 
