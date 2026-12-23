@@ -34,6 +34,7 @@ $checklist-item-checkbox-inset: $grid-unit-15;
 }
 
 .block-editor-block-manager__category-title-label {
+	color: var(--wpds-color-foreground-content-neutral-strong);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
 

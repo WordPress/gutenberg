@@ -23,6 +23,14 @@ const cornerRadiusPermutations = [
 		`[data-wpds-corner-radius="${ cornerRadius }"],\n:root[data-wpds-root-provider="true"][data-wpds-corner-radius="${ cornerRadius }"] {\n\t${ contents }\n}`,
 } ) );
 
+// Plugins can bundle an older `ThemeProvider` that sets the normal text color but
+// doesn't know the strong one. Use the normal color for headings there, so they
+// don't turn dark on a dark background. Current providers set both colors inline,
+// which wins over this rule. `:root` covers providers that theme the whole page.
+const OLDER_PROVIDER_ALIASES = `:is(:root, [data-wpds-corner-radius])[style*="--wpds-color-foreground-content-neutral:"] {
+	--wpds-color-foreground-content-neutral-strong: var(--wpds-color-foreground-content-neutral);
+}`;
+
 const config: Config = {
 	tokens: [ './tokens/wpds.resolver.json' ],
 	outDir: '.',
@@ -48,7 +56,8 @@ const config: Config = {
 			permutations: [
 				{
 					input: {},
-					prepare: ( contents ) => `:root {\n\t${ contents }\n}`,
+					prepare: ( contents ) =>
+						`:root {\n\t${ contents }\n}\n\n${ OLDER_PROVIDER_ALIASES }`,
 				},
 				{
 					input: { 'pixel-density': 'high-dpi' },

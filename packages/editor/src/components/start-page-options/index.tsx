@@ -316,23 +316,32 @@ export default function StartPageOptions() {
 	const { isEditedPostEmpty } = useSelect( editorStore );
 	const { getEntityRecordNonTransientEdits } = useSelect( coreStore );
 	const { isModalActive } = useSelect( interfaceStore );
-	const { enabled, postType, postId } = useSelect( ( select ) => {
-		const { getCurrentPostId, getCurrentPostType } = select( editorStore );
-		const choosePatternModalEnabled = select( preferencesStore ).get(
-			'core',
-			'enableChoosePatternModal'
-		);
-		const currentPostType = getCurrentPostType();
-		return {
-			postType: currentPostType,
-			postId: getCurrentPostId(),
-			enabled:
-				choosePatternModalEnabled &&
-				ATTACHMENT_POST_TYPE !== currentPostType &&
-				TEMPLATE_POST_TYPE !== currentPostType &&
-				TEMPLATE_PART_POST_TYPE !== currentPostType,
-		};
-	}, [] );
+	const { enabled, postType, postId, isWelcomeGuideActive } = useSelect(
+		( select ) => {
+			const { getCurrentPostId, getCurrentPostType } =
+				select( editorStore );
+			const choosePatternModalEnabled = select( preferencesStore ).get(
+				'core',
+				'enableChoosePatternModal'
+			);
+			const currentPostType = getCurrentPostType();
+			return {
+				postType: currentPostType,
+				postId: getCurrentPostId(),
+				// Read reactively so that dismissing the guide re-renders this
+				// component and shows the queued modal.
+				isWelcomeGuideActive: unlock(
+					select( editorStore )
+				).isWelcomeGuideOpen(),
+				enabled:
+					choosePatternModalEnabled &&
+					ATTACHMENT_POST_TYPE !== currentPostType &&
+					TEMPLATE_POST_TYPE !== currentPostType &&
+					TEMPLATE_PART_POST_TYPE !== currentPostType,
+			};
+		},
+		[]
+	);
 
 	// Note: The `postId` ensures the effect re-runs when pages are switched without remounting the component.
 	// Examples: changing pages in the List View, creating a new page via Command Palette.
@@ -367,7 +376,12 @@ export default function StartPageOptions() {
 		isModalActive,
 	] );
 
-	if ( ! isOpen ) {
+	// Checked at render rather than in the effect above. The welcome guide
+	// registers itself from its own effect, which can run after this one, so a
+	// check in the effect could miss the guide and open on top of it. Checking
+	// here doesn't depend on that order: the modal stays queued while a guide is
+	// registered and appears once it is dismissed.
+	if ( ! isOpen || isWelcomeGuideActive ) {
 		return null;
 	}
 
