@@ -244,6 +244,25 @@ export function toLayoutPoint( frame: DOMMatrix | null, x: number, y: number ) {
 }
 
 /**
+ * Measures the offset and scale that map client coordinates inside an iframe
+ * to client coordinates in its parent document.
+ *
+ * @param frame Iframe element.
+ * @return Offset of the iframe viewport and its horizontal and vertical scales.
+ */
+export function getIframeClientTransform( frame: HTMLElement ) {
+	const bounds = frame.getBoundingClientRect();
+	const scaleX = bounds.width / frame.offsetWidth;
+	const scaleY = bounds.height / frame.offsetHeight;
+	return {
+		left: bounds.left + frame.clientLeft * scaleX,
+		top: bounds.top + frame.clientTop * scaleY,
+		scaleX,
+		scaleY,
+	};
+}
+
+/**
  * Maps a rect in a layout frame to client coordinates. The result stays
  * level: it is centred on the rect's place on screen and scaled with the
  * frame, but never turned.

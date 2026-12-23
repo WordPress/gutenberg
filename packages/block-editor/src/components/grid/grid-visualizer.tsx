@@ -19,9 +19,8 @@ import {
 	GridRect,
 	getGridInfo,
 	getGridItemRect,
-	getGridTracks,
-	getClosestTrack,
-	getTrackAtPosition,
+	getGridTrackMeasurement,
+	getGridCellAtPointer,
 } from './utils';
 import { store as blockEditorStore } from '../../store';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
@@ -42,14 +41,13 @@ import {
 	getStyleForState,
 } from '../../hooks/block-style-state';
 import { isPlainObject } from '../../utils/object';
-import { getLayoutFrame, getLayoutRect, toLayoutPoint } from '../../utils/dom';
+import { getIframeClientTransform } from '../../utils/dom';
 import type {
 	AutoGridVisualizerProps,
 	GridDropBlock,
 	GridDropPlacement,
 	GridInfo,
 	GridItemAttributes,
-	GridTrack,
 	GridVisualizerCellProps,
 	GridVisualizerCellPosition,
 	GridVisualizerGridProps,
@@ -57,6 +55,16 @@ import type {
 	ManualGridVisualizerProps,
 } from './types';
 
+/**
+ * Renders the editing overlay for a grid block when grid tools are available.
+ *
+ * @param props                     Component props.
+ * @param props.clientId            Client ID of the grid block.
+ * @param [props.contentRef]        Ref to the visualizer's grid element.
+ * @param [props.parentLayout]      Layout of the grid block.
+ * @param [props.childGridClientId] Client ID of a selected nested grid.
+ * @return The grid visualizer, or null when the grid is hidden or unavailable.
+ */
 export function GridVisualizer( {
 	clientId,
 	contentRef,
@@ -101,6 +109,18 @@ export function GridVisualizer( {
 	);
 }
 
+/**
+ * Measures the grid and keeps its overlay aligned as the grid and its children
+ * resize. Renders an interactive or automatic grid visualizer as appropriate.
+ *
+ * @param props                     Component props.
+ * @param props.gridClientId        Client ID of the grid block.
+ * @param props.gridElement         DOM element of the grid block.
+ * @param [props.isManualGrid]      Whether the grid uses manual placement.
+ * @param [props.childGridClientId] Client ID of a selected nested grid.
+ * @param ref                       Ref to the visualizer's grid element.
+ * @return The positioned grid overlay.
+ */
 const GridVisualizerGrid = forwardRef(
 	(
 		{
@@ -135,6 +155,9 @@ const GridVisualizerGrid = forwardRef(
 		}, [ childGridElement ] );
 
 		useEffect( () => {
+			/**
+			 * Refreshes the overlay's measurements when the grid resizes.
+			 */
 			const resizeCallback = () =>
 				setGridInfo( getGridInfo( gridElement ) );
 			// Both border-box and content-box are observed as they may change
@@ -157,6 +180,11 @@ const GridVisualizerGrid = forwardRef(
 		// including when the grid overhangs the canvas or is right-to-left.
 		const anchor = useMemo(
 			() => ( {
+				/**
+				 * Gets the origin for positioning the grid overlay.
+				 *
+				 * @return Zero-sized rectangle at the grid's physical top-left corner.
+				 */
 				getBoundingClientRect() {
 					const { left, top } = gridElement.getBoundingClientRect();
 					return new window.DOMRect( left, top );
@@ -206,6 +234,15 @@ const GridVisualizerGrid = forwardRef(
 	}
 );
 
+/**
+ * Renders cell outlines for an automatically placed grid. Cells underneath a
+ * selected nested grid are transparent so its own visualizer is visible.
+ *
+ * @param props               Component props.
+ * @param props.gridInfo      Measured grid dimensions and styles.
+ * @param props.childGridRect Position of the selected nested grid, if any.
+ * @return The grid cells.
+ */
 function AutoGridVisualizer( {
 	gridInfo,
 	childGridRect,
@@ -229,6 +266,19 @@ function AutoGridVisualizer( {
 	);
 }
 
+/**
+ * Renders the interactive cells of a manual grid, including appenders for
+ * empty cells and selected areas, and previews for blocks being dragged in.
+ *
+ * @param props               Component props.
+ * @param props.gridClientId  Client ID of the grid block.
+ * @param props.gridElement   DOM element of the grid block.
+ * @param props.gridInfo      Measured grid dimensions and styles.
+ * @param props.childGridRect Position of the selected nested grid, if any.
+ * @param props.isDragging    Whether blocks are being dragged.
+ * @param props.contentRef    Ref to the visualizer's grid element.
+ * @return The interactive grid overlay.
+ */
 function ManualGridVisualizer( {
 	gridClientId,
 	gridElement,
@@ -299,6 +349,15 @@ function ManualGridVisualizer( {
 		return rects;
 	}, [ gridItemStyles ] );
 
+	/**
+	 * Checks whether a cell is available for insertion or starting an area
+	 * selection. Cells in a completed selection or selected nested grid also
+	 * remain selectable, and insertion is disabled while blocks are dragged.
+	 *
+	 * @param column One-based column index.
+	 * @param row    One-based row index.
+	 * @return Whether the cell can be selected.
+	 */
 	const canSelectCell = useCallback(
 		( column: number, row: number ) =>
 			occupiedRects !== null &&
@@ -414,6 +473,17 @@ function ManualGridVisualizer( {
 	);
 }
 
+/**
+ * Renders a single grid cell outline and its optional insertion control.
+ *
+ * @param props                Component props.
+ * @param props.color          Color of the cell outline.
+ * @param [props.column]       Column in which to position the cell.
+ * @param [props.row]          Row in which to position the cell.
+ * @param [props.children]     Content to render inside the cell.
+ * @param [props.isInsertable] Whether the cell accepts insertions.
+ * @return The visualizer cell.
+ */
 function GridVisualizerCell( {
 	color,
 	column,
@@ -438,6 +508,18 @@ function GridVisualizerCell( {
 	);
 }
 
+/**
+ * Sets up the drop zone for a manual grid. Calculates and previews the
+ * placement of dragged blocks, reusing measurements throughout the drag,
+ * and applies the final placement when the blocks are dropped.
+ *
+ * @param gridClientId        Client ID of the destination grid.
+ * @param gridElement         DOM element of the destination grid.
+ * @param gridInfo            Measured grid dimensions and styles.
+ * @param isDragging          Whether blocks are being dragged.
+ * @param setHighlightedItems Callback to update the drop preview rectangles.
+ * @return Ref callback for the drop zone element.
+ */
 function useGridVisualizerDropZone(
 	gridClientId: string,
 	gridElement: Element,
@@ -448,12 +530,12 @@ function useGridVisualizerDropZone(
 	>
 ) {
 	const { refsMap } = useContext( BlockRefs );
-	const tracksRef = useRef< {
-		gridInfo: GridInfo;
-		columns: GridTrack[];
-		rows: GridTrack[];
-		isRightToLeft: boolean;
-	} | null >( null );
+	const tracksRef = useRef<
+		| ( ReturnType< typeof getGridTrackMeasurement > & {
+				gridInfo: GridInfo;
+		  } )
+		| null
+	>( null );
 	const {
 		getBlockAttributes,
 		getBlockRootClientId,
@@ -492,6 +574,14 @@ function useGridVisualizerDropZone(
 		}
 	}, [ isDragging, setHighlightedItems ] );
 
+	/**
+	 * Validates the dragged blocks and calculates their destination placements
+	 * from the pointer position and the dragged block's offset. Caches the
+	 * measurements and preview for repeated drag-over events.
+	 *
+	 * @param event Drag event used to calculate the drop position.
+	 * @return Drop data including the placements, or undefined for an invalid drop.
+	 */
 	function getDrop( event: DragEvent ) {
 		const clientIds: string[] = getDraggedBlockClientIds();
 		const [ srcClientId ] = clientIds;
@@ -534,14 +624,10 @@ function useGridVisualizerDropZone(
 		if ( tracksRef.current?.gridInfo !== gridInfo ) {
 			tracksRef.current = {
 				gridInfo,
-				columns: getGridTracks( grid, 'column' ),
-				rows: getGridTracks( grid, 'row' ),
-				isRightToLeft:
-					grid.ownerDocument.defaultView!.getComputedStyle( grid )
-						.direction === 'rtl',
+				...getGridTrackMeasurement( grid ),
 			};
 		}
-		const { columns, rows, isRightToLeft } = tracksRef.current;
+		const { isRightToLeft } = tracksRef.current;
 		let { clientX, clientY } = event;
 		const blockElement = refsMap.get( srcClientId );
 		const dragOffset = blockElement
@@ -553,35 +639,22 @@ function useGridVisualizerDropZone(
 			const frame = blockElement.ownerDocument.defaultView
 				?.frameElement as HTMLElement | null;
 			if ( frame && frame.ownerDocument === dropZone.ownerDocument ) {
-				const frameBounds = frame.getBoundingClientRect();
-				x *= frameBounds.width / frame.offsetWidth;
-				y *= frameBounds.height / frame.offsetHeight;
+				const { scaleX, scaleY } = getIframeClientTransform( frame );
+				x *= scaleX;
+				y *= scaleY;
 			}
 			clientX -= x;
 			clientY -= y;
 		}
-		// Measure the pointer or dragged corner in the overlay's grid axes.
-		const layoutFrame = getLayoutFrame( grid );
-		const bounds = getLayoutRect( dropZone, layoutFrame );
-		if ( ! bounds.width || ! bounds.height ) {
-			return;
-		}
-		const { x, y } = toLayoutPoint( layoutFrame, clientX, clientY );
-		const left =
-			( ( isRightToLeft ? bounds.right - x : x - bounds.left ) *
-				dropZone.offsetWidth ) /
-			bounds.width;
-		const top =
-			( ( y - bounds.top ) * dropZone.offsetHeight ) / bounds.height;
 		// Snap the visual's leading edge, retaining the point where the block
-		// was grabbed. Larger blocks then switch halfway between cell starts
-		// when moving left or up, just as single-cell blocks do.
-		const getTrack = ( tracks: GridTrack[], position: number ) =>
-			dragOffset
-				? getClosestTrack( tracks, position ) + 1
-				: getTrackAtPosition( tracks, position );
-		const column = getTrack( columns, left );
-		const row = getTrack( rows, top );
+		// was grabbed. Larger blocks switch halfway between cell starts.
+		const { column, row } = getGridCellAtPointer(
+			dropZone,
+			clientX,
+			clientY,
+			tracksRef.current,
+			!! dragOffset
+		);
 		if ( ! column || ! row ) {
 			return;
 		}
@@ -686,10 +759,18 @@ function useGridVisualizerDropZone(
 		return cache.preview;
 	}
 
+	/**
+	 * Updates the highlighted rectangles for the current valid drop position.
+	 *
+	 * @param event Drag event.
+	 */
 	function highlightDrop( event: DragEvent ) {
 		setHighlightedItems( getDrop( event )?.items ?? null );
 	}
 
+	/**
+	 * Clears the highlighted drop rectangles and the cached preview position.
+	 */
 	function clearHighlight() {
 		setHighlightedItems( null );
 		if ( dropCacheRef.current ) {
@@ -702,6 +783,11 @@ function useGridVisualizerDropZone(
 		onDragOver: highlightDrop,
 		onDragLeave: clearHighlight,
 		onDragEnd: clearHighlight,
+		/**
+		 * Applies the final drop placement and clears the preview.
+		 *
+		 * @param event Drop event.
+		 */
 		onDrop( event ) {
 			const drop = getDrop( event );
 			setHighlightedItems( null );
@@ -713,10 +799,30 @@ function useGridVisualizerDropZone(
 	} );
 }
 
+/**
+ * Focuses the appender for a completed drag selection so it can be activated
+ * with the keyboard or dismissed with Escape, keeping the canvas scroll position.
+ *
+ * @param button The newly mounted appender button, or null when unmounted.
+ */
 function focusGridAreaAppender( button: HTMLButtonElement | null ) {
 	button?.focus( { preventScroll: true } );
 }
 
+/**
+ * Renders an inserter for a grid cell or selected area. Assigns the chosen
+ * placement to the inserted block and moves it into the grid's reading order.
+ *
+ * @param props              Component props.
+ * @param props.column       Starting column of the insertion area.
+ * @param props.row          Starting row of the insertion area.
+ * @param [props.columnSpan] Number of columns spanned by the area.
+ * @param [props.rowSpan]    Number of rows spanned by the area.
+ * @param props.gridClientId Client ID of the destination grid.
+ * @param props.gridInfo     Measured grid dimensions and styles.
+ * @param [props.onInsert]   Callback after a block is inserted.
+ * @return The block appender button.
+ */
 function GridVisualizerAppender( {
 	column,
 	row,

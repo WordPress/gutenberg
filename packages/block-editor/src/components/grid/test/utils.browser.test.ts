@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getClosestTrack, getGridTracks, getTrackRange } from '../utils';
-import type { GridTrack } from '../types';
+import {
+	getClosestTrack,
+	getGridCellAtPointer,
+	getGridTrackMeasurement,
+	getTrackRange,
+} from '../utils';
 
 describe( 'grid track measurements', () => {
 	let grid: HTMLDivElement;
@@ -32,9 +36,10 @@ describe( 'grid track measurements', () => {
 	}
 
 	function expectTracksToMatchItems(
-		tracks: GridTrack[],
+		measurement: ReturnType< typeof getGridTrackMeasurement >,
 		items: ReturnType< typeof createGrid >
 	) {
+		const tracks = measurement.columns;
 		const gridLeft = grid.getBoundingClientRect().left;
 		for ( const { column, element } of items ) {
 			const bounds = element.getBoundingClientRect();
@@ -50,6 +55,24 @@ describe( 'grid track measurements', () => {
 				column,
 				column,
 			] );
+			// Area selection and dropping use the same track measurements.
+			expect(
+				getGridCellAtPointer(
+					grid,
+					bounds.left + bounds.width / 2,
+					bounds.top + bounds.height / 2,
+					measurement
+				)
+			).toEqual( { column, row: 1, isInsideGrid: true } );
+			expect(
+				getGridCellAtPointer(
+					grid,
+					bounds.left,
+					bounds.top,
+					measurement,
+					true
+				)
+			).toEqual( { column, row: 1, isInsideGrid: true } );
 		}
 	}
 
@@ -60,13 +83,12 @@ describe( 'grid track measurements', () => {
 		'preserves one gutter across $name between occupied auto-fit columns',
 		( { columns } ) => {
 			const items = createGrid( columns );
-			const tracks = getGridTracks( grid, 'column', {
-				collapseEmptyTracks: true,
-			} );
+			const measurement = getGridTrackMeasurement( grid, true );
+			const tracks = measurement.columns;
 			expect( tracks[ columns[ 1 ] - 1 ].start - tracks[ 0 ].end ).toBe(
 				20
 			);
-			expectTracksToMatchItems( tracks, items );
+			expectTracksToMatchItems( measurement, items );
 		}
 	);
 
@@ -78,19 +100,19 @@ describe( 'grid track measurements', () => {
 		'collapses outer gutters around $name empty auto-fit columns',
 		( { columns } ) => {
 			const items = createGrid( columns );
-			const tracks = getGridTracks( grid, 'column', {
-				collapseEmptyTracks: true,
-			} );
+			const measurement = getGridTrackMeasurement( grid, true );
+			const tracks = measurement.columns;
 			expect( tracks[ columns[ 0 ] - 1 ].start ).toBe( 0 );
 			expect( tracks[ tracks.length - 1 ].end ).toBe( grid.clientWidth );
-			expectTracksToMatchItems( tracks, items );
+			expectTracksToMatchItems( measurement, items );
 		}
 	);
 
 	it( 'preserves gutters around ordinary zero-width columns', () => {
 		const items = createGrid( [ 1, 4 ], '240px 0px 0px 240px' );
-		const tracks = getGridTracks( grid, 'column' );
+		const measurement = getGridTrackMeasurement( grid );
+		const tracks = measurement.columns;
 		expect( tracks[ 3 ].start ).toBe( 300 );
-		expectTracksToMatchItems( tracks, items );
+		expectTracksToMatchItems( measurement, items );
 	} );
 } );

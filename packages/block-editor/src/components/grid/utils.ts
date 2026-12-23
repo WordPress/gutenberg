@@ -1,3 +1,4 @@
+import { getLayoutFrame, getLayoutRect, toLayoutPoint } from '../../utils/dom';
 import type {
 	GridInfo,
 	GridItemLayout,
@@ -123,13 +124,16 @@ export function getRequiredGridRowCount(
 	return Math.max( minimumRowCount, bottomMostRow );
 }
 
-interface GridMeasurement {
+interface GridTrackMeasurement {
 	columns: GridTrack[];
 	rows: GridTrack[];
+	isRightToLeft: boolean;
+}
+
+interface GridMeasurement extends GridTrackMeasurement {
 	bounds: DOMRect;
 	scaleX: number;
 	scaleY: number;
-	isRightToLeft: boolean;
 	inlineOffset: number;
 	topOffset: number;
 }
@@ -217,6 +221,32 @@ export function getGridTracks(
 }
 
 /**
+ * Measures both axes of a grid and its writing direction from the same style
+ * declaration. These measurements can be reused throughout a drag.
+ *
+ * @param gridElement             The grid element.
+ * @param collapseEmptyColumnGaps Whether zero-width auto-fit columns have collapsed gutters.
+ * @param computedStyle           A previously read style declaration.
+ * @return Column and row tracks, and the grid's writing direction.
+ */
+export function getGridTrackMeasurement(
+	gridElement: HTMLElement,
+	collapseEmptyColumnGaps = false,
+	computedStyle = gridElement.ownerDocument.defaultView!.getComputedStyle(
+		gridElement
+	)
+): GridTrackMeasurement {
+	return {
+		columns: getGridTracks( gridElement, 'column', {
+			collapseEmptyTracks: collapseEmptyColumnGaps,
+			computedStyle,
+		} ),
+		rows: getGridTracks( gridElement, 'row', { computedStyle } ),
+		isRightToLeft: computedStyle.direction === 'rtl',
+	};
+}
+
+/**
  * Measures the grid values shared while locating each of its children.
  *
  * @param gridElement             The grid element.
@@ -246,19 +276,18 @@ export function getGridMeasurement(
 		parseFloat(
 			computedStyle.getPropertyValue( `border-${ side }-width` )
 		) + parseFloat( computedStyle.getPropertyValue( `padding-${ side }` ) );
-	const isRightToLeft = computedStyle.direction === 'rtl';
+	const tracks = getGridTrackMeasurement(
+		gridElement,
+		collapseEmptyColumnGaps,
+		computedStyle
+	);
 
 	return {
-		columns: getGridTracks( gridElement, 'column', {
-			collapseEmptyTracks: collapseEmptyColumnGaps,
-			computedStyle,
-		} ),
-		rows: getGridTracks( gridElement, 'row', { computedStyle } ),
+		...tracks,
 		bounds,
 		scaleX,
 		scaleY,
-		isRightToLeft,
-		inlineOffset: inset( isRightToLeft ? 'right' : 'left' ),
+		inlineOffset: inset( tracks.isRightToLeft ? 'right' : 'left' ),
 		topOffset: inset( 'top' ),
 	};
 }
@@ -314,6 +343,53 @@ export function getTrackAtPosition( tracks: GridTrack[], position: number ) {
 				( track.end + ( tracks[ index + 1 ]?.start ?? Infinity ) ) / 2
 		) + 1
 	);
+}
+
+/**
+ * Maps a pointer or dragged block's leading edge to a grid cell, accounting
+ * for transforms, the grid's size and right-to-left direction.
+ *
+ * @param surface              Element covering the grid's content area.
+ * @param clientX              Horizontal client coordinate.
+ * @param clientY              Vertical client coordinate.
+ * @param tracks               Grid track measurements.
+ * @param tracks.columns       Column tracks.
+ * @param tracks.rows          Row tracks.
+ * @param tracks.isRightToLeft Whether the grid is right-to-left.
+ * @param snapToTrackStart     Whether to snap to the nearest track start.
+ * @return Row and column indexes, and whether the pointer is inside the grid.
+ */
+export function getGridCellAtPointer(
+	surface: HTMLElement,
+	clientX: number,
+	clientY: number,
+	{ columns, rows, isRightToLeft }: GridTrackMeasurement,
+	snapToTrackStart = false
+) {
+	const frame = getLayoutFrame( surface.parentElement );
+	const bounds = getLayoutRect( surface, frame );
+	if ( ! bounds.width || ! bounds.height ) {
+		return { column: 0, row: 0, isInsideGrid: false };
+	}
+	const { x, y } = toLayoutPoint( frame, clientX, clientY );
+	const left =
+		( ( isRightToLeft ? bounds.right - x : x - bounds.left ) *
+			surface.offsetWidth ) /
+		bounds.width;
+	const top = ( ( y - bounds.top ) * surface.offsetHeight ) / bounds.height;
+	const getTrack = ( tracks: GridTrack[], position: number ) =>
+		snapToTrackStart
+			? getClosestTrack( tracks, position ) + 1
+			: getTrackAtPosition( tracks, position );
+	return {
+		column: getTrack( columns, left ),
+		row: getTrack( rows, top ),
+		isInsideGrid:
+			x >= bounds.left &&
+			x <= bounds.right &&
+			y >= bounds.top &&
+			y <= bounds.bottom,
+	};
 }
 
 /**

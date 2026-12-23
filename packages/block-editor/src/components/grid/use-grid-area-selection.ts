@@ -1,7 +1,11 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
-import { getLayoutFrame, getLayoutRect, toLayoutPoint } from '../../utils/dom';
-import { getGridTracks, getTrackAtPosition, GridRect } from './utils';
+import { getIframeClientTransform } from '../../utils/dom';
+import {
+	getGridTrackMeasurement,
+	getGridCellAtPointer,
+	GridRect,
+} from './utils';
 
 type GridPointerEvent = PointerEvent< HTMLDivElement >;
 type PointerPosition = Pick<
@@ -9,61 +13,45 @@ type PointerPosition = Pick<
 	'clientX' | 'clientY' | 'pointerId'
 >;
 
-function measureTracks( grid: HTMLDivElement ) {
-	const computedStyle =
-		grid.ownerDocument.defaultView!.getComputedStyle( grid );
-	return {
-		columns: getGridTracks( grid, 'column', { computedStyle } ),
-		rows: getGridTracks( grid, 'row', { computedStyle } ),
-		isRightToLeft: computedStyle.direction === 'rtl',
-	};
-}
-
-function getCellAtPointer(
-	grid: HTMLDivElement,
-	{ clientX, clientY }: PointerPosition,
-	{ columns, rows, isRightToLeft }: ReturnType< typeof measureTracks >
-) {
-	const frame = getLayoutFrame( grid.parentElement );
-	const bounds = getLayoutRect( grid, frame );
-	const { x, y } = toLayoutPoint( frame, clientX, clientY );
-	return {
-		column: getTrackAtPosition(
-			columns,
-			isRightToLeft ? bounds.right - x : x - bounds.left
-		),
-		row: getTrackAtPosition( rows, y - bounds.top ),
-		isInsideGrid:
-			x >= bounds.left &&
-			x <= bounds.right &&
-			y >= bounds.top &&
-			y <= bounds.bottom,
-	};
-}
-
+/**
+ * Converts a pointer position from the canvas iframe to the editor document's
+ * client coordinates, accounting for the iframe's position, borders and scale.
+ *
+ * @param point           Pointer position in the canvas iframe.
+ * @param point.clientX   Horizontal client coordinate.
+ * @param point.clientY   Vertical client coordinate.
+ * @param point.pointerId ID of the active pointer.
+ * @param frame           Canvas iframe element in the editor document.
+ * @return Pointer position in editor coordinates with the same pointer ID.
+ */
 function getPointerInEditor(
 	{ clientX, clientY, pointerId }: PointerPosition,
 	frame: HTMLElement
 ) {
-	const { left, top, width, height } = frame.getBoundingClientRect();
+	const { left, top, scaleX, scaleY } = getIframeClientTransform( frame );
 	return {
 		pointerId,
-		clientX:
-			left +
-			( ( frame.clientLeft + clientX ) * width ) / frame.offsetWidth,
-		clientY:
-			top +
-			( ( frame.clientTop + clientY ) * height ) / frame.offsetHeight,
+		clientX: left + clientX * scaleX,
+		clientY: top + clientY * scaleY,
 	};
 }
 
+/**
+ * Manages dragging across grid cells to select a rectangular insertion area.
+ * Tracks the pointer across the editor and canvas documents, distinguishes a
+ * click on a cell appender from a multi-cell drag, and finalizes the area on
+ * pointer release.
+ *
+ * @param canvasDocument Document containing the editable canvas.
+ * @return Selection state, selection controls, and grid event handlers.
+ */
 export function useGridAreaSelection( canvasDocument: Document ) {
 	const [ area, setArea ] = useState< {
 		rect: GridRect;
 		isSelecting: boolean;
 	} | null >( null );
 	const selectionStartRef = useRef<
-		| ( ReturnType< typeof measureTracks > & {
+		| ( ReturnType< typeof getGridTrackMeasurement > & {
 				pointerId: number;
 				clientX: number;
 				clientY: number;
@@ -76,16 +64,31 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 	>( null );
 	const suppressClickRef = useRef( false );
 
+	/**
+	 * Stops tracking the active pointer and removes its document listeners.
+	 */
 	const stopSelection = useCallback( () => {
 		selectionStartRef.current?.controller.abort();
 		selectionStartRef.current = null;
 	}, [] );
+	/**
+	 * Stops pointer tracking and clears the selected area.
+	 */
 	const clearArea = useCallback( () => {
 		stopSelection();
 		setArea( null );
 	}, [ stopSelection ] );
 	useEffect( () => stopSelection, [ stopSelection ] );
 
+	/**
+	 * Prepares a selection when the primary pointer is pressed over a selectable
+	 * cell or an inserter popover covering the grid. Records the starting cell,
+	 * captures the pointer, and listens in the editor and its canvas iframe
+	 * when present.
+	 *
+	 * @param event         Pointer down event on the grid overlay.
+	 * @param canSelectCell Callback that checks whether the starting cell is selectable.
+	 */
 	function startSelection(
 		event: GridPointerEvent,
 		canSelectCell: ( column: number, row: number ) => boolean
@@ -112,7 +115,7 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 			return;
 		}
 
-		const tracks = measureTracks( grid );
+		const tracks = getGridTrackMeasurement( grid );
 		const {
 			column,
 			row,
@@ -124,7 +127,12 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 					row: Number( cell.style.gridRowStart ),
 					isInsideGrid: true,
 				}
-			: getCellAtPointer( grid, event, tracks );
+			: getGridCellAtPointer(
+					grid,
+					event.clientX,
+					event.clientY,
+					tracks
+				);
 		if (
 			! column ||
 			! row ||
@@ -166,8 +174,14 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 			? [ editorDocument, canvasDocument ]
 			: [ editorDocument ];
 		let pendingRelease: PointerPosition | undefined;
-		// The browser can release capture and deliver the remaining events
-		// inside the canvas iframe even after the drag started in the editor.
+		/**
+		 * Tracks movement, release, or cancellation of the active pointer.
+		 * Converts events delivered inside the canvas iframe to editor coordinates,
+		 * and handles a release outside the observed documents when pointer
+		 * movement resumes with no buttons pressed.
+		 *
+		 * @param nativeEvent Pointer event from either observed document.
+		 */
 		function trackPointer( nativeEvent: globalThis.PointerEvent ) {
 			if ( nativeEvent.pointerId !== pointerId ) {
 				return;
@@ -221,6 +235,16 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 		}
 	}
 
+	/**
+	 * Updates the rectangle between the starting and current cells. Crossing
+	 * into another cell begins the area selection and suppresses the appender's
+	 * pointer click. Releasing the pointer completes the selection.
+	 *
+	 * @param grid        Grid visualizer element.
+	 * @param event       Current pointer position in editor coordinates.
+	 * @param isSelecting Whether the pointer is still moving with the button pressed.
+	 * @param canCapture  Whether pointer capture can be transferred to the grid.
+	 */
 	function updateSelection(
 		grid: HTMLDivElement,
 		event: PointerPosition,
@@ -255,7 +279,16 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 			}
 		}
 
-		const { column, row } = getCellAtPointer( grid, event, start );
+		const { column, row } = getGridCellAtPointer(
+			grid,
+			event.clientX,
+			event.clientY,
+			start
+		);
+		if ( ! column || ! row ) {
+			clearArea();
+			return;
+		}
 		const isMultiCell = column !== start.column || row !== start.row;
 		if ( ! suppressClickRef.current ) {
 			if ( ! isMultiCell ) {
@@ -293,12 +326,23 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 		clearArea,
 		startSelection,
 		gridHandlers: {
+			/**
+			 * Suppresses the pointer-generated click after dragging an area, while
+			 * allowing keyboard activation of the area appender.
+			 *
+			 * @param event Click event captured by the grid overlay.
+			 */
 			onClickCapture: ( event: MouseEvent< HTMLDivElement > ) => {
 				if ( suppressClickRef.current && event.detail ) {
 					event.preventDefault();
 					event.stopPropagation();
 				}
 			},
+			/**
+			 * Clears the area when Escape is pressed within the grid overlay.
+			 *
+			 * @param event Keyboard event from the grid or its appender.
+			 */
 			onKeyDown: ( event: KeyboardEvent< HTMLDivElement > ) => {
 				if (
 					area &&
