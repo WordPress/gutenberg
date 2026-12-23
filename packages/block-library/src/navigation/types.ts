@@ -162,8 +162,6 @@ export interface NavigationViewContext {
 	closingTimeout?: ReturnType< typeof setTimeout > | null;
 	modal?: HTMLElement | null;
 	previousFocus?: HTMLElement | null;
-	firstFocusableElement?: HTMLElement | null;
-	lastFocusableElement?: HTMLElement | null;
 	overlayOpenedBy: Record< string, boolean >;
 	submenuOpenedBy: Record< string, boolean >;
 }

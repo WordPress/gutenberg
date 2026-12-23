@@ -205,8 +205,7 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				}
 			},
 			handleMenuKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
-				const { type, firstFocusableElement, lastFocusableElement } =
-					getContext< NavigationViewContext >();
+				const { type, modal } = getContext< NavigationViewContext >();
 				if ( state.menuOpenedBy.click ) {
 					// If Escape close the menu.
 					if ( event.key === 'Escape' ) {
@@ -224,7 +223,13 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 					}
 
 					// Trap focus if it is an overlay (main menu).
-					if ( type === 'overlay' && event.key === 'Tab' ) {
+					if ( type === 'overlay' && event.key === 'Tab' && modal ) {
+						// Submenus can open and close while the overlay is open,
+						// so look up its focusable elements on each key press.
+						const focusableElements = getFocusableElements( modal );
+						const firstFocusableElement = focusableElements[ 0 ];
+						const lastFocusableElement =
+							focusableElements[ focusableElements.length - 1 ];
 						// If shift + tab it change the direction.
 						if (
 							event.shiftKey &&
@@ -333,11 +338,7 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				const ctx = getContext< NavigationViewContext >();
 				const { ref } = getElement();
 				if ( state.isMenuOpen ) {
-					const focusableElements = getFocusableElements( ref! );
 					ctx.modal = ref;
-					ctx.firstFocusableElement = focusableElements[ 0 ];
-					ctx.lastFocusableElement =
-						focusableElements[ focusableElements.length - 1 ];
 				}
 			},
 			focusFirstElement() {
