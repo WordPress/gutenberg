@@ -193,7 +193,6 @@ export type BlockGapValue = string | { top?: string; left?: string };
  */
 export interface BlockMetadata {
 	name?: string;
-	noteId?: unknown;
 	blockVisibility?: BlockVisibility;
 	[ key: string ]: unknown;
 }
@@ -251,6 +250,7 @@ export interface AlignAttributes {
 export interface AlignEditProps {
 	name: string;
 	align?: string;
+	clientId: string;
 	setAttributes: BlockSupportEditProps[ 'setAttributes' ];
 }
 
@@ -288,20 +288,6 @@ export interface ContentOnlySectionEdit {
 	editedContentOnlySection: string | undefined;
 	editContentOnlySection: BlockEditorThunkArgs[ 'dispatch' ][ 'editContentOnlySection' ];
 	stopEditingContentOnlySection: BlockEditorThunkArgs[ 'dispatch' ][ 'stopEditingContentOnlySection' ];
-}
-
-/**
- * Props of the line height block support control.
- */
-export interface LineHeightEditProps {
-	attributes: {
-		style?: BlockStyle & {
-			typography?: Record< string, unknown > & {
-				lineHeight?: string | number;
-			};
-		};
-	};
-	setAttributes: ( attributes: Record< string, unknown > ) => void;
 }
 
 /**
@@ -405,21 +391,6 @@ export interface PositionPanelProps {
  */
 export interface PositionAttributes {
 	style?: PositionBlockStyle;
-}
-
-/**
- * Block props carrying the position attributes.
- */
-export interface PositionValueProps {
-	attributes: PositionAttributes;
-}
-
-/**
- * Props of `resetPosition`.
- */
-export interface ResetPositionProps {
-	attributes?: PositionAttributes;
-	setAttributes: ( attributes: Record< string, unknown > ) => void;
 }
 
 /**
@@ -663,11 +634,6 @@ export type FontSizeStyle = BlockStyle & {
 	typography?: Record< string, unknown > & { fontSize?: string | number };
 };
 
-export interface FontSizeEditProps {
-	attributes: { fontSize?: string; style?: FontSizeStyle };
-	setAttributes: ( attributes: Record< string, unknown > ) => void;
-}
-
 /**
  * The block attributes the typography support reads and writes.
  */
@@ -710,6 +676,21 @@ export type DimensionsAttributes = {
 };
 
 export interface DimensionsHookPanelProps {
+	clientId: string;
+	name: string;
+	setAttributes: ( attributes: Record< string, unknown > ) => void;
+	settings: StyleSettings;
+}
+
+/**
+ * The block attributes the transform support reads.
+ */
+export type TransformAttributes = {
+	style?: PanelStyle;
+	className?: string;
+};
+
+export interface TransformHookPanelProps {
 	clientId: string;
 	name: string;
 	setAttributes: ( attributes: Record< string, unknown > ) => void;

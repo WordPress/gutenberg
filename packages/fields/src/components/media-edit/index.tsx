@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	DropZone,
 	Icon as WCIcon,
 	Spinner as WCSpinner,
@@ -56,13 +56,15 @@ const { MediaUploadModal } = unlock( mediaUtilsPrivateApis );
 function AnimatedMediaItem( {
 	children,
 	index,
+	itemsKey,
 	className,
 }: {
 	children: React.ReactNode;
 	index: number;
+	itemsKey: string;
 	className?: string;
 } ) {
-	const ref = useMovingAnimation( index );
+	const ref = useMovingAnimation( index, itemsKey );
 	return (
 		<div ref={ ref } className={ className }>
 			{ children }
@@ -96,7 +98,7 @@ function normalizeValue( value: number | number[] | undefined ): number[] {
  */
 function ConditionalMediaUpload( { render, multiple, ...props }: any ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	if ( ( window as any ).__experimentalDataViewsMediaModal ) {
+	if ( window.__experimentalDataViewsMediaModal ) {
 		return (
 			<>
 				{ render && render( { open: () => setIsModalOpen( true ) } ) }
@@ -252,7 +254,7 @@ function MoveButtons( {
 	const isHorizontal = orientation === 'horizontal';
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronLeft : chevronUp }
 				label={ isHorizontal ? __( 'Move left' ) : __( 'Move up' ) }
@@ -265,7 +267,7 @@ function MoveButtons( {
 					moveItem( itemId, 'up' );
 				} }
 			/>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronRight : chevronDown }
 				label={ isHorizontal ? __( 'Move right' ) : __( 'Move down' ) }
@@ -304,6 +306,21 @@ function MediaPreview( { attachment }: { attachment: MediaEditAttachment } ) {
 }
 
 type MediaEditAttachment = Attachment< 'view' > | BlobItem;
+
+/**
+ * Identifies the set of items regardless of their order, so a reorder can be
+ * told apart from items being added or removed.
+ *
+ * @param items The items in the list.
+ * @return A key that only changes when items are added or removed.
+ */
+function getItemsKey( items: Array< MediaEditAttachment > | null ) {
+	return ( items ?? [] )
+		.map( ( item ) => String( item.id ) )
+		.sort()
+		.join( ',' );
+}
+
 interface MediaEditAttachmentsProps {
 	allItems: Array< MediaEditAttachment > | null;
 	addButtonLabel: string;
@@ -327,6 +344,7 @@ function ExpandedMediaEditAttachments( {
 	isUploading,
 	setTargetItemId,
 }: MediaEditAttachmentsProps ) {
+	const itemsKey = getItemsKey( allItems );
 	return (
 		<div
 			className={ clsx( 'fields__media-edit-expanded', {
@@ -344,6 +362,7 @@ function ExpandedMediaEditAttachments( {
 					<AnimatedMediaItem
 						key={ attachment.id }
 						index={ index }
+						itemsKey={ itemsKey }
 						className={ clsx( 'fields__media-edit-expanded-item', {
 							'has-preview-image': hasPreviewImage,
 						} ) }
@@ -404,7 +423,7 @@ function ExpandedMediaEditAttachments( {
 											orientation="horizontal"
 										/>
 									) }
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										icon={ closeSmall }
 										label={ __( 'Remove' ) }
@@ -451,6 +470,7 @@ function CompactMediaEditAttachments( {
 	isUploading,
 	setTargetItemId,
 }: MediaEditAttachmentsProps ) {
+	const itemsKey = getItemsKey( allItems );
 	return (
 		<>
 			{ !! allItems?.length && (
@@ -469,6 +489,7 @@ function CompactMediaEditAttachments( {
 								<AnimatedMediaItem
 									key={ attachment.id }
 									index={ index }
+									itemsKey={ itemsKey }
 									className="fields__media-edit-compact"
 								>
 									<MediaPickerButton
@@ -518,7 +539,7 @@ function CompactMediaEditAttachments( {
 													orientation="vertical"
 												/>
 											) }
-											<Button
+											<WCButton
 												__next40pxDefaultSize
 												icon={ closeSmall }
 												label={ __( 'Remove' ) }

@@ -2,10 +2,9 @@ import { useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
-// @ts-expect-error `@wordpress/patterns` is not typed yet.
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import {
-	Button,
+	Button as WCButton,
 	TextControl,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -102,7 +101,7 @@ const renamePost: ActionScriptParts< PostWithPermissions > = {
 						required
 					/>
 					<HStack justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ () => {
@@ -110,14 +109,14 @@ const renamePost: ActionScriptParts< PostWithPermissions > = {
 							} }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Save' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</VStack>
 			</form>

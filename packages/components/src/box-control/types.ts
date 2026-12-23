@@ -125,14 +125,9 @@ export type BoxControlInputControlProps = UnitControlPassthroughProps & {
 		_event: React.FocusEvent< HTMLInputElement >,
 		{ side }: { side: keyof typeof LABELS }
 	) => void;
-	onHoverOff?: (
-		sides: Partial< Record< keyof BoxControlValue, boolean > >
-	) => void;
-	onHoverOn?: (
-		sides: Partial< Record< keyof BoxControlValue, boolean > >
-	) => void;
 	selectedUnits: BoxControlValue;
 	setSelectedUnits: React.Dispatch< React.SetStateAction< BoxControlValue > >;
+	units?: UnitControlProps[ 'units' ];
 	values: BoxControlValue;
 	/**
 	 * Collection of sides to allow control of. If omitted or empty, all sides will be available.

@@ -9,6 +9,7 @@ import {
 	getQueriedTotalItems,
 	getQueriedTotalPages,
 } from './queried-data';
+import type { QueriesState } from './queried-data/types';
 import { DEFAULT_ENTITY_KEY } from './entities';
 import { getUndoManager } from './private-selectors';
 import {
@@ -19,6 +20,7 @@ import {
 } from './utils';
 import type * as ET from './entity-types';
 import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
+import type { GetViewConfigOptions } from './types';
 import logEntityDeprecation from './utils/log-entity-deprecation';
 
 // This is an incomplete, high-level approximation of the State type.
@@ -65,19 +67,17 @@ interface EntitiesState {
 }
 
 interface QueriedData {
-	items: Record< ET.Context, Record< number, ET.EntityRecord > >;
-	itemIsComplete: Record< ET.Context, Record< number, boolean > >;
-	queries: Record< ET.Context, Record< string, Array< number > > >;
+	items: Record< ET.Context, Record< EntityRecordKey, ET.EntityRecord > >;
+	itemIsComplete: Record< ET.Context, Record< EntityRecordKey, boolean > >;
+	queries: QueriesState;
 }
 
-type RevisionRecord =
-	| Record< ET.Context, Record< number, ET.PostRevision > >
-	| Record< ET.Context, Record< number, ET.GlobalStylesRevision > >;
+type RevisionRecord = ET.PostRevision | ET.GlobalStylesRevision;
 
 interface RevisionsQueriedData {
-	items: RevisionRecord;
-	itemIsComplete: Record< ET.Context, Record< number, boolean > >;
-	queries: Record< ET.Context, Record< string, Array< number > > >;
+	items: Record< ET.Context, Record< EntityRecordKey, RevisionRecord > >;
+	itemIsComplete: Record< ET.Context, Record< EntityRecordKey, boolean > >;
+	queries: QueriesState;
 }
 
 interface EntityState< EntityRecord extends ET.EntityRecord > {
@@ -88,7 +88,7 @@ interface EntityState< EntityRecord extends ET.EntityRecord > {
 	>;
 	deleting: Record< string, Partial< { pending: boolean; error: Error } > >;
 	queriedData: QueriedData;
-	revisions?: RevisionsQueriedData;
+	revisions?: Record< EntityRecordKey, RevisionsQueriedData >;
 }
 
 interface EntityConfig {
@@ -501,7 +501,7 @@ export function hasEntityRecord(
 
 	// When `query._fields` is provided, check that each requested field exists,
 	// including any nested paths, on the item; return false if any part is missing.
-	const fields = getNormalizedCommaSeparable( query._fields ) ?? [];
+	const fields = getNormalizedCommaSeparable< string >( query._fields ) ?? [];
 	for ( let i = 0; i < fields.length; i++ ) {
 		const path = fields[ i ].split( '.' );
 		let value = item;
@@ -729,10 +729,11 @@ export const getEntityRecords = ( <
 	if ( ! queriedState ) {
 		return null;
 	}
+	// The caller names the record type of the entity it queries.
 	return getQueriedItems( queriedState, query, {
 		supportsPagination: !! getEntityConfig( state, kind, name )
 			?.supportsPagination,
-	} );
+	} ) as Array< EntityRecord > | null;
 } ) as GetEntityRecords;
 
 /**
@@ -1657,7 +1658,7 @@ export function hasRevision(
 		return false;
 	}
 
-	const fields = getNormalizedCommaSeparable( query._fields ) ?? [];
+	const fields = getNormalizedCommaSeparable< string >( query._fields ) ?? [];
 	for ( let i = 0; i < fields.length; i++ ) {
 		const path = fields[ i ].split( '.' );
 		let value = item;
@@ -1720,3 +1721,39 @@ export const getRevision = (
 
 	return getFilteredItem( item, query._fields );
 };
+
+/**
+ * Shared reference returned while a view configuration is not loaded, so that
+ * the selector doesn't return a new object on every call.
+ */
+const EMPTY_VIEW_CONFIG: Record< string, any > = {
+	default_view: undefined,
+	default_layouts: undefined,
+	view_list: undefined,
+	form: undefined,
+};
+
+/**
+ * Returns the view configuration for the given entity type.
+ *
+ * The `options` are only read by the resolver, to request a subset of the
+ * config via the REST API `_fields` parameter. They do not affect what is
+ * returned here: partial responses are merged in the reducer, so the returned
+ * object may accumulate properties across requests for the same entity.
+ *
+ * @param state   Data state.
+ * @param kind    Entity kind.
+ * @param name    Entity name.
+ * @param options Optional. The subset of the config to request.
+ *
+ * @return The view configuration. Its properties are undefined until loaded.
+ */
+export function getViewConfig(
+	state: State,
+	kind: string,
+	name: string,
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	options?: GetViewConfigOptions
+): Record< string, any > {
+	return state.viewConfigs?.[ `${ kind }/${ name }` ] ?? EMPTY_VIEW_CONFIG;
+}

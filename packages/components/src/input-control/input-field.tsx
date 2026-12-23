@@ -9,7 +9,7 @@ import type {
 	FocusEvent,
 	ForwardedRef,
 } from 'react';
-import { forwardRef, useRef } from '@wordpress/element';
+import { forwardRef } from '@wordpress/element';
 import { withIgnoreIMEEvents } from '@wordpress/keycodes';
 import type { WordPressComponentProps } from '../context';
 import { useDragCursor } from './utils';
@@ -71,7 +71,6 @@ function InputField(
 	);
 
 	const { value, isDragging, isDirty } = state;
-	const wasDirtyOnBlur = useRef( false );
 
 	const dragCursor = useDragCursor( isDragging, dragDirection );
 
@@ -83,7 +82,6 @@ function InputField(
 		 * the onChange callback.
 		 */
 		if ( isDirty || ! event.target.validity.valid ) {
-			wasDirtyOnBlur.current = true;
 			handleOnCommit( event );
 		}
 	};

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '../combobox/loading-indicator';
 import { Item } from '../combobox/item';
 import { ItemDescription } from '../combobox/item-description';
 import { ItemLabel } from '../combobox/item-label';
@@ -18,14 +19,14 @@ GroupLabel.displayName = 'SearchableChipSelect.GroupLabel';
 
 /**
  * A low-level primitive for a searchable multi-selection field with chips, with
- * support for a creatable footer action.
- *
- * Prefer `SearchableChipSelectControl` when using with a standard label and description.
+ * support for a creatable footer action. Prefer `SearchableChipSelectControl`
+ * when using with a standard label and description.
  */
 export const SearchableChipSelect = Object.assign( _SearchableChipSelect, {
 	Item,
 	ItemLabel,
 	ItemDescription,
+	LoadingIndicator,
 	ChipWithRemove,
 	Group,
 	GroupLabel,

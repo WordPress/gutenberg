@@ -22,19 +22,6 @@
 	}
 }
 
-// Hide selections on this element, otherwise Safari will include it stacked
-// under your actual selection.
-// This uses a CSS hack to show the rules to Safari only. Failing here is okay,
-// it just makes the selection indication slightly less precise. That makes this
-// hack a progressive enhancement.
-/* stylelint-disable -- Stylelint is disabled to allow the hack to work. */
-_::-webkit-full-page-media, _:future, :root .block-editor-block-list__layout::selection,
-_::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .block-editor-block-list__layout::selection {
-	background-color: transparent;
-}
-/* stylelint-enable */
-
-
 // Note to developers refactoring this, please test navigation mode, and
 // multi selection and hovering the block switcher to highlight the block.
 // Also be sure to test partial selections in Safari, as it draws the
@@ -371,7 +358,7 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 	width: 100%;
 	border: none;
 	outline: none;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	box-sizing: border-box;
 	box-shadow: inset 0 0 0 $border-width $gray-900;
 	resize: none;
@@ -380,6 +367,9 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 	font-family: $editor-html-font;
 	font-size: $text-editor-font-size;
 	line-height: 1.5;
+	// A text gradient on the block makes its text fill transparent, and the
+	// fill colour is inherited, so restore it to keep the HTML visible.
+	-webkit-text-fill-color: currentColor;
 	// HTML input is always LTR regardless of language.
 	/*rtl:ignore*/
 	direction: ltr;
@@ -407,14 +397,14 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 	align-items: center;
 	justify-content: center;
 	overflow: hidden;
-	font-size: $default-font-size;
-	font-family: $default-font;
+	font-size: var(--wpds-typography-font-size-md);
+	font-family: var(--wpds-typography-font-family-body);
 	color: $black;
 	font-weight: 400;
 
 	.is-zoomed-out & {
 		// Maintains an absolute font-size by counter-scaling based on the zoom level.
-		font-size: calc(#{$default-font-size} / var(--wp-block-editor-iframe-zoom-out-scale));
+		font-size: calc(var(--wpds-typography-font-size-md) / var(--wp-block-editor-iframe-zoom-out-scale));
 	}
 
 	&.is-dragged-over {
@@ -473,7 +463,7 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 	border-radius: $grid-unit-30 * 0.5;
 	background: var(--wp-admin-theme-color);
 	color: $white;
-	font-family: $default-font;
+	font-family: var(--wpds-typography-font-family-body);
 	font-size: 12px;
 	font-weight: 500;
 }

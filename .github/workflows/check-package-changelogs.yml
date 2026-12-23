@@ -24,6 +24,7 @@ on:
             - 'packages/fields/**'
             - 'packages/grid/**'
             - 'packages/icons/**'
+            - 'packages/image-editor/**'
             - 'packages/interface/**'
             - 'packages/npm-package-json-lint-config/**'
             - 'packages/postcss-plugins-preset/**'
@@ -35,6 +36,7 @@ on:
             - 'packages/style-runtime/**'
             - 'packages/stylelint-config/**'
             - 'packages/theme/**'
+            - 'packages/theme-build-tools/**'
             - 'packages/ui/**'
             - 'packages/undo-manager/**'
             - 'packages/views/**'
@@ -102,6 +104,7 @@ jobs:
                       fields
                       grid
                       icons
+                      image-editor
                       interface
                       style-runtime
                       ui
@@ -134,6 +137,7 @@ jobs:
                       readable-js-assets-webpack-plugin
                       scripts
                       stylelint-config
+                      theme-build-tools
                   )
 
                   # Files that don't warrant a CHANGELOG entry:
@@ -147,11 +151,12 @@ jobs:
                   # Dev tooling configs at the package root. Configs a package
                   # ships, such as `packages/scripts/config/`, and TypeScript
                   # configs that can affect the build (`tsconfig.json`,
-                  # `tsconfig.build.json`, `tsconfig.plugins.json`) still count.
+                  # `tsconfig.build.json`, `tsconfig.prebuilt.json`) still count.
                   ignored+="|(tsconfig\.(stories|test|bin)\.json|\.(stylelintrc|eslintrc|prettierrc)[^/]*|\.gitignore)$"
                   ignored+=")"
 
-                  relevant_changes=$(git diff --name-only --no-renames "$BASE_SHA"...HEAD -- packages/ \
+                  merge_base=$(git merge-base "$BASE_SHA" HEAD)
+                  relevant_changes=$(git diff --name-only --no-renames "$merge_base" HEAD -- packages/ \
                       | grep -Ev "$ignored" || true)
 
                   # RUNNER_DEBUG is 1 when the run has debug logging enabled.
@@ -162,9 +167,19 @@ jobs:
 
                   changed=()
                   for package in "${packages[@]}"; do
-                      if grep -q "^packages/${package}/" <<< "$relevant_changes"; then
-                          changed+=( "$package" )
+                      package_changes=$(grep "^packages/${package}/" <<< "$relevant_changes" || true)
+                      [[ -n "$package_changes" ]] || continue
+
+                      # A devDependencies-only edit does not affect package consumers.
+                      manifest="packages/$package/package.json"
+                      if [[ "$package_changes" == "$manifest" ]] &&
+                          jq -es 'length == 2 and (map(del(.devDependencies)) | .[0] == .[1])' \
+                              <(git show "$merge_base:$manifest" 2>/dev/null) \
+                              <(git show "HEAD:$manifest" 2>/dev/null) > /dev/null; then
+                          continue
                       fi
+
+                      changed+=( "$package" )
                   done
 
                   echo "packages=$(jq --compact-output --null-input '$ARGS.positional' --args "${changed[@]}")" >> "$GITHUB_OUTPUT"

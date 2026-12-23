@@ -12,7 +12,10 @@ import {
 	serialize,
 	unregisterBlockType,
 } from '@wordpress/blocks';
-import { registerCoreBlocks } from '@wordpress/block-library';
+import {
+	registerCoreBlocks,
+	__experimentalRegisterExperimentalCoreBlocks,
+} from '@wordpress/block-library';
 import '../../packages/editor/src/hooks';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
@@ -27,6 +30,10 @@ function readFile( filePath ) {
 
 beforeAll( () => {
 	registerCoreBlocks();
+	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
+		window.__experimentalEnableBlockExperiments = true;
+		__experimentalRegisterExperimentalCoreBlocks();
+	}
 	registerBlockType( 'test/gallery', {
 		apiVersion: 3,
 		title: 'Test Gallery',
@@ -489,6 +496,34 @@ describe( 'Blocks raw handling', () => {
 		expect( console ).toHaveLogged();
 	} );
 
+	it( 'should convert a description list', () => {
+		const transformed = serialize(
+			pasteHandler( {
+				HTML: '<dl><dt>Term A</dt><dd>Description <strong>A</strong></dd><div><dt>Term B</dt><dd>Description B</dd></div></dl>',
+				plainText: 'Term A\nDescription A\nTerm B\nDescription B',
+			} )
+		);
+
+		expect( transformed ).toBe( `<!-- wp:description-list -->
+<dl class="wp-block-description-list"><!-- wp:description-term -->
+<dt class="wp-block-description-term">Term A</dt>
+<!-- /wp:description-term -->
+
+<!-- wp:description-detail -->
+<dd class="wp-block-description-detail">Description <strong>A</strong></dd>
+<!-- /wp:description-detail -->
+
+<!-- wp:description-term -->
+<dt class="wp-block-description-term">Term B</dt>
+<!-- /wp:description-term -->
+
+<!-- wp:description-detail -->
+<dd class="wp-block-description-detail">Description B</dd>
+<!-- /wp:description-detail --></dl>
+<!-- /wp:description-list -->` );
+		expect( console ).toHaveLogged();
+	} );
+
 	describe( 'pasteHandler', () => {
 		[
 			'plain',
@@ -507,6 +542,7 @@ describe( 'Blocks raw handling', () => {
 			'ms-word-list',
 			'ms-word-styled',
 			'ms-word-online',
+			'ms-word-comments',
 			'evernote',
 			'iframe-embed',
 			'one-image',
@@ -598,6 +634,19 @@ describe( 'Blocks raw handling', () => {
 			expect( pasteHandler( { HTML } ) ).toMatchSnapshot();
 			expect( console ).toHaveLogged();
 		} );
+
+		it( 'should preserve anchors on headings and paragraphs', () => {
+			const HTML = `<h2 id="section-one">Section one</h2>
+<p id="intro">Intro text</p>`;
+			const blocks = pasteHandler( { HTML, mode: 'BLOCKS' } );
+
+			expect( blocks ).toHaveLength( 2 );
+			expect( blocks[ 0 ].name ).toBe( 'core/heading' );
+			expect( blocks[ 0 ].attributes.anchor ).toBe( 'section-one' );
+			expect( blocks[ 1 ].name ).toBe( 'core/paragraph' );
+			expect( blocks[ 1 ].attributes.anchor ).toBe( 'intro' );
+			expect( console ).toHaveLogged();
+		} );
 	} );
 } );
 
@@ -642,6 +691,59 @@ describe( 'rawHandler', () => {
 		expect( serialize( rawHandler( { HTML } ) ) ).toMatchSnapshot();
 	} );
 
+	it( 'should convert a shortcode that is the whole content', () => {
+		const HTML = '[gallery ids="1,2"]';
+		expect( rawHandler( { HTML } ) ).toMatchObject( [
+			{
+				name: 'core/gallery',
+				innerBlocks: [
+					{ name: 'core/image', attributes: { id: 1 } },
+					{ name: 'core/image', attributes: { id: 2 } },
+				],
+			},
+		] );
+	} );
+
+	it( 'should keep a caption shortcode in the middle of text', () => {
+		const HTML =
+			'<p>Look: [caption align="alignright"]<img src="a.png" /> A cat[/caption] nice.</p>';
+		expect( serialize( rawHandler( { HTML } ) ) ).toBe(
+			'<!-- wp:paragraph -->\n<p>Look: [caption align="alignright"]<img src="a.png"> A cat[/caption] nice.</p>\n<!-- /wp:paragraph -->'
+		);
+	} );
+
+	it( 'should move an aligned caption shortcode out of the start of a paragraph', () => {
+		const HTML =
+			'<p>[caption align="alignright"]<img src="a.png" /> A cat[/caption]Look: nice.</p>';
+		expect( serialize( rawHandler( { HTML } ) ) ).toBe(
+			'<!-- wp:image {"align":"right"} -->\n<figure class="wp-block-image alignright"><img src="a.png" alt=""/><figcaption class="wp-element-caption">A cat</figcaption></figure>\n<!-- /wp:image -->\n\n<!-- wp:paragraph -->\n<p>Look: nice.</p>\n<!-- /wp:paragraph -->'
+		);
+	} );
+
+	it( 'should move an aligned caption shortcode out of the end of a paragraph', () => {
+		const HTML =
+			'<p>Look: nice.[caption align="alignright"]<img src="a.png" /> A cat[/caption]</p>';
+		expect( serialize( rawHandler( { HTML } ) ) ).toBe(
+			'<!-- wp:paragraph -->\n<p>Look: nice.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:image {"align":"right"} -->\n<figure class="wp-block-image alignright"><img src="a.png" alt=""/><figcaption class="wp-element-caption">A cat</figcaption></figure>\n<!-- /wp:image -->'
+		);
+	} );
+
+	it( 'should keep an unaligned caption shortcode at the start of a paragraph', () => {
+		const HTML =
+			'<p>[caption align="alignnone"]<img src="a.png" /> A cat[/caption]Look: nice.</p>';
+		expect( serialize( rawHandler( { HTML } ) ) ).toBe(
+			'<!-- wp:paragraph -->\n<p>[caption align="alignnone"]<img src="a.png"> A cat[/caption]Look: nice.</p>\n<!-- /wp:paragraph -->'
+		);
+	} );
+
+	it( 'should keep a shortcode with HTML in a list item', () => {
+		const HTML =
+			'<ul><li>First[note]A <a href="https://example.com">link</a>.[/note]</li><li>Second</li></ul>';
+		expect( serialize( rawHandler( { HTML } ) ) ).toBe(
+			'<!-- wp:list -->\n<ul class="wp-block-list"><!-- wp:list-item -->\n<li>First[note]A <a href="https://example.com">link</a>.[/note]</li>\n<!-- /wp:list-item -->\n\n<!-- wp:list-item -->\n<li>Second</li>\n<!-- /wp:list-item --></ul>\n<!-- /wp:list -->'
+		);
+	} );
+
 	it( 'should convert a list with attributes', () => {
 		const HTML = readFile(
 			path.join(
@@ -650,6 +752,30 @@ describe( 'rawHandler', () => {
 			)
 		);
 		expect( serialize( rawHandler( { HTML } ) ) ).toMatchSnapshot();
+	} );
+
+	it( 'should convert a description list with grouped items', () => {
+		const HTML = `<dl>
+	<div>
+		<dt>Term</dt>
+		<dd>Description A</dd>
+		<dd>Description B</dd>
+	</div>
+</dl>`;
+		expect( serialize( rawHandler( { HTML } ) ) )
+			.toBe( `<!-- wp:description-list -->
+<dl class="wp-block-description-list"><!-- wp:description-term -->
+<dt class="wp-block-description-term">Term</dt>
+<!-- /wp:description-term -->
+
+<!-- wp:description-detail -->
+<dd class="wp-block-description-detail">Description A</dd>
+<!-- /wp:description-detail -->
+
+<!-- wp:description-detail -->
+<dd class="wp-block-description-detail">Description B</dd>
+<!-- /wp:description-detail --></dl>
+<!-- /wp:description-list -->` );
 	} );
 
 	it( 'should not strip any text-level elements', () => {
@@ -700,5 +826,48 @@ describe( 'rawHandler', () => {
 			// Image blocks don't have a default sizeSlug, so when not provided it should be undefined
 			expect( innerBlock.attributes.sizeSlug ).toBeUndefined();
 		} );
+	} );
+
+	it( 'should preserve anchors on headings and paragraphs', () => {
+		const HTML = `<h2 id="section-one">Section one</h2>
+<p id="intro">Intro text</p>`;
+		const blocks = rawHandler( { HTML } );
+
+		expect( blocks ).toHaveLength( 2 );
+		expect( blocks[ 0 ].name ).toBe( 'core/heading' );
+		expect( blocks[ 0 ].attributes.anchor ).toBe( 'section-one' );
+		expect( blocks[ 1 ].name ).toBe( 'core/paragraph' );
+		expect( blocks[ 1 ].attributes.anchor ).toBe( 'intro' );
+	} );
+
+	it( 'should preserve the anchor and class of a raw transform without a transform function', () => {
+		const HTML = '<hr id="divider" class="is-fancy">';
+		const blocks = rawHandler( { HTML } );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/separator' );
+		expect( blocks[ 0 ].attributes.anchor ).toBe( 'divider' );
+		expect( blocks[ 0 ].attributes.className ).toBe( 'is-fancy' );
+	} );
+
+	it( 'should not copy the class a block adds itself into className', () => {
+		const HTML = '<ul class="wp-block-list fancy"><li>One</li></ul>';
+		const blocks = rawHandler( { HTML } );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/list' );
+		expect( blocks[ 0 ].attributes.className ).toBe( 'fancy' );
+	} );
+
+	it( 'should keep the rows of every table body', () => {
+		const HTML =
+			'<table><thead><tr><th>Item</th></tr></thead><tbody><tr><td>One</td></tr><tr><td>Two</td></tr></tbody><tbody><tr><td>Three</td></tr></tbody></table>';
+		const blocks = rawHandler( { HTML } );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/table' );
+		expect( getBlockContent( blocks[ 0 ] ) ).toContain(
+			'<thead><tr><th>Item</th></tr></thead><tbody><tr><td>One</td></tr><tr><td>Two</td></tr><tr><td>Three</td></tr></tbody>'
+		);
 	} );
 } );

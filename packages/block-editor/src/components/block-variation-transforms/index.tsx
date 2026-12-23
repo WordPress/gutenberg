@@ -1,4 +1,4 @@
-import { store as blocksStore } from '@wordpress/blocks';
+import { store as blocksStore, switchToBlockType } from '@wordpress/blocks';
 import type { ComponentProps, ReactElement } from 'react';
 import type {
 	BlockTypeIconDescriptor,
@@ -6,7 +6,7 @@ import type {
 } from '@wordpress/blocks';
 import { __, sprintf } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
 } from '@wordpress/components';
@@ -15,7 +15,7 @@ import {
 	Menu,
 	VisuallyHidden,
 } from '@wordpress/ui';
-import { useSelect, useDispatch } from '@wordpress/data';
+import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import BlockIcon from '../block-icon';
 import { store as blockEditorStore } from '../../store';
@@ -37,7 +37,7 @@ function VariationsButtons( {
 				{ __( 'Transform to variation' ) }
 			</VisuallyHidden>
 			{ variations.map( ( variation ) => (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					size="compact"
 					key={ variation.name }
@@ -72,7 +72,7 @@ function VariationsDropdown( {
 			<Menu.Root>
 				<Menu.Trigger
 					render={
-						<Button
+						<WCButton
 							className="block-editor-block-variation-transforms__button"
 							__next40pxDefaultSize
 							variant="secondary"
@@ -164,7 +164,9 @@ function VariationsToggleGroupControl( {
 function BlockVariationTransforms( {
 	blockClientId,
 }: BlockVariationTransformsProps ) {
-	const { updateBlockAttributes } = useDispatch( blockEditorStore );
+	const registry = useRegistry();
+	const { replaceBlocks, updateBlockAttributes } =
+		useDispatch( blockEditorStore );
 	const {
 		activeBlockVariation,
 		variations,
@@ -218,8 +220,8 @@ function BlockVariationTransforms( {
 			if ( variation.icon ) {
 				variationIcons.add(
 					// A variation icon is a descriptor or the icon itself.
-					( variation.icon as unknown as BlockTypeIconDescriptor )
-						?.src || variation.icon
+					( variation.icon as BlockTypeIconDescriptor )?.src ||
+						variation.icon
 				);
 			}
 		} );
@@ -227,6 +229,24 @@ function BlockVariationTransforms( {
 	}, [ variations ] );
 
 	const onSelectVariation = ( variationName: string ) => {
+		const block = registry
+			.select( blockEditorStore )
+			.getBlock( blockClientId );
+		const transformedBlocks =
+			block && switchToBlockType( block, block.name, variationName );
+		if ( transformedBlocks ) {
+			const [ transformedBlock, ...rest ] = transformedBlocks;
+			// Reusing the client ID updates the block in place instead of remounting it.
+			const replacements =
+				transformedBlock.name === block.name
+					? [
+							{ ...transformedBlock, clientId: blockClientId },
+							...rest,
+						]
+					: transformedBlocks;
+			replaceBlocks( blockClientId, replacements, undefined, null );
+			return;
+		}
 		updateBlockAttributes( blockClientId, {
 			// The selected variation is one of the listed ones.
 			...( variations as BlockVariation[] ).find(

@@ -464,6 +464,122 @@ test.describe( 'Unsynced pattern', () => {
 		).toBeVisible();
 	} );
 
+	test( 'returns selection to pattern when exiting editing with a non-content block selected, but preserves content block selection', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.setContent( `<!-- wp:group {"metadata":{"categories":["banner","header"],"patternName":"core/block/49","name":"HTML Heading"},"layout":{"type":"constrained"}} -->
+<div class="wp-block-group"><!-- wp:group {"layout":{"type":"constrained"}} -->
+<div class="wp-block-group"><!-- wp:html -->
+<div style="padding:12px;background:red;">
+<!-- wp:heading -->
+<h2 class="wp-block-heading">heading</h2>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:html --></div>
+<!-- /wp:group --></div>
+<!-- /wp:group -->` );
+
+		const [ patternClientId, headingClientId ] = await page.evaluate(
+			() => {
+				const { getClientIdsWithDescendants, getBlockName } =
+					window.wp.data.select( 'core/block-editor' );
+				const clientIds = getClientIdsWithDescendants();
+				return [
+					clientIds[ 0 ],
+					clientIds.find(
+						( id ) => getBlockName( id ) === 'core/heading'
+					),
+				];
+			}
+		);
+
+		// Open List View.
+		await pageUtils.pressKeys( 'access+o' );
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+
+		// Select the unsynced pattern.
+		await listView
+			.getByRole( 'gridcell', { name: 'HTML Heading', exact: true } )
+			.click();
+
+		// Open settings sidebar and enter pattern editing mode.
+		await editor.openDocumentSettingsSidebar();
+		const editorSettings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await editorSettings
+			.getByRole( 'button', { name: 'Edit pattern' } )
+			.click();
+
+		// Expand the pattern and inner group in List View to access the HTML block.
+		await listView
+			.getByRole( 'gridcell', { name: 'HTML Heading' } )
+			.getByTestId( 'list-view-expander' )
+			// eslint-disable-next-line playwright/no-force-option
+			.click( { force: true } );
+		await listView
+			.getByRole( 'gridcell', { name: 'Group' } )
+			.getByTestId( 'list-view-expander' )
+			// eslint-disable-next-line playwright/no-force-option
+			.click( { force: true } );
+
+		// Select the HTML block (a non-content block).
+		await listView
+			.getByRole( 'gridcell', { name: 'Custom HTML', exact: true } )
+			.click();
+
+		// Exit pattern editing via the inspector sidebar.
+		await editorSettings
+			.getByRole( 'button', { name: 'Exit pattern' } )
+			.click();
+
+		// Selection returns to the unsynced pattern because the HTML block cannot be edited in content-only mode.
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					return window.wp.data
+						.select( 'core/block-editor' )
+						.getSelectedBlockClientId();
+				} )
+			)
+			.toBe( patternClientId );
+
+		// Enter pattern editing mode again.
+		await editorSettings
+			.getByRole( 'button', { name: 'Edit pattern' } )
+			.click();
+
+		// Expand the HTML block in List View to select the Heading block.
+		await listView
+			.getByRole( 'gridcell', { name: 'Custom HTML' } )
+			.getByTestId( 'list-view-expander' )
+			// eslint-disable-next-line playwright/no-force-option
+			.click( { force: true } );
+		await listView
+			.getByRole( 'gridcell', { name: 'heading', exact: true } )
+			.click();
+
+		// Exit pattern editing via the inspector sidebar.
+		await editorSettings
+			.getByRole( 'button', { name: 'Exit pattern' } )
+			.click();
+
+		// The heading block remains selected because it is a content block.
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					return window.wp.data
+						.select( 'core/block-editor' )
+						.getSelectedBlockClientId();
+				} )
+			)
+			.toBe( headingClientId );
+	} );
+
 	test( 'shows the source block in the inspector when editing a pattern', async ( {
 		editor,
 		page,
@@ -1443,6 +1559,67 @@ test.describe( 'Synced pattern - entity navigation', () => {
 
 		// The pattern block should still be selected.
 		await expect( patternBlock ).toHaveClass( /is-selected/ );
+	} );
+
+	test( 'should return to the post after deleting the pattern being edited', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const { id } = await requestUtils.createBlock( {
+			title: 'Pattern to delete',
+			content:
+				'<!-- wp:paragraph -->\n<p>Pattern content</p>\n<!-- /wp:paragraph -->',
+			status: 'publish',
+		} );
+
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/block',
+			attributes: { ref: id },
+		} );
+
+		// Open the pattern from the post.
+		const patternBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Pattern',
+		} );
+		await editor.selectBlocks( patternBlock );
+		await editor.showBlockToolbar();
+		await page
+			.getByRole( 'toolbar', { name: 'Block tools' } )
+			.getByRole( 'button', { name: 'Edit original' } )
+			.click();
+
+		const editorTopBar = page.getByRole( 'region', {
+			name: 'Editor top bar',
+		} );
+		await expect(
+			editorTopBar.getByRole( 'heading', {
+				name: 'Pattern to delete',
+				level: 1,
+			} )
+		).toBeVisible();
+
+		// Delete the pattern being edited.
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole( 'button', { name: 'Actions' } ).click();
+		await page.getByRole( 'menuitem', { name: 'Delete' } ).click();
+		await page
+			.getByRole( 'dialog' )
+			.getByRole( 'button', { name: 'Delete' } )
+			.click();
+
+		// We should land back on the post, not on the deleted pattern.
+		await expect(
+			page.getByText( '"Pattern to delete" deleted.' ).first()
+		).toBeVisible();
+		await expect(
+			editor.canvas.getByRole( 'textbox', { name: 'Add title' } )
+		).toBeVisible();
+		await expect(
+			editorTopBar.getByRole( 'button', { name: 'Back' } )
+		).toBeHidden();
 	} );
 } );
 
