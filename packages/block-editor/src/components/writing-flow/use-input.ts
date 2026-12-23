@@ -35,6 +35,7 @@ export default function useInput() {
 		getBlockOrder,
 		getBlockEditingMode,
 		getBlockListSettings,
+		canRemoveBlocks,
 	} = useSelect( blockEditorStore );
 	const {
 		replaceBlocks,
@@ -49,6 +50,29 @@ export default function useInput() {
 	} = useDispatch( blockEditorStore );
 
 	return useRefEffect< HTMLElement >( ( node ) => {
+		/**
+		 * Checks whether editing the multi-selection would remove a block that
+		 * can't be removed. A fully selected range removes every selected
+		 * block. A partial one keeps the first selected block, or the last one
+		 * when deleting forward, and removes the others.
+		 *
+		 * @param isForward Whether the edit deletes forward.
+		 * @return Whether the edit would remove a block that can't be removed.
+		 */
+		function isSelectionRemovalLocked( isForward: boolean ) {
+			const clientIds = getSelectedBlockClientIds();
+			let clientIdsToRemove = clientIds;
+			if ( ! __unstableIsFullySelected() ) {
+				const keptClientId = isForward
+					? clientIds[ clientIds.length - 1 ]
+					: clientIds[ 0 ];
+				clientIdsToRemove = clientIds.filter(
+					( clientId ) => clientId !== keptClientId
+				);
+			}
+			return ! canRemoveBlocks( clientIdsToRemove );
+		}
+
 		function onBeforeInput( event: InputEvent ) {
 			// Enter in an editable is handled here instead of on keydown:
 			// moving focus while the keydown is still being handled leaves
@@ -280,6 +304,26 @@ export default function useInput() {
 						}
 					}
 				}
+				return;
+			}
+
+			const isEditingKey =
+				event.keyCode === ENTER ||
+				event.keyCode === BACKSPACE ||
+				event.keyCode === DELETE ||
+				// If key.length is longer than 1, it's a control key that
+				// doesn't input anything.
+				( event.key.length === 1 &&
+					! ( event.metaKey || event.ctrlKey ) );
+
+			// Refuse the edit and keep the selection when it would remove a
+			// block that is locked against removal. The editable wrapper is left
+			// as is, so that `onBeforeInput` also prevents the browser's edit.
+			if (
+				isEditingKey &&
+				isSelectionRemovalLocked( event.keyCode === DELETE )
+			) {
+				event.preventDefault();
 				return;
 			}
 

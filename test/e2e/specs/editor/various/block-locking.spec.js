@@ -206,4 +206,56 @@ test.describe( 'Block Locking', () => {
 			},
 		] );
 	} );
+
+	test.describe( 'editing a selection across blocks (@webkit)', () => {
+		const blocks = [
+			{ name: 'core/paragraph', attributes: { content: 'First' } },
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: 'Locked',
+					lock: { move: true, remove: true },
+				},
+			},
+			{ name: 'core/paragraph', attributes: { content: 'Last' } },
+		];
+
+		test.beforeEach( async ( { editor, page } ) => {
+			for ( const block of blocks ) {
+				await editor.insertBlock( block );
+			}
+
+			// Select the text from the start of the first paragraph to the end
+			// of the last one.
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Paragraph' } )
+				.first()
+				.click();
+			await page.keyboard.press( 'Home' );
+			await page.keyboard.press( 'Shift+ArrowDown' );
+			await page.keyboard.press( 'Shift+ArrowDown' );
+			await page.keyboard.press( 'Shift+End' );
+		} );
+
+		for ( const key of [ 'z', 'Backspace', 'Delete', 'Enter' ] ) {
+			test( `does not remove a block locked against removal on ${ key }`, async ( {
+				editor,
+				page,
+			} ) => {
+				await page.keyboard.press( key );
+
+				await expect.poll( editor.getBlocks ).toMatchObject( blocks );
+				// The selection is kept.
+				await expect
+					.poll( () =>
+						editor.canvas
+							.locator( 'body' )
+							.evaluate( () =>
+								window.getSelection().toString().trim()
+							)
+					)
+					.toMatch( /^First\s+Locked\s+Last$/ );
+			} );
+		}
+	} );
 } );
