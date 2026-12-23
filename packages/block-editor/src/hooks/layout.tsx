@@ -8,7 +8,7 @@ import {
 	store as blocksStore,
 } from '@wordpress/blocks';
 import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
-import { useSelect } from '@wordpress/data';
+import { useRegistry, useSelect } from '@wordpress/data';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
@@ -26,6 +26,7 @@ import { getLayoutType, getLayoutTypes } from '../layouts';
 import { useBlockEditingMode } from '../components/block-editing-mode';
 import { LAYOUT_DEFINITIONS } from '../layouts/definitions';
 import { normalizeLegacyLayout } from '../layouts/utils';
+import { updateGridLayoutForViewport } from '../components/grid/resize-grid';
 import { cleanEmptyObject, useBlockSettings, useStyleOverride } from './utils';
 import { unlock } from '../lock-unlock';
 import { globalStylesDataKey } from '../store/private-keys';
@@ -355,6 +356,7 @@ function LayoutPanelPure( {
 	name: blockName,
 	clientId,
 }: LayoutPanelProps ) {
+	const registry = useRegistry();
 	const settings = useBlockSettings( blockName );
 	// Block settings come from theme.json under settings.[blockName].
 	const { layout: layoutSettings } = settings;
@@ -577,9 +579,23 @@ function LayoutPanelPure( {
 					stateStyle?.layout as Layout | undefined
 				),
 			} );
-			setAttributes( {
+			const nextAttributes = {
 				style: setStyleForState( style, selectedState, nextStateStyle ),
-			} );
+			};
+			if (
+				blockLayoutType === 'grid' &&
+				newLayout?.columnCount !== usedLayout.columnCount
+			) {
+				updateGridLayoutForViewport( {
+					registry,
+					clientId,
+					defaultBlockLayout,
+					selectedState,
+					updateLayout: () => setAttributes( nextAttributes ),
+				} );
+			} else {
+				setAttributes( nextAttributes );
+			}
 			return;
 		}
 
