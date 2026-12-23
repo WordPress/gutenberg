@@ -38,7 +38,7 @@ const shouldRenderItem = (
  * @param [props.icon]          The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
  * @param props.label           The menu item text.
  * @param props.onClick         Callback function to be executed when the user click the menu item.
- * @param [props.small]         Whether to render the label or not.
+ * @param [props.small]         Has no effect. The label is always shown.
  * @param [props.role]          The ARIA role for the menu item.
  *
  * @example

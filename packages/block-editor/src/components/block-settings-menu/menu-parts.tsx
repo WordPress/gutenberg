@@ -7,7 +7,7 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
 } from '@wordpress/ui';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import { BlockSettingsMenuItem, MENU_ITEM_ATTRIBUTE } from './menu-item';
 
 const LEGACY_ITEMS_CLASS = 'block-editor-block-settings-menu__legacy-items';
@@ -89,13 +89,13 @@ export function toMenuParts( nodes: ReactNode ): ReactNode {
 		}
 
 		if ( node.type === MenuItem ) {
-			return (
-				<BlockSettingsMenuItem
-					{ ...( node.props as ComponentProps<
-						typeof BlockSettingsMenuItem
-					> ) }
-				/>
-			);
+			const itemProps = { ...node.props } as ComponentProps<
+				typeof BlockSettingsMenuItem
+			>;
+			// React 18 keeps the ref on the element and not in its props.
+			const { ref = ( node as { ref?: Ref< HTMLDivElement > } ).ref } =
+				itemProps;
+			return <BlockSettingsMenuItem { ...itemProps } ref={ ref } />;
 		}
 
 		if ( node.type === MenuGroup ) {

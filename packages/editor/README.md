@@ -581,7 +581,7 @@ _Parameters_
 - _props.icon_ `[BlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
 - _props.label_ `string`: The menu item text.
 - _props.onClick_ `() => void`: Callback function to be executed when the user click the menu item.
-- _props.small_ `[boolean]`: Whether to render the label or not.
+- _props.small_ `[boolean]`: Has no effect. The label is always shown.
 - _props.role_ `[string]`: The ARIA role for the menu item.
 
 _Returns_
