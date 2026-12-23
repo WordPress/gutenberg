@@ -4,8 +4,9 @@ import { act, renderHook } from '@testing-library/react';
 import { useSelect } from '@wordpress/data';
 import { useIsDirty } from '../hooks/use-is-dirty';
 
-vi.mock( import( '@wordpress/data' ), () => {
+vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
 	return {
+		...( await importOriginal() ),
 		useSelect: vi.fn(),
 	};
 } );

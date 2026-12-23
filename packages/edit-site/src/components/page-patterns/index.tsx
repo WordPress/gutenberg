@@ -26,13 +26,11 @@ import {
 } from '../dataviews-actions';
 import { previewField } from './fields';
 import usePatternCategories from '../sidebar-navigation-screen-patterns/use-pattern-categories';
-import type { PatternItem } from './types';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 const { usePostFields } = unlock( editorPrivateApis );
 const { useLocation, useHistory } = unlock( routerPrivateApis );
 
-const EMPTY_ARRAY: PatternItem[] = [];
 const VIEW_CONFIG_FIELDS = [ 'default_view', 'default_layouts' ];
 
 function usePagePatternsHeader( type: string, categoryId: string ) {
@@ -166,7 +164,7 @@ export default function DataviewsPatterns() {
 					paginationInfo={ paginationInfo }
 					fields={ fields }
 					actions={ actions }
-					data={ dataWithPermissions || EMPTY_ARRAY }
+					data={ dataWithPermissions }
 					getItemId={ ( item ) => ( item.name ?? item.id ) as string }
 					isLoading={ isResolving }
 					isItemClickable={ ( item ) =>

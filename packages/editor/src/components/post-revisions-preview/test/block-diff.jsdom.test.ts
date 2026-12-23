@@ -1,4 +1,3 @@
-/// <reference path="./block-library.d.ts" />
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
 	createBlock,

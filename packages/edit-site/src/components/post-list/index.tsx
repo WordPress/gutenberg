@@ -1,5 +1,5 @@
 import { Page } from '@wordpress/admin-ui';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	store as coreStore,
 	privateApis as coreDataPrivateApis,
@@ -265,8 +265,6 @@ export default function PostList( { postType }: { postType: string } ) {
 	// user's view lives in preferences, which this does not touch.
 	const { invalidateResolution } = useDispatch( coreStore );
 	const refreshViewCounts = useCallback( () => {
-		// @ts-expect-error `getViewConfig` is private, so it is missing from the
-		// selector names `invalidateResolution` accepts.
 		invalidateResolution( 'getViewConfig', [ 'postType', postType ] );
 	}, [ invalidateResolution, postType ] );
 
@@ -318,14 +316,14 @@ export default function PostList( { postType }: { postType: string } ) {
 				<>
 					{ labels?.add_new_item && canCreateRecord && (
 						<>
-							<Button
+							<WCButton
 								variant="primary"
 								onClick={ openModal }
 								size="compact"
 								__next40pxDefaultSize
 							>
 								{ labels.add_new_item }
-							</Button>
+							</WCButton>
 							{ showAddPostModal && (
 								<AddNewPostModal
 									postType={ postType }

@@ -256,6 +256,7 @@ export interface SavePostError {
 	data?: {
 		error?: { message?: string };
 		status?: number;
+		redirected?: boolean;
 	};
 }
 
@@ -295,7 +296,9 @@ type CurriedSelectors< S > = {
 
 export interface EditorThunkArgs {
 	select: CurriedSelectors< typeof selectors & typeof privateSelectors >;
-	dispatch: ( ( action: EditorAction ) => void ) &
+	dispatch: ( (
+		action: EditorAction | ( ( args: EditorThunkArgs ) => unknown )
+	) => void ) &
 		Record< string, ( ...args: unknown[] ) => unknown >;
 	registry: DataRegistry;
 }

@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { settings } from '@wordpress/icons';
 import {
@@ -28,7 +28,7 @@ export default function SourceMenu( {
 		<Menu.Root>
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						icon={ settings }
 						label={ __( 'Media source' ) }
