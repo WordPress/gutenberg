@@ -1472,8 +1472,8 @@ test.describe( 'Image - lightbox', () => {
 						screenOrientation: { type, angle },
 					} );
 
-				await setOrientation( 390, 844, 'portraitPrimary', 0 );
 				await page.goto( `/?p=${ postId }` );
+				await setOrientation( 390, 844, 'portraitPrimary', 0 );
 
 				const lightboxImage = page.locator(
 					'.wp-lightbox-container img'
