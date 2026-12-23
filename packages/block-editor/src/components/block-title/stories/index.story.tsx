@@ -35,8 +35,7 @@ const meta = {
 	],
 	argTypes: {
 		clientId: {
-			// @ts-expect-error Bug: `null` is not a control type, `false` hides the control.
-			control: { type: null },
+			control: false,
 			description: 'Client ID of block.',
 			table: {
 				type: {

@@ -143,14 +143,14 @@
 		// Parent selector dot divider
 		&::after {
 			align-items: center;
-			background-color: $gray-900;
+			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-strong);
 			border-radius: 100%;
 			content: "";
 			display: inline-flex;
-			height: 2px;
+			height: 0;
 			position: absolute;
 			top: $grid-unit-20 - $border-width;
-			width: 2px;
+			width: 0;
 		}
 	}
 }
@@ -190,8 +190,10 @@
 		box-shadow: none;
 		// Follow the wrapped groups' shape. This mirrors `--wpds-shadow-outer-md`:
 		// `drop-shadow()` takes one shadow, so the token can't be used here
-		// directly. Keep the two in sync.
+		// directly. Keep the two in sync. `drop-shadow()` has no spread, so it
+		// can't draw the token's ring; the groups' borders draw the edge instead.
 		filter:
+			drop-shadow(0 1px 1px rgba($black, 0.06))
 			drop-shadow(0 2px 3px rgba($black, 0.05))
 			drop-shadow(0 4px 5px rgba($black, 0.04))
 			drop-shadow(0 12px 12px rgba($black, 0.03))
@@ -243,6 +245,19 @@
 			// height border, like the borders between groups.
 			.block-editor-block-mover:not(.is-horizontal) .block-editor-block-mover__move-button-container {
 				border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			}
+
+			// Inside the block controls, separate the block lock button and the
+			// mover with full height borders too, instead of hairlines.
+			.block-editor-block-toolbar__block-controls {
+				.block-editor-block-lock-toolbar,
+				.block-editor-block-mover {
+					border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+
+					&::after {
+						content: none;
+					}
+				}
 			}
 
 			.block-editor-block-parent-selector,
@@ -308,7 +323,7 @@
 				content: "";
 				height: $border-width;
 				width: 100%;
-				background: var(--wpds-color-stroke-surface-neutral-weak);
+				background: var(--wpds-color-stroke-surface-neutral);
 				position: absolute;
 				top: 50%;
 				left: 50%;

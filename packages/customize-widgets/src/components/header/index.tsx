@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Button, ToolbarItem } from '@wordpress/components';
+import { Button as WCButton, ToolbarItem } from '@wordpress/components';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { createPortal, useEffect, useState } from '@wordpress/element';
 import { displayShortcut, isAppleOS } from '@wordpress/keycodes';
@@ -44,7 +44,7 @@ function Header( {
 					aria-label={ __( 'Document tools' ) }
 				>
 					<ToolbarItem
-						as={ Button }
+						as={ WCButton }
 						// @ts-expect-error ToolbarItem forwards props to the `as` component.
 						icon={ ! isRTL() ? undoIcon : redoIcon }
 						/* translators: button label text should, if possible, be under 16 characters. */
@@ -59,7 +59,7 @@ function Header( {
 						className="customize-widgets-editor-history-button undo-button"
 					/>
 					<ToolbarItem
-						as={ Button }
+						as={ WCButton }
 						// @ts-expect-error ToolbarItem forwards props to the `as` component.
 						icon={ ! isRTL() ? redoIcon : undoIcon }
 						/* translators: button label text should, if possible, be under 16 characters. */
@@ -75,7 +75,7 @@ function Header( {
 					/>
 
 					<ToolbarItem
-						as={ Button }
+						as={ WCButton }
 						className="customize-widgets-header-toolbar__inserter-toggle"
 						// @ts-expect-error ToolbarItem forwards props to the `as` component.
 						isPressed={ isInserterOpened }
