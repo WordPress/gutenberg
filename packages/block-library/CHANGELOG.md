@@ -23,6 +23,7 @@
 -   Media & Text: Ignore an unsupported file dropped on the placeholder, instead of showing a loading spinner that never finishes ([#88911](https://github.com/WordPress/gutenberg/pull/88911)).
 -   Table: Keep the rows of every `tbody` when converting pasted HTML ([#88946](https://github.com/WordPress/gutenberg/pull/88946)).
 -   Image: Reserve less vertical space around the enlarged lightbox image on small landscape screens, such as a rotated phone, and keep the lightbox within the visible area when browser toolbars are showing ([#82825](https://github.com/WordPress/gutenberg/pull/82825)).
+-   Social Icon: Fix relative and query links, such as `/feed/` and `?s=wordpress`, getting `https://` added on the front end, and stop marking them and `#anchor` links as invalid in the editor ([#86978](https://github.com/WordPress/gutenberg/pull/86978)).
 
 ## 12.4.0 (2026-12-16)
 
