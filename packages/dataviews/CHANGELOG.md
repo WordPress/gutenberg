@@ -16,6 +16,7 @@
 ### Internal
 
 -   Remove unused internal hooks, components, constants, re-exports and refs ([#88776](https://github.com/WordPress/gutenberg/pull/88776)).
+-   DataViews: Use the `fill` prop of `Tabs.List` for the view options tabs, instead of custom styles ([#88995](https://github.com/WordPress/gutenberg/pull/88995)).
 
 ## 22.3.0 (2026-12-16)
 
