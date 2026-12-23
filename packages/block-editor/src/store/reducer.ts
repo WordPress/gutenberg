@@ -29,6 +29,7 @@ import type {
 	State,
 	TraversedBlock,
 	TreeBlock,
+	UpdateBlockAttributesAction,
 } from './types';
 
 const { isContentBlock } = unlock( blocksPrivateApis );
@@ -188,6 +189,65 @@ export function isUpdatingSameBlockAttribute(
 	);
 }
 
+/**
+ * Returns the attributes an `UPDATE_BLOCK_ATTRIBUTES` action sets, keyed by
+ * client ID. Blocks that aren't in state, or get no attributes, are left out.
+ *
+ * @param attributes Block attributes state.
+ * @param action     The `UPDATE_BLOCK_ATTRIBUTES` action.
+ *
+ * @return Attributes to set, keyed by client ID.
+ */
+function getAttributeUpdates(
+	attributes: BlocksState[ 'attributes' ],
+	action: UpdateBlockAttributesAction
+) {
+	const updates = new Map< string, BlockAttributes >();
+	for ( const clientId of action.clientIds ) {
+		if ( ! attributes.has( clientId ) ) {
+			continue;
+		}
+
+		const blockAttributes = action.options?.uniqueByBlock
+			? ( action.attributes[ clientId ] as BlockAttributes | undefined )
+			: action.attributes;
+		if ( ! blockAttributes ) {
+			continue;
+		}
+
+		updates.set( clientId, blockAttributes );
+	}
+	return updates;
+}
+
+/**
+ * Returns true if the blocks that the last action updated are unchanged
+ * between the two states, or false otherwise. Only attribute updates are
+ * considered.
+ *
+ * @param state      Previous state.
+ * @param nextState  Next state.
+ * @param lastAction Previously dispatched action.
+ *
+ * @return Whether the blocks the last action updated are unchanged.
+ */
+function areLastUpdatedBlocksUnchanged(
+	state: BlocksState | undefined,
+	nextState: BlocksState,
+	lastAction: Action | undefined
+) {
+	return (
+		lastAction?.type === 'UPDATE_BLOCK_ATTRIBUTES' &&
+		lastAction.clientIds.every(
+			( clientId ) =>
+				nextState.byClientId.get( clientId ) ===
+					state?.byClientId.get( clientId ) &&
+				nextState.attributes.get( clientId ) ===
+					state?.attributes.get( clientId )
+		)
+	);
+}
+
 function updateBlockTreeForBlocks( state: BlocksState, blocks: Block[] ) {
 	const treeToUpdate = state.tree;
 	const stack = [ ...blocks ];
@@ -297,16 +357,20 @@ const withBlockTree =
 				);
 				break;
 			case 'UPDATE_BLOCK_ATTRIBUTES': {
+				const updates = getAttributeUpdates(
+					newState.attributes,
+					action
+				);
 				newState.tree = new Map( newState.tree );
-				action.clientIds.forEach( ( clientId ) => {
+				for ( const clientId of updates.keys() ) {
 					newState.tree.set( clientId, {
 						...newState.tree.get( clientId ),
 						attributes: newState.attributes.get( clientId ),
 					} as TreeBlock );
-				} );
+				}
 				updateParentInnerBlocksInTree(
 					newState,
-					action.clientIds,
+					updates.keys(),
 					false
 				);
 				break;
@@ -454,7 +518,20 @@ function withPersistentBlockChange( reducer: Reducer< BlocksState > ) {
 		// In comparing against the previous action, consider only those which
 		// would have qualified as one which would have been ignored or not
 		// have resulted in a changed state.
-		lastAction = action;
+		//
+		// A change that history ignores and that leaves the blocks of the
+		// previous action untouched is invisible to the undo stack, so it
+		// must not split a typing run into separate undo levels either.
+		// Another copy of the same entity updating its own clones while the
+		// entity is typed into elsewhere is such a change. One that does
+		// change those blocks, like an undo resetting them or updating them
+		// in place, still starts a new level.
+		if (
+			pendingHistoryMode !== 'ignore' ||
+			! areLastUpdatedBlocksUnchanged( state, nextState, lastAction )
+		) {
+			lastAction = action;
+		}
 
 		if ( pendingHistoryMode === 'ignore' ) {
 			return {
@@ -890,8 +967,10 @@ export const blocks = pipe(
 					return state;
 				}
 
-				// Do nothing if only attributes change.
-				const { attributes, ...changes } = action.updates;
+				// Do nothing if only attributes or innerBlocks change.
+				// Untyped callers may still pass `innerBlocks` at runtime.
+				const { attributes, innerBlocks, ...changes } =
+					action.updates as Partial< Block >;
 				if ( Object.values( changes ).length === 0 ) {
 					return state;
 				}
@@ -971,21 +1050,16 @@ export const blocks = pipe(
 			}
 
 			case 'UPDATE_BLOCK_ATTRIBUTES': {
-				// Avoid a state change if none of the block IDs are known.
-				if ( action.clientIds.every( ( id ) => ! state.get( id ) ) ) {
+				const updates = getAttributeUpdates( state, action );
+				if ( ! updates.size ) {
 					return state;
 				}
 
 				let hasChange = false;
 				const newState = new Map( state );
-				for ( const clientId of action.clientIds ) {
-					const updatedAttributeEntries = Object.entries(
-						!! action.options?.uniqueByBlock
-							? ( action.attributes[
-									clientId
-								] as BlockAttributes )
-							: ( action.attributes ?? {} )
-					);
+				for ( const [ clientId, blockAttributes ] of updates ) {
+					const updatedAttributeEntries =
+						Object.entries( blockAttributes );
 					if ( updatedAttributeEntries.length === 0 ) {
 						continue;
 					}
@@ -1054,10 +1128,7 @@ export const blocks = pipe(
 				} );
 				newState.set(
 					'',
-					( state.get( '' ) ?? [] ).concat(
-						// @ts-expect-error `blockOrder` is a `Map`, so this reads `undefined`.
-						blockOrder[ '' ]
-					)
+					( state.get( '' ) ?? [] ).concat( blockOrder.get( '' )! )
 				);
 				return newState;
 			}
@@ -1530,6 +1601,27 @@ export function selection(
 	action: Action
 ) {
 	switch ( action.type ) {
+		case 'MULTI_SELECT_CLIENT_IDS': {
+			const lastSelectedClientId =
+				action.clientIds[ action.clientIds.length - 1 ];
+			if (
+				! state.selectionRangeClientIds &&
+				state.selectionStart?.clientId === lastSelectedClientId &&
+				state.selectionEnd?.clientId === lastSelectedClientId &&
+				fastDeepEqual(
+					state.perBlockSelectionClientIds,
+					action.clientIds
+				)
+			) {
+				return state;
+			}
+			const selectedBlock = { clientId: lastSelectedClientId };
+			return {
+				selectionStart: selectedBlock,
+				selectionEnd: selectedBlock,
+				perBlockSelectionClientIds: action.clientIds,
+			};
+		}
 		case 'SELECTION_CHANGE':
 			if ( action.clientId ) {
 				return {
@@ -1556,7 +1648,28 @@ export function selection(
 				selectionStart,
 				selectionEnd,
 			};
-		case 'MULTI_SELECT':
+		case 'MULTI_SELECT': {
+			const { rangeClientIds } = action;
+			if ( rangeClientIds && state.perBlockSelectionClientIds ) {
+				// Blocks covered by either range are no longer individually selected.
+				const rangeIds = new Set( [
+					...( state.selectionRangeClientIds ?? [] ),
+					...rangeClientIds,
+				] );
+				const perBlockSelectionClientIds =
+					state.perBlockSelectionClientIds.filter(
+						( id ) => ! rangeIds.has( id )
+					);
+				return {
+					selectionStart: { clientId: action.start },
+					selectionEnd: { clientId: action.end },
+					perBlockSelectionClientIds: [
+						...perBlockSelectionClientIds,
+						...rangeClientIds,
+					],
+					selectionRangeClientIds: rangeClientIds,
+				};
+			}
 			const nextSelection = {
 				selectionStart: { clientId: action.start },
 				selectionEnd: { clientId: action.end },
@@ -1570,7 +1683,13 @@ export function selection(
 			}
 
 			return nextSelection;
+		}
 		case 'RESET_BLOCKS':
+			if ( state.perBlockSelectionClientIds ) {
+				// Keep the selected client IDs for withOrderedBlockSelection to check against
+				// the updated blocks, including blocks nested inside action.blocks.
+				return state;
+			}
 			const startClientId = state?.selectionStart?.clientId;
 			const endClientId = state?.selectionEnd?.clientId;
 
@@ -1579,12 +1698,10 @@ export function selection(
 				return state;
 			}
 
+			const resetClientIds = getFlattenedClientIds( action.blocks );
+
 			// If the start of the selection won't exist after reset, remove selection.
-			if (
-				! action.blocks.some(
-					( block ) => block.clientId === startClientId
-				)
-			) {
+			if ( ! startClientId || ! resetClientIds[ startClientId ] ) {
 				return {
 					selectionStart: {},
 					selectionEnd: {},
@@ -1592,16 +1709,92 @@ export function selection(
 			}
 
 			// If the end of the selection won't exist after reset, collapse selection.
-			if (
-				! action.blocks.some(
-					( block ) => block.clientId === endClientId
-				)
-			) {
+			if ( ! endClientId || ! resetClientIds[ endClientId ] ) {
 				return {
 					...state,
 					selectionEnd: state.selectionStart,
 				};
 			}
+			break;
+		case 'REMOVE_BLOCKS':
+			if ( state.perBlockSelectionClientIds ) {
+				// withOrderedBlockSelection removes client IDs for deleted blocks, including
+				// blocks deleted along with their parent.
+				return state;
+			}
+			break;
+		case 'REPLACE_BLOCKS': {
+			const selectedClientIds = state.perBlockSelectionClientIds;
+			if ( ! selectedClientIds ) {
+				break;
+			}
+			// Replacements take the place of the most recently selected block
+			// they replace, without counting as a new selection.
+			const replacementIndex = selectedClientIds.findLastIndex( ( id ) =>
+				action.clientIds.includes( id )
+			);
+			if ( replacementIndex === -1 ) {
+				return state;
+			}
+			const replacementIds = action.blocks.map(
+				( block ) => block.clientId
+			);
+			const rangeIds = state.selectionRangeClientIds;
+			if (
+				! rangeIds &&
+				replacementIndex === selectedClientIds.length - 1
+			) {
+				// The last ID in selection order sets the start and end. Keep the
+				// requested replacement there without changing document order.
+				const index = action.indexToSelect ?? -1;
+				const requestedId = replacementIds[ index ];
+				if ( requestedId ) {
+					replacementIds.splice( index, 1 );
+					replacementIds.push( requestedId );
+				}
+			}
+			// Blocks replacing part of the range stay part of it, so shrinking
+			// the range can deselect them just like the blocks they replaced.
+			return {
+				...state,
+				...( rangeIds?.some( ( id ) =>
+					action.clientIds.includes( id )
+				) && {
+					selectionStart: selectionHelper(
+						state.selectionStart,
+						action
+					),
+					selectionEnd: selectionHelper( state.selectionEnd, action ),
+					selectionRangeClientIds: [
+						...rangeIds.filter(
+							( id ) => ! action.clientIds.includes( id )
+						),
+						...replacementIds,
+					],
+				} ),
+				perBlockSelectionClientIds: selectedClientIds.flatMap(
+					( id, index ) => {
+						if ( index === replacementIndex ) {
+							return replacementIds;
+						}
+						return action.clientIds.includes( id ) ? [] : [ id ];
+					}
+				),
+			};
+		}
+		case 'SELECT_BLOCK':
+			if ( state.perBlockSelectionClientIds ) {
+				// Selecting one block clears the per-block multi-selection even when
+				// selectionStart and selectionEnd already refer to that block.
+				return {
+					selectionStart: selectionHelper(
+						state.selectionStart,
+						action
+					),
+					selectionEnd: selectionHelper( state.selectionEnd, action ),
+				};
+			}
+			break;
 	}
 
 	const selectionStart = selectionHelper( state.selectionStart, action );
@@ -1765,6 +1958,7 @@ export function initialPosition(
 	} else if (
 		[
 			'MULTI_SELECT',
+			'MULTI_SELECT_CLIENT_IDS',
 			'SELECT_BLOCK',
 			'RESET_SELECTION',
 			'INSERT_BLOCKS',
@@ -2522,6 +2716,7 @@ export function selectedBlockStyleState(
 
 		case 'CLEAR_SELECTED_BLOCK':
 		case 'MULTI_SELECT':
+		case 'MULTI_SELECT_CLIENT_IDS':
 			return undefined;
 
 		case 'REMOVE_BLOCKS':
@@ -2663,12 +2858,16 @@ function getBlockTreeBlock(
 		return state.blocks.tree.get( clientId ) as TreeBlock | undefined;
 	}
 
-	const controlledTree = state.blocks.tree.get( `controlled||${ clientId }` );
-	const regularTree = state.blocks.tree.get( clientId );
+	const regularTree = state.blocks.tree.get( clientId ) as
+		TreeBlock | undefined;
+	if ( ! regularTree ) {
+		return undefined;
+	}
 
-	// A stale controlled ID has no regular entry, leaving no client ID.
+	const controlledTree = state.blocks.tree.get( `controlled||${ clientId }` );
+
 	return {
-		...( regularTree as TreeBlock ),
+		...regularTree,
 		innerBlocks: controlledTree?.innerBlocks,
 	};
 }
@@ -3127,17 +3326,11 @@ export function withDerivedBlockEditingModes( reducer: Reducer< State > ) {
 				const addedBlocks: Array< TreeBlock | undefined > = [];
 				const removedClientIds: string[] = [];
 
-				for ( const clientId of action?.clientIds ) {
-					const attributes = (
-						action.options?.uniqueByBlock
-							? action.attributes[ clientId ]
-							: action.attributes
-					) as BlockAttributes | undefined;
-
-					if ( ! attributes ) {
-						break;
-					}
-
+				const updates = getAttributeUpdates(
+					state.blocks.attributes,
+					action
+				);
+				for ( const [ clientId, attributes ] of updates ) {
 					if (
 						// patternName is switching from falsy to truthy, indicating
 						// this block is becoming an unsynced pattern.
@@ -3154,8 +3347,9 @@ export function withDerivedBlockEditingModes( reducer: Reducer< State > ) {
 						// a regular block but was an unsynced pattern.
 						// Check that `metadata` is part of the included attributes, as
 						// `updateBlockAttributes` merges attributes, if it isn't present
-						// the previous `metadata` would be retained.
-						attributes.metadata &&
+						// the previous `metadata` would be retained. It can be present
+						// but undefined, which removes it.
+						Object.hasOwn( attributes, 'metadata' ) &&
 						! attributes.metadata?.patternName &&
 						state.blocks.attributes.get( clientId )?.metadata
 							?.patternName
@@ -3443,7 +3637,171 @@ function withAutomaticChangeReset( reducer: Reducer< State > ) {
 	};
 }
 
+/**
+ * Reconciles per-block selections after block or selection changes. Removes
+ * missing blocks and descendants of selected blocks and derives the selected
+ * IDs in document order.
+ *
+ * @param reducer Original state reducer.
+ * @return Reducer that also updates the selected client IDs and selection start/end.
+ */
+function withOrderedBlockSelection(
+	reducer: Reducer< State >
+): Reducer< State > {
+	return ( state, action ) => {
+		const nextState = reducer( state, action );
+		const current = nextState.selection;
+		const perBlockClientIds = current.perBlockSelectionClientIds;
+
+		if (
+			! perBlockClientIds ||
+			( state?.blocks.order === nextState.blocks.order &&
+				state.selection === current )
+		) {
+			return nextState;
+		}
+
+		const uniqueIds = new Set( perBlockClientIds );
+		const orderedIds: string[] = [];
+		const collectSelectedClientIds = ( rootClientId: string ) => {
+			for ( const id of nextState.blocks.order.get( rootClientId ) ??
+				[] ) {
+				if ( uniqueIds.has( id ) ) {
+					orderedIds.push( id );
+				} else {
+					collectSelectedClientIds( id );
+				}
+			}
+		};
+		collectSelectedClientIds( '' );
+
+		// Filter the per-block IDs against the IDs found in the block tree.
+		// Keep selection order so the last selected block sets the start and end.
+		const orderedIdSet = new Set( orderedIds );
+		const selectedIds = [ ...uniqueIds ].filter( ( id ) =>
+			orderedIdSet.has( id )
+		);
+		const clientId = selectedIds[ selectedIds.length - 1 ];
+		const selectedBlock = clientId ? { clientId } : {};
+
+		const {
+			selectionRangeClientIds: rangeIds,
+			selectionStart,
+			selectionEnd,
+		} = current;
+		let startId = selectionStart.clientId;
+		let endId = selectionEnd.clientId;
+		let selectedRange: string[] | undefined;
+		let isRangeOnly = false;
+
+		if ( rangeIds && state ) {
+			const startRemains = !! startId && orderedIdSet.has( startId );
+			const endRemains = !! endId && orderedIdSet.has( endId );
+
+			if ( ! startRemains || ! endRemains ) {
+				// Use the old range direction to move a removed start or end
+				// inward to a block still selected by the range.
+				const previousStart =
+					state.selection.selectionStart.clientId ?? '';
+				const previousEnd = state.selection.selectionEnd.clientId ?? '';
+				const previousRoot = state.blocks.parents.get( previousStart );
+				const previousSiblings =
+					previousRoot !== undefined
+						? ( state.blocks.order.get( previousRoot ) ?? [] )
+						: [];
+				const isBackward =
+					previousSiblings.indexOf( previousStart ) >
+					previousSiblings.indexOf( previousEnd );
+
+				const remainingId =
+					( startRemains && startId ) || ( endRemains && endId );
+				const root = remainingId
+					? nextState.blocks.parents.get( remainingId )
+					: previousRoot;
+				const rangeIdSet = new Set( rangeIds );
+				const remainingRange =
+					root !== undefined
+						? ( nextState.blocks.order
+								.get( root )
+								?.filter(
+									( id ) =>
+										rangeIdSet.has( id ) &&
+										orderedIdSet.has( id )
+								) ?? [] )
+						: [];
+
+				if ( isBackward ) {
+					remainingRange.reverse();
+				}
+
+				startId = startRemains ? startId : remainingRange[ 0 ];
+				endId = endRemains
+					? endId
+					: remainingRange[ remainingRange.length - 1 ];
+			}
+		}
+
+		if (
+			rangeIds &&
+			startId &&
+			endId &&
+			orderedIdSet.has( startId ) &&
+			orderedIdSet.has( endId )
+		) {
+			const rootClientId = nextState.blocks.parents.get( startId );
+			const siblings =
+				( rootClientId !== undefined &&
+					nextState.blocks.order.get( rootClientId ) ) ||
+				[];
+			const startIndex = siblings.indexOf( startId );
+			const endIndex = siblings.indexOf( endId );
+
+			if ( startIndex !== -1 && endIndex !== -1 ) {
+				// Keep the range adjustable after a block is removed from it.
+				selectedRange = rangeIds.filter( ( id ) =>
+					orderedIdSet.has( id )
+				);
+
+				// An ordinary range includes every sibling between the start and end.
+				// Only switch if it would keep exactly the same blocks selected.
+				const from = Math.min( startIndex, endIndex );
+				const to = Math.max( startIndex, endIndex );
+				isRangeOnly =
+					orderedIds.length === selectedRange.length &&
+					orderedIds.length === to - from + 1 &&
+					siblings
+						.slice( from, to + 1 )
+						.every( ( id ) => orderedIdSet.has( id ) );
+			}
+		}
+
+		const hasPerBlockSelection = orderedIds.length > 1 && ! isRangeOnly;
+		const nextSelection = {
+			selectionStart: selectedRange
+				? { clientId: startId }
+				: selectedBlock,
+			selectionEnd: selectedRange ? { clientId: endId } : selectedBlock,
+			...( hasPerBlockSelection && {
+				perBlockSelectionClientIds: selectedIds,
+				orderedSelectionClientIds: orderedIds,
+				...( selectedRange && {
+					selectionRangeClientIds: selectedRange,
+				} ),
+			} ),
+		};
+
+		const reconciledSelection =
+			state && fastDeepEqual( state.selection, nextSelection )
+				? state.selection
+				: nextSelection;
+		return reconciledSelection === current
+			? nextState
+			: { ...nextState, selection: reconciledSelection };
+	};
+}
+
 export default pipe(
 	withDerivedBlockEditingModes,
+	withOrderedBlockSelection,
 	withAutomaticChangeReset
 )( combinedReducers ) as Reducer< State >;

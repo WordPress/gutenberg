@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rimrafSync } from 'rimraf';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const currentDirectory = path.dirname( fileURLToPath( import.meta.url ) );
@@ -19,11 +18,11 @@ const outputPath = path.join(
 
 describe( 'build-blocks-manifest script', () => {
 	beforeAll( () => {
-		rimrafSync( outputPath );
+		fs.rmSync( outputPath, { recursive: true, force: true } );
 	} );
 
 	afterAll( () => {
-		rimrafSync( outputPath );
+		fs.rmSync( outputPath, { recursive: true, force: true } );
 	} );
 
 	it( 'should generate expected blocks manifest', () => {
