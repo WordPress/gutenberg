@@ -93,6 +93,8 @@ function _gutenberg_add_status_to_wp_block_view_config( $data ) {
 /**
  * Registers the entity view configuration filters that layer on top of the base
  * definitions, at a priority between those (5) and third-party callbacks (10).
+ *
+ * @return void
  */
 function gutenberg_register_entity_view_config_filters_7_3() {
 	add_filter(
