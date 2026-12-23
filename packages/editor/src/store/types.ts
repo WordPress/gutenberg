@@ -135,6 +135,7 @@ export interface EditorState {
 	editorIntent: EditorIntent;
 	editorIntentPost: EditorIntentPost | null;
 	hasSuggestionUndo: boolean;
+	openWelcomeGuides: number;
 	dataviews: ReturnType< typeof dataviewsReducer >;
 }
 
@@ -248,6 +249,9 @@ export type EditorAction =
 			type: 'SELECT_NOTE';
 			noteId?: number;
 			options?: Record< string, unknown >;
+	  }
+	| {
+			type: 'REGISTER_WELCOME_GUIDE' | 'UNREGISTER_WELCOME_GUIDE';
 	  }
 	| {
 			type: string;
