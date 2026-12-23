@@ -3,7 +3,10 @@ import type { Block } from '@wordpress/blocks';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
-import { useNotifyCopy } from '../../utils/use-notify-copy';
+import {
+	useNotifyCopy,
+	useNotifyCutBlocked,
+} from '../../utils/use-notify-copy';
 import { focusListItem } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
 import { getBlocksFromFiles, setClipboardBlocks } from '../writing-flow/utils';
@@ -31,6 +34,7 @@ export default function useClipboardHandler( {
 	const { flashBlock, removeBlocks, replaceBlocks, insertBlocks } =
 		useDispatch( blockEditorStore );
 	const notifyCopy = useNotifyCopy();
+	const notifyCutBlocked = useNotifyCutBlocked();
 
 	return useRefEffect( ( node: HTMLElement ) => {
 		const { ownerDocument } = node;
@@ -66,6 +70,7 @@ export default function useClipboardHandler( {
 				event.type === 'cut' &&
 				! canRemoveBlocks( selectedBlockClientIds )
 			) {
+				notifyCutBlocked( selectedBlockClientIds );
 				return;
 			}
 
