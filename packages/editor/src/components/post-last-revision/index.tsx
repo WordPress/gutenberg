@@ -1,5 +1,5 @@
 import { sprintf, __ } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { backup } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
@@ -39,7 +39,7 @@ function PostLastRevision() {
 
 	return (
 		<PostLastRevisionCheck>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				{ ...buttonProps }
 				className="editor-post-last-revision__title"

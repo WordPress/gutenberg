@@ -99,13 +99,18 @@ function Root( { className, ...settings }: BlockListProps ) {
 
 	const delayedBlockVisibilityUpdates = useDebounce(
 		useCallback( () => {
+			const pending =
+				pendingBlockVisibilityUpdatesPerRegistry.get( registry );
+			if ( ! pending?.length ) {
+				return;
+			}
+			// Take the queued reports and start a new queue, so each report is
+			// applied once instead of being replayed on every later flush.
+			pendingBlockVisibilityUpdatesPerRegistry.set( registry, [] );
 			const updates: Record< string, boolean > = {};
-			pendingBlockVisibilityUpdatesPerRegistry
-				// The observer queues the updates before scheduling this.
-				.get( registry )!
-				.forEach( ( [ id, isIntersecting ] ) => {
-					updates[ id ] = isIntersecting;
-				} );
+			pending.forEach( ( [ id, isIntersecting ] ) => {
+				updates[ id ] = isIntersecting;
+			} );
 			setBlockVisibility( updates );
 		}, [ registry ] ),
 		300,
@@ -221,7 +226,9 @@ function Items( {
 	const {
 		order,
 		isZoomOut,
-		selectedBlocks,
+		firstSelectedBlock,
+		lastSelectedBlock,
+		selectionAncestor,
 		visibleBlocks,
 		ghostBlockName,
 		ghostBlockAttributes,
@@ -233,6 +240,7 @@ function Items( {
 				getSettings,
 				getBlockOrder,
 				getSelectedBlockClientIds,
+				getBlockParents,
 				__unstableGetVisibleBlocks,
 				getTemplateLock,
 				getBlockEditingMode,
@@ -249,7 +257,9 @@ function Items( {
 			if ( getSettings().isPreviewMode ) {
 				return {
 					order: _order,
-					selectedBlocks: EMPTY_ARRAY,
+					firstSelectedBlock: undefined,
+					lastSelectedBlock: undefined,
+					selectionAncestor: undefined,
 					visibleBlocks: EMPTY_SET,
 				};
 			}
@@ -302,9 +312,29 @@ function Items( {
 				hasAppender &&
 				! _isZoomOut();
 
+			// The block of this list that holds the selection, if the
+			// selection is deeper down in it. A client ID rather than the
+			// list of ancestors, which is a new array each time any block
+			// is inserted, moved or removed, and would re-render every
+			// block list.
+			const selectionAncestors: string[] = selectedBlockClientId
+				? getBlockParents( selectedBlockClientId )
+				: EMPTY_ARRAY;
+			// The ancestors run from the top level down, so this list's
+			// block is the one right after the list's own root block.
+			const rootIndex = rootClientId
+				? selectionAncestors.indexOf( rootClientId )
+				: -1;
+			const _selectionAncestor: string | undefined =
+				! rootClientId || rootIndex !== -1
+					? selectionAncestors[ rootIndex + 1 ]
+					: undefined;
+
 			return {
 				order: _order,
-				selectedBlocks: selectedBlockClientIds,
+				firstSelectedBlock: selectedBlockClientId,
+				lastSelectedBlock: selectedBlockClientIds.at( -1 ),
+				selectionAncestor: _selectionAncestor,
 				visibleBlocks: __unstableGetVisibleBlocks(),
 				isZoomOut: _isZoomOut(),
 				// The ghost is the block list's empty state: it renders
@@ -350,11 +380,16 @@ function Items( {
 				<AsyncModeProvider
 					key={ clientId }
 					value={
-						// Only provide data asynchronously if the block is
-						// not visible, not selected, and not the ghost.
+						// Defer updates of blocks out of view, except for:
+						// - The ends of the selection, which own its toolbar and
+						//   text boundaries. The rest can be the whole post.
+						// - The block holding the selection. If it syncs inner
+						//   blocks with an entity, a late render misses an undo.
 						clientId !== ghostBlock?.clientId &&
 						! visibleBlocks.has( clientId ) &&
-						! selectedBlocks.includes( clientId )
+						clientId !== firstSelectedBlock &&
+						clientId !== lastSelectedBlock &&
+						clientId !== selectionAncestor
 					}
 				>
 					{ isZoomOut && (

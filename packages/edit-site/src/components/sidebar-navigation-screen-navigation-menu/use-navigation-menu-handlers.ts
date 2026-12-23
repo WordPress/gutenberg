@@ -143,8 +143,7 @@ function useDuplicateNavigationMenu() {
 		useDispatch( noticesStore );
 
 	const handleDuplicate = async ( navigationMenu?: Navigation | null ) => {
-		const menuTitle =
-			navigationMenu?.title?.rendered || navigationMenu?.slug;
+		const menuTitle = navigationMenu?.title?.raw || navigationMenu?.slug;
 
 		try {
 			const savedRecord = await saveEntityRecord(

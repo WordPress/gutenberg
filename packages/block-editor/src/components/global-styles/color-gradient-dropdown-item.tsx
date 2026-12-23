@@ -3,7 +3,7 @@ import {
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	ColorIndicator,
 	Dropdown,
-	Button,
+	Button as WCButton,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
@@ -237,14 +237,14 @@ export default function ColorGradientDropdownItem( {
 
 					return (
 						<>
-							<Button { ...toggleProps } __next40pxDefaultSize>
+							<WCButton { ...toggleProps } __next40pxDefaultSize>
 								<LabeledColorIndicators
 									indicators={ indicators }
 									label={ label }
 								/>
-							</Button>
+							</WCButton>
 							{ hasValue() && (
-								<Button
+								<WCButton
 									__next40pxDefaultSize
 									label={ __( 'Reset' ) }
 									className="block-editor-panel-color-gradient-settings__reset"
@@ -265,7 +265,7 @@ export default function ColorGradientDropdownItem( {
 								// activating it opens the color picker popover where
 								// the full warning notice is shown, so the indicator
 								// doubles as a shortcut to where the issue is fixed.
-								<Button
+								<WCButton
 									__next40pxDefaultSize
 									size="small"
 									icon={ cautionIcon }
