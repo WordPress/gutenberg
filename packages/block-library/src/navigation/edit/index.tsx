@@ -69,6 +69,7 @@ import { unlock } from '../../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
 import { isWithinNavigationOverlay } from '../../utils/is-within-overlay';
 import useLayoutCustomProperties from './use-layout-custom-properties';
+import useIsVerticalOnEveryViewport from './use-is-vertical-on-every-viewport';
 import {
 	DEFAULT_BLOCK,
 	NAVIGATION_OVERLAY_TEMPLATE_PART_AREA,
@@ -294,6 +295,11 @@ function Navigation( {
 	} = attributes;
 
 	const ref = attributes.ref;
+	// Inline submenus need the menu to be vertical on every viewport.
+	const isVerticalOnEveryViewport = useIsVerticalOnEveryViewport(
+		attributes.layout,
+		attributes.style
+	);
 	useLayoutCustomProperties( {
 		clientId,
 		layout: attributes.layout,
@@ -928,7 +934,7 @@ function Navigation( {
 									</ToggleGroupControl>
 								</ToolsPanelItem>
 
-								{ orientation === 'vertical' &&
+								{ isVerticalOnEveryViewport &&
 									submenuVisibility === 'click' && (
 										<ToolsPanelItem
 											hasValue={ () =>

@@ -39,6 +39,7 @@ import {
 	getNavigationChildBlockProps,
 } from '../navigation/edit/utils';
 import { DEFAULT_BLOCK } from '../navigation/constants';
+import useIsVerticalOnEveryViewport from '../navigation/edit/use-is-vertical-on-every-viewport';
 import type { NavigationSubmenuEditProps } from './types';
 
 const ALLOWED_BLOCKS = [
@@ -60,6 +61,10 @@ export default function NavigationSubmenuEdit( {
 	const { label, url, description, kind, type, id } = attributes;
 
 	const { showSubmenuIcon, maxNestingLevel, submenuVisibility } = context;
+	const isVerticalOnEveryViewport = useIsVerticalOnEveryViewport(
+		context.layout,
+		context.style
+	);
 	const blockEditingMode = useBlockEditingMode();
 
 	// Force click-only behavior in contentOnly mode to prevent hover dropdowns
@@ -230,7 +235,7 @@ export default function NavigationSubmenuEdit( {
 			'open-inline':
 				submenuVisibility === 'click' &&
 				context.submenuDisplay === 'inline' &&
-				context.layout?.orientation === 'vertical',
+				isVerticalOnEveryViewport,
 		} ),
 		style: {
 			color: ( ! textColor && customTextColor ) as string | undefined,

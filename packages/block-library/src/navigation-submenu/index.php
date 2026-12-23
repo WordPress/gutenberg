@@ -114,10 +114,7 @@ function render_block_core_navigation_submenu( $attributes, $content, $block ) {
 	$open_on_hover           = 'hover' === $computed_visibility;
 	$open_on_hover_and_click = $open_on_hover && $show_submenu_indicators;
 	// Submenus that open on click can unfold inline, but only in a vertical menu.
-	$open_inline = $open_on_click &&
-		isset( $block->context['submenuDisplay'], $block->context['layout']['orientation'] ) &&
-		'inline' === $block->context['submenuDisplay'] &&
-		'vertical' === $block->context['layout']['orientation'];
+	$open_inline = $open_on_click && WP_Navigation_Block_Renderer::has_inline_submenus( $block->context );
 
 	$classes = array(
 		'wp-block-navigation-item',

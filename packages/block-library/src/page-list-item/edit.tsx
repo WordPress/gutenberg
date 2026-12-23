@@ -9,6 +9,7 @@ import {
 	getColors,
 	getNavigationChildBlockProps,
 } from '../navigation/edit/utils';
+import useIsVerticalOnEveryViewport from '../navigation/edit/use-is-vertical-on-every-viewport';
 import type { PageListItemEditProps } from './types';
 
 function useFrontPageId() {
@@ -41,6 +42,10 @@ export default function PageListItemEdit( {
 	const submenuVisibility = context.submenuVisibility;
 
 	const openOnClick = submenuVisibility === 'click';
+	const isVerticalOnEveryViewport = useIsVerticalOnEveryViewport(
+		context.layout,
+		context.style
+	);
 
 	const innerBlocksColors = getColors( context, true );
 
@@ -65,7 +70,7 @@ export default function PageListItemEdit( {
 				'open-inline':
 					openOnClick &&
 					context.submenuDisplay === 'inline' &&
-					context.layout?.orientation === 'vertical',
+					isVerticalOnEveryViewport,
 				// Must check hover mode explicitly to match PHP elseif structure (index.php:212)
 				'open-on-hover-click':
 					submenuVisibility === 'hover' && context.showSubmenuIcon,

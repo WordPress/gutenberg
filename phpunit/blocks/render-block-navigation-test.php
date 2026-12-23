@@ -527,6 +527,23 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The markup is the same on every viewport, so a menu that a viewport
+	 * turns horizontal can't have inline submenus.
+	 *
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::has_inline_submenus
+	 */
+	public function test_open_inline_class_not_added_when_a_viewport_is_horizontal() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@mobile":{"layout":{"orientation":"horizontal"}}}}' ) );
+	}
+
+	/**
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::has_inline_submenus
+	 */
+	public function test_open_inline_class_added_when_a_viewport_keeps_the_orientation() {
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@mobile":{"layout":{"justifyContent":"center"}}}}' ) );
+	}
+
+	/**
 	 * @covers ::block_core_page_list_render_nested_page_list
 	 */
 	public function test_open_inline_class_added_to_page_list_items() {
@@ -709,11 +726,12 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 */
 	public function data_non_inline_submenu_attributes() {
 		return array(
-			'horizontal, hover'                 => array( '{"overlayMenu":"never"}' ),
-			'horizontal, click'                 => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
-			'vertical, hover'                   => array( '{"overlayMenu":"never","layout":{"type":"flex","orientation":"vertical"}}' ),
-			'inline ignored for hover'          => array( '{"overlayMenu":"never","submenuDisplay":"inline","layout":{"type":"flex","orientation":"vertical"}}' ),
-			'inline ignored in horizontal menu' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
+			'horizontal, hover'                            => array( '{"overlayMenu":"never"}' ),
+			'horizontal, click'                            => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
+			'vertical, hover'                              => array( '{"overlayMenu":"never","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'inline ignored for hover'                     => array( '{"overlayMenu":"never","submenuDisplay":"inline","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'inline ignored in horizontal menu'            => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
+			'inline ignored when a viewport is horizontal' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@tablet":{"layout":{"orientation":"horizontal"}}}}' ),
 		);
 	}
 

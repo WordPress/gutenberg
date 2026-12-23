@@ -41,20 +41,22 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
 }
 
 /**
- * Checks whether the submenus of a Navigation block unfold inline.
- *
- * Only submenus that open on click can unfold inline, and only in a vertical menu.
+ * Returns the media queries of the viewports that can override the block's styles.
  *
  * @since 7.3.0
  *
- * @param array $attributes Navigation block attributes.
- * @return bool Whether submenus unfold inline.
+ * @return array<string, string> Media queries keyed by viewport, e.g. `@mobile`.
  */
-function block_core_navigation_has_inline_submenus( $attributes ) {
-	return isset( $attributes['layout']['orientation'], $attributes['submenuDisplay'] ) &&
-		'vertical' === $attributes['layout']['orientation'] &&
-		'inline' === $attributes['submenuDisplay'] &&
-		'click' === block_core_navigation_get_submenu_visibility( $attributes );
+function block_core_navigation_get_viewport_media_queries() {
+	$global_settings   = wp_get_global_settings();
+	$viewport_settings = $global_settings['viewport'] ?? null;
+	if ( method_exists( 'WP_Theme_JSON_Gutenberg', 'get_viewport_media_queries' ) ) {
+		return WP_Theme_JSON_Gutenberg::get_viewport_media_queries( $viewport_settings );
+	}
+	if ( method_exists( 'WP_Theme_JSON', 'get_viewport_media_queries' ) ) {
+		return WP_Theme_JSON::get_viewport_media_queries( $viewport_settings );
+	}
+	return array();
 }
 
 /**
@@ -148,6 +150,47 @@ class WP_Navigation_Block_Renderer {
 	 */
 	private static $seen_menu_names = array();
 
+
+	/**
+	 * Checks whether the submenus of a Navigation block unfold inline.
+	 *
+	 * Only submenus that open on click can unfold inline, and only in a menu that
+	 * is vertical on every viewport.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $attributes Navigation block attributes, or the context they provide.
+	 * @return bool Whether submenus unfold inline.
+	 */
+	public static function has_inline_submenus( $attributes ) {
+		if (
+			'inline' !== ( $attributes['submenuDisplay'] ?? null ) ||
+			'vertical' !== ( $attributes['layout']['orientation'] ?? null ) ||
+			'click' !== block_core_navigation_get_submenu_visibility( $attributes )
+		) {
+			return false;
+		}
+
+		$style = $attributes['style'] ?? null;
+		if ( ! is_array( $style ) || empty( $style ) ) {
+			return true;
+		}
+
+		// The markup is the same on every viewport, so a viewport that overrides
+		// the orientation would get inline submenus in a horizontal menu.
+		foreach ( array_keys( block_core_navigation_get_viewport_media_queries() ) as $viewport ) {
+			$viewport_layout = $style[ $viewport ]['layout'] ?? null;
+			if (
+				is_array( $viewport_layout ) &&
+				array_key_exists( 'orientation', $viewport_layout ) &&
+				'vertical' !== $viewport_layout['orientation']
+			) {
+				return false;
+			}
+		}
+
+		return true;
+	}
 
 	/**
 	 * Returns whether or not this is responsive navigation.
@@ -363,7 +406,7 @@ class WP_Navigation_Block_Renderer {
 		if ( $has_submenus && $is_interactive ) {
 			// Mirrors the client state, so an inline submenu that starts open is
 			// already expanded in the server-rendered markup.
-			if ( block_core_navigation_has_inline_submenus( $attributes ) ) {
+			if ( self::has_inline_submenus( $attributes ) ) {
 				wp_interactivity_state(
 					'core/navigation',
 					array(
@@ -1327,7 +1370,7 @@ function block_core_navigation_set_overlay_image_fetch_priority( string $overlay
  * @return string Submenu markup with the directives injected.
  */
 function block_core_navigation_add_directives_to_submenu( $tags, $block_attributes ) {
-	$has_inline_submenus = block_core_navigation_has_inline_submenus( $block_attributes );
+	$has_inline_submenus = WP_Navigation_Block_Renderer::has_inline_submenus( $block_attributes );
 
 	while ( $tags->next_tag(
 		array(
@@ -1832,14 +1875,7 @@ function block_core_navigation_add_support_classes_to_container( $block_content,
 	$attributes = is_array( $block['attrs'] ?? null ) ? $block['attrs'] : array();
 	$style      = is_array( $attributes['style'] ?? null ) ? $attributes['style'] : array();
 
-	$global_settings          = wp_get_global_settings();
-	$viewport_settings        = $global_settings['viewport'] ?? null;
-	$responsive_media_queries = array();
-	if ( method_exists( 'WP_Theme_JSON_Gutenberg', 'get_viewport_media_queries' ) ) {
-		$responsive_media_queries = WP_Theme_JSON_Gutenberg::get_viewport_media_queries( $viewport_settings );
-	} elseif ( method_exists( 'WP_Theme_JSON', 'get_viewport_media_queries' ) ) {
-		$responsive_media_queries = WP_Theme_JSON::get_viewport_media_queries( $viewport_settings );
-	}
+	$responsive_media_queries = block_core_navigation_get_viewport_media_queries();
 
 	$styles      = array();
 	$base_layout = is_array( $attributes['layout'] ?? null ) ? $attributes['layout'] : array();
