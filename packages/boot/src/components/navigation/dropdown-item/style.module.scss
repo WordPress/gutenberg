@@ -12,10 +12,10 @@
 	// we add padding around the menu items.
 	// At the same time, we use the same value to tweak margins so that
 	// the items still retain the same position and footprint.
-	$padding-to-avoid-cutting-focus-ring: 2px;
+	// The ring is 2px wide, and 2px away from the item.
+	$padding-to-avoid-cutting-focus-ring: 4px;
 	padding: $padding-to-avoid-cutting-focus-ring;
-	margin-block-start: -$padding-to-avoid-cutting-focus-ring;
-	margin-block-end: -$padding-to-avoid-cutting-focus-ring;
+	margin: -$padding-to-avoid-cutting-focus-ring;
 	margin-inline-start:
 		variables.$grid-unit-40 -
 		$padding-to-avoid-cutting-focus-ring;

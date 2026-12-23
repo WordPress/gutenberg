@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Sidebar: Tell assistive technology whether a dropdown item is expanded, and show the full focus ring on its first child ([#88980](https://github.com/WordPress/gutenberg/pull/88980)).
 -   Open the home page for editing when the preview canvas of a route that names no post type or post, such as the home route, is clicked. Before, clicking it did nothing ([#87409](https://github.com/WordPress/gutenberg/pull/87409)).
 
 ## 0.29.0 (2026-12-16)
