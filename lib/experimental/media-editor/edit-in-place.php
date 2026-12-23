@@ -14,29 +14,30 @@
  *   given a full-size image file already saved next to the current one, it does the
  *   bookkeeping `wp_save_image()` does. The backup meta is the same, so the
  *   classic screen's "Restore original image" keeps working on the result.
- * - `/wp/v2/media/<id>/edit` gains a `mode` argument. `replace` runs the same
- *   modifiers core does, then commits the result in place. The default,
- *   `copy`, matches what the REST API does prior to this change.
- * - `mode=restore` on the same route wraps `wp_restore_image()`, which puts
- *   the backed-up original and its sizes back as the attachment's main image.
- *   Core's image editor AJAX action has the same `restore` beside `save`. An
- *   attachment that can be restored carries a `wp:action-restore-original`
- *   link in the edit context, the way core advertises other available
- *   actions; nothing about the backup itself is exposed.
+ * - `/wp/v2/media/<id>/edit` accepts further methods. `POST` creates a new
+ *   attachment from the edit, as it does prior to this change. `PUT` and
+ *   `PATCH` take the same arguments, run the same modifiers, and commit the
+ *   result to this attachment in place.
+ * - `DELETE` on the same route removes the edits: it wraps
+ *   `wp_restore_image()`, which puts the backed-up original and its sizes
+ *   back as the attachment's main image. An attachment that can be restored
+ *   carries a `wp:action-restore-original` link in the edit context, the way
+ *   core advertises other available actions; nothing about the backup itself
+ *   is exposed.
  *
  * The pixels are processed on the server here. An in-place edit processed in
  * the browser is not covered; it would send its files through `/sideload` and
- * `/finalize` and reuse the commit bookkeeping and the restore mode.
+ * `/finalize` and reuse the commit bookkeeping and the restore handler.
  *
  * Which attachments controller class is active depends on a filter, so this file
  * uses filters rather than subclassing the Attachments controller itself.
  *
- * The change to core's `/edit` route (argument, callback) is made on `rest_endpoints`,
- * so the argument is validated and described like any other, and the link is injected
+ * The handlers are added to core's `/edit` route on `rest_endpoints`, so they
+ * are matched, validated and described like any other, and the link is injected
  * via `rest_prepare_attachment`.
  *
- * In core these will be changes to the controller's `register_routes()`,
- * `edit_media_item()` and `prepare_links()`, and the commit and modifier functions
+ * In core these will be changes to the controller's `register_routes()` and
+ * `prepare_links()`, with new callbacks beside `edit_media_item()`, and the commit and modifier functions
  * would be shared with `wp_save_image()`.
  *
  * @package gutenberg
@@ -301,34 +302,6 @@ function gutenberg_media_editor_can_restore_original( $attachment_id ) {
 }
 
 /**
- * Restores the backed-up original and its sizes.
- *
- * @param int $attachment_id Attachment ID.
- * @return true|WP_Error True when restored.
- */
-function gutenberg_media_editor_restore_image( $attachment_id ) {
-	if ( ! gutenberg_media_editor_can_restore_original( $attachment_id ) ) {
-		return new WP_Error(
-			'rest_no_image_backup',
-			__( 'There is no original image to restore.', 'gutenberg' ),
-			array( 'status' => 400 )
-		);
-	}
-
-	require_once ABSPATH . 'wp-admin/includes/image-edit.php';
-	$result = wp_restore_image( $attachment_id );
-	if ( ! empty( $result->error ) ) {
-		return new WP_Error(
-			'rest_cannot_restore_image',
-			$result->error,
-			array( 'status' => 500 )
-		);
-	}
-
-	return true;
-}
-
-/**
  * The relation of the link that marks an attachment as restorable.
  */
 const GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL = 'https://api.w.org/action-restore-original';
@@ -336,8 +309,8 @@ const GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL = 'https://api.w.org/action-restor
 /**
  * Adds the `wp:action-restore-original` link to an attachment that has a
  * backed-up original, for a user who may edit it. Edit context only, like
- * core's other `wp:action-*` links; its href is the `/edit` route the
- * `restore` mode is sent to.
+ * core's other `wp:action-*` links; its href is the `/edit` route, which
+ * restores on DELETE.
  *
  * @param WP_REST_Response $response REST response.
  * @param WP_Post          $post     Attachment post.
@@ -371,34 +344,51 @@ function gutenberg_media_editor_add_restore_link( $response, $post, $request ) {
 }
 
 /**
- * Handles `POST /wp/v2/media/<id>/edit` with the `mode` argument.
+ * Handles `DELETE /wp/v2/media/<id>/edit`: removes the edits by restoring the
+ * backed-up original and its sizes. The edited files stay on disk, listed in
+ * the backup meta, as with the classic screen.
  *
- * `copy` is core's handler, unchanged. `replace` applies the modifiers to the
- * current full-size file and commits the result in place, then saves the post
- * fields `/edit` accepts (`title`, `caption`, `description`, `post`,
- * `alt_text`) on the attachment itself. `restore` puts the backed-up original
- * back; it takes no modifiers.
- *
- * @param WP_REST_Request $request  The request.
- * @param callable        $original The route's callback, the controller's `edit_media_item()`.
- * @return WP_REST_Response|WP_Error
+ * @param WP_REST_Request $request The request.
+ * @return WP_REST_Response|WP_Error The attachment in the edit context.
  */
-function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, callable $original ) {
+function gutenberg_media_editor_restore_media_item( WP_REST_Request $request ) {
 	$attachment_id = (int) $request['id'];
 
-	if ( 'restore' === $request['mode'] ) {
-		$restored = gutenberg_media_editor_restore_image( $attachment_id );
-		if ( is_wp_error( $restored ) ) {
-			return $restored;
-		}
-		$get = new WP_REST_Request( 'GET', '/wp/v2/media/' . $attachment_id );
-		$get->set_param( 'context', 'edit' );
-		return rest_do_request( $get );
+	if ( ! gutenberg_media_editor_can_restore_original( $attachment_id ) ) {
+		return new WP_Error(
+			'rest_no_image_backup',
+			__( 'There is no original image to restore.', 'gutenberg' ),
+			array( 'status' => 400 )
+		);
 	}
 
-	if ( 'replace' !== $request['mode'] ) {
-		return call_user_func( $original, $request );
+	require_once ABSPATH . 'wp-admin/includes/image-edit.php';
+	$result = wp_restore_image( $attachment_id );
+	if ( ! empty( $result->error ) ) {
+		return new WP_Error(
+			'rest_cannot_restore_image',
+			$result->error,
+			array( 'status' => 500 )
+		);
 	}
+
+	$get = new WP_REST_Request( 'GET', '/wp/v2/media/' . $attachment_id );
+	$get->set_param( 'context', 'edit' );
+	return rest_do_request( $get );
+}
+
+/**
+ * Handles `PUT` and `PATCH /wp/v2/media/<id>/edit`: applies the modifiers to
+ * the current full-size file and commits the result in place, then saves the
+ * post fields `/edit` accepts (`title`, `caption`, `description`, `post`,
+ * `alt_text`) on the attachment itself. `POST` stays core's handler, which
+ * creates a new attachment.
+ *
+ * @param WP_REST_Request $request The request.
+ * @return WP_REST_Response|WP_Error The attachment in the edit context.
+ */
+function gutenberg_media_editor_update_media_item( WP_REST_Request $request ) {
+	$attachment_id = (int) $request['id'];
 
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	require_once ABSPATH . 'wp-admin/includes/image-edit.php';
@@ -479,15 +469,15 @@ function gutenberg_media_editor_edit_media_item( WP_REST_Request $request, calla
 }
 
 /**
- * Adds the `mode` argument to core's `/wp/v2/media/<id>/edit` route.
+ * Adds the update and delete handlers to core's `/wp/v2/media/<id>/edit`
+ * route, next to its `POST` handler, which is left as it is.
  *
  * On `rest_endpoints`, which the server applies to the registered routes
- * before matching a request and when describing routes, so the added
- * argument is validated and defaulted like any other and shows in OPTIONS.
- * `replace` and `restore` are handled here and `copy` by core's callback.
+ * before matching a request and when describing routes, so the handlers are
+ * matched, validated and shown in OPTIONS like any other.
  *
- * In core these are changes to the controller's own `register_routes()` and
- * `edit_media_item()`.
+ * In core these are further handlers in the controller's own
+ * `register_routes()`.
  *
  * @param array $endpoints The registered endpoints.
  * @return array
@@ -496,21 +486,25 @@ function gutenberg_media_editor_filter_rest_endpoints( $endpoints ) {
 	$edit_route = '/wp/v2/media/(?P<id>[\d]+)/edit';
 
 	// The route has a single handler, for POST.
-	if ( ! isset( $endpoints[ $edit_route ][0]['callback'] ) ) {
+	if ( ! isset( $endpoints[ $edit_route ][0]['permission_callback'] ) ) {
 		return $endpoints;
 	}
+	$create = $endpoints[ $edit_route ][0];
 
-	$original = $endpoints[ $edit_route ][0]['callback'];
-
-	$endpoints[ $edit_route ][0]['args']['mode'] = array(
-		'description' => __( 'Whether to save the edited image as a new attachment, in place of this attachment\'s file, or to restore the original this attachment\'s file replaced.', 'gutenberg' ),
-		'type'        => 'string',
-		'enum'        => array( 'copy', 'replace', 'restore' ),
-		'default'     => 'copy',
+	// Same arguments and permissions as creating a copy.
+	$endpoints[ $edit_route ][] = array_merge(
+		$create,
+		array(
+			'methods'  => 'PUT, PATCH',
+			'callback' => 'gutenberg_media_editor_update_media_item',
+		)
 	);
-	$endpoints[ $edit_route ][0]['callback']     = static function ( WP_REST_Request $request ) use ( $original ) {
-		return gutenberg_media_editor_edit_media_item( $request, $original );
-	};
+	$endpoints[ $edit_route ][] = array(
+		'methods'             => 'DELETE',
+		'callback'            => 'gutenberg_media_editor_restore_media_item',
+		'permission_callback' => $create['permission_callback'],
+		'args'                => array(),
+	);
 
 	return $endpoints;
 }

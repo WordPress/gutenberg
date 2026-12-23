@@ -81,10 +81,22 @@ async function setup( {
 	vi.spyOn( window, 'fetch' ).mockImplementation(
 		async ( input, options ) => {
 			const url = new URL( String( input ), window.location.href );
-			if ( options?.method === 'POST' ) {
-				const data = JSON.parse( String( options.body ) );
-				writes( url.pathname, data );
-				if ( data.mode === 'restore' ) {
+			// `apiFetch` sends PATCH and DELETE as a POST with this header.
+			const method =
+				new Headers( options?.headers ).get(
+					'X-HTTP-Method-Override'
+				) ??
+				options?.method ??
+				'GET';
+			if ( method !== 'GET' ) {
+				writes(
+					method,
+					url.pathname,
+					options?.body
+						? JSON.parse( String( options.body ) )
+						: undefined
+				);
+				if ( method === 'DELETE' ) {
 					if ( failRestore ) {
 						return Response.json(
 							{
@@ -165,32 +177,33 @@ afterEach( async () => {
 } );
 
 describe( 'Edit in place', () => {
-	it( 'saves a transform to the same attachment in replace mode', async () => {
+	it( 'saves a transform to the same attachment with a PATCH in replace mode', async () => {
 		const { writes, onSaved } = await setup( { saveMode: 'replace' } );
 
 		await flipAndSave();
 
 		await waitFor( () => expect( onSaved ).toHaveBeenCalledTimes( 1 ) );
 		expect( writes ).toHaveBeenCalledExactlyOnceWith(
+			'PATCH',
 			`/wp/v2/media/${ ID }/edit`,
-			expect.objectContaining( {
-				mode: 'replace',
-				src: attachment.source_url,
-			} )
+			expect.objectContaining( { src: attachment.source_url } )
 		);
 		expect( onSaved ).toHaveBeenCalledWith(
 			expect.objectContaining( { id: ID } )
 		);
 	} );
 
-	it( 'does not send a mode when saving a copy', async () => {
+	it( 'saves a transform as a copy with a POST by default', async () => {
 		const { writes, onSaved } = await setup();
 
 		await flipAndSave();
 
 		await waitFor( () => expect( onSaved ).toHaveBeenCalledTimes( 1 ) );
-		expect( writes ).toHaveBeenCalledTimes( 1 );
-		expect( writes.mock.calls[ 0 ][ 1 ] ).not.toHaveProperty( 'mode' );
+		expect( writes ).toHaveBeenCalledExactlyOnceWith(
+			'POST',
+			`/wp/v2/media/${ ID }/edit`,
+			expect.objectContaining( { src: attachment.source_url } )
+		);
 	} );
 
 	it( 'does not offer a restore without the restore link', async () => {
@@ -226,8 +239,9 @@ describe( 'Edit in place', () => {
 			).toBe( restored.source_url )
 		);
 		expect( writes ).toHaveBeenCalledExactlyOnceWith(
+			'DELETE',
 			`/wp/v2/media/${ ID }/edit`,
-			{ src: attachment.source_url, mode: 'restore' }
+			undefined
 		);
 		expect(
 			registry

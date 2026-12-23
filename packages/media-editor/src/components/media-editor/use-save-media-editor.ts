@@ -51,9 +51,9 @@ export const MEDIA_EDITOR_NOTICES_CONTEXT = 'media-editor';
 type PendingMetadataEdits = Record< string, unknown > | undefined;
 
 /**
- * Where a save puts the edited image. `copy` creates a new attachment (core's
- * `/edit`); `replace` keeps this attachment and swaps its file, as the classic
- * Edit Media screen does.
+ * Where a save puts the edited image. `copy` creates a new attachment (a
+ * `POST` to `/edit`); `replace` keeps this attachment and swaps its file (a
+ * `PATCH`), as the classic Edit Media screen does.
  */
 export type MediaEditorSaveMode = 'copy' | 'replace';
 
@@ -96,8 +96,8 @@ interface UseSaveMediaEditorReturn {
 	isSaving: boolean;
 	save: () => Promise< void >;
 	/**
-	 * Puts back the original that an in-place edit replaced, through `/edit`'s
-	 * `restore` mode. Available when the attachment carries the
+	 * Puts back the original that an in-place edit replaced, with a `DELETE`
+	 * on `/edit`. Available when the attachment carries the
 	 * `wp:action-restore-original` link.
 	 */
 	restoreOriginal: () => Promise< void >;
@@ -218,15 +218,12 @@ export function useSaveMediaEditor( {
 
 				saved = ( await apiFetch( {
 					path: `/wp/v2/media/${ targetId }/edit`,
-					method: 'POST',
+					// `POST` creates a new attachment from the edit; `PATCH`
+					// applies it to this one.
+					method: saveMode === 'replace' ? 'PATCH' : 'POST',
 					data: {
 						src: targetUrl,
 						modifiers,
-						// Core's default; left out so copy requests are
-						// unchanged.
-						...( saveMode === 'replace'
-							? { mode: 'replace' }
-							: {} ),
 						...metadataEdits,
 					},
 				} ) ) as Media;
@@ -326,9 +323,7 @@ export function useSaveMediaEditor( {
 		try {
 			const restored = ( await apiFetch( {
 				path: `/wp/v2/media/${ id }/edit`,
-				method: 'POST',
-				// `/edit` requires a `src`.
-				data: { src: media?.source_url, mode: 'restore' },
+				method: 'DELETE',
 			} ) ) as Media;
 			// Restoring discards pending edits, but only once it has worked,
 			// so a failed request leaves them in place.
@@ -357,7 +352,6 @@ export function useSaveMediaEditor( {
 		clearEntityRecordEdits,
 		createErrorNotice,
 		id,
-		media?.source_url,
 		receiveEntityRecords,
 		removeAllNotices,
 	] );

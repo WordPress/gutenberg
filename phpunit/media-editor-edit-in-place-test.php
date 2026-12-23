@@ -1,7 +1,7 @@
 <?php
 /**
  * Tests for editing attachments in place over the REST API: the commit
- * primitive, the `mode` argument of `/edit`, and the restore link.
+ * primitive, the update and delete methods of `/edit`, and the restore link.
  *
  * `IMAGE_EDIT_OVERWRITE` is a constant, so only the default path, which keeps
  * every previous file, is covered here.
@@ -81,8 +81,16 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		return rest_do_request( $request )->get_links();
 	}
 
-	private function edit_request( $id, $params ) {
-		$request = new WP_REST_Request( 'POST', '/wp/v2/media/' . $id . '/edit' );
+	private function restore_request( $id ) {
+		return rest_do_request( new WP_REST_Request( 'DELETE', '/wp/v2/media/' . $id . '/edit' ) );
+	}
+
+	/**
+	 * Sends a 50% crop to `/edit`. `POST` creates a copy; `PUT` and `PATCH`
+	 * edit the attachment in place.
+	 */
+	private function edit_request( $id, $method, $params = array() ) {
+		$request = new WP_REST_Request( $method, '/wp/v2/media/' . $id . '/edit' );
 		$request->set_body_params(
 			array_merge(
 				array(
@@ -175,14 +183,14 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( $rel, $this->get_item_links( $id ) );
 	}
 
-	public function test_edit_in_restore_mode_brings_back_the_original_file_and_metadata() {
+	public function test_delete_edit_brings_back_the_original_file_and_metadata() {
 		$id       = $this->make_attachment();
 		$old_path = get_attached_file( $id );
 		$old_meta = wp_get_attachment_metadata( $id );
-		$this->edit_request( $id, array( 'mode' => 'replace' ) );
+		$this->edit_request( $id, 'PATCH' );
 		$edited = wp_basename( get_attached_file( $id ) );
 
-		$response = $this->edit_request( $id, array( 'mode' => 'restore' ) );
+		$response = $this->restore_request( $id );
 
 		$this->assertSame( 200, $response->get_status() );
 		$data = $response->get_data();
@@ -199,51 +207,65 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL, $response->get_links() );
 	}
 
-	public function test_edit_in_restore_mode_without_a_backup_is_a_400() {
+	public function test_delete_edit_without_a_backup_is_a_400() {
 		$id       = $this->make_attachment();
-		$response = $this->edit_request( $id, array( 'mode' => 'restore' ) );
+		$response = $this->restore_request( $id );
 
 		$this->assertSame( 400, $response->get_status() );
 		$this->assertSame( 'rest_no_image_backup', $response->as_error()->get_error_code() );
 	}
 
-	public function test_routes_are_registered() {
-		$routes = rest_get_server()->get_routes( 'wp/v2' );
+	public function test_delete_edit_is_forbidden_without_the_capability() {
+		$id = $this->make_attachment();
+		$this->edit_request( $id, 'PATCH' );
+		$edited = get_attached_file( $id );
+		wp_set_current_user( self::$subscriber_id );
 
-		$edit = $routes['/wp/v2/media/(?P<id>[\d]+)/edit'][0]['args'];
-		$this->assertArrayHasKey( 'modifiers', $edit );
-		$this->assertSame( array( 'copy', 'replace', 'restore' ), $edit['mode']['enum'] );
+		$response = $this->restore_request( $id );
+
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( $edited, get_attached_file( $id ) );
 	}
 
-	public function test_edit_in_replace_mode_rejects_a_non_image_attachment() {
+	public function test_edit_route_accepts_post_put_patch_and_delete() {
+		$handlers = rest_get_server()->get_routes( 'wp/v2' )['/wp/v2/media/(?P<id>[\d]+)/edit'];
+
+		$methods = array();
+		foreach ( $handlers as $handler ) {
+			$methods = array_merge( $methods, array_keys( $handler['methods'] ) );
+			if ( ! isset( $handler['methods']['DELETE'] ) ) {
+				// Updating takes the arguments creating a copy does.
+				$this->assertArrayHasKey( 'modifiers', $handler['args'] );
+				$this->assertTrue( $handler['args']['src']['required'] );
+			}
+		}
+		sort( $methods );
+		$this->assertSame( array( 'DELETE', 'PATCH', 'POST', 'PUT' ), $methods );
+	}
+
+	public function test_patch_edit_rejects_a_non_image_attachment() {
 		$id       = $this->make_attachment( '/images/test-alpha.pdf' );
-		$response = $this->edit_request( $id, array( 'mode' => 'replace' ) );
+		$response = $this->edit_request( $id, 'PATCH' );
 
 		$this->assertSame( 400, $response->get_status() );
 		$this->assertSame( 'rest_cannot_edit_file_type', $response->as_error()->get_error_code() );
 	}
 
-	public function test_edit_in_replace_mode_is_forbidden_without_the_capability() {
+	public function test_patch_edit_is_forbidden_without_the_capability() {
 		$id = $this->make_attachment();
 		wp_set_current_user( self::$subscriber_id );
-		$response = $this->edit_request( $id, array( 'mode' => 'replace' ) );
+		$response = $this->edit_request( $id, 'PATCH' );
 
 		$this->assertSame( 403, $response->get_status() );
 		$this->assertEmpty( get_post_meta( $id, '_wp_attachment_backup_sizes', true ) );
 	}
 
-	public function test_edit_in_replace_mode_crops_the_attachment_itself() {
+	public function test_patch_edit_crops_the_attachment_itself() {
 		$id       = $this->make_attachment();
 		$old_meta = wp_get_attachment_metadata( $id );
 		update_post_meta( $id, '_wp_attachment_edit_root_id', 0 );
 
-		$response = $this->edit_request(
-			$id,
-			array(
-				'mode'     => 'replace',
-				'alt_text' => 'Cropped',
-			)
-		);
+		$response = $this->edit_request( $id, 'PATCH', array( 'alt_text' => 'Cropped' ) );
 
 		$this->assertSame( 200, $response->get_status() );
 		$data = $response->get_data();
@@ -255,14 +277,14 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertFileExists( get_attached_file( $id ) );
 	}
 
-	public function test_edit_in_replace_mode_saves_the_title_and_parent_on_the_attachment() {
+	public function test_put_edit_saves_the_title_and_parent_on_the_attachment() {
 		$id      = $this->make_attachment();
 		$post_id = self::factory()->post->create();
 
 		$response = $this->edit_request(
 			$id,
+			'PUT',
 			array(
-				'mode'  => 'replace',
 				'title' => 'Cropped title',
 				'post'  => $post_id,
 			)
@@ -275,23 +297,17 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertSame( $post_id, get_post( $id )->post_parent );
 	}
 
-	public function test_edit_in_replace_mode_rejects_an_unknown_src() {
+	public function test_patch_edit_rejects_an_unknown_src() {
 		$id       = $this->make_attachment();
-		$response = $this->edit_request(
-			$id,
-			array(
-				'mode' => 'replace',
-				'src'  => 'https://example.com/elsewhere.jpg',
-			)
-		);
+		$response = $this->edit_request( $id, 'PATCH', array( 'src' => 'https://example.com/elsewhere.jpg' ) );
 
 		$this->assertSame( 404, $response->get_status() );
 		$this->assertSame( 'rest_unknown_attachment', $response->as_error()->get_error_code() );
 	}
 
-	public function test_edit_without_a_mode_still_creates_a_copy() {
+	public function test_post_edit_still_creates_a_copy() {
 		$id       = $this->make_attachment();
-		$response = $this->edit_request( $id, array() );
+		$response = $this->edit_request( $id, 'POST' );
 
 		$this->assertSame( 201, $response->get_status() );
 		$data = $response->get_data();
