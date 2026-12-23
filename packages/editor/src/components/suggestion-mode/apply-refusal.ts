@@ -1,6 +1,5 @@
 /**
- * Why accepting a suggestion's attribute changes is refused, worded for the
- * reviewer. Accept checks before recording a decision, so a refused
+ * Why accepting a block suggestion is refused, worded for the reviewer. Accept checks before recording a decision, so a refused
  * suggestion stays pending and can still be rejected.
  */
 import { __ } from '@wordpress/i18n';
@@ -13,9 +12,15 @@ import {
 } from './operations';
 import type { SuggestionPayload } from './operations';
 
+/** The marker each structural operation is saved from. */
+const STRUCTURAL_MARKER_TYPES: Record< string, string > = {
+	'block-remove': 'pending-remove',
+	'block-insert-after': 'pending-insert',
+	'block-move': 'pending-move',
+};
+
 /**
- * The notice for an accept that cannot go ahead, or null when it can. A
- * suggestion that proposes no attribute value has nothing to check here.
+ * The notice for an accept that cannot go ahead, or null when it can.
  *
  * @param args            Arguments.
  * @param args.blockName  Name of the target block.
@@ -50,19 +55,29 @@ export function getAttributeApplyRefusal( {
 					'This suggestion proposes a change this block does not support. Reject it to close the note.'
 				);
 	}
-	// Accepting a removal takes the block out: no value is applied.
-	if ( findStructuralOp( payload.operations )?.type === 'block-remove' ) {
-		return null;
-	}
+	const structuralOp = findStructuralOp( payload.operations );
 	const marker = markerForNote( attributes, commentId );
 	const proposal = proposedAttributes( marker );
-	if ( attributeOps.length === 0 && ! proposal ) {
+	const proposesValues = attributeOps.length > 0 || !! proposal;
+	if ( ! structuralOp && ! proposesValues ) {
 		return null;
 	}
 	if ( ! marker ) {
 		return __(
 			'This suggestion is no longer in the post. Reject it to close the note.'
 		);
+	}
+	if (
+		structuralOp &&
+		marker.type !== STRUCTURAL_MARKER_TYPES[ structuralOp.type ]
+	) {
+		return __(
+			'This suggestion no longer matches the post. Reload and try again, or reject it.'
+		);
+	}
+	// Accepting a removal takes the block out: no value is applied.
+	if ( structuralOp?.type === 'block-remove' || ! proposesValues ) {
+		return null;
 	}
 	/*
 	 * The reviewer reads the proposal off the block and the summary off the
