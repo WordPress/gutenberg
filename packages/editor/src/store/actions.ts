@@ -32,6 +32,7 @@ import {
 	getNotificationArgumentsForTrashFail,
 } from './utils/notice-builder';
 import attachMediaInPost from './utils/attach-media-in-post';
+import invalidateAutoAddPagesMenus from './utils/invalidate-auto-add-pages-menus';
 import { unlock } from '../lock-unlock';
 import { setCanvasWidth } from './private-actions';
 import { getCanvasWidthByDeviceType } from '../utils/device-type';
@@ -475,6 +476,23 @@ export const savePost =
 						? undefined
 						: ( previousRecord.content as string | undefined ),
 				}
+			);
+		}
+
+		// Publishing a page adds a link to it to the Navigation Menus with
+		// "Auto add new pages" on, so fetch the loaded ones again.
+		if (
+			! error &&
+			! options.isAutosave &&
+			! options.isPreview &&
+			previousRecord.type === 'page' &&
+			previousRecord.status !== 'publish' &&
+			select.getCurrentPost().status === 'publish'
+		) {
+			invalidateAutoAddPagesMenus(
+				registry as unknown as Parameters<
+					typeof invalidateAutoAddPagesMenus
+				>[ 0 ]
 			);
 		}
 

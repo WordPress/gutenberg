@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the titles in the publish panel, the collaborators popover, the revisions list, the resolved notes, and the error screen, and for the "Most used" terms heading ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Fetch the loaded Navigation Menus that have "Auto add new pages" on again when a page is published, so a Navigation block shows the link added on the server without a reload ([#88981](https://github.com/WordPress/gutenberg/pull/88981)).
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 
 ### Deprecations
