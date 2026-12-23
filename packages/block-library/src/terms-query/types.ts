@@ -8,6 +8,7 @@ export interface TermQuery {
 	order: string;
 	orderBy: string;
 	include: number[];
+	exclude: number[];
 	hideEmpty: boolean;
 	showNested: boolean;
 	inherit: boolean;

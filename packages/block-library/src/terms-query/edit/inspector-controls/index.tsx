@@ -13,8 +13,10 @@ import NestedTermsControl from './nested-terms-control';
 import InheritControl from './inherit-control';
 import MaxTermsControl from './max-terms-control';
 import AdvancedControls from './advanced-controls';
-import IncludeControl from './include-control';
+import TermSelectionControl from './include-control';
 import type { TermsQueryInspectorControlsProps } from '../../types';
+
+const EMPTY_ARRAY: number[] = [];
 
 export default function TermsQueryInspectorControls( {
 	attributes,
@@ -33,6 +35,7 @@ export default function TermsQueryInspectorControls( {
 		showNested,
 		perPage,
 		include,
+		exclude,
 	} = termQuery;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -63,6 +66,7 @@ export default function TermsQueryInspectorControls( {
 	const nestedTermsControlLabel = __( 'Show nested terms' );
 	const maxTermsControlLabel = __( 'Max terms' );
 	const includeControlLabel = __( 'Selected terms' );
+	const excludeControlLabel = __( 'Excluded terms' );
 
 	return (
 		<>
@@ -76,6 +80,7 @@ export default function TermsQueryInspectorControls( {
 								order: 'asc',
 								orderBy: 'name',
 								include: [],
+								exclude: [],
 								hideEmpty: true,
 								showNested: false,
 								inherit: false,
@@ -112,8 +117,12 @@ export default function TermsQueryInspectorControls( {
 								label={ taxonomyControlLabel }
 								value={ taxonomy }
 								onChange={ ( value ) =>
-									// We also need to reset the include filter when changing taxonomy.
-									setQuery( { taxonomy: value, include: [] } )
+									// We also need to reset the include and exclude filters when changing taxonomy.
+									setQuery( {
+										taxonomy: value,
+										include: [],
+										exclude: [],
+									} )
 								}
 							/>
 						</ToolsPanelItem>
@@ -158,12 +167,37 @@ export default function TermsQueryInspectorControls( {
 							}
 							isShownByDefault
 						>
-							<IncludeControl
+							<TermSelectionControl
 								label={ includeControlLabel }
 								taxonomy={ taxonomy }
 								value={ include }
 								onChange={ ( value ) =>
 									setQuery( { include: value } )
+								}
+							/>
+						</ToolsPanelItem>
+					) }
+					{ ! inheritQuery && (
+						<ToolsPanelItem
+							hasValue={ () => !! exclude?.length }
+							label={ excludeControlLabel }
+							onDeselect={ () => setQuery( { exclude: [] } ) }
+							isShownByDefault
+						>
+							<TermSelectionControl
+								label={ excludeControlLabel }
+								taxonomy={ taxonomy }
+								value={ exclude ?? EMPTY_ARRAY }
+								onChange={ ( value ) =>
+									setQuery( { exclude: value } )
+								}
+								disabled={ hasIncludeFilter }
+								help={
+									hasIncludeFilter
+										? __(
+												'When specific terms are selected, excluded terms are ignored.'
+											)
+										: ''
 								}
 							/>
 						</ToolsPanelItem>

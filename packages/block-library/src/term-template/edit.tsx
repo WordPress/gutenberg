@@ -94,6 +94,7 @@ export default function TermTemplateEdit( {
 			showNested = false,
 			perPage,
 			include,
+			exclude,
 		} = {},
 	},
 	__unstableLayoutClassNames,
@@ -127,6 +128,8 @@ export default function TermTemplateEdit( {
 		// If we are using `include` update the `order` and `orderby` arguments to preserve the order.
 		queryArgs.orderby = 'include';
 		queryArgs.order = 'asc';
+	} else if ( exclude?.length ) {
+		queryArgs.exclude = exclude;
 	}
 
 	const { records: terms } = useEntityRecords< Term >(

@@ -59,15 +59,20 @@ function render_block_core_term_template( $attributes, $content, $block ) {
 		// If not inheriting set `taxonomy` from the block attribute.
 		$query_args['taxonomy'] = $query_taxonomy;
 
-		// If we are including specific terms we ignore `showNested` argument.
+		// If we are including specific terms we ignore `showNested` and `exclude` arguments.
 		if ( ! empty( $query['include'] ) ) {
 			$query_args['include'] = array_unique( array_map( 'intval', $query['include'] ) );
 			$query_args['orderby'] = 'include';
 			$query_args['order']   = 'asc';
-		} elseif ( is_taxonomy_hierarchical( $query_taxonomy ) && empty( $query['showNested'] ) ) {
-			// We set parent only when inheriting from the taxonomy archive context or not
-			// showing nested terms, otherwise nested terms are not displayed.
-			$query_args['parent'] = 0;
+		} else {
+			if ( ! empty( $query['exclude'] ) && is_array( $query['exclude'] ) ) {
+				$query_args['exclude'] = array_unique( array_map( 'intval', $query['exclude'] ) );
+			}
+			if ( is_taxonomy_hierarchical( $query_taxonomy ) && empty( $query['showNested'] ) ) {
+				// We set parent only when inheriting from the taxonomy archive context or not
+				// showing nested terms, otherwise nested terms are not displayed.
+				$query_args['parent'] = 0;
+			}
 		}
 	}
 
