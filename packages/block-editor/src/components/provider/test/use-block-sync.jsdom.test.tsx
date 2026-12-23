@@ -865,7 +865,7 @@ describe( 'useBlockSync hook', () => {
 		// Several controllers in one block-editor store, as on a canvas, all
 		// reading the recorded selection from the same context.
 		type ControllerProps = Omit< UseBlockSyncProps, 'value' > & {
-			clientId: string;
+			clientId: string | null;
 			value: TestBlock[];
 		};
 		type CanvasProps = {
@@ -1107,6 +1107,43 @@ describe( 'useBlockSync hook', () => {
 			);
 		} );
 
+		it( 'does not report changes from nested controllers when the root blocks are replaced with equal ones', () => {
+			const { update, select } = renderCanvas( [] );
+			const onChange = vi.fn();
+			const onInput = vi.fn();
+			const root = {
+				clientId: null,
+				value: [ paragraph( 'template-part', 0 ) ],
+			};
+			const templatePart = {
+				clientId: 'template-part',
+				value: [ paragraph( 'navigation', 0 ) ],
+				onChange,
+				onInput,
+			};
+			update( [ root, templatePart ] );
+			const [ navigation ] = select().getBlocks( 'template-part' );
+			const menu = {
+				clientId: navigation.clientId,
+				value: [ paragraph( 'link', 0 ) ],
+				onChange,
+				onInput,
+			};
+			update( [ root, templatePart, menu ] );
+
+			update( [
+				{ ...root, value: [ paragraph( 'template-part', 0 ) ] },
+				templatePart,
+				menu,
+			] );
+
+			expect( onChange ).not.toHaveBeenCalled();
+			expect( onInput ).not.toHaveBeenCalled();
+			expect( select().getBlocks( 'template-part' )[ 0 ].clientId ).toBe(
+				navigation.clientId
+			);
+		} );
+
 		// An undo in the outer controller, while the caret sits in a
 		// controller nested inside it, such as a synced pattern inside Post
 		// Content. Re-cloning replaces the nested host, and the block the
@@ -1169,6 +1206,33 @@ describe( 'useBlockSync hook', () => {
 				);
 			}
 		);
+
+		it( 'keeps the selection inside a nested controller when the root blocks change', () => {
+			const { update, select, selectBlock } = renderCanvas( [] );
+			const root = {
+				clientId: null,
+				value: [ paragraph( 'text', 1 ), paragraph( 'host', 0 ) ],
+			};
+			const nested = {
+				clientId: 'host',
+				value: [ paragraph( 'nested', 1 ) ],
+			};
+			update( [ root, nested ] );
+			const [ clone ] = select().getBlocks( 'host' );
+			selectBlock( clone.clientId );
+
+			update( [
+				{
+					...root,
+					value: [ paragraph( 'text', 2 ), paragraph( 'host', 0 ) ],
+				},
+				nested,
+			] );
+
+			expect( select().getSelectedBlockClientId() ).toBe(
+				clone.clientId
+			);
+		} );
 
 		// Post Content inside a Template Part, with the caret on Post Title
 		// next to it in the same Template Part. Only another block of the
