@@ -6,6 +6,11 @@
  * Editor only CSS.
  */
 
+// Use (0, 0, 2) specificity so padding-left: 0 beats theme ul rules (0, 0, 1) while losing to Global Styles (0, 1, 0).
+:where(.editor-styles-wrapper) :is(nav, div):where(.wp-block-navigation) ul {
+	padding-left: 0;
+}
+
 // Undo default editor styles.
 // These need extra specificity.
 .editor-styles-wrapper .wp-block-navigation {
@@ -17,7 +22,6 @@
 		margin-top: 0;
 		margin-bottom: 0;
 		margin-left: 0;
-		padding-left: 0;
 	}
 
 	// Revert any margins.
