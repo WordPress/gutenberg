@@ -278,8 +278,13 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 		( select ) => select( blockEditorStore ).getBlocks( clientId ),
 		[ clientId ]
 	);
-	const { getBlockAttributes, getBlockName, getBlockOrder, getBlocks } =
-		useSelect( blockEditorStore );
+	const {
+		getBlockAttributes,
+		getBlockName,
+		getBlockOrder,
+		getBlocks,
+		__unstableGetLastBlockChangeHistoryMode,
+	} = useSelect( blockEditorStore );
 	const { updateBlockAttributes, __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 	const refreshRef = useRef< ( () => void ) | undefined >( undefined );
@@ -764,7 +769,14 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 
 			const updatedIds = Object.keys( updates );
 			if ( updatedIds.length ) {
-				__unstableMarkNextChangeAsNotPersistent();
+				// Merge a resize with the edit that caused it. When restoring
+				// blocks from history, derived sizing changes must preserve redo.
+				__unstableMarkNextChangeAsNotPersistent( {
+					history:
+						__unstableGetLastBlockChangeHistoryMode() === 'ignore'
+							? 'ignore'
+							: 'merge',
+				} );
 				updateBlockAttributes(
 					updatedIds,
 					updates,
@@ -901,6 +913,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 		getBlockName,
 		getBlockOrder,
 		getBlocks,
+		__unstableGetLastBlockChangeHistoryMode,
 		updateBlockAttributes,
 		__unstableMarkNextChangeAsNotPersistent,
 	] );

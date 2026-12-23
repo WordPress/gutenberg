@@ -38,8 +38,11 @@ export function useGridLayoutSync( {
 		[ gridClientId ]
 	);
 
-	const { getBlockAttributes, getBlockRootClientId } =
-		useSelect( blockEditorStore );
+	const {
+		getBlockAttributes,
+		getBlockRootClientId,
+		__unstableGetLastBlockChangeHistoryMode,
+	} = useSelect( blockEditorStore );
 	const { updateBlockAttributes, __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 
@@ -217,7 +220,12 @@ export function useGridLayoutSync( {
 		}
 
 		if ( Object.keys( updates ).length ) {
-			__unstableMarkNextChangeAsNotPersistent();
+			__unstableMarkNextChangeAsNotPersistent( {
+				history:
+					__unstableGetLastBlockChangeHistoryMode() === 'ignore'
+						? 'ignore'
+						: 'merge',
+			} );
 			updateBlockAttributes(
 				Object.keys( updates ),
 				updates,
@@ -236,6 +244,7 @@ export function useGridLayoutSync( {
 		__unstableMarkNextChangeAsNotPersistent,
 		getBlockAttributes,
 		getBlockRootClientId,
+		__unstableGetLastBlockChangeHistoryMode,
 		updateBlockAttributes,
 	] );
 }
