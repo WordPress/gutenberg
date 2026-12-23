@@ -616,11 +616,11 @@ test.describe( 'Links', () => {
 
 		await page.keyboard.type( 'http://#example.com' );
 		await pageUtils.pressKeys( 'Enter' );
-		expect(
+		await expect(
 			page.getByText(
 				'Warning: the link has been inserted but may have errors. Please test it.'
 			)
-		).toBeTruthy();
+		).toBeVisible();
 	} );
 
 	test( `can be created by selecting text and using keyboard shortcuts`, async ( {
