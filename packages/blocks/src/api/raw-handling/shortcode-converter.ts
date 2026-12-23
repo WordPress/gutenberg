@@ -1,4 +1,4 @@
-import { regexp, next } from '@wordpress/shortcode';
+import { next } from '@wordpress/shortcode';
 import { createBlock, getBlockTransforms, findTransform } from '../factory';
 import { getBlockType } from '../registration';
 import { getBlockAttributes } from '../parser/get-block-attributes';
@@ -20,9 +20,6 @@ function segmentHTMLToShortcodeBlock(
 	lastIndex: number = 0,
 	excludedBlockNames: string[] = []
 ): Array< string | Block > {
-	// Shortcodes before `lastIndex` were already handled, so only look after it.
-	const remainingHTML = HTML.slice( lastIndex );
-
 	// Get all matches.
 	const transformsFrom = getBlockTransforms( 'from' ).filter(
 		(
@@ -31,12 +28,14 @@ function segmentHTMLToShortcodeBlock(
 			transform.type === 'shortcode'
 	);
 
+	// `next()` searches from `lastIndex` and skips escaped shortcodes, so use it
+	// to choose the transform as well.
 	const transformation = findTransform(
 		transformsFrom,
 		( transform ) =>
 			excludedBlockNames.indexOf( transform.blockName ) === -1 &&
 			castArray( transform.tag ).some( ( tag ) =>
-				regexp( tag ).test( remainingHTML )
+				next( tag, HTML, lastIndex )
 			)
 	);
 
@@ -46,7 +45,7 @@ function segmentHTMLToShortcodeBlock(
 
 	const transformTags = castArray( transformation.tag );
 	const transformTag = transformTags.find( ( tag ) =>
-		regexp( tag ).test( remainingHTML )
+		next( tag, HTML, lastIndex )
 	);
 
 	const previousIndex = lastIndex;
