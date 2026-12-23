@@ -14,7 +14,7 @@ import type { PostPublishButtonProps, SavedEntity } from './types';
 
 const noop = () => {};
 
-export function PostPublishButton( {
+function PostPublishButton( {
 	forceIsDirty,
 	isOpen,
 	isToggle,
@@ -184,7 +184,6 @@ export function PostPublishButton( {
 		className: 'editor-post-publish-panel__toggle',
 		isBusy: isSaving && isPublished,
 		variant: 'primary' as const,
-		size: 'compact' as const,
 		onClick: createOnClick( onClickToggle ),
 		'aria-haspopup': hasNonPostEntityChanges
 			? ( 'dialog' as const )
