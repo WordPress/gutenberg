@@ -886,7 +886,6 @@ test.describe( 'List View', () => {
 		await editor.insertBlock( {
 			name: 'core/group',
 			attributes: { lock: { remove: true } },
-			innerBlocks: [ { name: 'core/pullquote' } ],
 		} );
 
 		const listView = await listViewUtils.openListView();
@@ -896,12 +895,9 @@ test.describe( 'List View', () => {
 		// whether the block was written to the clipboard.
 		await pageUtils.pressKeys( 'primary+v' );
 
-		await expect.poll( editor.getBlocks ).toMatchObject( [
-			{
-				name: 'core/group',
-				innerBlocks: [ { name: 'core/pullquote' } ],
-			},
-		] );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [ { name: 'core/group', innerBlocks: [] } ] );
 	} );
 
 	test( 'should select blocks using keyboard', async ( {

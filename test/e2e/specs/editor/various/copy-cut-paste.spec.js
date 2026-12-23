@@ -1532,7 +1532,7 @@ Paragra‸</code></pre>
 		pageUtils,
 	} ) => {
 		await editor.canvas
-			.locator( 'role=document[name="Add default block"i]' )
+			.getByRole( 'document', { name: 'Add default block' } )
 			.click();
 		await page.keyboard.type( 'A block' );
 		await editor.insertBlock( {
