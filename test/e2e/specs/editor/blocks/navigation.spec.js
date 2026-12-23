@@ -1355,6 +1355,102 @@ test.describe( 'Navigation block', () => {
 		await requestUtils.deleteAllPosts();
 	} );
 
+	// The Page List already lists a published page, so adding a link to it too
+	// would show the page twice. A draft isn't in the Page List, so it still
+	// gets a link.
+	// See https://github.com/WordPress/gutenberg/issues/87361.
+	test.describe( 'Creating a page when the menu has a Page List', () => {
+		test.beforeEach(
+			async ( { admin, editor, page, requestUtils, navigation } ) => {
+				await admin.createNewPost();
+				const { id: menuId } = await requestUtils.createNavigationMenu(
+					{
+						title: 'Page List',
+						content: '<!-- wp:page-list /-->',
+					}
+				);
+				await editor.insertBlock( {
+					name: 'core/navigation',
+					attributes: { ref: menuId },
+				} );
+
+				const navBlock = navigation.getNavBlock();
+				await expect(
+					editor.canvas.getByRole( 'document', {
+						name: 'Block: Page List',
+					} )
+				).toBeVisible();
+				await editor.selectBlocks( navBlock );
+				await navBlock
+					.getByRole( 'button', { name: 'Add page' } )
+					.click();
+
+				await expect( navigation.getLinkControlSearch() ).toBeFocused();
+				await page
+					.getByRole( 'button', { name: 'Create page' } )
+					.click();
+				await page
+					.getByRole( 'textbox', { name: 'Title' } )
+					.fill( 'Contact' );
+			}
+		);
+
+		test.afterEach( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllPages();
+		} );
+
+		test( 'does not add a link to a published page', async ( {
+			editor,
+			page,
+			navigation,
+		} ) => {
+			await page.getByRole( 'button', { name: 'Create page' } ).click();
+
+			await expect(
+				page
+					.getByRole( 'button', { name: 'Dismiss this notice' } )
+					.filter( { hasText: 'Contact page created successfully.' } )
+			).toBeVisible();
+			await expect( navigation.getLinkPopover() ).toBeHidden();
+			await expect(
+				editor.canvas
+					.getByRole( 'document', { name: 'Block: Page List' } )
+					.getByRole( 'link', { name: 'Contact' } )
+			).toBeVisible();
+			await expect
+				.poll( () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/block-editor' )
+								.getBlocksByName( 'core/navigation-link' )
+								.length
+					)
+				)
+				.toBe( 0 );
+		} );
+
+		test( 'adds a link to a draft page', async ( { page, navigation } ) => {
+			await page.getByRole( 'checkbox', { name: 'Publish' } ).uncheck();
+			await page.getByRole( 'button', { name: 'Create page' } ).click();
+
+			await expect(
+				navigation.getLinkControlLink( 'Contact' )
+			).toBeFocused();
+			await expect
+				.poll( () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/block-editor' )
+								.getBlocksByName( 'core/navigation-link' )
+								.length
+					)
+				)
+				.toBe( 1 );
+		} );
+	} );
+
 	test( 'Adding new links to a navigation block with existing inner blocks triggers creation of a single Navigation Menu', async ( {
 		admin,
 		page,
@@ -3060,6 +3156,67 @@ test.describe( 'Navigation block', () => {
 				)
 				.toBe( 'Nested link' );
 		} );
+	} );
+} );
+
+test.describe( 'Navigation block submenu toggle styles', () => {
+	let postId;
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+		const stylesPostId =
+			await requestUtils.getCurrentThemeGlobalStylesPostId();
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			data: {
+				id: stylesPostId,
+				styles: {
+					blocks: {
+						'core/navigation': {
+							css: '& .wp-block-navigation-item__content { background-color: rgb(0, 0, 255); }',
+						},
+					},
+				},
+			},
+		} );
+		( { id: postId } = await requestUtils.createPost( {
+			title: 'Submenu toggle styles',
+			status: 'publish',
+			content:
+				'<!-- wp:navigation {"submenuVisibility":"click","overlayMenu":"never"} -->' +
+				'<!-- wp:navigation-submenu {"label":"About","url":"#"} -->' +
+				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- /wp:navigation -->',
+		} ) );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.resetThemeGlobalStyles();
+		await requestUtils.deleteAllPosts();
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'applies custom CSS to the click-to-open submenu toggle', async ( {
+		page,
+	} ) => {
+		await page.goto( `/?p=${ postId }` );
+
+		await expect(
+			page.getByRole( 'button', { name: 'About submenu' } )
+		).toHaveCSS( 'background-color', 'rgb(0, 0, 255)' );
+	} );
+
+	test( 'applies custom CSS to the submenu toggle in the editor', async ( {
+		admin,
+		editor,
+	} ) => {
+		await admin.editPost( postId );
+
+		await expect(
+			editor.canvas.locator( 'button.wp-block-navigation-item__content' )
+		).toHaveCSS( 'background-color', 'rgb(0, 0, 255)' );
 	} );
 } );
 
