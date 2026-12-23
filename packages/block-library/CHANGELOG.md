@@ -9,6 +9,8 @@
 ### Enhancements
 
 -   Image: Show a spinner in the lightbox while the next image loads after a swipe ([#88793](https://github.com/WordPress/gutenberg/pull/88793)).
+-   Search: Move the block's own Width setting to the `dimensions.width` block support, so width is set from the Dimensions panel and can be set in Global Styles. Existing `width` and `widthUnit` attributes keep rendering and migrate when a post is re-saved ([#82224](https://github.com/WordPress/gutenberg/pull/82224)).
+-   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 
 ### Bug Fixes
 
@@ -23,6 +25,7 @@
 -   Table: Keep the rows of every `tbody` when converting pasted HTML ([#88946](https://github.com/WordPress/gutenberg/pull/88946)).
 -   Image: Reserve less vertical space around the enlarged lightbox image on small landscape screens, such as a rotated phone, and keep the lightbox within the visible area when browser toolbars are showing ([#82825](https://github.com/WordPress/gutenberg/pull/82825)).
 -   Navigation: Don't add a published page created from the link UI as a Navigation Link when the Navigation block has a Page List, which already lists it ([#87381](https://github.com/WordPress/gutenberg/pull/87381)).
+-   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
 
 ## 12.4.0 (2026-12-16)
 
