@@ -14,13 +14,13 @@ import {
 	create,
 	join,
 	split,
-	toHTMLString,
 	privateApis as richTextPrivateApis,
 } from '@wordpress/rich-text';
 import type { RichTextValue } from '@wordpress/rich-text';
 import type { ReactNode, RefObject } from 'react';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import { normalizeAttributeTypes } from '../../utils/attribute-types';
 import {
 	BlockEditContextProvider,
 	DEFAULT_BLOCK_EDIT_CONTEXT,
@@ -101,20 +101,6 @@ function getSoleRichTextAttributeKey(
 		return sourced[ 0 ][ 0 ];
 	}
 	return undefined;
-}
-
-/**
- * Returns the value in the shape the block stores its attribute in.
- *
- * @param value   Rich text value.
- * @param current The current attribute value.
- *
- * @return Attribute value.
- */
-function toAttribute( value: RichTextValue, current: unknown ) {
-	return typeof current === 'string'
-		? toHTMLString( { value } )
-		: new RichTextData( value );
 }
 
 function selector( select: ( store: typeof blockEditorStore ) => any ) {
@@ -328,12 +314,7 @@ function Fields( {
 				Object.fromEntries(
 					clientIds.map( ( clientId, i ) => [
 						clientId,
-						{
-							[ keys[ i ] ]: toAttribute(
-								parts[ i ],
-								values[ i ]
-							),
-						},
+						{ [ keys[ i ] ]: new RichTextData( parts[ i ] ) },
 					] )
 				),
 				{ uniqueByBlock: true }
@@ -358,10 +339,10 @@ function Fields( {
 				clientIds,
 				{
 					...block,
-					attributes: {
+					attributes: normalizeAttributeTypes( block.name, {
 						...block.attributes,
-						[ keys[ 0 ] ]: toAttribute( parts[ 0 ], values[ 0 ] ),
-					},
+						[ keys[ 0 ] ]: new RichTextData( parts[ 0 ] ),
+					} ),
 				},
 				0
 			);

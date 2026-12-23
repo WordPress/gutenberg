@@ -1,5 +1,5 @@
 import { getBlockType } from '@wordpress/blocks';
-import { create, RichTextData, toHTMLString } from '@wordpress/rich-text';
+import { create, RichTextData } from '@wordpress/rich-text';
 import type { RichTextValue } from '@wordpress/rich-text';
 
 /**
@@ -60,26 +60,6 @@ export function toRecord( value: unknown ): RichTextValue {
 		return { formats, replacements, text };
 	}
 	return create( { html: value ? String( value ) : '' } );
-}
-
-/**
- * An attribute value from a rich text record, of the same type as the current
- * value.
- *
- * A copy of `toAttribute` in the block editor's `multi-block-format-edit.tsx`,
- * which isn't exported.
- *
- * @param value   Rich text value.
- * @param current The current attribute value.
- * @return Attribute value.
- */
-export function toAttribute(
-	value: RichTextValue,
-	current: unknown
-): string | RichTextData {
-	return typeof current === 'string'
-		? toHTMLString( { value } )
-		: new RichTextData( value );
 }
 
 let lastParsed: { html: string | null; record: RichTextValue | null } = {

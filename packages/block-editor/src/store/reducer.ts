@@ -12,6 +12,7 @@ import { PREFERENCES_DEFAULTS, SETTINGS_DEFAULTS } from './defaults';
 import { insertAt, moveTo } from './array';
 import { sectionRootClientIdKey, isIsolatedEditorKey } from './private-keys';
 import { unlock } from '../lock-unlock';
+import { normalizeAttributeTypes } from '../utils/attribute-types';
 import type {
 	Action,
 	BlockAttributes,
@@ -926,6 +927,126 @@ const withResetControlledBlocks =
 	};
 
 /**
+ * Converts the attributes an `UPDATE_BLOCK_ATTRIBUTES` action sets to the
+ * types the blocks' schemas store, as `createBlock` does. Returns the action
+ * itself when nothing needs converting, which is the case when typing.
+ *
+ * @param byClientId Blocks by client ID, to look up block names.
+ * @param action     The `UPDATE_BLOCK_ATTRIBUTES` action.
+ * @return The action, with converted attributes.
+ */
+function normalizeAttributeUpdates(
+	byClientId: BlocksState[ 'byClientId' ],
+	action: UpdateBlockAttributesAction
+): UpdateBlockAttributesAction {
+	const getName = ( clientId: string ) => byClientId.get( clientId )?.name;
+
+	if ( action.options?.uniqueByBlock ) {
+		const attributesByClientId = action.attributes as Record<
+			string,
+			BlockAttributes | undefined
+		>;
+		let attributes: Record< string, BlockAttributes > | undefined;
+		for ( const [ clientId, blockAttributes ] of Object.entries(
+			attributesByClientId
+		) ) {
+			if ( ! blockAttributes ) {
+				continue;
+			}
+			const normalized = normalizeAttributeTypes(
+				getName( clientId ),
+				blockAttributes
+			);
+			if ( normalized !== blockAttributes ) {
+				attributes ??= {
+					...( attributesByClientId as Record<
+						string,
+						BlockAttributes
+					> ),
+				};
+				attributes[ clientId ] = normalized;
+			}
+		}
+		return attributes
+			? { ...action, attributes, options: { uniqueByBlock: true } }
+			: action;
+	}
+
+	// The same attributes go to every block, so they're converted once per
+	// block type. Blocks of different types may need them converted
+	// differently, and then each block gets its own.
+	const sharedAttributes = action.attributes as BlockAttributes;
+	const byName = new Map< string | undefined, BlockAttributes >();
+	for ( const clientId of action.clientIds ) {
+		const name = getName( clientId );
+		if ( ! byName.has( name ) ) {
+			byName.set(
+				name,
+				normalizeAttributeTypes( name, sharedAttributes )
+			);
+		}
+	}
+	const results = new Set( byName.values() );
+	if ( results.size <= 1 ) {
+		const [ attributes = sharedAttributes ] = results;
+		return attributes === sharedAttributes
+			? action
+			: { ...action, attributes, options: { uniqueByBlock: false } };
+	}
+	return {
+		...action,
+		attributes: Object.fromEntries(
+			action.clientIds.map( ( clientId ) => [
+				clientId,
+				byName.get( getName( clientId ) )!,
+			] )
+		),
+		options: { uniqueByBlock: true },
+	};
+}
+
+/**
+ * Higher-order reducer that converts the attribute values an update writes to
+ * the types the block's schema stores: a string to rich text data for a
+ * `rich-text` attribute, and rich text data to a string for a `string`
+ * attribute. Blocks made with `createBlock` already have these types, so an
+ * attribute keeps one type however it is written.
+ *
+ * @param reducer Original reducer function.
+ * @return Enhanced reducer function.
+ */
+const withNormalizedAttributeUpdates =
+	( reducer: Reducer< BlocksState > ) =>
+	( state: BlocksState | undefined, action: Action ) => {
+		if ( ! state?.byClientId ) {
+			return reducer( state, action );
+		}
+
+		if ( action.type === 'UPDATE_BLOCK_ATTRIBUTES' ) {
+			return reducer(
+				state,
+				normalizeAttributeUpdates( state.byClientId, action )
+			);
+		}
+
+		if ( action.type === 'UPDATE_BLOCK' && action.updates?.attributes ) {
+			const attributes = normalizeAttributeTypes(
+				action.updates.name ??
+					state.byClientId.get( action.clientId )?.name,
+				action.updates.attributes
+			);
+			if ( attributes !== action.updates.attributes ) {
+				return reducer( state, {
+					...action,
+					updates: { ...action.updates, attributes },
+				} );
+			}
+		}
+
+		return reducer( state, action );
+	};
+
+/**
  * Reducer returning the blocks state.
  *
  * @param state  Current state.
@@ -941,7 +1062,8 @@ export const blocks = pipe(
 	withBlockReset,
 	withPersistentBlockChange,
 	withIgnoredBlockChange,
-	withResetControlledBlocks
+	withResetControlledBlocks,
+	withNormalizedAttributeUpdates // Needs to be last, so every reducer sees the converted values.
 )( {
 	// The state is using a Map instead of a plain object for performance reasons.
 	// You can run the "./test/performance.js" unit test to check the impact

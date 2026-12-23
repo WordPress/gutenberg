@@ -27,6 +27,7 @@ import {
 	findRichTextAttributeKey,
 	START_OF_SELECTED_AREA,
 } from '../utils/selection';
+import { normalizeAttributeTypes } from '../utils/attribute-types';
 import {
 	__experimentalUpdateSettings,
 	privateRemoveBlocks,
@@ -1028,10 +1029,10 @@ export const __unstableDeleteSelection =
 			{
 				// Preserve the original client ID.
 				...targetBlock,
-				attributes: {
+				attributes: normalizeAttributeTypes( targetBlock.name, {
 					...targetBlock.attributes,
 					...updatedAttributes,
-				},
+				} ),
 				// Block A's inner blocks sit inside the selection; only B's survive.
 				innerBlocks: blockB.innerBlocks,
 			},
@@ -1227,10 +1228,10 @@ export const __unstableSplitSelection =
 			// once.
 			innerBlocks:
 				blockA.clientId === blockB.clientId ? [] : blockA.innerBlocks,
-			attributes: {
+			attributes: normalizeAttributeTypes( blockA.name, {
 				...blockA.attributes,
 				[ attributeKeyA ]: toHTMLString( { value: valueA } ),
-			},
+			} ),
 		};
 
 		let tail = {
@@ -1240,10 +1241,10 @@ export const __unstableSplitSelection =
 				blockA.clientId === blockB.clientId
 					? createBlock( blockB.name ).clientId
 					: blockB.clientId,
-			attributes: {
+			attributes: normalizeAttributeTypes( blockB.name, {
 				...blockB.attributes,
 				[ attributeKeyB ]: toHTMLString( { value: valueB } ),
-			},
+			} ),
 		};
 
 		// When splitting a block, attempt to convert the tail block to the
@@ -1308,10 +1309,10 @@ export const __unstableSplitSelection =
 			const first = firstBlocks.shift()!;
 			head = {
 				...head,
-				attributes: {
+				attributes: normalizeAttributeTypes( head.name, {
 					...head.attributes,
 					...headType.merge!( head.attributes, first.attributes ),
-				},
+				} ),
 			};
 			output.push( head );
 			selection = {
@@ -1346,10 +1347,10 @@ export const __unstableSplitSelection =
 				const last = lastBlocks.pop()!;
 				output.push( {
 					...tail,
-					attributes: {
+					attributes: normalizeAttributeTypes( tail.name, {
 						...tail.attributes,
 						...tailType.merge!( last.attributes, tail.attributes ),
-					},
+					} ),
 				} );
 				output.push( ...lastBlocks );
 				selection = {
@@ -1645,10 +1646,10 @@ export const mergeBlocks =
 			[
 				{
 					...blockA,
-					attributes: {
+					attributes: normalizeAttributeTypes( blockA.name, {
 						...blockA.attributes,
 						...updatedAttributes,
-					},
+					} ),
 				},
 				...blocksWithTheSameType.slice( 1 ),
 			],
