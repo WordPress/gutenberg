@@ -213,6 +213,15 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	/**
 	 * @ticket 66415
 	 */
+	public function test_empty_value_keeps_the_html_of_a_block_without_inner_blocks() {
+		$this->value = '';
+		$html        = 'Say "hi"<br/>';
+		$this->assertStringContainsString( $html, $this->render_group( null, $html ) );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_empty_value_removes_inner_blocks() {
 		$this->value = '';
 		$output      = $this->render_group();
@@ -1260,6 +1269,86 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	/**
 	 * @ticket 66415
 	 */
+	public function test_caught_exception_gives_a_nested_block_back_its_own_inner_blocks() {
+		register_block_type(
+			'test/throws',
+			array(
+				'render_callback' => static function () {
+					throw new Exception( 'Stopped' );
+				},
+			)
+		);
+		register_block_type(
+			'test/catches',
+			array(
+				'render_callback' => function () {
+					try {
+						return do_blocks( $this->bound_group_markup( array( 'nested' => true ) ) );
+					} catch ( Exception $exception ) {
+						return '';
+					}
+				},
+			)
+		);
+		$nested               = null;
+		$this->value_callback = static function ( $source_args, $block ) use ( &$nested ) {
+			if ( ! $source_args ) {
+				return '<!-- wp:test/catches /-->';
+			}
+			if ( $nested ) {
+				return null;
+			}
+			$nested = $block;
+			return '<!-- wp:test/throws /-->';
+		};
+		$this->render_group();
+
+		$this->assertStringContainsString( '>Nested own</p>', $nested->render() );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @requires PHP 8.1
+	 */
+	public function test_suspended_fiber_keeps_its_supplied_inner_blocks() {
+		$fiber  = null;
+		$output = '';
+		register_block_type(
+			'test/suspends',
+			array(
+				'render_callback' => static function () {
+					Fiber::suspend();
+					return '';
+				},
+			)
+		);
+		register_block_type(
+			'test/starts-fiber',
+			array(
+				'render_callback' => function () use ( &$fiber, &$output ) {
+					$fiber = new Fiber(
+						function () use ( &$output ) {
+							$output = do_blocks( $this->bound_group_markup( array( 'nested' => true ) ) );
+						}
+					);
+					$fiber->start();
+					return '';
+				},
+			)
+		);
+		$this->value_callback = static function ( $source_args ) {
+			return $source_args ? '<!-- wp:test/suspends /--><!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->' : '<!-- wp:test/starts-fiber /-->';
+		};
+		$this->render_group();
+		$fiber->resume();
+
+		$this->assertStringContainsString( '>Supplied</p>', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_source_can_read_itself_with_other_arguments() {
 		$this->value_callback = static function ( $source_args, $block ) {
 			if ( isset( $source_args['base'] ) ) {
@@ -1556,6 +1645,24 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Nested own</p>', $excerpt );
 		$this->assertStringNotContainsString( 'Default', $excerpt );
 		$this->assertSame( 2, substr_count( $excerpt, '<div class="wp-block-group">' ) );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_excerpt_that_fails_to_parse_does_not_change_later_parsing() {
+		$this->value = '';
+		$throws      = static function () {
+			throw new Exception( 'Stopped' );
+		};
+		add_filter( 'block_parser_class', $throws );
+		try {
+			excerpt_remove_blocks( $this->bound_group_markup() );
+		} catch ( Exception $exception ) {
+			remove_filter( 'block_parser_class', $throws );
+		}
+
+		$this->assertSame( 'core/group', parse_blocks( $this->bound_group_markup() )[0]['blockName'] );
 	}
 
 	/**

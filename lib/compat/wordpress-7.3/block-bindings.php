@@ -207,6 +207,10 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
 		return $inner_content;
 	}
 
+	if ( 0 === $count ) {
+		return $inner_content;
+	}
+
 	$processor = WP_HTML_Processor::create_fragment( implode( '', array_filter( $inner_content, 'is_string' ) ) );
 	if ( null === $processor ) {
 		return null;
@@ -236,23 +240,27 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
 }
 
 /**
- * Stops tracking a bound block and the ones inside it, and gives the block back
- * its own inner blocks.
+ * Stops tracking a bound block and the ones inside it, and gives them back their
+ * own inner blocks.
  *
  * @since 7.3.0
  *
  * @param int $index The position of the block among the tracked ones.
  */
 function gutenberg_block_bindings_stop_tracking_inner_blocks( $index ): void {
-	$block = Gutenberg_Block_Bindings_Inner_Blocks::$rendering[ $index ]['bound_block'];
-	$own   = Gutenberg_Block_Bindings_Inner_Blocks::$rendering[ $index ]['own_inner_blocks'];
-	if ( null !== $own ) {
+	$stopped = array_splice( Gutenberg_Block_Bindings_Inner_Blocks::$rendering, $index );
+	foreach ( $stopped as $rendering ) {
+		$own = $rendering['own_inner_blocks'];
+		// The blocks of a suspended fiber are still rendering.
+		if ( null === $own || $rendering['fiber'] !== $stopped[0]['fiber'] ) {
+			continue;
+		}
+		$block                = $rendering['bound_block'];
 		$block->parsed_block  = array_merge( $block->parsed_block, $own['parsed_block'] );
 		$block->inner_blocks  = $own['inner_blocks'];
 		$block->inner_content = $own['inner_content'];
 		$block->inner_html    = $own['inner_html'];
 	}
-	Gutenberg_Block_Bindings_Inner_Blocks::$rendering = array_slice( Gutenberg_Block_Bindings_Inner_Blocks::$rendering, 0, $index );
 }
 
 /**
@@ -357,6 +365,7 @@ function gutenberg_block_bindings_start_inner_blocks( $block ) {
 		'source_call'      => $source_call,
 		'start_count'      => ++Gutenberg_Block_Bindings_Inner_Blocks::$start_count,
 		'nested_renders'   => 0,
+		'fiber'            => class_exists( 'Fiber', false ) ? Fiber::getCurrent() : null,
 		'own_inner_blocks' => null,
 	);
 	return true;

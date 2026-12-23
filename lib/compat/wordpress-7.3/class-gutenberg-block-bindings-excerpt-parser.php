@@ -89,6 +89,10 @@ class Gutenberg_Block_Bindings_Excerpt_Parser {
 	 */
 	public static function replace_parser( $parser_class ) {
 		remove_filter( 'block_parser_class', array( self::class, 'replace_parser' ), PHP_INT_MAX );
+		// An exception can end the excerpt before it parses its content.
+		if ( ! in_array( 'excerpt_remove_blocks', array_column( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 5 ), 'function' ), true ) ) {
+			return $parser_class;
+		}
 		self::$parser_class = $parser_class;
 		return self::class;
 	}
