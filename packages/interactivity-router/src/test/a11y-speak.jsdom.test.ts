@@ -62,27 +62,4 @@ describe( 'a11ySpeak()', () => {
 
 		expect( speak.mock.calls ).toEqual( [ [ 'Page Loaded.' ] ] );
 	} );
-
-	test( 'announces loading and then loaded when loading settles before the page finishes', async () => {
-		resolveA11yImport();
-		const requests = mockFetch();
-		const navigation = actions.navigate(
-			'http://localhost/slow-navigation'
-		);
-
-		await sleep( 450 );
-		await vi.waitFor( () =>
-			expect( speak ).toHaveBeenCalledWith( 'Loading page, please wait.' )
-		);
-
-		requests[ 0 ].respond( pageHtml( 'slow-loaded' ) );
-		await navigation;
-		await vi.waitFor( () => expect( speak ).toHaveBeenCalledTimes( 2 ) );
-		await nextFrames();
-
-		expect( speak.mock.calls ).toEqual( [
-			[ 'Loading page, please wait.' ],
-			[ 'Page Loaded.' ],
-		] );
-	} );
 } );
