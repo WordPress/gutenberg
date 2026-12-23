@@ -41,7 +41,7 @@ If this property is added, a help text will be generated for the image size cont
 
 ### slug
 
-The currently-selected image size slug (`thumbnail`, `large`, etc). This is used by the parent component to get the specific image, which is used to populate `imageHeight` & `imageWidth`. This is not required, but necessary when `imageSizeOptions` is used.
+The currently-selected image size slug (`thumbnail`, `large`, etc). This is used by the parent component to get the specific image, which is used to populate `imageHeight` & `imageWidth`. This is not required, but necessary when `imageSizeOptions` is used. A slug that isn't one of the `imageSizeOptions` is shown as a disabled "(unavailable)" option, such as "full (unavailable)".
 
 -   Type: `string`
 -   Required: No
@@ -69,7 +69,7 @@ The function called when the image size changes. It is passed an object with `{ 
 
 ### onChangeImage
 
-The function called when a new image size is selected. It is passed the `slug` as an argument. This is not required, but necessary when `imageSizeOptions` is used.
+The function called when a new image size is selected. It receives the selected `slug` and an object containing `{ event }`. The event comes from the interaction that selected the popup option, including a synthesized click for keyboard selection. It is no longer a native select change event. Read the selected value from the `slug` argument rather than `event.target.value`. This is not required, but necessary when `imageSizeOptions` is used.
 
 -   Type: `Function`
 -   Required: No

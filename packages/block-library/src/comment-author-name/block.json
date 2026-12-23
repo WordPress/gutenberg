@@ -5,7 +5,7 @@
 	"title": "Comment Author Name",
 	"category": "theme",
 	"ancestor": [ "core/comment-template" ],
-	"description": "Displays the name of the author of the comment.",
+	"description": "Display the name of the author of the comment.",
 	"textdomain": "default",
 	"attributes": {
 		"isLink": {
@@ -15,14 +15,15 @@
 		"linkTarget": {
 			"type": "string",
 			"default": "_self"
-		},
-		"textAlign": {
-			"type": "string"
 		}
 	},
 	"usesContext": [ "commentId" ],
 	"supports": {
+		"anchor": true,
 		"html": false,
+		"background": {
+			"gradient": true
+		},
 		"spacing": {
 			"margin": true,
 			"padding": true
@@ -39,6 +40,7 @@
 		"typography": {
 			"fontSize": true,
 			"lineHeight": true,
+			"textAlign": true,
 			"__experimentalFontFamily": true,
 			"__experimentalFontWeight": true,
 			"__experimentalFontStyle": true,

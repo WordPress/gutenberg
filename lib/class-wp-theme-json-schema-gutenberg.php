@@ -2,7 +2,7 @@
 /**
  * WP_Theme_JSON_Schema_Gutenberg class
  *
- * @package Gutenberg
+ * @package gutenberg
  * @since 5.9.0
  */
 
@@ -48,8 +48,13 @@ class WP_Theme_JSON_Schema_Gutenberg {
 	 */
 	public static function migrate( $theme_json, $origin = 'theme' ) {
 		if ( ! isset( $theme_json['version'] ) ) {
+			if ( ! is_array( $theme_json ) ) {
+				WP_Theme_JSON_Sanitizer_Gutenberg::add_diagnostic( 'theme_json_expected_object', array() );
+			} else {
+				WP_Theme_JSON_Sanitizer_Gutenberg::add_diagnostic( 'theme_json_missing_version', array() );
+			}
 			$theme_json = array(
-				'version' => WP_Theme_JSON::LATEST_SCHEMA,
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 			);
 		}
 
@@ -105,7 +110,7 @@ class WP_Theme_JSON_Schema_Gutenberg {
 	 *
 	 * @since 6.6.0
 	 *
-	 * @param array $old     Data to migrate.
+	 * @param array  $old    Data to migrate.
 	 * @param string $origin What source of data this object represents.
 	 *                       One of 'blocks', 'default', 'theme', or 'custom'.
 	 * @return array Data with defaultFontSizes set to false.
@@ -219,7 +224,7 @@ class WP_Theme_JSON_Schema_Gutenberg {
 	 * @since 5.9.0
 	 *
 	 * @param array $settings Reference to the current settings array.
-	 * @param array $path Path to the property to be removed.
+	 * @param array $path     Path to the property to be removed.
 	 */
 	private static function unset_setting_by_path( &$settings, $path ) {
 		$tmp_settings = &$settings; // phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable

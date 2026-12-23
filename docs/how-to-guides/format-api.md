@@ -84,7 +84,7 @@ Let's check that everything is working as expected. Build and reload and then se
 
 Click the button and check the console.log for the "toggle format" message.
 
-If you do not see the button or message, double check you are building and loading the JavScript properly; and check the console.log for any errors.
+If you do not see the button or message, double check you are building and loading the JavaScript properly; and check the console.log for any errors.
 
 ### Step 3: Apply a format when clicked
 
@@ -211,6 +211,70 @@ registerFormatType( 'my-custom-format/sample-output', {
 } );
 ```
 
+### Example: Add a toolbar button for underline
+
+The block editor doesn't show an underline button by default, because underlined text is commonly associated with links. Underlining text that isn't a link can confuse readers and make links harder to tell apart, which raises [usability and accessibility concerns](https://github.com/WordPress/gutenberg/pull/78561#issuecomment-5733007200). Underline formatting is still available with the `Ctrl+U` keyboard shortcut on Windows and Linux, or `Cmd+U` on macOS.
+
+If your site needs an underline button, the following example adds one directly to the block toolbar. It extends the existing `core/underline` format, so the keyboard shortcut and the saved HTML stay the same.
+
+```js
+import '@wordpress/format-library';
+import domReady from '@wordpress/dom-ready';
+import { BlockControls } from '@wordpress/block-editor';
+import { ToolbarButton } from '@wordpress/components';
+import { select } from '@wordpress/data';
+import {
+	registerFormatType,
+	unregisterFormatType,
+	toggleFormat,
+	store as richTextStore,
+} from '@wordpress/rich-text';
+
+domReady( () => {
+	const name = 'core/underline';
+	const settings = select( richTextStore ).getFormatType( name );
+
+	if ( ! settings ) {
+		return;
+	}
+
+	const OriginalEdit = settings.edit;
+
+	unregisterFormatType( name );
+	registerFormatType( name, {
+		...settings,
+		edit( props ) {
+			const { value, onChange, onFocus, isActive } = props;
+
+			return (
+				<>
+					<OriginalEdit { ...props } />
+					<BlockControls group="inline">
+						<ToolbarButton
+							icon="editor-underline"
+							title={ settings.title }
+							isActive={ isActive }
+							onClick={ () => {
+								onChange(
+									toggleFormat( value, {
+										type: name,
+										attributes: {
+											style: 'text-decoration: underline;',
+										},
+										title: settings.title,
+									} )
+								);
+								onFocus();
+							} }
+						/>
+					</BlockControls>
+				</>
+			);
+		},
+	} );
+} );
+```
+
 ## Troubleshooting
 
 If you run into errors:
@@ -225,7 +289,7 @@ If you run into errors:
 Reference documentation used in this guide:
 
 -   RichText: [`registerFormatType`](/packages/rich-text/README.md#registerformattype)
--   Components: [`RichTextToolbarButton`](/packages/block-editor/src/components/rich-text#richtexttoolbarbutton)
+-   Components: [`RichTextToolbarButton`](/packages/block-editor/README.md#richtexttoolbarbutton)
 -   RichText: [`applyFormat`](/packages/rich-text/README.md#applyformat)
 -   RichText: [`removeFormat`](/packages/rich-text/README.md#removeformat)
 -   RichText: [`toggleFormat`](/packages/rich-text/README.md#toggleformat)

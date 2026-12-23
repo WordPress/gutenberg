@@ -1,3 +1,5 @@
+@use "@wordpress/base-styles/variables" as *;
+
 // Editor specific styles for Social Links.
 .wp-block-social-links div.block-editor-url-input {
 	display: inline-block;
@@ -35,7 +37,7 @@
 
 .wp-block-social-links .is-selected .wp-social-link__is-incomplete,
 .wp-social-link.wp-social-link__is-incomplete:hover,
-.wp-social-link.wp-social-link__is-incomplete:focus {
+.wp-social-link.wp-social-link__is-incomplete:focus-within {
 	opacity: 1;
 }
 

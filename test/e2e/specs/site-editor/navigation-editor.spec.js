@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Editing Navigation Menus', () => {
@@ -93,22 +90,60 @@ test.describe( 'Editing Navigation Menus', () => {
 
 			await expect( sidebar ).toBeVisible();
 
-			// Check that the `Menu` control is visible.
-			// This is effectively the contents of the "List View" tab.
+			// Check that the `Navigation` heading is visible.
+			// This is the BlockCard title in the sidebar.
 			await expect(
-				sidebar.getByRole( 'heading', { name: 'Menu', exact: true } )
+				sidebar.getByRole( 'heading', {
+					name: 'Navigation',
+					exact: true,
+				} )
 			).toBeVisible();
 
-			// Check the standard tabs are not present.
+			// Check the Document Overview tab is not present.
 			await expect(
 				sidebar.getByRole( 'tab', { name: 'Document Overview' } )
 			).toBeHidden();
+
 			await expect(
 				sidebar.getByRole( 'tab', { name: 'Settings' } )
 			).toBeHidden();
+
 			await expect(
 				sidebar.getByRole( 'tab', { name: 'Styles' } )
 			).toBeHidden();
 		} );
+	} );
+
+	test( 'should keep special characters in the title of a duplicated menu @site-editor-v1-only', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Header & Footer',
+			content: '',
+		} );
+
+		await admin.visitSiteEditor();
+		await admin.visitAdminPage(
+			'site-editor.php',
+			`p=${ encodeURIComponent( `/wp_navigation/${ menu.id }` ) }`
+		);
+		await page.getByRole( 'button', { name: 'Actions' } ).click();
+		await page.getByRole( 'menuitem', { name: 'Duplicate' } ).click();
+		await expect(
+			page.getByRole( 'heading', {
+				level: 1,
+				name: 'Header & Footer (Copy)',
+			} )
+		).toBeVisible();
+
+		const menus = await requestUtils.rest( {
+			path: '/wp/v2/navigation',
+			params: { context: 'edit', search: 'Copy' },
+		} );
+		expect( menus.map( ( { title } ) => title.raw ) ).toEqual( [
+			'Header & Footer (Copy)',
+		] );
 	} );
 } );

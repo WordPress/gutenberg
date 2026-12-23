@@ -1,0 +1,8 @@
+# By default, all `node_modules` are ignored.
+
+build
+vendor
+wordpress
+routes
+widgets
+tools/validation/fixtures/wp-build-consumer

@@ -1,3 +1,6 @@
+@use "@wordpress/base-styles/colors" as *;
+@use "@wordpress/base-styles/variables" as *;
+
 // Provide special styling for the placeholder.
 // @todo this particular minimal style of placeholder could be componentized further.
 .wp-block-post-featured-image {
@@ -31,7 +34,7 @@
 			border-radius: 50%;
 			position: relative;
 			background: var(--wp-admin-theme-color);
-			border-color: var(--wp-admin-theme-color);
+			border-color: $white;
 			border-style: solid;
 			color: $white;
 
@@ -88,14 +91,11 @@
 		}
 	}
 
-	// Provide a minimum size for the placeholder when resized.
-	// Note, this should be as small as we can afford it, and exists only
-	// to ensure there's room for the upload button.
-	&[style*="height"] .components-placeholder {
+	// When a height or aspect ratio is set, use it instead of the default
+	// minimum height. Keep enough room for the upload button.
+	.components-placeholder.has-custom-size {
 		min-height: $grid-unit-60;
 		min-width: $grid-unit-60;
-		height: 100%;
-		width: 100%;
 	}
 
 	// When the Post Featured Image block is linked,

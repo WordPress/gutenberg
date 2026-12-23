@@ -2,6 +2,142 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=24.18.0`, matching Gutenberg's requirement ([#88720](https://github.com/WordPress/gutenberg/pull/88720)).
+-   The CLI parses its options with Node.js's `util.parseArgs` instead of Commander ([#88706](https://github.com/WordPress/gutenberg/pull/88706)):
+    -   Boolean options no longer take a value. `--debug=true`, `--debug=false`, `--no-debug=true`, `--no-debug=false` and the same forms of `--to-token` fail. Use `--debug`, `--no-debug`, `--to-token` or `--no-to-token`.
+    -   A value that starts with `-` and is longer than one character fails when given as a separate argument, as in `--ignore '-|^speak$'`. Give it inline instead: `--ignore='-|^speak$'`. A lone `-` is still accepted.
+    -   An empty value given as a separate argument, as in `--output ''`, fails. Previously `--output`, `--formatter`, `--to-section` and `--use-token` accepted it.
+    -   Error messages changed. Node.js's messages report unknown options, missing values and ambiguous values. The exit status is still 1.
+
+### Bug Fixes
+
+-   Resolve absolute entry point, `--output` and `--formatter` paths instead of reading them as relative to the working directory ([#88721](https://github.com/WordPress/gutenberg/pull/88721)).
+
+### Internal
+
+-   Update `remark` to 15 and drop the direct `remark-parse` and `unified` dependencies. GFM syntax (autolink literals, footnotes, tables, strikethrough, task lists) now comes from `remark-gfm`. The Markdown formatter recognizes ordered lists that directly follow a paragraph in a description ([#81915](https://github.com/WordPress/gutenberg/pull/81915)).
+
+## 4.3.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Render list items in a Parameters, Returns or Properties description as a list nested under the tag's item ([#88419](https://github.com/WordPress/gutenberg/pull/88419)).
+-   Interpret bare `--ignore` patterns as JavaScript regular expressions ([#88256](https://github.com/WordPress/gutenberg/pull/88256)).
+
+## 4.2.0 (2026-12-02)
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
+## 4.1.0 (2026-11-18)
+
+### Internal
+
+-   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).
+
+## 4.0.0 (2026-11-04)
+
+### Breaking Changes
+
+-   Stop loading project Babel configuration. JavaScript, JSX, and TypeScript remain supported; custom parser plugins are no longer supported ([#85183](https://github.com/WordPress/gutenberg/pull/85183)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.0.5 ([#86173](https://github.com/WordPress/gutenberg/pull/86173)).
+
+## 3.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+### Enhancements
+
+-   Parse JSX and TypeScript without requiring project Babel configuration, while retaining support for custom Babel configuration ([#84707](https://github.com/WordPress/gutenberg/pull/84707)).
+
+## 2.57.0 (2026-10-07)
+
+## 2.56.0 (2026-09-23)
+
+### Enhancements
+
+-   Resolve relative imports through `.mjs`, `.cjs`, `.mts` and `.cts` ([#83071](https://github.com/WordPress/gutenberg/pull/83071)).
+
+## 2.55.0 (2026-09-10)
+
+### Enhancements
+
+-   Resolve `.jsx` modules when generating package documentation ([#80990](https://github.com/WordPress/gutenberg/pull/80990)).
+
+## 2.54.0 (2026-08-26)
+
+## 2.53.0 (2026-08-12)
+
+## 2.52.0 (2026-07-29)
+
+## 2.51.0 (2026-07-14)
+
+## 2.50.0 (2026-07-01)
+
+## 2.49.0 (2026-06-24)
+
+## 2.48.1 (2026-06-16)
+
+## 2.48.0 (2026-06-10)
+
+## 2.47.0 (2026-05-27)
+
+## 2.46.0 (2026-05-14)
+
+## 2.45.0 (2026-04-29)
+
+## 2.44.0 (2026-04-15)
+
+## 2.43.0 (2026-04-01)
+
+## 2.42.0 (2026-03-18)
+
+## 2.41.0 (2026-03-04)
+
+## 2.40.0 (2026-02-18)
+
+## 2.39.0 (2026-01-29)
+
+## 2.38.0 (2026-01-16)
+
+## 2.36.0 (2025-11-26)
+
+## 2.35.0 (2025-11-12)
+
+## 2.34.0 (2025-10-29)
+
+## 2.33.0 (2025-10-17)
+
+## 2.32.0 (2025-10-01)
+
+## 2.31.0 (2025-09-17)
+
+## 2.30.0 (2025-09-03)
+
+## 2.29.0 (2025-08-20)
+
+## 2.28.0 (2025-08-07)
+
+## 2.27.0 (2025-07-23)
+
+## 2.26.0 (2025-06-25)
+
+## 2.25.0 (2025-06-04)
+
+## 2.24.0 (2025-05-22)
+
+## 2.23.0 (2025-05-07)
+
+## 2.22.0 (2025-04-11)
+
 ## 2.21.0 (2025-03-27)
 
 ## 2.20.0 (2025-03-13)

@@ -8,16 +8,12 @@
 
 	&[data-subscript]::after {
 		content: attr(data-subscript);
-		font-family: $default-font;
-		font-size: $default-font-size;
-		font-weight: 600;
+		font-family: var(--wpds-typography-font-family-body);
+		font-size: var(--wpds-typography-font-size-md);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
 		line-height: 12px;
 		position: absolute;
 		right: 8px;
 		bottom: 10px;
-	}
-
-	&:not(:disabled).is-pressed[data-subscript]::after {
-		color: $white;
 	}
 }

@@ -1,3 +1,5 @@
+@use "@wordpress/base-styles/colors" as *;
+
 .components-duotone-picker__color-indicator::before {
 	background: transparent;
 }
@@ -13,7 +15,28 @@
 		color: transparent;
 	}
 
+	&:hover:not(:disabled):not([aria-disabled="true"]) {
+		color: transparent;
+	}
+
 	&:not([aria-disabled="true"]):active {
 		color: transparent;
+	}
+}
+
+// "Unset" has no swatch color, so it sits on `Canvas` in forced colors mode.
+// Keep the diagonal line and the checkmark in system colors that contrast with
+// it, and keep the pressed option from filling with `ButtonText`.
+.components-duotone-picker__color-indicator {
+	@media (forced-colors: active) {
+		> .components-button {
+			--_wp-components-circular-option-picker-option-color: transparent;
+			--_wp-components-circular-option-picker-option-background: linear-gradient(-45deg, transparent 48%, CanvasText 48%, CanvasText 52%, transparent 52%);
+			background: var(--_wp-components-circular-option-picker-option-background);
+		}
+
+		> .components-button + svg {
+			color: CanvasText;
+		}
 	}
 }

@@ -1,10 +1,4 @@
-/**
- * External dependencies
- */
 import type { HTMLAttributes, ReactNode } from 'react';
-/**
- * Internal dependencies
- */
 import type { ButtonAsButtonProps } from '../button/types';
 import type { WordPressComponentProps } from '../context';
 import type { DropdownProps } from '../dropdown/types';
@@ -58,7 +52,7 @@ type ToggleProps = Partial<
 		'label' | 'text'
 	>
 > & {
-	as?: React.ElementType | keyof JSX.IntrinsicElements;
+	as?: React.ElementType | keyof React.JSX.IntrinsicElements;
 	'data-toolbar-item'?: boolean;
 };
 
@@ -161,8 +155,8 @@ export type DropdownMenuProps = {
 
 export type DropdownMenuInternalContext = {
 	/**
-	 * This variant can be used to change the appearance of the component in
-	 * specific contexts, ie. when rendered inside the `Toolbar` component.
+	 * Passed to the popover's `variant`. The `toolbar` value is deprecated
+	 * and has no effect.
 	 */
 	variant?: 'toolbar';
 };

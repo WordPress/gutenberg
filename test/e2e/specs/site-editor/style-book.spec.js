@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.use( {
@@ -14,28 +11,25 @@ test.describe( 'Style Book', () => {
 		await requestUtils.activateTheme( 'emptytheme' );
 	} );
 
-	test.afterAll( async ( { requestUtils } ) => {
-		await requestUtils.activateTheme( 'twentytwentyone' );
-	} );
-
-	test.beforeEach( async ( { admin, editor, styleBook, page } ) => {
-		await page.addInitScript( () => {
-			window.__experimentalEditorWriteMode = true;
+	test.beforeEach( async ( { admin, styleBook, page } ) => {
+		await admin.visitSiteEditor( {
+			postId: 'emptytheme//index',
+			postType: 'wp_template',
+			canvas: 'edit',
 		} );
-		await admin.visitSiteEditor();
-		await editor.canvas.locator( 'body' ).click();
 		await styleBook.open();
 		await expect(
 			page.locator( 'role=region[name="Style Book"i]' )
 		).toBeVisible();
 	} );
 
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
 	test( 'should disable toolbar buttons when open', async ( { page } ) => {
 		await expect(
 			page.locator( 'role=button[name="Block Inserter"i]' )
-		).toBeDisabled();
-		await expect(
-			page.locator( 'role=button[name="Tools"i]' )
 		).toBeDisabled();
 		await expect(
 			page.locator( 'role=button[name="Document Overview"i]' )
@@ -62,7 +56,7 @@ test.describe( 'Style Book', () => {
 			} )
 		).toBeVisible();
 
-		await page.click( 'role=tab[name="Media"i]' );
+		await page.getByRole( 'tab', { name: 'Media' } ).click();
 
 		await expect(
 			styleBookIframe.getByRole( 'button', {
@@ -96,8 +90,12 @@ test.describe( 'Style Book', () => {
 	test( 'should allow to return Global Styles root when example is clicked', async ( {
 		page,
 	} ) => {
-		await page.click( 'role=button[name="Blocks"]' );
-		await page.click( 'role=button[name="Heading"]' );
+		await page
+			.getByRole( 'button', { name: 'Blocks & Elements', exact: true } )
+			.click();
+		await page
+			.getByRole( 'button', { name: 'Heading', exact: true } )
+			.click();
 
 		await page
 			.frameLocator( '[name="style-book-canvas"]' )
@@ -106,11 +104,17 @@ test.describe( 'Style Book', () => {
 			} )
 			.click();
 
-		await page.click( 'role=button[name="Back"]' );
-		await page.click( 'role=button[name="Back"]' );
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
 
 		await expect(
-			page.locator( 'role=button[name="Blocks"]' )
+			page.locator( 'role=button[name="Blocks & Elements"]' )
 		).toBeVisible();
 	} );
 
@@ -160,7 +164,10 @@ test.describe( 'Style Book', () => {
 			'style book should be visible'
 		).toBeVisible();
 
-		await page.click( 'role=button[name="Back"]' );
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
 
 		await page
 			.getByRole( 'region', { name: 'Editor settings' } )
@@ -171,6 +178,33 @@ test.describe( 'Style Book', () => {
 			styleBookRegion,
 			'style book should be visible'
 		).toBeVisible();
+	} );
+
+	test( 'should reflect unsaved global styles edits', async ( { page } ) => {
+		const styleBookIframe = page.frameLocator(
+			'[name="style-book-canvas"]'
+		);
+		await expect(
+			styleBookIframe.getByRole( 'grid', { name: 'Examples of blocks' } )
+		).toBeVisible();
+
+		// Edit the user global styles without saving.
+		await page.evaluate( async () => {
+			const globalStylesId = await window.wp.data
+				.resolveSelect( 'core' )
+				.__experimentalGetCurrentGlobalStylesId();
+			window.wp.data
+				.dispatch( 'core' )
+				.editEntityRecord( 'root', 'globalStyles', globalStylesId, {
+					styles: { color: { background: '#ff0000' } },
+				} );
+		} );
+
+		// The Style Book should pick up the edit without a save or reload.
+		await expect( styleBookIframe.locator( 'body' ) ).toHaveCSS(
+			'background-color',
+			'rgb(255, 0, 0)'
+		);
 	} );
 
 	test( 'should allow opening the command menu from the header when open', async ( {
@@ -186,6 +220,111 @@ test.describe( 'Style Book', () => {
 		await expect(
 			page.getByLabel( 'Search commands and settings' )
 		).toBeVisible();
+	} );
+} );
+
+test.describe( 'Style Book in Styles', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	// The extensible site editor's menu items cannot carry query args yet, so
+	// its Styles item does not open the Style Book.
+	test( 'should open by default each time Styles is entered @site-editor-v1-only', async ( {
+		admin,
+		page,
+	} ) => {
+		const stylesItem = page.getByRole( 'button', {
+			name: 'Styles',
+			exact: true,
+		} );
+		const styleBookToggle = page.getByRole( 'button', {
+			name: 'Style Book',
+		} );
+		const blockExamples = page
+			.frameLocator( '[name="style-book-canvas"]' )
+			.getByRole( 'grid', { name: 'Examples of blocks' } );
+
+		await admin.visitSiteEditor();
+		await stylesItem.click();
+
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect( blockExamples ).toBeVisible();
+
+		// Turning the Style Book off shows the site.
+		await styleBookToggle.click();
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'false'
+		);
+		await expect( blockExamples ).toBeHidden();
+
+		// Entering Styles again opens the Style Book again.
+		await admin.visitSiteEditor();
+		await stylesItem.click();
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect( blockExamples ).toBeVisible();
+	} );
+
+	test( 'should keep its state when going to Styles from Styles @site-editor-v1-only', async ( {
+		admin,
+		page,
+		pageUtils,
+	} ) => {
+		const styleBookToggle = page.getByRole( 'button', {
+			name: 'Style Book',
+		} );
+		const blockExamples = page
+			.frameLocator( '[name="style-book-canvas"]' )
+			.getByRole( 'grid', { name: 'Examples of blocks' } );
+		const goToStyles = async () => {
+			await pageUtils.pressKeys( 'primary+k' );
+			await page
+				.getByRole( 'combobox', {
+					name: 'Search commands and settings',
+				} )
+				.fill( 'Go to: Styles' );
+			await page.getByRole( 'option', { name: 'Go to: Styles' } ).click();
+		};
+
+		// Going to Styles from elsewhere opens the Style Book.
+		await admin.visitSiteEditor();
+		await goToStyles();
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect( blockExamples ).toBeVisible();
+
+		// Going to Styles again keeps the Style Book off once turned off.
+		await styleBookToggle.click();
+		await expect( blockExamples ).toBeHidden();
+		await goToStyles();
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'false'
+		);
+		await expect( blockExamples ).toBeHidden();
+
+		// And keeps it on once turned on again.
+		await styleBookToggle.click();
+		await expect( blockExamples ).toBeVisible();
+		await goToStyles();
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect( blockExamples ).toBeVisible();
 	} );
 } );
 
