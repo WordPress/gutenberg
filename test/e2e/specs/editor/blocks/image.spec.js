@@ -92,6 +92,132 @@ test.describe( 'Image', () => {
 		).toBe( '12' );
 	} );
 
+	test( 'should keep a caption typed while the image uploads', async ( {
+		editor,
+		page,
+		imageBlockUtils,
+	} ) => {
+		// Hold the upload until the caption is typed.
+		let releaseUpload;
+		const uploadReleased = new Promise( ( resolve ) => {
+			releaseUpload = resolve;
+		} );
+		await page.route( '**/wp/v2/media**', async ( route ) => {
+			if ( route.request().method() === 'POST' ) {
+				await uploadReleased;
+			}
+			await route.continue();
+		} );
+
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlock = editor.canvas.locator(
+			'role=document[name="Block: Image"i]'
+		);
+		const image = imageBlock.getByRole( 'img', {
+			name: 'This image has an empty alt attribute',
+		} );
+
+		await imageBlockUtils.upload(
+			imageBlock.locator( 'data-testid=form-file-upload-input' )
+		);
+		await expect( image ).toHaveAttribute( 'src', /^blob:/ );
+
+		await editor.clickBlockToolbarButton( 'Add caption' );
+		await page.keyboard.type( 'Typed while uploading' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/image',
+				attributes: { caption: 'Typed while uploading' },
+			},
+		] );
+		const [ uploadingImage ] = await editor.getBlocks();
+		expect( uploadingImage.attributes.id ).toBeUndefined();
+		releaseUpload();
+
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 30_000,
+		} );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/image',
+				attributes: {
+					id: expect.any( Number ),
+					url: expect.stringMatching( /^https?:\/\// ),
+					caption: 'Typed while uploading',
+				},
+			},
+		] );
+	} );
+
+	test( 'should hide an empty caption when the image is deselected', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Before' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/image',
+			attributes: { url: 'https://cldup.com/cXyG__fTLN.jpg' },
+		} );
+		const imageBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Image',
+		} );
+		const caption = imageBlock.getByRole( 'textbox', {
+			name: 'Image caption text',
+		} );
+
+		await editor.clickBlockToolbarButton( 'Add caption' );
+		await expect( caption ).toBeFocused();
+
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		);
+		await expect( caption ).toBeHidden();
+
+		await editor.selectBlocks( imageBlock );
+		await expect(
+			page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Add caption' } )
+		).toHaveAttribute( 'aria-pressed', 'false' );
+		await expect( caption ).toBeHidden();
+	} );
+
+	test( 'should show the caption again when removing it is undone', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/image',
+			attributes: {
+				url: 'https://cldup.com/cXyG__fTLN.jpg',
+				caption: 'Caption',
+			},
+		} );
+		const caption = editor.canvas
+			.getByRole( 'document', { name: 'Block: Image' } )
+			.getByRole( 'textbox', { name: 'Image caption text' } );
+		await expect( caption ).toHaveText( 'Caption' );
+
+		await editor.clickBlockToolbarButton( 'Remove caption' );
+		await expect( caption ).toBeHidden();
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/image', attributes: { caption: undefined } },
+			] );
+
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect( caption ).toHaveText( 'Caption' );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/image', attributes: { caption: 'Caption' } },
+			] );
+	} );
+
 	test( 'should allow soft line breaks in caption', async ( {
 		editor,
 		page,
@@ -957,6 +1083,106 @@ test.describe( 'Image', () => {
 	} );
 } );
 
+test.describe( 'Image - server-side uploads', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activatePlugin(
+			'gutenberg-test-plugin-disable-client-side-media-processing'
+		);
+	} );
+
+	test.beforeEach( async ( { admin } ) => {
+		await admin.createNewPost();
+	} );
+
+	test.afterEach( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllMedia();
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deactivatePlugin(
+			'gutenberg-test-plugin-disable-client-side-media-processing'
+		);
+	} );
+
+	test( 'keeps the image when a replacement upload fails, and Reset still removes it', async ( {
+		editor,
+		page,
+		requestUtils,
+		imageBlockUtils,
+	} ) => {
+		const media = await requestUtils.uploadMedia(
+			'./assets/10x10_e2e_test_image_z9T8jK.png'
+		);
+		await editor.insertBlock( {
+			name: 'core/image',
+			attributes: {
+				id: media.id,
+				url: media.source_url,
+				alt: 'Original image',
+				caption: 'Original caption',
+			},
+		} );
+		const image = editor.canvas
+			.getByRole( 'document', { name: 'Block: Image' } )
+			.getByRole( 'img', { name: 'Original image' } );
+		await expect( image ).toHaveAttribute( 'src', media.source_url );
+
+		// Make the replacement upload fail on the server.
+		await page.route( '**/wp/v2/media**', async ( route ) => {
+			if ( route.request().method() !== 'POST' ) {
+				return route.continue();
+			}
+			await route.fulfill( {
+				status: 500,
+				contentType: 'application/json',
+				body: JSON.stringify( {
+					code: 'simulated_failure',
+					message: 'Simulated upload failure.',
+				} ),
+			} );
+		} );
+
+		await editor.clickBlockToolbarButton( 'Replace' );
+		await imageBlockUtils.upload(
+			page.getByRole( 'menu' ).getByTestId( 'form-file-upload-input' )
+		);
+		await expect(
+			page
+				.getByTestId( 'snackbar' )
+				.filter( { hasText: 'Simulated upload failure.' } )
+		).toBeVisible();
+
+		// The failed upload leaves the current image and its details.
+		await expect( image ).toHaveAttribute( 'src', media.source_url );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/image',
+				attributes: {
+					id: media.id,
+					url: media.source_url,
+					alt: 'Original image',
+					caption: 'Original caption',
+				},
+			},
+		] );
+
+		// Reset still removes the image.
+		await editor.clickBlockToolbarButton( 'Replace' );
+		await page.getByRole( 'menuitem', { name: 'Reset' } ).click();
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/image',
+				attributes: {
+					id: undefined,
+					url: undefined,
+					alt: undefined,
+					caption: undefined,
+				},
+			},
+		] );
+	} );
+} );
+
 test.describe( 'Image - lightbox', () => {
 	let uploadedMedia;
 
@@ -1075,6 +1301,236 @@ test.describe( 'Image - lightbox', () => {
 					.getPropertyValue( 'margin' );
 			} );
 			expect( margin ).toBe( '0px' );
+		} );
+
+		// Regression test for https://github.com/WordPress/gutenberg/issues/82283.
+		test.describe( 'when a plugin wraps the image', () => {
+			let largeMedia;
+
+			test.beforeAll( async ( { requestUtils } ) => {
+				largeMedia = await requestUtils.uploadMedia(
+					'./assets/1024x768_e2e_test_image_size.jpeg'
+				);
+				await requestUtils.activatePlugin(
+					'gutenberg-test-image-picture-wrapper'
+				);
+			} );
+
+			test.afterAll( async ( { requestUtils } ) => {
+				await requestUtils.deactivatePlugin(
+					'gutenberg-test-image-picture-wrapper'
+				);
+			} );
+
+			test( 'Trigger button should still be placed inside the figure', async ( {
+				editor,
+				page,
+			} ) => {
+				await editor.setContent( `<!-- wp:image {"id":${ largeMedia.id },"sizeSlug":"full","linkDestination":"none","lightbox":{"enabled":true}} -->
+				<figure class="wp-block-image size-full"><img src="${ largeMedia.source_url }" alt="" class="wp-image-${ largeMedia.id }"/><figcaption class="wp-element-caption">A caption.</figcaption></figure>
+				<!-- /wp:image -->` );
+
+				const postId = await editor.publishPost();
+				await page.setViewportSize( { width: 500, height: 800 } );
+				await page.goto( `/?p=${ postId }` );
+
+				const image = page.locator( '.wp-lightbox-container img' );
+				await expect( image ).toBeVisible();
+				// The button is only positioned once the image has loaded.
+				await expect
+					.poll( () =>
+						page.evaluate(
+							() =>
+								document.querySelector(
+									'button.lightbox-trigger'
+								).style.top
+						)
+					)
+					.not.toBe( '' );
+
+				const figureBox = await page
+					.locator( '.wp-lightbox-container' )
+					.boundingBox();
+				const buttonBox = await page
+					.locator( 'button.lightbox-trigger' )
+					.boundingBox();
+
+				expect( buttonBox.y ).toBeGreaterThanOrEqual( figureBox.y );
+				expect( buttonBox.x + buttonBox.width ).toBeLessThanOrEqual(
+					figureBox.x + figureBox.width
+				);
+
+				// A mispositioned button pushes the page sideways.
+				const { scrollWidth, clientWidth } = await page.evaluate(
+					() => ( {
+						scrollWidth: document.documentElement.scrollWidth,
+						clientWidth: document.documentElement.clientWidth,
+					} )
+				);
+				expect( scrollWidth ).toBe( clientWidth );
+			} );
+		} );
+
+		test( 'should keep the overlay intact when reopened before the close cleanup runs', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.setContent( `<!-- wp:image {"id":${ uploadedMedia.id },"sizeSlug":"full","linkDestination":"none","lightbox":{"enabled":true}} -->
+			<figure class="wp-block-image size-full"><img src="${ uploadedMedia.source_url }" alt="" class="wp-image-${ uploadedMedia.id }"/></figure>
+			<!-- /wp:image --> ` );
+
+			const postId = await editor.publishPost();
+
+			await page.goto( `/?p=${ postId }` );
+
+			const enlargeButton = page.getByRole( 'button', {
+				name: 'Enlarge',
+				exact: true,
+			} );
+			const overlay = page.locator( '.wp-lightbox-overlay' );
+			const dialog = page.getByRole( 'dialog', {
+				name: 'Enlarged image',
+			} );
+			const enlargedImage = overlay.locator(
+				'img[data-wp-bind--src="state.enlargedSrc"]'
+			);
+
+			await enlargeButton.click();
+			await expect( overlay ).toHaveClass( /active/ );
+
+			// Controls the timer that cleans up after the close animation.
+			await page.clock.install();
+			await page.clock.pauseAt( Date.now() );
+
+			await overlay.getByRole( 'button', { name: 'Close' } ).click();
+			await expect( overlay ).not.toHaveClass( /active/ );
+
+			// Reopens before the close cleanup timer fires. The click is
+			// dispatched directly because the closing overlay still covers the
+			// trigger button.
+			await enlargeButton.dispatchEvent( 'click' );
+			await expect( overlay ).toHaveClass( /active/ );
+
+			// Lets the pending close cleanup run.
+			await page.clock.runFor( 1000 );
+
+			await expect( overlay ).toHaveClass( /active/ );
+			await expect( dialog ).toBeVisible();
+			await expect( enlargedImage ).toHaveAttribute(
+				'src',
+				uploadedMedia.source_url
+			);
+
+			// Closing again restores focus to the trigger button.
+			await page.keyboard.press( 'Escape' );
+			await page.clock.runFor( 1000 );
+			await expect( overlay ).not.toHaveClass( /active/ );
+			await expect( enlargeButton ).toBeFocused();
+		} );
+
+		test.describe( 'Rotating the device', () => {
+			// The room for a caption depends on the theme's line height. In
+			// Twenty Twenty-One it's taller than the landscape padding.
+			test.beforeAll( async ( { requestUtils } ) => {
+				await requestUtils.activateTheme( 'emptytheme' );
+			} );
+
+			test.afterAll( async ( { requestUtils } ) => {
+				await requestUtils.activateTheme( 'twentytwentyone' );
+			} );
+
+			test( 'should use more of the viewport height after rotating to landscape', async ( {
+				editor,
+				page,
+				requestUtils,
+			} ) => {
+				// The 10x10 image the rest of this suite uses is smaller than any
+				// viewport, so it would never exercise the sizing calculation.
+				const largeMedia = await requestUtils.uploadMedia(
+					'./assets/3200x2400_e2e_test_image_responsive_lightbox.jpeg'
+				);
+
+				await editor.setContent( `<!-- wp:image {"id":${ largeMedia.id },"sizeSlug":"full","linkDestination":"none","lightbox":{"enabled":true}} -->
+			<figure class="wp-block-image size-full"><img src="${ largeMedia.source_url }" alt="" class="wp-image-${ largeMedia.id }"/></figure>
+			<!-- /wp:image --> ` );
+
+				const postId = await editor.publishPost();
+
+				// Playwright can only resize the viewport, so rotate the emulated
+				// phone through the DevTools protocol. Besides the new size, this
+				// updates `screen.orientation` and fires `orientationchange`, as a
+				// real device does.
+				const cdpSession = await page.context().newCDPSession( page );
+				const setOrientation = ( width, height, type, angle ) =>
+					cdpSession.send( 'Emulation.setDeviceMetricsOverride', {
+						width,
+						height,
+						deviceScaleFactor: 0,
+						mobile: true,
+						screenWidth: width,
+						screenHeight: height,
+						screenOrientation: { type, angle },
+					} );
+
+				await setOrientation( 390, 844, 'portraitPrimary', 0 );
+				await page.goto( `/?p=${ postId }` );
+
+				const lightboxImage = page.locator(
+					'.wp-lightbox-container img'
+				);
+				await expect( lightboxImage ).toBeVisible();
+				await lightboxImage.click();
+
+				// The overlay renders two containers, a placeholder and the
+				// enlarged image, both sized from the same custom properties.
+				const container = page
+					.locator( '.lightbox-image-container' )
+					.first();
+				await expect( container ).toBeVisible();
+				// The portrait image spans the viewport once the zoom has settled.
+				await expect
+					.poll(
+						async () => ( await container.boundingBox() )?.width
+					)
+					.toBe( 390 );
+
+				await page.evaluate( () => {
+					window.screen.orientation.addEventListener(
+						'change',
+						() => {
+							window.orientationAfterRotation =
+								window.screen.orientation.type;
+						},
+						{ once: true }
+					);
+				} );
+				await setOrientation( 844, 390, 'landscapePrimary', 90 );
+				await expect
+					.poll( () =>
+						page.evaluate( () => window.orientationAfterRotation )
+					)
+					.toBe( 'landscape-primary' );
+
+				// Landscape reserves less vertical space than the 160px reserved in
+				// portrait.
+				await expect
+					.poll(
+						async () => ( await container.boundingBox() )?.height
+					)
+					.toBeGreaterThan( 390 - 160 );
+				const rotatedBox = await container.boundingBox();
+
+				// Rotating gives the same size as opening the image in landscape.
+				await page.reload();
+				await lightboxImage.click();
+				await expect( container ).toBeVisible();
+				await expect
+					.poll( async () => {
+						const box = await container.boundingBox();
+						return [ box?.width, box?.height ];
+					} )
+					.toEqual( [ rotatedBox.width, rotatedBox.height ] );
+			} );
 		} );
 
 		test.describe( 'Overlay not a direct child of body', () => {

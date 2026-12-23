@@ -1445,7 +1445,7 @@ describe( 'sorting', () => {
 		expect( groupCount ).toBe( 7 );
 	} );
 
-	it( 'should NOT sort the data if gropuBy.field is not sortable', () => {
+	it( 'should NOT sort the data if groupBy.field is not sortable', () => {
 		const { data: result } = filterSortAndPaginate(
 			data,
 			{

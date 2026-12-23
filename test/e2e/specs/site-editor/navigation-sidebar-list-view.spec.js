@@ -175,6 +175,12 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 		// Select an item, then add a new one from the appender. The edit is
 		// what carries the sidebar's selection over to the entity.
 		await listView.getByRole( 'link', { name: 'Existing Item' } ).click();
+		// The click opens the item's settings a moment later, and they move
+		// focus after they open. Wait for that focus, so the settings can't
+		// take focus from the appender.
+		await expect(
+			page.getByRole( 'button', { name: 'Settings options' } )
+		).toBeFocused();
 		await listView.getByRole( 'button', { name: 'Add page' } ).click();
 		await linkControl.useLinkControlSearch( 'Test Page 2' );
 		await expect(
@@ -312,6 +318,252 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			await expect(
 				listView.getByRole( 'link', { name: 'No URL' } )
 			).toBeVisible();
+		} );
+	} );
+
+	test( 'can edit submenu links from the settings popover', async ( {
+		admin,
+		page,
+		requestUtils,
+		linkControl,
+	} ) => {
+		const createdMenu = await requestUtils.createNavigationMenu( {
+			title: 'Submenu Link Menu',
+			content:
+				'<!-- wp:navigation-submenu {"label":"Submenu Item","type":"custom","url":"http://www.wordpress.org/submenu/","kind":"custom"} -->' +
+				'<!-- wp:navigation-link {"label":"Child Item","type":"custom","url":"http://www.wordpress.org/child/","kind":"custom"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-submenu {"label":"No URL Submenu"} -->' +
+				'<!-- wp:navigation-link {"label":"Other Child","type":"custom","url":"http://www.wordpress.org/other/","kind":"custom"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: createdMenu?.id,
+			postType: 'wp_navigation',
+		} );
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		const labelInput = page.getByRole( 'textbox', { name: 'Text' } );
+		const linkPicker = page.getByRole( 'button', { name: /^Link to/ } );
+		const newTabCheckbox = page.getByRole( 'checkbox', {
+			name: 'Open in new tab',
+		} );
+
+		await test.step( 'shows the link settings for a submenu', async () => {
+			// The sidebar edits the menu in contentOnly mode, which makes
+			// submenus open on click in the canvas. That must not hide the
+			// submenu's link settings.
+			await listView
+				.getByRole( 'link', { name: 'Submenu Item' } )
+				.click();
+
+			await expect( labelInput ).toHaveValue( 'Submenu Item' );
+			await expect( linkPicker ).toBeVisible();
+			await expect( newTabCheckbox ).toBeVisible();
+		} );
+
+		await test.step( 'adds a link to a submenu that has no URL', async () => {
+			await listView
+				.getByRole( 'link', { name: 'No URL Submenu' } )
+				.click( { delay: 100 } );
+
+			await expect( labelInput ).toHaveValue( 'No URL Submenu' );
+			await expect( linkPicker ).toHaveText( /Add link/ );
+			await linkPicker.click();
+			await linkControl.useLinkControlSearch( 'Test Page 1' );
+
+			// The submenu keeps its label and gains the link.
+			await expect( linkPicker ).toHaveText( /Test Page 1/ );
+			await expect(
+				listView.getByRole( 'link', { name: 'No URL Submenu' } )
+			).toBeVisible();
+		} );
+	} );
+
+	test( 'shows the appender for an empty menu', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const createdMenu = await requestUtils.createNavigationMenu( {
+			title: 'Empty Navigation Menu',
+			content: '',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: createdMenu?.id,
+			postType: 'wp_navigation',
+		} );
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+
+		await expect(
+			page.getByText( 'This Navigation Menu is empty.' )
+		).toBeVisible();
+		await expect(
+			listView.getByRole( 'button', { name: 'Add page' } )
+		).toBeVisible();
+	} );
+
+	test( 'can add the first item to an empty menu', async ( {
+		admin,
+		page,
+		requestUtils,
+		linkControl,
+	} ) => {
+		const createdMenu = await requestUtils.createNavigationMenu( {
+			title: 'Empty Navigation Menu',
+			content: '',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: createdMenu?.id,
+			postType: 'wp_navigation',
+		} );
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+
+		await listView.getByRole( 'button', { name: 'Add page' } ).click();
+		await linkControl.useLinkControlSearch( 'Test Page 1' );
+
+		await expect(
+			listView.getByRole( 'link', { name: 'Test Page 1' } )
+		).toBeVisible();
+		await expect(
+			page.getByText( 'This Navigation Menu is empty.' )
+		).toBeHidden();
+	} );
+
+	test( 'lists the pages of a Page List block', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const createdMenu = await requestUtils.createNavigationMenu( {
+			title: 'Page List Menu',
+			content: '<!-- wp:page-list /-->',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: createdMenu?.id,
+			postType: 'wp_navigation',
+		} );
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+
+		await expect(
+			listView.getByRole( 'row', { name: 'Test Page 1' } )
+		).toBeVisible();
+		await expect(
+			listView.getByRole( 'row', { name: 'Test Page 2' } )
+		).toBeVisible();
+	} );
+
+	test( 'can add submenu links from the Options menu', async ( {
+		admin,
+		page,
+		requestUtils,
+		linkControl,
+	} ) => {
+		const createdMenu = await requestUtils.createNavigationMenu( {
+			title: 'Add Submenu Menu',
+			content:
+				'<!-- wp:navigation-link {"label":"Existing Item","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: createdMenu?.id,
+			postType: 'wp_navigation',
+		} );
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		const row = listView.getByRole( 'row', { name: 'Existing Item' } );
+
+		await test.step( 'a link becomes a submenu holding the new link', async () => {
+			await row.hover();
+			await row.getByRole( 'button', { name: 'Options' } ).click();
+			await page
+				.getByRole( 'menuitem', { name: 'Add submenu link' } )
+				.click();
+			await linkControl.useLinkControlSearch( 'Test Page 1' );
+			await expect(
+				listView
+					.getByRole( 'gridcell', { name: 'Test Page 1' } )
+					.filter( { hasText: 'Block 1 of 1, Level 2.' } )
+			).toBeVisible();
+		} );
+
+		await test.step( 'a submenu gets the new link at its end', async () => {
+			await row.hover();
+			await row.getByRole( 'button', { name: 'Options' } ).click();
+			await page
+				.getByRole( 'menuitem', { name: 'Add submenu link' } )
+				.click();
+			await linkControl.useLinkControlSearch( 'Test Page 2' );
+			await expect(
+				listView
+					.getByRole( 'gridcell', { name: 'Test Page 2' } )
+					.filter( { hasText: 'Block 2 of 2, Level 2.' } )
+			).toBeVisible();
+		} );
+	} );
+
+	test( "returns focus to the item's Options after adding a submenu link", async ( {
+		admin,
+		page,
+		requestUtils,
+		linkControl,
+	} ) => {
+		const createdMenu = await requestUtils.createNavigationMenu( {
+			title: 'Focus Return Menu',
+			content:
+				'<!-- wp:navigation-link {"label":"Existing Item","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: createdMenu?.id,
+			postType: 'wp_navigation',
+		} );
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		const row = listView.getByRole( 'row', { name: 'Existing Item' } );
+		const optionsButton = row.getByRole( 'button', { name: 'Options' } );
+		const addSubmenuLink = page.getByRole( 'menuitem', {
+			name: 'Add submenu link',
+		} );
+
+		await test.step( 'when the link search is dismissed', async () => {
+			await row.hover();
+			await optionsButton.click();
+			await addSubmenuLink.click();
+			await expect( linkControl.getLinkControlSearch() ).toBeFocused();
+			await page.keyboard.press( 'Escape' );
+			await expect( optionsButton ).toBeFocused();
+		} );
+
+		await test.step( 'when a link is chosen', async () => {
+			await page.keyboard.press( 'Enter' );
+			await addSubmenuLink.click();
+			await linkControl.useLinkControlSearch( 'Test Page 1' );
+			await expect(
+				listView
+					.getByRole( 'gridcell', { name: 'Test Page 1' } )
+					.filter( { hasText: 'Block 1 of 1, Level 2.' } )
+			).toBeVisible();
+			await expect( optionsButton ).toBeFocused();
 		} );
 	} );
 } );

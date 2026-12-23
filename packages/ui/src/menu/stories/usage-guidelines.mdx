@@ -9,6 +9,12 @@ Choose between Menu, Select, and Autocomplete based on what the options represen
 
 > If the trigger represents a current value and opens choices for replacing that value, use Select. If the trigger opens commands, actions, or navigation destinations, use Menu. If users need to type to filter a menu-like list of commands or suggestions, use Autocomplete.
 
+## Popup widths
+
+`Menu.Popup` accepts a `width` prop. The `sm`, `md`, and `lg` presets size the popup to its content up to the corresponding surface width token. The default is `sm`, which sets a 320px maximum width. Submenus use their own `width` prop and also default to `sm`.
+
+Use `content` to let the popup grow up to the available viewport width, `anchor` to match the trigger width, or `available` to fill the available width. All presets respect Menu's minimum width, which defaults to 160px, and the existing `--wp-ui-menu-min-width` and `--wp-ui-menu-max-width` overrides. A consumer can still set a fixed width with `className` or `style`.
+
 ## Quick reference
 
 <Markdown>{ `
@@ -143,6 +149,8 @@ Append an ellipsis (`…`) when activating an item opens another interface that 
 - Use **Move to** without an ellipsis when the item opens a submenu.
 
 The consumer must add the ellipsis because `Menu.Item` cannot infer what happens after activation. See the [WAI-ARIA APG Menu and Menubar Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/) and the [WordPress ellipsis guidance](https://github.com/WordPress/gutenberg/issues/64555#issuecomment-5244971187).
+
+See [Selecting local files](?path=/docs/design-system-patterns-selecting-local-files--docs) for a working example of a menu item that opens a file picker.
 
 ## Common mistakes
 

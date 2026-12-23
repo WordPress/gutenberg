@@ -1,13 +1,7 @@
 import clsx from 'clsx';
 import { colord, extend } from 'colord';
 import namesPlugin from 'colord/plugins/names';
-import {
-	useState,
-	useRef,
-	useEffect,
-	useCallback,
-	useMemo,
-} from '@wordpress/element';
+import { useState, useRef, useCallback, useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { lineSolid, moreVertical, plus } from '@wordpress/icons';
 import { useDebounce, useInstanceId } from '@wordpress/compose';
@@ -241,19 +235,25 @@ function NameInput( { value, onChange, label }: NameInputProps ) {
 export function deduplicateElementSlugs< T extends PaletteElement >(
 	elements: T[]
 ) {
-	const slugCounts: { [ slug: string ]: number } = {};
+	// Reserve every existing slug so a duplicate cannot take a later item's ID.
+	const usedSlugs = new Set( elements.map( ( { slug } ) => slug ) );
+	const nextSuffixes = new Map< string, number >();
 
 	return elements.map( ( element ) => {
-		let newSlug: string | undefined;
-
 		const { slug } = element;
-		slugCounts[ slug ] = ( slugCounts[ slug ] || 0 ) + 1;
+		let newSlug = slug;
+		let suffix = nextSuffixes.get( slug ) ?? 1;
 
-		if ( slugCounts[ slug ] > 1 ) {
-			newSlug = `${ slug }-${ slugCounts[ slug ] - 1 }`;
+		if ( nextSuffixes.has( slug ) ) {
+			do {
+				newSlug = `${ slug }-${ suffix }`;
+				suffix++;
+			} while ( usedSlugs.has( newSlug ) );
+			usedSlugs.add( newSlug );
 		}
+		nextSuffixes.set( slug, suffix );
 
-		return { ...element, slug: newSlug ?? slug };
+		return { ...element, slug: newSlug };
 	} );
 }
 
@@ -538,12 +538,6 @@ function PaletteEditListView< T extends PaletteElement >( {
 	popoverProps,
 	addColorRef,
 }: PaletteEditListViewProps< T > ) {
-	// When unmounting the component if there are empty elements (the user did not complete the insertion) clean them.
-	const elementsReferenceRef = useRef< T[] >( undefined );
-	useEffect( () => {
-		elementsReferenceRef.current = elements;
-	}, [ elements ] );
-
 	const debounceOnChange = useDebounce(
 		( updatedElements: T[] ) =>
 			onChange( deduplicateElementSlugs( updatedElements ) ),
@@ -649,14 +643,22 @@ export function PaletteEdit( {
 		[ colorPalette ]
 	);
 	const [ isEditing, setIsEditing ] = useState( false );
-	const [ editingElement, setEditingElement ] = useState<
-		number | null | undefined
-	>( null );
-	const isAdding =
-		isEditing &&
-		!! editingElement &&
-		elements[ editingElement ] &&
-		! elements[ editingElement ].slug;
+	// Remember the slug too, so the editor closes instead of switching presets
+	// when its preset is removed or moved from outside, for example on undo.
+	const [ editingTarget, setEditingTarget ] = useState< {
+		index: number;
+		slug: string;
+	} | null >( null );
+	const editingElement =
+		editingTarget &&
+		editingTarget.index < elements.length &&
+		elements[ editingTarget.index ].slug === editingTarget.slug
+			? editingTarget.index
+			: null;
+	// Forget the preset once it is gone, so a redo does not reopen its editor.
+	if ( editingTarget && editingElement === null ) {
+		setEditingTarget( null );
+	}
 	const elementsLength = elements.length;
 	const hasElements = elementsLength > 0;
 	const debounceOnChange = useDebounce( onChange, 100 );
@@ -671,8 +673,15 @@ export function PaletteEdit( {
 					: elements[ newEditingElementIndex ];
 			const key = variant === 'gradient' ? 'gradient' : 'color';
 			// Ensures that the index returned matches a known element value.
-			if ( !! selectedElement && selectedElement[ key ] === value ) {
-				setEditingElement( newEditingElementIndex );
+			if (
+				newEditingElementIndex !== undefined &&
+				!! selectedElement &&
+				selectedElement[ key ] === value
+			) {
+				setEditingTarget( {
+					index: newEditingElementIndex,
+					slug: selectedElement.slug,
+				} );
 			} else {
 				setIsEditing( true );
 			}
@@ -685,11 +694,15 @@ export function PaletteEdit( {
 	// instead would edit whichever duotone happened to come first.
 	const onSelectDuotoneItem = useCallback(
 		( value?: string[] | 'unset', newEditingElementIndex?: number ) => {
-			if (
-				newEditingElementIndex !== undefined &&
-				( duotones ?? [] )[ newEditingElementIndex ]
-			) {
-				setEditingElement( newEditingElementIndex );
+			const selectedDuotone =
+				newEditingElementIndex === undefined
+					? undefined
+					: duotones?.[ newEditingElementIndex ];
+			if ( newEditingElementIndex !== undefined && selectedDuotone ) {
+				setEditingTarget( {
+					index: newEditingElementIndex,
+					slug: selectedDuotone.slug,
+				} );
 			} else {
 				setIsEditing( true );
 			}
@@ -723,7 +736,7 @@ export function PaletteEdit( {
 							size="small"
 							onClick={ () => {
 								setIsEditing( false );
-								setEditingElement( null );
+								setEditingTarget( null );
 							} }
 						>
 							{ __( 'Done' ) }
@@ -733,7 +746,6 @@ export function PaletteEdit( {
 						<Button
 							ref={ addColorRef }
 							size="small"
-							isPressed={ isAdding }
 							icon={ plus }
 							label={ getAddLabel( variant ) }
 							onClick={ () => {
@@ -775,7 +787,6 @@ export function PaletteEdit( {
 									] );
 								}
 								setIsEditing( true );
-								setEditingElement( elements.length );
 							} }
 						/>
 					) }
@@ -814,7 +825,7 @@ export function PaletteEdit( {
 									{ ! canOnlyChangeValues && (
 										<Menu.Item
 											onClick={ () => {
-												setEditingElement( null );
+												setEditingTarget( null );
 												setIsEditing( false );
 												onChange();
 											} }
@@ -827,7 +838,7 @@ export function PaletteEdit( {
 									{ canReset && (
 										<Menu.Item
 											onClick={ () => {
-												setEditingElement( null );
+												setEditingTarget( null );
 												onChange();
 											} }
 										>
@@ -859,7 +870,7 @@ export function PaletteEdit( {
 						<ColorPickerPopover
 							variant={ variant }
 							colorPalette={ duotoneColorPalette }
-							onClose={ () => setEditingElement( null ) }
+							onClose={ () => setEditingTarget( null ) }
 							onChange={ (
 								newElement: ( typeof elements )[ number ]
 							) => {
@@ -880,7 +891,7 @@ export function PaletteEdit( {
 									)
 								);
 							} }
-							element={ elements[ editingElement ?? -1 ] }
+							element={ elements[ editingElement ] }
 							popoverProps={ popoverProps }
 						/>
 					) }

@@ -31,6 +31,10 @@
 	],
 	"module": "build-module/post_type_supports/index.mjs",
 	"exports": {
+		"./page": {
+			"types": "./build-types/page/index.d.ts",
+			"import": "./build-module/page/index.mjs"
+		},
 		"./post_type_supports": {
 			"types": "./build-types/post_type_supports/index.d.ts",
 			"import": "./build-module/post_type_supports/index.mjs"
@@ -46,6 +50,7 @@
 		"./package.json": "./package.json"
 	},
 	"wpScriptModuleExports": {
+		"./page": "./build-module/page/index.mjs",
 		"./post_type_supports": "./build-module/post_type_supports/index.mjs",
 		"./wp_block": "./build-module/wp_block/index.mjs",
 		"./wp_template_part": "./build-module/wp_template_part/index.mjs"
@@ -83,7 +88,7 @@
 		"remove-accents": "^0.5.0"
 	},
 	"devDependencies": {
-		"vitest": "^5.0.3"
+		"vitest": "^5.1.1"
 	},
 	"peerDependencies": {
 		"@types/react": "^18 || ^19",

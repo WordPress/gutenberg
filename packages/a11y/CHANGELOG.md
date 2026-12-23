@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 5.4.0 (2026-12-16)
+
+### Bug Fixes
+
+-   `speak()` now announces text in angle brackets that isn't an HTML tag, such as `<draft>` in `report <draft>.pdf`. It removes a tag only when the tag is self-closing, when the message has both its opening and its closing tag, or when it is a void element such as `<br>`. HTML that omits a closing tag, such as `<p>One<p>Two`, is now announced with its tags ([#87916](https://github.com/WordPress/gutenberg/pull/87916)).
+
+## 5.3.0 (2026-12-02)
+
+## 5.2.0 (2026-11-18)
+
+## 5.1.0 (2026-11-04)
+
+## 5.0.0 (2026-10-20)
+
 ### Breaking Changes
 
 -   Remove `prefersReducedMotion`, added in 4.57.0. The reduce motion preference is not specific to accessibility, so it is no longer part of this package. The block library keeps it as a private helper instead ([#84297](https://github.com/WordPress/gutenberg/pull/84297)).
