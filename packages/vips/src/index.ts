@@ -1371,19 +1371,24 @@ function getModifierOperation(
 			};
 		}
 		default:
-			return null;
+			// Saving without the edit would lose it, so let the caller fall back.
+			throw new Error(
+				`Unsupported image edit: ${
+					( modifier as { type: string } ).type
+				}`
+			);
 	}
 }
 
 /**
- * Applies a list of edits (flip, rotate, crop) to an image.
+ * Applies a list of edits to an image. Throws on an edit it does not support.
  *
  * Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on
  * the server: any pending EXIF orientation is applied first, so the edits
  * run in the upright frame the user previewed, then the modifiers are
  * applied in order. The full-size result keeps its metadata (EXIF, ICC
- * profile), except the now stale EXIF thumbnail, and, for UltraHDR JPEGs, its gain map, which is transformed in
- * step with the base image.
+ * profile), except the now stale EXIF thumbnail, and, for UltraHDR JPEGs,
+ * its gain map, which is transformed in step with the base image.
  *
  * Only the first frame of an animated image is edited, as core's GD
  * editor does.
@@ -1447,9 +1452,9 @@ export async function editImage(
 		// auto-rotates from EXIF would apply the rotation a second time.
 		image.remove( 'orientation' );
 
-		// The embedded EXIF thumbnail still shows the unedited image,
-		// including anything a crop removed, so drop it. The rest of the
-		// EXIF, the ICC profile and any gain map are kept.
+		// The embedded EXIF thumbnail still shows the unedited image, so
+		// drop it. The rest of the EXIF, the ICC profile and any gain map
+		// are kept.
 		image.remove( 'jpeg-thumbnail-data' );
 
 		const saveOptions = buildSaveOptions( {

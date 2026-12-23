@@ -1356,7 +1356,7 @@ export function rotateItem( id: QueueItemId, args?: RotateItemArgs ) {
 type EditImageItemArgs = OperationArgs[ OperationType.EditImage ];
 
 /**
- * Applies user edits (flip, rotate, crop) to an image item.
+ * Applies user edits to an image item.
  *
  * This is the client-side counterpart of the REST `media/<id>/edit`
  * endpoint: the edited file then goes through the regular upload pipeline
@@ -1421,9 +1421,9 @@ export function editImageItem( id: QueueItemId, args?: EditImageItemArgs ) {
 				],
 			} );
 
-			// The upload limit applies to the edited file, which a crop can
-			// make far smaller than the original. One still over the limit
-			// is left to the `/edit` endpoint, which edits on the server.
+			// The upload limit applies to the edited file, not the original.
+			// One over the limit is left to the `/edit` endpoint, which edits
+			// on the server.
 			try {
 				validateFileSize(
 					file,

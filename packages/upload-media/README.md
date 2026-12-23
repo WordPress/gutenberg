@@ -42,7 +42,7 @@ The following set of dispatching action creators are available on the object ret
 
 #### addEditedImage
 
-Applies edits (flip, rotate, crop) to an image and uploads the result as a new attachment.
+Applies edits to an image and uploads the result as a new attachment.
 
 This is the client-side counterpart of the REST `media/<id>/edit` endpoint. The edits are applied with vips, then the edited file goes through the regular upload pipeline, so sub-sizes are generated client-side and anything the server-side image editors would drop (such as an UltraHDR gain map) survives.
 

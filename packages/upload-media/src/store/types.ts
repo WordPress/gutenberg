@@ -419,8 +419,7 @@ export interface OperationArgs {
 	};
 	[ OperationType.EditImage ]: {
 		/**
-		 * Edits (flip, rotate, crop) to apply, in order, in the shape of the
-		 * REST `media/<id>/edit` endpoint's `modifiers` parameter.
+		 * Edits to apply, in order, in the shape of the REST `media/<id>/edit` endpoint's `modifiers` parameter.
 		 */
 		modifiers: ImageEditModifier[];
 	};

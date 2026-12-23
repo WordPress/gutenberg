@@ -362,8 +362,7 @@ export async function vipsRotateImage(
 }
 
 /**
- * Applies a list of edits (flip, rotate, crop) to an image using vips in a
- * web worker.
+ * Applies a list of edits to an image using vips in a web worker.
  *
  * The result is named like the file WordPress core's `/edit` endpoint
  * writes: the original basename with an `-edited` suffix, which is not

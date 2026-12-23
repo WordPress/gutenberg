@@ -290,7 +290,34 @@ describe( 'editImage', () => {
 		expect( result.height ).toBe( 50 );
 	} );
 
+	it( 'rejects a modifier it does not support', async () => {
+		// Skipping it would save the image without that edit.
+		await expect(
+			editImage( 'item', buffer, 'image/jpeg', [
+				flip( true, false ),
+				{ type: 'skew', args: {} } as unknown as ImageEditModifier,
+			] )
+		).rejects.toThrow( 'Unsupported image edit: skew' );
+		expect( mockWriteToBuffer ).not.toHaveBeenCalled();
+	} );
+
 	it( 'applies a pending EXIF orientation before the edits and drops the tag', async () => {
+		// Orientation 6: the stored pixels need a 90° CW turn to be upright,
+		// which is the frame the user previewed.
+		mockState.orientation = 6;
+
+		await editImage( 'item', buffer, 'image/jpeg', [
+			flip( true, false ),
+		] );
+
+		expect( mockState.calls ).toEqual( [ 'rot90', 'flipHor' ] );
+		expect( mockState.removed ).toEqual( [
+			'orientation',
+			'jpeg-thumbnail-data',
+		] );
+	} );
+
+	it( 'crops in the upright frame of an image with an EXIF orientation', async () => {
 		// Orientation 6: the stored pixels need a 90° CW turn to be upright,
 		// which is the frame the user previewed and cropped in.
 		mockState.orientation = 6;
@@ -301,13 +328,22 @@ describe( 'editImage', () => {
 
 		// Upright frame is 50x100, so a 50% height crop is 50 pixels.
 		expect( mockState.calls ).toEqual( [ 'rot90', 'crop(0,0,50,50)' ] );
-		expect( mockState.removed ).toEqual( [
-			'orientation',
-			'jpeg-thumbnail-data',
-		] );
 	} );
 
 	it( 'transforms the gain map of an UltraHDR image in step with the base image', async () => {
+		mockState.gainmap = { calls: [] };
+
+		await editImage( 'item', buffer, 'image/jpeg', [ flip( true, true ) ] );
+
+		expect( mockState.calls ).toEqual( [ 'flipHor', 'flipVer' ] );
+		expect( mockState.gainmap.calls ).toEqual( [ 'flipHor', 'flipVer' ] );
+		// The transformed gain map is re-attached.
+		expect( mockState.setImageCalls ).toEqual( [
+			[ 'gainmap', expect.anything() ],
+		] );
+	} );
+
+	it( 'crops the gain map by its own dimensions', async () => {
 		mockState.gainmap = { calls: [] };
 
 		await editImage( 'item', buffer, 'image/jpeg', [
@@ -336,9 +372,15 @@ describe( 'editImage', () => {
 	} );
 
 	it( 'keeps all metadata on the full-size result and applies the quality', async () => {
-		await editImage( 'item', buffer, 'image/jpeg', [ rotate( 90 ) ], {
-			quality: 0.9,
-		} );
+		await editImage(
+			'item',
+			buffer,
+			'image/jpeg',
+			[ flip( true, false ) ],
+			{
+				quality: 0.9,
+			}
+		);
 
 		expect( mockWriteToBuffer ).toHaveBeenCalledWith(
 			'.jpeg',
@@ -349,7 +391,7 @@ describe( 'editImage', () => {
 	it( 'keeps an indexed PNG indexed', async () => {
 		mockState.hasPalette = true;
 
-		await editImage( 'item', buffer, 'image/png', [ rotate( 90 ) ] );
+		await editImage( 'item', buffer, 'image/png', [ flip( true, false ) ] );
 
 		expect( mockWriteToBuffer ).toHaveBeenCalledWith(
 			'.png',

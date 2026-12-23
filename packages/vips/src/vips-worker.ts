@@ -176,8 +176,7 @@ export async function vipsRotateImage(
 }
 
 /**
- * Applies a list of edits (flip, rotate, crop) to an image using vips in a
- * worker.
+ * Applies a list of edits to an image using vips in a worker.
  *
  * Any pending EXIF orientation is applied first. UltraHDR JPEGs keep their
  * gain map, which is transformed in step with the base image.

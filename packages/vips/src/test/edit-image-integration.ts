@@ -4,8 +4,7 @@ import type VipsFactory from 'wasm-vips';
 import { editImage } from '../';
 
 /**
- * Integration tests for image edits (flip, rotate, crop), using the real
- * `wasm-vips` build. The edits have to land on the same pixels as the REST
+ * Integration tests for image edits using the real `wasm-vips` build. The edits have to land on the same pixels as the REST
  * `/edit` endpoint's server-side editors do, and rotation direction, crop
  * frame after a rotation, EXIF handling and gain map handling can only be
  * verified with the actual library.
@@ -162,6 +161,35 @@ describe( 'editImage with real images', () => {
 			'image/jpeg',
 			[
 				{
+					type: 'flip',
+					args: { flip: { horizontal: false, vertical: true } },
+				},
+			]
+		);
+
+		expect( result.width ).toBe( 32 );
+		expect( result.height ).toBe( 64 );
+
+		const image = decode( result );
+		// libvips writes an upright (1) tag back into the saved JPEG.
+		expect(
+			image.getTypeof( 'orientation' ) === 0
+				? 1
+				: image.getInt( 'orientation' )
+		).toBe( 1 );
+		expect( isBlue( image.getpoint( 16, 16 ) ) ).toBe( true );
+		expect( isRed( image.getpoint( 16, 48 ) ) ).toBe( true );
+		image.delete();
+	} );
+
+	it( 'crops in the upright frame of an image with an EXIF orientation', async () => {
+		// Displays as a 32x64 portrait with red on top, as above.
+		const result = await editImage(
+			'item',
+			loadFixture( 'exif-rotated-90cw.jpg' ),
+			'image/jpeg',
+			[
+				{
 					type: 'crop',
 					args: { left: 0, top: 0, width: 100, height: 50 },
 				},
@@ -172,17 +200,11 @@ describe( 'editImage with real images', () => {
 		expect( result.height ).toBe( 32 );
 
 		const image = decode( result );
-		// libvips writes an upright (1) tag back into the saved JPEG.
-		expect(
-			image.getTypeof( 'orientation' ) === 0
-				? 1
-				: image.getInt( 'orientation' )
-		).toBe( 1 );
 		expect( isRed( image.getpoint( 16, 16 ) ) ).toBe( true );
 		image.delete();
 	} );
 
-	it( 'drops the EXIF thumbnail, which still shows what a crop removed', async () => {
+	it( 'drops the EXIF thumbnail, which still shows the unedited image', async () => {
 		const source = vips.Image.newFromBuffer( redBlue ).copy();
 		source.setString( 'exif-ifd0-Artist', 'Photographer' );
 		source.setBlob(
@@ -199,8 +221,8 @@ describe( 'editImage with real images', () => {
 
 		const result = await editImage( 'item', withThumbnail, 'image/jpeg', [
 			{
-				type: 'crop',
-				args: { left: 0, top: 0, width: 50, height: 100 },
+				type: 'flip',
+				args: { flip: { horizontal: true, vertical: false } },
 			},
 		] );
 
@@ -213,7 +235,28 @@ describe( 'editImage with real images', () => {
 		image.delete();
 	} );
 
-	it( 'keeps an UltraHDR gain map, transformed in step with the base image', async () => {
+	it( 'keeps the gain map of a flipped UltraHDR image', async () => {
+		const result = await editImage(
+			'item',
+			loadFixture( 'ultrahdr.jpg' ),
+			'image/jpeg',
+			[
+				{
+					type: 'flip',
+					args: { flip: { horizontal: true, vertical: false } },
+				},
+			]
+		);
+
+		expect( result.width ).toBe( 1024 );
+		expect( result.height ).toBe( 768 );
+
+		const image = decode( result );
+		expect( image.gainmap ).toBeTruthy();
+		image.delete();
+	} );
+
+	it( 'rotates and crops an UltraHDR gain map in step with the base image', async () => {
 		const source = vips.Image.newFromBuffer(
 			loadFixture( 'ultrahdr.jpg' )
 		);
