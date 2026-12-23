@@ -69,14 +69,19 @@
 					gap: 1rem;
 				}
 
-				/* The track spans its container even when the tabs don't. */
-				&:is(.is-default-variant, .is-fill) {
+				&.is-fill {
 					width: 100%;
 				}
 			}
 
 			&[data-orientation="vertical"] {
 				flex-direction: column;
+
+				/* The track is only as wide as its tabs. */
+				&.is-default-variant {
+					width: fit-content;
+					max-width: 100%;
+				}
 			}
 		}
 

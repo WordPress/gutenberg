@@ -143,8 +143,7 @@ The children elements, which should include one or more instances of the
  - Required: No
  - Default: `false`
 
-Whether horizontal tabs share the width of the list equally. By default,
-tabs are as wide as their labels.
+Whether horizontal tabs span the container, sharing its width equally. By default, the list is only as wide as its tabs.
 
 Use it for a few short labels or icons that should span a narrow
 container, such as a sidebar.
@@ -157,8 +156,7 @@ container, such as a sidebar.
 
 The visual variant of the tab list.
 
-- `default`: the tabs sit on a track that spans the container, and the
-  selected tab is a lighter surface.
+- `default`: the tabs sit on a track, and the selected tab is a lighter surface.
 - `minimal`: the tabs have no track, and a line marks the selected tab.
 
 ### Tabs.Tab

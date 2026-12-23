@@ -5,7 +5,7 @@
 ### Enhancements
 
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
--   `Tabs`: Match the new look of `Tabs` from `@wordpress/ui`, with a track behind the tabs. Add a `variant` prop to `Tabs.TabList`, with a `minimal` option that has no track, and a `fill` prop that makes horizontal tabs share the width equally ([#88995](https://github.com/WordPress/gutenberg/pull/88995)).
+-   `Tabs`: Match the new look of `Tabs` from `@wordpress/ui`, with a track behind the tabs. Add a `variant` prop to `Tabs.TabList`, with a `minimal` option that has no track, and a `fill` prop that makes horizontal tabs span the container and share its width equally ([#88995](https://github.com/WordPress/gutenberg/pull/88995)).
 
 ### Internal
 

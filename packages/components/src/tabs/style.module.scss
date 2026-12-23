@@ -24,11 +24,18 @@
 
 	&:where([aria-orientation="horizontal"]) {
 		width: fit-content;
+		// Keep the list within its container so the tabs scroll.
+		max-width: 100%;
 		min-width: 0;
 	}
 
-	&:where([aria-orientation="horizontal"]):where(.is-default-variant, .is-fill) {
+	&:where([aria-orientation="horizontal"].is-fill) {
 		width: 100%;
+	}
+
+	// The track is only as wide as its tabs.
+	&:where([aria-orientation="vertical"].is-default-variant) {
+		width: fit-content;
 	}
 
 	--direction-factor: 1;
