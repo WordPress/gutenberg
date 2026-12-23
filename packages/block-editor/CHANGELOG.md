@@ -8,6 +8,7 @@
 -   Block List: Make Select All more responsive in long posts by deferring the rendering of off-screen selected blocks ([#88947](https://github.com/WordPress/gutenberg/pull/88947)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. When there isn't enough room before the block, the parent selector stays at the block's start ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
+-   Block Toolbar: Reduce the height from 48px to 40px, so the buttons sit 4px from the edge, like the items of a `Menu`. The block drag chip and the minimum size of the inline format toolbar are 40px too ([#89034](https://github.com/WordPress/gutenberg/pull/89034)).
 
 ### Bug Fixes
 

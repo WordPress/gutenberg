@@ -5,6 +5,8 @@
 ### Enhancements
 
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   `Toolbar` and `ToolbarGroup`: Reduce the height from 48px to 40px and the space around the buttons from 8px to 4px, to match the padding of `Menu` ([#89034](https://github.com/WordPress/gutenberg/pull/89034)).
+-   `Dropdown` and `DropdownMenu`: Open 8px from the toggle when inside a `Toolbar`, instead of 13px, like `Menu` ([#89034](https://github.com/WordPress/gutenberg/pull/89034)).
 
 ### Internal
 
