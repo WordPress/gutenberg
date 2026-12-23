@@ -28,6 +28,19 @@ const { mockSyncManager, mockCreateSyncManager, mockSaveCRDTDoc } = vi.hoisted(
 	}
 );
 
+const mockDispatch = vi.hoisted( () => vi.fn() );
+const mockWarning = vi.hoisted( () => vi.fn() );
+
+vi.mock( import( '@wordpress/warning' ), () => ( { default: mockWarning } ) );
+
+vi.mock( '@wordpress/block-editor', () => ( { store: 'core/block-editor' } ) );
+
+vi.mock( import( '@wordpress/data' ), () => ( {
+	select: vi.fn(),
+	dispatch: mockDispatch,
+	resolveSelect: vi.fn(),
+} ) );
+
 vi.mock(
 	import( '@wordpress/sync' ),
 	() =>
@@ -198,8 +211,12 @@ describe( 'the default entity sync manager', () => {
 		} );
 
 		it( 'syncs only entities with a sync config', () => {
-			mockStore( { syncConfig: {} } );
+			mockStore( { syncConfig: { supportsPersistence: true } } );
 			expect( manager.shouldSync( 'postType', 'post', 1 ) ).toBe( true );
+
+			mockStore( { syncConfig: {} } );
+			expect( manager.shouldSync( 'postType', 'post', 1 ) ).toBe( false );
+			expect( manager.shouldSync( 'root', 'comment', 1 ) ).toBe( true );
 
 			mockStore( {} );
 			expect( manager.shouldSync( 'postType', 'post', 1 ) ).toBe( false );
@@ -993,5 +1010,141 @@ describe( 'the default entity sync manager', () => {
 			mockSyncManager.isLoaded.mockReturnValue( false );
 			expect( manager.isLoaded( 'postType', 'post', 2 ) ).toBe( false );
 		} );
+	} );
+} );
+
+describe( 'registerEntitySyncProvider', () => {
+	beforeEach( () => {
+		window.__experimentalEnableRealTimeCollaboration = true;
+		window.__experimentalCollaborationEngine = 'intent-log';
+	} );
+
+	afterEach( () => {
+		delete window.__experimentalEnableRealTimeCollaboration;
+		delete window.__experimentalCollaborationEngine;
+		mockWarning.mockClear();
+		mockCreateSyncManager.mockClear();
+	} );
+
+	it.each( [ undefined, 'yjs' ] )(
+		'keeps Yjs when the engine is %s',
+		async ( engine ) => {
+			window.__experimentalCollaborationEngine = engine;
+			const sync = await loadSync();
+			const { getEntitySyncManager } = await import( '../entity-sync' );
+			const manager = getEntitySyncManager();
+			const create = vi.fn();
+			sync.registerEntitySyncProvider( 'intent-log', create )();
+			sync.registerEntitySyncProvider( 'yjs', create )();
+
+			expect( manager ).toBeDefined();
+			expect( getEntitySyncManager() ).toBe( manager );
+			expect( create ).not.toHaveBeenCalled();
+			expect( sync.getSyncManager() ).toBe( mockSyncManager );
+		}
+	);
+
+	it( 'accepts only the selected engine and never starts Yjs', async () => {
+		const sync = await loadSync();
+		const { getEntitySyncManager } = await import( '../entity-sync' );
+		const ignored = vi.fn();
+		sync.registerEntitySyncProvider( 'other', ignored )();
+		expect( getEntitySyncManager() ).toBeUndefined();
+		expect( sync.canSyncPost( 'book', 123 ) ).toBe( false );
+		expect( mockWarning ).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining( '"intent-log"' )
+		);
+		mockWarning.mockClear();
+
+		const manager = {
+			shouldSync: vi.fn( () => true ),
+			load: vi.fn(),
+			update: vi.fn(),
+			unload: vi.fn(),
+			unloadAll: vi.fn(),
+			services: {
+				getAwareness: vi.fn(),
+				retry: vi.fn(),
+			},
+		};
+		type ProviderContext = Parameters<
+			Parameters< typeof sync.registerEntitySyncProvider >[ 1 ]
+		>[ 0 ];
+		let context: ProviderContext | undefined;
+		const create = vi.fn( ( providerContext: ProviderContext ) => {
+			context = providerContext;
+			return manager;
+		} );
+		const cleanup = sync.registerEntitySyncProvider( 'intent-log', create );
+		expect( create ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				shouldSync: expect.any( Function ),
+				getCollaboratorInfo: expect.any( Function ),
+				subscribeToSelectionChanges: expect.any( Function ),
+				recordHandlers: expect.any( Function ),
+				collectionHandlers: expect.any( Function ),
+			} )
+		);
+		sync.registerEntitySyncProvider( 'intent-log', ignored )();
+		expect( ignored ).not.toHaveBeenCalled();
+		expect( getEntitySyncManager() ).toBe( manager );
+
+		const shouldSync = vi.fn( () => false );
+		const { select } = await import( '@wordpress/data' );
+		vi.mocked( select ).mockReturnValue( {
+			getEntityConfig: ( _kind: string, name: string ) =>
+				( {
+					post: { syncConfig: {} },
+					page: { syncConfig: { shouldSync } },
+				} )[ name ],
+		} );
+		expect( context?.shouldSync( 'postType', 'post', 1 ) ).toBe( true );
+		expect( context?.shouldSync( 'postType', 'page', 2 ) ).toBe( false );
+		expect( shouldSync ).toHaveBeenCalledWith( 'postType/page', '2' );
+		expect( context?.shouldSync( 'postType', 'page' ) ).toBe( false );
+		expect( shouldSync ).toHaveBeenLastCalledWith( 'postType/page', null );
+		expect( context?.shouldSync( 'postType', 'book', 3 ) ).toBe( false );
+		expect( sync.canSyncPost( 'book', 123 ) ).toBe( true );
+		expect( manager.shouldSync ).toHaveBeenCalledWith(
+			'postType',
+			'book',
+			123
+		);
+		manager.shouldSync.mockReturnValueOnce( false );
+		expect( sync.canSyncPost( 'book', 123 ) ).toBe( false );
+		expect( mockWarning ).not.toHaveBeenCalled();
+
+		window.__experimentalCollaborationEngine = 'yjs';
+		expect( sync.getSyncManager() ).toBeUndefined();
+		expect(
+			sync.getEntitySnapshot( 'postType', 'post', 1 )
+		).toBeUndefined();
+		expect(
+			sync.entityContainsSnapshot( 'postType', 'post', 1, 'snapshot' )
+		).toBe( false );
+		sync.retryEntitySyncConnection();
+		expect( manager.services.retry ).toHaveBeenCalledOnce();
+
+		const setCollaborationSupported = vi.fn();
+		mockDispatch.mockReturnValue( { setCollaborationSupported } );
+		cleanup();
+		cleanup();
+		expect( setCollaborationSupported ).toHaveBeenCalledExactlyOnceWith(
+			false
+		);
+		expect( manager.unloadAll ).toHaveBeenCalledOnce();
+		expect( getEntitySyncManager() ).toBeUndefined();
+		expect( sync.canSyncPost( 'book', 123 ) ).toBe( false );
+		expect( mockCreateSyncManager ).not.toHaveBeenCalled();
+	} );
+
+	it( 'ignores registration when collaboration is disabled', async () => {
+		window.__experimentalEnableRealTimeCollaboration = false;
+		const sync = await loadSync();
+		const create = vi.fn();
+		sync.registerEntitySyncProvider( 'intent-log', create )();
+		expect( create ).not.toHaveBeenCalled();
+		expect( sync.canSyncPost( 'book', 123 ) ).toBe( false );
+		expect( mockWarning ).not.toHaveBeenCalled();
 	} );
 } );

@@ -28,7 +28,7 @@ function gutenberg_enable_experiments() {
 	if ( gutenberg_is_experiment_enabled( 'gutenberg-dashboard-widgets' ) ) {
 		wp_add_inline_script( 'wp-block-editor', 'window.__experimentalDashboardWidgets = true', 'before' );
 	}
-	if ( gutenberg_is_experiment_enabled( 'gutenberg-real-time-collaboration' ) ) {
+	if ( wp_is_collaboration_enabled() ) {
 		$collaboration_enabled = ! (
 			'site-editor.php' === $pagenow ||
 			( 'admin.php' === $pagenow && isset( $_GET['page'] ) && 'site-editor-v2' === $_GET['page'] )
@@ -39,6 +39,13 @@ function gutenberg_enable_experiments() {
 			'window.__experimentalEnableRealTimeCollaboration = ' . wp_json_encode( $collaboration_enabled ) . ';',
 			'before'
 		);
+		if ( $collaboration_enabled ) {
+			wp_add_inline_script(
+				'wp-core-data',
+				'window.__experimentalCollaborationEngine = ' . wp_json_encode( gutenberg_get_collaboration_engine(), JSON_HEX_TAG ) . ';',
+				'before'
+			);
+		}
 	}
 }
 

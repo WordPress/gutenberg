@@ -18,7 +18,8 @@ import type { ResolvedSelection, SelectionState } from './types';
  * inside of the manager.
  *
  * This is a private API (see `private-apis.ts`). Only one manager can be
- * registered at a time.
+ * registered at a time. A plugin registers the selected engine through
+ * `registerEntitySyncProvider` (see `sync.ts`).
  */
 
 export type EntitySyncRecord = Record< string, unknown >;

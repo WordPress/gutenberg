@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { store as coreStore } from '@wordpress/core-data';
+import {
+	store as coreStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { store as preferencesStore } from '@wordpress/preferences';
 import {
 	getDefaultRenderingMode,
 	getPostBlocksByName,
 	isCollaborationEnabledForCurrentPost,
 } from '../private-selectors';
-import { lock } from '../../lock-unlock';
+import { lock, unlock } from '../../lock-unlock';
 import type { EditorState } from '../types';
 
 describe( 'getPostBlocksByName', () => {
@@ -99,9 +102,14 @@ describe( 'isCollaborationEnabledForCurrentPost', () => {
 		originalCollaborationEnabled =
 			window.__experimentalEnableRealTimeCollaboration;
 		window.__experimentalEnableRealTimeCollaboration = true;
+		vi.spyOn(
+			unlock( coreDataPrivateApis ),
+			'canSyncPost'
+		).mockReturnValue( true );
 	} );
 
 	afterEach( () => {
+		vi.restoreAllMocks();
 		window.__experimentalEnableRealTimeCollaboration =
 			originalCollaborationEnabled;
 	} );
@@ -138,14 +146,18 @@ describe( 'isCollaborationEnabledForCurrentPost', () => {
 		expect( shouldSync ).toHaveBeenCalledWith( 'postType/book', 123 );
 	} );
 
-	it( 'returns false when the current post type sync config does not support persistence', () => {
+	it( 'allows a provider to sync a post without Yjs persistence', () => {
 		const shouldSync = vi.fn( () => true );
 		setupRegistry( { syncConfig: { shouldSync } } );
 
 		const state = { postType: 'book', postId: 123 } as never;
 
+		expect( isCollaborationEnabledForCurrentPost( state ) ).toBe( true );
+		expect( shouldSync ).toHaveBeenCalledWith( 'postType/book', 123 );
+		const { canSyncPost } = unlock( coreDataPrivateApis );
+		expect( canSyncPost ).toHaveBeenCalledWith( 'book', 123 );
+		canSyncPost.mockReturnValue( false );
 		expect( isCollaborationEnabledForCurrentPost( state ) ).toBe( false );
-		expect( shouldSync ).not.toHaveBeenCalled();
 	} );
 
 	it( 'returns false when the current post type sync config should not sync', () => {

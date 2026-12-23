@@ -303,6 +303,31 @@ describe( 'getEntityRecord', () => {
 		);
 	} );
 
+	it( 'does not load a post with sync manager when its post type does not sync', async () => {
+		const shouldSync = vi.fn( () => false );
+		apiFetchMock.mockReturnValue( { json: async () => ( { id: 1 } ) } );
+
+		await getEntityRecord(
+			'postType',
+			'post',
+			1
+		)(
+			thunkArgs( {
+				dispatch,
+				registry,
+				resolveSelect: {
+					getEntityConfig: () => ( {
+						baseURL: '/wp/v2/posts',
+						syncConfig: { shouldSync },
+					} ),
+				},
+			} )
+		);
+
+		expect( shouldSync ).toHaveBeenCalledWith( 'postType/post', '1' );
+		expect( syncManager.load ).not.toHaveBeenCalled();
+	} );
+
 	it( 'notifies core-data when the sync undo manager stack changes', async () => {
 		const POST_RECORD = { id: 1, title: 'Test Post' };
 		const POST_RESPONSE = {

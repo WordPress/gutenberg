@@ -1,5 +1,6 @@
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import { dispatch, resolveSelect, select } from '@wordpress/data';
+import warning from '@wordpress/warning';
 import {
 	ConnectionErrorCode,
 	createSyncManager,
@@ -9,8 +10,10 @@ import {
 	LOCAL_EDITOR_ORIGIN,
 	LOCAL_UNDO_IGNORED_ORIGIN,
 	retrySyncConnection,
+	type CollectionHandlers,
 	type ConnectionStatus,
 	type ObjectID,
+	type RecordHandlers,
 	type SyncConfig,
 	type SyncManager,
 	type Y,
@@ -26,6 +29,10 @@ import {
 	type EntitySyncRecordHandlers,
 	type EntitySyncRecordId,
 } from './entity-sync';
+import {
+	getCollaboratorInfo,
+	subscribeToSelectionChanges,
+} from './awareness/provider';
 import type { BaseAwareness } from './awareness/base-awareness';
 import type { PostEditorAwareness } from './awareness/post-editor-awareness';
 import { DEFAULT_ENTITY_KEY } from './entities';
@@ -37,6 +44,7 @@ import {
 	POST_META_KEY_FOR_CRDT_DOC_PERSISTENCE,
 } from './utils/crdt';
 import { restoreSelection, getSelectionHistory } from './utils/crdt-selection';
+import isNumericID from './utils/is-numeric-id';
 import { saveCRDTDoc } from './utils/save-crdt-doc';
 
 export {
@@ -58,6 +66,10 @@ export {
  */
 export const CRDT_AUTOSAVE_SNAPSHOT_KEY = 'crdt_snapshot';
 
+// PHP selects the engine before core-data loads. Older hosts omit the slug.
+const engine = globalThis.window?.__experimentalEnableRealTimeCollaboration
+	? ( globalThis.window.__experimentalCollaborationEngine ?? 'yjs' )
+	: undefined;
 let syncManager: SyncManager;
 
 export function getSyncManager(): SyncManager | undefined {
@@ -65,7 +77,7 @@ export function getSyncManager(): SyncManager | undefined {
 		return syncManager;
 	}
 
-	if ( ! globalThis.window?.__experimentalEnableRealTimeCollaboration ) {
+	if ( engine !== 'yjs' ) {
 		return undefined;
 	}
 
@@ -229,7 +241,7 @@ function toObjectId( recordId: EntitySyncRecordId ): ObjectID {
  * The entity sync manager that adapts core-data's entity sync interface
  * (`entity-sync.ts`) to the `@wordpress/sync` manager, so the real-time
  * collaboration experiment keeps working exactly as before through the
- * interface. Registered at load time when the experiment is on.
+ * interface. Registered at load time when Yjs is selected.
  *
  * @param data How to reach the core-data store; defaults to the default
  *             registry.
@@ -257,7 +269,11 @@ export function createDefaultEntitySyncManager(
 			retry: retrySyncConnection,
 		},
 		shouldSync( kind, name ) {
-			return Boolean( getSyncManager() && getSyncConfig( kind, name ) );
+			const config = getSyncConfig( kind, name );
+			// Yjs must be able to persist the shared document with the post.
+			return Boolean(
+				config && ( kind !== 'postType' || config.supportsPersistence )
+			);
 		},
 
 		isLoaded( kind, name, recordId ) {
@@ -290,10 +306,10 @@ export function createDefaultEntitySyncManager(
 				record,
 				createRecordHandlers(
 					data,
+					syncConfig,
 					kind,
 					name,
 					recordId,
-					syncConfig,
 					handlers
 				)
 			);
@@ -497,12 +513,12 @@ async function beforeSave(
 
 function createRecordHandlers(
 	data: CoreDataAccess,
+	syncConfig: SyncConfig | undefined,
 	kind: string,
 	name: string,
 	recordId: EntitySyncRecordId,
-	syncConfig: SyncConfig,
 	handlers: EntitySyncRecordHandlers
-) {
+): RecordHandlers {
 	return {
 		editRecord: handlers.editRecord,
 		getEditedRecord: handlers.getEditedRecord,
@@ -526,7 +542,7 @@ function createRecordHandlers(
 		// persistence. As we add support for syncing additional entity,
 		// we'll need to revisit where persisted CRDT documents are stored.
 		persistCRDTDoc: () => {
-			if ( ! syncConfig.supportsPersistence ) {
+			if ( ! syncConfig?.supportsPersistence ) {
 				return;
 			}
 
@@ -585,7 +601,7 @@ function createCollectionHandlers(
 	kind: string,
 	name: string,
 	handlers: EntitySyncCollectionHandlers
-) {
+): CollectionHandlers {
 	return {
 		refetchRecords: handlers.refetchRecords,
 		onStatusChange: ( status: ConnectionStatus | null ) => {
@@ -603,9 +619,84 @@ export function retryEntitySyncConnection(): void {
 	getEntitySyncManager()?.services?.retry?.();
 }
 
-// The experiment flag is printed before this script loads, so the default
-// manager can register as soon as the module evaluates. Without the flag,
-// nothing is registered and core-data leaves entities alone.
-if ( globalThis.window?.__experimentalEnableRealTimeCollaboration ) {
+// The editor must keep the post lock when no provider is registered, or when
+// the provider skips this record.
+export function canSyncPost(
+	postType: string,
+	postId: EntitySyncRecordId
+): boolean {
+	const manager = getEntitySyncManager();
+	if ( ! manager && engine !== undefined ) {
+		warning(
+			`No sync provider is registered for the "${ engine }" collaboration engine. Standard post locking is in effect.`
+		);
+	}
+	return Boolean(
+		manager &&
+		isNumericID( postId ) &&
+		manager.shouldSync?.( 'postType', postType, postId ) !== false
+	);
+}
+
+if ( engine === 'yjs' ) {
 	registerEntitySyncManager( createDefaultEntitySyncManager() );
+}
+
+function createProviderContext( data: CoreDataAccess ) {
+	return {
+		getCollaboratorInfo,
+		subscribeToSelectionChanges,
+		// Whether the site lets a record sync, or a collection when there is no ID.
+		shouldSync(
+			kind: string,
+			name: string,
+			recordId?: EntitySyncRecordId
+		): boolean {
+			const syncConfig: SyncConfig | undefined = data
+				.select( STORE_NAME )
+				.getEntityConfig( kind, name )?.syncConfig;
+			return Boolean(
+				syncConfig &&
+				syncConfig.shouldSync?.(
+					`${ kind }/${ name }`,
+					recordId === undefined ? null : String( recordId )
+				) !== false
+			);
+		},
+		// Only the built-in manager persists a Yjs document.
+		recordHandlers: createRecordHandlers.bind( null, data, undefined ),
+		collectionHandlers: createCollectionHandlers.bind( null, data ),
+	};
+}
+
+/**
+ * Register the engine selected by PHP synchronously when the plugin script
+ * runs, before the editor requests its first syncable record or collection.
+ * Core-data does not replay earlier loads for a late provider.
+ *
+ * @param name   Engine name selected by the __unstable_wp_collaboration_engine filter.
+ * @param create Creates the provider from the editor's record operations.
+ * @return Disconnects the provider and restores post locking. Ignored registrations return a no-op.
+ */
+export function registerEntitySyncProvider(
+	name: string,
+	create: (
+		context: ReturnType< typeof createProviderContext >
+	) => EntitySyncManager
+): () => void {
+	if ( ! name || name !== engine || getEntitySyncManager() ) {
+		return () => {};
+	}
+
+	const manager = create( createProviderContext( defaultDataAccess ) );
+	const unregister = registerEntitySyncManager( manager );
+
+	return () => {
+		if ( getEntitySyncManager() !== manager ) {
+			return;
+		}
+		unregister();
+		manager.unloadAll();
+		unlock( dispatch( STORE_NAME ) ).setCollaborationSupported( false );
+	};
 }

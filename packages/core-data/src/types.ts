@@ -257,6 +257,7 @@ export interface EntityProviderProps {
 
 declare global {
 	interface Window {
+		__experimentalCollaborationEngine?: string;
 		_wpCollaborationDisabledPostTypes?: unknown;
 	}
 }

@@ -180,6 +180,12 @@ export const getEntityRecord =
 				syncManager &&
 				isNumericID( key ) &&
 				! query &&
+				// The site can switch collaboration off for a post type.
+				( kind !== 'postType' ||
+					entityConfig.syncConfig?.shouldSync?.(
+						`postType/${ name }`,
+						String( key )
+					) !== false ) &&
 				false !== syncManager.shouldSync?.( kind, name, key )
 			) {
 				// Use the new transient "read/write" config to compute transients for

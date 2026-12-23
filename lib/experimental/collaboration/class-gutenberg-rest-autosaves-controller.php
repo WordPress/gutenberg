@@ -219,7 +219,8 @@ class Gutenberg_REST_Autosaves_Controller extends WP_REST_Autosaves_Controller {
 		$is_valid_snapshot = (
 			is_string( $snapshot ) &&
 			'' !== $snapshot &&
-			strlen( $snapshot ) <= self::MAX_CRDT_SNAPSHOT_LENGTH
+			strlen( $snapshot ) <= self::MAX_CRDT_SNAPSHOT_LENGTH &&
+			'yjs' === gutenberg_get_collaboration_engine()
 		);
 
 		if ( ! $is_valid_snapshot ) {
