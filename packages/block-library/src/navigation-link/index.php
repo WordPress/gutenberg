@@ -90,7 +90,7 @@ function block_core_navigation_link_build_css_colors( $context, $attributes, $is
  * visitor sees and clicks; the list item that wraps it also contains the
  * submenu, so a background set there would paint behind the dropdown.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param array $attributes Navigation Link block attributes.
  * @return array {
