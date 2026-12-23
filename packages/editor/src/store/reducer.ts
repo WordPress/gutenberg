@@ -682,6 +682,28 @@ export function editorIntentPost(
 	return state;
 }
 
+/**
+ * Reducer returning the number of registered welcome guides. It is a count
+ * because opening one guide closes another, and the new guide can register
+ * before the old one unregisters.
+ *
+ * @param {number} state  Current state.
+ * @param {Object} action Dispatched action.
+ * @return {number} Updated state.
+ */
+export function openWelcomeGuides(
+	state: number = 0,
+	action: EditorAction
+): number {
+	switch ( action.type ) {
+		case 'REGISTER_WELCOME_GUIDE':
+			return state + 1;
+		case 'UNREGISTER_WELCOME_GUIDE':
+			return Math.max( 0, state - 1 );
+	}
+	return state;
+}
+
 export default combineReducers( {
 	postId,
 	postType,
@@ -712,5 +734,6 @@ export default combineReducers( {
 	selectedNote,
 	editorIntent,
 	editorIntentPost,
+	openWelcomeGuides,
 	dataviews: dataviewsReducer,
 } );

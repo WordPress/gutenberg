@@ -1372,3 +1372,21 @@ export const setEditorIntent =
 			isDismissible: true,
 		} );
 	};
+
+/**
+ * Registers a welcome guide that is on screen.
+ *
+ * @return {Object} Action object.
+ */
+export function registerWelcomeGuide() {
+	return { type: 'REGISTER_WELCOME_GUIDE' };
+}
+
+/**
+ * Unregisters a welcome guide that is no longer on screen.
+ *
+ * @return {Object} Action object.
+ */
+export function unregisterWelcomeGuide() {
+	return { type: 'UNREGISTER_WELCOME_GUIDE' };
+}
