@@ -36,7 +36,6 @@ function TestInput( {
 				label="Count"
 				min={ min }
 				max={ max }
-				step={ 1 }
 				required
 				{ ...inputProps }
 			/>
@@ -211,6 +210,38 @@ describe( 'useBoundedIntegerInput', () => {
 		expect( input ).toHaveValue( 10 );
 		expect( screen.getByTestId( 'stored-value' ) ).toHaveTextContent(
 			'10'
+		);
+	} );
+
+	it( 'preserves leading zeros while typing, commits the integer, and normalizes on blur', async () => {
+		const user = userEvent.setup();
+		const onChangeSpy = vi.fn();
+
+		render(
+			<TestInput
+				initialValue={ 55 }
+				min={ 10 }
+				max={ 100 }
+				onChangeSpy={ onChangeSpy }
+			/>
+		);
+
+		const input = screen.getByRole< HTMLInputElement >( 'spinbutton', {
+			name: 'Count',
+		} );
+		await user.clear( input );
+		await user.type( input, '015' );
+
+		expect( input.value ).toBe( '015' );
+		expect( onChangeSpy ).toHaveBeenCalledWith( 15 );
+		expect( screen.getByTestId( 'stored-value' ) ).toHaveTextContent(
+			'15'
+		);
+
+		await user.tab();
+		expect( input.value ).toBe( '15' );
+		expect( screen.getByTestId( 'stored-value' ) ).toHaveTextContent(
+			'15'
 		);
 	} );
 } );

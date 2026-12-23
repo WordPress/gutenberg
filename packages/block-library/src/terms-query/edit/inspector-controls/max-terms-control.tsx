@@ -24,11 +24,9 @@ export default function MaxTermsControl( {
 			type="number"
 			min={ MIN_TERMS }
 			max={ MAX_TERMS }
-			step={ 1 }
 			description={ __(
 				'Limit the number of terms you want to show. To show all terms, use 0 (zero).'
 			) }
-			required
 			{ ...props }
 			{ ...inputProps }
 			onBlur={ ( event ) => {

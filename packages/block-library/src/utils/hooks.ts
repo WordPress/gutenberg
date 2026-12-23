@@ -251,17 +251,15 @@ export function useBoundedIntegerInput( {
 			: undefined;
 	const [ draftValue, setDraftValue ] = useState< string | null >( null );
 	const [ previousValue, setPreviousValue ] = useState( normalizedValue );
-	const [ pendingCommitted, setPendingCommitted ] = useState< number | null >(
-		null
-	);
 
 	if ( normalizedValue !== previousValue ) {
 		setPreviousValue( normalizedValue );
-		if ( normalizedValue === pendingCommitted ) {
-			setPendingCommitted( null );
-		} else {
+		const trimmedDraft = draftValue?.trim() ?? '';
+		const draftMatchesValue =
+			/^-?\d+$/.test( trimmedDraft ) &&
+			parseInt( trimmedDraft, 10 ) === normalizedValue;
+		if ( ! draftMatchesValue ) {
 			setDraftValue( null );
-			setPendingCommitted( null );
 		}
 	}
 
@@ -273,7 +271,6 @@ export function useBoundedIntegerInput( {
 		}
 		const parsed = parseInt( trimmed, 10 );
 		if ( parsed >= min && parsed <= max && parsed !== normalizedValue ) {
-			setPendingCommitted( parsed );
 			onChange( parsed );
 		}
 	};
@@ -283,28 +280,20 @@ export function useBoundedIntegerInput( {
 			return;
 		}
 		const trimmed = draftValue.trim();
+		setDraftValue( null );
 		if ( trimmed === '' ) {
-			if ( normalizedValue !== undefined ) {
-				setDraftValue( null );
-			} else {
-				setPendingCommitted( min );
-				setDraftValue( String( min ) );
+			if ( normalizedValue === undefined ) {
 				onChange( min );
 			}
 			return;
 		}
 		const parsed = Number( trimmed );
 		if ( Number.isNaN( parsed ) ) {
-			setDraftValue( null );
 			return;
 		}
 		const clamped = Math.min( max, Math.max( min, Math.round( parsed ) ) );
 		if ( clamped !== normalizedValue ) {
-			setPendingCommitted( clamped );
-			setDraftValue( String( clamped ) );
 			onChange( clamped );
-		} else {
-			setDraftValue( null );
 		}
 	};
 

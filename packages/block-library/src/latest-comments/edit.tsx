@@ -156,7 +156,6 @@ export default function LatestComments( {
 							label={ __( 'Number of comments' ) }
 							min={ MIN_COMMENTS }
 							max={ MAX_COMMENTS }
-							step={ 1 }
 							required
 							{ ...commentsToShowInputProps }
 						/>

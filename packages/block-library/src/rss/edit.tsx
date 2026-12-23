@@ -34,6 +34,8 @@ import type { RSSAttributes } from './types';
 
 const DEFAULT_MIN_ITEMS = 1;
 const DEFAULT_MAX_ITEMS = 20;
+const DEFAULT_MIN_EXCERPT_LENGTH = 10;
+const DEFAULT_MAX_EXCERPT_LENGTH = 100;
 
 export default function RSSEdit( {
 	attributes,
@@ -73,8 +75,8 @@ export default function RSSEdit( {
 	} );
 	const excerptLengthInputProps = useBoundedIntegerInput( {
 		value: excerptLength,
-		min: 10,
-		max: 100,
+		min: DEFAULT_MIN_EXCERPT_LENGTH,
+		max: DEFAULT_MAX_EXCERPT_LENGTH,
 		onChange: ( value ) => setAttributes( { excerptLength: value } ),
 	} );
 
@@ -196,7 +198,6 @@ export default function RSSEdit( {
 							label={ __( 'Number of items' ) }
 							min={ DEFAULT_MIN_ITEMS }
 							max={ DEFAULT_MAX_ITEMS }
-							step={ 1 }
 							required
 							{ ...itemsToShowInputProps }
 						/>
@@ -259,9 +260,8 @@ export default function RSSEdit( {
 							<InputControl
 								type="number"
 								label={ __( 'Max number of words in excerpt' ) }
-								min={ 10 }
-								max={ 100 }
-								step={ 1 }
+								min={ DEFAULT_MIN_EXCERPT_LENGTH }
+								max={ DEFAULT_MAX_EXCERPT_LENGTH }
 								required
 								{ ...excerptLengthInputProps }
 							/>

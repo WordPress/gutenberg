@@ -26,8 +26,6 @@ const PerPageControl = ( {
 			label={ __( 'Items per page' ) }
 			min={ MIN_POSTS_PER_PAGE }
 			max={ MAX_POSTS_PER_PAGE }
-			step={ 1 }
-			required
 			{ ...inputProps }
 		/>
 	);

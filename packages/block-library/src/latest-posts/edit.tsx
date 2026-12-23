@@ -293,8 +293,6 @@ function Controls( {
 								label={ __( 'Max number of words' ) }
 								min={ MIN_EXCERPT_LENGTH }
 								max={ MAX_EXCERPT_LENGTH }
-								step={ 1 }
-								required
 								{ ...excerptLengthInputProps }
 							/>
 						</ToolsPanelItem>

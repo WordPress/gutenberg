@@ -233,7 +233,6 @@ function TagCloudEdit( {
 						label={ __( 'Number of tags' ) }
 						min={ MIN_TAGS }
 						max={ MAX_TAGS }
-						step={ 1 }
 						required
 						{ ...numberOfTagsInputProps }
 					/>

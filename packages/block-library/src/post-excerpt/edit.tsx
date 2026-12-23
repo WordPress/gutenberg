@@ -27,6 +27,8 @@ import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
 import type { PostExcerptAttributes, PostExcerptContext } from './types';
 
 const ELLIPSIS = '…';
+const MIN_EXCERPT_LENGTH = 10;
+const MAX_EXCERPT_LENGTH = 100;
 
 /*
  * One more than the highest length the block offers, matching
@@ -195,8 +197,8 @@ export default function PostExcerptEditor(
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const excerptLengthInputProps = useBoundedIntegerInput( {
 		value: excerptLength,
-		min: 10,
-		max: 100,
+		min: MIN_EXCERPT_LENGTH,
+		max: MAX_EXCERPT_LENGTH,
 		onChange: ( value ) => setAttributes( { excerptLength: value } ),
 	} );
 
@@ -400,10 +402,8 @@ export default function PostExcerptEditor(
 						<InputControl
 							type="number"
 							label={ __( 'Max number of words' ) }
-							min={ 10 }
-							max={ 100 }
-							step={ 1 }
-							required
+							min={ MIN_EXCERPT_LENGTH }
+							max={ MAX_EXCERPT_LENGTH }
 							{ ...excerptLengthInputProps }
 						/>
 					</ToolsPanelItem>
