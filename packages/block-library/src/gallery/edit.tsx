@@ -149,6 +149,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 		innerBlockImages,
 		multiGallerySelection,
 		showFlexLayoutControls,
+		showGridLayoutControls,
 		selectedStyleState,
 	} = useSelect(
 		( select ) => {
@@ -179,10 +180,20 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 								getBlockAttributes( id )?.layout
 							)
 						) ),
+				showGridLayoutControls:
+					layout?.type === 'grid' &&
+					( ! isMultiGallerySelection ||
+						multiSelectedClientIds.every(
+							( id ) =>
+								(
+									getBlockAttributes( id )?.layout as
+										{ type?: string } | undefined
+								 )?.type === 'grid'
+						) ),
 				selectedStyleState: getSelectedBlockStyleState( clientId ),
 			};
 		},
-		[ clientId, isFlexLayout ]
+		[ clientId, isFlexLayout, layout?.type ]
 	);
 	const isViewportStyleState =
 		selectedStyleState?.viewport &&
@@ -492,6 +503,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 					setAppliedSort={ setAppliedSort }
 					multiGallerySelection={ multiGallerySelection }
 					showFlexLayoutControls={ showFlexLayoutControls }
+					showGridLayoutControls={ showGridLayoutControls }
 				/>
 			</InspectorControls>
 			{ ! multiGallerySelection && (
