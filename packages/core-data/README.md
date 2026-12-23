@@ -174,7 +174,9 @@ Implement `shouldSync( kind, name, recordId )` on the manager to decide which re
 
 Use the `sync.providers` filter only to replace the Yjs transport. A provider for another engine must select its own transport. Yjs transports expect `ydoc`, `awareness` and `Y` when they connect.
 
-The manager can expose `services.getAwareness( objectType, objectId )` and `services.retry()`. For example, the editor calls `getAwareness( 'postType/post', '123' )` for post 123. The provider creates and initializes one awareness object per record, returns it on each call, and disposes of it when the record unloads.
+The manager can expose `services.getAwareness( objectType, objectId )` and `services.retry()`. For example, the editor calls `getAwareness( 'postType/post', '123' )` for post 123.
+
+If your provider supports awareness, create one awareness object per record synchronously in `load()`. Make it available through `getAwareness()` before the first `await`. The editor subscribes without waiting for `load()` to finish. If `getAwareness()` returns `undefined`, the editor can miss collaborator updates and save notifications for that post. Return the same object on each call and dispose of it when the record unloads.
 
 The factory context also provides two awareness helpers. Call `await getCollaboratorInfo( clientId )` once per session to get the local identity, browser and join time. Call `subscribeToSelectionChanges( listener )` to follow local selection changes even when the post content stays the same. The listener receives the current and previous selections. Each selection includes `selectionStart`, `selectionEnd` and `initialPosition`. Empty endpoints indicate deselection. Call the returned unsubscribe function when the provider stops tracking the selection.
 
