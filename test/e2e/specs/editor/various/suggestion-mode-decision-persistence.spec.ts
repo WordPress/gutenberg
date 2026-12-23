@@ -307,7 +307,7 @@ async function replyToSuggestionNote( page: any, text: string ) {
 		.locator( '.editor-collab-sidebar-panel__suggestion-summary' )
 		.click();
 	const replyBox = sidebar.getByRole( 'textbox', {
-		name: /^Reply to note/,
+		name: 'Reply or @ mention',
 	} );
 	await replyBox.click();
 	await replyBox.pressSequentially( text );

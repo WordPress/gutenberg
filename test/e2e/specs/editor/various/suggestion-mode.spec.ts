@@ -2243,8 +2243,10 @@ test.describe( 'Suggestion mode', () => {
 		) {
 			await settingsToggle.click();
 		}
+		// A closed sidebar keeps its region, empty but for a 1px divider that
+		// counts as visible.
 		const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
-		await expect( sidebar ).toBeHidden();
+		await expect( sidebar ).toBeEmpty();
 
 		await switchIntent( page, 'Suggesting' );
 
@@ -2264,13 +2266,13 @@ test.describe( 'Suggestion mode', () => {
 		// The saved note still has to travel back through the notes query
 		// before the floating board would claim the vacated slot, and the
 		// "All notes" toggle only renders once it has. Waiting for it stops
-		// `toBeHidden` passing on a poll that lands before the board's turn.
+		// `toBeEmpty` passing on a poll that lands before the board's turn.
 		await expect(
 			page
 				.getByRole( 'region', { name: 'Editor top bar' } )
 				.getByRole( 'button', { name: 'All notes', exact: true } )
 		).toBeVisible();
-		await expect( sidebar ).toBeHidden();
+		await expect( sidebar ).toBeEmpty();
 	} );
 
 	// Mirrors AVATAR_BORDER_COLORS in packages/editor/src/components/
