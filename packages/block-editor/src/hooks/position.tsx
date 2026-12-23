@@ -507,7 +507,6 @@ export function PositionPanelPure( {
 		? { ...style?.position, ...stateStyle?.position }
 		: style?.position;
 	// `auto` is how a viewport state clears an edge set by the default one.
-	// PHP wraps `top` in `calc()`, where `auto` computes back to `auto`.
 	const isEdgeSet = ( side?: number | string ) =>
 		side !== undefined && side !== 'auto';
 	const stickyEdge =

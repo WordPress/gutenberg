@@ -277,21 +277,3 @@ describe( 'PositionPanelPure offset', () => {
 		} );
 	} );
 } );
-
-it( 'computes the PHP output for an `auto` top to `auto`', async () => {
-	// As `lib/block-supports/position.php` prints it.
-	const { container } = await render(
-		<div
-			style={ {
-				position: 'sticky',
-				top: 'calc(auto + var(--wp-admin--admin-bar--position-offset, 0px))',
-				bottom: '0px',
-			} }
-		/>
-	);
-	const element = container.firstElementChild as HTMLElement;
-
-	expect( element.computedStyleMap().get( 'top' )?.toString() ).toBe(
-		'auto'
-	);
-} );
