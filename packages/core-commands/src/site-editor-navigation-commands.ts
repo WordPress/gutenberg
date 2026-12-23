@@ -124,11 +124,7 @@ const getNavigationCommandLoaderPerPostType = (
 ): CommandLoaderHook =>
 	function useNavigationCommandLoader( { search } ) {
 		const history = useHistory();
-		// The classic site editor still loads when the extensible site editor
-		// experiment is on, so check the page before the experiment.
-		const isClassicSiteEditor = !! getPath(
-			window.location.href
-		)?.includes( 'site-editor.php' );
+		const isClassicSiteEditor = isInClassicSiteEditor();
 		const { isBlockBasedTheme, canCreateTemplate } = useSelect(
 			( select ) => {
 				return {
