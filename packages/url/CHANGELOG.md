@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   `isValidQueryString`: Accept `/` and `?` in a query string, as RFC 3986 allows. The link format no longer treats a URL such as `https://example.com/?next=/account` as invalid ([#89031](https://github.com/WordPress/gutenberg/issues/89031)).
+-   `isValidQueryString`: Accept `/` and `?` in a query string, as RFC 3986 allows. The link format no longer treats a URL such as `https://example.com/?next=/account` as invalid ([#89032](https://github.com/WordPress/gutenberg/pull/89032)).
 
 ## 5.4.0 (2026-12-16)
 
