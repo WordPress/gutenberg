@@ -358,9 +358,7 @@ const getSiteEditorBasicNavigationCommands = () =>
 	function useSiteEditorBasicNavigationCommands() {
 		const history = useHistory();
 		const isSiteEditor = isInSiteEditor();
-		const isClassicSiteEditor = !! getPath(
-			window.location.href
-		)?.includes( 'site-editor.php' );
+		const isClassicSiteEditor = isInClassicSiteEditor();
 		const { isBlockBasedTheme, canCreateTemplate, canCreatePatterns } =
 			useSelect( ( select ) => {
 				return {
