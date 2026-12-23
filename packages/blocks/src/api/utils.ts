@@ -1,22 +1,11 @@
-/**
- * External dependencies
- */
 import { colord, extend } from 'colord';
 import namesPlugin from 'colord/plugins/names';
 import a11yPlugin from 'colord/plugins/a11y';
-
-/**
- * WordPress dependencies
- */
 import { Component, isValidElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { RichTextData } from '@wordpress/rich-text';
 import deprecated from '@wordpress/deprecated';
-
-/**
- * Internal dependencies
- */
 import { BLOCK_ICON_DEFAULT } from './constants';
 import { getBlockType, getDefaultBlockName } from './registration';
 import type {
@@ -71,7 +60,7 @@ export function isUnmodifiedBlock( block: Block, role?: string ): boolean {
 					definition.role === role ||
 					definition.__experimentalRole === role
 				);
-		  } )
+			} )
 		: [];
 	// Fallback to all attributes if no attributes match the role.
 	const attributesToCheck: Array< [ string, BlockAttribute ] > =
@@ -166,7 +155,7 @@ export function normalizeIconObject(
 				: ICON_COLORS.find(
 						( iconColor ) =>
 							getColorContrast( iconColor ) === maxContrast
-				  ),
+					),
 			shadowColor: colordBgColor.alpha( 0.3 ).toRgbString(),
 		};
 	}
@@ -208,7 +197,17 @@ export function getBlockLabel(
 	attributes: Record< string, unknown >,
 	context: string = 'visual'
 ): string {
-	const { __experimentalLabel: getLabel, title } = blockType;
+	const { title } = blockType;
+	let getLabel = blockType.label;
+	if ( ! getLabel && blockType.__experimentalLabel ) {
+		deprecated( '__experimentalLabel block type property', {
+			since: '7.3',
+			version: '7.5',
+			alternative: 'label',
+			hint: 'Update your block registration to use the stable `label` property.',
+		} );
+		getLabel = blockType.__experimentalLabel;
+	}
 
 	const label = getLabel && getLabel( attributes, { context } );
 
@@ -216,18 +215,18 @@ export function getBlockLabel(
 		return title;
 	}
 
-	if ( ( label as unknown as RichTextData ).toPlainText ) {
-		return ( label as unknown as RichTextData ).toPlainText();
+	if ( label instanceof RichTextData ) {
+		return label.toPlainText();
 	}
 
 	// Strip any HTML (i.e. RichText formatting) before returning.
-	return stripHTML( label as string );
+	return stripHTML( label );
 }
 
 /**
  * Get a label for the block for use by screenreaders, this is more descriptive
  * than the visual label and includes the block title and the value of the
- * `getLabel` function if it's specified.
+ * `label` function if it's specified.
  *
  * @param blockType  The block type.
  * @param attributes The values of the block's attributes.
@@ -307,6 +306,46 @@ export function getAccessibleBlockLabel(
 	);
 }
 
+/**
+ * Get the label for the block.
+ *
+ * @deprecated Use `getBlockLabel` instead.
+ *
+ * @param      args Arguments passed to `getBlockLabel`.
+ *
+ * @return The block label.
+ */
+export function __experimentalGetBlockLabel(
+	...args: Parameters< typeof getBlockLabel >
+): string {
+	deprecated( '__experimentalGetBlockLabel', {
+		since: '7.3',
+		version: '7.5',
+		alternative: 'getBlockLabel',
+	} );
+	return getBlockLabel( ...args );
+}
+
+/**
+ * Get a label for the block for use by screenreaders.
+ *
+ * @deprecated Use `getAccessibleBlockLabel` instead.
+ *
+ * @param      args Arguments passed to `getAccessibleBlockLabel`.
+ *
+ * @return The block label.
+ */
+export function __experimentalGetAccessibleBlockLabel(
+	...args: Parameters< typeof getAccessibleBlockLabel >
+): string {
+	deprecated( '__experimentalGetAccessibleBlockLabel', {
+		since: '7.3',
+		version: '7.5',
+		alternative: 'getAccessibleBlockLabel',
+	} );
+	return getAccessibleBlockLabel( ...args );
+}
+
 export function getDefault( attributeSchema: BlockAttribute ): unknown {
 	if ( attributeSchema.default !== undefined ) {
 		return attributeSchema.default;
@@ -338,7 +377,7 @@ export function isBlockRegistered( name: string ): boolean {
  * @param attributes The block's attributes.
  * @return The sanitized attributes.
  */
-export function __experimentalSanitizeBlockAttributes(
+export function sanitizeBlockAttributes(
 	name: string,
 	attributes: Record< string, unknown >
 ): Record< string, unknown > {
@@ -392,6 +431,18 @@ export function __experimentalSanitizeBlockAttributes(
 		},
 		{}
 	);
+}
+
+export function __experimentalSanitizeBlockAttributes(
+	name: string,
+	attributes: Record< string, unknown >
+): Record< string, unknown > {
+	deprecated( '__experimentalSanitizeBlockAttributes', {
+		since: '7.1',
+		alternative: 'sanitizeBlockAttributes',
+	} );
+
+	return sanitizeBlockAttributes( name, attributes );
 }
 
 /**

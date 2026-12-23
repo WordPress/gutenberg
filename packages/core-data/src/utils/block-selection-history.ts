@@ -1,16 +1,8 @@
-/**
- * External dependencies
- */
-/**
- * WordPress dependencies
- */
 import { Y } from '@wordpress/sync';
-
-/**
- * Internal dependencies
- */
 import {
+	asRichTextOffset,
 	findBlockByClientIdInDoc,
+	getYTextByAttributeKey,
 	richTextOffsetToHtmlIndex,
 } from './crdt-utils';
 import type { WPBlockSelection, WPSelection } from '../types';
@@ -43,13 +35,10 @@ export type YFullSelection = {
 	end: YSelection;
 };
 
-export interface YSelectionHistory {
-	selection: YFullSelection;
-	backupSelections?: YFullSelection[];
-}
-
 export interface BlockSelectionHistory {
+	addSelection: ( selection: YFullSelection ) => void;
 	getSelectionHistory: () => YFullSelection[];
+	resolveSelection: ( newSelection: WPSelection ) => YFullSelection | null;
 	updateSelection: ( newSelection: WPSelection ) => void;
 }
 
@@ -76,15 +65,18 @@ export function createBlockSelectionHistory(
 	};
 
 	/**
-	 * Update the selection history with a new selection.
+	 * Convert a selection to positions in the document as it is now. The
+	 * positions stay correct when the text around them changes later.
 	 * @param newSelection
 	 */
-	const updateSelection = ( newSelection: WPSelection ): void => {
+	const resolveSelection = (
+		newSelection: WPSelection
+	): YFullSelection | null => {
 		if (
 			! newSelection?.selectionStart?.clientId ||
 			! newSelection?.selectionEnd?.clientId
 		) {
-			return;
+			return null;
 		}
 
 		const { selectionStart, selectionEnd } = newSelection;
@@ -94,7 +86,19 @@ export function createBlockSelectionHistory(
 		);
 		const end = convertWPBlockSelectionToSelection( selectionEnd, ydoc );
 
-		addToHistory( { start, end } );
+		return { start, end };
+	};
+
+	/**
+	 * Update the selection history with a new selection.
+	 * @param newSelection
+	 */
+	const updateSelection = ( newSelection: WPSelection ): void => {
+		const selection = resolveSelection( newSelection );
+
+		if ( selection ) {
+			addToHistory( selection );
+		}
 	};
 
 	/**
@@ -126,7 +130,9 @@ export function createBlockSelectionHistory(
 	};
 
 	return {
+		addSelection: addToHistory,
 		getSelectionHistory,
+		resolveSelection,
 		updateSelection,
 	};
 }
@@ -146,14 +152,16 @@ function convertWPBlockSelectionToSelection(
 	const attributes = block?.get( 'attributes' );
 	const attributeKey = selection.attributeKey;
 
-	const changedYText = attributeKey
-		? attributes?.get( attributeKey )
-		: undefined;
+	let changedYText: Y.Text | null = null;
+	if ( attributeKey && attributes ) {
+		changedYText = getYTextByAttributeKey( attributes, attributeKey );
+	}
 
-	const isYText = changedYText instanceof Y.Text;
-	const isFullyDefinedSelection = attributeKey && clientId;
-
-	if ( ! isYText || ! isFullyDefinedSelection ) {
+	if (
+		! ( changedYText instanceof Y.Text ) ||
+		! attributeKey ||
+		! clientId
+	) {
 		// We either don't have a valid YText (it's been deleted) or we've
 		// been passed a selection that's just a block clientId.
 		// Store as BlockSelection.
@@ -166,7 +174,10 @@ function convertWPBlockSelectionToSelection(
 	const offset = selection.offset ?? 0;
 	const relativePosition = Y.createRelativePositionFromTypeIndex(
 		changedYText,
-		richTextOffsetToHtmlIndex( changedYText.toString(), offset )
+		richTextOffsetToHtmlIndex(
+			changedYText.toString(),
+			asRichTextOffset( offset )
+		)
 	);
 
 	return {

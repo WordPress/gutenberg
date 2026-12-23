@@ -19,13 +19,6 @@
 	padding-bottom: $grid-unit-10;
 }
 
-// Toolbar variant: Dark border (high contrast)
-.block-editor-media-replace-flow__options.is-variant-toolbar {
-	.block-editor-media-replace-flow__media-upload-menu:not(:empty) + .block-editor-media-flow__url-input {
-		border-top-color: $gray-900;
-	}
-}
-
 .block-editor-media-flow__url-input {
 	margin-right: -$grid-unit-10;
 	margin-left: -$grid-unit-10;
@@ -62,24 +55,6 @@
 
 		.block-editor-link-control__search-actions {
 			padding: $grid-unit-10 0 0;
-		}
-	}
-}
-
-.block-editor-media-flow__error {
-	padding: 0 20px 20px 20px;
-	max-width: 255px;
-
-	.components-with-notices-ui {
-		max-width: 255px;
-
-		.components-notice__content {
-			overflow: hidden;
-			word-wrap: break-word;
-		}
-		.components-notice__dismiss {
-			position: absolute;
-			right: 10px;
 		}
 	}
 }

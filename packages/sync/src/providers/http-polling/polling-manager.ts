@@ -1,25 +1,16 @@
-/**
- * WordPress dependencies
- */
-import { applyFilters } from '@wordpress/hooks';
-
-/**
- * External dependencies
- */
+import { addAction, applyFilters, removeAction } from '@wordpress/hooks';
 import * as Y from 'yjs';
 import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
 import type { Awareness } from 'y-protocols/awareness';
 import { removeAwarenessStates } from 'y-protocols/awareness';
 import * as syncProtocol from 'y-protocols/sync';
-
-/**
- * Internal dependencies
- */
 import {
 	DEFAULT_CLIENT_LIMIT_PER_ROOM,
 	ERROR_RETRY_DELAYS_SOLO_MS,
 	ERROR_RETRY_DELAYS_WITH_COLLABORATORS_MS,
+	MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES,
+	MIN_SYNC_REQUEST_BODY_SIZE_LIMIT_IN_BYTES,
 	MAX_ROOMS_PER_REQUEST,
 	MAX_UPDATE_SIZE_IN_BYTES,
 	POLLING_INTERVAL_IN_MS,
@@ -28,6 +19,7 @@ import {
 	DISCONNECT_DIALOG_RETRY_MS,
 	MANUAL_RETRY_INTERVAL_MS,
 } from './config';
+import { HEARTBEAT_LOGIN_ACTION } from '../../config';
 import { ConnectionError, ConnectionErrorCode } from '../../errors';
 import type { ConnectionStatus } from '../../types';
 import {
@@ -49,6 +41,7 @@ import {
 } from './utils';
 
 const POLLING_MANAGER_ORIGIN = 'polling-manager';
+const HOOK_NAMESPACE = 'core/sync/polling-manager';
 
 type LogFunction = (
 	message: string,
@@ -70,9 +63,9 @@ interface RegisterRoomOptions {
 	room: string;
 	doc: Y.Doc;
 	awareness: Awareness;
+	flushLocalUpdates?: () => void;
 	log: LogFunction;
 	onStatusChange: ( status: ConnectionStatus ) => void;
-	onSync: () => void;
 }
 
 interface RoomState {
@@ -98,102 +91,80 @@ interface RoomState {
 interface WPRestError {
 	code?: string;
 	message?: string;
-	data: { status: number };
+	data: { status: number; rooms?: string[] };
 }
 
 /**
  * Check if an error is a forbidden (403) response from the WordPress REST
  * API. These errors have a `data.status` property set by WP_Error.
  *
+ * A 403 with a body that is not JSON, such as a firewall's HTML error page,
+ * arrives from apiFetch as `invalid_json`. It does not come from the REST
+ * API's permission checks, so it uses the normal retry path.
+ *
  * @param error The caught error to inspect.
  */
 function isForbiddenError( error: unknown ): error is WPRestError {
-	return ( error as WPRestError | undefined )?.data?.status === 403;
+	return (
+		( error as WPRestError | undefined )?.data?.status === 403 &&
+		( error as WPRestError | undefined )?.code !== 'invalid_json'
+	);
 }
 
 /**
- * Try to identify which room caused a forbidden error by checking if any
- * room name from the request appears in the error message. The WordPress
- * REST API includes the room name in per-entity permission errors (e.g.
- * "You do not have permission to sync this entity: postType/post:123.").
- * Room names are never translated, so substring matching is reliable.
+ * Check if an error is the sync server's deterministic request-body-size
+ * rejection. The server rejects this before the sync handler stores updates, so
+ * the client can safely retry the exact same updates in smaller request bodies.
  *
- * Returns the room name if found, or null for generic auth failures
- * (e.g. "not logged in") where no specific room is identified.
- *
- * @param error The forbidden error, narrowed via isForbiddenError.
- * @param rooms The room names from the request payload.
+ * @param error The caught error to inspect.
  */
-function identifyForbiddenRoom(
-	error: WPRestError,
-	rooms: string[]
-): string | null {
-	const message = typeof error.message === 'string' ? error.message : '';
+function isRequestBodyTooLargeError( error: unknown ): error is WPRestError {
+	return (
+		( error as WPRestError | undefined )?.data?.status === 413 &&
+		( error as WPRestError | undefined )?.code ===
+			'rest_sync_body_too_large'
+	);
+}
 
-	// Sort rooms by length descending so the longest match wins. Room names
-	// embed numeric IDs (e.g. "postType/post:1", "postType/post:10"), and a
-	// shorter name can be a substring of a longer one. Without sorting, the
-	// iteration order is the room registration order, so a 403 referencing
-	// "postType/post:10" could incorrectly match "postType/post:1" first.
-	const sortedRooms = [ ...rooms ].sort( ( a, b ) => b.length - a.length );
-
-	for ( const room of sortedRooms ) {
-		if ( message.includes( room ) ) {
-			return room;
-		}
-	}
-
-	return null;
+/**
+ * Check if an error is the sync server's protocol mismatch signal. This
+ * indicates the client is running an outdated version of the code that is
+ * incompatible with the server, and the user should refresh to recover.
+ *
+ * @param error The caught error to inspect.
+ */
+function isProtocolMismatchError( error: unknown ): error is WPRestError {
+	return (
+		( error as WPRestError | undefined )?.code ===
+		'rest_sync_protocol_mismatch'
+	);
 }
 
 /**
  * Handle a 403 from the sync endpoint. Silently unregisters the affected
- * rooms, and restores pending updates for the remaining rooms so they retry on
- * the next poll cycle.
+ * rooms listed in the error data, and restores pending updates for the
+ * remaining rooms so they retry on the next poll cycle.
+ *
+ * If the error does not include room details, it is treated as a generic auth
+ * failure, such as an ended session, and every room keeps its updates.
  *
  * @param error          The forbidden error, narrowed via isForbiddenError.
  * @param requestedRooms The rooms that were in the failing request.
+ * @return Whether the error was a generic auth failure.
  */
 function handleForbiddenError(
 	error: WPRestError,
 	requestedRooms: SyncPayload[ 'rooms' ]
-): void {
-	const forbiddenRoom = identifyForbiddenRoom(
-		error,
-		requestedRooms.map( ( r ) => r.room )
+): boolean {
+	const requestedRoomNames = new Set(
+		requestedRooms.map( ( room ) => room.room )
 	);
+	const forbiddenRooms = Array.isArray( error.data.rooms )
+		? error.data.rooms.filter( ( room ) => requestedRoomNames.has( room ) )
+		: [];
 
-	if ( forbiddenRoom ) {
-		// A specific room was denied — unregister only that room.
-		const state = roomStates.get( forbiddenRoom );
-		if ( state ) {
-			state.log(
-				'Permission denied, unregistering room',
-				{ error },
-				'error',
-				true // force
-			);
-			unregisterRoom( forbiddenRoom, { sendDisconnectSignal: false } );
-		}
-
-		// Restore updates for remaining rooms so they can be retried on
-		// the next poll cycle.
-		for ( const room of requestedRooms ) {
-			if (
-				room.room === forbiddenRoom ||
-				! roomStates.has( room.room )
-			) {
-				continue;
-			}
-			const remainingState = roomStates.get( room.room )!;
-			if ( room.updates.length > 0 ) {
-				remainingState.updateQueue.restore( room.updates );
-			}
-		}
-	} else {
-		// Generic auth failure (e.g. not logged in) — unregister all rooms.
-		const rooms = [ ...roomStates.keys() ];
-		for ( const room of rooms ) {
+	if ( forbiddenRooms.length > 0 ) {
+		for ( const room of forbiddenRooms ) {
 			const state = roomStates.get( room );
 			if ( state ) {
 				state.log(
@@ -205,7 +176,30 @@ function handleForbiddenError(
 				unregisterRoom( room, { sendDisconnectSignal: false } );
 			}
 		}
+
+		// Restore updates for remaining rooms so they can be retried on
+		// the next poll cycle.
+		for ( const room of requestedRooms ) {
+			if ( forbiddenRooms.includes( room.room ) ) {
+				continue;
+			}
+			if ( ! roomStates.has( room.room ) ) {
+				continue;
+			}
+			const remainingState = roomStates.get( room.room )!;
+			if ( room.updates.length > 0 ) {
+				remainingState.updateQueue.restore( room.updates );
+			}
+		}
+
+		return false;
 	}
+
+	// The server rejected the request before it stored anything, so put back
+	// the exact updates, including any compaction.
+	restoreExactUpdates( { rooms: requestedRooms } );
+
+	return true;
 }
 
 const roomStates: Map< string, RoomState > = new Map();
@@ -349,14 +343,9 @@ function processAwarenessUpdate(
  *
  * @param update The typed update received
  * @param doc    The Yjs document
- * @param onSync Callback when sync is complete
  * @return A response update if needed (e.g., sync_step2 in response to sync_step1)
  */
-function processDocUpdate(
-	update: SyncUpdate,
-	doc: Y.Doc,
-	onSync: () => void
-): SyncUpdate | void {
+function processDocUpdate( update: SyncUpdate, doc: Y.Doc ): SyncUpdate | void {
 	const data = base64ToUint8Array( update.data );
 
 	switch ( update.type ) {
@@ -375,7 +364,6 @@ function processDocUpdate(
 				doc,
 				POLLING_MANAGER_ORIGIN
 			);
-			onSync();
 			return;
 		}
 
@@ -438,8 +426,10 @@ let hasCollaborators = false;
 let isActiveBrowser = 'visible' === document.visibilityState;
 let isPolling = false;
 let isUnloadPending = false;
+let loginSignalCount = 0;
 let pollInterval = POLLING_INTERVAL_IN_MS;
 let pollingTimeoutId: ReturnType< typeof setTimeout > | null = null;
+let syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
 
 // When more rooms are registered than the server allows per request
 // (MAX_ROOMS_PER_REQUEST), the primary room is sent every poll and the
@@ -519,6 +509,17 @@ function handleVisibilityChange() {
 }
 
 /**
+ * Resume polling after a login if a 403 paused it.
+ */
+function handleLogin() {
+	loginSignalCount++;
+
+	if ( ! isPolling ) {
+		poll();
+	}
+}
+
+/**
  * Select which rooms to include in the next sync request.
  *
  * The server caps requests at MAX_ROOMS_PER_REQUEST rooms. When fewer rooms are
@@ -561,6 +562,105 @@ function selectRoomsForRequest(): RoomState[] {
 	return overflowSlice;
 }
 
+const textEncoder = new TextEncoder();
+
+function getJsonByteLength( value: unknown ): number {
+	return textEncoder.encode( JSON.stringify( value ) ).byteLength;
+}
+
+function createPayloadRoom(
+	state: RoomState,
+	updates: SyncUpdate[] = []
+): SyncPayload[ 'rooms' ][ number ] {
+	return {
+		after: state.endCursor ?? 0,
+		awareness: state.localAwarenessState,
+		client_id: state.clientId,
+		room: state.room,
+		updates,
+	};
+}
+
+function getUpdatePayloadSizeDelta(
+	existingUpdateCount: number,
+	update: SyncUpdate
+): number {
+	const commaSize = existingUpdateCount === 0 ? 0 : 1;
+	return commaSize + getJsonByteLength( update );
+}
+
+function buildPayloadForRequest( selectedRoomStates: RoomState[] ): {
+	payload: SyncPayload;
+	roomsInRequest: RoomState[];
+} {
+	const payload: SyncPayload = { rooms: [] };
+	const roomsInRequest: RoomState[] = [];
+
+	for ( const state of selectedRoomStates ) {
+		const room = createPayloadRoom( state );
+		const candidate = { rooms: [ ...payload.rooms, room ] };
+		if (
+			payload.rooms.length > 0 &&
+			getJsonByteLength( candidate ) > syncRequestBodySizeLimit
+		) {
+			break;
+		}
+
+		payload.rooms.push( room );
+		roomsInRequest.push( state );
+	}
+
+	const pendingUpdates = roomsInRequest.map( ( state ) =>
+		state.updateQueue.peek()
+	);
+	const sentUpdateCounts = roomsInRequest.map( () => 0 );
+
+	let payloadSize = getJsonByteLength( payload );
+	let addedUpdate = true;
+
+	while ( addedUpdate ) {
+		addedUpdate = false;
+
+		for ( let i = 0; i < roomsInRequest.length; i++ ) {
+			const update = pendingUpdates[ i ][ sentUpdateCounts[ i ] ];
+
+			if ( ! update ) {
+				continue;
+			}
+
+			const sizeDelta = getUpdatePayloadSizeDelta(
+				sentUpdateCounts[ i ],
+				update
+			);
+			if ( payloadSize + sizeDelta > syncRequestBodySizeLimit ) {
+				continue;
+			}
+
+			sentUpdateCounts[ i ]++;
+			payloadSize += sizeDelta;
+			addedUpdate = true;
+		}
+	}
+
+	for ( let i = 0; i < roomsInRequest.length; i++ ) {
+		payload.rooms[ i ].updates = roomsInRequest[ i ].updateQueue.take(
+			sentUpdateCounts[ i ]
+		);
+	}
+
+	return { payload, roomsInRequest };
+}
+
+function restoreExactUpdates( payload: SyncPayload ): void {
+	for ( const room of payload.rooms ) {
+		if ( ! roomStates.has( room.room ) || room.updates.length === 0 ) {
+			continue;
+		}
+
+		roomStates.get( room.room )!.updateQueue.restoreExact( room.updates );
+	}
+}
+
 function poll(): void {
 	isPolling = true;
 	pollingTimeoutId = null;
@@ -576,20 +676,12 @@ function poll(): void {
 		// cancels a beforeunload dialog.
 		isUnloadPending = false;
 
-		// Create a payload with all queued updates. We include rooms even if they
-		// have no updates to ensure we receive any incoming updates. Note that we
-		// withhold our own updates until we detect another collaborator using the
-		// queue's pause / resume mechanism.
-		const roomsInRequest = selectRoomsForRequest();
-		const payload: SyncPayload = {
-			rooms: roomsInRequest.map( ( state ) => ( {
-				after: state.endCursor ?? 0,
-				awareness: state.localAwarenessState,
-				client_id: state.clientId,
-				room: state.room,
-				updates: state.updateQueue.get(),
-			} ) ),
-		};
+		// Create a payload with queued updates. We include rooms even if they
+		// have no updates to ensure we receive any incoming updates, while keeping
+		// the serialized body below the server's aggregate request-size limit.
+		const { payload, roomsInRequest } = buildPayloadForRequest(
+			selectRoomsForRequest()
+		);
 
 		// Emit 'connecting' status only for rooms in this request. Rooms
 		// rotated out of this poll keep their prior status.
@@ -597,12 +689,15 @@ function poll(): void {
 			state.onStatusChange( { status: 'connecting' } );
 		} );
 
+		const loginSignalCountAtRequest = loginSignalCount;
+
 		try {
 			const { rooms } = await postSyncUpdate( payload );
 
 			// Emit 'connected' status.
 			consecutiveFailures = 0;
 			isManualRetry = false;
+			syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
 			roomsInRequest.forEach( ( state ) => {
 				// Skip rooms unregistered during the await (e.g. the
 				// size-limit handler in onDocUpdate). Their terminal
@@ -709,16 +804,87 @@ function poll(): void {
 			// A 403 response means the user does not have permission to
 			// sync a specific entity. Silently unregister the affected
 			// room(s) and let polling continue for the rest.
+			// A 403 without room details pauses polling.
 			if ( isForbiddenError( error ) ) {
-				handleForbiddenError( error, payload.rooms );
+				const isGenericAuthFailure = handleForbiddenError(
+					error,
+					payload.rooms
+				);
 
-				// If every room was unregistered, stop the poll loop
-				// instead of scheduling another tick. Reset isPolling
-				// so a future registerRoom() call can restart it.
-				if ( roomStates.size === 0 ) {
+				// Heartbeat sends the login signal once. If it came during
+				// this request, retry instead of pausing.
+				const shouldPause =
+					isGenericAuthFailure &&
+					loginSignalCount === loginSignalCountAtRequest;
+
+				if ( shouldPause ) {
+					for ( const state of roomStates.values() ) {
+						state.log(
+							'Permission denied, pausing sync until the user logs in again',
+							{ error },
+							'error',
+							true // force
+						);
+					}
+				}
+
+				// Stop the poll loop. Reset isPolling so that a login or
+				// registerRoom() can restart it.
+				if ( shouldPause || roomStates.size === 0 ) {
 					isPolling = false;
 					return;
 				}
+			} else if ( isRequestBodyTooLargeError( error ) ) {
+				syncRequestBodySizeLimit = Math.max(
+					MIN_SYNC_REQUEST_BODY_SIZE_LIMIT_IN_BYTES,
+					Math.floor( syncRequestBodySizeLimit / 2 )
+				);
+				pollInterval = hasCollaborators
+					? ERROR_RETRY_DELAYS_WITH_COLLABORATORS_MS[ 0 ]
+					: ERROR_RETRY_DELAYS_SOLO_MS[ 0 ];
+				restoreExactUpdates( payload );
+
+				for ( const room of payload.rooms ) {
+					if ( ! roomStates.has( room.room ) ) {
+						continue;
+					}
+
+					roomStates.get( room.room )!.log(
+						'Sync request body too large, retrying with smaller batches',
+						{
+							error,
+							nextPoll: pollInterval,
+							syncRequestBodySizeLimit,
+						},
+						'error',
+						true // force
+					);
+				}
+			} else if ( isProtocolMismatchError( error ) ) {
+				// The server explicitly signaled a protocol mismatch, so we fail
+				// gracefully instead of retrying indefinitely. This can happen if
+				// the client is running an outdated version of the code that is
+				// incompatible with the server.
+				const affectedRooms = [ ...roomStates.entries() ];
+
+				for ( const [ , state ] of affectedRooms ) {
+					state.onStatusChange( {
+						status: 'disconnected',
+						error: new ConnectionError(
+							ConnectionErrorCode.PROTOCOL_MISMATCH,
+							'Protocol mismatch between client and server'
+						),
+					} );
+				}
+
+				// Skip the server-side disconnect signal: by definition the
+				// server can't speak our protocol, so sending one is pointless.
+				for ( const [ room ] of affectedRooms ) {
+					unregisterRoom( room, { sendDisconnectSignal: false } );
+				}
+
+				isPolling = false;
+				return;
 			} else {
 				// Use the explicit retry delay schedule for backoff.
 				consecutiveFailures++;
@@ -806,8 +972,8 @@ function registerRoom( {
 	room,
 	doc,
 	awareness,
+	flushLocalUpdates,
 	log,
-	onSync,
 	onStatusChange,
 }: RegisterRoomOptions ): void {
 	if ( roomStates.has( room ) ) {
@@ -907,8 +1073,12 @@ function registerRoom( {
 		onStatusChange,
 		processAwarenessUpdate: ( state: AwarenessState ) =>
 			processAwarenessUpdate( state, awareness ),
-		processDocUpdate: ( update: SyncUpdate ) =>
-			processDocUpdate( update, doc, onSync ),
+		processDocUpdate: ( update: SyncUpdate ) => {
+			// Local updates that wait in the sync manager were made before
+			// this update arrived, so they are applied first.
+			flushLocalUpdates?.();
+			return processDocUpdate( update, doc );
+		},
 		room,
 		unregister,
 		updateQueue,
@@ -922,6 +1092,7 @@ function registerRoom( {
 		window.addEventListener( 'beforeunload', handleBeforeUnload );
 		window.addEventListener( 'pagehide', handlePageHide );
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
+		addAction( HEARTBEAT_LOGIN_ACTION, HOOK_NAMESPACE, handleLogin );
 		areListenersRegistered = true;
 	}
 
@@ -963,10 +1134,12 @@ function unregisterRoom(
 			'visibilitychange',
 			handleVisibilityChange
 		);
+		removeAction( HEARTBEAT_LOGIN_ACTION, HOOK_NAMESPACE );
 		areListenersRegistered = false;
 		hasCheckedConnectionLimit = false;
 		consecutiveFailures = 0;
 		roomOverflowOffset = 0;
+		syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
 	}
 }
 
@@ -984,6 +1157,14 @@ function retryNow(): void {
 		pollingTimeoutId = null;
 		poll();
 	}
+}
+
+/**
+ * Immediately retries the sync connection instead of waiting for the next
+ * automatic retry. See `retryNow`.
+ */
+export function retrySyncConnection(): void {
+	pollingManager.retryNow();
 }
 
 export const pollingManager: PollingManager = {

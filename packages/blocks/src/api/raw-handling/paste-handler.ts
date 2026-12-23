@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { getPhrasingContentSchema, removeInvalidHTML } from '@wordpress/dom';
-
-/**
- * Internal dependencies
- */
 import { htmlToBlocks } from './html-to-blocks';
 import { hasBlockSupport } from '../registration';
 import { getBlockInnerHTML } from '../serializer';
@@ -18,6 +11,7 @@ import phrasingContentReducer from './phrasing-content-reducer';
 import headRemover from './head-remover';
 import msListConverter from './ms-list-converter';
 import msListIgnore from './ms-list-ignore';
+import msCommentRemover from './ms-comment-remover';
 import listReducer from './list-reducer';
 import imageCorrector from './image-corrector';
 import blockquoteNormaliser from './blockquote-normaliser';
@@ -27,7 +21,9 @@ import shortcodeConverter from './shortcode-converter';
 import markdownConverter from './markdown-converter';
 import iframeRemover from './iframe-remover';
 import googleDocsUIDRemover from './google-docs-uid-remover';
+import nonBreakingSpaceCorrector from './non-breaking-space-corrector';
 import htmlFormattingRemover from './html-formatting-remover';
+import formatSpaceCorrector from './format-space-corrector';
 import brRemover from './br-remover';
 import { deepFilterHTML, isPlain, getBlockContentSchema } from './utils';
 import emptyParagraphRemover from './empty-paragraph-remover';
@@ -35,7 +31,7 @@ import slackParagraphCorrector from './slack-paragraph-corrector';
 import isLatexMathMode from './latex-to-math';
 import { createBlock } from '../factory';
 import headingTransformer from './heading-transformer';
-import type { Block } from '../../types';
+import type { Block, RawHandlerOptions } from '../../types';
 
 const log = ( ...args: unknown[] ): void => window?.console?.log?.( ...args );
 
@@ -51,6 +47,7 @@ function filterInlineHTML( HTML: string ): string {
 		headRemover,
 		googleDocsUIDRemover,
 		msListIgnore,
+		msCommentRemover,
 		phrasingContentReducer,
 		commentRemover,
 	] );
@@ -62,7 +59,12 @@ function filterInlineHTML( HTML: string ): string {
 		true
 	);
 
-	HTML = deepFilterHTML( HTML, [ htmlFormattingRemover, brRemover ] );
+	HTML = deepFilterHTML( HTML, [
+		nonBreakingSpaceCorrector,
+		htmlFormattingRemover,
+		formatSpaceCorrector,
+		brRemover,
+	] );
 
 	// Allows us to ask for this information when we get a report.
 	log( 'Processed inline HTML:\n\n', HTML );
@@ -89,12 +91,7 @@ export function pasteHandler( {
 	plainText = '',
 	mode = 'AUTO',
 	tagName,
-}: {
-	HTML?: string;
-	plainText?: string;
-	mode?: 'AUTO' | 'INLINE' | 'BLOCKS';
-	tagName?: string;
-} ): Block[] | string {
+}: RawHandlerOptions ): Block[] | string {
 	// Allows us to ask for this information when we get a report.
 	log( 'Received HTML (pasteHandler):\n\n', HTML );
 	log( 'Received plain text (pasteHandler):\n\n', plainText );
@@ -143,7 +140,7 @@ export function pasteHandler( {
 	// * There is no HTML version, or it has no formatting.
 	const isPlainText = plainText && ( ! HTML || isPlain( HTML ) );
 
-	if ( isPlainText && isLatexMathMode( plainText ) ) {
+	if ( mode !== 'INLINE' && isPlainText && isLatexMathMode( plainText ) ) {
 		return [ createBlock( 'core/math', { latex: plainText } ) ];
 	}
 
@@ -166,7 +163,26 @@ export function pasteHandler( {
 	// empty HTML strings are included.
 	const hasShortcodes = pieces.length > 1;
 
-	if ( isPlainText && ! hasShortcodes ) {
+	// A shortcode whose block saves it unchanged was not converted, so it stays
+	// in the text, unless the text would strip some of its HTML.
+	const hasShortcodeTransforms = pieces.some( ( piece ) => {
+		if ( typeof piece === 'string' ) {
+			return false;
+		}
+		const shortcode = piece.originalContent ?? '';
+		return (
+			getBlockInnerHTML( piece ) !== shortcode ||
+			removeInvalidHTML(
+				shortcode,
+				getPhrasingContentSchema( 'paste' ) as Parameters<
+					typeof removeInvalidHTML
+				>[ 1 ],
+				true
+			) !== shortcode
+		);
+	} );
+
+	if ( isPlainText && ! hasShortcodeTransforms ) {
 		// Switch to inline mode if:
 		// * The current mode is AUTO.
 		// * The original plain text had no line breaks.
@@ -206,6 +222,7 @@ export function pasteHandler( {
 
 			const filters = [
 				googleDocsUIDRemover,
+				msCommentRemover,
 				msListConverter,
 				headRemover,
 				listReducer,
@@ -231,7 +248,13 @@ export function pasteHandler( {
 			piece = normaliseBlocks( piece );
 			piece = deepFilterHTML(
 				piece,
-				[ htmlFormattingRemover, brRemover, emptyParagraphRemover ],
+				[
+					nonBreakingSpaceCorrector,
+					htmlFormattingRemover,
+					formatSpaceCorrector,
+					brRemover,
+					emptyParagraphRemover,
+				],
 				blockContentSchema
 			);
 
