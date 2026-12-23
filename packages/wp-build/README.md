@@ -9,6 +9,7 @@ Build tool for WordPress plugins.
 - **Transpilation**: Converts TypeScript/JSX source code to both CommonJS (`build/`) and ESM (`build-module/`) formats using Rolldown
 - **Style Compilation**: Processes SCSS files and CSS modules, generating LTR and RTL versions
 - **Bundling**: Creates browser-ready bundles for WordPress scripts and modules
+- **Translator Comments**: Keeps `translators:` comments next to the `__()`, `_x()`, `_n()` and `_nx()` calls they describe in the transpiled and unminified output, so `wp i18n make-pot` can extract them from the built files
 - **PHP Generation**: Automatically generates PHP registration files for scripts, modules, and styles
 - **Watch Mode**: Incremental rebuilds during development
 
@@ -306,6 +307,28 @@ This allows your packages to consume third-party dependencies as externals:
 - Dependencies are tracked in `.asset.php` files
 
 If `handlePrefix` is omitted, it defaults to the namespace key (e.g., `"woo"` → `woo-cart`).
+
+### `wpPlugin.externals`
+
+Individual packages to read from a classic script's global instead of bundling, when the package does not follow a namespace's naming or other code on the page already loads it as a script. Each entry needs the script's `handle` and `global`:
+
+```json
+{
+	"wpPlugin": {
+		"externals": {
+			"@acme/connection": {
+				"handle": "acme-connection",
+				"global": "AcmeConnection"
+			}
+		}
+	}
+}
+```
+
+- `import { useConnection } from '@acme/connection'` → `window.AcmeConnection` with handle `acme-connection`, in both scripts and script modules
+- Only the exact package name matches: an import of a subpath, such as `@acme/connection/hooks`, is still bundled
+- Your plugin must register the script under that handle
+- Routes load the script; for other script modules, enqueue it on the page yourself, as with any classic script a module imports
 
 ### `wpPlugin.pages` (Experimental)
 

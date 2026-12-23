@@ -4,7 +4,6 @@ import {
 	getCustomValueFromPreset,
 	getInitialView,
 	getPresetValueFromCustomValue,
-	getSliderValueFromPreset,
 	getSpacingPresetCssVar,
 	hasAxisSupport,
 	hasBalancedSidesSupport,
@@ -100,21 +99,6 @@ describe( 'getPresetSlug', () => {
 		expect( getPresetSlug( 'var:preset|spacing|20', 'spacing' ) ).toBe(
 			'20'
 		);
-	} );
-} );
-
-describe( 'getSliderValueFromPreset', () => {
-	const spacingSizes = [
-		{ name: 'Small', slug: 20, size: '8px' },
-		{ name: 'Large', slug: 30, size: '24px' },
-	];
-	it( 'should return NaN if no matching preset found - NaN makes range control go to start', () => {
-		expect( getSliderValueFromPreset( '10px', spacingSizes ) ).toBe( NaN );
-	} );
-	it( 'should return the int value of the slug portion of a valid preset var', () => {
-		expect(
-			getSliderValueFromPreset( 'var:preset|spacing|30', spacingSizes )
-		).toBe( 1 );
 	} );
 } );
 

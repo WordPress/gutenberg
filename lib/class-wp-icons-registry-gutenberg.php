@@ -1,4 +1,9 @@
 <?php
+/**
+ * Icons registry support.
+ *
+ * @package gutenberg
+ */
 
 class WP_Icons_Registry_Gutenberg extends WP_Icons_Registry {
 	/**
