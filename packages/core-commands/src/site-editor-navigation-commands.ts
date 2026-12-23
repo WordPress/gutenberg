@@ -278,9 +278,7 @@ const getNavigationCommandLoaderPerTemplate = (
 			) {
 				return [];
 			}
-			const isClassicSiteEditor = !! getPath(
-				window.location.href
-			)?.includes( 'site-editor.php' );
+			const isClassicSiteEditor = isInClassicSiteEditor();
 			const result: CommandConfig[] = [];
 			result.push(
 				...orderedRecords.map< CommandConfig >( ( record ) => {
