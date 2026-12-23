@@ -21,7 +21,7 @@ import {
 	CRDT_AUTOSAVE_SNAPSHOT_KEY,
 	entityContainsSnapshot,
 	getEntitySnapshot,
-	retrySyncConnection,
+	retryEntitySyncConnection,
 } from './sync';
 import {
 	SelectionType,
@@ -41,7 +41,7 @@ const lockedApis = {
 	CRDT_AUTOSAVE_SNAPSHOT_KEY,
 	entityContainsSnapshot,
 	getEntitySnapshot,
-	retrySyncConnection,
+	retrySyncConnection: retryEntitySyncConnection,
 	useActiveCollaborators,
 	useResolvedSelection,
 	useOnCollaboratorJoin,

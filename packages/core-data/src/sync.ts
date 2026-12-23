@@ -17,6 +17,7 @@ import {
 } from '@wordpress/sync';
 import {
 	registerEntitySyncManager,
+	getEntitySyncManager,
 	type EntitySyncBeforeSaveContext,
 	type EntitySyncCollectionHandlers,
 	type EntitySyncEditOptions,
@@ -25,6 +26,8 @@ import {
 	type EntitySyncRecordHandlers,
 	type EntitySyncRecordId,
 } from './entity-sync';
+import type { BaseAwareness } from './awareness/base-awareness';
+import type { PostEditorAwareness } from './awareness/post-editor-awareness';
 import { DEFAULT_ENTITY_KEY } from './entities';
 import { unlock } from './lock-unlock';
 import { STORE_NAME } from './name';
@@ -43,7 +46,6 @@ export {
 	CRDT_RECORD_MAP_KEY,
 	LOCAL_EDITOR_ORIGIN,
 	LOCAL_UNDO_IGNORED_ORIGIN,
-	retrySyncConnection,
 };
 
 /**
@@ -243,6 +245,17 @@ export function createDefaultEntitySyncManager(
 		data.select( STORE_NAME ).getEntityConfig( kind, name )?.syncConfig;
 
 	return {
+		services: {
+			getAwareness( objectType, objectId ) {
+				const awareness = getSyncManager()?.getAwareness<
+					PostEditorAwareness | BaseAwareness
+				>( objectType, objectId );
+				// Start tracking selections only when the editor requests awareness.
+				awareness?.setUp();
+				return awareness;
+			},
+			retry: retrySyncConnection,
+		},
 		shouldSync( kind, name ) {
 			return Boolean( getSyncManager() && getSyncConfig( kind, name ) );
 		},
@@ -584,6 +597,10 @@ function createCollectionHandlers(
 			);
 		},
 	};
+}
+
+export function retryEntitySyncConnection(): void {
+	getEntitySyncManager()?.services?.retry?.();
 }
 
 // The experiment flag is printed before this script loads, so the default
