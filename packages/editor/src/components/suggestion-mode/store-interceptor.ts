@@ -70,6 +70,7 @@ import {
 	mergeProposedAttributes,
 	proposedAttributes,
 	readSuggestionMarker,
+	readSuggestionMarkers,
 	withAuthorMarker,
 	withProposedAttributes,
 	withSuggestionMarker,
@@ -443,73 +444,51 @@ function stripSystemMetadata(
 }
 
 /**
- * Detect whether a delta represents the acceptance of a known suggestion that
- * has been propagated to this client — most often, another peer clicked
- * "Apply suggestion" and the resulting block-attribute change arrived through
- * the sync layer. For each note linked to the block via `metadata.noteId`,
- * the comment's `_wp_suggestion` payload is consulted; when every changed
- * attribute lands on an `after` value declared by one of those payloads, the
- * change is treated as an apply and the interceptor adopts `current` as the
- * new baseline rather than reverting.
+ * Whether a change is a suggestion accepted on another client landing here,
+ * rather than an edit made here. Reverting it would sync back and undo the
+ * accept.
  *
- * Without this check the interceptor — running on the suggester's side —
- * reverts the incoming applied attributes, then propagates that revert back
- * through the sync layer, which undoes the apply on the accepter's screen
- * a moment after they clicked.
+ * An accept writes the proposed values and drops the proposal in one update.
+ * Matching values are not enough: picking the proposed value again produces
+ * them too, but leaves the proposal on the block. The note's status is not
+ * consulted because it syncs separately and can arrive later.
  *
- * @param notes             The suggestion store's note lookup, or `null`.
- * @param currentAttributes Block attributes after the mutation.
- * @param delta             Output of `diffAttributes`.
- * @param delta.changed     Changed attribute values keyed by attribute.
- * @return True when every changed key matches a suggestion's `after`.
+ * @param before        Attributes before the change, marker included.
+ * @param baseline      `before` with system metadata taken from `current`.
+ * @param current       Attributes after the change.
+ * @param delta         Output of `diffAttributes`.
+ * @param delta.changed Changed attribute values keyed by attribute.
+ * @return True when every changed value comes from a dropped proposal.
  */
 function isAcceptedSuggestionChange(
-	notes: SuggestionLookup | null,
-	currentAttributes: Record< string, any > | null | undefined,
+	before: Record< string, any >,
+	baseline: Record< string, any >,
+	current: Record< string, any >,
 	delta: { changed: Record< string, any > }
 ): boolean {
-	if ( ! notes ) {
+	const authorOf = ( marker: SuggestionMarker ) =>
+		String( marker.authorId ?? '' );
+	const stillProposing = new Set(
+		readSuggestionMarkers( current )
+			.filter( proposedAttributes )
+			.map( authorOf )
+	);
+	const accepted = readSuggestionMarkers( before ).filter(
+		( marker ) =>
+			proposedAttributes( marker ) &&
+			! stillProposing.has( authorOf( marker ) )
+	);
+	if ( accepted.length === 0 ) {
 		return false;
 	}
-	const noteIds = readNoteIds( currentAttributes?.metadata );
-	if ( noteIds.length === 0 ) {
-		return false;
-	}
-	const changedKeys = Object.keys( delta.changed );
-	if ( changedKeys.length === 0 ) {
-		return false;
-	}
-
-	const matched = new Set< string >();
-	for ( const noteId of noteIds ) {
-		const payload = notes.getSuggestion( noteId )?.payload;
-		if ( ! payload ) {
-			continue;
-		}
-		for ( const op of payload.operations ) {
-			if ( op.type !== 'attribute-set' ) {
-				continue;
-			}
-			if (
-				! Object.prototype.hasOwnProperty.call(
-					delta.changed,
-					op.attribute
-				)
-			) {
-				continue;
-			}
-			if (
-				shallowAttributeEquals(
-					op.after,
-					currentAttributes?.[ op.attribute ]
-				)
-			) {
-				matched.add( op.attribute );
-			}
-		}
-	}
-
-	return changedKeys.every( ( key ) => matched.has( key ) );
+	const expected = accepted.reduce(
+		( attributes, marker ) =>
+			mergeProposedAttributes( attributes, proposedAttributes( marker ) ),
+		baseline
+	);
+	return Object.keys( delta.changed ).every( ( key ) =>
+		shallowAttributeEquals( expected[ key ], current[ key ] )
+	);
 }
 
 /**
@@ -1817,6 +1796,7 @@ export default function SuggestionStoreInterceptor() {
 				// snapshot before diffing makes them invisible to the diff,
 				// keeps the revert payload from clobbering them, and prevents
 				// them from leaking into the user's overlay.
+				const before = previous;
 				const adopted = adoptNoteMarkers(
 					adoptSystemMetadata( previous, current ),
 					current
@@ -1851,15 +1831,12 @@ export default function SuggestionStoreInterceptor() {
 					continue;
 				}
 
-				// Remote sync of a suggestion accepted on another client:
-				// when every changed attribute matches the `after` value of
-				// a suggestion attached to this block, adopt the change as
-				// the new baseline. Without this branch the interceptor
-				// reverts the apply, and the revert round-trips back through
-				// the sync layer, undoing the apply on the accepter's screen.
+				// A suggestion accepted on another client: adopt it as the new
+				// baseline.
 				if (
 					isAcceptedSuggestionChange(
-						suggestionNotes,
+						before,
+						previous,
 						current,
 						delta
 					)
