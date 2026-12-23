@@ -138,11 +138,28 @@ export function analyzeTextEdit(
 }
 
 /**
- * Cap on how far a replacement is widened toward its word boundaries. Text
- * without whitespace separators — CJK prose, a long URL — would otherwise
- * widen a one-character correction across the whole run.
+ * Cap on how far a replacement is widened toward its word boundaries, so a
+ * one-character correction in a very long word stays readable.
  */
 const MAX_WORD_WIDEN_CHARS = 40;
+
+let wordSegmenter: Intl.Segmenter | undefined;
+
+/**
+ * The bounds of the word an offset falls inside.
+ *
+ * @param text   Plain text.
+ * @param offset Offset between two characters.
+ * @return The word's bounds, or the offset twice when it is already on a word
+ *         boundary.
+ */
+function wordBoundsAt( text: string, offset: number ): [ number, number ] {
+	wordSegmenter ??= new Intl.Segmenter( undefined, { granularity: 'word' } );
+	const segment = wordSegmenter.segment( text ).containing( offset );
+	return segment && segment.index < offset
+		? [ segment.index, segment.index + segment.segment.length ]
+		: [ offset, offset ];
+}
 
 /**
  * Widen a replacement to the whole words it lands inside.
@@ -154,6 +171,8 @@ const MAX_WORD_WIDEN_CHARS = 40;
  * notes quoting fragments of words, neither of which a reviewer can act on.
  * Snapping both ends out to the surrounding word boundaries proposes the
  * correction the way a person would describe it: replace "teh" with "the".
+ * An end already on a word boundary stays put, so punctuation next to a
+ * replaced word, and the next word in text without spaces, are left alone.
  *
  * The prefix and suffix are shared by construction, so extending the range in
  * the previous text extends it by the identical characters in the next text.
@@ -175,26 +194,14 @@ export function widenReplaceToWords(
 	if ( edit.kind !== 'replace' ) {
 		return edit;
 	}
-	const isWordChar = ( char: string | undefined ) =>
-		typeof char === 'string' && ! /\s/.test( char );
-
-	let start = edit.start;
-	while (
-		start > 0 &&
-		edit.start - start < MAX_WORD_WIDEN_CHARS &&
-		isWordChar( prevText[ start - 1 ] )
-	) {
-		start--;
-	}
-
-	let end = edit.end;
-	while (
-		end < prevText.length &&
-		end - edit.end < MAX_WORD_WIDEN_CHARS &&
-		isWordChar( prevText[ end ] )
-	) {
-		end++;
-	}
+	const start = Math.max(
+		wordBoundsAt( prevText, edit.start )[ 0 ],
+		edit.start - MAX_WORD_WIDEN_CHARS
+	);
+	const end = Math.min(
+		wordBoundsAt( prevText, edit.end )[ 1 ],
+		edit.end + MAX_WORD_WIDEN_CHARS
+	);
 
 	if ( start === edit.start && end === edit.end ) {
 		return edit;
@@ -306,16 +313,16 @@ export interface EditRefusal {
 
 export interface MarkerAction {
 	/** Action kind. */
-	type: 'insert-add' | 'grow-add' | 'wrap-del' | 'remove-add';
-	/** Text to insert/append (insert-add, grow-add). */
+	type: 'insert-add' | 'grow-add' | 'wrap-del' | 'remove-add' | 'replace';
+	/** Text to insert/append (insert-add, grow-add, replace). */
 	text?: string;
-	/** HTML of the inserted run when it carries formatting or objects (insert-add, grow-add). */
+	/** HTML of the inserted run when it carries formatting or objects (insert-add, grow-add, replace). */
 	html?: string;
 	/** Insertion offset (insert-add, grow-add). */
 	at?: number;
-	/** Range start (wrap-del). */
+	/** Range start (wrap-del, replace). */
 	start?: number;
-	/** Range end (wrap-del). */
+	/** Range end (wrap-del, replace). */
 	end?: number;
 	/** Existing marker id to reuse (grow-add, remove-add). */
 	id?: string;
@@ -338,7 +345,7 @@ export interface MarkerAction {
  *   - delete text inside or over another author's
  *     `add` or `del` marker                           -> new `del` nested in or stacked on it
  *   - delete the author's own `add` text              -> remove that marker (un-add)
- *   - replace unmarked text (type-over)               -> `del` over the old run + `add` for the new
+ *   - replace unmarked text (type-over)               -> one `replace`: `add` for the new text, then `del` over the old, under one id
  *
  * An edit over the author's own markers that none of these covers returns no
  * actions and a refusal.
@@ -540,14 +547,9 @@ export function planEditMarkers(
 			kind: 'replace',
 			actions: [
 				{
-					type: 'wrap-del',
+					type: 'replace',
 					start: replaceEdit.start,
 					end: replaceEdit.end,
-					newNote: true,
-				},
-				{
-					type: 'insert-add',
-					at: replaceEdit.end,
 					text: replaceEdit.insertedText,
 					...( html ? { html } : {} ),
 					newNote: true,
@@ -569,9 +571,6 @@ export function planEditMarkers(
  * Execute a marker plan against a value, returning the marked value. Pure: the
  * caller resolves note ids (creating one note per `newNote` action) and passes
  * them in `ids`, in the same order the actions appear; this only writes markers.
- *
- * `wrap-del` before `insert-add` in a replace is order-safe: wrapping existing
- * text doesn't change the value length, so a later action's offset stays valid.
  *
  * @param value            Block attribute value to mark (RichTextData or other).
  * @param actions          Plan from `planEditMarkers`.
@@ -642,6 +641,33 @@ export function applyEditPlan(
 				if ( wrapped ) {
 					result = wrapped;
 				}
+				break;
+			}
+			case 'replace': {
+				// The same markers typing over a selection writes: the new
+				// text ahead of the text it replaces, one id for both.
+				const id = ids[ idIndex++ ];
+				const wrapped = wrapSuggestionMarker( result, {
+					kind: 'del',
+					attributes: buildSuggestionMarkerAttributes( {
+						id,
+						type: SUGGESTION_TYPE_DELETION,
+						authorId,
+					} ),
+					start: action.start!,
+					end: action.end!,
+				} );
+				result = insertInlineAddition( wrapped ?? result, {
+					text: action.text,
+					html: action.html,
+					attributes: buildSuggestionMarkerAttributes( {
+						id,
+						type: SUGGESTION_TYPE_ADDITION,
+						authorId,
+					} ),
+					start: action.start,
+					end: action.start,
+				} );
 				break;
 			}
 			case 'remove-add': {

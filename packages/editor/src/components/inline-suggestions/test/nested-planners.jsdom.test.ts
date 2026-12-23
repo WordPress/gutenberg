@@ -151,11 +151,11 @@ describe( 'planners over nested suggestions', () => {
 			expect( plan.refusal ).toBeUndefined();
 			const marked = applyEditPlan( prev, plan.actions, {
 				authorId: ME,
-				ids: [ 9, 9 ],
+				ids: [ 9 ],
 			} );
-			expect( findSuggestionText( marked, 7 ) ).toBe( 'CDExF' );
-			expect( kindsAt( marked, 3 ) ).toEqual( [ 'add', 'del' ] );
-			expect( kindsAt( marked, 5 ) ).toEqual( [ 'add', 'add' ] );
+			expect( findSuggestionText( marked, 7 ) ).toBe( 'CxDEF' );
+			expect( kindsAt( marked, 3 ) ).toEqual( [ 'add', 'add' ] );
+			expect( kindsAt( marked, 4 ) ).toEqual( [ 'add', 'del' ] );
 		} );
 
 		it( 'adds next to, not into, another author’s formatting change', () => {
