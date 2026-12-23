@@ -6,10 +6,10 @@ import { isTextField } from '@wordpress/dom';
 import { Popover as WCPopover } from '@wordpress/components';
 import { __unstableUseShortcutEventMatch as useShortcutEventMatch } from '@wordpress/keyboard-shortcuts';
 import { useRef, useState } from '@wordpress/element';
-import { hasBlockSupport, store as blocksStore } from '@wordpress/blocks';
+import { store as blocksStore } from '@wordpress/blocks';
 import { speak } from '@wordpress/a11y';
+import { withIgnoreIMEEvents } from '@wordpress/keycodes';
 import { __, sprintf, _n } from '@wordpress/i18n';
-import type { TreeBlock } from '../../store/types';
 import EmptyBlockInserter from './empty-block-inserter';
 import {
 	InsertionPointOpenRef,
@@ -21,6 +21,7 @@ import { groupBlocks } from '../../utils/group-blocks';
 import usePopoverScroll from '../block-popover/use-popover-scroll';
 import ZoomOutModeInserters from './zoom-out-mode-inserters';
 import { useShowBlockTools } from './use-show-block-tools';
+import { CanvasContextMenu, useCanvasContextMenu } from './canvas-context-menu';
 import { unlock } from '../../lock-unlock';
 import usePasteStyles from '../use-paste-styles';
 import { BlockRenameModal, useBlockRename } from '../block-rename';
@@ -89,10 +90,17 @@ export default function BlockTools( {
 		isGroupable,
 		getEditedContentOnlySection,
 		canEditBlock,
+		canEditBlocksVisibility,
 	} = unlock( useSelect( blockEditorStore ) );
 	const { getGroupingBlockName } = useSelect( blocksStore );
 	const { showEmptyBlockSideInserter, showBlockToolbarPopover } =
 		useShowBlockTools();
+	const {
+		onContextMenu,
+		onMouseDown: onContextMenuMouseDown,
+		menu: contextMenu,
+		closeMenu: closeContextMenu,
+	} = useCanvasContextMenu();
 	const pasteStyles = usePasteStyles();
 	const [ renamingBlockClientId, setRenamingBlockClientId ] =
 		useState( null );
@@ -257,26 +265,7 @@ export default function BlockTools( {
 			const clientIds = getSelectedBlockClientIds();
 			if ( clientIds.length ) {
 				event.preventDefault();
-				const blocks = getBlocksByClientId( clientIds );
-				const supportsBlockVisibility = blocks.every(
-					( block: TreeBlock ) =>
-						hasBlockSupport( block.name, 'visibility', true )
-				);
-
-				if ( ! supportsBlockVisibility ) {
-					return;
-				}
-
-				// Don't allow visibility toggle for blocks that are not in the
-				// default editing mode or when block editing is disabled
-				// (e.g. Revisions UI with isPreviewMode).
-				if (
-					clientIds.some(
-						( id: string ) =>
-							getBlockEditingMode( id ) !== 'default' ||
-							! canEditBlock( id )
-					)
-				) {
+				if ( ! canEditBlocksVisibility( clientIds ) ) {
 					return;
 				}
 
@@ -295,12 +284,15 @@ export default function BlockTools( {
 	}
 	const blockToolbarRef = usePopoverScroll( __unstableContentRef );
 	const blockToolbarAfterRef = usePopoverScroll( __unstableContentRef );
+	const gridVisualizerRef = usePopoverScroll( __unstableContentRef );
 
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
 		<div
 			{ ...props }
-			onKeyDown={ onKeyDown }
+			onKeyDown={ withIgnoreIMEEvents( onKeyDown ) }
+			onContextMenu={ onContextMenu }
+			onMouseDown={ onContextMenuMouseDown }
 			// Popover slots cannot be unmounted during dragging because the
 			// will just be rendered in a fallback popover slot instead.
 			className={ clsx( props.className, {
@@ -344,13 +336,22 @@ export default function BlockTools( {
 					name="__unstable-block-tools-after"
 					ref={ blockToolbarAfterRef }
 				/>
-				{ isZoomOutMode && ! isDragging && (
-					<ZoomOutModeInserters
-						// @ts-expect-error The inserters ignore `__unstableContentRef`.
-						__unstableContentRef={ __unstableContentRef }
+				{ /* Grid drop targets must remain visible while other popovers are hidden during dragging. */ }
+				<div className="block-editor-block-tools__grid-visualizer">
+					<WCPopover.Slot
+						name="block-editor-grid-visualizer"
+						ref={ gridVisualizerRef }
 					/>
-				) }
+				</div>
+				{ isZoomOutMode && ! isDragging && <ZoomOutModeInserters /> }
 			</InsertionPointOpenRef.Provider>
+			{ contextMenu && (
+				<CanvasContextMenu
+					key={ contextMenu.id }
+					menu={ contextMenu }
+					onClose={ closeContextMenu }
+				/>
+			) }
 			{ renamingBlockClientId && (
 				<BlockRenameModal
 					clientId={ renamingBlockClientId }
