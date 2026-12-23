@@ -30,6 +30,7 @@ import {
 } from '../inline-suggestions';
 import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 import {
+	canHoldMarkers,
 	getCandidateDocuments,
 	isEventTargetSelectedRichText,
 	refuseForeignBlockInput,
@@ -810,6 +811,14 @@ export default function SuggestionAdditionKeyboard() {
 				resetRun();
 				return false;
 			}
+			if (
+				! canHoldMarkers(
+					getBlockAttributes( clientId )?.[ attributeKey ]
+				)
+			) {
+				resetRun();
+				return false;
+			}
 			/*
 			 * Offsets come from the DOM truth at input time when available.
 			 * The store's selection offsets are synced asynchronously and lag
@@ -1105,7 +1114,13 @@ export default function SuggestionAdditionKeyboard() {
 				);
 				return;
 			}
-			if ( ! isVerbatimPlainPaste( event.clipboardData, plain ) ) {
+			const { attributeKey } = getSelectionStart();
+			if (
+				! canHoldMarkers(
+					getBlockAttributes( clientId )?.[ attributeKey ?? '' ]
+				) ||
+				! isVerbatimPlainPaste( event.clipboardData, plain )
+			) {
 				resetRun();
 				return;
 			}

@@ -1,5 +1,5 @@
 import { getBlockType } from '@wordpress/blocks';
-import { create } from '@wordpress/rich-text';
+import { RichTextData, create } from '@wordpress/rich-text';
 import {
 	isBlockOwnedByCurrentPost,
 	notifyForeignEditRefused,
@@ -130,6 +130,20 @@ export function isEventTargetSelectedRichText(
 		return false;
 	}
 	return true;
+}
+
+/**
+ * Whether a field's value can hold inline markers. Some blocks edit a
+ * plain-string attribute with `RichText` (the Search label, a Navigation
+ * Link), and a marker written there is lost. The keyboards leave such a field
+ * to the block's own `onChange`, which the overlay turns into an attribute
+ * suggestion.
+ *
+ * @param value Block attribute value.
+ * @return True when markers can be written into the value.
+ */
+export function canHoldMarkers( value: unknown ): boolean {
+	return value instanceof RichTextData;
 }
 
 /**
