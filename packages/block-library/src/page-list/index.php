@@ -282,8 +282,12 @@ function render_block_core_page_list( $attributes, $content, $block ) {
 
 	$active_page_ancestor_ids = array();
 
+	// Terms and users have their own IDs, which can match the ID of a page.
+	$queried_object  = get_queried_object();
+	$queried_post_id = $queried_object instanceof WP_Post ? $queried_object->ID : 0;
+
 	foreach ( (array) $all_pages as $page ) {
-		$is_active = ! empty( $page->ID ) && ( get_queried_object_id() === $page->ID );
+		$is_active = ! empty( $page->ID ) && $queried_post_id === $page->ID;
 
 		if ( $is_active ) {
 			$active_page_ancestor_ids = get_post_ancestors( $page->ID );

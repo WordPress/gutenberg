@@ -168,4 +168,74 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 			'A nested submenu item should not repeat the overlay color classes.'
 		);
 	}
+
+	/**
+	 * Renders a Page List block for the current query.
+	 *
+	 * @return string The block markup.
+	 */
+	private function render_page_list() {
+		$block = new WP_Block( array( 'blockName' => 'core/page-list' ) );
+
+		return gutenberg_render_block_core_page_list( array(), '', $block );
+	}
+
+	/**
+	 * @covers ::gutenberg_render_block_core_page_list
+	 */
+	public function test_should_mark_the_queried_page_as_current() {
+		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$this->go_to( get_permalink( $page_id ) );
+
+		$markup = $this->render_page_list();
+
+		$this->assertStringContainsString( 'aria-current="page"', $markup, 'The link to the queried page should be marked as current.' );
+		$this->assertStringContainsString( 'current-menu-item', $markup, 'The item of the queried page should be marked as current.' );
+	}
+
+	/**
+	 * Terms and users have their own IDs, which can match the ID of a page.
+	 *
+	 * @dataProvider data_archives
+	 *
+	 * @covers ::gutenberg_render_block_core_page_list
+	 *
+	 * @param string $type Type of the archive, 'category' or 'author'.
+	 */
+	public function test_should_not_mark_a_page_with_the_id_of_the_queried_archive_as_current( $type ) {
+		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		if ( 'category' === $type ) {
+			$link = get_category_link( self::factory()->category->create() );
+		} else {
+			$user_id = self::factory()->user->create();
+			$link    = get_author_posts_url( $user_id );
+			self::factory()->post->create( array( 'post_author' => $user_id ) );
+		}
+
+		$this->go_to( $link );
+		$this->assertNotInstanceOf( WP_Post::class, get_queried_object(), 'The archive should be queried.' );
+
+		// Give the queried term or user the ID of the page.
+		$GLOBALS['wp_query']->queried_object_id = $page_id;
+		$this->assertSame( $page_id, get_queried_object_id(), 'The archive should have the ID of the page.' );
+
+		$markup = $this->render_page_list();
+
+		$this->assertStringContainsString( 'wp-block-pages-list__item', $markup, 'The page should be listed.' );
+		$this->assertStringNotContainsString( 'aria-current', $markup, 'No link should be marked as current.' );
+		$this->assertStringNotContainsString( 'current-menu-item', $markup, 'No item should be marked as current.' );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_archives() {
+		return array(
+			'category archive' => array( 'category' ),
+			'author archive'   => array( 'author' ),
+		);
+	}
 }
