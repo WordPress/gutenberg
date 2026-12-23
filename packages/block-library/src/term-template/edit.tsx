@@ -94,6 +94,15 @@ export default function TermTemplateEdit( {
 			showNested = false,
 			perPage,
 			include,
+			// Not used by the editor preview, but listed so it isn't sent to
+			// the REST API with the extra query args gathered below.
+			inherit,
+			// We gather extra query args to pass to the REST API call.
+			// This way extenders of Terms Query can add their own query args,
+			// and have accurate previews in the editor.
+			// Noting though that these args should either be supported by the
+			// REST API or be handled by custom REST filters like `rest_{$taxonomy}_query`.
+			...restQueryArgs
 		} = {},
 	},
 	__unstableLayoutClassNames,
@@ -132,7 +141,10 @@ export default function TermTemplateEdit( {
 	const { records: terms } = useEntityRecords< Term >(
 		'taxonomy',
 		taxonomy!,
-		queryArgs
+		{
+			...queryArgs,
+			...restQueryArgs,
+		}
 	);
 
 	const blocks = useSelect(
