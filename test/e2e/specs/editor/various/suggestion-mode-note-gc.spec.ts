@@ -116,7 +116,7 @@ async function replyToSuggestionNote( page: any, text: string ) {
 		.click();
 
 	const replyBox = sidebar.getByRole( 'textbox', {
-		name: /^Reply to note/,
+		name: 'Reply or @ mention',
 	} );
 	await expect( replyBox ).toBeVisible();
 	// The reply form deliberately does not focus on mount, so click into it
