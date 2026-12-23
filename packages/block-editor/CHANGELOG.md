@@ -6,6 +6,7 @@
 
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   List View: The Navigation block's List Views end every expanded nested list with an appender, so items can be added to submenus and other nested blocks from the List View ([#85293](https://github.com/WordPress/gutenberg/pull/85293)).
 
 ### Bug Fixes
 

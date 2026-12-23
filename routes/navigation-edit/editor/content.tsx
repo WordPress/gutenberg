@@ -42,7 +42,9 @@ export default function NavigationMenuContent( {
 	const { wp } = window as typeof window & {
 		wp: { blockLibrary: { privateApis: unknown } };
 	};
-	const { NavigationLinkUI } = unlock( wp.blockLibrary.privateApis );
+	const { NavigationLinkUI, hasNavigationInnerBlockAppender } = unlock(
+		wp.blockLibrary.privateApis
+	);
 
 	const { listViewRootClientId, isLoading, hasChildren } = useSelect(
 		( select ) => {
@@ -101,6 +103,9 @@ export default function NavigationMenuContent( {
 					onSelect={ openListViewContentPanel }
 					blockSettingsMenu={ LeafMoreMenu }
 					showAppender
+					showInnerBlockAppenders
+					hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+					appenderLabel={ __( 'Add menu item' ) }
 					additionalBlockContent={ NavigationLinkUI }
 					showContentPopover
 					isExpanded
