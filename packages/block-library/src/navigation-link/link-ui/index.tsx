@@ -115,7 +115,7 @@ function UnforwardedLinkUI(
 	);
 
 	const {
-		getBlockParentsByBlockName,
+		getBlockRootClientId,
 		getClientIdsOfDescendants,
 		getBlockName,
 		getBlockAttributes,
@@ -123,22 +123,20 @@ function UnforwardedLinkUI(
 
 	const handlePageCreated = ( pageLink: CreatedPageLink ) => {
 		// A Page List of top-level pages in the same Navigation already lists
-		// the new page once it is published, so don't add a link to it as well.
-		// Drafts don't show in the Page List, so they still get a link.
-		const [ navigationClientId ] = getBlockParentsByBlockName(
-			clientId,
-			'core/navigation',
-			true
-		);
-		const hasPageList =
+		// a new published top-level page, so don't add a link to it as well.
+		// A draft isn't listed and a page added to a submenu belongs there, so
+		// both still get a link.
+		const parentClientId = getBlockRootClientId( clientId );
+		const isListedByPageList =
 			pageLink.status === 'publish' &&
-			navigationClientId &&
-			getClientIdsOfDescendants( navigationClientId ).some(
+			!! parentClientId &&
+			getBlockName( parentClientId ) === 'core/navigation' &&
+			getClientIdsOfDescendants( parentClientId ).some(
 				( descendantId ) =>
 					getBlockName( descendantId ) === 'core/page-list' &&
 					! getBlockAttributes( descendantId )?.parentPageID
 			);
-		if ( hasPageList ) {
+		if ( isListedByPageList ) {
 			props.onClose?.();
 			return;
 		}
