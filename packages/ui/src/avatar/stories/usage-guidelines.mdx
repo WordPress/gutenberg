@@ -1,0 +1,142 @@
+import { Canvas, Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as AvatarStories from './index.story';
+
+<Meta
+	id="design-system-components-avatar-usage-guidelines"
+	title="Components/@wordpress-ui/Avatar/Usage Guidelines"
+/>
+
+# Avatar usage guidelines
+
+## Pass the avatar WordPress provides
+
+Follow these guidelines when you use `Avatar` in WordPress admin for registered users of the site. For other people, see [People who are not users](#people-who-are-not-users). The same user can appear in the admin bar, the editor, and screens added by different plugins. Their avatar should look and behave the same in all of them: the same image, the same default when they have none, and no image when the site has avatars turned off. Taking the avatar from WordPress, instead of from your own source, keeps it consistent.
+
+`Avatar` does not fetch anything. Pass the person's display name in `name` and their image URL in `src`. In WordPress, take that URL from the REST API, which `@wordpress/core-data` reads for you. By default it is a [Gravatar](https://gravatar.com/) URL that already reflects the site's default avatar and rating under Settings > Discussion.
+
+```tsx
+import { store as coreStore } from '@wordpress/core-data';
+import { useSelect } from '@wordpress/data';
+import { Avatar } from '@wordpress/ui';
+
+function CurrentUserAvatar() {
+	const user = useSelect(
+		( select ) => select( coreStore ).getCurrentUser(),
+		[]
+	);
+
+	if ( ! user?.name ) {
+		return null;
+	}
+
+	// `avatar_urls` is missing when the site has avatars turned off.
+	return <Avatar name={ user.name } src={ user.avatar_urls?.[ 96 ] } />;
+}
+```
+
+Where to find the name and URLs depends on the person:
+
+<Markdown>{ `
+| Person | Name | Avatar URLs |
+| --- | --- | --- |
+| Current user | \`getCurrentUser().name\` | \`getCurrentUser().avatar_urls\` |
+| Author of a post or media | \`_embedded.author[ 0 ].name\` | \`_embedded.author[ 0 ].avatar_urls\` |
+| Author of a note | \`author_name\` | \`author_avatar_urls\` |
+` }</Markdown>
+
+-   **Request `_embed` to get the author of a post or media item.** Without embedded data, query the users collection, as below. The endpoint for a single user denies access to authors without published posts when the current user cannot list users.
+
+    ```ts
+    getEntityRecords( 'root', 'user', {
+    	include: [ authorId ],
+    	who: 'authors',
+    	context: 'view',
+    } )?.[ 0 ];
+    ```
+
+-   **Do not build Gravatar URLs yourself.** Plugins can replace Gravatar with images hosted elsewhere, and a URL you build skips them along with the site's avatar settings.
+-   **Check the setting when you pass a URL from PHP.** `get_avatar_url()` returns a URL even when avatars are turned off, so call it only if `get_option( 'show_avatars' )` is on.
+
+### People who are not users
+
+A plugin can show people without an account on the site, such as customers or newsletter subscribers. You might still want their avatars to follow the site's avatar settings, so that they match the avatars of users. If you have their email address, WordPress can make the same URLs for them as for users.
+
+First, get the URLs in PHP and add them to the data your plugin sends to the browser. For example, in the REST API response for a customer:
+
+```php
+$data = array(
+	'name'        => $customer->name,
+	'avatar_urls' => get_option( 'show_avatars' )
+		? rest_get_avatar_urls( $customer->email )
+		: null,
+);
+```
+
+Then pass them to `Avatar` the same way as for a user:
+
+```tsx
+<Avatar name={ customer.name } src={ customer.avatar_urls?.[ 96 ] } />
+```
+
+-   **Pass the email address, not a Gravatar URL.** `rest_get_avatar_urls()` applies the site's default avatar and rating, and lets plugins replace Gravatar. It returns the same sizes as `avatar_urls` on a user.
+-   **Check `show_avatars` yourself.** `rest_get_avatar_urls()` returns URLs even when avatars are turned off.
+-   **Limit who can read the response.** A Gravatar URL contains a hash of the email address, which can identify the person. Give the route a `permission_callback` that matches who may see them.
+
+If the people already have images in another service, you can pass those as `src` instead.
+
+## Respect the Avatar Display setting
+
+When "Show Avatars" is off under Settings > Discussion, the REST API leaves out `avatar_urls` and `author_avatar_urls`. Read them with optional chaining, because TypeScript does not warn that they can be missing.
+
+-   **Next to a visible name, leave the avatar out.** The name already identifies the person.
+-   **Where the avatar is the only sign of the person, keep it.** For example, in a stack of collaborators, render `Avatar` without `src` so it shows initials.
+
+Do not fall back to `avatarURL` from the block editor's `__experimentalDiscussionSettings`. It is the site's default avatar, meant for block previews, and it is set even when avatars are turned off.
+
+## Do not rely on initials
+
+A person without a Gravatar still has an avatar URL: Gravatar serves the site's default avatar, such as "Mystery Person". That image loads, so `Avatar` shows it and not the initials. Initials appear only when `src` is missing, fails to load, or is slow to load.
+
+If the default avatar is "Blank", the image is transparent, and `Avatar` shows an empty neutral circle. Show the person's name next to the avatar wherever there is room.
+
+## Choose an image large enough for the size
+
+The REST API provides avatars at 24, 48 and 96 pixels. Pick one at least twice the size of the `Avatar`, so it stays sharp on high-DPI screens:
+
+<Markdown>{ `
+| \`size\` | Image size | URL to use |
+| --- | --- | --- |
+| \`xs\` | 16px | \`48\` |
+| \`sm\` | 24px | \`48\` |
+| \`md\` | 32px | \`96\` |
+| \`lg\` | 40px | \`96\` |
+| \`xl\` | 64px | \`96\`, the largest one available |
+` }</Markdown>
+
+Plugins can change the sizes with the `rest_avatar_sizes` filter. If your code runs on sites you do not control, fall back to another size: `avatarUrls?.[ 96 ] || avatarUrls?.[ 48 ]`.
+
+## Leave `crossOrigin` out
+
+Set `crossOrigin` only when you need to read the image's pixels, such as when drawing it to a canvas. It turns the request into a CORS request, so an avatar from a host that does not send `Access-Control-Allow-Origin` fails to load and shows initials. The cross-origin isolation of the block editor does not need it.
+
+## Name the person once
+
+`Avatar` has the image role and uses `name` as its accessible label. When the name is visible next to it, add `aria-hidden="true"` so screen readers do not announce the name twice.
+
+<Canvas of={ AvatarStories.WithVisibleName } />
+
+When the avatar stands alone, keep its label and show the name in a [Popover](?path=/docs/design-system-components-popover--docs). Whether it opens a popover or performs another action, render it as a button:
+
+<Canvas of={ AvatarStories.Interactive } />
+
+## Use color and the ring for activity
+
+Use `color` with `active` to tell people apart when they work on the same content, such as authors of notes. Give each person the same color everywhere they appear. Leave both out for a plain byline. The ring is visual only, so also describe the activity in text.
+
+<Canvas of={ AvatarStories.WithColor } />
+
+## Keep circles for people
+
+Use the default circle for people. Use `shape="square"` for images whose corners matter, such as a site logo.
+
+<Canvas of={ AvatarStories.Shapes } />
