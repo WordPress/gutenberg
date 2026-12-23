@@ -1734,6 +1734,8 @@ test.describe( 'Suggestion mode', () => {
 		// The linkage was the block's only metadata, so none is left to
 		// serialize as an empty object.
 		expect( serialized ).not.toContain( 'metadata' );
+		// A block that crashed passes every check above.
+		await expect( paragraph ).toHaveText( 'Hello world' );
 	} );
 
 	test( 'style — bolding a whole paragraph over your own pending suggestions adds one formatting suggestion', async ( {
