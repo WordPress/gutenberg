@@ -214,110 +214,107 @@ export function SocialLinksEdit(
 	return (
 		<>
 			<InspectorControls
-				group={ isViewportStyleState ? 'style-state' : 'default' }
+				group="dimensions"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					...getUpdatedIconSizeAttributes( {
+						attributes: attrs as SocialLinksBlockAttributes,
+						isViewportStyleState,
+						viewport: selectedStyleState?.viewport,
+						newSize: null,
+					} ),
+				} ) }
 			>
-				<ToolsPanel
-					label={ __( 'Settings' ) }
-					resetAll={ () => {
-						if ( isViewportStyleState ) {
-							setAttributes(
-								getUpdatedIconSizeAttributes( {
-									attributes,
-									isViewportStyleState: true,
-									viewport: selectedStyleState?.viewport,
-									newSize: null,
-								} )
-							);
-							return;
-						}
-
-						setAttributes( {
-							openInNewTab: false,
-							showLabels: false,
-							size: undefined,
-						} );
-					} }
-					dropdownMenuProps={ dropdownMenuProps }
+				<ToolsPanelItem
+					isShownByDefault
+					panelId={ clientId }
+					hasValue={ () => hasActiveIconSize }
+					label={ __( 'Icon size' ) }
+					onDeselect={ () =>
+						setAttributes(
+							getUpdatedIconSizeAttributes( {
+								attributes,
+								isViewportStyleState,
+								viewport: selectedStyleState?.viewport,
+								newSize: null,
+							} )
+						)
+					}
 				>
-					<ToolsPanelItem
-						isShownByDefault
-						hasValue={ () => hasActiveIconSize }
+					<SelectControl
 						label={ __( 'Icon size' ) }
-						onDeselect={ () =>
+						onValueChange={ ( item ) =>
+							item &&
 							setAttributes(
 								getUpdatedIconSizeAttributes( {
 									attributes,
 									isViewportStyleState,
 									viewport: selectedStyleState?.viewport,
-									newSize: null,
+									newSize: item.value,
 								} )
 							)
 						}
-					>
-						<SelectControl
-							label={ __( 'Icon size' ) }
-							onValueChange={ ( item ) =>
-								item &&
-								setAttributes(
-									getUpdatedIconSizeAttributes( {
-										attributes,
-										isViewportStyleState,
-										viewport: selectedStyleState?.viewport,
-										newSize: item.value,
-									} )
-								)
-							}
-							value={
-								sizeItems.find(
-									( item ) =>
-										item.value === ( activeSize || null )
-								) ?? sizeItems[ 0 ]
-							}
-							items={ sizeItems }
-						/>
-					</ToolsPanelItem>
-					{ ! isViewportStyleState && (
-						<>
-							<ToolsPanelItem
-								isShownByDefault
-								label={ __( 'Show text' ) }
-								hasValue={ () => !! showLabels }
-								onDeselect={ () =>
-									setAttributes( { showLabels: false } )
-								}
-							>
-								<ToggleControl
-									label={ __( 'Show text' ) }
-									checked={ showLabels }
-									onChange={ () =>
-										setAttributes( {
-											showLabels: ! showLabels,
-										} )
-									}
-								/>
-							</ToolsPanelItem>
-							<ToolsPanelItem
-								isShownByDefault
-								label={ __( 'Open links in new tab' ) }
-								hasValue={ () => !! openInNewTab }
-								onDeselect={ () =>
-									setAttributes( { openInNewTab: false } )
-								}
-							>
-								<ToggleControl
-									label={ __( 'Open links in new tab' ) }
-									checked={ openInNewTab }
-									onChange={ () =>
-										setAttributes( {
-											openInNewTab: ! openInNewTab,
-										} )
-									}
-								/>
-							</ToolsPanelItem>
-						</>
-					) }
-				</ToolsPanel>
+						value={
+							sizeItems.find(
+								( item ) =>
+									item.value === ( activeSize || null )
+							) ?? sizeItems[ 0 ]
+						}
+						items={ sizeItems }
+					/>
+				</ToolsPanelItem>
 			</InspectorControls>
+			{ ! isViewportStyleState && (
+				<InspectorControls>
+					<ToolsPanel
+						label={ __( 'Links' ) }
+						resetAll={ () =>
+							setAttributes( {
+								openInNewTab: false,
+								showLabels: false,
+							} )
+						}
+						dropdownMenuProps={ dropdownMenuProps }
+					>
+						<ToolsPanelItem
+							isShownByDefault
+							label={ __( 'Show text' ) }
+							hasValue={ () => !! showLabels }
+							onDeselect={ () =>
+								setAttributes( { showLabels: false } )
+							}
+						>
+							<ToggleControl
+								label={ __( 'Show text' ) }
+								checked={ showLabels }
+								onChange={ () =>
+									setAttributes( {
+										showLabels: ! showLabels,
+									} )
+								}
+							/>
+						</ToolsPanelItem>
+						<ToolsPanelItem
+							isShownByDefault
+							label={ __( 'Open links in new tab' ) }
+							hasValue={ () => !! openInNewTab }
+							onDeselect={ () =>
+								setAttributes( { openInNewTab: false } )
+							}
+						>
+							<ToggleControl
+								label={ __( 'Open links in new tab' ) }
+								checked={ openInNewTab }
+								onChange={ () =>
+									setAttributes( {
+										openInNewTab: ! openInNewTab,
+									} )
+								}
+							/>
+						</ToolsPanelItem>
+					</ToolsPanel>
+				</InspectorControls>
+			) }
 			{ showColorControls && (
 				<InspectorControls group="color">
 					{ colorSettings.map(

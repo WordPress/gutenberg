@@ -289,7 +289,7 @@ const SocialLinkEdit = ( {
 			) }
 			<InspectorControls group="content">
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Link' ) }
 					resetAll={ () => {
 						setAttributes( { url: undefined, label: undefined } );
 					} }

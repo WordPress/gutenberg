@@ -81,6 +81,7 @@ const SpacerEdit = ( {
 	isSelected,
 	setAttributes,
 	toggleSelection,
+	clientId,
 	context,
 	__unstableParentLayout: parentLayout,
 	className,
@@ -365,6 +366,7 @@ const SpacerEdit = ( {
 			</div>
 			{ ! isFlexLayout && (
 				<SpacerControls
+					clientId={ clientId }
 					setAttributes={ setAttributes }
 					height={ temporaryHeight || height }
 					width={ temporaryWidth || width }

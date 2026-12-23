@@ -29,6 +29,7 @@ const {
 	PrivateBlockContext,
 	useListViewPanelState,
 	useBlockDisplayTitle,
+	isSingleColumnBlockInspector,
 } = unlock( blockEditorPrivateApis );
 
 const MainContent = ( {
@@ -140,10 +141,29 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 	const { isOpened, expandRevision, handleToggle } =
 		useListViewPanelState( clientId );
 
+	const isSelected = useSelect(
+		( select ) => select( blockEditorStore ).isBlockSelected( clientId ),
+		[ clientId ]
+	);
+
+	// Inside a pattern, the single-column inspector lists the menu in the
+	// pattern's Content tree, and only shows this panel once it drills in
+	// to the block.
+	if ( showBlockTitle && isSingleColumnBlockInspector() && ! isSelected ) {
+		return null;
+	}
+
 	if ( ! showBlockTitle ) {
+		// Without tabs, the List View tab no longer names this panel, so it
+		// gets a title. The header below still names the selected menu.
+		const isSingleColumn = isSingleColumnBlockInspector();
 		return (
 			<InspectorControls group="list">
-				<PanelBody title={ null }>
+				<PanelBody
+					title={ isSingleColumn ? __( 'Menu' ) : null }
+					opened={ isSingleColumn ? isOpened : undefined }
+					onToggle={ isSingleColumn ? handleToggle : undefined }
+				>
 					<NavigationListViewHeader
 						clientId={ clientId }
 						blockEditingMode={ blockEditingMode }

@@ -179,7 +179,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 		// focus after they open. Wait for that focus, so the settings can't
 		// take focus from the appender.
 		await expect(
-			page.getByRole( 'button', { name: 'Settings options' } )
+			page.getByRole( 'button', { name: 'Link options' } )
 		).toBeFocused();
 		await listView.getByRole( 'button', { name: 'Add page' } ).click();
 		await linkControl.useLinkControlSearch( 'Test Page 2' );
@@ -231,7 +231,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				.click();
 
 			await expect(
-				page.getByRole( 'heading', { name: 'Settings' } )
+				page.getByRole( 'heading', { name: 'Link', exact: true } )
 			).toBeVisible();
 			await expect( labelInput ).toHaveValue( 'Existing Item' );
 			await expect(

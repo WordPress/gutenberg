@@ -27,7 +27,7 @@ export default function MoreEdit( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							noTeaser: false,

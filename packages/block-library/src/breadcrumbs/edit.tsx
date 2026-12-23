@@ -247,7 +247,7 @@ export default function BreadcrumbEdit( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							separator: separatorDefaultValue,

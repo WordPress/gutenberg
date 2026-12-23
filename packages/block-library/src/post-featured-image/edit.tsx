@@ -331,7 +331,7 @@ export default function PostFeaturedImageEdit( {
 				! postId ) && (
 				<InspectorControls>
 					<ToolsPanel
-						label={ __( 'Settings' ) }
+						label={ __( 'Image' ) }
 						resetAll={ () => {
 							setAttributes( {
 								isLink: false,

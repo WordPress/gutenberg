@@ -16,6 +16,9 @@ function gutenberg_enable_experiments() {
 	if ( gutenberg_is_experiment_enabled( 'gutenberg-grid-interactivity' ) ) {
 		wp_add_inline_script( 'wp-block-editor', 'window.__experimentalEnableGridInteractivity = true', 'before' );
 	}
+	if ( gutenberg_is_experiment_enabled( 'gutenberg-single-column-block-inspector' ) ) {
+		wp_add_inline_script( 'wp-block-editor', 'window.__experimentalSingleColumnBlockInspector = true', 'before' );
+	}
 	if ( gutenberg_is_experiment_enabled( 'gutenberg-dataviews-media-modal' ) ) {
 		wp_add_inline_script( 'wp-block-editor', 'window.__experimentalDataViewsMediaModal = true', 'before' );
 	}

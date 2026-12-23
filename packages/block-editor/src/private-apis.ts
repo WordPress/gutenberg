@@ -74,6 +74,7 @@ import { LinkPicker } from './components/link-picker';
 import useRemoteUrlData from './components/link-control/use-rich-url-data';
 import { PrivateBlockContext } from './components/block-list/private-block-context';
 import useListViewPanelState from './components/use-list-view-panel-state';
+import { isSingleColumnBlockInspector } from './components/inspector-controls-tabs/utils';
 import InnerContent from './components/inner-content';
 import SafeRawHTML from './components/safe-raw-html';
 import { useNativeUndo, usesNativeUndo } from './utils/native-undo';
@@ -154,6 +155,7 @@ lock( privateApis, {
 	useRemoteUrlData,
 	PrivateBlockContext,
 	useListViewPanelState,
+	isSingleColumnBlockInspector,
 	isHashLink,
 	isRelativePath,
 	isURLLike,

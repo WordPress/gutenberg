@@ -12,7 +12,17 @@ import { BackgroundImagePanel } from '../../hooks/background';
 import { ColorToolsPanel } from '../global-styles/color-panel';
 import { TypographyToolsPanel } from '../global-styles/typography-panel';
 import { BackgroundToolsPanel } from '../global-styles/background-panel';
-import type { SectionStyleControlsProps, StylesTabProps } from './types';
+import type {
+	SectionStyleControlsProps,
+	SectionStylePanel,
+	StylesTabProps,
+} from './types';
+
+const ALL_SECTION_STYLE_PANELS: SectionStylePanel[] = [
+	'typography',
+	'background',
+	'elements',
+];
 
 // Section blocks present a curated subset of the normal block style panels.
 // Their block-support fills are gated off by editing mode (see
@@ -26,6 +36,7 @@ export function SectionStyleControls( {
 	blockName,
 	clientId,
 	contentClientIds,
+	panels = ALL_SECTION_STYLE_PANELS,
 }: SectionStyleControlsProps ) {
 	const settings = useBlockSettings( blockName );
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
@@ -64,36 +75,50 @@ export function SectionStyleControls( {
 		[ settings ]
 	);
 
-	return (
-		<>
-			<TypographyPanel
-				clientId={ clientId }
-				name={ blockName }
-				settings={ typographySettings }
-				setAttributes={ setAttributes }
-				asWrapper={ TypographyToolsPanel }
-			/>
-			<BackgroundImagePanel
-				clientId={ clientId }
-				name={ blockName }
-				settings={ backgroundSettings }
-				setAttributes={ setAttributes }
-				asWrapper={ BackgroundToolsPanel }
-			/>
-			<ElementsEdit
-				clientId={ clientId }
-				name={ blockName }
-				settings={ settings }
-				setAttributes={ setAttributes }
-				asWrapper={ ColorToolsPanel }
-				label={ __( 'Elements' ) }
-				defaultControls={ {
-					button: hasButtons,
-					heading: hasHeading,
-				} }
-			/>
-		</>
-	);
+	const renderPanel = ( panel: SectionStylePanel ) => {
+		switch ( panel ) {
+			case 'typography':
+				return (
+					<TypographyPanel
+						key={ panel }
+						clientId={ clientId }
+						name={ blockName }
+						settings={ typographySettings }
+						setAttributes={ setAttributes }
+						asWrapper={ TypographyToolsPanel }
+					/>
+				);
+			case 'background':
+				return (
+					<BackgroundImagePanel
+						key={ panel }
+						clientId={ clientId }
+						name={ blockName }
+						settings={ backgroundSettings }
+						setAttributes={ setAttributes }
+						asWrapper={ BackgroundToolsPanel }
+					/>
+				);
+			case 'elements':
+				return (
+					<ElementsEdit
+						key={ panel }
+						clientId={ clientId }
+						name={ blockName }
+						settings={ settings }
+						setAttributes={ setAttributes }
+						asWrapper={ ColorToolsPanel }
+						label={ __( 'Elements' ) }
+						defaultControls={ {
+							button: hasButtons,
+							heading: hasHeading,
+						} }
+					/>
+				);
+		}
+	};
+
+	return <>{ panels.map( renderPanel ) }</>;
 }
 
 const StylesTab = ( {

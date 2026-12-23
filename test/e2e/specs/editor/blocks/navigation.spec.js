@@ -2929,7 +2929,7 @@ test.describe( 'Navigation block', () => {
 				name: 'Editor settings',
 			} );
 			await expect(
-				settings.getByRole( 'heading', { name: 'Settings' } )
+				settings.getByRole( 'heading', { name: 'Link', exact: true } )
 			).toBeVisible();
 			await expect(
 				settings.getByRole( 'textbox', { name: 'Text' } )

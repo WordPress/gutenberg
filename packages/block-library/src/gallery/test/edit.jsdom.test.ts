@@ -102,6 +102,14 @@ function MultiSelectionInitializer() {
 	);
 }
 
+// Columns, aspect ratio and crop live in the Layout and Dimensions panels, in
+// the Styles tab.
+async function openStylesTab() {
+	await userEvent.click(
+		await screen.findByRole( 'tab', { name: 'Styles' } )
+	);
+}
+
 async function selectGalleries() {
 	await userEvent.click(
 		screen.getByRole( 'button', { name: 'Select galleries' } )
@@ -248,7 +256,7 @@ describe( 'Gallery block', () => {
 			// The order lives in Settings; the Source panel is a plain
 			// PanelBody with no resettable items, hence no options menu.
 			expect(
-				screen.getByRole( 'button', { name: 'Settings options' } )
+				screen.getByRole( 'button', { name: 'Images options' } )
 			).toBeInTheDocument();
 			expect(
 				screen.queryByRole( 'button', { name: 'Source options' } )
@@ -306,6 +314,7 @@ describe( 'Gallery block', () => {
 				ASPECT_RATIO_SETTINGS
 			);
 			await selectBlock( 'Block: Gallery' );
+			await openStylesTab();
 
 			const aspectRatio = await screen.findByRole( 'combobox', {
 				name: 'Aspect ratio',
@@ -327,6 +336,7 @@ describe( 'Gallery block', () => {
 			// offered.
 			await setup( createGallery( { aspectRatio: '4/3' } ) );
 			await selectBlock( 'Block: Gallery' );
+			await openStylesTab();
 
 			expect(
 				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
@@ -357,7 +367,7 @@ describe( 'Gallery block', () => {
 				screen.getByRole( 'combobox', { name: 'Aspect ratio' } )
 			).toHaveTextContent( 'Original' );
 			await userEvent.click(
-				screen.getByRole( 'button', { name: 'Settings options' } )
+				screen.getByRole( 'button', { name: 'Dimensions options' } )
 			);
 			await userEvent.click(
 				await screen.findByRole( 'menuitem', {
@@ -374,6 +384,7 @@ describe( 'Gallery block', () => {
 		test( 'keeps the custom Gallery controls for the default Flex layout', async () => {
 			await setup( createGallery() );
 			await selectBlock( 'Block: Gallery' );
+			await openStylesTab();
 
 			expect(
 				await screen.findByRole( 'slider', { name: 'Columns' } )
@@ -432,7 +443,7 @@ describe( 'Gallery block', () => {
 			expect( overlay ).toBeChecked();
 
 			await userEvent.click(
-				screen.getByRole( 'button', { name: 'Settings options' } )
+				screen.getByRole( 'button', { name: 'Images options' } )
 			);
 			await userEvent.click(
 				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
@@ -528,6 +539,7 @@ describe( 'Gallery block', () => {
 
 			// Switching layouts only changes the layout attribute. The Gallery's
 			// previous Flex settings are restored when switching back.
+			await openStylesTab();
 			expect(
 				screen.getByRole( 'slider', { name: 'Columns' } )
 			).toHaveValue( '2' );
@@ -566,6 +578,7 @@ describe( 'Gallery block', () => {
 				ASPECT_RATIO_SETTINGS
 			);
 			await selectGalleries();
+			await openStylesTab();
 
 			expect(
 				await screen.findByRole( 'slider', { name: 'Columns' } )
@@ -656,6 +669,7 @@ describe( 'Gallery block', () => {
 				createBlock( MULTI_SELECTION_INITIALIZER ),
 			] );
 			await selectGalleries();
+			await openStylesTab();
 
 			expect(
 				await screen.findByLabelText( 'Crop images to fit' )

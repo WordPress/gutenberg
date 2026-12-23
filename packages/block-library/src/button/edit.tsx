@@ -174,7 +174,7 @@ function ContentControls( {
 
 	return (
 		<ToolsPanel
-			label={ __( 'Settings' ) }
+			label={ __( 'Link' ) }
 			resetAll={ () => {
 				setText( '' );
 				unlink();

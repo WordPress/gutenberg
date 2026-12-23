@@ -69,7 +69,7 @@ async function openCaptionPosition( image: HTMLElement ) {
 
 async function resetCaptionSettings() {
 	await userEvent.click(
-		screen.getByRole( 'button', { name: 'Settings options' } )
+		screen.getByRole( 'button', { name: 'Caption options' } )
 	);
 	await userEvent.click(
 		await screen.findByRole( 'menuitem', { name: 'Reset all' } )

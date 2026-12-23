@@ -63,7 +63,7 @@ export default function TermNameEdit( {
 			</BlockControls>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Link' ) }
 					resetAll={ () => {
 						setAttributes( {
 							isLink: false,

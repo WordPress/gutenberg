@@ -475,25 +475,25 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 						hasImages={ hasImages }
 					/>
 				) }
-				<GalleryControls
-					attributes={ galleryAttributes }
-					setAttributes={ setAttributes }
-					clientId={ clientId }
-					viewport={
-						isViewportStyleState
-							? selectedStyleState.viewport
-							: undefined
-					}
-					innerBlockImages={ innerBlockImages }
-					mediaById={ mediaById }
-					dynamic={ dynamic }
-					updateInnerImages={ updateInnerImages }
-					appliedSort={ appliedSort }
-					setAppliedSort={ setAppliedSort }
-					multiGallerySelection={ multiGallerySelection }
-					showFlexLayoutControls={ showFlexLayoutControls }
-				/>
 			</InspectorControls>
+			<GalleryControls
+				attributes={ galleryAttributes }
+				setAttributes={ setAttributes }
+				clientId={ clientId }
+				viewport={
+					isViewportStyleState
+						? selectedStyleState.viewport
+						: undefined
+				}
+				innerBlockImages={ innerBlockImages }
+				mediaById={ mediaById }
+				dynamic={ dynamic }
+				updateInnerImages={ updateInnerImages }
+				appliedSort={ appliedSort }
+				setAppliedSort={ setAppliedSort }
+				multiGallerySelection={ multiGallerySelection }
+				showFlexLayoutControls={ showFlexLayoutControls }
+			/>
 			{ ! multiGallerySelection && (
 				<BlockControls group="block">
 					<ToolbarDropdownMenu

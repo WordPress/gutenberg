@@ -3,12 +3,14 @@ import {
 	ToolbarButton,
 	ToggleControl,
 	ToolbarGroup,
-	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
-import { BlockControls, InspectorControls } from '@wordpress/block-editor';
+import {
+	BlockControls,
+	InspectorControls,
+	useBlockEditContext,
+} from '@wordpress/block-editor';
 import { pencil } from '@wordpress/icons';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { EmbedControlsProps } from './types';
 
 function getResponsiveHelp( checked: boolean ) {
@@ -29,7 +31,7 @@ const EmbedControls = ( {
 	toggleResponsive,
 	switchBackToURLInput,
 }: EmbedControlsProps ) => {
-	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const { clientId } = useBlockEditContext();
 
 	return (
 		<>
@@ -46,30 +48,27 @@ const EmbedControls = ( {
 				</ToolbarGroup>
 			</BlockControls>
 			{ themeSupportsResponsive && blockSupportsResponsive && (
-				<InspectorControls>
-					<ToolsPanel
-						label={ __( 'Media settings' ) }
-						resetAll={ () => {
-							toggleResponsive( true );
-						} }
-						dropdownMenuProps={ dropdownMenuProps }
+				<InspectorControls
+					group="dimensions"
+					resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+						...attrs,
+						allowResponsive: true,
+					} ) }
+				>
+					<ToolsPanelItem
+						label={ __( 'Resize for smaller devices' ) }
+						isShownByDefault
+						panelId={ clientId }
+						hasValue={ () => ! allowResponsive }
+						onDeselect={ () => toggleResponsive( true ) }
 					>
-						<ToolsPanelItem
-							label={ __( 'Media settings' ) }
-							isShownByDefault
-							hasValue={ () => ! allowResponsive }
-							onDeselect={ () => {
-								toggleResponsive( ! allowResponsive );
-							} }
-						>
-							<ToggleControl
-								label={ __( 'Resize for smaller devices' ) }
-								checked={ allowResponsive }
-								help={ getResponsiveHelp }
-								onChange={ toggleResponsive }
-							/>
-						</ToolsPanelItem>
-					</ToolsPanel>
+						<ToggleControl
+							label={ __( 'Resize for smaller devices' ) }
+							checked={ allowResponsive }
+							help={ getResponsiveHelp }
+							onChange={ toggleResponsive }
+						/>
+					</ToolsPanelItem>
 				</InspectorControls>
 			) }
 		</>

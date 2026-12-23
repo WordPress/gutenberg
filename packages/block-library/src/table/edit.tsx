@@ -104,6 +104,7 @@ function TableEdit( {
 	setAttributes,
 	insertBlocksAfter,
 	isSelected: isSingleSelected,
+	clientId,
 }: BlockEditProps< TableAttributes > ) {
 	const { hasFixedLayout, head, foot } = attributes;
 	const [ initialRowCount, setInitialRowCount ] = useState< number | string >(
@@ -540,72 +541,74 @@ function TableEdit( {
 					</BlockControls>
 				</>
 			) }
-			<InspectorControls>
-				<ToolsPanel
-					label={ __( 'Settings' ) }
-					resetAll={ () => {
-						setAttributes( {
-							hasFixedLayout: true,
-							head: [],
-							foot: [],
-						} );
-					} }
-					dropdownMenuProps={ dropdownMenuProps }
+			{ /* Fixed width cells set how the table is laid out, so the
+			control joins the Layout panel. */ }
+			<InspectorControls
+				group="layout"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					hasFixedLayout: true,
+				} ) }
+			>
+				<ToolsPanelItem
+					hasValue={ () => hasFixedLayout !== true }
+					label={ __( 'Fixed width table cells' ) }
+					onDeselect={ () =>
+						setAttributes( { hasFixedLayout: true } )
+					}
+					isShownByDefault
+					panelId={ clientId }
 				>
-					<ToolsPanelItem
-						hasValue={ () => hasFixedLayout !== true }
+					<ToggleControl
 						label={ __( 'Fixed width table cells' ) }
-						onDeselect={ () =>
-							setAttributes( { hasFixedLayout: true } )
-						}
-						isShownByDefault
-					>
-						<ToggleControl
-							label={ __( 'Fixed width table cells' ) }
-							checked={ !! hasFixedLayout }
-							onChange={ onChangeFixedLayout }
-						/>
-					</ToolsPanelItem>
-					{ ! isEmpty && (
-						<>
-							<ToolsPanelItem
-								hasValue={ () =>
-									( head &&
-										head.length ) as unknown as boolean
-								}
-								label={ __( 'Header section' ) }
-								onDeselect={ () =>
-									setAttributes( { head: [] } )
-								}
-								isShownByDefault
-							>
-								<ToggleControl
-									label={ __( 'Header section' ) }
-									checked={ !! ( head && head.length ) }
-									onChange={ onToggleHeaderSection }
-								/>
-							</ToolsPanelItem>
-							<ToolsPanelItem
-								hasValue={ () =>
-									( foot &&
-										foot.length ) as unknown as boolean
-								}
-								label={ __( 'Footer section' ) }
-								onDeselect={ () =>
-									setAttributes( { foot: [] } )
-								}
-								isShownByDefault
-							>
-								<ToggleControl
-									label={ __( 'Footer section' ) }
-									checked={ !! ( foot && foot.length ) }
-									onChange={ onToggleFooterSection }
-								/>
-							</ToolsPanelItem>
-						</>
-					) }
-				</ToolsPanel>
+						checked={ !! hasFixedLayout }
+						onChange={ onChangeFixedLayout }
+					/>
+				</ToolsPanelItem>
 			</InspectorControls>
+			{ ! isEmpty && (
+				<InspectorControls>
+					<ToolsPanel
+						label={ __( 'Sections' ) }
+						resetAll={ () => {
+							setAttributes( {
+								head: [],
+								foot: [],
+							} );
+						} }
+						dropdownMenuProps={ dropdownMenuProps }
+					>
+						<ToolsPanelItem
+							hasValue={ () =>
+								( head && head.length ) as unknown as boolean
+							}
+							label={ __( 'Header section' ) }
+							onDeselect={ () => setAttributes( { head: [] } ) }
+							isShownByDefault
+						>
+							<ToggleControl
+								label={ __( 'Header section' ) }
+								checked={ !! ( head && head.length ) }
+								onChange={ onToggleHeaderSection }
+							/>
+						</ToolsPanelItem>
+						<ToolsPanelItem
+							hasValue={ () =>
+								( foot && foot.length ) as unknown as boolean
+							}
+							label={ __( 'Footer section' ) }
+							onDeselect={ () => setAttributes( { foot: [] } ) }
+							isShownByDefault
+						>
+							<ToggleControl
+								label={ __( 'Footer section' ) }
+								checked={ !! ( foot && foot.length ) }
+								onChange={ onToggleFooterSection }
+							/>
+						</ToolsPanelItem>
+					</ToolsPanel>
+				</InspectorControls>
+			) }
 			{ ! isEmpty && (
 				<table
 					className={ clsx(

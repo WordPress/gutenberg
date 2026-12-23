@@ -89,7 +89,7 @@ export default function QueryTitleEdit(
 			<>
 				<InspectorControls>
 					<ToolsPanel
-						label={ __( 'Settings' ) }
+						label={ __( 'Display' ) }
 						resetAll={ () =>
 							setAttributes( {
 								showPrefix: true,
@@ -127,7 +127,7 @@ export default function QueryTitleEdit(
 			<>
 				<InspectorControls>
 					<ToolsPanel
-						label={ __( 'Settings' ) }
+						label={ __( 'Display' ) }
 						resetAll={ () =>
 							setAttributes( {
 								showSearchTerm: true,
@@ -185,7 +185,7 @@ export default function QueryTitleEdit(
 			<>
 				<InspectorControls>
 					<ToolsPanel
-						label={ __( 'Settings' ) }
+						label={ __( 'Display' ) }
 						resetAll={ () =>
 							setAttributes( {
 								showPrefix: true,

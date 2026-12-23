@@ -284,7 +284,7 @@ function VideoEdit( {
 			{ mediaInspectorPanel }
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Playback' ) }
 					resetAll={ () => {
 						setAttributes( {
 							autoplay: false,

@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import {
 	InspectorControls,
+	useBlockEditContext,
 	useBlockProps,
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
@@ -80,28 +81,21 @@ const AvatarInspectorControls = ( {
 } ) => {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const helpText = useAvatarHelpText();
+	const { clientId } = useBlockEditContext();
 	return (
-		<InspectorControls>
-			<ToolsPanel
-				label={ __( 'Settings' ) }
-				resetAll={ () => {
-					setAttributes( {
-						size: 96,
-						isLink: false,
-						linkTarget: '_self',
-						userId: undefined,
-					} );
-				} }
-				dropdownMenuProps={ dropdownMenuProps }
+		<>
+			{ /* The image size is a dimension, so it joins the Dimensions panel. */ }
+			<InspectorControls
+				group="dimensions"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					size: 96,
+				} ) }
 			>
-				{ helpText && (
-					<Text className="wp-block-avatar__help-text">
-						{ helpText }
-					</Text>
-				) }
 				<ToolsPanelItem
 					label={ __( 'Image size' ) }
 					isShownByDefault
+					panelId={ clientId }
 					hasValue={ () => attributes?.size !== 96 }
 					onDeselect={ () => setAttributes( { size: 96 } ) }
 				>
@@ -118,61 +112,82 @@ const AvatarInspectorControls = ( {
 						value={ attributes?.size }
 					/>
 				</ToolsPanelItem>
-				<ToolsPanelItem
-					label={ __( 'Link to user profile' ) }
-					isShownByDefault
-					hasValue={ () => attributes?.isLink }
-					onDeselect={ () => setAttributes( { isLink: false } ) }
+			</InspectorControls>
+			<InspectorControls>
+				<ToolsPanel
+					label={ __( 'Profile' ) }
+					resetAll={ () => {
+						setAttributes( {
+							isLink: false,
+							linkTarget: '_self',
+							userId: undefined,
+						} );
+					} }
+					dropdownMenuProps={ dropdownMenuProps }
 				>
-					<ToggleControl
-						label={ __( 'Link to user profile' ) }
-						onChange={ () =>
-							setAttributes( { isLink: ! attributes.isLink } )
-						}
-						checked={ attributes.isLink }
-					/>
-				</ToolsPanelItem>
-				{ attributes.isLink && (
+					{ helpText && (
+						<Text className="wp-block-avatar__help-text">
+							{ helpText }
+						</Text>
+					) }
 					<ToolsPanelItem
-						label={ __( 'Open in new tab' ) }
+						label={ __( 'Link to user profile' ) }
 						isShownByDefault
-						hasValue={ () => attributes?.linkTarget !== '_self' }
-						onDeselect={ () =>
-							setAttributes( { linkTarget: '_self' } )
-						}
+						hasValue={ () => attributes?.isLink }
+						onDeselect={ () => setAttributes( { isLink: false } ) }
 					>
 						<ToggleControl
-							label={ __( 'Open in new tab' ) }
-							onChange={ ( value ) =>
-								setAttributes( {
-									linkTarget: value ? '_blank' : '_self',
-								} )
+							label={ __( 'Link to user profile' ) }
+							onChange={ () =>
+								setAttributes( { isLink: ! attributes.isLink } )
 							}
-							checked={ attributes.linkTarget === '_blank' }
+							checked={ attributes.isLink }
 						/>
 					</ToolsPanelItem>
-				) }
-				{ selectUser && (
-					<ToolsPanelItem
-						label={ __( 'User' ) }
-						isShownByDefault
-						hasValue={ () => !! attributes?.userId }
-						onDeselect={ () =>
-							setAttributes( { userId: undefined } )
-						}
-					>
-						<UserControl
-							value={ attributes?.userId }
-							onChange={ ( value ) => {
-								setAttributes( {
-									userId: value,
-								} );
-							} }
-						/>
-					</ToolsPanelItem>
-				) }
-			</ToolsPanel>
-		</InspectorControls>
+					{ attributes.isLink && (
+						<ToolsPanelItem
+							label={ __( 'Open in new tab' ) }
+							isShownByDefault
+							hasValue={ () =>
+								attributes?.linkTarget !== '_self'
+							}
+							onDeselect={ () =>
+								setAttributes( { linkTarget: '_self' } )
+							}
+						>
+							<ToggleControl
+								label={ __( 'Open in new tab' ) }
+								onChange={ ( value ) =>
+									setAttributes( {
+										linkTarget: value ? '_blank' : '_self',
+									} )
+								}
+								checked={ attributes.linkTarget === '_blank' }
+							/>
+						</ToolsPanelItem>
+					) }
+					{ selectUser && (
+						<ToolsPanelItem
+							label={ __( 'User' ) }
+							isShownByDefault
+							hasValue={ () => !! attributes?.userId }
+							onDeselect={ () =>
+								setAttributes( { userId: undefined } )
+							}
+						>
+							<UserControl
+								value={ attributes?.userId }
+								onChange={ ( value ) => {
+									setAttributes( {
+										userId: value,
+									} );
+								} }
+							/>
+						</ToolsPanelItem>
+					) }
+				</ToolsPanel>
+			</InspectorControls>
+		</>
 	);
 };
 

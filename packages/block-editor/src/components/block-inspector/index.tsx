@@ -4,9 +4,12 @@ import {
 	getUnregisteredTypeHandlerName,
 	store as blocksStore,
 } from '@wordpress/blocks';
-import { __unstableMotion as motion } from '@wordpress/components';
+import {
+	__unstableMotion as motion,
+	__experimentalUseSlotFills as useSlotFills,
+} from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useRef } from '@wordpress/element';
+import { useEffect, useRef } from '@wordpress/element';
 import type { ReactNode } from 'react';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Menu, pending WordPress/gutenberg#76135.
@@ -25,9 +28,13 @@ import BlockStyles from '../block-styles';
 import { ListViewContentPopover } from '../inspector-controls/list-view-content-popover';
 import InspectorControls from '../inspector-controls';
 import { default as InspectorControlsTabs } from '../inspector-controls-tabs';
+import InspectorControlsSingleColumn from '../inspector-controls-tabs/single-column';
 import { SectionStyleControls } from '../inspector-controls-tabs/styles-tab';
 import useInspectorControlsTabs from '../inspector-controls-tabs/use-inspector-controls-tabs';
-import { PrivateInspectorControlsStyleStateAdvanced } from '../inspector-controls/groups';
+import { isSingleColumnBlockInspector } from '../inspector-controls-tabs/utils';
+import inspectorGroups, {
+	PrivateInspectorControlsStyleStateAdvanced,
+} from '../inspector-controls/groups';
 import InspectorControlsLastItem from '../inspector-controls/last-item';
 import AdvancedControls from '../inspector-controls-tabs/advanced-controls-panel';
 import PositionControls from '../inspector-controls-tabs/position-controls-panel';
@@ -183,7 +190,61 @@ function StyleStateInspectorSlots( {
 	);
 }
 
+/**
+ * Keeps keyboard focus in the single-column inspector as it drills in to a
+ * block inside a pattern and back out. Replacing the inspector's contents
+ * drops focus, so it moves to the back arrow when drilling in, and to the
+ * block's row in the pattern's tree when going back. Focus that is already
+ * somewhere else, such as on the canvas, stays where it is.
+ *
+ * @param renderedBlockClientId The block the inspector shows.
+ */
+function useDrilldownFocus( renderedBlockClientId?: string | null ) {
+	const previousClientIdRef = useRef( renderedBlockClientId );
+	useEffect( () => {
+		const previousClientId = previousClientIdRef.current;
+		previousClientIdRef.current = renderedBlockClientId;
+		if (
+			! isSingleColumnBlockInspector() ||
+			! previousClientId ||
+			previousClientId === renderedBlockClientId
+		) {
+			return;
+		}
+		const { ownerDocument } = document.body;
+		const frame = window.requestAnimationFrame( () => {
+			const { activeElement } = ownerDocument;
+			if ( activeElement && activeElement !== ownerDocument.body ) {
+				return;
+			}
+			const inspector = ownerDocument.querySelector(
+				'.block-editor-block-inspector'
+			);
+			const target =
+				inspector?.querySelector< HTMLElement >(
+					`[data-block="${ previousClientId }"] .block-editor-list-view-block-select-button`
+				) ??
+				inspector?.querySelector< HTMLElement >(
+					'.block-editor-block-card__back-button'
+				);
+			target?.focus();
+		} );
+		return () => window.cancelAnimationFrame( frame );
+	}, [ renderedBlockClientId ] );
+}
+
 function BlockInspector() {
+	// Inside a pattern, the single-column inspector only drills in to a
+	// block that has controls to show there: its content or its list. A
+	// block such as Paragraph is edited on the canvas, so the inspector stays
+	// on the pattern. Only the selected block in a pattern adds these
+	// fills, and only once it's selected, so the inspector shows the pattern
+	// until they appear.
+	const contentFills = useSlotFills( inspectorGroups.content.name );
+	const listFills = useSlotFills( inspectorGroups.list.name );
+	const hasDrilldownControls = !! (
+		contentFills?.length || listFills?.length
+	);
 	const {
 		selectedBlockCount,
 		renderedBlockName,
@@ -198,63 +259,80 @@ function BlockInspector() {
 		showStateOnCanvas,
 		isResponsiveEditing,
 		blockStatesEditingEnabled,
-	} = useSelect( ( select ) => {
-		const {
-			getSettings,
-			getSelectedBlockClientId,
-			getSelectedBlockClientIds,
-			getSelectedBlockCount,
-			getBlockName,
-			getParentSectionBlock,
-			isSectionBlock: _isSectionBlock,
-			getEditedContentOnlySection,
-			isWithinEditedContentOnlySection,
-			getBlockEditingMode,
-			getSelectedBlockStyleState,
-			isSelectedBlockStyleStateShownOnCanvas,
-			isResponsiveEditing: _isResponsiveEditing,
-		} = unlock( select( blockEditorStore ) );
-		const { getBlockStyles } = select( blocksStore );
-		const _selectedBlockClientId = getSelectedBlockClientId();
-		const isWithinEditedSection = isWithinEditedContentOnlySection(
-			_selectedBlockClientId
-		);
-		const _renderedBlockClientId = isWithinEditedSection
-			? _selectedBlockClientId
-			: getParentSectionBlock( _selectedBlockClientId ) ||
-				_selectedBlockClientId;
-		const _renderedBlockName =
-			_renderedBlockClientId && getBlockName( _renderedBlockClientId );
-		const _blockType =
-			_renderedBlockName && getBlockType( _renderedBlockName );
-		const selectedBlockClientIds = getSelectedBlockClientIds();
-		const _isSectionBlockInSelection = selectedBlockClientIds.some(
-			( id: string ) => _isSectionBlock( id )
-		);
-		const blockStyles =
-			_renderedBlockName && getBlockStyles( _renderedBlockName );
-		const _hasBlockStyles = blockStyles && blockStyles.length > 0;
+	} = useSelect(
+		( select ) => {
+			const {
+				getSettings,
+				getSelectedBlockClientId,
+				getSelectedBlockClientIds,
+				getSelectedBlockCount,
+				getBlockName,
+				getParentSectionBlock,
+				isSectionBlock: _isSectionBlock,
+				getEditedContentOnlySection,
+				isWithinEditedContentOnlySection,
+				getBlockEditingMode,
+				getSelectedBlockStyleState,
+				isSelectedBlockStyleStateShownOnCanvas,
+				isResponsiveEditing: _isResponsiveEditing,
+			} = unlock( select( blockEditorStore ) );
+			const { getBlockStyles } = select( blocksStore );
+			const _selectedBlockClientId = getSelectedBlockClientId();
+			const isWithinEditedSection = isWithinEditedContentOnlySection(
+				_selectedBlockClientId
+			);
+			const parentSectionClientId = getParentSectionBlock(
+				_selectedBlockClientId
+			);
+			// The single-column inspector drills in to a block inside a pattern,
+			// showing its own controls, with a way back to the pattern. The tabs
+			// show the pattern instead, with the block's controls below.
+			const isDrilledIn =
+				!! parentSectionClientId &&
+				isSingleColumnBlockInspector() &&
+				hasDrilldownControls;
+			const _renderedBlockClientId =
+				isWithinEditedSection || isDrilledIn
+					? _selectedBlockClientId
+					: parentSectionClientId || _selectedBlockClientId;
+			const _renderedBlockName =
+				_renderedBlockClientId &&
+				getBlockName( _renderedBlockClientId );
+			const _blockType =
+				_renderedBlockName && getBlockType( _renderedBlockName );
+			const selectedBlockClientIds = getSelectedBlockClientIds();
+			const _isSectionBlockInSelection = selectedBlockClientIds.some(
+				( id: string ) => _isSectionBlock( id )
+			);
+			const blockStyles =
+				_renderedBlockName && getBlockStyles( _renderedBlockName );
+			const _hasBlockStyles = blockStyles && blockStyles.length > 0;
 
-		return {
-			selectedBlockCount: getSelectedBlockCount(),
-			renderedBlockClientId: _renderedBlockClientId,
-			renderedBlockName: _renderedBlockName,
-			blockType: _blockType,
-			isSectionBlockInSelection: _isSectionBlockInSelection,
-			isSectionBlock: _isSectionBlock( _renderedBlockClientId ),
-			hasBlockStyles: _hasBlockStyles,
-			editedContentOnlySection: getEditedContentOnlySection(),
-			blockEditingMode: getBlockEditingMode( _renderedBlockClientId ),
-			selectedBlockStyleState: _renderedBlockClientId
-				? getSelectedBlockStyleState( _renderedBlockClientId )
-				: undefined,
-			showStateOnCanvas: isSelectedBlockStyleStateShownOnCanvas(
-				_renderedBlockClientId
-			),
-			isResponsiveEditing: _isResponsiveEditing(),
-			blockStatesEditingEnabled: getSettings().blockStatesEditingEnabled,
-		};
-	}, [] );
+			return {
+				selectedBlockCount: getSelectedBlockCount(),
+				renderedBlockClientId: _renderedBlockClientId,
+				renderedBlockName: _renderedBlockName,
+				blockType: _blockType,
+				isSectionBlockInSelection: _isSectionBlockInSelection,
+				isSectionBlock: _isSectionBlock( _renderedBlockClientId ),
+				hasBlockStyles: _hasBlockStyles,
+				editedContentOnlySection: getEditedContentOnlySection(),
+				blockEditingMode: getBlockEditingMode( _renderedBlockClientId ),
+				selectedBlockStyleState: _renderedBlockClientId
+					? getSelectedBlockStyleState( _renderedBlockClientId )
+					: undefined,
+				showStateOnCanvas: isSelectedBlockStyleStateShownOnCanvas(
+					_renderedBlockClientId
+				),
+				isResponsiveEditing: _isResponsiveEditing(),
+				blockStatesEditingEnabled:
+					getSettings().blockStatesEditingEnabled,
+			};
+		},
+		[ hasDrilldownControls ]
+	);
+
+	useDrilldownFocus( renderedBlockClientId );
 
 	// Separate useSelect for contentClientIds with proper dependencies
 	const contentClientIds = useSelect(
@@ -448,6 +526,10 @@ const BlockInspectorSingleBlock = ( {
 }: BlockInspectorSingleBlockProps ) => {
 	const listViewRef = useRef< HTMLDivElement >( null );
 	const hasMultipleTabs = availableTabs?.length > 1;
+	// The experiment replaces the tabs with one list, but only where tabs
+	// are in use: `blockInspectorTabs` can still turn them off.
+	const isSingleColumn =
+		isSingleColumnBlockInspector() && availableTabs?.length > 0;
 	const isEditingStyleState =
 		( hasViewportBlockStyleState( selectedBlockStyleState ) &&
 			isResponsiveEditing ) ||
@@ -571,7 +653,17 @@ const BlockInspectorSingleBlock = ( {
 					selectedBlockStyleState={ selectedBlockStyleState }
 				/>
 			) }
-			{ ! isEditingStyleState && hasMultipleTabs && (
+			{ ! isEditingStyleState && isSingleColumn && (
+				<InspectorControlsSingleColumn
+					tabs={ availableTabs }
+					hasBlockStyles={ hasBlockStyles }
+					clientId={ renderedBlockClientId }
+					blockName={ blockName }
+					isSectionBlock={ isSectionBlock }
+					contentClientIds={ contentClientIds }
+				/>
+			) }
+			{ ! isEditingStyleState && ! isSingleColumn && hasMultipleTabs && (
 				<>
 					<InspectorControlsTabs
 						hasBlockStyles={ hasBlockStyles }
@@ -583,18 +675,23 @@ const BlockInspectorSingleBlock = ( {
 					/>
 				</>
 			) }
-			{ ! isEditingStyleState && ! hasMultipleTabs && (
-				<>
-					{ hasBlockStyles && (
-						<BlockStyles clientId={ renderedBlockClientId } />
-					) }
-					<ContentTab contentClientIds={ contentClientIds } />
-					<InspectorControls.Slot group="content" />
-					<InspectorControls.Slot group="list" ref={ listViewRef } />
-					<ListViewContentPopover listViewRef={ listViewRef } />
-					{ ! isSectionBlock && <StyleInspectorSlots /> }
-				</>
-			) }
+			{ ! isEditingStyleState &&
+				! isSingleColumn &&
+				! hasMultipleTabs && (
+					<>
+						{ hasBlockStyles && (
+							<BlockStyles clientId={ renderedBlockClientId } />
+						) }
+						<ContentTab contentClientIds={ contentClientIds } />
+						<InspectorControls.Slot group="content" />
+						<InspectorControls.Slot
+							group="list"
+							ref={ listViewRef }
+						/>
+						<ListViewContentPopover listViewRef={ listViewRef } />
+						{ ! isSectionBlock && <StyleInspectorSlots /> }
+					</>
+				) }
 			{ ! isEditingStyleState && <InspectorControlsLastItem.Slot /> }
 			<SkipToSelectedBlock key="back" />
 		</div>

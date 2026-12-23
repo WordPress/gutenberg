@@ -2,6 +2,15 @@ import { cog, styles, listView, page } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import type { InspectorTab } from './types';
 
+declare global {
+	interface Window {
+		/**
+		 * Whether the single-column block inspector experiment is enabled.
+		 */
+		__experimentalSingleColumnBlockInspector?: boolean;
+	}
+}
+
 export const TAB_SETTINGS: InspectorTab = {
 	name: 'settings',
 	title: __( 'Settings' ),
@@ -29,3 +38,13 @@ export const TAB_LIST_VIEW: InspectorTab = {
 	value: 'list-view',
 	icon: listView,
 };
+
+/**
+ * Whether the single-column block inspector experiment is enabled. It
+ * replaces the tabs with one list of panels.
+ *
+ * @return Whether the experiment is enabled.
+ */
+export function isSingleColumnBlockInspector(): boolean {
+	return !! window.__experimentalSingleColumnBlockInspector;
+}

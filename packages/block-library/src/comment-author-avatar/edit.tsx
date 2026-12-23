@@ -4,7 +4,11 @@ import {
 	__experimentalGetSpacingClassesAndStyles as useSpacingProps,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { PanelBody, ResizableBox, RangeControl } from '@wordpress/components';
+import {
+	ResizableBox,
+	RangeControl,
+	__experimentalToolsPanelItem as ToolsPanelItem,
+} from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
@@ -14,11 +18,14 @@ import type {
 	CommentAuthorAvatarBlockContext,
 } from './types';
 
+const DEFAULT_SIZE = 96;
+
 export default function Edit( {
 	attributes,
 	context: { commentId },
 	setAttributes,
 	isSelected,
+	clientId,
 }: BlockEditProps< CommentAuthorAvatarAttributes > & {
 	context: CommentAuthorAvatarBlockContext;
 } ) {
@@ -55,8 +62,26 @@ export default function Edit( {
 	}, [] );
 
 	const inspectorControls = (
-		<InspectorControls>
-			<PanelBody title={ __( 'Settings' ) }>
+		<InspectorControls
+			group="dimensions"
+			resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+				...attrs,
+				width: DEFAULT_SIZE,
+				height: DEFAULT_SIZE,
+			} ) }
+		>
+			<ToolsPanelItem
+				label={ __( 'Image size' ) }
+				isShownByDefault
+				panelId={ clientId }
+				hasValue={ () => width !== DEFAULT_SIZE }
+				onDeselect={ () =>
+					setAttributes( {
+						width: DEFAULT_SIZE,
+						height: DEFAULT_SIZE,
+					} )
+				}
+			>
 				<RangeControl
 					label={ __( 'Image size' ) }
 					onChange={ ( newWidth ) =>
@@ -70,7 +95,7 @@ export default function Edit( {
 					initialPosition={ width }
 					value={ width }
 				/>
-			</PanelBody>
+			</ToolsPanelItem>
 		</InspectorControls>
 	);
 

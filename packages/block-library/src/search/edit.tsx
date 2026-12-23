@@ -348,11 +348,9 @@ export default function SearchEdit( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
-							width: undefined,
-							widthUnit: undefined,
 							showLabel: true,
 							buttonUseIcon: false,
 							buttonPosition: 'button-outside',
@@ -429,91 +427,94 @@ export default function SearchEdit( {
 							/>
 						</ToolsPanelItem>
 					) }
-					<ToolsPanelItem
-						hasValue={ () => !! width }
-						label={ __( 'Width' ) }
-						onDeselect={ () => {
-							setAttributes( {
-								width: undefined,
-								widthUnit: undefined,
-							} );
-						} }
-						isShownByDefault
-					>
-						<VStack>
-							<UnitControl
-								label={ __( 'Width' ) }
-								id={ unitControlInputId } // Unused, kept for backwards compatibility
-								min={
-									isPercentageUnit( widthUnit )
-										? 0
-										: MIN_WIDTH
-								}
-								max={
-									isPercentageUnit( widthUnit )
-										? 100
-										: undefined
-								}
-								step={ 1 }
-								onChange={ ( newWidth ) => {
-									const parsedNewWidth =
-										newWidth === ''
-											? undefined
-											: parseInt(
-													String( newWidth ),
-													10
-												);
-									setAttributes( {
-										width: parsedNewWidth,
-									} );
-								} }
-								onUnitChange={ ( newUnit ) => {
-									setAttributes( {
-										width:
-											'%' === newUnit
-												? PC_WIDTH_DEFAULT
-												: PX_WIDTH_DEFAULT,
-										widthUnit: newUnit,
-									} );
-								} }
-								__unstableInputWidth="80px"
-								value={ `${ width }${ widthUnit }` }
-								units={ units }
-							/>
-							<ToggleGroupControl
-								label={ __( 'Percentage Width' ) }
-								value={
-									PERCENTAGE_WIDTHS.includes( width! ) &&
-									widthUnit === '%'
-										? width
-										: undefined
-								}
-								hideLabelFromVision
-								onChange={ ( newWidth ) => {
-									setAttributes( {
-										width: newWidth as number | undefined,
-										widthUnit: '%',
-									} );
-								} }
-								isBlock
-							>
-								{ PERCENTAGE_WIDTHS.map( ( widthValue ) => {
-									return (
-										<ToggleGroupControlOption
-											key={ widthValue }
-											value={ widthValue }
-											label={ sprintf(
-												/* translators: %d: Percentage value. */
-												__( '%d%%' ),
-												widthValue
-											) }
-										/>
-									);
-								} ) }
-							</ToggleGroupControl>
-						</VStack>
-					</ToolsPanelItem>
 				</ToolsPanel>
+			</InspectorControls>
+			<InspectorControls
+				group="dimensions"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					width: undefined,
+					widthUnit: undefined,
+				} ) }
+			>
+				<ToolsPanelItem
+					hasValue={ () => !! width }
+					label={ __( 'Width' ) }
+					onDeselect={ () => {
+						setAttributes( {
+							width: undefined,
+							widthUnit: undefined,
+						} );
+					} }
+					isShownByDefault
+					panelId={ clientId }
+				>
+					<VStack>
+						<UnitControl
+							label={ __( 'Width' ) }
+							id={ unitControlInputId } // Unused, kept for backwards compatibility
+							min={
+								isPercentageUnit( widthUnit ) ? 0 : MIN_WIDTH
+							}
+							max={
+								isPercentageUnit( widthUnit ) ? 100 : undefined
+							}
+							step={ 1 }
+							onChange={ ( newWidth ) => {
+								const parsedNewWidth =
+									newWidth === ''
+										? undefined
+										: parseInt( String( newWidth ), 10 );
+								setAttributes( {
+									width: parsedNewWidth,
+								} );
+							} }
+							onUnitChange={ ( newUnit ) => {
+								setAttributes( {
+									width:
+										'%' === newUnit
+											? PC_WIDTH_DEFAULT
+											: PX_WIDTH_DEFAULT,
+									widthUnit: newUnit,
+								} );
+							} }
+							__unstableInputWidth="80px"
+							value={ `${ width }${ widthUnit }` }
+							units={ units }
+						/>
+						<ToggleGroupControl
+							label={ __( 'Percentage Width' ) }
+							value={
+								PERCENTAGE_WIDTHS.includes( width! ) &&
+								widthUnit === '%'
+									? width
+									: undefined
+							}
+							hideLabelFromVision
+							onChange={ ( newWidth ) => {
+								setAttributes( {
+									width: newWidth as number | undefined,
+									widthUnit: '%',
+								} );
+							} }
+							isBlock
+						>
+							{ PERCENTAGE_WIDTHS.map( ( widthValue ) => {
+								return (
+									<ToggleGroupControlOption
+										key={ widthValue }
+										value={ widthValue }
+										label={ sprintf(
+											/* translators: %d: Percentage value. */
+											__( '%d%%' ),
+											widthValue
+										) }
+									/>
+								);
+							} ) }
+						</ToggleGroupControl>
+					</VStack>
+				</ToolsPanelItem>
 			</InspectorControls>
 			<InspectorControls group="advanced">
 				<SelectControl

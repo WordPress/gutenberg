@@ -1190,7 +1190,7 @@ test.describe( 'Navigation block - List view editing', () => {
 		await listView.getByRole( 'link', { name: 'Buy now' } ).click();
 
 		await expect(
-			page.getByRole( 'heading', { name: 'Settings' } )
+			page.getByRole( 'heading', { name: 'Link', exact: true } )
 		).toBeVisible();
 		const textInput = page.getByRole( 'textbox', { name: 'Text' } );
 		await expect( textInput ).toHaveValue( 'Buy now' );
@@ -1284,7 +1284,7 @@ test.describe( 'Navigation block - List view editing', () => {
 			'.block-editor-inspector-list-view-content-popover'
 		);
 		await expect(
-			popover.getByRole( 'heading', { name: 'Settings' } )
+			popover.getByRole( 'heading', { name: 'Link', exact: true } )
 		).toBeVisible();
 		const urlInput = popover.getByRole( 'combobox', { name: 'Link to' } );
 		await expect( urlInput ).toHaveValue( 'https://wordpress.org/' );

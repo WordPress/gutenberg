@@ -192,7 +192,7 @@ export default function PostDateEdit(
 
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							datetime: undefined,

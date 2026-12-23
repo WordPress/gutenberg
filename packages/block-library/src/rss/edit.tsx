@@ -172,7 +172,7 @@ export default function RSSEdit( {
 			</BlockControls>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							itemsToShow: 5,
@@ -180,7 +180,6 @@ export default function RSSEdit( {
 							displayDate: false,
 							displayExcerpt: false,
 							excerptLength: 55,
-							columns: 2,
 							openInNewTab: false,
 						} );
 					} }
@@ -271,26 +270,6 @@ export default function RSSEdit( {
 						</ToolsPanelItem>
 					) }
 
-					{ blockLayout === 'grid' && (
-						<ToolsPanelItem
-							label={ __( 'Columns' ) }
-							hasValue={ () => columns !== 2 }
-							onDeselect={ () => setAttributes( { columns: 2 } ) }
-							isShownByDefault
-						>
-							<RangeControl
-								label={ __( 'Columns' ) }
-								value={ columns }
-								onChange={ ( value ) =>
-									setAttributes( { columns: value } )
-								}
-								min={ 2 }
-								max={ 6 }
-								required
-							/>
-						</ToolsPanelItem>
-					) }
-
 					<ToolsPanelItem
 						label={ __( 'Open links in new tab' ) }
 						hasValue={ () => !! openInNewTab }
@@ -308,6 +287,36 @@ export default function RSSEdit( {
 						/>
 					</ToolsPanelItem>
 				</ToolsPanel>
+			</InspectorControls>
+			{ /* The column count sets how the grid is laid out, so it joins
+			the Layout panel. */ }
+			<InspectorControls
+				group="layout"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					columns: 2,
+				} ) }
+			>
+				{ blockLayout === 'grid' && (
+					<ToolsPanelItem
+						label={ __( 'Columns' ) }
+						hasValue={ () => columns !== 2 }
+						onDeselect={ () => setAttributes( { columns: 2 } ) }
+						isShownByDefault
+						panelId={ clientId }
+					>
+						<RangeControl
+							label={ __( 'Columns' ) }
+							value={ columns }
+							onChange={ ( value ) =>
+								setAttributes( { columns: value } )
+							}
+							min={ 2 }
+							max={ 6 }
+							required
+						/>
+					</ToolsPanelItem>
+				) }
 			</InspectorControls>
 			<InspectorControls group="advanced">
 				<TextControl

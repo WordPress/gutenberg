@@ -16,6 +16,7 @@ import {
 	useBlockStyleState,
 } from '../../hooks/block-style-state';
 import { ListViewContentFill } from './list-view-content-popover';
+import { isSingleColumnBlockInspector } from '../inspector-controls-tabs/utils';
 import type {
 	InspectorControlsFillProps,
 	RegisterResetAllProps,
@@ -63,12 +64,24 @@ export default function InspectorControlsFill( {
 
 	// When inside a section with a parent that has ListView block support,
 	// content controls are rendered as part of the ListView via a popover.
+	// The single-column inspector drills in to the selected block instead,
+	// so its controls render in the inspector.
 	const rendersInListView =
-		group === 'content' && isPatternEditing && isInListViewTree;
+		group === 'content' &&
+		isPatternEditing &&
+		isInListViewTree &&
+		! isSingleColumnBlockInspector();
 
 	// When using the ListView fill, only render controls for the selected
-	// block. Other blocks return `null`.
-	if ( rendersInListView && ! isSelectedBlock ) {
+	// block. Other blocks return `null`. The same goes for the
+	// single-column inspector, which shows one block of a pattern at a time.
+	if (
+		( rendersInListView ||
+			( group === 'content' &&
+				isPatternEditing &&
+				isSingleColumnBlockInspector() ) ) &&
+		! isSelectedBlock
+	) {
 		return null;
 	}
 

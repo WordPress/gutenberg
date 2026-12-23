@@ -930,7 +930,6 @@ export default function Image( {
 			lightbox: undefined,
 			captionPosition: undefined,
 		} );
-		updateImage( DEFAULT_MEDIA_SIZE_SLUG );
 	};
 
 	const arePatternOverridesEnabled =
@@ -1151,6 +1150,14 @@ export default function Image( {
 								/>
 							</ToolsPanelItem>
 						) }
+						{ showResolution && hasNonContentControls && (
+							<ResolutionTool
+								value={ sizeSlug }
+								defaultValue={ DEFAULT_MEDIA_SIZE_SLUG }
+								onChange={ updateImage }
+								options={ imageSizeOptions }
+							/>
+						) }
 						{ ! isDecorative && (
 							<ToolsPanelItem
 								label={ __( 'Alternative text' ) }
@@ -1282,13 +1289,13 @@ export default function Image( {
 					</ToolsPanelItem>
 				) }
 			</InspectorControls>
-			{ ( showResolution || showCaptionPosition ) && (
+			{ showCaptionPosition && (
 				<InspectorControls
 					group={ viewport ? 'style-state' : 'default' }
 				>
 					<ToolsPanel
 						key={ selectedStyleStateKey }
-						label={ __( 'Settings' ) }
+						label={ __( 'Caption' ) }
 						resetAll={
 							viewport
 								? () => setCaptionPosition()
@@ -1296,14 +1303,6 @@ export default function Image( {
 						}
 						dropdownMenuProps={ dropdownMenuProps }
 					>
-						{ showResolution && (
-							<ResolutionTool
-								value={ sizeSlug }
-								defaultValue={ DEFAULT_MEDIA_SIZE_SLUG }
-								onChange={ updateImage }
-								options={ imageSizeOptions }
-							/>
-						) }
 						{ showCaptionPosition && (
 							<ToolsPanelItem
 								label={ __( 'Image caption position' ) }
