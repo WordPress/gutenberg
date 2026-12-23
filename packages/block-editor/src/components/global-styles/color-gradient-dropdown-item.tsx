@@ -60,7 +60,10 @@ function DropdownContent( {
 				) }
 				{ tabs.length > 1 && (
 					<Tabs.Root defaultValue={ defaultTabId }>
-						<Tabs.List>
+						<Tabs.List
+							fill
+							className="block-editor-color-gradient-control__tablist"
+						>
 							{ tabs.map( ( tab ) => (
 								<Tabs.Tab key={ tab.key } value={ tab.key }>
 									{ tab.label }

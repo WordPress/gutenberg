@@ -157,7 +157,10 @@ function ColorGradientControlInner( {
 										: !! canChooseAColor && TAB_IDS.color
 								}
 							>
-								<WCTabs.TabList>
+								<WCTabs.TabList
+									fill
+									className="block-editor-color-gradient-control__tablist"
+								>
 									<WCTabs.Tab tabId={ TAB_IDS.color }>
 										{ __( 'Color' ) }
 									</WCTabs.Tab>

@@ -110,7 +110,7 @@ export default function CustomInserterModal( {
 						value={ searchInput }
 						onChange={ debouncedSetSearchInput }
 					/>
-					<Tabs.List>
+					<Tabs.List variant="minimal">
 						<Tabs.Tab value="">{ __( 'All' ) }</Tabs.Tab>
 						{ collections?.map( ( collection ) => (
 							<Tabs.Tab

@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the List View panel title and the error screen titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Settings sidebar: Show the tabs on a track, without a line below them ([#88995](https://github.com/WordPress/gutenberg/pull/88995)).
 
 ## 7.4.0 (2026-12-16)
 

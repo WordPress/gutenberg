@@ -162,7 +162,7 @@ export default function InspectorControlsTabs( {
 				onSelect={ handleTabSelect }
 				key={ clientId }
 			>
-				<WCTabs.TabList>
+				<WCTabs.TabList fill>
 					{ tabs.map( ( tab ) =>
 						showIconLabels ? (
 							<WCTabs.Tab key={ tab.name } tabId={ tab.name }>

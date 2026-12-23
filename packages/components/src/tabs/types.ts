@@ -99,6 +99,26 @@ export type TabListProps = {
 	 * `Tabs.Tab` component.
 	 */
 	children: Ariakit.TabListProps[ 'children' ];
+	/**
+	 * The visual variant of the tab list.
+	 *
+	 * - `default`: the tabs sit on a track, and the selected tab is a lighter
+	 *   surface.
+	 * - `minimal`: the tabs have no track, and a line marks the selected tab.
+	 *
+	 * @default "default"
+	 */
+	variant?: 'minimal' | 'default';
+	/**
+	 * Whether horizontal tabs span the container, sharing its width equally. By
+	 * default, the list is only as wide as its tabs.
+	 *
+	 * Use it for a few short labels or icons that should span a narrow
+	 * container, such as a sidebar.
+	 *
+	 * @default false
+	 */
+	fill?: boolean;
 };
 
 // TODO: consider prop name changes (tabId, selectedTabId)

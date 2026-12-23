@@ -78,6 +78,7 @@ function TabbedSidebar(
 
 					<WCTabs.TabList
 						className="block-editor-tabbed-sidebar__tablist"
+						fill
 						ref={ ref }
 					>
 						{ tabs.map( ( tab ) => (

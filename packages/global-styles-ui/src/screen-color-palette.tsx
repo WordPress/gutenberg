@@ -16,7 +16,7 @@ function ScreenColorPalette( { name }: { name?: string } ) {
 			/>
 			<Tabs.Root defaultValue="color">
 				<div className="global-styles-ui-color-palette__tablist-container">
-					<Tabs.List className="global-styles-ui-color-palette__tablist">
+					<Tabs.List fill>
 						<Tabs.Tab value="color">{ __( 'Color' ) }</Tabs.Tab>
 						<Tabs.Tab value="gradient">
 							{ __( 'Gradient' ) }

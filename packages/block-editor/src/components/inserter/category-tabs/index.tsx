@@ -54,7 +54,10 @@ function CategoryTabs< T extends InserterTabCategory >( {
 			activeTabId={ activeTabId }
 			onActiveTabIdChange={ setActiveId }
 		>
-			<WCTabs.TabList className="block-editor-inserter__category-tablist">
+			<WCTabs.TabList
+				variant="minimal"
+				className="block-editor-inserter__category-tablist"
+			>
 				{ categories.map( ( category ) => (
 					<WCTabs.Tab
 						key={ category.name }

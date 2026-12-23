@@ -29,13 +29,6 @@
 
 .dataviews-view-config__tablist {
 	grid-area: list;
-	width: 100%;
-}
-
-// Share the width equally, whatever the length of each label.
-.dataviews-view-config__tab {
-	flex: 1 1 0;
-	min-width: 0;
 }
 
 .dataviews-view-config__panel {

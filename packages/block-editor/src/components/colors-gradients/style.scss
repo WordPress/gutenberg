@@ -64,6 +64,12 @@ $swatch-gap: 12px;
 	// the position accordingly.
 	min-height: 160px;
 
+	// Align the tabs with the content of the panels.
+	.block-editor-color-gradient-control__tablist {
+		width: auto;
+		margin: $grid-unit-20 $grid-unit-20 0;
+	}
+
 	.block-editor-color-gradient-control__panel {
 		$panelPadding: $grid-unit-20;
 

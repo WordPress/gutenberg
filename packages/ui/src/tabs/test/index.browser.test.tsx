@@ -6,7 +6,7 @@ import {
 	vi,
 	type MockedFunction,
 } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { act, screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { useEffect, useState, createRef } from '@wordpress/element';
@@ -297,7 +297,7 @@ describe( 'Tabs', () => {
 			await waitForComponentToBeInitializedWithSelectedTab( 'Alpha' );
 
 			// Select Beta, make sure the correct tabpanel is rendered
-			await user.click( screen.getByRole( 'tab', { name: 'Beta' } ) );
+			await user.click( page.getByRole( 'tab', { name: 'Beta' } ) );
 			expect(
 				screen.getByRole( 'tab', {
 					selected: true,
@@ -311,7 +311,7 @@ describe( 'Tabs', () => {
 			).toBeVisible();
 
 			// Select Gamma, make sure the correct tabpanel is rendered
-			await user.click( screen.getByRole( 'tab', { name: 'Gamma' } ) );
+			await user.click( page.getByRole( 'tab', { name: 'Gamma' } ) );
 			expect(
 				screen.getByRole( 'tab', {
 					selected: true,
@@ -325,7 +325,7 @@ describe( 'Tabs', () => {
 			).toBeVisible();
 
 			// Select Delta, make sure the correct tabpanel is rendered
-			await user.click( screen.getByRole( 'tab', { name: 'Delta' } ) );
+			await user.click( page.getByRole( 'tab', { name: 'Delta' } ) );
 			expect(
 				screen.getByRole( 'tab', {
 					selected: true,
@@ -401,7 +401,7 @@ describe( 'Tabs', () => {
 			await waitForComponentToBeInitializedWithSelectedTab( 'Alpha' );
 
 			// Click on Beta, make sure beta is the selected tab
-			await user.click( screen.getByRole( 'tab', { name: 'Beta' } ) );
+			await user.click( page.getByRole( 'tab', { name: 'Beta' } ) );
 
 			expect(
 				screen.getByRole( 'tab', {
@@ -422,7 +422,7 @@ describe( 'Tabs', () => {
 			);
 
 			// Click on Alpha, make sure alpha is the selected tab
-			await user.click( screen.getByRole( 'tab', { name: 'Alpha' } ) );
+			await user.click( page.getByRole( 'tab', { name: 'Alpha' } ) );
 
 			expect(
 				screen.getByRole( 'tab', {
@@ -1750,7 +1750,7 @@ describe( 'Tabs', () => {
 
 					// Select gamma
 					await user.click(
-						screen.getByRole( 'tab', { name: 'Gamma' } )
+						page.getByRole( 'tab', { name: 'Gamma' } )
 					);
 
 					expect(
@@ -1939,7 +1939,7 @@ describe( 'Tabs', () => {
 
 						// Select alpha
 						await user.click(
-							screen.getByRole( 'tab', { name: 'Alpha' } )
+							page.getByRole( 'tab', { name: 'Alpha' } )
 						);
 
 						expect(
@@ -2294,7 +2294,7 @@ describe( 'Tabs', () => {
 
 						// Click on beta tab, beta becomes selected.
 						await user.click(
-							screen.getByRole( 'tab', { name: 'Beta' } )
+							page.getByRole( 'tab', { name: 'Beta' } )
 						);
 
 						expect(

@@ -59,7 +59,10 @@ function useScrollRectIntoView(
 export const TabList = forwardRef<
 	HTMLDivElement,
 	WordPressComponentProps< TabListProps, 'div', false >
->( function UnforwardedTabList( { children, ...otherProps }, ref ) {
+>( function UnforwardedTabList(
+	{ children, variant = 'default', fill = false, ...otherProps },
+	ref
+) {
 	const { store } = useTabsContext() ?? {};
 
 	const selectedId = useStoreState( store, 'selectedId' );
@@ -92,7 +95,6 @@ export const TabList = forwardRef<
 		prefix: 'selected',
 		dataAttribute: 'indicator-animated',
 		transitionEndFilter: ( event ) => event.pseudoElement === '::before',
-		roundRect: true,
 	} );
 
 	// Make sure selected tab is scrolled into view.
@@ -119,6 +121,8 @@ export const TabList = forwardRef<
 			{ ...otherProps }
 			className={ clsx(
 				styles[ 'tab-list' ],
+				styles[ `is-${ variant }-variant` ],
+				fill && styles[ 'is-fill' ],
 				overflow.first && 'is-overflowing-first',
 				overflow.last && 'is-overflowing-last',
 				otherProps.className

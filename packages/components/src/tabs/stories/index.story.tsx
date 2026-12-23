@@ -68,6 +68,25 @@ const Template: StoryFn< typeof Tabs > = ( props ) => {
 
 export const Default = Template.bind( {} );
 
+const FillTemplate: StoryFn< typeof Tabs > = ( props ) => (
+	<div style={ { maxWidth: 280 } }>
+		<Tabs { ...props }>
+			<Tabs.TabList fill>
+				<Tabs.Tab tabId="tab1">Post</Tabs.Tab>
+				<Tabs.Tab tabId="tab2">Block</Tabs.Tab>
+			</Tabs.TabList>
+			<Tabs.TabPanel tabId="tab1">
+				<p>Selected tab: Post</p>
+			</Tabs.TabPanel>
+			<Tabs.TabPanel tabId="tab2">
+				<p>Selected tab: Block</p>
+			</Tabs.TabPanel>
+		</Tabs>
+	</div>
+);
+
+export const WithFill = FillTemplate.bind( {} );
+
 export const SizeAndOverflowPlayground: StoryFn< typeof Tabs > = ( props ) => {
 	const [ fullWidth, setFullWidth ] = useState( false );
 	return (
@@ -178,7 +197,7 @@ SizeAndOverflowPlayground.args = {
 const VerticalTemplate: StoryFn< typeof Tabs > = ( props ) => {
 	return (
 		<Tabs orientation="vertical" { ...props }>
-			<Tabs.TabList style={ { maxWidth: '10rem' } }>
+			<Tabs.TabList variant="minimal" style={ { maxWidth: '10rem' } }>
 				<Tabs.Tab tabId="tab1">Tab 1</Tabs.Tab>
 				<Tabs.Tab tabId="tab2">Tab 2</Tabs.Tab>
 				<Tabs.Tab tabId="tab3">Tab 3</Tabs.Tab>

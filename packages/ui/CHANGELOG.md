@@ -5,6 +5,8 @@
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for overlay, `Card`, and `EmptyState` titles, and for the month titles in `Calendar` and `RangeCalendar`. `Card` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   `Tabs`: Restyle the `default` variant. The tabs sit on a track, and a flat surface, label weight and color mark the selected tab ([#88995](https://github.com/WordPress/gutenberg/pull/88995)).
+-   `Tabs.List`: Add a `fill` prop, which makes horizontal tabs span the container and share its width equally ([#88995](https://github.com/WordPress/gutenberg/pull/88995)).
 
 ### Bug Fixes
 

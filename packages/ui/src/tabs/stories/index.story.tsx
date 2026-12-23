@@ -80,6 +80,35 @@ export const Minimal: StoryObj< typeof Tabs.Root > = {
 	},
 };
 
+/**
+ * Use `fill` for a few short labels or icons that should span a narrow
+ * container, such as a sidebar.
+ */
+export const Fill: StoryObj< typeof Tabs.Root > = {
+	args: {
+		...Default.args,
+		children: [
+			<Tabs.List fill key="list">
+				<Tabs.Tab value="tab1">Post</Tabs.Tab>
+				<Tabs.Tab value="tab2">Block</Tabs.Tab>
+			</Tabs.List>,
+			<Tabs.Panel value="tab1" key="panel-tab1">
+				<ThemedParagraph>Selected tab: Post</ThemedParagraph>
+			</Tabs.Panel>,
+			<Tabs.Panel value="tab2" key="panel-tab2">
+				<ThemedParagraph>Selected tab: Block</ThemedParagraph>
+			</Tabs.Panel>,
+		],
+	},
+	decorators: [
+		( Story ) => (
+			<div style={ { maxWidth: 280 } }>
+				<Story />
+			</div>
+		),
+	],
+};
+
 export const SizeAndOverflowPlayground: StoryObj< typeof Tabs.Root > = {
 	render: function SizeAndOverflowPlaygroundRender( props ) {
 		const [ fullWidth, setFullWidth ] = useState( false );
@@ -200,7 +229,7 @@ export const SizeAndOverflowPlayground: StoryObj< typeof Tabs.Root > = {
 
 export const Vertical: StoryObj< typeof Tabs.Root > = {
 	args: {
-		...Default.args,
+		...Minimal.args,
 		orientation: 'vertical',
 		style: {
 			minWidth: '320px',
