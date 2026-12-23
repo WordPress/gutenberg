@@ -7,6 +7,36 @@
  */
 
 class WP_Duotone_Gutenberg_Test extends WP_UnitTestCase {
+	private function get_filter_svg( $colors ) {
+		$method = new ReflectionMethod( 'WP_Duotone_Gutenberg', 'get_filter_svg' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
+		return $method->invoke( null, 'test', $colors );
+	}
+
+	public function test_two_opaque_colors_use_one_matrix_and_preserve_source_alpha() {
+		$svg = $this->get_filter_svg( array( '#f0f', '#0ff' ) );
+		$this->assertStringNotContainsString( '<feComponentTransfer', $svg );
+		$this->assertStringNotContainsString( '<feComposite', $svg );
+
+		$tags = new WP_HTML_Tag_Processor( $svg );
+		$this->assertTrue( $tags->next_tag( 'feColorMatrix' ) );
+		$this->assertSame( 'sRGB', $tags->get_attribute( 'color-interpolation-filters' ) );
+		$this->assertSame(
+			'-0.299 -0.587 -0.114 0 1 0.299 0.587 0.114 0 0 0 0 0 0 1 0 0 0 1 0',
+			trim( $tags->get_attribute( 'values' ) )
+		);
+	}
+
+	public function test_translucent_and_multi_stop_colors_keep_transfer_tables_and_source_mask() {
+		foreach ( array( array( '#0000', '#fff' ), array( '#000', '#f00', '#fff' ) ) as $colors ) {
+			$svg = $this->get_filter_svg( $colors );
+			$this->assertStringContainsString( '<feComponentTransfer', $svg );
+			$this->assertStringContainsString( '<feComposite in2="SourceGraphic"', $svg );
+		}
+	}
+
 	/**
 	 * Cleans up CSS added to block-supports from duotone styles. We need to do this
 	 * in order to avoid impacting other tests.
