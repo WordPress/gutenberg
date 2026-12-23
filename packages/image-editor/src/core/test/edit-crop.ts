@@ -7,7 +7,9 @@ import type { ImageEditorAction, InternalImageEditorState } from '../types';
 
 function stateAfter( ...actions: ImageEditorAction[] ) {
 	return actions.reduce(
-		imageEditorReducer,
+		// Not passed directly: `reduce` would hand the reducer the index
+		// as its third argument, which is its options.
+		( state, action ) => imageEditorReducer( state, action ),
 		withBaseValues( {
 			...DEFAULT_STATE,
 			image: { src: 'test.jpg', naturalWidth: 1440, naturalHeight: 960 },
