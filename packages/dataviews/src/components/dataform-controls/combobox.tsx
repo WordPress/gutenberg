@@ -4,14 +4,12 @@ import type { DataFormControlProps } from '../../types';
 import useElements from '../../hooks/use-elements';
 import { ValidatedComboboxControl } from '../validated-form-controls';
 import getCustomValidity from './utils/get-custom-validity';
+import Select from './select';
 
-export default function Combobox< Item >( {
-	data,
-	field,
-	onChange,
-	hideLabelFromVision,
-	validity,
-}: DataFormControlProps< Item > ) {
+export default function Combobox< Item >(
+	props: DataFormControlProps< Item >
+) {
+	const { data, field, onChange, hideLabelFromVision, validity } = props;
 	const { label, description, placeholder, getValue, setValue, isValid } =
 		field;
 	const value = getValue( { item: data } ) ?? '';
@@ -29,6 +27,11 @@ export default function Combobox< Item >( {
 
 	if ( isLoading ) {
 		return <WCSpinner />;
+	}
+
+	// ComboboxControl can't be disabled, so use a disabled select instead.
+	if ( field.isDisabled( { item: data, field } ) ) {
+		return <Select { ...props } />;
 	}
 
 	return (
