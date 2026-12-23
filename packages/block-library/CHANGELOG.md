@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
+
+### Bug Fixes
+
+-   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
+-   Navigation Submenu: Wrap a Login/out block in a list item, so the submenu stays a valid list. Submenus now use the Navigation block's `block_core_navigation_listable_blocks` list, so a third-party block is wrapped only when a plugin adds it to that filter ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
+-   Navigation: Wrap Login/out in a list item, like Site Title and Site Logo, so it stays inside the menu list instead of splitting it. A wrapped block hidden on a viewport now hides its list item too, instead of leaving an empty one ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
+-   Comments Link: Show the link when comments are closed but the post has comments, like the Comments block, and quote its `href` attribute ([#88691](https://github.com/WordPress/gutenberg/pull/88691)).
+-   Cover: Stop the featured image effect re-running after its own writes, and skip it in previews, which made a Cover in a template part inside a Query Loop re-render in an endless loop ([#76521](https://github.com/WordPress/gutenberg/pull/76521)).
+-   Template Part: Show the description of a template part's area when the part has none of its own, instead of a blank line ([#88737](https://github.com/WordPress/gutenberg/pull/88737)).
+-   Query Total, Post Template, Query No Results and the Query Pagination blocks: Use page 1 when the page number in the URL is 0, negative or not a number. Query Total no longer shows a negative range, and the Post Template no longer lists no posts or the posts of another page ([#88734](https://github.com/WordPress/gutenberg/pull/88734)).
+-   Media & Text: Ignore an unsupported file dropped on the placeholder, instead of showing a loading spinner that never finishes ([#88911](https://github.com/WordPress/gutenberg/pull/88911)).
+
+## 12.4.0 (2026-12-16)
+
 ### Enhancements
 
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
@@ -15,6 +32,7 @@
 
 ### Bug Fixes
 
+-   Latest Posts: Keep lazy-loaded featured images at their size instead of stretching them to the full column width ([#88628](https://github.com/WordPress/gutenberg/pull/88628)).
 -   Cover, Video: Keep the poster image when transforming a Video block into a Cover block or a Cover block into a Video block ([#88562](https://github.com/WordPress/gutenberg/pull/88562)).
 -   Page List: Apply the Navigation block's submenu and overlay colors to the submenu container instead of to each submenu item, matching the Navigation Submenu block, so the dropdown panel itself takes the overlay background ([#87675](https://github.com/WordPress/gutenberg/pull/87675)).
 -   Navigation Link, Navigation Submenu: Don't render links to categories, tags and other terms that have been deleted, as is already done for deleted posts and pages ([#88354](https://github.com/WordPress/gutenberg/pull/88354)).
@@ -45,6 +63,8 @@
 -   Cover: Make the resize handle read and update the minimum height of the selected viewport when responsive editing is on ([#87951](https://github.com/WordPress/gutenberg/pull/87951)).
 -   Table: Apply Global Styles link and caption colours to the caption by moving the block's root selector to the figure. `wp_get_block_css_selector( 'core/table' )` now returns `.wp-block-table` ([#87227](https://github.com/WordPress/gutenberg/pull/87227)).
 -   Image, Audio, Video, File, Playlist Track: Upload a pasted or dropped file once, instead of once more for every block preview, such as each post in a Query Loop ([#88494](https://github.com/WordPress/gutenberg/pull/88494)).
+-   Image: Open the overridden image in the lightbox when a synced pattern overrides the image ([#88519](https://github.com/WordPress/gutenberg/pull/88519)).
+-   RSS: Fix PHP deprecation notices for feed items without a title or link ([#86836](https://github.com/WordPress/gutenberg/pull/86836)).
 
 ## 12.3.0 (2026-12-02)
 
@@ -252,6 +272,7 @@
 
 ### Bug Fixes
 
+-   Accordion: Persist the parent heading level on headings inserted with Add before/after, render the same `level` attribute in the editor and on save, and declare the default heading level in `block.json` ([#83772](https://github.com/WordPress/gutenberg/issues/83772)).
 -   Custom HTML: Keep a block whose markup renders nothing in the editor, such as a script or an empty container a third-party script fills in, selectable. The block takes no space, as on the front end, and a marker floats next to it that selects the block when clicked ([#84150](https://github.com/WordPress/gutenberg/pull/84150)).
 -   Tag Cloud: Space the tags of the Outline style evenly. The base link margin outranked the style's own reset, so each tag carried that margin on top of the container's gap and the horizontal spacing did not match the spacing between rows ([#70224](https://github.com/WordPress/gutenberg/pull/70224)).
 -   Image: Stop a click on the enlarged image from closing the lightbox, so tapping the image to inspect it, or mis-tapping while reaching for Previous or Next, no longer dismisses it. The Close button, Escape and the area around the image still close the lightbox ([#78898](https://github.com/WordPress/gutenberg/pull/78898)).
