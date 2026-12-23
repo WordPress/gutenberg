@@ -45,14 +45,13 @@ function floorInputValueToStep( value: number, step: number ): number {
 
 export function makeRange(
 	minValue: number,
-	maxValue: number,
-	isEditable = true
+	maxValue: number
 ): CropInputRange {
 	const max = Math.max( minValue, maxValue );
 	return {
 		minValue,
 		maxValue: max,
-		isEditable: isEditable && max > minValue,
+		isEditable: max > minValue,
 	};
 }
 
@@ -73,9 +72,9 @@ export function getInputBounds(
 		};
 	}
 
-	// Keep the displayed value separate from the commit range. A transient
-	// the crop may already be outside bounds after rotation, but arrow,
-	// wheel, and typed commits should still be judged against the real range.
+	// The value shown is kept apart from the range. After a rotation the
+	// crop can sit outside the range for a moment, but arrow, wheel and
+	// typed values are still held to the real range.
 	return {
 		value: snapped,
 		min,

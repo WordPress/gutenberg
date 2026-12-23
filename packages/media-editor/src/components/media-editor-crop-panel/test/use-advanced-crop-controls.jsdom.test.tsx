@@ -23,12 +23,12 @@ function wrapper( { children }: { children: ReactNode } ) {
 
 // The real session and the real image editor, with an image loaded the way
 // the canvas loads one.
-function setup( { freeformCrop = true, loadImage = true } = {} ) {
+function setup( { loadImage = true } = {} ) {
 	const view = renderHook(
 		() => ( {
 			session: useMediaEditor(),
 			preview: useCropPreview(),
-			controls: useAdvancedCropControls( { freeformCrop } ),
+			controls: useAdvancedCropControls( {} ),
 		} ),
 		{ wrapper }
 	);
@@ -55,7 +55,7 @@ describe( 'useAdvancedCropControls', () => {
 
 	it( 'reads the crop in pixels, with how far each field can go', () => {
 		const { ready, session } = setup();
-		act( () => session().applyImageEdit( { crop: CROP } ) );
+		act( () => session().setImageEdit( { crop: CROP } ) );
 
 		const { rect, ranges } = ready();
 		expect( rect.left ).toBeCloseTo( 100 );
@@ -72,9 +72,7 @@ describe( 'useAdvancedCropControls', () => {
 
 	it( 'lets a crop within a pixel of an edge run the full way from it', () => {
 		const { ready, session } = setup();
-		act( () =>
-			session().applyImageEdit( { crop: { ...CROP, x: 0.0004 } } )
-		);
+		act( () => session().setImageEdit( { crop: { ...CROP, x: 0.0004 } } ) );
 
 		expect( ready().ranges.width.maxValue ).toBe( 1000 );
 	} );
@@ -88,13 +86,6 @@ describe( 'useAdvancedCropControls', () => {
 		expect( ranges.top.minValue ).toBe( 0 );
 		expect( rect.left ).toBeGreaterThanOrEqual( 0 );
 		expect( rect.top ).toBeGreaterThanOrEqual( 0 );
-	} );
-
-	it( 'flags width and height as not editable when freeform is off', () => {
-		const { ready } = setup( { freeformCrop: false } );
-
-		expect( ready().ranges.width.isEditable ).toBe( false );
-		expect( ready().ranges.height.isEditable ).toBe( false );
 	} );
 
 	it( 'applies a width edit as one undo step', () => {
@@ -118,7 +109,7 @@ describe( 'useAdvancedCropControls', () => {
 
 	it( 'holds a typed value to what the image has room for', () => {
 		const { ready, session } = setup();
-		act( () => session().applyImageEdit( { crop: CROP } ) );
+		act( () => session().setImageEdit( { crop: CROP } ) );
 
 		act( () => ready().onEdit( 'width', 9999 ) );
 

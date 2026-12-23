@@ -15,16 +15,10 @@ describe( 'makeRange', () => {
 		expect( range.isEditable ).toBe( false );
 	} );
 
-	it( 'flags a real range as editable by default', () => {
+	it( 'flags a real range as editable', () => {
 		const range = makeRange( 0, 500 );
 
 		expect( range.isEditable ).toBe( true );
-	} );
-
-	it( 'respects an explicit `isEditable=false`', () => {
-		const range = makeRange( 0, 500, false );
-
-		expect( range.isEditable ).toBe( false );
 	} );
 
 	it( 'guards against an inverted range', () => {

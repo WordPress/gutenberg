@@ -29,7 +29,7 @@ function Session() {
 			<button
 				onClick={ () =>
 					// 100, 50, 400 x 200 in pixels.
-					session.applyImageEdit( {
+					session.setImageEdit( {
 						crop: { x: 0.1, y: 0.1, width: 0.4, height: 0.4 },
 					} )
 				}
@@ -39,7 +39,7 @@ function Session() {
 			<button
 				onClick={ () =>
 					// The same size, somewhere else.
-					session.applyImageEdit( {
+					session.setImageEdit( {
 						crop: { x: 0.3, y: 0.1, width: 0.4, height: 0.4 },
 					} )
 				}
@@ -70,7 +70,7 @@ function setup( { disabled = false, onKeyDown = () => {} } = {} ) {
 				{ /* Stands in for the editor frame, which listens for Escape. */ }
 				{ /* eslint-disable-next-line jsx-a11y/no-static-element-interactions */ }
 				<div onKeyDown={ onKeyDown }>
-					<CropAdvancedPanel freeformCrop disabled={ disabled } />
+					<CropAdvancedPanel disabled={ disabled } />
 				</div>
 				<MediaEditorFineRotation />
 			</CropPreviewProvider>

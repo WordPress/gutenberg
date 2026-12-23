@@ -46,7 +46,6 @@ export type AdvancedCropControlsState =
 	| {
 			isReady: true;
 			rect: CropPixels;
-			canMoveCropRect: boolean;
 			ranges: AdvancedCropRanges;
 			fineRotation: AdvancedFineRotationConfig;
 			onPreview: ( field: CropField, value: number | null ) => void;
@@ -54,7 +53,6 @@ export type AdvancedCropControlsState =
 	  };
 
 export interface UseAdvancedCropControlsArgs {
-	freeformCrop: boolean;
 	onPlacementControlInteraction?: () => void;
 }
 
@@ -105,20 +103,10 @@ function getCropGeometry( state: ImageEditorState ): CropGeometry | null {
 function getRanges(
 	rect: CropPixels,
 	imageSize: Size,
-	aspectRatio: number | undefined,
-	freeformCrop: boolean
+	aspectRatio: number | undefined
 ): AdvancedCropRanges {
 	const left = makeRange( 0, imageSize.width - rect.width );
 	const top = makeRange( 0, imageSize.height - rect.height );
-
-	if ( ! freeformCrop ) {
-		return {
-			left,
-			top,
-			width: makeRange( rect.width, rect.width, false ),
-			height: makeRange( rect.height, rect.height, false ),
-		};
-	}
 
 	// The size grows from where the crop starts, so what is left of the
 	// image from there is as far as it can go.
@@ -198,7 +186,7 @@ function toEditCrop( rect: CropPixels, imageSize: Size ): NormalizedRect {
  *
  * The fields read and write the crop the way the rest of the editor
  * describes an edit: `getImageEdit` gives the crop as a part of the rotated
- * image, and the session's `applyImageEdit` puts one back. So the numbers
+ * image, and the session's `setImageEdit` puts one back. So the numbers
  * shown are the numbers a save would use.
  *
  * The crop fields are draft-first: a valid draft paints a preview on the
@@ -209,15 +197,13 @@ function toEditCrop( rect: CropPixels, imageSize: Size ): NormalizedRect {
  * nothing in that case.
  *
  * @param args                               Hook arguments.
- * @param args.freeformCrop
  * @param args.onPlacementControlInteraction
  * @return Either an unready sentinel or the panel's full data + handlers.
  */
 export function useAdvancedCropControls( {
-	freeformCrop,
 	onPlacementControlInteraction,
 }: UseAdvancedCropControlsArgs ): AdvancedCropControlsState {
-	const { imageEditor, applyImageEdit: applyToSession } = useMediaEditor();
+	const { imageEditor, setImageEdit } = useMediaEditor();
 	const { state, setRotation, maxRotationOffset } = imageEditor;
 	const { aspectRatio } = state;
 	const setCropPreview = useSetCropPreview();
@@ -226,13 +212,8 @@ export function useAdvancedCropControls( {
 	const ranges = useMemo(
 		() =>
 			geometry &&
-			getRanges(
-				geometry.rect,
-				geometry.imageSize,
-				aspectRatio,
-				freeformCrop
-			),
-		[ geometry, aspectRatio, freeformCrop ]
+			getRanges( geometry.rect, geometry.imageSize, aspectRatio ),
+		[ geometry, aspectRatio ]
 	);
 
 	// The edit that typing `value` into `field` asks for. The editor may
@@ -283,15 +264,10 @@ export function useAdvancedCropControls( {
 			if ( ! edit ) {
 				return;
 			}
-			applyToSession( edit );
+			setImageEdit( edit );
 			onPlacementControlInteraction?.();
 		},
-		[
-			getEdit,
-			applyToSession,
-			setCropPreview,
-			onPlacementControlInteraction,
-		]
+		[ getEdit, setImageEdit, setCropPreview, onPlacementControlInteraction ]
 	);
 
 	const fineRotationOffset = getFineRotationOffset(
@@ -334,7 +310,6 @@ export function useAdvancedCropControls( {
 	return {
 		isReady: true,
 		rect: geometry.rect,
-		canMoveCropRect: freeformCrop,
 		ranges,
 		onPreview,
 		onEdit,

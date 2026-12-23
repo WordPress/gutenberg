@@ -6,7 +6,7 @@ import {
 	useState,
 } from '@wordpress/element';
 import {
-	applyImageEdit as buildImageEditorState,
+	applyImageEdit,
 	createImageEditorState,
 	useImageEditor,
 	type ImageEdit,
@@ -99,7 +99,7 @@ export interface MediaEditorSession {
 	 * in the view, the way `applyImageEdit` from `@wordpress/image-editor`
 	 * does it. An edit that function rejects changes nothing.
 	 */
-	applyImageEdit: ( edit: ImageEdit ) => void;
+	setImageEdit: ( edit: ImageEdit ) => void;
 	/**
 	 * Put every slice back to its starting state in one undo entry:
 	 * default crop and crop options, no edits. Keeps the image.
@@ -346,12 +346,9 @@ export function useMediaEditorState(): MediaEditorSession {
 		[ asOneUndoEntry, dispatchWithHistory, imageEditorController ]
 	);
 
-	const applyImageEdit = useCallback(
+	const setImageEdit = useCallback(
 		( edit: ImageEdit ) => {
-			const result = buildImageEditorState(
-				stateRef.current.imageEditor,
-				edit
-			);
+			const result = applyImageEdit( stateRef.current.imageEditor, edit );
 			if ( 'state' in result ) {
 				dispatchWithHistory( {
 					type: 'SET_IMAGE_EDITOR',
@@ -416,7 +413,7 @@ export function useMediaEditorState(): MediaEditorSession {
 			imageEditor,
 			cropOptions: state.cropOptions,
 			setAspectRatioValue,
-			applyImageEdit,
+			setImageEdit,
 			edits: state.edits,
 			setEdit,
 			setSourceImage,
@@ -443,7 +440,7 @@ export function useMediaEditorState(): MediaEditorSession {
 			imageEditor,
 			state.cropOptions,
 			setAspectRatioValue,
-			applyImageEdit,
+			setImageEdit,
 			state.edits,
 			setEdit,
 			setSourceImage,

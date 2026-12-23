@@ -89,13 +89,13 @@ describe( 'useMediaEditorState', () => {
 		} );
 	} );
 
-	describe( 'applyImageEdit', () => {
+	describe( 'setImageEdit', () => {
 		it( 'sets and settles a crop as one undo entry', () => {
 			const { result } = setupHook();
 			const before = result.current.imageEditor.state;
 
 			act( () =>
-				result.current.applyImageEdit( {
+				result.current.setImageEdit( {
 					crop: { x: 0.25, y: 0, width: 0.5, height: 1 },
 				} )
 			);
@@ -122,7 +122,7 @@ describe( 'useMediaEditorState', () => {
 			act( () => result.current.setAspectRatioValue( '1' ) );
 
 			act( () =>
-				result.current.applyImageEdit( {
+				result.current.setImageEdit( {
 					crop: { x: 0, y: 0, width: 0.25, height: 0.5 },
 				} )
 			);
@@ -141,7 +141,7 @@ describe( 'useMediaEditorState', () => {
 			const before = result.current.imageEditor.state;
 
 			act( () =>
-				result.current.applyImageEdit( {
+				result.current.setImageEdit( {
 					crop: { x: 0, y: 0, width: Number.NaN, height: 1 },
 				} )
 			);

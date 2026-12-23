@@ -7,11 +7,11 @@ interface CropPreviewOverlayProps {
 }
 
 /**
- * Renders a non-interactive draft crop rectangle while sidebar controls are
- * being edited.
+ * The outline of a proposed crop, drawn while the crop area's own outline
+ * is hidden. It cannot be dragged.
  *
  * @param props               Component props.
- * @param props.cropRect      Draft crop rectangle in normalized coordinates.
+ * @param props.cropRect      The proposed crop, in the frame of `state.cropRect`.
  * @param props.containerSize The container element dimensions in pixels.
  * @param props.imageSize     The rendered image dimensions in pixels.
  * @return The preview overlay, or null before measurement.

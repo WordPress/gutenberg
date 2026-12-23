@@ -9,7 +9,6 @@ import CropInput from './crop-input';
 import { useAdvancedCropControls } from './use-advanced-crop-controls';
 
 interface CropAdvancedPanelProps {
-	freeformCrop: boolean;
 	onPlacementControlInteraction?: () => void;
 	disabled?: boolean;
 }
@@ -17,12 +16,10 @@ interface CropAdvancedPanelProps {
 const DEGREE_SUFFIX = <InputControlSuffixWrapper>°</InputControlSuffixWrapper>;
 
 export default function CropAdvancedPanel( {
-	freeformCrop,
 	onPlacementControlInteraction,
 	disabled = false,
 }: CropAdvancedPanelProps ) {
 	const controls = useAdvancedCropControls( {
-		freeformCrop,
 		onPlacementControlInteraction,
 	} );
 
@@ -30,10 +27,7 @@ export default function CropAdvancedPanel( {
 		return null;
 	}
 
-	const { rect, ranges, fineRotation, onPreview, onEdit, canMoveCropRect } =
-		controls;
-	// `rect` is worked out again whenever the editor's state changes, so
-	// it tells a field that what it was editing has changed under it.
+	const { rect, ranges, fineRotation, onPreview, onEdit } = controls;
 
 	return (
 		<PanelBody
@@ -77,14 +71,13 @@ export default function CropAdvancedPanel( {
 						aria-label={ __( 'X (horizontal crop position)' ) }
 						value={ rect.left }
 						range={ ranges.left }
-						disabled={
-							disabled ||
-							! canMoveCropRect ||
-							! ranges.left.isEditable
-						}
+						disabled={ disabled || ! ranges.left.isEditable }
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'left', value ) }
 						onCommit={ ( value ) => onEdit( 'left', value ) }
+						// `rect` is a new object whenever the editor's state
+						// changes, which tells the field that what it was
+						// editing has changed under it.
 						resyncKey={ rect }
 					/>
 					<CropInput
@@ -92,11 +85,7 @@ export default function CropAdvancedPanel( {
 						aria-label={ __( 'Y (vertical crop position)' ) }
 						value={ rect.top }
 						range={ ranges.top }
-						disabled={
-							disabled ||
-							! canMoveCropRect ||
-							! ranges.top.isEditable
-						}
+						disabled={ disabled || ! ranges.top.isEditable }
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'top', value ) }
 						onCommit={ ( value ) => onEdit( 'top', value ) }

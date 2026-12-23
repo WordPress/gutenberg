@@ -109,7 +109,6 @@ export default function MediaEditorCropPanel( {
 				) ) }
 			</SelectControl>
 			<CropAdvancedPanel
-				freeformCrop
 				onPlacementControlInteraction={ onPlacementControlInteraction }
 				disabled={ disabled }
 			/>
