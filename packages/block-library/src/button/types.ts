@@ -25,6 +25,7 @@ export interface ButtonStyle {
 }
 
 export interface ButtonAttributes {
+	ariaLabel?: string;
 	tagName?: 'a' | 'button';
 	type?: string;
 	url?: string;

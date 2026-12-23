@@ -29,8 +29,6 @@ type StateKey = unknown[] | unknown;
 export type StateValue =
 	| { status: 'resolving' | 'finished' }
 	| { status: 'error'; error: Error | unknown };
-
-export type Status = StateValue[ 'status' ];
 export type State = EquivalentKeyMap< StateKey, StateValue >;
 
 /**

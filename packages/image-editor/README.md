@@ -4,7 +4,7 @@
 This package is still experimental. “Experimental” means this is an early implementation subject to drastic and breaking changes.
 </div>
 
-An image editor: a canvas where a person pans, zooms, rotates, flips and crops an image, and functions that describe the edit for saving. The media editor is built on it.
+A React image editor with pan, zoom, rotation, flip and crop controls, plus functions for saving the result. This package powers the WordPress media editor.
 
 This package replaces `@wordpress/image-cropper`, which is deprecated and will be removed in a later release.
 
@@ -61,14 +61,14 @@ To use the design tokens outside WordPress, install `@wordpress/theme` and load 
 
 ## Outside WordPress
 
-The package needs no WordPress site, and nothing it imports talks to one.
+The package runs without a WordPress site and makes no requests to WordPress APIs.
 
 -   The examples import React hooks from `@wordpress/element`, which re-exports React. Import them from `react` instead if you prefer.
--   The editor's own text, such as the labels on the resize handles and what a screen reader announces, is in English unless you give `@wordpress/i18n` your translations.
+-   Labels and screen reader announcements default to English. Supply translations through `@wordpress/i18n`.
 
 ## Quick Start
 
-You keep the editor's state, and the controller hands you each change.
+Store the editor state in your component and pass its setter as `onChange`.
 
 ```tsx
 import { useState } from '@wordpress/element';
@@ -98,7 +98,7 @@ function MyImageEditor( { src }: { src: string } ) {
 
 ### `ImageEditorCanvas`
 
-The canvas the person edits the image on. It fills its parent, so render it inside a sized element.
+The interactive editing surface. It fills its parent, which must have a defined width and height.
 
 -   `src` (required): the image URL.
 -   `controller` (required): the controller from `useImageEditor`.
@@ -114,43 +114,94 @@ The canvas the person edits the image on. It fills its parent, so render it insi
 -   `onGestureEnd()`: called when a drag, resize or pinch ends.
 -   `className`: an extra class for the container.
 
-### `useImageEditor( { state, onChange } )`
+### `useImageEditor( { state, onChange, allowRotation, allowFlip, minCropSize } )`
 
-React hook that returns the editor's controller. Pass the current state and a function that stores the next one. `onChange( nextState, { isEdit } )` gets `isEdit: false` for changes the person did not make, such as an image loading or the crop being refitted after a window resize, which usually should not get an undo entry.
+Returns a controller for reading and updating the edit. Pass the current `state` and an `onChange( nextState, { isEdit } )` callback that stores each update.
 
-The controller has:
+`isEdit` distinguishes user edits from automatic updates. Image loading, viewport resizing and corrections to supplied state use `isEdit: false`. Store these updates, but usually omit them from undo history.
 
--   `state`: the current state.
--   `setPan( { x, y } )`, `setZoom( zoom )`, `setRotation( degrees )`, `snapRotate90( 1 | -1 )`, `setFlip( { horizontal, vertical } )`, `toggleFlip( 'horizontal' | 'vertical' )`, `setCropRect( { x, y, width, height } )` and `setAspectRatio( ratio )` to change the edit. The crop area is in fractions of the view, from 0 to 1. The pan is an offset from the centre, so it is signed, and how far it can go depends on the zoom and the crop, because the image has to cover the crop. `setAspectRatio( ratio )` reshapes the crop to the largest box of that ratio, and `setAspectRatio( undefined )` unlocks it. While a ratio is locked, the crop always has that ratio: a crop that does not match, from `setCropRect` or a state you pass in, keeps its centre and width and takes the height the ratio needs.
--   `setImage( image )` to load an image. The canvas calls it when `src` loads. The first image keeps the state you started from, such as an edit you saved earlier. Replacing or clearing a loaded image starts fresh: no pan, zoom, rotation, flip or crop from the old image, but a locked ratio stays.
--   `reset()` to go back to the clean state, and `isDirty`, which is `true` when the pan, zoom, rotation, flip or crop differs from that state. The clean state is the state you started from, as the editor settled it before the person made an edit: loading the image and fitting the crop to a locked ratio are not edits. So `reset()` keeps a locked ratio only when the state you started from had one; a ratio locked later is an edit, and reset undoes it along with the rest. Locking a ratio usually makes the edit dirty, because it reshapes the crop. Unlocking does not, and nor does locking a ratio the crop already has.
--   `minZoom`, `maxZoom` and `maxRotationOffset`: the limits for building zoom and rotation controls. `minZoom` is the smallest zoom that still covers the crop area, so it changes with the edit.
+#### Editing options
+
+Configure editing permissions and crop limits on the hook. Use `ImageEditorCanvas` props for appearance and input behaviour.
+
+-   `allowRotation`: defaults to `true`. When `false`, disables `setRotation`, `snapRotate90` and the R key, and clears rotation from supplied state.
+-   `allowFlip`: defaults to `true`. When `false`, disables `setFlip`, `toggleFlip` and the H and V keys, and clears flips from supplied state.
+-   `minCropSize`: optional `{ width, height }` in source pixels, measured as in `getOutputSize`. Limits crop resizing and zooming through the canvas or `setZoom`. The controller's `maxZoom` reflects this limit. The minimum is capped at the largest crop that fits the image and any locked aspect ratio.
+
+`minCropSize` does not validate supplied state, crops set with `setCropRect` or the crop that `setAspectRatio` selects. Rotation can also increase zoom to keep the image covering the crop, reducing the output below the minimum. If your application requires a minimum output size, check `getOutputSize` before saving.
+
+Set rotation and flip permissions when the editor mounts. Clearing an existing transform can change which part of the image is selected. The corrected state is reported through `onChange` with `isEdit: false`; `reset()` also respects these permissions. Changing permissions after editing may leave `isDirty` true until reset.
+
+For a site icon cropper, disable rotation and flipping, set the minimum crop size, and initialize a square crop with `createImageEditorState( { aspectRatio: 1 } )`.
+
+#### Controller methods
+
+-   `setPan( { x, y } )`: move the image beneath the crop. Values are signed offsets from the centre, measured in fractions of the view. Movement is limited so the image continues to cover the crop.
+-   `setZoom( zoom )`: zoom around the crop's centre, within `minZoom` and `maxZoom`.
+-   `setRotation( degrees )`: set the rotation in degrees clockwise.
+-   `snapRotate90( 1 | -1 )`: rotate a quarter turn clockwise or anticlockwise.
+-   `setFlip( { horizontal, vertical } )`: set which axes are flipped.
+-   `toggleFlip( 'horizontal' | 'vertical' )`: toggle one axis.
+-   `setCropRect( { x, y, width, height } )`: set the crop rectangle in fractions of the view.
+-   `setAspectRatio( ratio )`: lock the crop's width-to-height ratio in source pixels and select the largest crop of that ratio. Pass `undefined` to unlock it. Crops supplied while a ratio is locked are adjusted to match it, preserving their centre and width where the bounds permit.
+-   `setImage( image )`: load or replace an image; pass `null` to clear it. The canvas calls this when `src` loads. The first load preserves the initial edit. Replacing or clearing a loaded image resets the edit but preserves the locked ratio.
+-   `reset()`: restore the initial edit, including automatic adjustments made before the first user edit. A ratio locked after editing began is reset too. Disallowed rotations and flips remain cleared.
+
+#### Controller state and limits
+
+-   `state`: the current editor state.
+-   `isDirty`: whether pan, zoom, rotation, flip or crop differs from the reset baseline. Changing the aspect-ratio lock alone does not make the edit dirty; reshaping the crop does.
+-   `minZoom`: the lowest zoom that keeps the image covering the crop. Changes with the edit.
+-   `maxZoom`: the highest allowed zoom. With `minCropSize`, this also depends on the crop dimensions.
+-   `maxRotationOffset`: the maximum fine-rotation angle on either side of a quarter turn, in degrees.
 
 ### `ImageEditorState`, `createImageEditorState( options? )`
 
-The editor's state, and the state an editor starts from. Pass `image` when you already have one, and `aspectRatio` to lock the crop from the start; both are optional. Read the state, store it and pass it back, but create it with `createImageEditorState` and change it only through the controller: it also carries values the editor keeps for itself.
+`ImageEditorState` is the state accepted and returned by the editor. Initialize it with `createImageEditorState()`. The optional `image` and `aspectRatio` options set the starting image and crop ratio.
+
+Store the returned state and pass it back to `useImageEditor`. Use the controller for interactive changes, or `applyImageEdit` to apply saved operations. Preserve the returned state object, including its internal values needed for subsequent edits.
 
 ### `areImageEditorStatesEqual( a, b )`
 
-Whether two states have the same public edit fields, ignoring tiny floating-point differences. The values the editor keeps for later rotations do not count. Use it to skip entries that change nothing in your own undo history.
+Returns whether two states have the same public edit fields, ignoring tiny floating-point differences and internal rotation bookkeeping. Use it to avoid recording duplicate states in undo history.
 
 ### `getOutputSize( state )`
 
-The dimensions that the edit from `getImageEdit` would produce on the image in `state.image`. A nearly full crop that `getImageEdit` omits gives the full image dimensions. Use this for a size readout or a minimum-size check against the loaded image. A processor that edits a different file or rounds pixels may produce different dimensions. A dimension within a millionth of a pixel of a whole number is returned as that number, so nine tenths of a 1600 pixel wide image is 1440, not 1439.9999999999998. Returns `null` when no image has loaded.
+Returns the edited image's `{ width, height }` in source pixels, or `null` when no image with valid dimensions is loaded. Use it for a size readout or to validate output dimensions before saving.
+
+The calculation uses `getImageEdit` and the image in `state.image`. An omitted crop uses the full dimensions of the rotated image. A server processing a different source file or rounding to whole pixels may produce different dimensions.
+
+Values within a millionth of a pixel of an integer are rounded to that integer to remove floating-point noise.
 
 ### `getImageEdit( state )`
 
-Use it when saving. The editor stores where the image sits, how far it is zoomed, and a crop area measured against the view. `getImageEdit` describes the same result against the full-size image loaded in `state.image`, which may itself be a file someone edited before.
+Converts the editor state into the operations needed to save the result. Coordinates refer to the loaded image in `state.image`, even if that file was previously edited.
 
-The edit has an optional `flip`, `rotation` and `crop`. Apply them in that order; anything absent needs nothing done. With exactly one axis flipped, `rotation` is 360 minus `state.rotation`, because the flip comes first. The crop is given as fractions of the image after rotation; a fraction within a millionth of 0 or 1 is returned as 0 or 1. An edit with no parts means there is nothing to apply, and `null` means no image has loaded. A locked ratio can produce a crop before the person edits anything.
+Returns an object with optional `flip`, `rotation` and `crop` fields. Apply them in that order. An omitted field requires no operation; an empty object means there are no edits to apply. Returns `null` when no image is loaded. A locked aspect ratio can produce a crop before the user makes an edit.
+
+Use the returned `rotation`, rather than `state.rotation`: when exactly one axis is flipped, the returned angle is `360 - state.rotation` to account for applying the flip first.
+
+The crop's `x`, `y`, `width` and `height` are fractions of the image after flipping and rotation. Fractions within a millionth of 0 or 1 are rounded to that boundary.
+
+#### Converting a crop to whole pixels
+
+For a server that accepts integer pixel coordinates:
+
+1. Multiply `x` and `width` by the rotated image's width, and `y` and `height` by its height.
+2. Round each result to the nearest integer.
+3. Clamp `width` to at most `imageWidth - x` and `height` to at most `imageHeight - y`, using the rotated image dimensions.
+
+If `crop` is omitted, use the whole image. For a server that only crops the original file, set `allowRotation: false` and `allowFlip: false` and use the image's natural dimensions for the conversion.
 
 ### `mapImageEdit( edit, handlers )`
 
-Use it to turn an edit into a list of instructions for something that applies them one at a time, such as the WordPress media REST endpoint. `handlers` has one function for each part, `flip`, `rotation` and `crop`; each is called only when the edit has that part, and the results come back in the order the parts apply. The order matters because `rotation` is measured after the flip and `crop` after both, so instructions applied in another order frame a different part of the image.
+Converts an edit into an ordered array of instructions, such as modifiers for the WordPress media REST endpoint. Supply `flip`, `rotation` and `crop` handler functions. Each handler runs only if its field is present in the edit.
+
+Returns the handler results in flip, rotation, crop order. Preserve that order when applying the instructions: rotation is measured after flipping, and crop coordinates refer to the image after both transforms.
 
 ### `applyImageEdit( state, edit, options? )`
 
-The reverse of `getImageEdit`: it turns an `ImageEdit` into an editor state, so code can set the edit.
+Converts an `ImageEdit` into editor state. Use it to restore saved operations or apply an edit programmatically.
 
 ```ts
 const result = applyImageEdit( state, {
@@ -162,30 +213,33 @@ if ( 'state' in result ) {
 }
 ```
 
-The edit replaces the current one. It is not merged with it. Every part is optional, and a part you leave out is reset:
+Each call replaces the entire edit. Omitted fields reset to their defaults:
 
 -   No `flip`: the image is not flipped.
 -   No `rotation`: the image is not rotated.
--   No `crop`: the editor picks one, as when the image is rotated by hand. At a quarter turn that is the whole image.
+-   No `crop`: the editor selects a crop that fits the rotation and any locked aspect ratio. With no ratio lock, a quarter turn selects the whole image.
 
-Passing `{ rotation: 90 }` to an image you have cropped gives a rotated image with no crop. To keep the crop, pass it again along with the rotation: every call describes the whole result. The parts apply in order, flip, then rotation, then the crop on the flipped and rotated image, so a crop's numbers mean a different region once the rotation changes.
+To retain an existing crop, include it in the edit. Its coordinates must refer to the image after the requested flip and rotation; reusing the same coordinates with a different rotation can select a different region.
 
-From `state`, only the image and the locked ratio are kept. The pan and zoom are worked out again: the crop is centered and zoomed in, as after a resize.
+Only the image and locked aspect ratio are retained from `state`. Pan and zoom are recalculated to centre and fit the new crop in the view.
 
-The image always covers the crop. A crop it does not cover is fitted the way the editor fits one: it shrinks around its center, keeping its shape, until the image can cover it, then moves the shortest way inside. Under a locked ratio, the crop keeps its center and width and takes the height the ratio needs. Pass `{ strict: true }` to reject such a crop instead of fitting it. Use it when code must know the crop was taken as given. A missing crop is still the editor's choice, so `{ rotation: 5 }` applies either way.
+By default, a crop that extends outside the image is shrunk proportionally and moved inside. A locked ratio also adjusts the crop's height around its centre. Pass `{ strict: true }` to reject a supplied crop that needs either adjustment. Strict mode still permits an omitted crop, including with fine rotation such as `{ rotation: 5 }`.
 
-The result is `{ state }`, which you store like any other change, or `{ rejected }` with the reason the edit could not be applied:
+Returns `{ state }` on success or `{ rejected }` with one of these reasons:
 
 -   `'no-image'`: no image with a usable size has loaded.
 -   `'invalid'`: a number is not finite, a flip value is not `true` or `false`, or the crop is under one pixel wide or high.
--   `'locked-ratio'`, strict mode only: the crop is not the shape of the locked ratio. Without the lock, the edit would apply.
+-   `'locked-ratio'`, strict mode only: the crop would fit without the aspect-ratio lock, but does not match the locked ratio.
 -   `'outside-image'`, strict mode only: the crop reaches outside the image.
 
 ### `exportImage( state, options? )`
 
-Use it when the edited image is uploaded as a new file, rather than applied to the original by a server. It loads the image in `state.image`, draws the region the crop frames with the flip, rotation and zoom applied, and resolves with a `Blob` whose dimensions are the ones `getOutputSize( state )` reports. `options.type` is the MIME type, `image/png` by default, and `options.quality` is the quality for lossy types, from 0 to 1.
+Exports the edited image as a `Promise< Blob >` in the browser. Use it to upload the result as a new file. The export includes the crop and transforms, with output dimensions rounded to whole pixels.
 
-It runs only in a browser. It rejects when no image has loaded, when the image fails to load, or when the browser refuses to read the canvas: the image is loaded with `crossOrigin` set to `anonymous`, so a source on another origin needs CORS headers.
+-   `options.type`: output MIME type. Defaults to `image/png`.
+-   `options.quality`: encoding quality for lossy formats, from 0 to 1.
+
+Rejects if no image is loaded, loading fails, or the browser cannot read the canvas. Images are loaded with `crossOrigin: 'anonymous'`; images hosted on another origin must provide CORS headers that permit access.
 
 ## Not Yet Included
 

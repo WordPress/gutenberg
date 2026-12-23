@@ -256,7 +256,9 @@ class BlockNoteUtils {
 	 */
 	async addReply( content ) {
 		const sidebar = this.#getNotesSurface();
-		const replyForm = sidebar.getByRole( 'textbox', { name: 'Reply to' } );
+		const replyForm = sidebar.getByRole( 'textbox', {
+			name: 'Reply or @ mention',
+		} );
 		await replyForm.fill( content );
 		await sidebar
 			.getByRole( 'button', { name: 'Reply', exact: true } )

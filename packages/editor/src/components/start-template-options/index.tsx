@@ -1,4 +1,9 @@
-import { Modal, Flex, FlexItem, Button } from '@wordpress/components';
+import {
+	Modal,
+	Flex,
+	FlexItem,
+	Button as WCButton,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useState, useMemo, useEffect } from '@wordpress/element';
 import { __experimentalBlockPatternsList as BlockPatternsList } from '@wordpress/block-editor';
@@ -8,6 +13,7 @@ import type { Block } from '@wordpress/blocks';
 import { store as coreStore, useEntityBlockEditor } from '@wordpress/core-data';
 import { store as editorStore } from '../../store';
 import { TEMPLATE_POST_TYPE } from '../../store/constants';
+import { injectThemeAttributeInBlockTemplateContent } from '../post-transform-panel/hooks';
 
 function useFallbackTemplateContent( slug: string, isCustom = false ) {
 	return useSelect(
@@ -58,33 +64,6 @@ function useStartPatterns( fallbackContent: string ) {
 		( select ) => select( coreStore ).getCurrentTheme()!.stylesheet
 	);
 
-	// Duplicated from packages/block-library/src/pattern/edit.jsx.
-	function injectThemeAttributeInBlockTemplateContent( block: Block ) {
-		if (
-			block.innerBlocks.find(
-				( innerBlock ) => innerBlock.name === 'core/template-part'
-			)
-		) {
-			block.innerBlocks = block.innerBlocks.map( ( innerBlock ) => {
-				if (
-					innerBlock.name === 'core/template-part' &&
-					innerBlock.attributes.theme === undefined
-				) {
-					innerBlock.attributes.theme = currentThemeStylesheet;
-				}
-				return innerBlock;
-			} );
-		}
-
-		if (
-			block.name === 'core/template-part' &&
-			block.attributes.theme === undefined
-		) {
-			block.attributes.theme = currentThemeStylesheet;
-		}
-		return block;
-	}
-
 	return useMemo( () => {
 		// filter patterns that are supposed to be used in the current template being edited.
 		return [
@@ -106,12 +85,15 @@ function useStartPatterns( fallbackContent: string ) {
 					return {
 						...pattern,
 						blocks: parse( pattern.content ).map( ( block ) =>
-							injectThemeAttributeInBlockTemplateContent( block )
+							injectThemeAttributeInBlockTemplateContent(
+								block,
+								currentThemeStylesheet
+							)
 						),
 					};
 				} ),
 		];
-	}, [ fallbackContent, slug, patterns ] );
+	}, [ fallbackContent, slug, patterns, currentThemeStylesheet ] );
 }
 
 function PatternSelection( {
@@ -155,8 +137,6 @@ function StartModal( {
 		<Modal
 			className="editor-start-template-options__modal"
 			title={ __( 'Choose a pattern' ) }
-			// @ts-expect-error Bug: `Modal` has no `closeLabel` prop, it is `closeButtonLabel`.
-			closeLabel={ __( 'Cancel' ) }
 			focusOnMount="firstElement"
 			onRequestClose={ onClose }
 			isFullScreen
@@ -176,13 +156,13 @@ function StartModal( {
 				expanded={ false }
 			>
 				<FlexItem>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ onClose }
 					>
 						{ __( 'Skip' ) }
-					</Button>
+					</WCButton>
 				</FlexItem>
 			</Flex>
 		</Modal>
