@@ -23,10 +23,10 @@
 			/* The default variant sits on a track, which gives the tabs a
 			 * boundary of their own in any container. */
 			&.is-default-variant {
-				--_wp-ui-tabs-track-padding: 2px;
-
 				box-sizing: border-box;
-				padding: var(--_wp-ui-tabs-track-padding);
+
+				/* Insets the tabs, and outlines the track in forced colors mode. */
+				border: var(--wpds-border-width-sm) solid transparent;
 				border-radius: var(--wpds-border-radius-md);
 				background-color: var(--wpds-color-background-surface-neutral-weak);
 
@@ -248,8 +248,8 @@
 			}
 
 			.is-default-variant & {
-				/* The track is as tall as a control, including its padding. */
-				min-height: calc(var(--wpds-dimension-size-md) - 2 * var(--_wp-ui-tabs-track-padding));
+				/* The track is as tall as a control, including its border. */
+				min-height: calc(var(--wpds-dimension-size-md) - 2 * var(--wpds-border-width-sm));
 				min-width: calc(1.5 * var(--wpds-dimension-size-md));
 				padding-inline: var(--wpds-dimension-padding-sm);
 

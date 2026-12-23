@@ -12,10 +12,9 @@
 	// The tabs sit on a track, which gives them a boundary of their own in any
 	// container.
 	&.is-default-variant {
-		--_wp-components-tabs-track-padding: 2px;
-
 		box-sizing: border-box;
-		padding: var(--_wp-components-tabs-track-padding);
+		// Insets the tabs, and outlines the track in forced colors mode.
+		border: var(--wpds-border-width-sm) solid transparent;
 		border-radius: var(--wpds-border-radius-md);
 		background-color: var(--wpds-color-background-surface-neutral-weak);
 
@@ -56,6 +55,9 @@
 
 	// A surface behind the selected tab's label.
 	&.is-default-variant::before {
+		// The measured position starts at the outer edge of the track's border.
+		top: calc(-1 * var(--wpds-border-width-sm));
+		inset-inline-start: calc(-1 * var(--wpds-border-width-sm));
 		z-index: 0;
 		box-sizing: border-box;
 		width: calc(var(--selected-width, 0) * 1px);
@@ -197,8 +199,8 @@
 	.is-default-variant > & {
 		flex: none;
 
-		// The track is as tall as a control, including its padding.
-		min-height: calc(var(--wpds-dimension-size-md) - 2 * var(--_wp-components-tabs-track-padding));
+		// The track is as tall as a control, including its border.
+		min-height: calc(var(--wpds-dimension-size-md) - 2 * var(--wpds-border-width-sm));
 		min-width: calc(1.5 * var(--wpds-dimension-size-md));
 		padding-block: 0;
 		padding-inline: var(--wpds-dimension-padding-sm);
