@@ -780,14 +780,25 @@ const withBlockReset =
 					( id ) => state!.tree.get( id ) as TreeBlock
 				);
 				const existingEntry = newState.tree.get( clientId );
-				if ( existingEntry ) {
+				if ( existingEntry?.innerBlocks.length ) {
 					newState.tree.set( clientId, {
 						...existingEntry,
 						innerBlocks: [],
 					} );
 					fixedClientIds.push( clientId );
 				}
-				newState.tree.set( 'controlled||' + clientId, { innerBlocks } );
+				// `useBlockSync` reports a new reference as an edit, so keep the
+				// previous one unless the blocks changed.
+				const previousEntry = state!.tree.get(
+					'controlled||' + clientId
+				);
+				newState.tree.set(
+					'controlled||' + clientId,
+					previousEntry &&
+						isShallowEqual( previousEntry.innerBlocks, innerBlocks )
+						? previousEntry
+						: { innerBlocks }
+				);
 				const preserveTreeEntry = ( blockId: string ) => {
 					const treeEntry = state!.tree.get( blockId );
 					if ( ! treeEntry ) {
