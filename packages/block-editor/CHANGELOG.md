@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Writing flow: Keep a select all multi-selection when the page regains focus in Chromium, instead of collapsing it to the start of the first block ([#88190](https://github.com/WordPress/gutenberg/pull/88190)).
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
 -   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
 -   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).

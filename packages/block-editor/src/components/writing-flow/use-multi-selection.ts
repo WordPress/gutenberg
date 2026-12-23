@@ -78,8 +78,14 @@ export default function useMultiSelection() {
 			// happens BEFORE selection removal.
 			setContentEditableWrapper( node, true );
 
+			// Collapse the selection on the wrapper instead of removing all
+			// ranges. When the page gains focus while the focused editing host
+			// has no selection, Chromium places a caret at the start of the
+			// host (see `WebViewImpl::SetPageFocus`), which is in the first
+			// block and collapses the multi-selection. A caret on the wrapper
+			// itself is in no block, so the store selection stays as it is.
 			// A mounted element's window has a selection.
-			defaultView!.getSelection()!.removeAllRanges();
+			defaultView!.getSelection()!.collapse( node, 0 );
 		},
 		[
 			hasMultiSelection,
