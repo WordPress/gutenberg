@@ -1,4 +1,4 @@
-import { createBlock } from '@wordpress/blocks';
+import { cloneBlock, createBlock } from '@wordpress/blocks';
 import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import { createBlobURL } from '@wordpress/blob';
 import { addFilter } from '@wordpress/hooks';
@@ -7,7 +7,11 @@ import {
 	LINK_DESTINATION_NONE,
 	LINK_DESTINATION_MEDIA,
 } from './constants';
-import { defaultColumnsNumber, isGalleryFlexLayout } from './shared';
+import {
+	defaultColumnsNumber,
+	isGalleryFlexLayout,
+	isImageBlock,
+} from './shared';
 import type {
 	GalleryAttributes,
 	GalleryImageBlockAttributes,
@@ -287,49 +291,57 @@ const transforms = {
 			blocks: [ 'core/image' ],
 			// A dynamic gallery has no inner blocks — its images are resolved
 			// from a source at render time — so this transform would produce a
-			// single empty image and drop the source.
-			isMatch: ( { dynamicContent }: GalleryAttributes ) =>
-				! dynamicContent,
+			// single empty image and drop the source. A gallery of videos only
+			// has no image to transform into.
+			isMatch: (
+				{ dynamicContent }: GalleryAttributes,
+				block?: { innerBlocks?: Block[] }
+			) =>
+				! dynamicContent &&
+				( ! block?.innerBlocks?.length ||
+					block.innerBlocks.some( isImageBlock ) ),
 			transform: (
 				{ align }: GalleryAttributes,
 				innerBlocks: Block< GalleryImageBlockAttributes >[]
 			) => {
 				if ( innerBlocks.length > 0 ) {
-					return innerBlocks.map(
-						( {
-							attributes: {
-								url,
-								alt,
-								caption,
-								title,
-								href,
-								rel,
-								linkClass,
-								id,
-								sizeSlug: imageSizeSlug,
-								linkDestination,
-								linkTarget,
-								anchor,
-								className,
-							},
-						} ) =>
-							createBlock( 'core/image', {
-								align,
-								url,
-								alt,
-								caption,
-								title,
-								href,
-								rel,
-								linkClass,
-								id,
-								sizeSlug: imageSizeSlug,
-								linkDestination,
-								linkTarget,
-								anchor,
-								className,
-							} )
-					);
+					return innerBlocks.map( ( block ) => {
+						// A video stays a Video block.
+						if ( ! isImageBlock( block ) ) {
+							return cloneBlock( block, { align } );
+						}
+						const {
+							url,
+							alt,
+							caption,
+							title,
+							href,
+							rel,
+							linkClass,
+							id,
+							sizeSlug: imageSizeSlug,
+							linkDestination,
+							linkTarget,
+							anchor,
+							className,
+						} = block.attributes;
+						return createBlock( 'core/image', {
+							align,
+							url,
+							alt,
+							caption,
+							title,
+							href,
+							rel,
+							linkClass,
+							id,
+							sizeSlug: imageSizeSlug,
+							linkDestination,
+							linkTarget,
+							anchor,
+							className,
+						} );
+					} );
 				}
 				return createBlock( 'core/image', { align } );
 			},

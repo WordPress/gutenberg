@@ -12,15 +12,16 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 }
 
 // Styles for the current Gallery block's custom Flex layout.
+// Its items are Image blocks and Video blocks, laid out alike.
 .wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 	// Need bogus :not(#individual-image) to override long :not()
 	// specificity chain on default image block on front end.
-	figure.wp-block-image:not(#individual-image) {
+	figure:is(.wp-block-image, .wp-block-video):not(#individual-image) {
 		width: calc(50% - (var(--wp--style--unstable-gallery-gap, #{$grid-unit-20}) / 2));
 		margin: 0;
 	}
 
-	figure.wp-block-image {
+	figure:is(.wp-block-image, .wp-block-video) {
 		display: flex;
 		flex-grow: 1;
 		flex-direction: column;
@@ -45,6 +46,11 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 			max-width: 100% !important;
 			width: auto;
 		}
+		video {
+			display: block;
+			height: auto;
+			width: 100%;
+		}
 	}
 
 	> figcaption:where(.blocks-gallery-caption) {
@@ -55,14 +61,14 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 
 	// Non cropped images.
 	&:not(.is-cropped) {
-		figure.wp-block-image:not(#individual-image) {
+		figure:is(.wp-block-image, .wp-block-video):not(#individual-image) {
 			margin-top: 0;
 			margin-bottom: auto;
 		}
 	}
 
 	// Cropped Images.
-	&.is-cropped figure.wp-block-image:not(#individual-image) {
+	&.is-cropped figure:is(.wp-block-image, .wp-block-video):not(#individual-image) {
 		align-self: inherit;
 		> div:not(.components-drop-zone),
 		> a {
@@ -70,7 +76,8 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 		}
 
 		a,
-		img {
+		img,
+		video {
 			width: 100%;
 			flex: var(--wp--gallery-image-crop-flex, 1 0 0%);
 			height: var(--wp--gallery-image-crop-height, 100%);
@@ -78,31 +85,31 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 		}
 	}
 
-	&.columns-1 figure.wp-block-image:not(#individual-image) {
+	&.columns-1 figure:is(.wp-block-image, .wp-block-video):not(#individual-image) {
 		width: 100%;
 	}
 
 	// Beyond mobile viewports, we allow up to 8 columns.
 	@include break-small {
 		@for $i from 3 through 8 {
-			&.columns-#{ $i } figure.wp-block-image:not(#individual-image) {
+			&.columns-#{ $i } figure:is(.wp-block-image, .wp-block-video):not(#individual-image) {
 				width: calc(#{math.div(100%, $i)} - (var(--wp--style--unstable-gallery-gap, #{$grid-unit-20}) * #{math.div($i - 1, $i)}));
 
 			}
 		}
 		// If number of columns not explicitly set default to 3 columns if 3 or more images.
 		&.columns-default {
-			figure.wp-block-image:not(#individual-image) {
+			figure:is(.wp-block-image, .wp-block-video):not(#individual-image) {
 
 				width: calc(33.33% - (var(--wp--style--unstable-gallery-gap, 16px) * #{math.div(2, 3)}));
 			}
 			// If only 2 child images use 2 columns.
-			figure.wp-block-image:not(#individual-image):first-child:nth-last-child(2),
-			figure.wp-block-image:not(#individual-image):first-child:nth-last-child(2) ~ figure.wp-block-image:not(#individual-image) {
+			figure:is(.wp-block-image, .wp-block-video):not(#individual-image):first-child:nth-last-child(2),
+			figure:is(.wp-block-image, .wp-block-video):not(#individual-image):first-child:nth-last-child(2) ~ figure:is(.wp-block-image, .wp-block-video):not(#individual-image) {
 				width: calc(50% - (var(--wp--style--unstable-gallery-gap, 16px) * 0.5));
 			}
 			// For a single image set to 100%.
-			figure.wp-block-image:not(#individual-image):first-child:nth-last-child(1) {
+			figure:is(.wp-block-image, .wp-block-video):not(#individual-image):first-child:nth-last-child(1) {
 				width: 100%;
 			}
 		}
@@ -121,7 +128,7 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 	}
 }
 
-.wp-block-gallery.has-nested-images figure.wp-block-image {
+.wp-block-gallery.has-nested-images figure:is(.wp-block-image, .wp-block-video) {
 	position: relative;
 	margin: 0;
 
