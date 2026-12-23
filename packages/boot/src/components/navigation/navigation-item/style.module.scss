@@ -7,15 +7,25 @@
 	padding-inline: variables.$grid-unit-05;
 	padding-block: 0;
 	margin-inline: variables.$grid-unit-15;
-	margin-block-end: variables.$grid-unit-05;
+	margin-block-end: 2px;
 	width: calc(100% - variables.$grid-unit-15 * 2);
 	border: none;
+	position: relative;
 	min-height: variables.$grid-unit-40;
 	display: flex;
 	align-items: center;
 	@include mixins.body-medium();
 
 	border-radius: var(--wpds-border-radius-sm);
+
+	// Extend the clickable area into the gaps, so there is no dead space
+	// between items.
+	&::before {
+		content: "";
+		position: absolute;
+		inset-block: -2px;
+		inset-inline: 0;
+	}
 
 	svg:last-child {
 		padding: variables.$grid-unit-05;
@@ -24,22 +34,16 @@
 	// The sidebar surface is darker than the page, so lift the item instead of
 	// using the hover color of minimal buttons, which barely shows on it.
 	&:hover,
-	&:focus {
+	&:focus-visible,
+	&[aria-current="page"],
+	&[data-status="active"] {
 		background: var(--wpds-color-background-interactive-neutral-active);
 		color: var(--wpds-color-foreground-interactive-neutral-active);
 	}
 
 	&[aria-current="page"],
 	&[data-status="active"] {
-		background: var(--wpds-color-background-interactive-brand-strong);
-		color: var(--wpds-color-foreground-interactive-brand-strong);
 		font-weight: var(--wpds-typography-font-weight-emphasis);
-
-		&:hover,
-		&:focus {
-			background: var(--wpds-color-background-interactive-brand-strong-active);
-			color: var(--wpds-color-foreground-interactive-brand-strong-active);
-		}
 	}
 
 	// Make sure the focus style is drawn on top of the current item background.

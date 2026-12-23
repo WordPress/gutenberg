@@ -23,6 +23,29 @@
 	}
 }
 
+.global-styles-ui-navigation-button.components-item {
+	&:focus-visible,
+	// Bump the specificity above the <Item> component's own `:hover` color.
+	&#{&}:hover {
+		background: var(--wpds-color-background-interactive-neutral-weak-active);
+		color: var(--wpds-color-foreground-interactive-neutral-active);
+	}
+}
+
+.global-styles-ui-root-menu .global-styles-ui-navigation-button.components-item {
+	position: relative;
+	margin-block-end: 2px;
+
+	// Extend the clickable area into the gaps, so there is no dead space
+	// between items.
+	&::before {
+		content: "";
+		position: absolute;
+		inset-block: -2px;
+		inset-inline: 0;
+	}
+}
+
 .global-styles-ui-typography-preview {
 	display: flex;
 	align-items: center;

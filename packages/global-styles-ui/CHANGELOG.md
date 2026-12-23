@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the dates in the revisions list ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Show hovered navigation items with a neutral background, and add a 2px gap between the items of the main menu ([#88980](https://github.com/WordPress/gutenberg/pull/88980)).
 
 ### Bug Fixes
 
