@@ -13,7 +13,7 @@
  * @param string       $post_type        Post type key.
  * @param WP_Post_Type $post_type_object Registered post type object.
  */
-function gutenberg_add_item_draft_saved_post_type_label( $post_type, $post_type_object ) {
+function gutenberg_add_item_draft_saved_post_type_label( string $post_type, WP_Post_Type $post_type_object ): void {
 	if ( isset( $post_type_object->labels->item_draft_saved ) ) {
 		return;
 	}
