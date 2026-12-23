@@ -94,6 +94,42 @@ describe( 'editImage with real images', () => {
 		image.delete();
 	} );
 
+	it( 'rotates clockwise for a positive angle, as the /edit endpoint does', async () => {
+		// The endpoint's `angle` is clockwise-positive: the red left half
+		// must end up on top.
+		const result = await editImage( 'item', redBlue, 'image/jpeg', [
+			{ type: 'rotate', args: { angle: 90 } },
+		] );
+
+		expect( result.width ).toBe( 32 );
+		expect( result.height ).toBe( 64 );
+
+		const image = decode( result );
+		expect( isRed( image.getpoint( 16, 16 ) ) ).toBe( true );
+		expect( isBlue( image.getpoint( 16, 48 ) ) ).toBe( true );
+		image.delete();
+	} );
+
+	it( 'rotates by an arbitrary angle onto the rotated bounding box', async () => {
+		const result = await editImage( 'item', redBlue, 'image/jpeg', [
+			{ type: 'rotate', args: { angle: 30 } },
+		] );
+
+		// 64 cos30 + 32 sin30 = 71.4, 64 sin30 + 32 cos30 = 59.7.
+		expect( result.width ).toBeGreaterThanOrEqual( 71 );
+		expect( result.width ).toBeLessThanOrEqual( 72 );
+		expect( result.height ).toBeGreaterThanOrEqual( 59 );
+		expect( result.height ).toBeLessThanOrEqual( 60 );
+
+		// The exposed corners are white, matching core's GD editor.
+		const image = decode( result );
+		const [ r, g, b ] = image.getpoint( 1, 1 );
+		expect( r ).toBeGreaterThan( 240 );
+		expect( g ).toBeGreaterThan( 240 );
+		expect( b ).toBeGreaterThan( 240 );
+		image.delete();
+	} );
+
 	it( 'applies a pending EXIF orientation before editing, then drops the tag', async () => {
 		// The fixture stores 64x32 pixels with the red half on the left and
 		// an orientation tag of 6, so it displays as a 32x64 portrait with

@@ -242,7 +242,10 @@ describe( 'editImageClientSide', () => {
 				media,
 				modifiers: [
 					...modifiers,
-					{ type: 'rotate', args: { angle: 90 } },
+					{
+						type: 'crop',
+						args: { left: 0, top: 0, width: 50, height: 50 },
+					},
 				],
 				additionalData: {},
 			} )
