@@ -315,7 +315,7 @@ export default function PostFeaturedImageEdit( {
 				// A fallback is not a featured image, so there is nothing to reset.
 				onReset={ media ? onResetImage : undefined }
 				name={
-					featuredImage || fallbackImage
+					featuredImage || temporaryURL
 						? __( 'Replace' )
 						: __( 'Add a featured image' )
 				}
