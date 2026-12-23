@@ -85,6 +85,10 @@ export const ELEMENTS = {
 		description: __( 'Manage the appearance of level 6 headings.' ),
 		title: __( 'Heading 6' ),
 	},
+	label: {
+		description: __( 'Manage the appearance of labels.' ),
+		title: __( 'Form label' ),
+	},
 	textInput: {
 		description: __( 'Manage the appearance of inputs.' ),
 		title: __( 'Form input' ),
