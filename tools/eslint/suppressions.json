@@ -714,11 +714,6 @@
 			"count": 2
 		}
 	},
-	"packages/block-library/src/navigation/edit/navigation-menu-name-control.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/navigation/edit/overlay-menu-preview-button.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
