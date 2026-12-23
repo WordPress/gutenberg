@@ -865,7 +865,7 @@ describe( 'useBlockSync hook', () => {
 		// Several controllers in one block-editor store, as on a canvas, all
 		// reading the recorded selection from the same context.
 		type ControllerProps = Omit< UseBlockSyncProps, 'value' > & {
-			clientId: string;
+			clientId: string | null;
 			value: TestBlock[];
 		};
 		type CanvasProps = {
@@ -1104,6 +1104,43 @@ describe( 'useBlockSync hook', () => {
 					} ),
 				],
 				expect.anything()
+			);
+		} );
+
+		it( 'does not report changes from nested controllers when the root blocks are replaced with equal ones', () => {
+			const { update, select } = renderCanvas( [] );
+			const onChange = vi.fn();
+			const onInput = vi.fn();
+			const root = {
+				clientId: null,
+				value: [ paragraph( 'template-part', 0 ) ],
+			};
+			const templatePart = {
+				clientId: 'template-part',
+				value: [ paragraph( 'navigation', 0 ) ],
+				onChange,
+				onInput,
+			};
+			update( [ root, templatePart ] );
+			const [ navigation ] = select().getBlocks( 'template-part' );
+			const menu = {
+				clientId: navigation.clientId,
+				value: [ paragraph( 'link', 0 ) ],
+				onChange,
+				onInput,
+			};
+			update( [ root, templatePart, menu ] );
+
+			update( [
+				{ ...root, value: [ paragraph( 'template-part', 0 ) ] },
+				templatePart,
+				menu,
+			] );
+
+			expect( onChange ).not.toHaveBeenCalled();
+			expect( onInput ).not.toHaveBeenCalled();
+			expect( select().getBlocks( 'template-part' )[ 0 ].clientId ).toBe(
+				navigation.clientId
 			);
 		} );
 
