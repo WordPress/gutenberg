@@ -162,6 +162,9 @@ test.describe( 'Style Revisions', () => {
 				.getByRole( 'button', { name: 'Styles' } )
 				.click();
 
+			// Styles opens with the Style Book, so turn it off to see the site.
+			await page.getByRole( 'button', { name: 'Style Book' } ).click();
+
 			// wait for the editor canvas to be ready (to contain a block)
 			await editor.canvas.locator( '.wp-block' ).first().waitFor();
 		}
@@ -247,7 +250,11 @@ test.describe( 'Style Revisions', () => {
 			name: 'Style Book',
 			exact: true,
 		} );
-		await styleBookButton.click();
+		// Styles opens with the Style Book.
+		await expect( styleBookButton ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 		await expect(
 			page.locator( 'iframe[name="style-book-canvas"]' )
 		).toBeVisible();
@@ -309,6 +316,11 @@ test.describe( 'Style Revisions', () => {
 					.getByRole( 'button', { name: 'Styles' } )
 					.click();
 
+				// Styles opens with the Style Book, so turn it off to see the site.
+				await page
+					.getByRole( 'button', { name: 'Style Book' } )
+					.click();
+
 				// wait for the editor canvas to be ready (to contain a block)
 				await editor.canvas.locator( '.wp-block' ).first().waitFor();
 			}
@@ -365,6 +377,8 @@ test.describe( 'Style Revisions', () => {
 				.getByRole( 'region', { name: 'Navigation' } )
 				.getByRole( 'button', { name: 'Styles' } )
 				.click();
+			// Styles opens with the Style Book, so turn it off to see the site.
+			await page.getByRole( 'button', { name: 'Style Book' } ).click();
 			await editor.canvas.locator( '.wp-block' ).first().waitFor();
 
 			await expect
@@ -442,6 +456,8 @@ test.describe( 'Style Revisions', () => {
 				.getByRole( 'button', { name: 'Styles' } )
 				.click();
 			await expect( page ).toHaveURL( /p=%2Fstyles/ );
+			// Styles opens with the Style Book, so turn it off to see the site.
+			await page.getByRole( 'button', { name: 'Style Book' } ).click();
 			await page
 				.locator(
 					'iframe.edit-site-visual-editor__editor-canvas[role="button"]'
@@ -602,6 +618,9 @@ test.describe( 'Style Revisions', () => {
 				.getByRole( 'button', { name: 'Styles' } )
 				.click();
 
+			// Styles opens with the Style Book, so turn it off to see the site.
+			await page.getByRole( 'button', { name: 'Style Book' } ).click();
+
 			// wait for the editor canvas to be ready (to contain a block)
 			await editor.canvas.locator( '.wp-block' ).first().waitFor();
 		}
@@ -650,9 +669,18 @@ test.describe( 'Style Revisions', () => {
 				.click();
 		}
 		const stylesPanel = page.getByRole( 'region', { name: 'Styles' } );
-		await stylesPanel
-			.getByRole( 'button', { name: 'Style Book', exact: true } )
-			.click();
+		const styleBookButton = stylesPanel.getByRole( 'button', {
+			name: 'Style Book',
+			exact: true,
+		} );
+		// The classic site editor opens Styles with the Style Book.
+		if ( isSiteEditorV2 ) {
+			await styleBookButton.click();
+		}
+		await expect( styleBookButton ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 		const styleBookBody = page
 			.frameLocator( '[name="style-book-canvas"]' )
 			.locator( 'body' );
@@ -688,6 +716,9 @@ test.describe( 'Style Revisions', () => {
 				.getByRole( 'region', { name: 'Navigation' } )
 				.getByRole( 'button', { name: 'Styles' } )
 				.click();
+
+			// Styles opens with the Style Book, so turn it off to see the site.
+			await page.getByRole( 'button', { name: 'Style Book' } ).click();
 		}
 		await page
 			.getByRole( 'region', { name: 'Styles' } )

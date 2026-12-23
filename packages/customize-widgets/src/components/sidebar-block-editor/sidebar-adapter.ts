@@ -9,7 +9,7 @@ import type {
 } from '../../types';
 import type { WidgetsSubscriber } from './types';
 
-const { wp } = window as unknown as CustomizeWindow;
+const { wp } = window as CustomizeWindow;
 
 function parseWidgetId( widgetId: string ) {
 	const matches = widgetId.match( /^(.+)-(\d+)$/ );

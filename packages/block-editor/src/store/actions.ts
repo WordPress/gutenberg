@@ -19,6 +19,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { create, insert, remove, toHTMLString } from '@wordpress/rich-text';
 import deprecated from '@wordpress/deprecated';
+import warning from '@wordpress/warning';
 import type { Block, BlockType } from '@wordpress/blocks';
 import type { RichTextData } from '@wordpress/rich-text';
 import {
@@ -33,6 +34,7 @@ import {
 } from './private-actions';
 import { getSiblingBlockAttributes } from '../utils/sibling-block-attributes';
 import { unlock } from '../lock-unlock';
+import { extendSelectionKey } from './private-keys';
 import type {
 	BlockEditingMode,
 	BlockEditorThunkArgs,
@@ -173,13 +175,22 @@ export function updateBlockAttributes(
 
 /**
  * Action that updates the block with the specified client ID.
+ * Ignores `innerBlocks`; use `replaceInnerBlocks` instead.
  *
  * @param {string} clientId Block client ID.
- * @param {Object} updates  Block attributes to be merged.
+ * @param {Object} updates  Block properties to be merged.
  *
  * @return {Object} Action object.
  */
-export function updateBlock( clientId: string, updates: Partial< Block > ) {
+export function updateBlock(
+	clientId: string,
+	updates: Partial< Omit< Block, 'innerBlocks' > >
+) {
+	if ( updates && 'innerBlocks' in updates ) {
+		warning(
+			'Passing `innerBlocks` to `updateBlock` is not supported and will be ignored. Use `replaceInnerBlocks` instead.'
+		);
+	}
 	return {
 		type: 'UPDATE_BLOCK',
 		clientId,
@@ -293,6 +304,11 @@ export function stopMultiSelect() {
 	};
 }
 
+type MultiSelectOptions = {
+	initialPosition?: number | null;
+	[ extendSelectionKey ]?: boolean;
+};
+
 /**
  * Action that changes block multi-selection.
  *
@@ -304,7 +320,7 @@ export const multiSelect =
 	(
 		start: string,
 		end: string,
-		__experimentalInitialPosition: number | null = 0
+		__experimentalInitialPosition: number | null | MultiSelectOptions = 0
 	) =>
 	( { select, dispatch }: BlockEditorThunkArgs ) => {
 		const startBlockRootClientId = select.getBlockRootClientId( start );
@@ -315,11 +331,41 @@ export const multiSelect =
 			return;
 		}
 
+		const options: MultiSelectOptions =
+			__experimentalInitialPosition !== null &&
+			typeof __experimentalInitialPosition === 'object'
+				? __experimentalInitialPosition
+				: { initialPosition: __experimentalInitialPosition };
+		const { initialPosition = 0 } = options;
+		let rangeClientIds: string[] | undefined;
+		if (
+			options[ extendSelectionKey ] === true &&
+			select.hasPerBlockMultiSelection()
+		) {
+			if ( startBlockRootClientId === null ) {
+				return;
+			}
+			const blockOrder = select.getBlockOrder( startBlockRootClientId );
+			const startIndex = blockOrder.indexOf( start );
+			const endIndex = blockOrder.indexOf( end );
+			if ( startIndex === -1 || endIndex === -1 ) {
+				return;
+			}
+			rangeClientIds = blockOrder.slice(
+				Math.min( startIndex, endIndex ),
+				Math.max( startIndex, endIndex ) + 1
+			);
+			if ( startIndex > endIndex ) {
+				rangeClientIds.reverse();
+			}
+		}
+
 		dispatch( {
 			type: 'MULTI_SELECT',
 			start,
 			end,
-			initialPosition: __experimentalInitialPosition,
+			initialPosition,
+			...( rangeClientIds && { rangeClientIds } ),
 		} );
 
 		const blockCount = select.getSelectedBlockCount();
@@ -1372,7 +1418,8 @@ export const mergeBlocks =
 		if (
 			! blockAType ||
 			select.getBlockEditingMode( clientIdA ) === 'disabled' ||
-			select.getBlockEditingMode( clientIdB ) === 'disabled'
+			select.getBlockEditingMode( clientIdB ) === 'disabled' ||
+			! select.canRemoveBlock( clientIdB )
 		) {
 			return;
 		}
