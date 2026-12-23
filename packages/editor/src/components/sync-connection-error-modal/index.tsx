@@ -1,19 +1,14 @@
-/**
- * WordPress dependencies
- */
 import { useSelect, select } from '@wordpress/data';
 import { useCopyToClipboard } from '@wordpress/compose';
-// @ts-ignore No exported types.
 import { serialize } from '@wordpress/blocks';
 import {
 	store as coreDataStore,
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
-// @ts-expect-error - No type declarations available for @wordpress/block-editor
 // prettier-ignore
 import { privateApis, store as blockEditorStore } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -21,11 +16,10 @@ import {
 import { applyFilters } from '@wordpress/hooks';
 import { useState, useEffect } from '@wordpress/element';
 import { __, sprintf, _n } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
-import { getSyncErrorMessages } from '../../utils/sync-error-messages';
+import {
+	getSyncErrorMessages,
+	PROTOCOL_MISMATCH,
+} from '../../utils/sync-error-messages';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useRetryCountdown } from './use-retry-countdown';
@@ -45,20 +39,22 @@ const INITIAL_DISCONNECTED_DEBOUNCE_MS = 20000;
 export function SyncConnectionErrorModal() {
 	const [ hasInitialized, setHasInitialized ] = useState( false );
 	const [ showModal, setShowModal ] = useState( false );
+	const [ isManualRetryAvailable, setIsManualRetryAvailable ] =
+		useState( false );
 
 	const { connectionStatus, isCollaborationEnabled, postType } = useSelect(
 		( selectFn ) => {
-			const currentPostType =
-				selectFn( editorStore ).getCurrentPostType();
+			const { getSyncConnectionStatus, getPostType } = unlock(
+				selectFn( coreDataStore )
+			);
+			const { getCurrentPostType, isCollaborationEnabledForCurrentPost } =
+				unlock( selectFn( editorStore ) );
+			const currentPostType = getCurrentPostType();
 			return {
-				connectionStatus:
-					selectFn( coreDataStore ).getSyncConnectionStatus() || null,
-				isCollaborationEnabled:
-					selectFn(
-						editorStore
-					).isCollaborationEnabledForCurrentPost(),
+				connectionStatus: getSyncConnectionStatus() || null,
+				isCollaborationEnabled: isCollaborationEnabledForCurrentPost(),
 				postType: currentPostType
-					? selectFn( coreDataStore ).getPostType( currentPostType )
+					? getPostType( currentPostType )
 					: null,
 			};
 		},
@@ -81,6 +77,22 @@ export function SyncConnectionErrorModal() {
 
 		return () => clearTimeout( timeout );
 	}, [] );
+
+	// Track retry availability separately from the raw connection status.
+	// The polling manager briefly emits `{ status: 'connecting' }` without
+	// `canManuallyRetry` when a retry is kicked off, which would otherwise
+	//  unmount the Retry button briefly.
+	useEffect( () => {
+		if ( 'connecting' === connectionStatus?.status ) {
+			return;
+		}
+
+		setIsManualRetryAvailable(
+			connectionStatus !== null &&
+				'canManuallyRetry' in connectionStatus &&
+				connectionStatus.canManuallyRetry === true
+		);
+	}, [ connectionStatus ] );
 
 	// Show the modal when disconnected and either retries are exhausted or
 	// no retry is available (unrecoverable error). Hide on reconnect.
@@ -107,7 +119,18 @@ export function SyncConnectionErrorModal() {
 		}
 	}, [ connectionStatus, canRetry ] );
 
-	if ( ! isCollaborationEnabled || ! hasInitialized || ! showModal ) {
+	// Protocol mismatch is unrecoverable and has no in-flight connection
+	// attempt to wait on, so delaying the modal serves no purpose.
+	const isProtocolMismatch =
+		connectionStatus?.status === 'disconnected' &&
+		'error' in connectionStatus &&
+		connectionStatus.error?.code === PROTOCOL_MISMATCH;
+
+	if (
+		! isCollaborationEnabled ||
+		( ! hasInitialized && ! isProtocolMismatch ) ||
+		! showModal
+	) {
 		return null;
 	}
 
@@ -145,15 +168,12 @@ export function SyncConnectionErrorModal() {
 		return null;
 	}
 
-	const manualRetry =
-		connectionStatus &&
-		'canManuallyRetry' in connectionStatus &&
-		connectionStatus.canManuallyRetry
-			? () => {
-					onManualRetry();
-					retrySyncConnection();
-			  }
-			: undefined;
+	const manualRetry = isManualRetryAvailable
+		? () => {
+				onManualRetry();
+				retrySyncConnection();
+			}
+		: undefined;
 
 	const messages = getSyncErrorMessages( error );
 
@@ -198,7 +218,7 @@ export function SyncConnectionErrorModal() {
 						</p>
 					) }
 					<HStack justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							href={ editPostHref }
 							isDestructive
@@ -209,16 +229,16 @@ export function SyncConnectionErrorModal() {
 								__( 'Back to %s' ),
 								postType?.labels?.name ?? __( 'Posts' )
 							) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							ref={ copyButtonRef }
 							variant={ manualRetry ? 'secondary' : 'primary' }
 						>
 							{ __( 'Copy Post Content' ) }
-						</Button>
+						</WCButton>
 						{ manualRetry && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								accessibleWhenDisabled
 								aria-disabled={ isRetrying }
@@ -228,7 +248,7 @@ export function SyncConnectionErrorModal() {
 								onClick={ manualRetry }
 							>
 								{ __( 'Retry' ) }
-							</Button>
+							</WCButton>
 						) }
 					</HStack>
 				</VStack>

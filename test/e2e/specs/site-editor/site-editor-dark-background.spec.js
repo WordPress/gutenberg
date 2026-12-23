@@ -1,7 +1,8 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+
+// Whether the run targets the extensible site editor (v2), whose sidebar
+// items are links rather than buttons.
+const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
 test.describe( 'Site editor with dark background theme', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -54,7 +55,19 @@ test.describe( 'Site editor with light background theme and theme variations', (
 			editor,
 		} ) => {
 			// Click "Styles"
-			await page.getByRole( 'button', { name: 'Styles' } ).click();
+			await page
+				.getByRole( isSiteEditorV2 ? 'link' : 'button', {
+					name: 'Styles',
+				} )
+				.click();
+
+			// The classic site editor opens Styles with the Style Book, so
+			// turn it off to see the site.
+			if ( ! isSiteEditorV2 ) {
+				await page
+					.getByRole( 'button', { name: 'Style Book' } )
+					.click();
+			}
 
 			// Click "Browse styles"
 			await page.getByRole( 'button', { name: 'Browse styles' } ).click();

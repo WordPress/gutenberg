@@ -1,18 +1,11 @@
-/**
- * WordPress dependencies
- */
 import { useState, useMemo, useEffect } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import DataViews from '../index';
 import { LAYOUT_TABLE } from '../../constants';
 import filterSortAndPaginate from '../../utils/filter-sort-and-paginate';
 import type { View } from '../../types';
 import { actions, data, fields, type SpaceObject } from './fixtures';
 
-export const LayoutTableComponent = ( {
+const LayoutTableComponent = ( {
 	backgroundColor,
 	hasClickableItems = true,
 	groupBy = false,
@@ -32,9 +25,15 @@ export const LayoutTableComponent = ( {
 		search: '',
 		page: 1,
 		perPage: 10,
-		layout: {},
+		layout: {
+			styles: {
+				// Narrow enough that the file name needs more than three
+				// lines, so the table shows its "Show more" button.
+				fileName: { maxWidth: '24ch' },
+			},
+		},
 		filters: [],
-		fields: [ 'categories' ],
+		fields: [ 'fileName', 'categories' ],
 		titleField: 'title',
 		descriptionField: 'description',
 		mediaField: 'image',
@@ -50,7 +49,7 @@ export const LayoutTableComponent = ( {
 							field: 'type',
 							direction: 'asc',
 							showLabel: groupByLabel,
-					  }
+						}
 					: undefined,
 				showMedia,
 			};
@@ -62,12 +61,10 @@ export const LayoutTableComponent = ( {
 	}, [ view ] );
 	return (
 		<div
-			style={
-				{
-					height: '100%',
-					'--wp-dataviews-color-background': backgroundColor,
-				} as React.CSSProperties
-			}
+			style={ {
+				height: '100%',
+				'--wp-dataviews-color-background': backgroundColor,
+			} }
 		>
 			<DataViews
 				getItemId={ ( item ) => item.id.toString() }
@@ -98,7 +95,7 @@ export const LayoutTableComponent = ( {
 				) }
 				isItemClickable={ () => hasClickableItems }
 				defaultLayouts={ {
-					[ LAYOUT_TABLE ]: {},
+					[ LAYOUT_TABLE ]: true,
 				} }
 				config={ { perPageSizes } }
 			/>

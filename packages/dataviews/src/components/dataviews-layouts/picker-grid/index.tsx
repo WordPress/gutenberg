@@ -1,28 +1,15 @@
-/**
- * External dependencies
- */
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-
-/**
- * WordPress dependencies
- */
 import {
-	Spinner,
+	Spinner as WCSpinner,
 	Flex,
 	FlexItem,
-	privateApis as componentsPrivateApis,
 	Composite,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useInstanceId } from '@wordpress/compose';
 import { useContext, useRef } from '@wordpress/element';
-import { Stack } from '@wordpress/ui';
-
-/**
- * Internal dependencies
- */
-import { unlock } from '../../../lock-unlock';
+import { Badge, Stack } from '@wordpress/ui';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
 import DataViewsContext from '../../dataviews-context';
 import { useIsMultiselectPicker } from '../../dataviews-picker-footer';
@@ -33,8 +20,9 @@ import type {
 } from '../../../types';
 import type { SetSelection } from '../../../types/private';
 import { GridItems } from '../utils/grid-items';
-const { Badge } = unlock( componentsPrivateApis );
 import getDataByGroup from '../utils/get-data-by-group';
+import useSelectionProps from '../utils/use-selection-props';
+import type { SelectionProps } from '../utils/use-selection-props';
 import { useGridColumns } from '../grid/preview-size-picker';
 import {
 	useIntersectionObserver,
@@ -43,9 +31,9 @@ import {
 
 interface GridItemProps< Item > {
 	view: ViewPickerGridType;
-	multiselect?: boolean;
 	selection: string[];
 	onChangeSelection: SetSelection;
+	selectionProps: SelectionProps;
 	getItemId: ( item: Item ) => string;
 	item: Item;
 	titleField?: NormalizedField< Item >;
@@ -62,9 +50,9 @@ interface GridItemProps< Item > {
 
 function GridItem< Item >( {
 	view,
-	multiselect,
 	selection,
 	onChangeSelection,
+	selectionProps,
 	getItemId,
 	item,
 	mediaField,
@@ -78,23 +66,24 @@ function GridItem< Item >( {
 }: GridItemProps< Item > ) {
 	const { showTitle = true, showMedia = true, showDescription = true } = view;
 	const id = getItemId( item );
-	const elementRef = useRef< HTMLElement | null >( null );
+	const elementRef = useRef< HTMLButtonElement >( null );
 
 	const isSelected = selection.includes( id );
 
-	const setElementRef = ( element: HTMLElement | null ) => {
-		elementRef.current = element;
-	};
-
 	useIntersectionObserver( elementRef, posinset );
 
-	const renderedMediaField = mediaField?.render ? (
+	// Without media, show a placeholder like the grid layout does, so the
+	// selection checkbox and the selected style have a preview to sit on.
+	const rendersMediaField = showMedia && mediaField?.render;
+	const renderedMediaField = rendersMediaField ? (
 		<mediaField.render
 			item={ item }
 			field={ mediaField }
 			config={ config }
 		/>
-	) : null;
+	) : (
+		<span className="dataviews-view-picker-grid__media-placeholder" />
+	);
 	const renderedTitleField =
 		showTitle && titleField?.render ? (
 			<titleField.render item={ item } field={ titleField } />
@@ -102,7 +91,7 @@ function GridItem< Item >( {
 
 	return (
 		<Composite.Item
-			ref={ setElementRef }
+			ref={ elementRef }
 			aria-label={
 				titleField
 					? titleField.getValue( { item } ) || __( '(no title)' )
@@ -119,49 +108,38 @@ function GridItem< Item >( {
 				'is-selected': isSelected,
 			} ) }
 			aria-selected={ isSelected }
-			onClick={ () => {
-				// Toggle in/out of selection array
-				if ( isSelected ) {
-					onChangeSelection(
-						selection.filter( ( itemId ) => id !== itemId )
-					);
-				} else {
-					const newSelection = multiselect
-						? [ ...selection, id ]
-						: [ id ];
-					onChangeSelection( newSelection );
-				}
-			} }
+			{ ...selectionProps }
 		>
-			{ showMedia && renderedMediaField && (
-				<div className="dataviews-view-picker-grid__media">
-					{ renderedMediaField }
-				</div>
-			) }
-			{ showMedia && renderedMediaField && (
-				<DataViewsSelectionCheckbox
-					item={ item }
-					selection={ selection }
-					onChangeSelection={ onChangeSelection }
-					getItemId={ getItemId }
-					titleField={ titleField }
-					disabled={ false }
-					aria-hidden
-					tabIndex={ -1 }
-				/>
-			) }
-			{ showTitle && (
-				<Stack
-					direction="row"
-					justify="space-between"
-					className="dataviews-view-picker-grid__title-actions"
-				>
-					<div className="dataviews-view-picker-grid__title-field dataviews-title-field">
-						{ renderedTitleField }
-					</div>
-				</Stack>
-			) }
+			<div
+				className={ clsx( 'dataviews-view-picker-grid__media', {
+					'dataviews-view-picker-grid__media--placeholder':
+						! rendersMediaField,
+				} ) }
+			>
+				{ renderedMediaField }
+			</div>
+			<DataViewsSelectionCheckbox
+				item={ item }
+				selection={ selection }
+				onChangeSelection={ onChangeSelection }
+				getItemId={ getItemId }
+				titleField={ titleField }
+				disabled={ false }
+				aria-hidden
+				tabIndex={ -1 }
+			/>
 			<Stack direction="column" gap="xs">
+				{ showTitle && (
+					<Stack
+						direction="row"
+						justify="space-between"
+						className="dataviews-view-picker-grid__title-actions"
+					>
+						<div className="dataviews-view-picker-grid__title-field dataviews-title-field">
+							{ renderedTitleField }
+						</div>
+					</Stack>
+				) }
 				{ showDescription && descriptionField?.render && (
 					<descriptionField.render
 						item={ item }
@@ -179,6 +157,7 @@ function GridItem< Item >( {
 					>
 						{ badgeFields.map( ( field ) => {
 							return (
+								/* @ts-expect-error `Badge` is text-only, but a badge field renders whatever its `render` returns. */
 								<Badge
 									key={ field.id }
 									className="dataviews-view-picker-grid__field-value"
@@ -266,7 +245,7 @@ function GridGroup< Item >( {
 							__( '%1$s: %2$s' ),
 							groupField.label,
 							groupName
-					  )
+						)
 					: groupName }
 			</h3>
 			{ children }
@@ -323,7 +302,7 @@ function ViewPickerGrid< Item >( {
 
 	/*
 	 * This is the maximum width that an image can achieve in the grid. The reasoning is:
-	 * The biggest min image width available is 430px (see /dataviews-layouts/grid/preview-size-picker.tsx).
+	 * The biggest min image width available is 430px (see /dataviews-layouts/utils/preview-size-picker.tsx).
 	 * Because the grid is responsive, once there is room for another column, the images shrink to accommodate it.
 	 * So each image will never grow past 2*430px plus a little more to account for the gaps.
 	 */
@@ -337,9 +316,28 @@ function ViewPickerGrid< Item >( {
 	const isInfiniteScroll =
 		( view.infiniteScrollEnabled && ! dataByGroup ) ?? false;
 
+	const orderedData = dataByGroup
+		? Array.from( dataByGroup.values() ).flat()
+		: data;
+	const { getSelectionProps } = useSelectionProps( {
+		data: orderedData,
+		getItemId,
+		isItemSelectable: () => true,
+		selection,
+		onChangeSelection,
+		selectionMode: isMultiselect ? 'multi' : 'single-clearable',
+		shouldSelectOnClick: true,
+	} );
+
 	const currentPage = view?.page ?? 1;
 	const perPage = view?.perPage ?? 0;
 	const setSize = isInfiniteScroll ? paginationInfo?.totalItems : undefined;
+
+	// Consumer-configured fill for item previews, surfaced as a class rather
+	// than a custom property because it switches the preview box's background
+	// token as well as its `object-fit`. Anything other than `contain` (an
+	// unsupported value included) leaves the previews cropped.
+	const isMediaContain = view.layout?.mediaFit === 'contain';
 
 	// Calculate placeholders needed for infinite scroll
 	const gridColumns = useGridColumns();
@@ -368,6 +366,7 @@ function ViewPickerGrid< Item >( {
 									[ 'compact', 'comfortable' ].includes(
 										view.layout.density
 									),
+								'has-media-fit-contain': isMediaContain,
 							}
 						) }
 						aria-label={ itemListLabel }
@@ -392,11 +391,6 @@ function ViewPickerGrid< Item >( {
 								>
 									<GridItems
 										previewSize={ usedPreviewSize }
-										style={ {
-											gridTemplateColumns:
-												usedPreviewSize &&
-												`repeat(auto-fill, minmax(${ usedPreviewSize }px, 1fr))`,
-										} }
 										aria-busy={ isLoading }
 										ref={
 											resizeObserverRef as React.RefObject< HTMLDivElement >
@@ -413,13 +407,13 @@ function ViewPickerGrid< Item >( {
 												<GridItem
 													key={ getItemId( item ) }
 													view={ view }
-													multiselect={
-														isMultiselect
-													}
 													selection={ selection }
 													onChangeSelection={
 														onChangeSelection
 													}
+													selectionProps={ getSelectionProps(
+														getItemId( item )
+													) }
 													getItemId={ getItemId }
 													item={ item }
 													mediaField={ mediaField }
@@ -463,6 +457,7 @@ function ViewPickerGrid< Item >( {
 												'compact',
 												'comfortable',
 											].includes( view.layout.density ),
+										'has-media-fit-contain': isMediaContain,
 									}
 								) }
 								previewSize={ usedPreviewSize }
@@ -505,9 +500,11 @@ function ViewPickerGrid< Item >( {
 								<GridItem
 									key={ getItemId( item ) }
 									view={ view }
-									multiselect={ isMultiselect }
 									selection={ selection }
 									onChangeSelection={ onChangeSelection }
+									selectionProps={ getSelectionProps(
+										getItemId( item )
+									) }
 									getItemId={ getItemId }
 									item={ item }
 									mediaField={ mediaField }
@@ -537,7 +534,7 @@ function ViewPickerGrid< Item >( {
 					>
 						{ isLoading ? (
 							<p>
-								<Spinner />
+								<WCSpinner />
 							</p>
 						) : (
 							empty
@@ -547,7 +544,7 @@ function ViewPickerGrid< Item >( {
 			}
 			{ hasData && isLoading && (
 				<p className="dataviews-loading-more">
-					<Spinner />
+					<WCSpinner />
 				</p>
 			) }
 		</>

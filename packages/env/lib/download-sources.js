@@ -1,19 +1,20 @@
 'use strict';
-/**
- * External dependencies
- */
 const fs = require( 'fs' );
 const path = require( 'path' );
 const util = require( 'util' );
-const got = require( 'got' );
-const SimpleGit = require( 'simple-git' );
-
-/**
- * Promisified dependencies
- */
+const zlib = require( 'zlib' );
 const pipeline = util.promisify( require( 'stream' ).pipeline );
-const extractZip = util.promisify( require( 'extract-zip' ) );
+const { Transform } = require( 'stream' );
+const AdmZip = require( 'adm-zip' );
+const { simpleGit } = require( 'simple-git' );
 const { rimraf } = require( 'rimraf' );
+const { requestURL } = require( './fetch' );
+
+const DECOMPRESSORS = new Map( [
+	[ 'gzip', zlib.createUnzip ],
+	[ 'deflate', zlib.createUnzip ],
+	[ 'br', zlib.createBrotliDecompress ],
+] );
 
 /**
  * @typedef {import('./config').WPSource} WPSource
@@ -52,7 +53,7 @@ async function downloadGitSource( source, { onProgress, spinner, debug } ) {
 		? ( message ) => {
 				spinner.info( `SimpleGit: ${ message }` );
 				spinner.start();
-		  }
+			}
 		: () => {};
 	onProgress( 0 );
 
@@ -61,7 +62,7 @@ async function downloadGitSource( source, { onProgress, spinner, debug } ) {
 	};
 
 	log( 'Cloning or getting the repo.' );
-	const git = SimpleGit( { progress: progressHandler } );
+	const git = simpleGit( { progress: progressHandler } );
 
 	const isRepo =
 		fs.existsSync( source.clonePath ) &&
@@ -72,6 +73,7 @@ async function downloadGitSource( source, { onProgress, spinner, debug } ) {
 	} else {
 		await git.clone( source.url, source.clonePath, {
 			'--depth': '1',
+			'--filter': 'blob:none',
 			'--no-single-branch': null,
 		} );
 		await git.cwd( source.clonePath );
@@ -84,6 +86,15 @@ async function downloadGitSource( source, { onProgress, spinner, debug } ) {
 
 	log( 'Checking out the specified ref.' );
 	await git.checkout( source.ref );
+
+	// Checking out a ref which already exists as a local branch doesn't advance
+	// that branch to the commit which was just fetched, so the branch has to be
+	// moved explicitly for updates to have any effect. `FETCH_HEAD` is used
+	// rather than the ref itself because `source.ref` is undefined when the
+	// source string has no `#ref` part, in which case the repository's default
+	// branch is the intended target.
+	log( 'Resetting to the fetched commit.' );
+	await git.reset( [ '--hard', 'FETCH_HEAD' ] );
 
 	onProgress( 1 );
 }
@@ -102,23 +113,53 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 		? ( message ) => {
 				spinner.info( `NodeGit: ${ message }` );
 				spinner.start();
-		  }
+			}
 		: () => {};
 	onProgress( 0 );
 
 	log( 'Downloading zip file.' );
 	const zipName = `${ source.path }.zip`;
-	const zipFile = fs.createWriteStream( zipName );
-
-	const responseStream = got.stream( source.url );
-	responseStream.on( 'downloadProgress', ( { percent } ) =>
-		onProgress( percent )
+	const { response, host } = await requestURL( source.url );
+	if ( response.statusCode < 200 || response.statusCode >= 300 ) {
+		response.resume();
+		throw new Error(
+			`Download failed: ${ host }: HTTP ${ response.statusCode }`
+		);
+	}
+	const total = Number( response.headers[ 'content-length' ] );
+	let downloaded = 0;
+	const progress = new Transform( {
+		transform( chunk, encoding, callback ) {
+			downloaded += chunk.length;
+			onProgress( total ? Math.min( downloaded / total, 1 ) : 0 );
+			callback( null, chunk );
+		},
+	} );
+	const streams = [ response, progress ];
+	// Undo a Content-Encoding the server applied to the ZIP.
+	const decompress = DECOMPRESSORS.get(
+		response.headers[ 'content-encoding' ]?.trim().toLowerCase()
 	);
-	await pipeline( responseStream, zipFile );
+	if ( decompress ) {
+		streams.push( decompress() );
+	}
+	try {
+		await pipeline( ...streams, fs.createWriteStream( zipName ) );
+	} catch ( error ) {
+		throw new Error( `Download failed: ${ host }: ${ error.message }`, {
+			cause: error,
+		} );
+	}
+	onProgress( 1 );
 
 	log( 'Extracting to temporary directory.' );
 	const tempDir = `${ source.path }.temp`;
-	await extractZip( zipName, { dir: tempDir } );
+	const zip = new AdmZip( zipName );
+	await util.promisify( zip.extractAllToAsync.bind( zip ) )(
+		tempDir,
+		/* overwrite */ true,
+		/* keepOriginalPermission */ false
+	);
 
 	const files = (
 		await Promise.all( [
