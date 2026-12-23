@@ -620,6 +620,61 @@ test.describe( 'Cover duotone', () => {
 		await requestUtils.deleteAllPosts();
 	} );
 
+	test( 'keeps the duotone background fixed while scrolling unless reduced motion is requested @firefox @webkit', async ( {
+		browserName,
+		page,
+		requestUtils,
+	} ) => {
+		const imageUrl = '/wp-includes/images/w-logo-blue.png';
+		const { id } = await requestUtils.createPost( {
+			title: 'Fixed duotone background',
+			status: 'publish',
+			content: `<!-- wp:cover {"url":"${ imageUrl }","hasParallax":true,"dimRatio":0,"style":{"color":{"duotone":["#000000","#ff0000"]}}} -->
+<div class="wp-block-cover has-parallax" style="min-height:200vh"><div role="img" aria-label="WordPress logo" class="wp-block-cover__image-background has-parallax" style="background-image:url(${ imageUrl })"></div><span aria-hidden="true" class="wp-block-cover__background has-background-dim-0 has-background-dim"></span><div class="wp-block-cover__inner-container"></div></div>
+<!-- /wp:cover -->`,
+		} );
+		await page.emulateMedia( { reducedMotion: 'no-preference' } );
+		await page.goto( `/?p=${ id }` );
+		const image = page.getByRole( 'img', { name: 'WordPress logo' } );
+		await image.evaluate( ( element ) => element.scrollIntoView() );
+		await page.locator( '.wp-block-cover' ).hover();
+		const start = await page.evaluate( () => window.scrollY );
+		await page.mouse.wheel( 0, 100 );
+		await expect
+			.poll( () => page.evaluate( () => window.scrollY ) )
+			.toBeGreaterThan( start );
+		await expect( image ).toBeInViewport();
+
+		// Desktop WebKit paints the image on a viewport-fixed pseudo-element.
+		const layer = await image.evaluate( ( element, webkit ) => {
+			const style = window.getComputedStyle(
+				element,
+				webkit ? '::before' : null
+			);
+			return {
+				attachment: webkit
+					? style.position
+					: style.backgroundAttachment,
+				background: style.backgroundImage,
+				filter: style.filter,
+			};
+		}, browserName === 'webkit' );
+		expect( layer.attachment ).toBe( 'fixed' );
+		expect( layer.background ).toContain( imageUrl );
+		expect( layer.filter ).toMatch( /^url\(/ );
+
+		// Check the filter used during scrolling without relying on frame timings.
+		const filterId = layer.filter.match( /#([\w-]+)/ )[ 1 ];
+		await expect( page.locator( `#${ filterId } > *` ) ).toHaveCount( 1 );
+		await expect(
+			page.locator( `#${ filterId } > feColorMatrix` )
+		).toHaveCount( 1 );
+
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		await expect( image ).toHaveCSS( 'background-attachment', 'scroll' );
+		await expect( image ).toHaveCSS( 'filter', /^url\(/ );
+	} );
+
 	test( 'applies to an image wrapped in a picture element', async ( {
 		page,
 		requestUtils,

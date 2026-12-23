@@ -546,6 +546,19 @@ class WP_Duotone_Gutenberg {
 			}
 		}
 
+		// With two opaque stops each channel is dark + brightness * ( light - dark ).
+		// Combine the grayscale and color mapping in one pass, preserving source alpha.
+		// Keep in sync with getDuotoneFilter in @wordpress/global-styles-engine.
+		$matrix = array();
+		if ( 2 === count( $duotone_values['a'] ) && 1.0 === (float) min( $duotone_values['a'] ) ) {
+			foreach ( array( 'r', 'g', 'b' ) as $channel ) {
+				list( $dark, $light ) = $duotone_values[ $channel ];
+				$delta                = $light - $dark;
+				$matrix[]             = implode( ' ', array( 0.299 * $delta, 0.587 * $delta, 0.114 * $delta, 0, $dark ) );
+			}
+			$matrix[] = '0 0 0 1 0';
+		}
+
 		ob_start();
 
 		?>
@@ -561,23 +574,27 @@ class WP_Duotone_Gutenberg {
 		>
 			<defs>
 				<filter id="<?php echo esc_attr( $filter_id ); ?>">
-					<feColorMatrix
-						color-interpolation-filters="sRGB"
-						type="matrix"
-						values="
-							.299 .587 .114 0 0
-							.299 .587 .114 0 0
-							.299 .587 .114 0 0
-							.299 .587 .114 0 0
-						"
-					/>
-					<feComponentTransfer color-interpolation-filters="sRGB" >
-						<feFuncR type="table" tableValues="<?php echo esc_attr( implode( ' ', $duotone_values['r'] ) ); ?>" />
-						<feFuncG type="table" tableValues="<?php echo esc_attr( implode( ' ', $duotone_values['g'] ) ); ?>" />
-						<feFuncB type="table" tableValues="<?php echo esc_attr( implode( ' ', $duotone_values['b'] ) ); ?>" />
-						<feFuncA type="table" tableValues="<?php echo esc_attr( implode( ' ', $duotone_values['a'] ) ); ?>" />
-					</feComponentTransfer>
-					<feComposite in2="SourceGraphic" operator="in" />
+					<?php if ( $matrix ) : ?>
+						<feColorMatrix color-interpolation-filters="sRGB" type="matrix" values="<?php echo esc_attr( implode( ' ', $matrix ) ); ?>" />
+					<?php else : ?>
+						<feColorMatrix
+							color-interpolation-filters="sRGB"
+							type="matrix"
+							values="
+								.299 .587 .114 0 0
+								.299 .587 .114 0 0
+								.299 .587 .114 0 0
+								.299 .587 .114 0 0
+							"
+						/>
+						<feComponentTransfer color-interpolation-filters="sRGB" >
+							<feFuncR type="table" tableValues="<?php echo esc_attr( implode( ' ', $duotone_values['r'] ) ); ?>" />
+							<feFuncG type="table" tableValues="<?php echo esc_attr( implode( ' ', $duotone_values['g'] ) ); ?>" />
+							<feFuncB type="table" tableValues="<?php echo esc_attr( implode( ' ', $duotone_values['b'] ) ); ?>" />
+							<feFuncA type="table" tableValues="<?php echo esc_attr( implode( ' ', $duotone_values['a'] ) ); ?>" />
+						</feComponentTransfer>
+						<feComposite in2="SourceGraphic" operator="in" />
+					<?php endif; ?>
 				</filter>
 			</defs>
 		</svg>

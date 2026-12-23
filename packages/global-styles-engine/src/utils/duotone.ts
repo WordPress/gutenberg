@@ -72,6 +72,36 @@ export function getDuotoneFilter( id: string, colors: string[] ) {
 >
 	<defs>
 		<filter id="${ id }">
+			${ getFilterPrimitives( values ) }
+		</filter>
+	</defs>
+</svg>`;
+}
+
+function getFilterPrimitives(
+	values: ReturnType< typeof getValuesFromColors >
+) {
+	// With two opaque stops each channel is dark + brightness * ( light - dark ).
+	// Combine the grayscale and color mapping in one pass, preserving source alpha.
+	// Keep in sync with WP_Duotone_Gutenberg::get_filter_svg().
+	if ( values.a.length === 2 && values.a.every( ( alpha ) => alpha === 1 ) ) {
+		const matrix = [ values.r, values.g, values.b ].map(
+			( [ dark, light ] ) => {
+				const delta = light - dark;
+				return [
+					0.299 * delta,
+					0.587 * delta,
+					0.114 * delta,
+					0,
+					dark,
+				].join( ' ' );
+			}
+		);
+		matrix.push( '0 0 0 1 0' );
+		return `<feColorMatrix color-interpolation-filters="sRGB" type="matrix" values="${ matrix.join( ' ' ) }"></feColorMatrix>`;
+	}
+
+	return `
 			<!--
 				Use sRGB instead of linearRGB so transparency looks correct.
 				Use perceptual brightness to convert to grayscale.
@@ -85,8 +115,5 @@ export function getDuotoneFilter( id: string, colors: string[] ) {
 				<feFuncA type="table" tableValues="${ values.a.join( ' ' ) }"></feFuncA>
 			</feComponentTransfer>
 			<!-- Re-mask the image with the original transparency since the feColorMatrix above loses that information. -->
-			<feComposite in2="SourceGraphic" operator="in"></feComposite>
-		</filter>
-	</defs>
-</svg>`;
+			<feComposite in2="SourceGraphic" operator="in"></feComposite>`;
 }

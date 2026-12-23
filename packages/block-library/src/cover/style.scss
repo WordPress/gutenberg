@@ -272,6 +272,34 @@ video.wp-block-cover__video-background {
 	}
 }
 
+// Desktop Safari can scroll a filtered background with the page before
+// repainting it at its fixed position. Keep the image and filter on a fixed
+// layer and clip only that layer, leaving the Cover's shadow and content alone.
+@supports (-webkit-hyphens: none) and (not (-webkit-touch-callout: inherit)) and (clip-path: border-box) {
+	@media (prefers-reduced-motion: no-preference) {
+		body:not(.editor-styles-wrapper) .wp-block-cover[class*="wp-duotone-"] > .wp-block-cover__image-background.has-parallax {
+			border-radius: inherit;
+			clip-path: border-box;
+			// A filter on the parent would make it the fixed layer's containing block.
+			filter: none;
+			background-attachment: scroll;
+			background-size: 0 0;
+
+			&::before {
+				content: "";
+				position: fixed;
+				inset: 0;
+				background: inherit;
+				background-size: cover;
+			}
+
+			&.is-repeated::before {
+				background-size: auto;
+			}
+		}
+	}
+}
+
 // Styles below only exist to support older versions of the block.
 // Versions that not had inner blocks and used an h2 heading had a section (and not a div) with a class wp-block-cover-image (and not a wp-block-cover).
 // We are using the previous referred differences to target old versions.
