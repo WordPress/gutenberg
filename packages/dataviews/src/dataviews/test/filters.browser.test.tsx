@@ -1,6 +1,6 @@
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useState } from '@wordpress/element';
 import DataViews from '../index';
 import type { Field, View } from '../../types';
@@ -117,5 +117,68 @@ describe( 'DataViews filters', () => {
 		await expect
 			.element( table.getByRole( 'cell', { name: 'News' } ) )
 			.toBeVisible();
+	} );
+
+	it( 'goes back to the first page when the value of an input filter changes', async () => {
+		const onChangeView = vi.fn();
+
+		function InputFilterDataViews() {
+			const [ view, setView ] = useState< View >( {
+				type: 'table',
+				fields: [ 'title' ],
+				search: '',
+				page: 3,
+				perPage: 1,
+				filters: [
+					{ field: 'title', operator: 'contains', value: 'e' },
+				],
+			} );
+			return (
+				<DataViews
+					data={ [ posts[ 2 ] ] }
+					fields={ [
+						{
+							id: 'title',
+							label: 'Title',
+							type: 'text',
+							filterBy: {
+								isPrimary: true,
+								operators: [ 'contains' ],
+							},
+						},
+					] }
+					view={ view }
+					onChangeView={ ( newView: View ) => {
+						onChangeView( newView );
+						setView( newView );
+					} }
+					getItemId={ ( item: Post ) => item.id.toString() }
+					paginationInfo={ { totalItems: 3, totalPages: 3 } }
+					defaultLayouts={ { table: {} } }
+				/>
+			);
+		}
+
+		const user = userEvent.setup();
+		await render( <InputFilterDataViews /> );
+
+		await user.click(
+			page.getByRole( 'button', { name: /^Title contains/i } )
+		);
+		await user.fill(
+			page.getByRole( 'textbox', { name: 'Title' } ),
+			'New'
+		);
+
+		await vi.waitFor( () =>
+			expect( onChangeView ).toHaveBeenLastCalledWith(
+				expect.objectContaining( {
+					page: 1,
+					filters: [
+						{ field: 'title', operator: 'contains', value: 'New' },
+					],
+				} )
+			)
+		);
 	} );
 } );
