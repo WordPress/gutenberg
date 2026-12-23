@@ -24,6 +24,7 @@ import {
 import type { EditRefusal } from '../inline-suggestions';
 import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 import {
+	canHoldMarkers,
 	getCandidateDocuments,
 	isEventTargetSelectedRichText,
 	refuseForeignBlockInput,
@@ -996,6 +997,10 @@ export default function SuggestionDeletionKeyboard() {
 			const start = domRange ? domRange.start : anchor.start;
 			const end = domRange ? domRange.end : anchor.end;
 			const value = getBlockAttributes( clientId )?.[ attributeKey ];
+			if ( ! canHoldMarkers( value ) ) {
+				resetRun();
+				return;
+			}
 
 			// Selection delete (any delete input type over a range).
 			if ( start !== end ) {
@@ -1310,6 +1315,14 @@ export default function SuggestionDeletionKeyboard() {
 				return;
 			}
 			const value = getBlockAttributes( clientId )?.[ attributeKey ];
+			// A block the post does not own still takes the copy-only path.
+			if (
+				! canHoldMarkers( value ) &&
+				isBlockOwnedByCurrentPost( registry, clientId )
+			) {
+				resetRun();
+				return;
+			}
 			const { formats, text } = readValueMetrics( value );
 			/*
 			 * Preserve the copy half of cut: put the selected run on the
