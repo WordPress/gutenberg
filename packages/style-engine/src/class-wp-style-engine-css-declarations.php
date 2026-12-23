@@ -167,7 +167,7 @@ if ( ! class_exists( 'WP_Style_Engine_CSS_Declarations' ) ) {
 		protected static function filter_declaration( $property, $value, $spacer = '', $options = array() ) {
 			$filtered_value = wp_strip_all_tags( $value, true );
 
-			// No value the style engine supports contains curly braces.
+			// Curly braces are not allowed in a value, even inside a quoted string or URL.
 			if ( str_contains( $filtered_value, '{' ) || str_contains( $filtered_value, '}' ) ) {
 				return '';
 			}
