@@ -772,6 +772,74 @@ describe( 'withSuggestionOverlay', () => {
 		} );
 	} );
 
+	describe( 'Edit-intent updater functions', () => {
+		// Table writes cell edits this way, returning every section it has.
+		function renderUpdater( updater: ( current: any ) => any ) {
+			const setAttributes = vi.fn();
+			const UpdaterBlock = withSuggestionOverlay(
+				( props: { setAttributes: any } ) => (
+					<button
+						type="button"
+						onClick={ () => props.setAttributes( updater ) }
+					>
+						update
+					</button>
+				)
+			);
+			const block = createBlock( HOC_BLOCK, {
+				content: 'Hello',
+				level: 2,
+				metadata: {
+					suggestion: {
+						type: 'pending-attributes',
+						after: { content: 'Hello there' },
+					},
+				},
+			} );
+			renderWithProviders(
+				<Connected
+					clientId={ block.clientId }
+					setAttributes={ setAttributes }
+					Component={ UpdaterBlock }
+				/>,
+				{ intent: 'edit', blocks: [ block ] }
+			);
+			fireEvent.click( screen.getByRole( 'button', { name: 'update' } ) );
+			return setAttributes;
+		}
+
+		it( 'refuses one that changes a proposed attribute', () => {
+			expect(
+				renderUpdater( ( current ) => ( {
+					content: current.content + '!',
+				} ) )
+			).not.toHaveBeenCalled();
+		} );
+
+		it( 'refuses one that changes only what the proposal shows', () => {
+			// Typing in a suggested table row: the live table has no such row.
+			expect(
+				renderUpdater( ( current ) => ( {
+					content: current.content.replace( 'there', 'you' ),
+				} ) )
+			).not.toHaveBeenCalled();
+		} );
+
+		it( 'refuses one that writes the proposed value itself', () => {
+			expect(
+				renderUpdater( () => ( { content: 'Hello there' } ) )
+			).not.toHaveBeenCalled();
+		} );
+
+		it( 'passes one through that returns the proposed attribute unchanged', () => {
+			const updater = ( current: any ) => ( {
+				content: current.content,
+				level: current.level + 1,
+			} );
+			expect( renderUpdater( updater ) ).toHaveBeenCalledWith( updater );
+		} );
+	} );
+
 	it( 'keeps the proposal on top when the live attributes change underneath it', () => {
 		const block = createBlock( HOC_BLOCK, { content: 'Hello', level: 2 } );
 		const { registry } = renderWithProviders(
