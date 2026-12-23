@@ -16,7 +16,7 @@ export default function Gallery( props: GalleryComponentProps ) {
 		children,
 	} = props;
 
-	const { align, columns, imageCrop, layout } = attributes;
+	const { align, columns, imageCrop, gridImageCrop, layout } = attributes;
 	const isFlexLayout = isGalleryFlexLayout( layout );
 
 	return (
@@ -31,7 +31,9 @@ export default function Gallery( props: GalleryComponentProps ) {
 					[ `columns-${ columns }` ]:
 						isFlexLayout && columns !== undefined,
 					'columns-default': isFlexLayout && columns === undefined,
-					'is-cropped': isFlexLayout && imageCrop,
+					'is-cropped': isFlexLayout
+						? imageCrop
+						: layout?.type === 'grid' && gridImageCrop,
 				}
 			) }
 		>
