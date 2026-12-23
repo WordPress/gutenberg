@@ -39,6 +39,12 @@ describe( 'isValidHref', () => {
 			expect(
 				isValidHref( 'http://example.org/with?query=string&params' )
 			).toBe( true );
+			expect( isValidHref( 'http://example.org?double?params' ) ).toBe(
+				true
+			);
+			expect(
+				isValidHref( 'http://example.org?path/after/params' )
+			).toBe( true );
 			expect(
 				isValidHref( 'http://example.org#path/after/fragment' )
 			).toBe( true );
@@ -56,15 +62,9 @@ describe( 'isValidHref', () => {
 			expect( isValidHref( 'http:/example.org' ) ).toBe( false );
 			expect( isValidHref( 'http://?example.org' ) ).toBe( false );
 			expect( isValidHref( 'http://#example.org' ) ).toBe( false );
-			expect( isValidHref( 'http://example.org?double?params' ) ).toBe(
-				false
-			);
 			expect( isValidHref( 'http://example.org#double#anchor' ) ).toBe(
 				false
 			);
-			expect(
-				isValidHref( 'http://example.org?path/after/params' )
-			).toBe( false );
 		} );
 
 		it( 'returns false if the URL has whitespace', () => {
