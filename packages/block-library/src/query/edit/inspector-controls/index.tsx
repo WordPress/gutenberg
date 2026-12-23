@@ -70,6 +70,7 @@ export default function QueryInspectorControls(
 		parents,
 		format,
 		excludeCurrent,
+		linksToCurrent,
 	} = query;
 	const allowedControls = useAllowedControls( attributes );
 	const showSticky = postType === 'post';
@@ -217,6 +218,13 @@ export default function QueryInspectorControls(
 	const showExcludeCurrentControl =
 		shouldExcludeCurrentPost &&
 		isControlAllowed( allowedControls, 'excludeCurrent' );
+	// Unlike "Exclude current", the post types needn't match: posts can link
+	// to a page. Stays visible while it's on, even with the experiment off, so
+	// it can always be turned off.
+	const showLinksToCurrentControl =
+		( ( window.__experimentalBacklinks && isSingular && ! inherit ) ||
+			!! linksToCurrent ) &&
+		isControlAllowed( allowedControls, 'linksToCurrent' );
 	const postTypeSingularName = useSelect(
 		( select ) =>
 			select( coreStore ).getPostType( postType )?.labels?.singular_name,
@@ -229,7 +237,8 @@ export default function QueryInspectorControls(
 		showSearchControl ||
 		showParentControl ||
 		showFormatControl ||
-		showExcludeCurrentControl;
+		showExcludeCurrentControl ||
+		showLinksToCurrentControl;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const showPostCountControl = isControlAllowed(
@@ -448,6 +457,7 @@ export default function QueryInspectorControls(
 							taxQuery: null,
 							format: [],
 							excludeCurrent: null,
+							linksToCurrent: null,
 						} );
 						setQuerySearch( '' );
 					} }
@@ -559,6 +569,28 @@ export default function QueryInspectorControls(
 								onChange={ ( value ) => {
 									setQuery( {
 										excludeCurrent: !! value,
+									} );
+								} }
+							/>
+						</ToolsPanelItem>
+					) }
+					{ showLinksToCurrentControl && (
+						<ToolsPanelItem
+							label={ __( 'Links to this post' ) }
+							hasValue={ () => !! linksToCurrent }
+							onDeselect={ () =>
+								setQuery( { linksToCurrent: null } )
+							}
+						>
+							<ToggleControl
+								label={ __( 'Only posts that link here' ) }
+								help={ __(
+									'Show only published posts that link to the post or page being viewed. Shows nothing when none do. While editing a template, the preview shows recent posts.'
+								) }
+								checked={ !! linksToCurrent }
+								onChange={ ( value ) => {
+									setQuery( {
+										linksToCurrent: value ? true : null,
 									} );
 								} }
 							/>

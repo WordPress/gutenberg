@@ -86,6 +86,17 @@ Add a user’s avatar.
 -	**Supports:** align, anchor, color (~~background~~, ~~text~~), filter (duotone), interactivity (clientNavigation), shadow, spacing (margin, padding), ~~alignWide~~, ~~html~~
 -	**Attributes:** isLink, linkTarget, size, userId
 
+## Backlink Context
+
+Show the sentence in this post that links to the page being viewed. Use it inside a Query Loop filtered to posts that link here.
+
+-	**Name:** [core/backlink-context](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-backlink-context/)
+-	**Experimental:** pluginOnly
+-	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
+-	**Ancestor:** core/post-template
+-	**Supports:** anchor, color (background, gradients, link, text), interactivity (clientNavigation), spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
+-	**Attributes:** isLink
+
 ## Pattern
 
 Reuse this design across your site.
