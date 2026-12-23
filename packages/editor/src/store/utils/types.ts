@@ -5,6 +5,7 @@ export interface PostTypeLabels {
 	item_published_privately: string;
 	item_scheduled: string;
 	item_updated: string;
+	item_draft_saved?: string;
 	view_item: string;
 }
 
