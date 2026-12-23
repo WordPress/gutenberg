@@ -34,9 +34,9 @@
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 	}
 
-	// Make sure the focus style is drawn on top of the current item background.
+	// Draw the focus ring on top of the next item's background.
 	&:focus-visible {
-		transform: translateZ(0);
+		z-index: 1;
 	}
 
 	&.with-suffix {

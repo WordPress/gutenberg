@@ -44,6 +44,11 @@
 		inset-block: -2px;
 		inset-inline: 0;
 	}
+
+	// Draw the focus ring on top of the next item's background.
+	&:focus-visible {
+		z-index: 1;
+	}
 }
 
 .global-styles-ui-typography-preview {

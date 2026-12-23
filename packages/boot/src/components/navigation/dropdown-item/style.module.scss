@@ -15,7 +15,7 @@
 	$padding-to-avoid-cutting-focus-ring: 2px;
 	padding: $padding-to-avoid-cutting-focus-ring;
 	margin-block-start: -$padding-to-avoid-cutting-focus-ring;
-	margin-block-end: $padding-to-avoid-cutting-focus-ring;
+	margin-block-end: -$padding-to-avoid-cutting-focus-ring;
 	margin-inline-start:
 		variables.$grid-unit-40 -
 		$padding-to-avoid-cutting-focus-ring;
