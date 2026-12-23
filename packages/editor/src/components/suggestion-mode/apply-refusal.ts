@@ -13,7 +13,7 @@ import {
 import type { SuggestionPayload } from './operations';
 
 /** The marker each structural operation is saved from. */
-const STRUCTURAL_MARKER_TYPES: Record< string, string > = {
+export const STRUCTURAL_MARKER_TYPES: Record< string, string > = {
 	'block-remove': 'pending-remove',
 	'block-insert-after': 'pending-insert',
 	'block-move': 'pending-move',
