@@ -1207,6 +1207,33 @@ describe( 'useBlockSync hook', () => {
 			}
 		);
 
+		it( 'keeps the selection inside a nested controller when the root blocks change', () => {
+			const { update, select, selectBlock } = renderCanvas( [] );
+			const root = {
+				clientId: null,
+				value: [ paragraph( 'text', 1 ), paragraph( 'host', 0 ) ],
+			};
+			const nested = {
+				clientId: 'host',
+				value: [ paragraph( 'nested', 1 ) ],
+			};
+			update( [ root, nested ] );
+			const [ clone ] = select().getBlocks( 'host' );
+			selectBlock( clone.clientId );
+
+			update( [
+				{
+					...root,
+					value: [ paragraph( 'text', 2 ), paragraph( 'host', 0 ) ],
+				},
+				nested,
+			] );
+
+			expect( select().getSelectedBlockClientId() ).toBe(
+				clone.clientId
+			);
+		} );
+
 		// Post Content inside a Template Part, with the caret on Post Title
 		// next to it in the same Template Part. Only another block of the
 		// same type renders the same entity.
