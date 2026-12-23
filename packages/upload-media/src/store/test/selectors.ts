@@ -435,7 +435,15 @@ describe( 'selectors', () => {
 								OperationType.EditImage,
 								{
 									modifiers: [
-										{ type: 'rotate', args: { angle: 90 } },
+										{
+											type: 'flip',
+											args: {
+												flip: {
+													horizontal: true,
+													vertical: false,
+												},
+											},
+										},
 									],
 								},
 							],

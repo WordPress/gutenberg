@@ -368,7 +368,12 @@ describe( 'vips utilities', () => {
 	} );
 
 	describe( 'vipsEditImage', () => {
-		const modifiers = [ { type: 'rotate' as const, args: { angle: 90 } } ];
+		const modifiers = [
+			{
+				type: 'flip' as const,
+				args: { flip: { horizontal: true, vertical: false } },
+			},
+		];
 
 		it( 'edits the image and names the result like the /edit endpoint does', async () => {
 			mockEditImage.mockResolvedValue( {

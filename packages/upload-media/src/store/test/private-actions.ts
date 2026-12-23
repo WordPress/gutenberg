@@ -1787,7 +1787,12 @@ describe( 'private actions', () => {
 	} );
 
 	describe( 'editImageItem', () => {
-		const modifiers = [ { type: 'rotate' as const, args: { angle: 90 } } ];
+		const modifiers = [
+			{
+				type: 'flip' as const,
+				args: { flip: { horizontal: true, vertical: false } },
+			},
+		];
 		const file = new File( [ 'content' ], 'photo.jpg', {
 			type: 'image/jpeg',
 		} );

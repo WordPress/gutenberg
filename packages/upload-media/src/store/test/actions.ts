@@ -154,7 +154,12 @@ describe( 'actions', () => {
 	} );
 
 	describe( 'addEditedImage', () => {
-		const modifiers = [ { type: 'rotate' as const, args: { angle: 90 } } ];
+		const modifiers = [
+			{
+				type: 'flip' as const,
+				args: { flip: { horizontal: true, vertical: false } },
+			},
+		];
 
 		it( 'queues the edit ahead of the regular pipeline', () => {
 			const onError = vi.fn();

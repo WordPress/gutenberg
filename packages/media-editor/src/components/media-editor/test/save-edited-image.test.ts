@@ -44,7 +44,12 @@ const media = {
 	post: 3,
 };
 
-const modifiers = [ { type: 'rotate' as const, args: { angle: 90 } } ];
+const modifiers = [
+	{
+		type: 'flip' as const,
+		args: { flip: { horizontal: true, vertical: false } },
+	},
+];
 
 const args = {
 	registry,

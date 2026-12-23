@@ -555,7 +555,7 @@ test.describe( 'Client-side media processing', () => {
 			return { edited, editRequests };
 		}
 
-		test( 'rotates an UltraHDR image client-side and keeps its gain map', async ( {
+		test( 'flips an UltraHDR image client-side and keeps its gain map', async ( {
 			editor,
 			page,
 			mediaProcessingUtils,
@@ -575,7 +575,7 @@ test.describe( 'Client-side media processing', () => {
 				media.id,
 				async ( modal ) => {
 					await modal
-						.locator( 'role=button[name="Rotate 90° clockwise"i]' )
+						.locator( 'role=button[name="Flip horizontal"i]' )
 						.click();
 				}
 			);
@@ -594,27 +594,24 @@ test.describe( 'Client-side media processing', () => {
 				media.id
 			);
 			expect( edited.mime_type ).toBe( 'image/jpeg' );
-			expect( edited.media_details.width ).toBe( 768 );
-			expect( edited.media_details.height ).toBe( 1024 );
 
-			// Sub-sizes must be made from the rotated image, so the soft
-			// resized `medium` is portrait too rather than the source's
-			// landscape 300x225.
-			expect( edited.media_details.sizes.medium.width ).toBe( 225 );
-			expect( edited.media_details.sizes.medium.height ).toBe( 300 );
+			// A flip keeps the dimensions, so only the pixels can tell an
+			// edited sub-size from one made from the source image.
+			expect( edited.media_details.width ).toBe( 1024 );
+			expect( edited.media_details.height ).toBe( 768 );
 
-			// The server-side editors strip the gain map when they rotate
-			// (see gutenberg#82295). The client-side edit must keep it, on
-			// the full-size file and on every sub-size generated from it.
+			// The server-side editors strip the gain map when they edit an
+			// image (see gutenberg#82295). The client-side edit must keep it,
+			// on the full-size file and on every sub-size made from it.
 			const full = await expectSubSizesDerivedFromFullSize( edited );
 
-			// Rotated clockwise: a point at ( fx, fy ) moves to ( 1 - fy, fx ).
+			// Flipped horizontally: ( fx, fy ) moves to ( 1 - fx, fy ).
 			const original = await probeUltraHdrUrl( media.source_url );
 			expectMappedPixels(
 				original,
 				full,
-				( fx, fy ) => [ 1 - fy, fx ],
-				'rotated full size'
+				( fx, fy ) => [ 1 - fx, fy ],
+				'flipped full size'
 			);
 		} );
 
@@ -644,7 +641,7 @@ test.describe( 'Client-side media processing', () => {
 				media.id,
 				async ( modal ) => {
 					await modal
-						.locator( 'role=button[name="Rotate 90° clockwise"i]' )
+						.locator( 'role=button[name="Flip horizontal"i]' )
 						.click();
 				}
 			);
@@ -655,11 +652,74 @@ test.describe( 'Client-side media processing', () => {
 			expect( edited.media_details.parent_image.attachment_id ).toBe(
 				media.id
 			);
-			expect( edited.media_details.width ).toBe( 768 );
-			expect( edited.media_details.height ).toBe( 1024 );
+			expect( edited.media_details.width ).toBe( 1024 );
+			expect( edited.media_details.height ).toBe( 768 );
 		} );
 
-		test( 'flips an image client-side', async ( {
+		test( 'edits an already edited image client-side', async ( {
+			editor,
+			page,
+			mediaProcessingUtils,
+			requestUtils,
+		} ) => {
+			const media = await mediaProcessingUtils.uploadImageAndGetMedia(
+				editor,
+				requestUtils,
+				'1024x768_e2e_test_image_ultrahdr.jpeg'
+			);
+
+			const { edited: first } = await editSelectedImage(
+				editor,
+				page,
+				requestUtils,
+				mediaProcessingUtils,
+				media.id,
+				async ( modal ) => {
+					await modal
+						.locator( 'role=button[name="Flip horizontal"i]' )
+						.click();
+				}
+			);
+
+			// Editing the flipped attachment starts from its own full-size
+			// file, so the second edit builds on the first for the full size
+			// and for every sub-size.
+			const { edited: second, editRequests } = await editSelectedImage(
+				editor,
+				page,
+				requestUtils,
+				mediaProcessingUtils,
+				first.id,
+				async ( modal ) => {
+					await modal
+						.locator( 'role=button[name="Flip vertical"i]' )
+						.click();
+				}
+			);
+
+			expect( editRequests ).toEqual( [] );
+			expect( second.id ).not.toBe( first.id );
+			expect( second.media_details.parent_image.attachment_id ).toBe(
+				first.id
+			);
+			// The `-edited` suffix is not stacked on a re-edit.
+			expect( second.source_url ).toMatch( /-edited(-\d+)?\.jpe?g$/ );
+			expect( second.source_url ).not.toMatch( /-edited-edited/ );
+			expect( second.media_details.width ).toBe( 1024 );
+			expect( second.media_details.height ).toBe( 768 );
+
+			const full = await expectSubSizesDerivedFromFullSize( second );
+
+			const firstFull = await probeUltraHdrUrl( first.source_url );
+			expectMappedPixels(
+				firstFull,
+				full,
+				( fx, fy ) => [ fx, 1 - fy ],
+				'twice flipped full size'
+			);
+		} );
+
+		test( 'rotates an image client-side', async ( {
 			editor,
 			page,
 			mediaProcessingUtils,
@@ -679,27 +739,31 @@ test.describe( 'Client-side media processing', () => {
 				media.id,
 				async ( modal ) => {
 					await modal
-						.locator( 'role=button[name="Flip horizontal"i]' )
+						.locator( 'role=button[name="Rotate 90° clockwise"i]' )
 						.click();
 				}
 			);
 
 			expect( editRequests ).toEqual( [] );
 			expect( edited.id ).not.toBe( media.id );
-			// A flip keeps the dimensions, so only the pixels can tell an
-			// edited sub-size from one made from the source image.
-			expect( edited.media_details.width ).toBe( 1024 );
-			expect( edited.media_details.height ).toBe( 768 );
+			expect( edited.media_details.width ).toBe( 768 );
+			expect( edited.media_details.height ).toBe( 1024 );
+
+			// Sub-sizes must be made from the rotated image, so the soft
+			// resized `medium` is portrait too rather than the source's
+			// landscape 300x225.
+			expect( edited.media_details.sizes.medium.width ).toBe( 225 );
+			expect( edited.media_details.sizes.medium.height ).toBe( 300 );
 
 			const full = await expectSubSizesDerivedFromFullSize( edited );
 
-			// Flipped horizontally: ( fx, fy ) moves to ( 1 - fx, fy ).
+			// Rotated clockwise: a point at ( fx, fy ) moves to ( 1 - fy, fx ).
 			const original = await probeUltraHdrUrl( media.source_url );
 			expectMappedPixels(
 				original,
 				full,
-				( fx, fy ) => [ 1 - fx, fy ],
-				'flipped full size'
+				( fx, fy ) => [ 1 - fy, fx ],
+				'rotated full size'
 			);
 		} );
 
@@ -753,76 +817,6 @@ test.describe( 'Client-side media processing', () => {
 				original,
 				( fx, fy ) => [ 0.125 + 0.75 * fx, fy ],
 				'cropped full size'
-			);
-		} );
-
-		test( 'edits an already edited image client-side', async ( {
-			editor,
-			page,
-			mediaProcessingUtils,
-			requestUtils,
-		} ) => {
-			const media = await mediaProcessingUtils.uploadImageAndGetMedia(
-				editor,
-				requestUtils,
-				'1024x768_e2e_test_image_ultrahdr.jpeg'
-			);
-
-			const { edited: cropped } = await editSelectedImage(
-				editor,
-				page,
-				requestUtils,
-				mediaProcessingUtils,
-				media.id,
-				async ( modal ) => {
-					// The docked Crop panel carries the aspect ratio control.
-					await modal
-						.getByRole( 'combobox', { name: 'Aspect ratio' } )
-						.click();
-					// The presets come from the theme, e.g. "Square - 1:1".
-					await page
-						.getByRole( 'option', { name: /^Square/ } )
-						.click();
-				}
-			);
-			expect( cropped.media_details.width ).toBe( 768 );
-			expect( cropped.media_details.height ).toBe( 768 );
-
-			// Editing the cropped attachment starts from its own full-size
-			// file, so the second edit builds on the first for the full size
-			// and for every sub-size.
-			const { edited: flipped, editRequests } = await editSelectedImage(
-				editor,
-				page,
-				requestUtils,
-				mediaProcessingUtils,
-				cropped.id,
-				async ( modal ) => {
-					await modal
-						.locator( 'role=button[name="Flip horizontal"i]' )
-						.click();
-				}
-			);
-
-			expect( editRequests ).toEqual( [] );
-			expect( flipped.id ).not.toBe( cropped.id );
-			expect( flipped.media_details.parent_image.attachment_id ).toBe(
-				cropped.id
-			);
-			// The `-edited` suffix is not stacked on a re-edit.
-			expect( flipped.source_url ).toMatch( /-edited(-\d+)?\.jpe?g$/ );
-			expect( flipped.source_url ).not.toMatch( /-edited-edited/ );
-			expect( flipped.media_details.width ).toBe( 768 );
-			expect( flipped.media_details.height ).toBe( 768 );
-
-			const full = await expectSubSizesDerivedFromFullSize( flipped );
-
-			const croppedFull = await probeUltraHdrUrl( cropped.source_url );
-			expectMappedPixels(
-				croppedFull,
-				full,
-				( fx, fy ) => [ 1 - fx, fy ],
-				'flipped full size'
 			);
 		} );
 	} );
