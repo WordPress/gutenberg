@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Bug Fixes
+
+-   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
+-   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
+-   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).
+-   Fit text: Hide the Fit text control and its small font size warning for blocks that aren't in the `default` editing mode, so a content-only block, such as the template's Title in the page editor, no longer gets a Typography panel holding only that control ([#88743](https://github.com/WordPress/gutenberg/pull/88743)).
+-   `updateBlock`: Ignore `innerBlocks` updates instead of leaking them into block state, and log a development warning directing callers to `replaceInnerBlocks` ([#87953](https://github.com/WordPress/gutenberg/pull/87953)).
+-   Block visibility: Keep each selected block's own setting for a checkbox left indeterminate in the "Hide blocks" modal, instead of overwriting it for every selected block ([#87276](https://github.com/WordPress/gutenberg/pull/87276)).
+-   Hide the Remove button in the "This block can only be used once" warning when the block can't be removed, instead of throwing an error on click ([#86714](https://github.com/WordPress/gutenberg/pull/86714)).
+-   Suggestion mode: Paint the screen-reader announcements that bracket an inline suggestion marker, so its state reaches assistive technology rather than being carried by color and text decoration alone ([#81663](https://github.com/WordPress/gutenberg/pull/81663)).
+-   Suggestion mode: show both authors on an addition nested in another author's addition: the inner run takes its author's color as a background and drops its underline below the outer author's ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
+
+### Internal
+
+-   Block editor store: Support selecting an explicit list of blocks across different parents ([#88405](https://github.com/WordPress/gutenberg/pull/88405)).
+
+## 20.3.0 (2026-12-16)
+
 ### New Features
 
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
@@ -31,8 +54,6 @@
 -   `Warning`: Move the z-index of the secondary actions dropdown from the content styles to the main stylesheet, since the dropdown renders outside the editor canvas ([#86011](https://github.com/WordPress/gutenberg/pull/86011)).
 -   Paste: Blocks the destination can't take, like a disallowed block or blocks pasted into a heading of an unsynced pattern, are converted to an allowed block or pasted as text instead of being dropped ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
 -   Typography panel: Changing the font family no longer saves the inherited font weight and style ([#88224](https://github.com/WordPress/gutenberg/pull/88224)).
--   Suggestion mode: Paint the screen-reader announcements that bracket an inline suggestion marker, so its state reaches assistive technology rather than being carried by color and text decoration alone ([#81663](https://github.com/WordPress/gutenberg/pull/81663)).
--   Suggestion mode: show both authors on an addition nested in another author's addition: the inner run takes its author's color as a background and drops its underline below the outer author's ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
 -   Manage allowed blocks modal: Keep the focused block visible below the sticky category title and above the actions. In a short window, the actions scroll with the list instead ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).
 -   Layout: Avoid throwing when updating nested block settings or reading available alignments for an unknown layout type ([#88263](https://github.com/WordPress/gutenberg/pull/88263)).
 -   Inserter: Guard missing `onClose` and empty blocks tab focus in `InserterMenu`, preventing throws such as in the Customizer widget inserter when inserting on small screens or closing the inserter ([#88345](https://github.com/WordPress/gutenberg/pull/88345)).
