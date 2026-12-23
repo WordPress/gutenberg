@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import deepFreeze from 'deep-freeze';
+import { speak } from '@wordpress/a11y';
 import { createRegistry } from '@wordpress/data';
 import {
 	getBlockTypes,
@@ -8,14 +9,18 @@ import {
 	registerBlockType,
 	createBlock,
 	privateApis as blocksPrivateApis,
+	store as blocksStore,
 } from '@wordpress/blocks';
 import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import * as selectors from '../selectors';
 import reducer from '../reducer';
 import * as actions from '../actions';
+import { store as blockEditorStore } from '..';
 import { STORE_NAME as blockEditorStoreName } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 import type { BlockEditorThunkArgs, InserterMediaCategory } from '../types';
+
+vi.mock( import( '@wordpress/a11y' ), () => ( { speak: vi.fn() } ) );
 
 const { editableRootKey } = unlock( blocksPrivateApis );
 
@@ -926,6 +931,94 @@ describe( 'actions', () => {
 				type: 'REMOVE_BLOCKS',
 				clientIds,
 			} );
+		} );
+	} );
+
+	describe( 'moveBlocksUp and moveBlocksDown', () => {
+		beforeEach( () => {
+			registerBlockType( 'core/test-block', defaultBlockSettings );
+			vi.mocked( speak ).mockClear();
+		} );
+
+		afterEach( () => {
+			unregisterBlockType( 'core/test-block' );
+		} );
+
+		function setup() {
+			const registry = createRegistry();
+			registry.register( blocksStore );
+			registry.register( blockEditorStore );
+			const blocks = [ 1, 2, 3 ].map( () =>
+				createBlock( 'core/test-block' )
+			);
+			const dispatch = registry.dispatch( blockEditorStore );
+			dispatch.resetBlocks( blocks );
+			return {
+				...dispatch,
+				clientIds: blocks.map( ( { clientId } ) => clientId ),
+				getBlockOrder: () =>
+					registry.select( blockEditorStore ).getBlockOrder(),
+			};
+		}
+
+		it( 'should announce the new position of a block moved down', () => {
+			const { clientIds, getBlockOrder, moveBlocksDown } = setup();
+			const [ first, second, third ] = clientIds;
+
+			moveBlocksDown( [ first ] );
+
+			expect( getBlockOrder() ).toEqual( [ second, first, third ] );
+			expect( speak ).toHaveBeenCalledTimes( 1 );
+			expect( speak ).toHaveBeenCalledWith(
+				'1 block moved to position 2.'
+			);
+		} );
+
+		it( 'should announce the new position of a block moved up', () => {
+			const { clientIds, getBlockOrder, moveBlocksUp } = setup();
+			const [ first, second, third ] = clientIds;
+
+			moveBlocksUp( [ second ] );
+
+			expect( getBlockOrder() ).toEqual( [ second, first, third ] );
+			expect( speak ).toHaveBeenCalledTimes( 1 );
+			expect( speak ).toHaveBeenCalledWith(
+				'1 block moved to position 1.'
+			);
+		} );
+
+		it( 'should announce the position of the first block when several blocks move', () => {
+			const { clientIds, getBlockOrder, moveBlocksDown } = setup();
+			const [ first, second, third ] = clientIds;
+
+			moveBlocksDown( [ first, second ] );
+
+			expect( getBlockOrder() ).toEqual( [ third, first, second ] );
+			expect( speak ).toHaveBeenCalledTimes( 1 );
+			expect( speak ).toHaveBeenCalledWith(
+				'2 blocks moved to position 2.'
+			);
+		} );
+
+		it( 'should not announce a move past either end of the list', () => {
+			const { clientIds, getBlockOrder, moveBlocksUp, moveBlocksDown } =
+				setup();
+
+			moveBlocksUp( [ clientIds[ 0 ] ] );
+			moveBlocksDown( [ clientIds[ 2 ] ] );
+
+			expect( getBlockOrder() ).toEqual( clientIds );
+			expect( speak ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should not announce a move that locking prevents', () => {
+			const { clientIds, getBlockOrder, ...dispatch } = setup();
+			dispatch.updateSettings( { templateLock: 'all' } );
+
+			dispatch.moveBlocksDown( [ clientIds[ 0 ] ] );
+
+			expect( getBlockOrder() ).toEqual( clientIds );
+			expect( speak ).not.toHaveBeenCalled();
 		} );
 	} );
 
