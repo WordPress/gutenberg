@@ -169,6 +169,20 @@ describe( 'actions', () => {
 			);
 		} );
 
+		it( 'reads the response when saving fails', async () => {
+			const response = new Response( 'Error page', { status: 500 } );
+			apiFetch.setFetchHandler( async () => {
+				throw response;
+			} );
+
+			await registry.dispatch( editPostStore ).requestMetaBoxUpdates();
+
+			expect( response.bodyUsed ).toBe( true );
+			expect( registry.select( editPostStore ).isSavingMetaBoxes() ).toBe(
+				false
+			);
+		} );
+
 		it( 'finishes saving when reading the response fails', async () => {
 			const response = new Response(
 				new ReadableStream( {
