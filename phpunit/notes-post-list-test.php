@@ -57,8 +57,7 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Records when the viewer last looked at the notes of each post, the way
-	 * the editor does.
+	 * Sets the viewer's `notesLastSeen` preference.
 	 *
 	 * @param mixed $last_seen Value of the `notesLastSeen` preference.
 	 */
@@ -215,7 +214,7 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 		$unseen = $this->get_unseen( $post_ids );
 		remove_filter( 'query', $count_queries );
 
-		// One query for the note IDs, and one to prime them into the cache.
+		// One query for the note IDs, one to prime the cache.
 		$this->assertLessThanOrEqual( 2, $comment_queries );
 		$this->assertCount( 13, $unseen );
 	}

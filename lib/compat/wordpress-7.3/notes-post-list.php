@@ -2,18 +2,8 @@
 /**
  * Unseen notes indicator on the posts list screen.
  *
- * Marks the posts whose notes carry activity the current user has not seen yet,
- * right after the post title and its post states on `edit.php`. The indicator
- * links to the editor with the "All notes" sidebar open.
- *
- * "Seen" is the per-user, per-post timestamp the editor stores in the
- * `notesLastSeen` preference whenever the user looks at a post's notes, so
- * opening the notes in the editor clears the indicator with no bookkeeping of
- * its own. What counts as unseen matches the editor's "All notes" badge:
- *
- * - Only unresolved threads count, through the thread itself or any reply.
- * - Activity authored by the current user never counts.
- * - A post the user has never looked at treats all activity as unseen.
+ * Activity is unseen when someone else adds a note or reply to an unresolved
+ * thread after the user's `notesLastSeen` timestamp for the post.
  *
  * @see https://github.com/WordPress/gutenberg/issues/81948
  *
@@ -23,10 +13,7 @@
 /**
  * Returns when a user last looked at the notes of each post.
  *
- * The editor records these in the `notesLastSeen` preference, persisted with
- * every other editor preference in the `persisted_preferences` user meta. The
- * values are untrusted, so anything that is not a post ID mapped to a REST
- * `date_gmt` string is dropped.
+ * Reads the untrusted `notesLastSeen` preference, dropping malformed entries.
  *
  * @param int $user_id User ID.
  * @return array<int, string> `date_gmt` values in the `Y-m-d\TH:i:s` format, keyed by post ID.
@@ -58,11 +45,7 @@ function gutenberg_get_notes_last_seen( $user_id ) {
 /**
  * Lists the posts whose notes carry activity a user has not seen yet.
  *
- * All the notes of the given posts come from a single query, however many posts
- * are passed. A post has unseen activity when a note by someone else on one of
- * its unresolved threads postdates the user's `notesLastSeen` timestamp for it.
- * Posts the user cannot edit, and therefore cannot read the notes of, are left
- * out.
+ * Leaves out posts the user cannot edit, since they cannot read their notes.
  *
  * @param int[] $post_ids Post IDs to check.
  * @param int   $user_id  User the activity is unseen by.
@@ -75,8 +58,7 @@ function gutenberg_get_posts_with_unseen_notes( $post_ids, $user_id ) {
 		return array();
 	}
 
-	// The default 'all' status leaves out notes in the trash or marked as spam,
-	// as the editor does.
+	// The default 'all' status leaves out trashed and spam notes.
 	$notes = get_comments(
 		array(
 			'post__in'                  => $post_ids,
@@ -90,9 +72,7 @@ function gutenberg_get_posts_with_unseen_notes( $post_ids, $user_id ) {
 		return array();
 	}
 
-	// Notes are one level deep: a thread is a top-level note, and its replies
-	// point at it through `comment_parent`. '0' is the "hold" status of an
-	// unresolved thread.
+	// Unresolved threads are top-level notes with the "hold" status ('0').
 	$open_threads = array();
 	foreach ( $notes as $note ) {
 		if ( 0 === (int) $note->comment_parent && '0' === $note->comment_approved ) {
@@ -112,8 +92,7 @@ function gutenberg_get_posts_with_unseen_notes( $post_ids, $user_id ) {
 		) {
 			continue;
 		}
-		// Stored timestamps are REST `date_gmt` strings. Both are fixed width
-		// and zero padded, so comparing them as strings is chronological.
+		// Same fixed-width format, so string comparison is chronological.
 		$date_gmt = str_replace( ' ', 'T', $note->comment_date_gmt );
 		if ( isset( $last_seen[ $post_id ] ) && $date_gmt <= $last_seen[ $post_id ] ) {
 			continue;
@@ -158,12 +137,7 @@ function gutenberg_get_unseen_notes_indicator_html( $post ) {
 /**
  * Appends the unseen notes indicator after a post's title and post states.
  *
- * Filtering the post states HTML, rather than the title or the list table
- * columns, leaves both untouched for other plugins, and places the indicator
- * after every post state whether there are any or not.
- *
- * The unseen posts of the whole screen are looked up on the first row, so the
- * list costs one query rather than one per row.
+ * Looks up the whole screen's posts on the first row to avoid a query per row.
  *
  * @param string  $post_states_html HTML of the post states.
  * @param array   $post_states      Post state labels, keyed by slug.
@@ -179,8 +153,7 @@ function gutenberg_add_unseen_notes_indicator_to_post_states( $post_states_html,
 		return $post_states_html;
 	}
 
-	// Hierarchical post types list every post ID with its parent rather than
-	// full posts, so read the IDs either way.
+	// Hierarchical post types query partial posts, so only rely on the IDs.
 	$post_ids = $wp_query instanceof WP_Query && $wp_query->posts ? array_map( 'intval', wp_list_pluck( $wp_query->posts, 'ID' ) ) : array();
 	if ( ! in_array( $post->ID, $post_ids, true ) ) {
 		$post_ids[] = $post->ID;
@@ -233,12 +206,10 @@ function gutenberg_add_unseen_notes_indicator_styles() {
 }
 
 /**
- * Sets up the unseen notes indicator on the posts list screen of a post type
- * that supports notes.
+ * Sets up the unseen notes indicator for post types that support notes.
  *
- * Notes support is an `editor` post type support argument, which
- * `post_type_supports()` cannot see. This mirrors
- * `WP_REST_Comments_Controller::check_post_type_supports_notes()`.
+ * Mirrors `WP_REST_Comments_Controller::check_post_type_supports_notes()`, as
+ * `post_type_supports()` cannot check `editor` support arguments.
  */
 function gutenberg_setup_unseen_notes_indicator() {
 	$screen   = get_current_screen();

@@ -86,8 +86,7 @@ export function initializeEditor(
 		} );
 	}
 
-	// The posts list links here to show a post's new note activity.
-	// `BrowserURL` drops the query arg, so a reload does not reopen it.
+	// Linked from the unseen notes indicator on the posts list.
 	if ( getQueryArg( window.location.href, 'notes' ) === 'open' ) {
 		dispatch( editPostStore ).openGeneralSidebar(
 			'edit-post/collab-history-sidebar'
