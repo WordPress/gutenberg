@@ -28,6 +28,7 @@ import { setBackgroundStyleDefaults } from '../utils/background';
 import { LAYOUT_DEFINITIONS } from '../utils/layout';
 import { getValueFromObjectPath, setImmutably } from '../utils/object';
 import { getResponsiveMediaQueries } from '../utils/viewport';
+import { isZeroRotation } from '../utils/transform';
 import { getSetting } from '../settings/get-setting';
 import type { GlobalStylesConfig, GlobalStylesStyles } from '../types';
 
@@ -1004,6 +1005,7 @@ const STYLE_KEYS = [
 	'outline',
 	'shadow',
 	'background',
+	'transform',
 ];
 
 function pickStyleKeys(
@@ -1080,10 +1082,19 @@ function getPseudoStyleNodes( node: StylesNode ): StylesNode[] {
 			return [];
 		}
 
+		// A breakpoint pseudo state is output after the default pseudo state,
+		// so that comes nearest. Mirror of the PHP `get_state_base_styles()`.
+		const defaultPseudoStyles =
+			name && mediaQuery ? baseStyles?.[ 0 ]?.[ pseudoSelector ] : null;
+
 		return [
 			{
 				styles: JSON.parse( JSON.stringify( pseudoStyles ) ),
-				baseStyles: [ sourceStyles ?? styles, ...( baseStyles ?? [] ) ],
+				baseStyles: [
+					...( defaultPseudoStyles ? [ defaultPseudoStyles ] : [] ),
+					sourceStyles ?? styles,
+					...( baseStyles ?? [] ),
+				],
 				sourceStyles: sourceStyles?.[ pseudoSelector ],
 				selector,
 				selectorSuffix: pseudoSelector,
@@ -1749,6 +1760,90 @@ export const generateCustomProperties = (
 	return ruleset;
 };
 
+const FIT_CONTENT_EXCLUSIONS =
+	':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)';
+
+// Mirror of the `.has-rotation` margins in the block library common styles.
+const TEXT_ALIGN_MARGINS: Record< string, string > = {
+	center: 'margin-left: auto !important;margin-right: auto !important;',
+	right: 'margin-left: auto !important;',
+	left: 'margin-right: auto !important;',
+};
+
+/**
+ * Returns a ruleset that fits a rotated block to its content, like the
+ * `.has-rotation` rule in the block library common styles. Only children
+ * of a flow layout fit, since other layouts and classic themes set margins
+ * that would move the narrower box. A block with its own rotation is
+ * skipped: `.has-rotation` fits it, and `0deg` keeps its full width.
+ * The fitted box moves to where its text alignment puts the text.
+ * Mirror of `get_rotation_fit_content_ruleset()` in PHP.
+ *
+ * @param selector     Block or block style variation selector.
+ * @param declarations The node's declarations.
+ * @param nodes        The node and the nodes it layers over, nearest first.
+ * @param blockName    Block name, whose `transform.fitContent` support opts in.
+ * @return The ruleset, or an empty string.
+ */
+function getRotationFitContentRuleset(
+	selector: string,
+	declarations: string[],
+	nodes: any[],
+	blockName: string
+): string {
+	const getDeclaration = ( property: string ) =>
+		declarations
+			.find( ( declaration ) =>
+				declaration.startsWith( `${ property }:` )
+			)
+			?.slice( property.length + 1 )
+			.trim();
+	const rotate = getDeclaration( 'rotate' );
+	if (
+		( ! rotate && ! getDeclaration( 'text-align' ) ) ||
+		nodes.some( ( node ) => node?.dimensions?.width !== undefined ) ||
+		! getBlockSupport( blockName, 'transform.fitContent', false )
+	) {
+		return '';
+	}
+
+	let ruleset = '';
+	if ( rotate && ! isZeroRotation( rotate ) ) {
+		const fitSelector = `:root :where(${ appendToSelector(
+			selector,
+			`${ FIT_CONTENT_EXCLUSIONS }:not([style*="rotate:"])`
+		) })`;
+		ruleset += `${ fitSelector }{width: fit-content;}`;
+		Object.entries( TEXT_ALIGN_MARGINS ).forEach(
+			( [ textAlign, margins ] ) => {
+				ruleset += `${ fitSelector }:where(.has-text-align-${ textAlign }){${ margins }}`;
+			}
+		);
+	}
+
+	// A text alignment from Global Styles has no class to key the margins on.
+	const findNearest = ( getValue: ( node: any ) => unknown ) =>
+		nodes.map( getValue ).find( ( value ) => value !== undefined );
+	const textAlign = findNearest( ( node ) => node?.typography?.textAlign );
+	if (
+		typeof textAlign === 'string' &&
+		Object.hasOwn( TEXT_ALIGN_MARGINS, textAlign )
+	) {
+		const nearestRotate =
+			rotate ?? findNearest( ( node ) => node?.transform?.rotate );
+		const rotated =
+			nearestRotate !== undefined && ! isZeroRotation( nearestRotate )
+				? ':where(.has-rotation, :not([style*="rotate:"]))'
+				: '.has-rotation';
+		ruleset += `:root :where(${ appendToSelector(
+			selector,
+			`${ FIT_CONTENT_EXCLUSIONS }:not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)${ rotated }`
+		) }){${ TEXT_ALIGN_MARGINS[ textAlign ] }}`;
+	}
+
+	return ruleset;
+}
+
 /**
  * Renders CSS rules for a single style node.
  *
@@ -1799,6 +1894,7 @@ function renderStylesNode(
 		layoutHasBlockGapSupport,
 		skipSelectorWrapper,
 		name,
+		elementName,
 		variationName,
 	} = node;
 	let ruleset = '';
@@ -1929,6 +2025,14 @@ function renderStylesNode(
 			generalSelector = getPseudoRuleSelector( selector, selectorSuffix );
 		}
 		ruleset += `${ generalSelector }{${ styleDeclarations.join( ';' ) };}`;
+	}
+	if ( name && ! elementName && ! selectorSuffix ) {
+		ruleset += getRotationFitContentRuleset(
+			effectiveSelector,
+			declarations,
+			[ sourceStyles ?? styles, ...( baseStyles ?? [] ) ],
+			name
+		);
 	}
 	if ( styles?.css ) {
 		// A block can declare a dedicated selector for custom CSS (e.g. to
