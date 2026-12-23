@@ -127,7 +127,12 @@ export default function PostExcerptEditor(
 	}
 ) {
 	const {
-		attributes: { moreText, showMoreOnNewLine, excerptLength = 55 },
+		attributes: {
+			moreText,
+			showMoreOnNewLine,
+			excerptLength = 55,
+			showOnlyCustomExcerpt = false,
+		},
 		setAttributes,
 		isSelected,
 		context: { postId, postType, queryId },
@@ -250,11 +255,86 @@ export default function PostExcerptEditor(
 		return document.body.textContent || document.body.innerText || '';
 	}, [ renderedExcerpt ] );
 
+	const inspectorControls = (
+		<InspectorControls>
+			<ToolsPanel
+				label={ __( 'Settings' ) }
+				resetAll={ () => {
+					setAttributes( {
+						showMoreOnNewLine: true,
+						excerptLength: 55,
+						showOnlyCustomExcerpt: false,
+					} );
+				} }
+				dropdownMenuProps={ dropdownMenuProps }
+			>
+				<ToolsPanelItem
+					hasValue={ () => showMoreOnNewLine !== true }
+					label={ __( 'Show link on new line' ) }
+					onDeselect={ () =>
+						setAttributes( { showMoreOnNewLine: true } )
+					}
+					isShownByDefault
+				>
+					<ToggleControl
+						label={ __( 'Show link on new line' ) }
+						checked={ showMoreOnNewLine }
+						onChange={ ( newShowMoreOnNewLine ) =>
+							setAttributes( {
+								showMoreOnNewLine: newShowMoreOnNewLine,
+							} )
+						}
+					/>
+				</ToolsPanelItem>
+				<ToolsPanelItem
+					hasValue={ () => showOnlyCustomExcerpt !== false }
+					label={ __( 'Show only custom excerpts' ) }
+					onDeselect={ () =>
+						setAttributes( { showOnlyCustomExcerpt: false } )
+					}
+					isShownByDefault
+				>
+					<ToggleControl
+						label={ __( 'Show only custom excerpts' ) }
+						help={ __(
+							'Hide the block on posts without a custom excerpt.'
+						) }
+						checked={ showOnlyCustomExcerpt }
+						onChange={ ( newValue ) =>
+							setAttributes( {
+								showOnlyCustomExcerpt: newValue,
+							} )
+						}
+					/>
+				</ToolsPanelItem>
+				<ToolsPanelItem
+					hasValue={ () => excerptLength !== 55 }
+					label={ __( 'Max number of words' ) }
+					onDeselect={ () => setAttributes( { excerptLength: 55 } ) }
+					isShownByDefault
+				>
+					<RangeControl
+						label={ __( 'Max number of words' ) }
+						value={ excerptLength }
+						onChange={ ( value ) => {
+							setAttributes( { excerptLength: value } );
+						} }
+						min={ 10 }
+						max={ 100 }
+					/>
+				</ToolsPanelItem>
+			</ToolsPanel>
+		</InspectorControls>
+	);
+
 	if ( ! postType || ! postId ) {
 		return (
-			<div { ...blockProps }>
-				<p>{ __( 'This block will display the excerpt.' ) }</p>
-			</div>
+			<>
+				{ inspectorControls }
+				<div { ...blockProps }>
+					<p>{ __( 'This block will display the excerpt.' ) }</p>
+				</div>
+			</>
 		);
 	}
 	if ( isProtected && ! userCanEdit ) {
@@ -290,9 +370,13 @@ export default function PostExcerptEditor(
 	 * The excerpt length setting needs to be applied to both
 	 * the raw and the rendered excerpt depending on which is being used.
 	 */
-	const rawOrRenderedExcerpt = (
-		rawExcerpt || strippedRenderedExcerpt
-	).trim();
+	const isHiddenOnSite = showOnlyCustomExcerpt && ! rawExcerpt?.trim();
+	const rawOrRenderedExcerpt = isHiddenOnSite
+		? ''
+		: ( rawExcerpt || strippedRenderedExcerpt ).trim();
+	const emptyExcerptText = isHiddenOnSite
+		? __( 'No custom excerpt. This block is hidden on the site.' )
+		: __( 'No excerpt found' );
 
 	let trimmedExcerpt = '';
 	if ( wordCountType === 'words' ) {
@@ -336,8 +420,7 @@ export default function PostExcerptEditor(
 					? rawOrRenderedExcerpt
 					: ( ! isTrimmed
 							? rawOrRenderedExcerpt
-							: trimmedExcerpt + ELLIPSIS ) ||
-						__( 'No excerpt found' )
+							: trimmedExcerpt + ELLIPSIS ) || emptyExcerptText
 			}
 			onChange={ setExcerpt }
 			tagName="p"
@@ -347,61 +430,13 @@ export default function PostExcerptEditor(
 	) : (
 		<p className={ excerptClassName }>
 			{ ! isTrimmed
-				? rawOrRenderedExcerpt || __( 'No excerpt found' )
+				? rawOrRenderedExcerpt || emptyExcerptText
 				: trimmedExcerpt + ELLIPSIS }
 		</p>
 	);
 	return (
 		<>
-			<InspectorControls>
-				<ToolsPanel
-					label={ __( 'Settings' ) }
-					resetAll={ () => {
-						setAttributes( {
-							showMoreOnNewLine: true,
-							excerptLength: 55,
-						} );
-					} }
-					dropdownMenuProps={ dropdownMenuProps }
-				>
-					<ToolsPanelItem
-						hasValue={ () => showMoreOnNewLine !== true }
-						label={ __( 'Show link on new line' ) }
-						onDeselect={ () =>
-							setAttributes( { showMoreOnNewLine: true } )
-						}
-						isShownByDefault
-					>
-						<ToggleControl
-							label={ __( 'Show link on new line' ) }
-							checked={ showMoreOnNewLine }
-							onChange={ ( newShowMoreOnNewLine ) =>
-								setAttributes( {
-									showMoreOnNewLine: newShowMoreOnNewLine,
-								} )
-							}
-						/>
-					</ToolsPanelItem>
-					<ToolsPanelItem
-						hasValue={ () => excerptLength !== 55 }
-						label={ __( 'Max number of words' ) }
-						onDeselect={ () =>
-							setAttributes( { excerptLength: 55 } )
-						}
-						isShownByDefault
-					>
-						<RangeControl
-							label={ __( 'Max number of words' ) }
-							value={ excerptLength }
-							onChange={ ( value ) => {
-								setAttributes( { excerptLength: value } );
-							} }
-							min={ 10 }
-							max={ 100 }
-						/>
-					</ToolsPanelItem>
-				</ToolsPanel>
-			</InspectorControls>
+			{ inspectorControls }
 			<div { ...blockProps }>
 				{ excerptContent }
 				{ ! showMoreOnNewLine && ' ' }

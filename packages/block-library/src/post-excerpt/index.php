@@ -20,6 +20,10 @@ function render_block_core_post_excerpt( $attributes, $content, $block ) {
 		return '';
 	}
 
+	if ( ! empty( $attributes['showOnlyCustomExcerpt'] ) && ! has_excerpt( $block->context['postId'] ) ) {
+		return '';
+	}
+
 	$more_text = '';
 	if ( ! empty( $attributes['moreText'] ) ) {
 		$post_id    = $block->context['postId'];

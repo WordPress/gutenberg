@@ -110,6 +110,42 @@ class Tests_Blocks_RenderBlockCorePostExcerpt extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The block renders nothing for a post without a custom excerpt when
+	 * only custom excerpts are shown.
+	 *
+	 * @covers ::gutenberg_render_block_core_post_excerpt
+	 */
+	public function test_should_render_nothing_without_custom_excerpt_when_showing_only_custom_excerpts() {
+		$block          = new stdClass();
+		$block->context = array( 'postId' => self::$second_post->ID );
+		$attributes     = array(
+			'excerptLength'         => 55,
+			'showOnlyCustomExcerpt' => true,
+		);
+
+		$this->assertSame( '', gutenberg_render_block_core_post_excerpt( $attributes, '', $block ) );
+
+		$attributes['showOnlyCustomExcerpt'] = false;
+		$this->assertNotSame( '', gutenberg_render_block_core_post_excerpt( $attributes, '', $block ) );
+	}
+
+	/**
+	 * The block renders a custom excerpt when only custom excerpts are shown.
+	 *
+	 * @covers ::gutenberg_render_block_core_post_excerpt
+	 */
+	public function test_should_render_custom_excerpt_when_showing_only_custom_excerpts() {
+		$attributes = array(
+			'excerptLength'         => 55,
+			'showOnlyCustomExcerpt' => true,
+		);
+
+		$rendered = gutenberg_render_block_core_post_excerpt( $attributes, '', $this->get_block_for_test_post() );
+
+		$this->assertStringContainsString( 'Post Expert content', $rendered );
+	}
+
+	/**
 	 * A single space must separate the excerpt and the more link when both are
 	 * present and rendered on the same line.
 	 *
