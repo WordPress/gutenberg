@@ -7,9 +7,9 @@ import {
 	useMemo,
 	useContext,
 	useRef,
-	useCallback,
 	createPortal,
 } from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __experimentalUseDropZone as useDropZone } from '@wordpress/compose';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
@@ -49,7 +49,7 @@ import type {
 	GridInfo,
 	GridItemAttributes,
 	GridVisualizerCellProps,
-	GridVisualizerCellPosition,
+	GridAreaAppenderProps,
 	GridVisualizerGridProps,
 	GridVisualizerProps,
 	ManualGridVisualizerProps,
@@ -259,6 +259,8 @@ function AutoGridVisualizer( {
 			return (
 				<GridVisualizerCell
 					key={ `${ row }-${ column }` }
+					column={ column }
+					row={ row }
 					color={ color }
 				/>
 			);
@@ -267,8 +269,8 @@ function AutoGridVisualizer( {
 }
 
 /**
- * Renders the interactive cells of a manual grid, including appenders for
- * empty cells and selected areas, and previews for blocks being dragged in.
+ * Renders selectable cells, an appender for the selected area, and previews
+ * for blocks being dragged into a manual grid.
  *
  * @param props               Component props.
  * @param props.gridClientId  Client ID of the grid block.
@@ -287,8 +289,9 @@ function ManualGridVisualizer( {
 	isDragging,
 	contentRef,
 }: ManualGridVisualizerProps ) {
-	const { area, clearArea, startSelection, gridHandlers } =
-		useGridAreaSelection( gridElement.ownerDocument );
+	const { area, clearArea, gridHandlers } = useGridAreaSelection(
+		gridElement.ownerDocument
+	);
 	const selectedRect = area && ! area.isSelecting ? area.rect : null;
 	useEffect( () => {
 		if ( isDragging ) {
@@ -309,7 +312,7 @@ function ManualGridVisualizer( {
 
 	const gridItemStyles = useSelect(
 		( select ) => {
-			// Only the inserters need to know which cells are occupied.
+			// Only area selection needs to know which cells are occupied.
 			if ( isDragging ) {
 				return null;
 			}
@@ -349,26 +352,6 @@ function ManualGridVisualizer( {
 		return rects;
 	}, [ gridItemStyles ] );
 
-	/**
-	 * Checks whether a cell is available for insertion or starting an area
-	 * selection. Cells in a completed selection or selected nested grid also
-	 * remain selectable, and insertion is disabled while blocks are dragged.
-	 *
-	 * @param column One-based column index.
-	 * @param row    One-based row index.
-	 * @return Whether the cell can be selected.
-	 */
-	const canSelectCell = useCallback(
-		( column: number, row: number ) =>
-			occupiedRects !== null &&
-			( selectedRect?.contains( column, row ) ||
-				childGridRect?.contains( column, row ) ||
-				! occupiedRects.some( ( rect ) =>
-					rect.contains( column, row )
-				) ),
-		[ occupiedRects, childGridRect, selectedRect ]
-	);
-
 	// The cell controls don't change when only the drop preview moves.
 	const cells = useMemo(
 		() =>
@@ -379,34 +362,29 @@ function ManualGridVisualizer( {
 						column,
 						row
 					);
-					const showAppender =
-						canSelectCell( column, row ) &&
-						! selectedRect?.contains( column, row );
+					const isSelectable =
+						occupiedRects !== null &&
+						( isChildGridCell ||
+							! occupiedRects.some( ( rect ) =>
+								rect.contains( column, row )
+							) );
 					return (
 						<GridVisualizerCell
 							key={ `${ row }-${ column }` }
 							column={ column }
 							row={ row }
-							isInsertable={ showAppender }
+							isSelectable={ isSelectable }
+							isSelected={ selectedRect?.contains( column, row ) }
 							color={
 								isChildGridCell
 									? 'transparent'
 									: gridInfo.currentColor
 							}
-						>
-							{ showAppender && (
-								<GridVisualizerAppender
-									column={ column }
-									row={ row }
-									gridClientId={ gridClientId }
-									gridInfo={ gridInfo }
-								/>
-							) }
-						</GridVisualizerCell>
+						/>
 					);
 				} )
 			),
-		[ gridInfo, childGridRect, canSelectCell, gridClientId, selectedRect ]
+		[ gridInfo, childGridRect, occupiedRects, selectedRect ]
 	);
 
 	return (
@@ -414,31 +392,22 @@ function ManualGridVisualizer( {
 			ref={ contentRef }
 			className="block-editor-grid-visualizer__grid"
 			style={ gridInfo.style }
-			onPointerDownCapture={ ( event ) =>
-				startSelection( event, canSelectCell )
-			}
 			{ ...gridHandlers }
 		>
 			{ cells }
 			{ area && ! isDragging && (
 				<div
-					className={ clsx(
-						'block-editor-grid-visualizer__cell block-editor-grid-visualizer__selection',
-						{ 'is-insertable': selectedRect }
-					) }
+					className="block-editor-grid-visualizer__cell block-editor-grid-visualizer__selection"
 					style={ {
 						gridColumn: `${ area.rect.columnStart } / span ${ area.rect.columnSpan }`,
 						gridRow: `${ area.rect.rowStart } / span ${ area.rect.rowSpan }`,
 					} }
 				>
 					{ selectedRect && (
-						<GridVisualizerAppender
-							column={ selectedRect.columnStart }
-							row={ selectedRect.rowStart }
-							columnSpan={ selectedRect.columnSpan }
-							rowSpan={ selectedRect.rowSpan }
+						<GridAreaAppender
+							rect={ selectedRect }
 							gridClientId={ gridClientId }
-							gridInfo={ gridInfo }
+							columnCount={ gridInfo.numColumns }
 							onInsert={ clearArea }
 						/>
 					) }
@@ -474,27 +443,40 @@ function ManualGridVisualizer( {
 }
 
 /**
- * Renders a single grid cell outline and its optional insertion control.
+ * Renders a grid cell outline, using a button for cells available for selection.
  *
  * @param props                Component props.
  * @param props.color          Color of the cell outline.
- * @param [props.column]       Column in which to position the cell.
- * @param [props.row]          Row in which to position the cell.
- * @param [props.children]     Content to render inside the cell.
- * @param [props.isInsertable] Whether the cell accepts insertions.
+ * @param props.column         Column in which to position the cell.
+ * @param props.row            Row in which to position the cell.
+ * @param [props.isSelectable] Whether an area selection can start here.
+ * @param [props.isSelected]   Whether the selected area covers the cell.
  * @return The visualizer cell.
  */
 function GridVisualizerCell( {
 	color,
 	column,
 	row,
-	children,
-	isInsertable,
+	isSelectable,
+	isSelected,
 }: GridVisualizerCellProps ) {
+	const Cell = isSelectable ? 'button' : 'div';
 	return (
-		<div
+		<Cell
+			type={ isSelectable ? 'button' : undefined }
+			aria-label={
+				isSelectable
+					? sprintf(
+							/* translators: %1$d: Column number, %2$d: Row number. */
+							__( 'Select cell at column %1$d, row %2$d' ),
+							column,
+							row
+						)
+					: undefined
+			}
+			tabIndex={ isSelectable && isSelected ? -1 : undefined }
 			className={ clsx( 'block-editor-grid-visualizer__cell', {
-				'is-insertable': isInsertable,
+				'is-selectable': isSelectable,
 			} ) }
 			style={ {
 				gridColumn: column,
@@ -502,9 +484,7 @@ function GridVisualizerCell( {
 				boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${ color } 20%, #0000)`,
 				color,
 			} }
-		>
-			{ children }
-		</div>
+		/>
 	);
 }
 
@@ -800,7 +780,7 @@ function useGridVisualizerDropZone(
 }
 
 /**
- * Focuses the appender for a completed drag selection so it can be activated
+ * Focuses the appender for a completed area selection so it can be activated
  * with the keyboard or dismissed with Escape, keeping the canvas scroll position.
  *
  * @param button The newly mounted appender button, or null when unmounted.
@@ -810,28 +790,22 @@ function focusGridAreaAppender( button: HTMLButtonElement | null ) {
 }
 
 /**
- * Renders an inserter for a grid cell or selected area. Assigns the chosen
+ * Renders an inserter for the selected area. Assigns the chosen
  * placement to the inserted block and moves it into the grid's reading order.
  *
  * @param props              Component props.
- * @param props.column       Starting column of the insertion area.
- * @param props.row          Starting row of the insertion area.
- * @param [props.columnSpan] Number of columns spanned by the area.
- * @param [props.rowSpan]    Number of rows spanned by the area.
+ * @param props.rect         Selected insertion area.
  * @param props.gridClientId Client ID of the destination grid.
- * @param props.gridInfo     Measured grid dimensions and styles.
- * @param [props.onInsert]   Callback after a block is inserted.
+ * @param props.columnCount  Number of columns in the grid.
+ * @param props.onInsert     Callback after a block is inserted.
  * @return The block appender button.
  */
-function GridVisualizerAppender( {
-	column,
-	row,
-	columnSpan,
-	rowSpan,
+function GridAreaAppender( {
+	rect,
 	gridClientId,
-	gridInfo,
+	columnCount,
 	onInsert,
-}: GridVisualizerCellPosition ) {
+}: GridAreaAppenderProps ) {
 	const {
 		updateBlockAttributes,
 		moveBlocksToPosition,
@@ -840,12 +814,12 @@ function GridVisualizerAppender( {
 
 	const getNumberOfBlocksBeforeCell = useGetNumberOfBlocksBeforeCell(
 		gridClientId,
-		gridInfo.numColumns
+		columnCount
 	);
 
 	return (
 		<ButtonBlockAppender
-			ref={ onInsert && focusGridAreaAppender }
+			ref={ focusGridAreaAppender }
 			rootClientId={ gridClientId }
 			className="block-editor-grid-visualizer__appender"
 			onSelect={ ( block ) => {
@@ -855,10 +829,10 @@ function GridVisualizerAppender( {
 				updateBlockAttributes( block.clientId, {
 					style: {
 						layout: {
-							columnStart: column,
-							rowStart: row,
-							...( columnSpan !== undefined && { columnSpan } ),
-							...( rowSpan !== undefined && { rowSpan } ),
+							columnStart: rect.columnStart,
+							rowStart: rect.rowStart,
+							columnSpan: rect.columnSpan,
+							rowSpan: rect.rowSpan,
 						},
 					},
 				} );
@@ -867,9 +841,12 @@ function GridVisualizerAppender( {
 					[ block.clientId ],
 					gridClientId,
 					gridClientId,
-					getNumberOfBlocksBeforeCell( column, row )
+					getNumberOfBlocksBeforeCell(
+						rect.columnStart,
+						rect.rowStart
+					)
 				);
-				onInsert?.();
+				onInsert();
 			} }
 		/>
 	);

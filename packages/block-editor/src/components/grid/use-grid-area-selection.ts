@@ -37,39 +37,49 @@ function getPointerInEditor(
 }
 
 /**
- * Manages dragging across grid cells to select a rectangular insertion area.
- * Tracks the pointer across the editor and canvas documents, distinguishes a
- * click on a cell appender from a multi-cell drag, and finalizes the area on
- * pointer release.
+ * Finds the selectable cell that received an event within the grid.
+ *
+ * @param event Pointer or click event on the grid.
+ * @return The selection's starting button and rectangle, if available.
+ */
+function getSelectionOrigin( event: MouseEvent< HTMLDivElement > ) {
+	const cell = ( event.target as Element ).closest< HTMLButtonElement >(
+		'button.block-editor-grid-visualizer__cell'
+	);
+	if ( ! cell || ! event.currentTarget.contains( cell ) ) {
+		return;
+	}
+	return {
+		cell,
+		rect: new GridRect( {
+			columnStart: Number( cell.style.gridColumnStart ),
+			rowStart: Number( cell.style.gridRowStart ),
+		} ),
+	};
+}
+
+/**
+ * Selects a rectangular insertion area by clicking or dragging grid cells.
+ * Tracks the pointer across the editor and canvas documents and supports
+ * selecting a single cell with the keyboard.
  *
  * @param canvasDocument Document containing the editable canvas.
- * @return Selection state, selection controls, and grid event handlers.
+ * @return Selection state, a reset callback, and grid event handlers.
  */
 export function useGridAreaSelection( canvasDocument: Document ) {
 	const [ area, setArea ] = useState< {
 		rect: GridRect;
 		isSelecting: boolean;
 	} | null >( null );
-	const selectionStartRef = useRef<
-		| ( ReturnType< typeof getGridTrackMeasurement > & {
-				pointerId: number;
-				clientX: number;
-				clientY: number;
-				column: number;
-				row: number;
-				popover: Element | null;
-				controller: AbortController;
-		  } )
-		| null
-	>( null );
-	const suppressClickRef = useRef( false );
+	const controllerRef = useRef< AbortController | null >( null );
+	const selectionOriginRef = useRef< HTMLButtonElement | null >( null );
 
 	/**
 	 * Stops tracking the active pointer and removes its document listeners.
 	 */
 	const stopSelection = useCallback( () => {
-		selectionStartRef.current?.controller.abort();
-		selectionStartRef.current = null;
+		controllerRef.current?.abort();
+		controllerRef.current = null;
 	}, [] );
 	/**
 	 * Stops pointer tracking and clears the selected area.
@@ -81,89 +91,69 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 	useEffect( () => stopSelection, [ stopSelection ] );
 
 	/**
-	 * Prepares a selection when the primary pointer is pressed over a selectable
-	 * cell or an inserter popover covering the grid. Records the starting cell,
-	 * captures the pointer, and listens in the editor and its canvas iframe
-	 * when present.
+	 * Starts an area selection on a selectable cell. Captures the pointer on
+	 * the grid and listens in the editor and canvas iframe when present.
 	 *
-	 * @param event         Pointer down event on the grid overlay.
-	 * @param canSelectCell Callback that checks whether the starting cell is selectable.
+	 * @param event Pointer down event on the grid overlay.
 	 */
-	function startSelection(
-		event: GridPointerEvent,
-		canSelectCell: ( column: number, row: number ) => boolean
-	) {
+	function startSelection( event: GridPointerEvent ) {
 		if ( ! event.isPrimary || event.button !== 0 ) {
 			return;
 		}
-		suppressClickRef.current = false;
+		const origin = getSelectionOrigin( event );
+		if ( ! origin ) {
+			return;
+		}
 
+		const { cell, rect: startRect } = origin;
 		const grid = event.currentTarget;
-		const target = event.target as Element;
-		const isInsideGrid = grid.contains( target );
-		const cell = isInsideGrid
-			? target.closest< HTMLDivElement >(
-					'.block-editor-grid-visualizer__cell.is-insertable'
-				)
-			: null;
-		// An open inserter can cover part of the grid while its events still
-		// propagate through this overlay in the React tree.
-		const popover = isInsideGrid
-			? null
-			: target.closest( '.block-editor-inserter__popover.is-quick' );
-		if ( ! cell && ! popover ) {
-			return;
-		}
-
 		const tracks = getGridTrackMeasurement( grid );
-		const {
-			column,
-			row,
-			isInsideGrid: isOverGrid,
-		} = cell &&
-		! cell.classList.contains( 'block-editor-grid-visualizer__selection' )
-			? {
-					column: Number( cell.style.gridColumnStart ),
-					row: Number( cell.style.gridRowStart ),
-					isInsideGrid: true,
-				}
-			: getGridCellAtPointer(
-					grid,
-					event.clientX,
-					event.clientY,
-					tracks
-				);
-		if (
-			! column ||
-			! row ||
-			( ! isInsideGrid && ! isOverGrid ) ||
-			! canSelectCell( column, row )
-		) {
-			return;
-		}
 		const controller = new AbortController();
 		const { pointerId } = event;
 		stopSelection();
-		selectionStartRef.current = {
-			...tracks,
-			pointerId,
-			clientX: event.clientX,
-			clientY: event.clientY,
-			column,
-			row,
-			popover,
-			controller,
-		};
-		if ( ! popover && ! area?.rect.contains( column, row ) ) {
-			setArea( null );
+		controllerRef.current = controller;
+		selectionOriginRef.current = cell;
+		setArea( { rect: startRect, isSelecting: true } );
+		grid.setPointerCapture( pointerId );
+
+		/**
+		 * Updates the rectangle between the starting and current cells.
+		 * Releasing the pointer completes the selection, including single cells.
+		 *
+		 * @param point       Current pointer position in editor coordinates.
+		 * @param isSelecting Whether the pointer is still moving with the button pressed.
+		 */
+		function updateSelection(
+			point: PointerPosition,
+			isSelecting: boolean
+		) {
+			const { column, row } = getGridCellAtPointer(
+				grid,
+				point.clientX,
+				point.clientY,
+				tracks
+			);
+			if ( ! column || ! row ) {
+				clearArea();
+				return;
+			}
+			if ( ! isSelecting ) {
+				stopSelection();
+			}
+			const rect = new GridRect( {
+				columnStart: Math.min( startRect.columnStart, column ),
+				rowStart: Math.min( startRect.rowStart, row ),
+				columnEnd: Math.max( startRect.columnStart, column ),
+				rowEnd: Math.max( startRect.rowStart, row ),
+			} );
+			setArea( ( previous ) =>
+				previous?.isSelecting === isSelecting &&
+				previous.rect.containsRect( rect ) &&
+				rect.containsRect( previous.rect )
+					? previous
+					: { rect, isSelecting }
+			);
 		}
-		// Preserve the click on the appender or picker until the pointer
-		// crosses into another cell. Empty surfaces can capture on the grid.
-		const captureTarget = popover
-			? target
-			: ( target.closest( '.block-editor-grid-visualizer__appender' ) ??
-				grid );
-		captureTarget.setPointerCapture( pointerId );
 
 		const editorDocument = grid.ownerDocument;
 		const canvasFrame = canvasDocument.defaultView
@@ -194,29 +184,17 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 				clearArea();
 				return;
 			}
-			const isInCanvas =
-				frame && nativeEvent.currentTarget === canvasDocument;
-			const point = isInCanvas
-				? getPointerInEditor( nativeEvent, frame )
-				: nativeEvent;
+			const point =
+				frame && nativeEvent.currentTarget === canvasDocument
+					? getPointerInEditor( nativeEvent, frame )
+					: nativeEvent;
 			if ( isSelecting && nativeEvent.buttons === 0 ) {
 				if ( ! pendingRelease ) {
 					// Give a queued pointerup the chance to supply the exact
-					// endpoint. An unpressed move can also signal a release
-					// that happened outside both documents.
+					// endpoint of a selection released outside both documents.
 					editorDocument.defaultView!.requestAnimationFrame( () => {
-						if ( controller.signal.aborted || ! pendingRelease ) {
-							return;
-						}
-						if ( suppressClickRef.current ) {
-							updateSelection(
-								grid,
-								pendingRelease,
-								false,
-								false
-							);
-						} else {
-							stopSelection();
+						if ( ! controller.signal.aborted && pendingRelease ) {
+							updateSelection( pendingRelease, false );
 						}
 					} );
 				}
@@ -224,7 +202,7 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 				return;
 			}
 			pendingRelease = undefined;
-			updateSelection( grid, point, isSelecting, ! isInCanvas );
+			updateSelection( point, isSelecting );
 		}
 		const options = { capture: true, signal: controller.signal };
 		for ( const document of documents ) {
@@ -235,111 +213,30 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 		}
 	}
 
-	/**
-	 * Updates the rectangle between the starting and current cells. Crossing
-	 * into another cell begins the area selection and suppresses the appender's
-	 * pointer click. Releasing the pointer completes the selection.
-	 *
-	 * @param grid        Grid visualizer element.
-	 * @param event       Current pointer position in editor coordinates.
-	 * @param isSelecting Whether the pointer is still moving with the button pressed.
-	 * @param canCapture  Whether pointer capture can be transferred to the grid.
-	 */
-	function updateSelection(
-		grid: HTMLDivElement,
-		event: PointerPosition,
-		isSelecting: boolean,
-		canCapture: boolean
-	) {
-		const start = selectionStartRef.current;
-		if ( start?.pointerId !== event.pointerId ) {
-			return;
-		}
-		if ( ! isSelecting ) {
-			stopSelection();
-		}
-		if (
-			! suppressClickRef.current &&
-			event.clientX === start.clientX &&
-			event.clientY === start.clientY
-		) {
-			return;
-		}
-
-		if ( start.popover && ! suppressClickRef.current ) {
-			const { left, right, top, bottom } =
-				start.popover.getBoundingClientRect();
-			if (
-				event.clientX >= left &&
-				event.clientX <= right &&
-				event.clientY >= top &&
-				event.clientY <= bottom
-			) {
-				return;
-			}
-		}
-
-		const { column, row } = getGridCellAtPointer(
-			grid,
-			event.clientX,
-			event.clientY,
-			start
-		);
-		if ( ! column || ! row ) {
-			clearArea();
-			return;
-		}
-		const isMultiCell = column !== start.column || row !== start.row;
-		if ( ! suppressClickRef.current ) {
-			if ( ! isMultiCell ) {
-				return;
-			}
-			suppressClickRef.current = true;
-			if ( isSelecting && canCapture ) {
-				// The original button can unmount when it becomes a preview.
-				grid.setPointerCapture( event.pointerId );
-			}
-		}
-		const rect =
-			isMultiCell || ( isSelecting && suppressClickRef.current )
-				? new GridRect( {
-						columnStart: Math.min( start.column, column ),
-						rowStart: Math.min( start.row, row ),
-						columnEnd: Math.max( start.column, column ),
-						rowEnd: Math.max( start.row, row ),
-					} )
-				: null;
-		setArea( ( previous ) => {
-			if ( ! rect ) {
-				return null;
-			}
-			return previous?.isSelecting === isSelecting &&
-				previous.rect.containsRect( rect ) &&
-				rect.containsRect( previous.rect )
-				? previous
-				: { rect, isSelecting };
-		} );
-	}
-
 	return {
 		area,
 		clearArea,
-		startSelection,
 		gridHandlers: {
+			onPointerDownCapture: startSelection,
 			/**
-			 * Suppresses the pointer-generated click after dragging an area, while
-			 * allowing keyboard activation of the area appender.
+			 * Selects a single cell when its button is activated with the keyboard.
+			 * Pointer activation is handled by the selection's pointer listeners.
 			 *
-			 * @param event Click event captured by the grid overlay.
+			 * @param event Click event from the grid.
 			 */
-			onClickCapture: ( event: MouseEvent< HTMLDivElement > ) => {
-				if ( suppressClickRef.current && event.detail ) {
-					event.preventDefault();
-					event.stopPropagation();
+			onClick: ( event: MouseEvent< HTMLDivElement > ) => {
+				if ( event.detail ) {
+					return;
+				}
+				const origin = getSelectionOrigin( event );
+				if ( origin ) {
+					stopSelection();
+					selectionOriginRef.current = origin.cell;
+					setArea( { rect: origin.rect, isSelecting: false } );
 				}
 			},
 			/**
-			 * Clears the area when Escape is pressed within the grid overlay.
+			 * Clears the area and restores focus to the starting cell on Escape.
 			 *
 			 * @param event Keyboard event from the grid or its appender.
 			 */
@@ -351,6 +248,9 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 				) {
 					event.stopPropagation();
 					clearArea();
+					selectionOriginRef.current?.focus( {
+						preventScroll: true,
+					} );
 				}
 			},
 		},

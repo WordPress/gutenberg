@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import type { Layout } from '../../layouts/types';
 import type { GridRect } from './utils';
 import type { BlockStyleState, ChildLayoutBlockStyle } from '../../hooks/types';
@@ -137,23 +137,20 @@ export interface GridVisualizerGridProps {
 
 export interface GridVisualizerCellProps {
 	color: string;
-	children?: ReactNode;
-	column?: number;
-	row?: number;
-	isInsertable?: boolean;
+	column: number;
+	row: number;
+	isSelectable?: boolean;
+	isSelected?: boolean;
 }
 
 /**
  * An appender's position in a manual grid.
  */
-export interface GridVisualizerCellPosition {
-	column: number;
-	row: number;
-	columnSpan?: number;
-	rowSpan?: number;
+export interface GridAreaAppenderProps {
+	rect: GridRect;
 	gridClientId: string;
-	gridInfo: GridInfo;
-	onInsert?: () => void;
+	columnCount: number;
+	onInsert: () => void;
 }
 
 /**

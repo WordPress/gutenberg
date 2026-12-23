@@ -20,6 +20,10 @@
 
 			.block-editor-grid-visualizer__cell:not(.block-editor-grid-visualizer__selection) {
 				background: rgba($gray-400, 0.1);
+
+				&.is-selectable:hover {
+					background: color-mix(in srgb, currentColor 20%, #0000);
+				}
 			}
 		}
 
@@ -29,7 +33,7 @@
 			}
 		}
 
-		.block-editor-grid-visualizer__cell.is-insertable {
+		.block-editor-grid-visualizer__cell.is-selectable {
 			pointer-events: auto;
 			touch-action: none;
 		}
@@ -50,6 +54,28 @@
 	display: grid;
 	position: relative;
 
+	&.is-selectable {
+		border: 0;
+		padding: 0;
+		min-inline-size: 0;
+		min-block-size: 0;
+		cursor: crosshair;
+
+		&:focus-visible {
+			outline: 2px solid var(--wp-admin-theme-color);
+			outline-offset: -2px;
+		}
+	}
+
+	.block-editor-grid-visualizer__appender {
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, #0000);
+		justify-content: center;
+		height: 100%;
+		width: 100%;
+		padding: 0 !important;
+		background-color: color-mix(in srgb, currentColor 20%, #0000);
+	}
+
 	.block-editor-inserter,
 	> .block-editor-grid-visualizer__appender {
 		color: inherit;
@@ -57,24 +83,6 @@
 		position: absolute;
 		inset: 0;
 		overflow: hidden;
-	}
-
-	.block-editor-grid-visualizer__appender {
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, #0000);
-		color: inherit;
-		justify-content: center;
-		overflow: hidden;
-		height: 100%;
-		width: 100%;
-		padding: 0 !important;
-		opacity: 0;
-	}
-
-	&:hover .block-editor-grid-visualizer__appender,
-	.block-editor-grid-visualizer__appender:focus,
-	&.block-editor-grid-visualizer__selection .block-editor-grid-visualizer__appender {
-		opacity: 1;
-		background-color: color-mix(in srgb, currentColor 20%, #0000);
 	}
 }
 
