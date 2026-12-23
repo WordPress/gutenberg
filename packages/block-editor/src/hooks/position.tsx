@@ -453,7 +453,6 @@ export function PositionPanelPure( {
 	const onChangeType = ( next: string | null ) => {
 		// For now, use a hard-coded `0px` value for the position.
 		// `0px` is preferred over `0` as it can be used in `calc()` functions.
-		// In the future, it could be useful to allow for an offset value.
 		const placementValue = '0px';
 		const isPositioned = next === 'sticky' || next === 'fixed';
 
