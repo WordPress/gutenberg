@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import apiFetch from '@wordpress/api-fetch';
 import { createRegistry } from '@wordpress/data';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as noticesStore } from '@wordpress/notices';
@@ -140,6 +141,48 @@ describe( 'actions', () => {
 			expect(
 				registry.select( editPostStore ).getHiddenBlockTypes()
 			).toEqual( expectedB );
+		} );
+	} );
+
+	describe( 'requestMetaBoxUpdates', () => {
+		beforeEach( () => {
+			const form = document.createElement( 'form' );
+			form.className = 'metabox-base-form';
+			document.body.append( form );
+			window._wpMetaBoxUrl = 'http://localhost/wp-admin/post.php';
+		} );
+
+		afterEach( () => {
+			document.body.replaceChildren();
+			apiFetch.setFetchHandler( apiFetch.defaultFetchHandler );
+		} );
+
+		it( 'reads the response so that its connection is released', async () => {
+			const response = new Response( 'Edit screen' );
+			apiFetch.setFetchHandler( async () => response );
+
+			await registry.dispatch( editPostStore ).requestMetaBoxUpdates();
+
+			expect( response.bodyUsed ).toBe( true );
+			expect( registry.select( editPostStore ).isSavingMetaBoxes() ).toBe(
+				false
+			);
+		} );
+
+		it( 'finishes saving when reading the response fails', async () => {
+			const response = new Response(
+				new ReadableStream( {
+					start: ( controller ) =>
+						controller.error( new Error( 'Connection lost' ) ),
+				} )
+			);
+			apiFetch.setFetchHandler( async () => response );
+
+			await registry.dispatch( editPostStore ).requestMetaBoxUpdates();
+
+			expect( registry.select( editPostStore ).isSavingMetaBoxes() ).toBe(
+				false
+			);
 		} );
 	} );
 } );
