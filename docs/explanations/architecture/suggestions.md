@@ -405,7 +405,7 @@ A block is linked to a suggestion's note twice. `metadata.noteId` is the Notes l
 
 An inline suggestion is found by neither link. Its `<mark>` travels with the text, so Accept and Reject locate it by the marker's id across the block tree (`findInlineMarker()` in `anchor-index.ts`), trying the linked block and the attribute the payload names first. A merge that carries the marked text into another block, or a transform that drops `metadata.noteId` or renames the attribute, leaves the suggestion decidable. The anchor index reads inline anchors the same way, from every rich-text attribute of every block, as the server does.
 
-The inline keyboards only handle a rich-text field whose key is one of the block type's attributes. A field with any other identifier, such as a table cell (`body.0.cells.0.content`), is left to the block's own `onChange`, and the edit becomes an attribute suggestion on the block.
+The inline keyboards only handle a rich-text field whose key is one of the block type's attributes. A field with any other identifier, such as a table cell (`body.0.cells.0.content`), is left to the block's own `onChange`, and the edit becomes an attribute suggestion on the block. So is a field whose attribute is a plain string, such as the Search block's label: a string cannot hold a marker.
 
 ## Inline suggestion markers
 
