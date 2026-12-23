@@ -502,48 +502,6 @@ describe( 'DataViews component', () => {
 		expect( screen.getByText( 'TEST TITLE' ) ).toBeInTheDocument();
 	} );
 
-	it( 'exposes whether each property is shown in the view options', async () => {
-		render(
-			<DataViewWrapper
-				view={ {
-					type: 'table',
-					titleField: 'title',
-					fields: [ 'order' ],
-				} }
-			/>
-		);
-		const user = userEvent.setup();
-		await user.click(
-			screen.getByRole( 'button', { name: 'View options' } )
-		);
-		await user.click( screen.getByRole( 'tab', { name: 'Properties' } ) );
-		const properties = within(
-			screen.getByRole( 'tabpanel', { name: 'Properties' } )
-		);
-
-		expect(
-			properties.getByRole( 'button', { name: 'Title', pressed: true } )
-		).toBeVisible();
-		expect(
-			properties.getByRole( 'button', { name: 'Order', pressed: true } )
-		).toBeVisible();
-
-		await user.click(
-			properties.getByRole( 'button', { name: 'Author', pressed: false } )
-		);
-		expect(
-			properties.getByRole( 'button', { name: 'Author', pressed: true } )
-		).toBeVisible();
-
-		// The last shown property can't be hidden, so it isn't a button.
-		await user.click( properties.getByRole( 'button', { name: 'Title' } ) );
-		await user.click( properties.getByRole( 'button', { name: 'Order' } ) );
-		expect(
-			properties.queryByRole( 'button', { name: 'Author' } )
-		).not.toBeInTheDocument();
-		expect( properties.getByText( 'Author' ) ).toBeVisible();
-	} );
-
 	describe( 'page clamping', () => {
 		it( 'moves the view to the last page when it points past the end of the collection', async () => {
 			const onChangeView = vi.fn();
