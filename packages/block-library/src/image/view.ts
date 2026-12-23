@@ -940,8 +940,11 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				let verticalPadding = 160;
 				// Greater than 480px wide and less than or equal to 960px
 				if ( 480 < window.innerWidth ) {
-					horizontalPadding = 80;
-					verticalPadding = 160;
+					// Phones in landscape have width to spare but little height, so the
+					// padding is swapped.
+					const isLandscape = window.innerWidth > window.innerHeight;
+					horizontalPadding = isLandscape ? 160 : 80;
+					verticalPadding = isLandscape ? 80 : 160;
 				}
 				// Greater than 960px wide
 				if ( 960 < window.innerWidth ) {
