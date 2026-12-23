@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Reduce scrolling lag on fixed Cover backgrounds with two opaque duotone colors ([#89036](https://github.com/WordPress/gutenberg/pull/89036)).
+
 ## 2.4.0 (2026-12-16)
 
 ## 2.3.0 (2026-12-02)
