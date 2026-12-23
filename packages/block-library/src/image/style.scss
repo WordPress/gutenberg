@@ -454,6 +454,18 @@
 		opacity: 0.9;
 	}
 
+	// Faded in by `view.ts` after a swipe. Uses opacity, not visibility, so it
+	// stays hidden with the overlay when the lightbox closes.
+	.wp-lightbox-loading-indicator {
+		position: absolute;
+		inset: 0;
+		z-index: 2000000;
+		margin: auto;
+		overflow: visible;
+		opacity: 0;
+		pointer-events: none;
+	}
+
 	// A separate layer lets long captions scroll over the clipped image.
 	.wp-lightbox-caption-scroll {
 		position: absolute;
