@@ -865,5 +865,3 @@ export function MediaUploadModal( {
 		</Modal>
 	);
 }
-
-export default MediaUploadModal;
