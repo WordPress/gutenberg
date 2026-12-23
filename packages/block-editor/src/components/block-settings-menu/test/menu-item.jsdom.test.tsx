@@ -262,4 +262,17 @@ describe( 'toMenuParts', () => {
 			screen.getByRole( 'menuitem', { name: 'Copy' } )
 		);
 	} );
+
+	it( 'keeps the ref of a legacy item of React 18', async () => {
+		const user = userEvent.setup();
+		const ref = createRef< HTMLButtonElement >();
+		// React 18 keeps the ref on the element and not in its props.
+		const item = { ...( <MenuItem>Copy</MenuItem> ), ref };
+		renderMenu( toMenuParts( item ) );
+		await openMenu( user );
+
+		expect( ref.current ).toBe(
+			screen.getByRole( 'menuitem', { name: 'Copy' } )
+		);
+	} );
 } );
