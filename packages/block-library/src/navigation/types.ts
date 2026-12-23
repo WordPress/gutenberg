@@ -437,6 +437,9 @@ export interface MenuInspectorControlsProps {
 }
 
 export interface NavigationInnerBlocksProps {
+	uncontrolledBlocks?: Block[];
+	createNavigationMenu: UnsavedInnerBlocksProps[ 'createNavigationMenu' ];
+	isCreating: boolean;
 	clientId: string;
 	hasCustomPlaceholder?: boolean;
 	orientation?: 'horizontal' | 'vertical';
@@ -444,6 +447,7 @@ export interface NavigationInnerBlocksProps {
 }
 
 export interface UnsavedInnerBlocksProps {
+	isCreating: boolean;
 	blocks: Block[];
 	createNavigationMenu: (
 		menuTitle?: string | null,
