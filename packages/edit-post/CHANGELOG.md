@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Meta Boxes: Fix the editor getting stuck on "Saving" after several saves over HTTP/1.1 ([#89004](https://github.com/WordPress/gutenberg/pull/89004)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements
