@@ -222,8 +222,9 @@ function usePostPreviewProps( {
 
 		const link = await __unstableSaveForPreview( { forceIsAutosaveable } );
 
-		// @ts-expect-error The preview link can be undefined.
-		previewWindow.location = link;
+		if ( link ) {
+			previewWindow.location = link;
+		}
 
 		onPreview?.();
 	};

@@ -153,11 +153,8 @@ function PostAuthorEdit( {
 					: null,
 				supportsAuthor:
 					getPostType( postType! )?.supports?.author ?? false,
-				canAssignAuthor: currentPost?._links?.[
-					'wp:action-assign-author'
-				]
-					? true
-					: false,
+				canAssignAuthor:
+					!! currentPost?._links?.[ 'wp:action-assign-author' ],
 			};
 		},
 		[ postType, postId ]

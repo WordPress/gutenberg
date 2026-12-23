@@ -143,14 +143,48 @@
 		// Parent selector dot divider
 		&::after {
 			align-items: center;
-			background-color: $gray-900;
+			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-strong);
 			border-radius: 100%;
 			content: "";
 			display: inline-flex;
-			height: 2px;
+			height: 0;
 			position: absolute;
 			top: $grid-unit-20 - $border-width;
-			width: 2px;
+			width: 0;
+		}
+	}
+}
+
+// The floating toolbar stacks the parent selector before the toolbar, each on
+// its own surface, so the toolbar around them paints none.
+.block-editor-block-contextual-toolbar.is-floating {
+	background-color: transparent;
+	box-shadow: none;
+}
+
+.block-editor-block-contextual-toolbar__stack {
+	// Text labels make the toolbar long, so let the toolbar go below the
+	// parent selector when they don't fit next to each other.
+	.show-icon-labels & {
+		flex-wrap: wrap;
+	}
+
+	> .block-editor-block-parent-selector {
+		margin: 0;
+	}
+
+	> .block-editor-block-toolbar {
+		width: initial;
+		border: var(--wpds-border-width-xs) solid transparent;
+		border-radius: var(--wpds-border-radius-md);
+		background-color: var(--wpds-color-background-surface-neutral-strong);
+		box-shadow: var(--wpds-shadow-outer-md);
+
+		// With text labels, the rows wrap and the groups get their own shape.
+		.show-icon-labels & {
+			border: none;
+			background-color: transparent;
+			box-shadow: none;
 		}
 	}
 }
@@ -190,8 +224,10 @@
 		box-shadow: none;
 		// Follow the wrapped groups' shape. This mirrors `--wpds-shadow-outer-md`:
 		// `drop-shadow()` takes one shadow, so the token can't be used here
-		// directly. Keep the two in sync.
+		// directly. Keep the two in sync. `drop-shadow()` has no spread, so it
+		// can't draw the token's ring; the groups' borders draw the edge instead.
 		filter:
+			drop-shadow(0 1px 1px rgba($black, 0.06))
 			drop-shadow(0 2px 3px rgba($black, 0.05))
 			drop-shadow(0 4px 5px rgba($black, 0.04))
 			drop-shadow(0 12px 12px rgba($black, 0.03))
@@ -245,6 +281,19 @@
 				border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 			}
 
+			// Inside the block controls, separate the block lock button and the
+			// mover with full height borders too, instead of hairlines.
+			.block-editor-block-toolbar__block-controls {
+				.block-editor-block-lock-toolbar,
+				.block-editor-block-mover {
+					border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+
+					&::after {
+						content: none;
+					}
+				}
+			}
+
 			.block-editor-block-parent-selector,
 			.block-editor-block-parent-selector__button {
 				border: none;
@@ -256,7 +305,8 @@
 	}
 
 
-	.block-editor-block-toolbar {
+	.block-editor-block-toolbar,
+	.block-editor-block-contextual-toolbar__stack > .block-editor-block-parent-selector {
 		.components-button.has-icon:where(:not(.has-text)) {
 			width: auto;
 
@@ -308,7 +358,7 @@
 				content: "";
 				height: $border-width;
 				width: 100%;
-				background: var(--wpds-color-stroke-surface-neutral-weak);
+				background: var(--wpds-color-stroke-surface-neutral);
 				position: absolute;
 				top: 50%;
 				left: 50%;
