@@ -1,40 +1,33 @@
 import { __ } from '@wordpress/i18n';
-import { useReducer } from '@wordpress/element';
-import { MenuItem } from '@wordpress/components';
+import { useContext } from '@wordpress/element';
 import { lock, unlock } from '@wordpress/icons';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import useBlockLock from './use-block-lock';
 import type { BlockLockControlProps } from './types';
-import BlockLockModal from './modal';
+import { OpenDialogContext } from '../block-settings-menu/open-dialog-context';
 
 export default function BlockLockMenuItem( {
 	clientId,
 }: BlockLockControlProps ) {
+	const openDialog = useContext( OpenDialogContext );
 	const { canLock, isLocked } = useBlockLock( clientId );
-
-	const [ isModalOpen, toggleModal ] = useReducer(
-		( isActive: boolean ) => ! isActive,
-		false
-	);
 
 	if ( ! canLock ) {
 		return null;
 	}
 
-	const label = isLocked ? __( 'Unlock' ) : __( 'Lock' );
-
 	return (
-		<>
-			<MenuItem
-				icon={ isLocked ? unlock : lock }
-				onClick={ toggleModal }
-				aria-expanded={ isModalOpen }
-				aria-haspopup="dialog"
-			>
-				{ label }
-			</MenuItem>
-			{ isModalOpen && (
-				<BlockLockModal clientId={ clientId } onClose={ toggleModal } />
-			) }
-		</>
+		<Menu.Item
+			prefix={ <Menu.PrefixIcon icon={ isLocked ? unlock : lock } /> }
+			onClick={ () => openDialog( 'lock', clientId ) }
+			aria-haspopup="dialog"
+		>
+			<Menu.ItemLabel>
+				{ isLocked ? __( 'Unlock' ) : __( 'Lock' ) }
+			</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }

@@ -1,8 +1,13 @@
-import { BlockSettingsMenuControls } from '@wordpress/block-editor';
+import {
+	BlockSettingsMenuControls,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import type { BlockTypeIconRender } from '@wordpress/blocks';
-import { MenuItem } from '@wordpress/components';
 import { compose } from '@wordpress/compose';
 import type { ComponentProps } from 'react';
+import { unlock } from '../../lock-unlock';
+
+const { BlockSettingsMenuItem } = unlock( blockEditorPrivateApis );
 
 const isEverySelectedBlockAllowed = ( selected: string[], allowed: string[] ) =>
 	selected.filter( ( id ) => ! allowed.includes( id ) ).length === 0;
@@ -33,7 +38,7 @@ const shouldRenderItem = (
  * @param [props.icon]          The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
  * @param props.label           The menu item text.
  * @param props.onClick         Callback function to be executed when the user click the menu item.
- * @param [props.small]         Whether to render the label or not.
+ * @param [props.small]         Has no effect. The label is always shown.
  * @param [props.role]          The ARIA role for the menu item.
  *
  * @example
@@ -101,14 +106,18 @@ const PluginBlockSettingsMenuItem = ( {
 				return null;
 			}
 			return (
-				<MenuItem
+				<BlockSettingsMenuItem
 					onClick={ compose( onClick, onClose! ) }
-					icon={ icon as ComponentProps< typeof MenuItem >[ 'icon' ] }
+					icon={
+						icon as ComponentProps<
+							typeof BlockSettingsMenuItem
+						>[ 'icon' ]
+					}
 					label={ small ? label : undefined }
 					role={ role }
 				>
 					{ ! small && label }
-				</MenuItem>
+				</BlockSettingsMenuItem>
 			);
 		} }
 	</BlockSettingsMenuControls>

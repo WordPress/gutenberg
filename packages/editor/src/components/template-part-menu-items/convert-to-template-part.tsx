@@ -1,29 +1,33 @@
 import { useDispatch, useSelect } from '@wordpress/data';
-import { store as blockEditorStore } from '@wordpress/block-editor';
-import { MenuItem } from '@wordpress/components';
+import {
+	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
 import { createBlock } from '@wordpress/blocks';
-import type { Block } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
-import { useState } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import { symbolFilled } from '@wordpress/icons';
 import { store as coreStore } from '@wordpress/core-data';
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import { unlock } from '../../lock-unlock';
 
+const { BlockSettingsMenuItem } = unlock( blockEditorPrivateApis );
 const { CreateTemplatePartModal } = unlock( patternsPrivateApis );
 
-export default function ConvertToTemplatePart( {
+/**
+ * The menu item that opens the modal to convert the blocks to a template part.
+ *
+ * @param props
+ * @param props.clientIds Client IDs of the blocks.
+ * @param props.onClick   Opens the modal.
+ */
+export function ConvertToTemplatePartMenuItem( {
 	clientIds,
-	blocks,
+	onClick,
 }: {
 	clientIds: string[];
-	blocks: ( Block | null )[];
+	onClick: () => void;
 } ) {
-	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	const { replaceBlocks } = useDispatch( blockEditorStore );
-	const { createSuccessNotice } = useDispatch( noticesStore );
-
 	const clientId = clientIds?.[ 0 ];
 	const { isBlockBasedTheme, canCreate } = useSelect(
 		( select ) => {
@@ -50,6 +54,40 @@ export default function ConvertToTemplatePart( {
 		return null;
 	}
 
+	return (
+		<BlockSettingsMenuItem
+			icon={ symbolFilled }
+			onClick={ onClick }
+			aria-haspopup="dialog"
+		>
+			{ __( 'Create template part' ) }
+		</BlockSettingsMenuItem>
+	);
+}
+
+/**
+ * The modal that creates a template part from the blocks, and converts them to
+ * it.
+ *
+ * @param props
+ * @param props.clientIds Client IDs of the blocks.
+ * @param props.onClose   Closes the modal.
+ */
+export default function ConvertToTemplatePartModal( {
+	clientIds,
+	onClose,
+}: {
+	clientIds: string[];
+	onClose: () => void;
+} ) {
+	const blocks = useSelect(
+		( select ) =>
+			select( blockEditorStore ).getBlocksByClientId( clientIds ),
+		[ clientIds ]
+	);
+	const { replaceBlocks } = useDispatch( blockEditorStore );
+	const { createSuccessNotice } = useDispatch( noticesStore );
+
 	const onConvert = async ( templatePart: {
 		slug: string;
 		theme: string;
@@ -64,32 +102,14 @@ export default function ConvertToTemplatePart( {
 		createSuccessNotice( __( 'Template part created.' ), {
 			type: 'snackbar',
 		} );
-
-		// The modal and this component will be unmounted because of `replaceBlocks` above,
-		// so no need to call `closeModal` or `onClose`.
+		onClose();
 	};
 
 	return (
-		<>
-			<MenuItem
-				icon={ symbolFilled }
-				onClick={ () => {
-					setIsModalOpen( true );
-				} }
-				aria-expanded={ isModalOpen }
-				aria-haspopup="dialog"
-			>
-				{ __( 'Create template part' ) }
-			</MenuItem>
-			{ isModalOpen && (
-				<CreateTemplatePartModal
-					closeModal={ () => {
-						setIsModalOpen( false );
-					} }
-					blocks={ blocks }
-					onCreate={ onConvert }
-				/>
-			) }
-		</>
+		<CreateTemplatePartModal
+			closeModal={ onClose }
+			blocks={ blocks }
+			onCreate={ onConvert }
+		/>
 	);
 }

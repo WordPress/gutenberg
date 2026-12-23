@@ -1,7 +1,10 @@
 import { __ } from '@wordpress/i18n';
-import { MenuItem } from '@wordpress/components';
 import { rawHandler, getBlockContent } from '@wordpress/blocks';
 import { useDispatch, useSelect } from '@wordpress/data';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import { store as blockEditorStore } from '../../store';
 import type { BlockHTMLConvertButtonProps } from './types';
 
@@ -17,7 +20,7 @@ function BlockHTMLConvertButton( { clientId }: BlockHTMLConvertButtonProps ) {
 	}
 
 	return (
-		<MenuItem
+		<Menu.Item
 			onClick={ () =>
 				replaceBlocks(
 					clientId,
@@ -25,8 +28,8 @@ function BlockHTMLConvertButton( { clientId }: BlockHTMLConvertButtonProps ) {
 				)
 			}
 		>
-			{ __( 'Convert to Blocks' ) }
-		</MenuItem>
+			<Menu.ItemLabel>{ __( 'Convert to Blocks' ) }</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }
 

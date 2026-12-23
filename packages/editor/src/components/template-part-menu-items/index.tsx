@@ -3,53 +3,78 @@ import {
 	BlockSettingsMenuControls,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import ConvertToRegularBlocks from './convert-to-regular';
-import ConvertToTemplatePart from './convert-to-template-part';
+import { useState } from '@wordpress/element';
+import ConvertToRegularBlocksDialog, {
+	ConvertToRegularBlocksMenuItem,
+} from './convert-to-regular';
+import ConvertToTemplatePartModal, {
+	ConvertToTemplatePartMenuItem,
+} from './convert-to-template-part';
 
 export default function TemplatePartMenuItems() {
+	const [ dialog, setDialog ] = useState< {
+		name: 'convert' | 'detach';
+		clientIds: string[];
+	} | null >( null );
+	const closeDialog = () => setDialog( null );
+
 	return (
-		<BlockSettingsMenuControls>
-			{ ( {
-				selectedClientIds,
-				onClose,
-			}: {
-				selectedClientIds: string[];
-				onClose?: () => void;
-			} ) => (
-				<TemplatePartConverterMenuItem
-					clientIds={ selectedClientIds }
-					onClose={ onClose }
+		<>
+			<BlockSettingsMenuControls>
+				{ ( { selectedClientIds, onClose } ) => (
+					<TemplatePartConverterMenuItem
+						clientIds={ selectedClientIds }
+						openDialog={ ( name ) => {
+							onClose?.();
+							setDialog( { name, clientIds: selectedClientIds } );
+						} }
+					/>
+				) }
+			</BlockSettingsMenuControls>
+			{ dialog?.name === 'detach' && (
+				<ConvertToRegularBlocksDialog
+					clientId={ dialog.clientIds[ 0 ] }
+					onClose={ closeDialog }
 				/>
 			) }
-		</BlockSettingsMenuControls>
+			{ dialog?.name === 'convert' && (
+				<ConvertToTemplatePartModal
+					clientIds={ dialog.clientIds }
+					onClose={ closeDialog }
+				/>
+			) }
+		</>
 	);
 }
 
 function TemplatePartConverterMenuItem( {
 	clientIds,
-	onClose,
+	openDialog,
 }: {
 	clientIds: string[];
-	onClose?: () => void;
+	openDialog: ( name: 'convert' | 'detach' ) => void;
 } ) {
-	const { blocks } = useSelect(
-		( select ) => {
-			const { getBlocksByClientId } = select( blockEditorStore );
-			return {
-				blocks: getBlocksByClientId( clientIds ),
-			};
-		},
+	const isTemplatePart = useSelect(
+		( select ) =>
+			clientIds.length === 1 &&
+			select( blockEditorStore ).getBlockName( clientIds[ 0 ] ) ===
+				'core/template-part',
 		[ clientIds ]
 	);
 
 	// Allow converting a single template part to standard blocks.
-	if ( blocks.length === 1 && blocks[ 0 ]?.name === 'core/template-part' ) {
+	if ( isTemplatePart ) {
 		return (
-			<ConvertToRegularBlocks
+			<ConvertToRegularBlocksMenuItem
 				clientId={ clientIds[ 0 ] }
-				onClose={ onClose }
+				onClick={ () => openDialog( 'detach' ) }
 			/>
 		);
 	}
-	return <ConvertToTemplatePart clientIds={ clientIds } blocks={ blocks } />;
+	return (
+		<ConvertToTemplatePartMenuItem
+			clientIds={ clientIds }
+			onClick={ () => openDialog( 'convert' ) }
+		/>
+	);
 }
