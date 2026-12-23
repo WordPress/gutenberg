@@ -5,7 +5,7 @@
 	"title": "Previous Page",
 	"category": "theme",
 	"parent": [ "core/query-pagination" ],
-	"description": "Displays the previous posts page link.",
+	"description": "Display the previous posts page link.",
 	"textdomain": "default",
 	"attributes": {
 		"label": {
