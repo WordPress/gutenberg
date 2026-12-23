@@ -11,6 +11,7 @@ import { __, _x } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useGetNumberOfBlocksBeforeCell } from '../grid/use-get-number-of-blocks-before-cell';
+import { getOverlappingGridItems, GridRect } from '../grid/utils';
 import { store as blockEditorStore } from '../../store';
 import { useSettings } from '../use-settings';
 import type {
@@ -309,6 +310,36 @@ function GridControls( {
 		rootClientId,
 		columnCount || 3
 	);
+	const selectors = useSelect( blockEditorStore );
+	// Placing a block in a manual grid sets both starts.
+	function moveToCell( column: number, row: number ) {
+		// Block order is shared by all viewports. It is also the stacking order
+		// of overlapping items.
+		if (
+			! isManualPlacement ||
+			isViewportState ||
+			getOverlappingGridItems(
+				selectors,
+				rootClientId,
+				panelId,
+				new GridRect( {
+					columnStart: column,
+					rowStart: row,
+					columnSpan,
+					rowSpan,
+				} )
+			).length
+		) {
+			return;
+		}
+		__unstableMarkNextChangeAsNotPersistent();
+		moveBlocksToPosition(
+			[ panelId ],
+			rootClientId,
+			rootClientId,
+			getNumberOfBlocksBeforeCell( column, row )
+		);
+	}
 	const hasStartValue = () =>
 		childLayout.columnStart !== undefined ||
 		childLayout.rowStart !== undefined;
@@ -442,21 +473,8 @@ function GridControls( {
 							onChange( {
 								columnStart: newColumnStart,
 							} );
-							if (
-								isManualPlacement &&
-								typeof newColumnStart === 'number'
-							) {
-								__unstableMarkNextChangeAsNotPersistent();
-								moveBlocksToPosition(
-									[ panelId ],
-									rootClientId,
-									rootClientId,
-									getNumberOfBlocksBeforeCell(
-										newColumnStart,
-										// Placing a block in a manual grid sets both.
-										rowStart!
-									)
-								);
+							if ( typeof newColumnStart === 'number' ) {
+								moveToCell( newColumnStart, rowStart! );
 							}
 						} }
 						value={
@@ -485,21 +503,8 @@ function GridControls( {
 							onChange( {
 								rowStart: newRowStart,
 							} );
-							if (
-								isManualPlacement &&
-								typeof newRowStart === 'number'
-							) {
-								__unstableMarkNextChangeAsNotPersistent();
-								moveBlocksToPosition(
-									[ panelId ],
-									rootClientId,
-									rootClientId,
-									getNumberOfBlocksBeforeCell(
-										// Placing a block in a manual grid sets both.
-										columnStart!,
-										newRowStart
-									)
-								);
+							if ( typeof newRowStart === 'number' ) {
+								moveToCell( columnStart!, newRowStart );
 							}
 						} }
 						value={

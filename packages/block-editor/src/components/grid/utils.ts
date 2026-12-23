@@ -1,5 +1,6 @@
 import type {
 	GridInfo,
+	GridItemAttributes,
 	GridItemLayout,
 	GridRectOptions,
 	GridTrack,
@@ -100,6 +101,49 @@ export class GridRect {
 export function getGridItemPlacement( layout?: GridItemLayout ) {
 	const { columnStart, rowStart, columnSpan = 1, rowSpan = 1 } = layout ?? {};
 	return { columnStart, rowStart, columnSpan, rowSpan };
+}
+
+/**
+ * Gets the siblings that share cells with an item of a manual grid. Their block
+ * order decides which one is on top.
+ *
+ * @param selectors                    Block editor store selectors.
+ * @param selectors.getBlockAttributes Returns the attributes of a block.
+ * @param selectors.getBlockOrder      Returns the client IDs of a block's children.
+ * @param gridClientId                 Client ID of the grid.
+ * @param clientId                     Client ID of the grid item.
+ * @param rect                         Cells the grid item covers.
+ *
+ * @return Client IDs of the overlapping siblings, in block order.
+ */
+export function getOverlappingGridItems(
+	{
+		getBlockAttributes,
+		getBlockOrder,
+	}: {
+		getBlockAttributes: ( clientId: string ) => unknown;
+		getBlockOrder: ( rootClientId: string | null ) => string[];
+	},
+	gridClientId: string | null,
+	clientId: string,
+	rect: GridRect
+) {
+	return getBlockOrder( gridClientId ).filter( ( siblingClientId ) => {
+		if ( siblingClientId === clientId ) {
+			return false;
+		}
+		const placement = getGridItemPlacement(
+			(
+				getBlockAttributes( siblingClientId ) as
+					GridItemAttributes | null | undefined
+			 )?.style?.layout
+		);
+		return (
+			!! placement.columnStart &&
+			!! placement.rowStart &&
+			rect.intersectsRect( new GridRect( placement ) )
+		);
+	} );
 }
 
 /**

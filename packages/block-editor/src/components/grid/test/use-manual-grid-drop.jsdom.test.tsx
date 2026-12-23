@@ -104,6 +104,71 @@ describe( 'manual grid drops', () => {
 
 	it.each( [
 		{
+			name: 'a block onto another',
+			dragged: [ 0 ],
+			cells: [ [ 2, 1 ] ],
+		},
+		{
+			name: 'several blocks onto another',
+			dragged: [ 0, 1 ],
+			cells: [
+				[ 3, 1 ],
+				[ 2, 1 ],
+			],
+		},
+		{
+			name: 'blocks that overlap each other',
+			dragged: [ 0, 1 ],
+			cells: [
+				[ 4, 2 ],
+				[ 4, 2 ],
+			],
+		},
+	] )( 'keeps the stacking order after dropping $name', ( scenario ) => {
+		const registry = createRegistry();
+		registry.register( blocksStore );
+		registry.register( blockEditorStore );
+		// Reading order is the reverse of the block order.
+		const gridItems = [ 3, 2, 1 ].map( ( columnStart ) =>
+			createBlock( 'test/manual-grid-item', {
+				style: { layout: { columnStart, rowStart: 1, columnSpan: 2 } },
+			} )
+		);
+		const grid = createBlock( 'test/manual-grid', {}, gridItems );
+		registry.dispatch( blockEditorStore ).resetBlocks( [ grid ] );
+		const { result } = renderHook(
+			() => useManualGridDrop( grid.clientId, 4 ),
+			{
+				wrapper: ( { children }: { children: ReactNode } ) => (
+					<RegistryProvider value={ registry }>
+						{ children }
+					</RegistryProvider>
+				),
+			}
+		);
+
+		act( () => {
+			result.current(
+				scenario.dragged.map( ( itemIndex, index ) => ( {
+					clientId: gridItems[ itemIndex ].clientId,
+					attributes: gridItems[ itemIndex ].attributes,
+					selectedState: undefined,
+					rect: new GridRect( {
+						columnStart: scenario.cells[ index ][ 0 ],
+						rowStart: scenario.cells[ index ][ 1 ],
+					} ),
+				} ) ),
+				grid.clientId
+			);
+		} );
+
+		expect(
+			registry.select( blockEditorStore ).getBlockOrder( grid.clientId )
+		).toEqual( gridItems.map( ( { clientId } ) => clientId ) );
+	} );
+
+	it.each( [
+		{
 			name: 'keeps reading order when a selection straddles a sibling',
 			withinGrid: true,
 			column: 1,
