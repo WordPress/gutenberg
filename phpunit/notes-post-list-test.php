@@ -56,23 +56,6 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 		);
 	}
 
-	/**
-	 * Sets the viewer's `notesLastSeen` preference.
-	 *
-	 * @param mixed $last_seen Value of the `notesLastSeen` preference.
-	 */
-	private function set_last_seen( $last_seen ): void {
-		global $wpdb;
-		update_user_meta(
-			self::$viewer,
-			$wpdb->get_blog_prefix() . 'persisted_preferences',
-			array(
-				'core'      => array( 'notesLastSeen' => $last_seen ),
-				'_modified' => '2026-10-01T10:00:00.000Z',
-			)
-		);
-	}
-
 	private function get_unseen( array $post_ids = array() ): array {
 		return gutenberg_get_posts_with_unseen_notes( $post_ids ? $post_ids : array( self::$post_id ), self::$viewer );
 	}
@@ -157,34 +140,37 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->get_unseen() );
 	}
 
-	public function test_activity_up_to_last_seen_is_seen() {
-		$this->create_note();
-		$this->set_last_seen( array( self::$post_id => '2026-10-01T10:00:00' ) );
+	public function test_note_seen_by_the_user_is_not_unseen() {
+		$note = $this->create_note();
+		gutenberg_mark_object_seen( 'comment', $note, self::$viewer );
 
 		$this->assertSame( array(), $this->get_unseen() );
 	}
 
-	public function test_activity_after_last_seen_is_unseen() {
-		$thread = $this->create_note();
-		$this->create_note(
-			array(
-				'comment_parent'   => $thread,
-				'comment_date_gmt' => '2026-10-03 08:30:00',
-			)
-		);
-		$this->set_last_seen( array( self::$post_id => '2026-10-02T00:00:00' ) );
+	public function test_note_seen_only_by_someone_else_is_unseen() {
+		$note = $this->create_note();
+		gutenberg_mark_object_seen( 'comment', $note, self::$collaborator );
 
 		$this->assertSame( array( self::$post_id ), $this->get_unseen() );
 	}
 
-	public function test_malformed_last_seen_is_ignored() {
+	public function test_unseen_reply_on_seen_thread_is_unseen() {
+		$thread = $this->create_note();
+		$reply  = $this->create_note( array( 'comment_parent' => $thread ) );
+		gutenberg_mark_object_seen( 'comment', $thread, self::$viewer );
+
+		$this->assertSame( array( self::$post_id ), $this->get_unseen(), 'The reply has not been seen.' );
+
+		gutenberg_mark_object_seen( 'comment', $reply, self::$viewer );
+		$this->assertSame( array(), $this->get_unseen(), 'The whole thread has been seen.' );
+	}
+
+	public function test_older_unseen_note_is_unseen_after_a_newer_one_is_seen() {
 		$this->create_note();
+		$newer = $this->create_note( array( 'comment_date_gmt' => '2026-10-02 10:00:00' ) );
+		gutenberg_mark_object_seen( 'comment', $newer, self::$viewer );
 
-		$this->set_last_seen( array( self::$post_id => 'tomorrow' ) );
-		$this->assertSame( array( self::$post_id ), $this->get_unseen(), 'A value that is not a date is ignored.' );
-
-		$this->set_last_seen( 'not a map' );
-		$this->assertSame( array( self::$post_id ), $this->get_unseen(), 'A preference that is not a map is ignored.' );
+		$this->assertSame( array( self::$post_id ), $this->get_unseen() );
 	}
 
 	public function test_posts_the_user_cannot_edit_are_left_out() {
@@ -205,7 +191,7 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 		$comment_queries = 0;
 		$count_queries   = static function ( $query ) use ( &$comment_queries ) {
 			global $wpdb;
-			if ( str_contains( $query, $wpdb->comments ) ) {
+			if ( str_contains( $query, $wpdb->comments ) || str_contains( $query, $wpdb->commentmeta ) ) {
 				++$comment_queries;
 			}
 			return $query;
@@ -214,8 +200,8 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 		$unseen = $this->get_unseen( $post_ids );
 		remove_filter( 'query', $count_queries );
 
-		// One query for the note IDs, one to prime the cache.
-		$this->assertLessThanOrEqual( 2, $comment_queries );
+		// One query each for the note IDs, the notes and their meta.
+		$this->assertLessThanOrEqual( 3, $comment_queries );
 		$this->assertCount( 13, $unseen );
 	}
 

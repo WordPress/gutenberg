@@ -2,45 +2,13 @@
 /**
  * Unseen notes indicator on the posts list screen.
  *
- * Activity is unseen when someone else adds a note or reply to an unresolved
- * thread after the user's `notesLastSeen` timestamp for the post.
+ * Activity is unseen when an unresolved thread has a note or reply by someone
+ * else that the user has not seen, as tracked by `gutenberg_is_object_seen()`.
  *
  * @see https://github.com/WordPress/gutenberg/issues/81948
  *
  * @package gutenberg
  */
-
-/**
- * Returns when a user last looked at the notes of each post.
- *
- * Reads the untrusted `notesLastSeen` preference, dropping malformed entries.
- *
- * @param int $user_id User ID.
- * @return array<int, string> `date_gmt` values in the `Y-m-d\TH:i:s` format, keyed by post ID.
- */
-function gutenberg_get_notes_last_seen( $user_id ) {
-	global $wpdb;
-
-	$preferences = get_user_meta( $user_id, $wpdb->get_blog_prefix() . 'persisted_preferences', true );
-	$last_seen   = $preferences['core']['notesLastSeen'] ?? null;
-	if ( ! is_array( $last_seen ) ) {
-		return array();
-	}
-
-	$sanitized = array();
-	foreach ( $last_seen as $post_id => $date_gmt ) {
-		if (
-			is_numeric( $post_id ) &&
-			(int) $post_id > 0 &&
-			is_string( $date_gmt ) &&
-			preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/', $date_gmt )
-		) {
-			$sanitized[ (int) $post_id ] = $date_gmt;
-		}
-	}
-
-	return $sanitized;
-}
 
 /**
  * Lists the posts whose notes carry activity a user has not seen yet.
@@ -64,7 +32,6 @@ function gutenberg_get_posts_with_unseen_notes( $post_ids, $user_id ) {
 			'post__in'                  => $post_ids,
 			'type'                      => 'note',
 			'no_found_rows'             => true,
-			'update_comment_meta_cache' => false,
 			'update_comment_post_cache' => false,
 		)
 	);
@@ -80,21 +47,16 @@ function gutenberg_get_posts_with_unseen_notes( $post_ids, $user_id ) {
 		}
 	}
 
-	$last_seen = gutenberg_get_notes_last_seen( $user_id );
-	$unseen    = array();
+	$unseen = array();
 	foreach ( $notes as $note ) {
 		$post_id   = (int) $note->comment_post_ID;
 		$thread_id = (int) $note->comment_parent ? (int) $note->comment_parent : (int) $note->comment_ID;
 		if (
 			isset( $unseen[ $post_id ] ) ||
 			! isset( $open_threads[ $thread_id ] ) ||
-			(int) $note->user_id === $user_id
+			(int) $note->user_id === $user_id ||
+			gutenberg_is_object_seen( 'comment', (int) $note->comment_ID, $user_id )
 		) {
-			continue;
-		}
-		// Same fixed-width format, so string comparison is chronological.
-		$date_gmt = str_replace( ' ', 'T', $note->comment_date_gmt );
-		if ( isset( $last_seen[ $post_id ] ) && $date_gmt <= $last_seen[ $post_id ] ) {
 			continue;
 		}
 		$unseen[ $post_id ] = true;
