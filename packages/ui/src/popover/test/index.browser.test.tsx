@@ -422,33 +422,6 @@ describe( 'Popover', () => {
 		} );
 	} );
 
-	describe( 'Arrow', () => {
-		it( 'should render nothing', async () => {
-			const user = userEvent;
-
-			await render(
-				<Popover.Root>
-					<Popover.Trigger>Open</Popover.Trigger>
-					<Popover.Popup>
-						<Popover.Arrow>
-							<span>Custom arrow</span>
-						</Popover.Arrow>
-						<Popover.Title>Title</Popover.Title>
-					</Popover.Popup>
-				</Popover.Root>
-			);
-
-			await user.click( screen.getByRole( 'button', { name: 'Open' } ) );
-
-			await expect
-				.element( await screen.findByText( 'Title' ) )
-				.toBeVisible();
-			expect(
-				screen.queryByText( 'Custom arrow' )
-			).not.toBeInTheDocument();
-		} );
-	} );
-
 	describe( 'inline via portal (custom container)', () => {
 		function InlinePopover() {
 			const containerRef = createRef< HTMLSpanElement >();

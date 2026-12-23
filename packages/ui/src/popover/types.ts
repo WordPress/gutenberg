@@ -79,16 +79,6 @@ export interface PopupProps
 	variant?: 'default' | 'unstyled';
 }
 
-/**
- * @deprecated `Popover.Arrow` renders nothing.
- */
-export interface ArrowProps extends ComponentProps< 'div' > {
-	/**
-	 * Ignored. `Popover.Arrow` renders nothing.
-	 */
-	children?: ReactNode;
-}
-
 export interface TitleProps extends ComponentProps< 'h2' > {
 	/**
 	 * The title content to be rendered.

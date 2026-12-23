@@ -2,13 +2,13 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   `Popover`: Remove the arrow and the `Popover.Arrow` component. Remove any `<Popover.Arrow />` from `Popover.Popup`. The popup's background, border, padding, and shadow now sit on the `Popover.Popup` element, which no longer wraps its children in an extra `div` ([#88988](https://github.com/WordPress/gutenberg/pull/88988)).
+
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for overlay, `Card`, and `EmptyState` titles, and for the month titles in `Calendar` and `RangeCalendar`. `Card` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
-
-### Deprecations
-
--   `Popover`: Remove the arrow. `Popover.Arrow` is deprecated and renders nothing, so remove it from `Popover.Popup`. The popup's background, border, padding, and shadow now sit on the `Popover.Popup` element, which no longer wraps its children in an extra `div` ([#88988](https://github.com/WordPress/gutenberg/pull/88988)).
 
 ### Bug Fixes
 
