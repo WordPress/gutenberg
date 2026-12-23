@@ -234,6 +234,54 @@ describe( 'CustomGradientPicker', () => {
 			).toHaveFocus();
 		} );
 
+		it( 'closes the open color picker of another control point', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue={ THREE_POINTS } />
+			);
+
+			const point = screen.getByRole( 'button', {
+				name: /position 50%/,
+			} );
+			await user.click( point );
+			point.focus();
+			await user.tab( { shift: true } );
+			expect(
+				screen.getByRole( 'button', { name: /position 0%/ } )
+			).toHaveFocus();
+			expect(
+				screen.getByRole( 'slider', { name: 'Color' } )
+			).toBeVisible();
+			await user.keyboard( '{Delete}' );
+
+			await waitFor( () => {
+				expect(
+					screen.queryByRole( 'slider', { name: 'Color' } )
+				).not.toBeInTheDocument();
+			} );
+			expect(
+				screen.getByRole( 'button', { name: /position 50%/ } )
+			).toHaveFocus();
+		} );
+
+		it( 'removes only one control point while the key is held', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			await render(
+				<ControlledCustomGradientPicker
+					initialValue="linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,255,0) 25%,rgb(0,0,0) 50%,rgb(255,255,255) 75%,rgb(0,0,255) 100%)"
+					onChange={ onChange }
+				/>
+			);
+
+			screen.getByRole( 'button', { name: /position 25%/ } ).focus();
+			await user.keyboard( '{Delete>5/}' );
+
+			expect( onChange ).toHaveBeenCalledExactlyOnceWith(
+				'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,0) 50%,rgb(255,255,255) 75%,rgb(0,0,255) 100%)'
+			);
+		} );
+
 		it( 'does not restore a control point removed during a drag', async () => {
 			const user = userEvent.setup();
 			const onChange = vi.fn();

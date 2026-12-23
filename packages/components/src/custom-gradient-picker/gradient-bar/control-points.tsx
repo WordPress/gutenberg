@@ -199,6 +199,9 @@ function ControlPoints( {
 	}, [] );
 
 	const buttonsRef = useRef< ( HTMLButtonElement | null )[] >( [] );
+	const closeOpenDropdownsRef = useRef< ( ( () => void ) | undefined )[] >(
+		[]
+	);
 	const keyboardMoveRef = useRef<
 		| { button: HTMLButtonElement; index: number; position: number }
 		| undefined
@@ -246,6 +249,8 @@ function ControlPoints( {
 	const removeControlPointWithKeyboard = ( index: number ) => {
 		// Stop any active drag.
 		cleanEventListenersRef.current?.();
+		// Dropdowns are keyed by index, so an open one would show another point.
+		closeOpenDropdownsRef.current.forEach( ( close ) => close?.() );
 		// The last point's button unmounts, so focus the previous one.
 		if ( index === controlPoints.length - 1 ) {
 			buttonsRef.current[ index - 1 ]?.focus();
@@ -274,6 +279,10 @@ function ControlPoints( {
 									key={ index }
 									ref={ ( button ) => {
 										buttonsRef.current[ index ] = button;
+										closeOpenDropdownsRef.current[ index ] =
+											button && isOpen
+												? onClose
+												: undefined;
 									} }
 									onClick={ () => {
 										if (
@@ -326,10 +335,8 @@ function ControlPoints( {
 										) {
 											// Keep the key press inside the picker.
 											event.stopPropagation();
-											if ( canRemove ) {
-												if ( isOpen ) {
-													onClose();
-												}
+											// A held key removes only one point.
+											if ( canRemove && ! event.repeat ) {
 												removeControlPointWithKeyboard(
 													index
 												);
