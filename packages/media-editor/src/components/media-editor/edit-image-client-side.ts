@@ -22,6 +22,12 @@ const COPIED_FIELDS = [
 	'alt_text',
 ] as const;
 
+/**
+ * Edits the browser can apply. A save with any other edit goes to the
+ * `/edit` endpoint as a whole.
+ */
+const CLIENT_SIDE_MODIFIERS: ImageEditModifier[ 'type' ][] = [ 'flip' ];
+
 type PendingEdits = Record< string, unknown > | undefined;
 
 /**
@@ -213,6 +219,14 @@ export async function editImageClientSide( {
 	additionalData,
 }: EditImageClientSideArgs ): Promise< number | null > {
 	if ( ! media.id || ! canEditImageClientSide( registry ) ) {
+		return null;
+	}
+
+	if (
+		! modifiers.every( ( { type } ) =>
+			CLIENT_SIDE_MODIFIERS.includes( type )
+		)
+	) {
 		return null;
 	}
 

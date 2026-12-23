@@ -235,6 +235,22 @@ describe( 'editImageClientSide', () => {
 		expect( fetchMock ).not.toHaveBeenCalled();
 	} );
 
+	it( 'falls back when any of the edits cannot run in the browser', async () => {
+		expect(
+			await editImageClientSide( {
+				registry,
+				media,
+				modifiers: [
+					...modifiers,
+					{ type: 'rotate', args: { angle: 90 } },
+				],
+				additionalData: {},
+			} )
+		).toBeNull();
+		expect( fetchMock ).not.toHaveBeenCalled();
+		expect( mockAddEditedImage ).not.toHaveBeenCalled();
+	} );
+
 	it( 'falls back when the original cannot be fetched', async () => {
 		fetchMock.mockResolvedValue( { ok: false } );
 

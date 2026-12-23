@@ -1269,32 +1269,7 @@ function transformWithGainmap(
 }
 
 /**
- * Background colour for the canvas an arbitrary-angle rotation exposes.
- *
- * Transparent where the image has an alpha channel, white otherwise, which
- * is what WordPress core's GD editor produces for the same rotation. White
- * in CMYK is no ink, so zero in every band.
- *
- * @param image Decoded vips image.
- * @return Background pixel value, one entry per band.
- */
-function getRotationBackground( image: Vips.Image ): number[] {
-	if ( image.hasAlpha() || image.interpretation === 'cmyk' ) {
-		return new Array( image.bands ).fill( 0 );
-	}
-	const max = image.format === 'ushort' ? 65535 : 255;
-	return new Array( image.bands ).fill( max );
-}
-
-/**
  * Builds the vips operation for a single edit modifier.
- *
- * Rotation is clockwise-positive, matching the REST `/edit` endpoint. Right
- * angles use the exact `rot*` operations; anything else goes through the
- * interpolating `rotate`, whose output is the rotated image's bounding box,
- * the frame a following `crop` modifier is expressed in. Crop percentages
- * are rounded to whole pixels the way `edit_media_item()` does and clamped
- * so the rectangle never leaves the image.
  *
  * @param modifier Edit modifier.
  * @return Operation to apply, or null for an identity modifier.
@@ -1319,57 +1294,6 @@ function getModifierOperation(
 				return output;
 			};
 		}
-		case 'rotate': {
-			const angle = ( ( modifier.args.angle % 360 ) + 360 ) % 360;
-			if ( angle === 0 ) {
-				return null;
-			}
-			if ( angle === 90 ) {
-				return ( input ) => input.rot90();
-			}
-			if ( angle === 180 ) {
-				return ( input ) => input.rot180();
-			}
-			if ( angle === 270 ) {
-				return ( input ) => input.rot270();
-			}
-			return ( input ) =>
-				input.rotate( angle, {
-					background: getRotationBackground( input ),
-				} );
-		}
-		case 'crop': {
-			const { left, top, width, height } = modifier.args;
-			return ( input ) => {
-				const inputWidth = input.width;
-				const inputHeight = input.pageHeight;
-				const cropLeft = Math.min(
-					Math.max( 0, Math.round( ( inputWidth * left ) / 100 ) ),
-					inputWidth - 1
-				);
-				const cropTop = Math.min(
-					Math.max( 0, Math.round( ( inputHeight * top ) / 100 ) ),
-					inputHeight - 1
-				);
-				const cropWidth = Math.min(
-					Math.max( 1, Math.round( ( inputWidth * width ) / 100 ) ),
-					inputWidth - cropLeft
-				);
-				const cropHeight = Math.min(
-					Math.max( 1, Math.round( ( inputHeight * height ) / 100 ) ),
-					inputHeight - cropTop
-				);
-				if (
-					cropLeft === 0 &&
-					cropTop === 0 &&
-					cropWidth === inputWidth &&
-					cropHeight === inputHeight
-				) {
-					return input;
-				}
-				return input.crop( cropLeft, cropTop, cropWidth, cropHeight );
-			};
-		}
 		default:
 			// Saving without the edit would lose it, so let the caller fall back.
 			throw new Error(
@@ -1381,7 +1305,8 @@ function getModifierOperation(
 }
 
 /**
- * Applies a list of edits to an image. Throws on an edit it does not support.
+ * Applies a list of edits to an image. Throws on an edit it does not support,
+ * which for now is anything but a flip.
  *
  * Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on
  * the server: any pending EXIF orientation is applied first, so the edits
