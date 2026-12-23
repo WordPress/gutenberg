@@ -223,6 +223,40 @@ describe( 'SuggestionContentReconciler', () => {
 		expect( getContent() ).toBe( 'Hello' );
 	} );
 
+	it( 'opens one replace note for a replacement', async () => {
+		const { clientId, getContent } = setup( { content: 'writers: a' } );
+		createSuggestion.mockResolvedValue( { id: 5 } );
+
+		act( () => {
+			overlayRef.current.requestContentSuggestion( {
+				clientId,
+				blockName: TEST_BLOCK_NAME,
+				prevContent: RichTextData.fromHTMLString( 'writers: a' ),
+				plan: {
+					kind: 'replace',
+					actions: [
+						{
+							type: 'replace',
+							start: 0,
+							end: 7,
+							text: 'かきて',
+							newNote: true,
+						},
+					],
+				},
+			} );
+		} );
+		await flushPromises();
+
+		expect( createSuggestion ).toHaveBeenCalledTimes( 1 );
+		expect( createSuggestion.mock.calls[ 0 ][ 0 ].operations ).toEqual( [
+			expect.objectContaining( { suggestionType: 'replace' } ),
+		] );
+		expect( getContent() ).toMatch(
+			/^<mark [^>]*data-suggestion-id="5"[^>]*>かきて<\/mark><mark [^>]*data-suggestion-id="5"[^>]*>writers<\/mark>: a$/
+		);
+	} );
+
 	it( 'does not take a request for a block another entity owns', async () => {
 		const { registry, clientId } = setup();
 		const inner = createBlock( TEST_BLOCK_NAME, { content: 'Hello' } );
