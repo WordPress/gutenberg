@@ -65,6 +65,7 @@ export default function useClipboardHandler() {
 		__unstableIsSelectionMergeable,
 		__unstableGetSelectedBlocksWithPartialSelection,
 		canInsertBlockType,
+		canRemoveBlocks,
 		getBlockRootClientId,
 		getBlockAttributes,
 		getSelectionStart,
@@ -152,6 +153,15 @@ export default function useClipboardHandler() {
 			const expandSelectionIsNeeded =
 				! shouldHandleWholeBlocks && ! isSelectionMergeable;
 			event.preventDefault();
+
+			// Cutting can't remove locked blocks, so leave the blocks and the
+			// clipboard as they are.
+			if (
+				event.type === 'cut' &&
+				! canRemoveBlocks( selectedBlockClientIds )
+			) {
+				return;
+			}
 
 			if ( selectedBlockClientIds.length === 1 ) {
 				flashBlock( selectedBlockClientIds[ 0 ] );
