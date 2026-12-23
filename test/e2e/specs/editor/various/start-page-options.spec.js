@@ -73,6 +73,40 @@ test.describe( 'Start page options', () => {
 		] );
 	} );
 
+	test( 'waits for the welcome guide to be dismissed before opening', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.createNewPost( {
+			postType: 'page',
+			showWelcomeGuide: true,
+		} );
+
+		const welcomeGuide = page.getByRole( 'dialog', {
+			name: 'Welcome to the editor',
+		} );
+		// Include hidden dialogs: if the pattern modal opened on top of the
+		// guide, the guide would hide it from the accessibility tree.
+		const modal = page.getByRole( 'dialog', {
+			name: 'Choose a pattern',
+			includeHidden: true,
+		} );
+
+		await expect( welcomeGuide ).toBeVisible();
+
+		// The pattern modal renders only once the patterns have loaded, so
+		// load them before checking that it stays closed.
+		await page.evaluate( () =>
+			window.wp.data.resolveSelect( 'core' ).getBlockPatterns()
+		);
+		await expect( modal ).toBeHidden();
+
+		await welcomeGuide.getByRole( 'button', { name: 'Close' } ).click();
+
+		await expect( welcomeGuide ).toBeHidden();
+		await expect( modal ).toBeVisible();
+	} );
+
 	test( 'only offers the patterns and categories matching the post type', async ( {
 		admin,
 		page,
