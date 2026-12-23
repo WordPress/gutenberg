@@ -624,6 +624,131 @@ describe( 'SuggestionStoreInterceptor (integration)', () => {
 		} );
 	} );
 
+	describe( 'a change to a value a linked note already suggests', () => {
+		function contentNote( id: number, status: string ) {
+			return {
+				id,
+				status: 'hold',
+				meta: {
+					_wp_suggestion_status: status,
+					_wp_suggestion: JSON.stringify( {
+						schemaVersion: 2,
+						blockName: TEST_BLOCK_NAME,
+						baseRevision: null,
+						operations: [
+							{
+								type: 'attribute-set',
+								attribute: 'content',
+								before: 'Hello',
+								after: 'Suggested',
+							},
+						],
+					} ),
+				},
+			};
+		}
+
+		async function suggestContent( status: string ) {
+			const result = setup( {
+				comments: { 7: contentNote( 7, status ) },
+			} );
+			const { registry, clientId } = result;
+			await act( async () => {
+				registry
+					.dispatch( blockEditorStore )
+					.updateBlockAttributes( clientId, {
+						content: 'Suggested',
+					} );
+			} );
+			await flushSubscribers();
+			await linkNote( registry, clientId, 7 );
+			return result;
+		}
+
+		// A linked note can also be an earlier, already accepted one.
+		it.each( [ 'pending', 'applied' ] )(
+			'keeps the suggestion pending when the same value is picked again and the note reads %s',
+			async ( status ) => {
+				const { registry, clientId } = await suggestContent( status );
+
+				await act( async () => {
+					registry
+						.dispatch( blockEditorStore )
+						.updateBlockAttributes( clientId, {
+							content: 'Suggested',
+						} );
+				} );
+				await flushSubscribers();
+
+				expect( attributesOf( registry, clientId ).content ).toBe(
+					'Hello'
+				);
+				expect( proposalOf( registry, clientId ) ).toEqual( {
+					content: 'Suggested',
+				} );
+			}
+		);
+
+		it( 'keeps every suggestion pending when a multi-selection change repeats one of them', async () => {
+			const blocks = [ 'Hello', 'Other' ].map( ( content ) =>
+				createBlock( TEST_BLOCK_NAME, { content } )
+			);
+			const [ first, second ] = blocks.map( ( b ) => b.clientId );
+			const { registry } = setup( {
+				initialBlocks: blocks,
+				comments: { 7: contentNote( 7, 'pending' ) },
+			} );
+			await act( async () => {
+				registry
+					.dispatch( blockEditorStore )
+					.updateBlockAttributes( first, { content: 'Suggested' } );
+			} );
+			await flushSubscribers();
+			await linkNote( registry, first, 7 );
+
+			await act( async () => {
+				registry
+					.dispatch( blockEditorStore )
+					.updateBlockAttributes( [ first, second ], {
+						content: 'Suggested',
+					} );
+			} );
+			await flushSubscribers();
+
+			expect( attributesOf( registry, first ).content ).toBe( 'Hello' );
+			expect( attributesOf( registry, second ).content ).toBe( 'Other' );
+			for ( const clientId of [ first, second ] ) {
+				expect( proposalOf( registry, clientId ) ).toEqual( {
+					content: 'Suggested',
+				} );
+			}
+		} );
+
+		// The two halves of an accept reach a peer separately: the block
+		// change through the document, the decision through the note.
+		it.each( [ 'pending', 'applied-unsaved' ] )(
+			'adopts an accept from another client while the note reads %s',
+			async ( status ) => {
+				const { registry, clientId } = await suggestContent( status );
+
+				await act( async () => {
+					registry
+						.dispatch( blockEditorStore )
+						.updateBlockAttributes( clientId, {
+							content: 'Suggested',
+							metadata: { noteId: 7 },
+						} );
+				} );
+				await flushSubscribers();
+
+				expect( attributesOf( registry, clientId ).content ).toBe(
+					'Suggested'
+				);
+				expect( markerOf( registry, clientId ) ).toBeUndefined();
+			}
+		);
+	} );
+
 	it( 'stamps a store-level proposal above earlier structural captures', async () => {
 		const { registry, clientId, getOverlay } = setup();
 		const before = getOverlay().getLastContentCaptureSeq();
@@ -2414,162 +2539,110 @@ describe( 'SuggestionStoreInterceptor (integration)', () => {
 } );
 
 describe( 'isAcceptedSuggestionChange', () => {
-	function makeCoreSelect( comments: Record< string, any > ) {
-		return {
-			getSuggestion: ( id: any ) =>
-				getSuggestionNote( comments[ String( id ) ] ?? null ),
-		};
+	const proposal = ( after: any, authorId = 1 ) => ( {
+		type: 'pending-attributes',
+		authorId,
+		after,
+	} );
+
+	function isAccepted( before: any, current: any ) {
+		const baseline = adoptSystemMetadata( before, current );
+		return isAcceptedSuggestionChange(
+			before,
+			baseline,
+			current,
+			diffAttributes( baseline, current )!
+		);
 	}
 
-	function makePayload( operations: any ) {
-		return {
-			meta: {
-				_wp_suggestion: JSON.stringify( {
-					schemaVersion: 1,
-					operations,
-				} ),
-			},
-		};
-	}
+	it( 'returns false when the block proposed nothing', () => {
+		expect( isAccepted( { content: 'A' }, { content: 'B' } ) ).toBe(
+			false
+		);
+	} );
 
-	it( 'returns false when the block has no linked notes', () => {
-		const coreSelect = makeCoreSelect( {} );
-		const delta = { changed: { content: 'Edited' }, restore: {} };
+	it( 'returns true when the proposed values land and the proposal is dropped', () => {
 		expect(
-			isAcceptedSuggestionChange(
-				coreSelect,
-				{ content: 'Edited' },
-				delta
+			isAccepted(
+				{
+					content: 'A',
+					level: 2,
+					metadata: {
+						noteId: 42,
+						suggestion: proposal( { content: 'B', level: 3 } ),
+					},
+				},
+				{ content: 'B', level: 3, metadata: { noteId: 42 } }
+			)
+		).toBe( true );
+	} );
+
+	it( 'returns false when the proposal is still on the block', () => {
+		const metadata = { suggestion: proposal( { level: 3 } ) };
+		expect(
+			isAccepted( { level: 2, metadata }, { level: 3, metadata } )
+		).toBe( false );
+	} );
+
+	it( 'returns false when a changed value was not proposed', () => {
+		expect(
+			isAccepted(
+				{
+					content: 'A',
+					level: 2,
+					metadata: { suggestion: proposal( { level: 3 } ) },
+				},
+				{ content: 'B', level: 3 }
 			)
 		).toBe( false );
 	} );
 
-	it( 'returns false when the change does not match any suggestion `after`', () => {
-		const coreSelect = makeCoreSelect( {
-			42: makePayload( [
+	it( 'recognizes one of two nested proposals', () => {
+		const mine = proposal( { content: 'B' }, 1 );
+		const theirs = proposal( { level: 3 }, 2 );
+		expect(
+			isAccepted(
 				{
-					type: 'attribute-set',
-					attribute: 'content',
-					after: 'Suggested',
+					content: 'A',
+					level: 2,
+					metadata: { suggestion: { ...mine, nested: [ theirs ] } },
 				},
-			] ),
-		} );
-		const current = { content: 'Edited', metadata: { noteId: [ 42 ] } };
-		const delta = { changed: { content: 'Edited' }, restore: {} };
-		expect( isAcceptedSuggestionChange( coreSelect, current, delta ) ).toBe(
-			false
-		);
+				{ content: 'A', level: 3, metadata: { suggestion: mine } }
+			)
+		).toBe( true );
 	} );
 
-	it( 'returns true when the change matches a suggestion `after` value', () => {
-		const coreSelect = makeCoreSelect( {
-			42: makePayload( [
+	it( 'recognizes a proposed block name, which keeps the other metadata', () => {
+		expect(
+			isAccepted(
 				{
-					type: 'attribute-set',
-					attribute: 'content',
-					after: 'Suggested',
+					metadata: {
+						name: 'Old',
+						noteId: 42,
+						suggestion: proposal( { metadata: { name: 'New' } } ),
+					},
 				},
-			] ),
-		} );
-		const current = { content: 'Suggested', metadata: { noteId: [ 42 ] } };
-		const delta = { changed: { content: 'Suggested' }, restore: {} };
-		expect( isAcceptedSuggestionChange( coreSelect, current, delta ) ).toBe(
-			true
-		);
+				{ metadata: { name: 'New', noteId: 42 } }
+			)
+		).toBe( true );
 	} );
 
-	it( 'matches across multiple notes and multiple changed keys', () => {
-		const coreSelect = makeCoreSelect( {
-			42: makePayload( [
+	it( 'matches a proposed string against the rich text it becomes', () => {
+		expect(
+			isAccepted(
 				{
-					type: 'attribute-set',
-					attribute: 'content',
-					after: 'Suggested',
+					content: RichTextData.fromHTMLString( 'A' ),
+					metadata: {
+						noteId: 42,
+						suggestion: proposal( { content: 'B' } ),
+					},
 				},
-			] ),
-			43: makePayload( [
-				{ type: 'attribute-set', attribute: 'level', after: 3 },
-			] ),
-		} );
-		const current = {
-			content: 'Suggested',
-			level: 3,
-			metadata: { noteId: [ 42, 43 ] },
-		};
-		const delta = {
-			changed: { content: 'Suggested', level: 3 },
-			restore: {},
-		};
-		expect( isAcceptedSuggestionChange( coreSelect, current, delta ) ).toBe(
-			true
-		);
-	} );
-
-	it( 'returns false when only some changed keys are matched', () => {
-		const coreSelect = makeCoreSelect( {
-			42: makePayload( [
 				{
-					type: 'attribute-set',
-					attribute: 'content',
-					after: 'Suggested',
-				},
-			] ),
-		} );
-		const current = {
-			content: 'Suggested',
-			level: 3,
-			metadata: { noteId: [ 42 ] },
-		};
-		const delta = {
-			changed: { content: 'Suggested', level: 3 },
-			restore: {},
-		};
-		expect( isAcceptedSuggestionChange( coreSelect, current, delta ) ).toBe(
-			false
-		);
-	} );
-
-	it( 'returns false when the core-data selectors are unavailable', () => {
-		const current = { content: 'Suggested', metadata: { noteId: [ 42 ] } };
-		const delta = { changed: { content: 'Suggested' }, restore: {} };
-		expect( isAcceptedSuggestionChange( null, current, delta ) ).toBe(
-			false
-		);
-	} );
-
-	it( 'matches across the wrapper/string boundary (RichTextData vs JSON)', () => {
-		// Mimic a RichTextData wrapper: an object with no enumerable keys
-		// whose `String()` projection equals the JSON-decoded `after` value.
-		class FakeRichTextData {
-			constructor( text: string ) {
-				// A real class field would be enumerable and break the
-				// no-enumerable-keys premise, so the property is defined
-				// imperatively and read back through a cast.
-				Object.defineProperty( this, '_text', {
-					value: text,
-					enumerable: false,
-				} );
-			}
-			toString() {
-				return ( this as any )._text;
-			}
-		}
-		const coreSelect = makeCoreSelect( {
-			42: makePayload( [
-				{ type: 'attribute-set', attribute: 'content', after: 'Hello' },
-			] ),
-		} );
-		const current = {
-			content: new FakeRichTextData( 'Hello' ),
-			metadata: { noteId: [ 42 ] },
-		};
-		const delta = {
-			changed: { content: new FakeRichTextData( 'Hello' ) },
-			restore: {},
-		};
-		expect( isAcceptedSuggestionChange( coreSelect, current, delta ) ).toBe(
-			true
-		);
+					content: RichTextData.fromHTMLString( 'B' ),
+					metadata: { noteId: 42 },
+				}
+			)
+		).toBe( true );
 	} );
 } );
 
