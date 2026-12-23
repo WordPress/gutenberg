@@ -203,7 +203,8 @@ export default function useClipboardHandler() {
 				! isMultiSelection &&
 				isBlockEntirelySelected( ownerDocument, clientId );
 			const isFullySelected = __unstableIsFullySelected();
-			const mode = isFullySelected ? 'BLOCKS' : 'AUTO';
+			const mode =
+				isFullySelected || isMultiSelection ? 'BLOCKS' : 'AUTO';
 
 			// Paste and drop events carry readable data.
 			const clipboardData = (
@@ -212,7 +213,7 @@ export default function useClipboardHandler() {
 					: event.clipboardData
 			)!;
 			const isInternal = clipboardData.getData( 'rich-text' ) === 'true';
-			if ( isInternal ) {
+			if ( isInternal && ! isMultiSelection ) {
 				return { type: 'native' };
 			}
 			const { plainText, html, files } = getPasteEventData( {

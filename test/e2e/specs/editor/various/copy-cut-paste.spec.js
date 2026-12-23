@@ -606,6 +606,57 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		);
 	} );
 
+	test( 'should paste single line text over partial cross-block selection', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B block' );
+		// Partial select from both blocks.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		pageUtils.setClipboardData( { plainText: 'REPLACEMENT' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'A REPLACEMENT' },
+			},
+			{ name: 'core/paragraph', attributes: { content: 'block' } },
+		] );
+	} );
+
+	test( 'should paste text copied in the editor over partial cross-block selection', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B copied' );
+		// Copy part of a paragraph.
+		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 6 } );
+		await pageUtils.pressKeys( 'primary+c' );
+		// Partial select from both blocks.
+		await page.keyboard.press( 'ArrowLeft' );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'A copied' } },
+			{ name: 'core/paragraph', attributes: { content: 'copied' } },
+		] );
+	} );
+
 	test( 'should cut partial selection and merge like a normal `delete` - not forward', async ( {
 		editor,
 		page,
