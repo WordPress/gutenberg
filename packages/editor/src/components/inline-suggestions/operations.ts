@@ -709,7 +709,12 @@ export function rejectInlineFormat(
 			( format: any ) => ! isSuggestionFormat( format )
 		);
 		const stack = [ ...markers, ...content ];
-		formats[ index ] = ( stack.length ? stack : undefined ) as any;
+		if ( stack.length ) {
+			formats[ index ] = stack as any;
+		} else {
+			// A hole, as RichText reads every entry it finds as an array.
+			delete formats[ index ];
+		}
 	} );
 	return new RichTextData(
 		canonicalizeSuggestionStack( { ...record, formats } ) as any

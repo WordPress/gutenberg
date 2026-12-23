@@ -796,6 +796,16 @@ describe( 'inline format operations', () => {
 			expect( result.toHTMLString() ).toBe( 'a <strong>word</strong> b' );
 		} );
 
+		it( 'leaves no format entry on characters restored to plain text', () => {
+			const value = RichTextData.fromHTMLString(
+				`a ${ fmt( 5, '<strong>word</strong>' ) } b`
+			);
+			const { formats } = rejectInlineFormat( value, 5, 'word' );
+			// RichText reads every entry as an array, so plain characters
+			// have to be holes, not `undefined`.
+			expect( Object.keys( formats ) ).toEqual( [] );
+		} );
+
 		it( 'leaves an unrelated marker intact', () => {
 			const value = RichTextData.fromHTMLString(
 				`${ fmt( 1, '<strong>one</strong>' ) } and ${ add( 2, 'two' ) }`
