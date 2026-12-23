@@ -12,9 +12,18 @@ import { isBlockOwnedByCurrentPost } from './block-ownership';
 import {
 	SUGGESTION_TYPE_ADDITION,
 	SUGGESTION_TYPE_DELETION,
+	SUGGESTION_TYPE_REPLACEMENT,
 	applyEditPlan,
 } from '../inline-suggestions';
 import type { MarkerAction } from '../inline-suggestions/reconcile-edit';
+
+/** The kind of note each note-opening action creates. */
+const NOTE_TYPE_BY_ACTION: Partial< Record< MarkerAction[ 'type' ], string > > =
+	{
+		'insert-add': SUGGESTION_TYPE_ADDITION,
+		'wrap-del': SUGGESTION_TYPE_DELETION,
+		replace: SUGGESTION_TYPE_REPLACEMENT,
+	};
 
 /**
  * Stable comparison key for a `content` attribute value: the HTML string for
@@ -52,8 +61,9 @@ export function contentKey( value: any ): string | null {
  * why this is a singleton, mirroring `SuggestionFormatKeyboard`.
  *
  * Only plans this handler can execute end to end are routed here by the HOC:
- * every action either opens a fresh note (`insert-add`, `wrap-del`) or grows a
- * marker that already has one (`grow-add`, which needs no note work at all).
+ * every action either opens a fresh note (`insert-add`, `wrap-del`,
+ * `replace`) or grows a marker that already has one (`grow-add`, which needs
+ * no note work at all).
  * Plans that would retire a note, or that the diff can't resolve, are left to
  * the overlay path.
  *
@@ -128,17 +138,11 @@ export default function SuggestionContentReconciler() {
 			const ids = [];
 			try {
 				// Open one note per action that needs a fresh id, in the order
-				// the actions appear — the same order `applyEditPlan` consumes
-				// `ids`. A `wrap-del` action becomes a deletion note; every other
-				// id-consuming action (`insert-add`) becomes an addition note.
+				// the actions appear: the order `applyEditPlan` consumes `ids`.
 				for ( const action of actions ) {
 					if ( ! action.newNote ) {
 						continue;
 					}
-					const suggestionType =
-						action.type === 'wrap-del'
-							? SUGGESTION_TYPE_DELETION
-							: SUGGESTION_TYPE_ADDITION;
 					const record = await createSuggestion( {
 						clientId,
 						blockName,
@@ -146,7 +150,8 @@ export default function SuggestionContentReconciler() {
 							{
 								type: INLINE_OP_TYPE,
 								attribute: attributeKey,
-								suggestionType,
+								suggestionType:
+									NOTE_TYPE_BY_ACTION[ action.type ],
 							},
 						],
 					} );

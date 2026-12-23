@@ -511,6 +511,74 @@ test.describe( 'Suggest mode: overlay-retirement safety net (Phase 0)', () => {
 		expect( serialized ).toContain( 'data-suggestion-type="add"' );
 	} );
 
+	test( 'seam: an IME composition over a selected word becomes one replacement that leaves the punctuation alone', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'three kinds of writers: those who' },
+		} );
+
+		await switchIntent( page, 'Suggesting' );
+
+		const paragraph = editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.first();
+		// Select "writers", the way a double-click does.
+		await paragraph.click();
+		await page.keyboard.press( 'Home' );
+		for ( let i = 0; i < 'three kinds of '.length; i++ ) {
+			await page.keyboard.press( 'ArrowRight' );
+		}
+		for ( let i = 0; i < 'writers'.length; i++ ) {
+			await page.keyboard.press( 'Shift+ArrowRight' );
+		}
+
+		const saved = waitForSuggestionSaved( page );
+		const session = await page.context().newCDPSession( page );
+		await session.send( 'Input.imeSetComposition', {
+			text: 'かきて',
+			selectionStart: 3,
+			selectionEnd: 3,
+		} );
+		await session.send( 'Input.insertText', { text: 'かきて' } );
+		await saved;
+
+		const addMarker = paragraph.locator(
+			`${ SUGGESTION_MARK }[data-suggestion-type="add"]`
+		);
+		const delMarker = paragraph.locator(
+			`${ SUGGESTION_MARK }[data-suggestion-type="del"]`
+		);
+		await expect( addMarker ).toHaveText( 'かきて' );
+		await expect( delMarker ).toHaveText( 'writers' );
+
+		// One suggestion: both runs carry the id of the block's only note.
+		const [ { noteIds } ] = await getParagraphs( page );
+		expect( noteIds ).toHaveLength( 1 );
+		for ( const marker of [ addMarker, delMarker ] ) {
+			await expect( marker ).toHaveAttribute(
+				'data-suggestion-id',
+				String( noteIds[ 0 ] )
+			);
+		}
+
+		// Typing on continues the replacement from the end of the new text.
+		await page.keyboard.type( 'x' );
+		await expect( addMarker ).toHaveText( 'かきてx' );
+
+		const sidebar = await openNotesSidebar( page );
+		const accept = sidebar.getByRole( 'button', {
+			name: 'Accept suggestion',
+		} );
+		await expect( accept ).toHaveCount( 1 );
+		await accept.click();
+		await expect
+			.poll( async () => ( await getParagraphs( page ) )[ 0 ].content )
+			.toBe( 'three kinds of かきてx: those who' );
+	} );
+
 	test( 'invariant: a delete straddling a formatting change becomes a deletion over it, not an overlay', async ( {
 		editor,
 		page,
