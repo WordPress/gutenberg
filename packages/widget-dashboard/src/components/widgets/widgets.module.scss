@@ -20,6 +20,8 @@
  */
 .tile-edit-mode {
 	box-shadow: var(--wpds-shadow-outer-xs);
+	/* The shadow token draws the edge, so hide the Card's stroke. It still shows in forced-colors mode. */
+	border-color: transparent;
 }
 
 .tile-edit-mode:focus-visible {
@@ -39,6 +41,11 @@
 	height: 100%;
 }
 
+/*
+ * The preview is scaled up, so it covers the ring the frame's shadow draws.
+ * Bring back the Card's stroke as its edge.
+ */
 .drag-preview .tile {
 	box-shadow: none;
+	border-color: var(--wpds-color-stroke-surface-neutral);
 }
