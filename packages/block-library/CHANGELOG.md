@@ -71,7 +71,7 @@
 -   Image, Audio, Video, File, Playlist Track: Upload a pasted or dropped file once, instead of once more for every block preview, such as each post in a Query Loop ([#88494](https://github.com/WordPress/gutenberg/pull/88494)).
 -   Image: Open the overridden image in the lightbox when a synced pattern overrides the image ([#88519](https://github.com/WordPress/gutenberg/pull/88519)).
 -   RSS: Fix PHP deprecation notices for feed items without a title or link ([#86836](https://github.com/WordPress/gutenberg/pull/86836)).
--   Navigation: Don't add a page created from the link UI as a Navigation Link when the Navigation block has a Page List, which already lists it ([#87381](https://github.com/WordPress/gutenberg/pull/87381)).
+-   Navigation: Don't add a published page created from the link UI as a Navigation Link when the Navigation block has a Page List, which already lists it ([#87381](https://github.com/WordPress/gutenberg/pull/87381)).
 
 ## 12.3.0 (2026-12-02)
 

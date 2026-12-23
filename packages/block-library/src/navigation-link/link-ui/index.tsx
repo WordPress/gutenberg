@@ -123,13 +123,15 @@ function UnforwardedLinkUI(
 
 	const handlePageCreated = ( pageLink: CreatedPageLink ) => {
 		// A Page List of top-level pages in the same Navigation already lists
-		// the new page, so don't add a link to it as well.
+		// the new page once it is published, so don't add a link to it as well.
+		// Drafts don't show in the Page List, so they still get a link.
 		const [ navigationClientId ] = getBlockParentsByBlockName(
 			clientId,
 			'core/navigation',
 			true
 		);
 		const hasPageList =
+			pageLink.status === 'publish' &&
 			navigationClientId &&
 			getClientIdsOfDescendants( navigationClientId ).some(
 				( descendantId ) =>
