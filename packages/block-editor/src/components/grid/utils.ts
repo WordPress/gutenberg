@@ -335,7 +335,7 @@ export function getClosestTrack(
  * @param position The distance from the start of the grid along that axis.
  * @return The track index, or zero when there are no tracks.
  */
-export function getTrackAtPosition( tracks: GridTrack[], position: number ) {
+function getTrackAtPosition( tracks: GridTrack[], position: number ) {
 	return (
 		tracks.findIndex(
 			( track, index ) =>
