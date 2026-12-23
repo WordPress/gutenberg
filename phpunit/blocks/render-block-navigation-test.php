@@ -578,24 +578,28 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Every list container is cleaned, including a second list after a non list item, and submenu lists are untouched.
+	 * Every list container is cleaned, including a second list after a non list item. Submenu lists get no font size.
 	 *
 	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_inner_blocks_html
 	 */
 	public function test_font_size_is_removed_from_each_container_list() {
 		$markup = do_blocks(
-			'<!-- wp:navigation {"overlayMenu":"never","style":{"typography":{"fontSize":"2em"}}} --><!-- wp:navigation-link {"label":"One","url":"/","kind":"custom"} /--><!-- wp:navigation-submenu {"label":"Two","url":"/two","kind":"custom"} --><!-- wp:navigation-link {"label":"Child","url":"/child","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation -->'
+			'<!-- wp:navigation {"overlayMenu":"never","style":{"typography":{"fontSize":"2em"}}} --><!-- wp:navigation-link {"label":"One","url":"/","kind":"custom"} /--><!-- wp:navigation-submenu {"label":"Two","url":"/two","kind":"custom"} --><!-- wp:navigation-link {"label":"Child","url":"/child","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- wp:search {"label":"Search","buttonText":"Search"} /--><!-- wp:navigation-link {"label":"Three","url":"/three","kind":"custom"} /--><!-- /wp:navigation -->'
 		);
 
 		$processor  = new WP_HTML_Tag_Processor( $markup );
 		$containers = 0;
+		$submenus   = 0;
 		while ( $processor->next_tag( 'ul' ) ) {
 			if ( $processor->has_class( 'wp-block-navigation__container' ) ) {
 				++$containers;
-				$this->assertStringNotContainsString( 'font-size', (string) $processor->get_attribute( 'style' ) );
+			} elseif ( $processor->has_class( 'wp-block-navigation__submenu-container' ) ) {
+				++$submenus;
 			}
+			$this->assertStringNotContainsString( 'font-size', (string) $processor->get_attribute( 'style' ) );
 		}
-		$this->assertGreaterThan( 0, $containers );
+		$this->assertSame( 2, $containers, 'The non list item splits the menu into two container lists.' );
+		$this->assertSame( 1, $submenus );
 	}
 
 	/**

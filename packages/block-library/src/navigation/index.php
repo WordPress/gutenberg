@@ -294,7 +294,7 @@ class WP_Navigation_Block_Renderer {
 	 * applied to the wrapper and inherited by the lists. Repeating it would
 	 * multiply relative values such as `em`, `%` or `rem` based presets.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $attributes Serialized HTML attributes.
 	 * @return string The attributes without font size classes or styles.
