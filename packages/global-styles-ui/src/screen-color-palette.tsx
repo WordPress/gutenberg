@@ -15,11 +15,15 @@ function ScreenColorPalette( { name }: { name?: string } ) {
 				) }
 			/>
 			<Tabs.Root defaultValue="color">
-				<Tabs.List fill>
-					<Tabs.Tab value="color">{ __( 'Color' ) }</Tabs.Tab>
-					<Tabs.Tab value="gradient">{ __( 'Gradient' ) }</Tabs.Tab>
-					<Tabs.Tab value="duotone">{ __( 'Duotone' ) }</Tabs.Tab>
-				</Tabs.List>
+				<div className="global-styles-ui-color-palette__tablist-container">
+					<Tabs.List fill>
+						<Tabs.Tab value="color">{ __( 'Color' ) }</Tabs.Tab>
+						<Tabs.Tab value="gradient">
+							{ __( 'Gradient' ) }
+						</Tabs.Tab>
+						<Tabs.Tab value="duotone">{ __( 'Duotone' ) }</Tabs.Tab>
+					</Tabs.List>
+				</div>
 				<Tabs.Panel value="color" tabIndex={ -1 }>
 					<ColorPalettePanel name={ name } />
 				</Tabs.Panel>

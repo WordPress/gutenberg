@@ -335,6 +335,11 @@
 	height: 100%;
 }
 
+// Align the tabs with the content of the panels.
+.global-styles-ui-color-palette__tablist-container {
+	padding-inline: variables.$grid-unit-20;
+}
+
 .global-styles-ui-sidebar__navigator-screen .single-column {
 	grid-column: span 1;
 }

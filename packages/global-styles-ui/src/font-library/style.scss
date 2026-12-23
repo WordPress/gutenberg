@@ -210,6 +210,8 @@ $footer-height: 90px;
 	position: sticky;
 	top: 0;
 	padding-block-end: variables.$grid-unit-10;
+	// Align with the panels, inside the transparent border of the modal content.
+	padding-inline: calc(#{ variables.$grid-unit-30 } - var(--wpds-border-width-focus));
 	background: colors.$white;
 	z-index: 1;
 }
