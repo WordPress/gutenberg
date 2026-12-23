@@ -207,6 +207,10 @@ export default function PostFeaturedImageEdit( {
 		[ clientId, featuredImage, postTypeSlug, postId ]
 	);
 
+	// Named as the post sidebar names it, by the post type's own label.
+	const setFeaturedImageLabel =
+		postType?.labels?.set_featured_image || __( 'Set featured image' );
+
 	const mediaUrl =
 		( sizeSlug
 			? media?.media_details?.sizes?.[ sizeSlug ]?.source_url
@@ -317,7 +321,7 @@ export default function PostFeaturedImageEdit( {
 				name={
 					featuredImage || temporaryURL
 						? __( 'Replace' )
-						: __( 'Add a featured image' )
+						: setFeaturedImageLabel
 				}
 			/>
 		</BlockControls>
@@ -349,7 +353,7 @@ export default function PostFeaturedImageEdit( {
 						onError={ onUploadError }
 						onReset={ onResetImage }
 						isUploading={ !! temporaryURL }
-						emptyLabel={ __( 'Add a featured image' ) }
+						emptyLabel={ setFeaturedImageLabel }
 					/>
 				</ToolsPanelItem>
 			</ToolsPanel>
@@ -569,7 +573,6 @@ export default function PostFeaturedImageEdit( {
 		);
 	}
 
-	const label = __( 'Add a featured image' );
 	const imageStyles: CSSProperties = {
 		...borderProps.style,
 		...shadowProps.style,
@@ -606,7 +609,7 @@ export default function PostFeaturedImageEdit( {
 							__next40pxDefaultSize
 							icon={ upload }
 							variant="primary"
-							label={ label }
+							label={ setFeaturedImageLabel }
 							showTooltip
 							tooltipPosition="top center"
 							onClick={ () => {
