@@ -345,9 +345,7 @@ function gutenberg_enqueue_stored_styles( $options = array() ) {
 	 * Since the corresponding action hook in Core is removed below,
 	 * this function should still honour any styles stored using the Core Style Engine store.
 	 */
-	if ( class_exists( 'WP_Style_Engine_CSS_Rules_Store' ) ) {
-		$additional_stores = array_merge( $additional_stores, WP_Style_Engine_CSS_Rules_Store::get_stores() );
-	}
+	$additional_stores = array_merge( $additional_stores, WP_Style_Engine_CSS_Rules_Store::get_stores() );
 
 	foreach ( array_keys( $additional_stores ) as $store_name ) {
 		if ( in_array( $store_name, $core_styles_keys, true ) ) {

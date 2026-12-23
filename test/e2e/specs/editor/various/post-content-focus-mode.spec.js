@@ -20,11 +20,13 @@ test.describe( 'Post Content focus mode', () => {
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
+		// The REST API only lists template parts of the active theme, so
+		// delete them before switching away from emptytheme.
+		await requestUtils.deleteAllTemplates( 'wp_template_part' );
 		await requestUtils.activateTheme( 'twentytwentyone' );
 		await requestUtils.resetPreferences();
 		await requestUtils.deleteAllPosts();
 		await requestUtils.deleteAllBlocks();
-		await requestUtils.deleteAllTemplates( 'wp_template_part' );
 	} );
 
 	test( 'inserts blocks into Post Content from different selection states', async ( {
