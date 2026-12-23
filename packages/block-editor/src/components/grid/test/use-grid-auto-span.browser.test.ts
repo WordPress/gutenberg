@@ -600,6 +600,45 @@ describe( 'useGridAutoSpan', () => {
 			expect( getGridLayout( gridClientId )?.rowCount ).toBe( 5 );
 		} );
 
+		it( 'expands a newly drawn area to fit its placeholder, including adding rows when necessary', async () => {
+			await renderHook( () =>
+				useGridAutoSpan( { clientId: gridClientId } )
+			);
+			flushFrame();
+
+			const newChild = createBlock( BLOCK_NAME, {
+				style: {
+					layout: {
+						columnStart: 3,
+						rowStart: 2,
+						columnSpan: 1,
+						rowSpan: 2,
+					},
+				},
+			} );
+			const newItem = createItemElement( newChild.clientId, gridElement );
+			// The placeholder needs more space before any content is entered.
+			newItem.content.width = 250;
+			newItem.content.height = 350;
+			await act( async () => {
+				await dispatch( blockEditorStore ).insertBlock(
+					newChild,
+					1,
+					gridClientId
+				);
+			} );
+			flushFrame();
+			flushFrame();
+
+			expect( getItemLayout( newChild.clientId ) ).toMatchObject( {
+				columnStart: 1,
+				rowStart: 2,
+				columnSpan: 3,
+				rowSpan: 4,
+			} );
+			expect( getGridLayout( gridClientId )?.rowCount ).toBe( 5 );
+		} );
+
 		it( 'shrinks automatically grown spans when content gets smaller', async () => {
 			const { unmount } = await renderHook( () =>
 				useGridAutoSpan( { clientId: gridClientId } )

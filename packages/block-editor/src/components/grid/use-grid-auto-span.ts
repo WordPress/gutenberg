@@ -533,12 +533,18 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						Math.abs( itemState.rowHeight - rowHeight ) > 1 );
 				// Preserve the saved size until content, attributes, or cell sizes
 				// change. User overrides also survive viewport changes.
+				// Newly inserted blocks can grow immediately to fit their content.
+				const preserveSavedSize =
+					! hasNewSize ||
+					__unstableGetLastBlockChangeHistoryMode() === 'ignore';
 				let preserveInitialColumnSpan =
 					itemState?.preserveInitialColumnSpan ??
-					isPositiveInteger( itemLayout.columnSpan );
+					( preserveSavedSize &&
+						isPositiveInteger( itemLayout.columnSpan ) );
 				let preserveInitialRowSpan =
 					itemState?.preserveInitialRowSpan ??
-					isPositiveInteger( itemLayout.rowSpan );
+					( preserveSavedSize &&
+						isPositiveInteger( itemLayout.rowSpan ) );
 				let hasUserColumnSpanOverride =
 					itemState?.hasUserColumnSpanOverride ?? false;
 				let hasUserRowSpanOverride =
