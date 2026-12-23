@@ -313,9 +313,9 @@ test.describe( 'Gallery', () => {
 			page.getByRole( 'radio', { name: 'Gallery Grid' } )
 		).toBeChecked();
 		await page.getByRole( 'tab', { name: 'Settings' } ).click();
-		await expect( page.getByLabel( 'Crop images to fit' ) ).toHaveCount(
-			0
-		);
+		await expect(
+			page.getByLabel( 'Crop images to fit' )
+		).not.toBeChecked();
 		await page.getByRole( 'tab', { name: 'Styles' } ).click();
 		await expect( page.getByText( 'Max. columns' ) ).toBeVisible();
 
@@ -390,6 +390,91 @@ test.describe( 'Gallery', () => {
 						window.getComputedStyle( element ).gridColumnEnd
 				)
 		).toBe( '-1' );
+	} );
+
+	test( 'crops Grid images to fill their cells in the editor and on the front end', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/gallery',
+			attributes: {
+				layout: { type: 'grid', columnCount: 2 },
+			},
+			innerBlocks: [
+				{
+					name: 'core/image',
+					attributes: {
+						id: landscapeMedia.id,
+						url: landscapeMedia.source_url,
+						caption: 'Landscape image',
+					},
+				},
+				{
+					name: 'core/image',
+					attributes: {
+						id: uploadedMedia.id,
+						url: uploadedMedia.source_url,
+					},
+				},
+			],
+		} );
+
+		const gallery = editor.canvas.locator( '.wp-block-gallery' );
+		await editor.selectBlocks( gallery );
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole( 'tab', { name: 'Settings' } ).click();
+		await page.getByLabel( 'Crop images to fit' ).check();
+
+		const editorImages = gallery.locator( '.wp-block-image img' );
+		await expect( editorImages.first() ).toHaveCSS( 'object-fit', 'cover' );
+		await expect
+			.poll( async () => {
+				const first = await editorImages.first().boundingBox();
+				const second = await editorImages.last().boundingBox();
+				if ( ! first || ! second ) {
+					return Number.POSITIVE_INFINITY;
+				}
+				return Math.max(
+					Math.abs( first.height - second.height ),
+					Math.abs( first.width - second.width )
+				);
+			} )
+			.toBeLessThan( 1 );
+		await expect(
+			gallery.locator( '.wp-block-image figcaption' )
+		).toHaveCSS( 'position', 'absolute' );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const renderedGallery = page.locator(
+			'.wp-block-gallery.is-layout-grid'
+		);
+		await expect( renderedGallery ).toHaveClass( /is-cropped/ );
+		const renderedImages = renderedGallery.locator( '.wp-block-image img' );
+		await expect( renderedImages.first() ).toHaveCSS(
+			'object-fit',
+			'cover'
+		);
+		await expect
+			.poll( async () => {
+				const first = await renderedImages.first().boundingBox();
+				const second = await renderedImages.last().boundingBox();
+				if ( ! first || ! second ) {
+					return Number.POSITIVE_INFINITY;
+				}
+				return Math.max(
+					Math.abs( first.height - second.height ),
+					Math.abs( first.width - second.width )
+				);
+			} )
+			.toBeLessThan( 1 );
+		await expect(
+			renderedGallery.locator( '.wp-block-image figcaption' )
+		).toHaveCSS( 'position', 'absolute' );
 	} );
 
 	test( "uploaded images' captions can be edited", async ( {
@@ -625,59 +710,77 @@ test.describe( 'Gallery', () => {
 
 	// Regression test for the dynamic gallery preview, where the gallery's
 	// layout must be passed to `useBlockPreview` for the crop to apply.
-	test( 'crops images to a uniform height in a dynamic gallery', async ( {
-		admin,
-		editor,
-		requestUtils,
-	} ) => {
-		// A dynamic gallery resolves the images attached to the post being
-		// edited, so create a post and attach two different-aspect-ratio
-		// images to it.
-		const post = await requestUtils.createPost( {
-			title: 'Dynamic gallery',
-			status: 'draft',
-		} );
-		for ( const file of [
-			'./assets/200x150_e2e_test_image_opaque.png',
-			'./assets/10x10_e2e_test_image_z9T8jK.png',
-		] ) {
-			const media = await requestUtils.uploadMedia( file );
-			await requestUtils.rest( {
-				method: 'POST',
-				path: `/wp/v2/media/${ media.id }`,
-				data: { post: post.id },
+	for ( const layoutType of [ 'flex', 'grid' ] ) {
+		test( `crops images to a uniform height in a dynamic gallery with the ${ layoutType } layout`, async ( {
+			admin,
+			editor,
+			requestUtils,
+			page,
+		} ) => {
+			// A dynamic gallery resolves the images attached to the post being
+			// edited, so create a post and attach two different-aspect-ratio
+			// images to it.
+			const post = await requestUtils.createPost( {
+				title: 'Dynamic gallery',
+				status: 'draft',
 			} );
-		}
+			for ( const file of [
+				'./assets/200x150_e2e_test_image_opaque.png',
+				'./assets/10x10_e2e_test_image_z9T8jK.png',
+			] ) {
+				const media = await requestUtils.uploadMedia( file );
+				await requestUtils.rest( {
+					method: 'POST',
+					path: `/wp/v2/media/${ media.id }`,
+					data: { post: post.id },
+				} );
+			}
 
-		await admin.editPost( post.id );
-		await editor.insertBlock( {
-			name: 'core/gallery',
-			attributes: {
-				dynamicContent: { source: 'core/attached-media' },
-				linkTo: 'media',
-			},
+			await admin.editPost( post.id );
+			await editor.insertBlock( {
+				name: 'core/gallery',
+				attributes: {
+					dynamicContent: { source: 'core/attached-media' },
+					layout: { type: layoutType, columnCount: 2 },
+					gridImageCrop: layoutType === 'grid',
+					linkTo: 'media',
+				},
+			} );
+
+			const images = editor.canvas.locator(
+				'[data-type="core/gallery"] img'
+			);
+			// Wait for the dynamic source to resolve and preview both images.
+			await expect( images ).toHaveCount( 2 );
+
+			// With cropping enabled, both previewed images render at the same
+			// height. Poll so the assertion waits for the images to load and the
+			// layout to settle.
+			await expect
+				.poll( async () => {
+					const firstBox = await images.nth( 0 ).boundingBox();
+					const secondBox = await images.nth( 1 ).boundingBox();
+					if ( ! firstBox || ! secondBox ) {
+						return Number.POSITIVE_INFINITY;
+					}
+					return Math.abs( firstBox.height - secondBox.height );
+				} )
+				.toBeLessThanOrEqual( 1 );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+			const renderedGallery = page.locator( '.wp-block-gallery' );
+			await expect( renderedGallery ).toHaveClass( /is-cropped/ );
+			const renderedImages = renderedGallery.locator(
+				'.wp-block-image img'
+			);
+			await expect( renderedImages ).toHaveCount( 2 );
+			await expect( renderedImages.first() ).toHaveCSS(
+				'object-fit',
+				'cover'
+			);
 		} );
-
-		const images = editor.canvas.locator(
-			'[data-type="core/gallery"] img'
-		);
-		// Wait for the dynamic source to resolve and preview both images.
-		await expect( images ).toHaveCount( 2 );
-
-		// With cropping enabled, both previewed images render at the same
-		// height. Poll so the assertion waits for the images to load and the
-		// layout to settle.
-		await expect
-			.poll( async () => {
-				const firstBox = await images.nth( 0 ).boundingBox();
-				const secondBox = await images.nth( 1 ).boundingBox();
-				if ( ! firstBox || ! secondBox ) {
-					return Number.POSITIVE_INFINITY;
-				}
-				return Math.abs( firstBox.height - secondBox.height );
-			} )
-			.toBeLessThanOrEqual( 1 );
-	} );
+	}
 } );
 
 class GalleryBlockUtils {
