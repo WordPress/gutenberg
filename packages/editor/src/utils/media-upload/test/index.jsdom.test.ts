@@ -102,6 +102,9 @@ describe( 'mediaUpload', () => {
 			finishUpload( startedUpload( index ) );
 			await waitForQueue();
 		}
+		// After the uploads have finished, so that a test using fake timers
+		// has the slot timers of its uploads cleared first.
+		vi.useRealTimers();
 	} );
 
 	it( 'uploads a batch when the caller takes more than one file', () => {
@@ -445,6 +448,99 @@ describe( 'mediaUpload', () => {
 				mediaUpload( { filesList: [ file( 'a.png' ) ] } )
 			).toThrow( 'Unexpected failure' );
 			expect( unlockPostSaving ).toHaveBeenCalled();
+		} );
+
+		it( 'frees the slot of a call whose onFileChange throws for a failed file', async () => {
+			mediaUpload( {
+				filesList: [ file( 'a.png' ) ],
+				// Reads the uploaded file without checking that there is one.
+				onFileChange: ( [ media ] ) => media.id,
+			} );
+			mediaUpload( { filesList: [ file( 'b.png' ) ] } );
+			mediaUpload( { filesList: [ file( 'c.png' ) ] } );
+
+			// `uploadMedia()` drops a failed file before it reports the error,
+			// which it never gets to when this callback throws.
+			expect( () => startedUpload( 0 ).onFileChange?.( [] ) ).toThrow();
+			await waitForQueue();
+
+			expect( uploadMedia ).toHaveBeenCalledTimes( 3 );
+			expect( startedUpload( 2 ).filesList[ 0 ].name ).toBe( 'c.png' );
+		} );
+
+		describe( 'slot hold time', () => {
+			const HOLD_TIME = 3 * 60 * 1000;
+
+			beforeEach( () => {
+				vi.useFakeTimers();
+			} );
+
+			it( 'starts waiting calls when the uploads ahead of them never finish', async () => {
+				mediaUpload( { filesList: [ file( 'a.png' ) ] } );
+				mediaUpload( { filesList: [ file( 'b.png' ) ] } );
+				mediaUpload( { filesList: [ file( 'c.png' ) ] } );
+				mediaUpload( { filesList: [ file( 'd.png' ) ] } );
+
+				vi.advanceTimersByTime( HOLD_TIME - 1 );
+				await waitForQueue();
+
+				expect( uploadMedia ).toHaveBeenCalledTimes( 2 );
+
+				vi.advanceTimersByTime( 1 );
+				await waitForQueue();
+
+				expect( uploadMedia ).toHaveBeenCalledTimes( 4 );
+				expect( startedUpload( 2 ).filesList[ 0 ].name ).toBe(
+					'c.png'
+				);
+				expect( startedUpload( 3 ).filesList[ 0 ].name ).toBe(
+					'd.png'
+				);
+			} );
+
+			it( 'does not start an extra call when an upload finishes after losing its slot', async () => {
+				mediaUpload( { filesList: [ file( 'a.png' ) ] } );
+				mediaUpload( { filesList: [ file( 'b.png' ) ] } );
+				mediaUpload( { filesList: [ file( 'c.png' ) ] } );
+				mediaUpload( { filesList: [ file( 'd.png' ) ] } );
+				mediaUpload( { filesList: [ file( 'e.png' ) ] } );
+
+				vi.advanceTimersByTime( HOLD_TIME );
+				await waitForQueue();
+				finishUpload( startedUpload( 0 ) );
+				await waitForQueue();
+
+				expect( uploadMedia ).toHaveBeenCalledTimes( 4 );
+
+				finishUpload( startedUpload( 2 ) );
+				await waitForQueue();
+
+				expect( uploadMedia ).toHaveBeenCalledTimes( 5 );
+				expect( startedUpload( 4 ).filesList[ 0 ].name ).toBe(
+					'e.png'
+				);
+			} );
+
+			it( 'keeps saving locked for an upload that lost its slot', async () => {
+				const unlockPostSaving = vi.fn();
+				vi.mocked( dispatch ).mockReturnValue( {
+					receiveEntityRecords: vi.fn(),
+					lockPostSaving: vi.fn(),
+					unlockPostSaving,
+					lockPostAutosaving: vi.fn(),
+					unlockPostAutosaving: vi.fn(),
+				} as ReturnType< typeof dispatch > );
+				mediaUpload( { filesList: [ file( 'a.png' ) ] } );
+
+				vi.advanceTimersByTime( HOLD_TIME );
+				await waitForQueue();
+
+				expect( unlockPostSaving ).not.toHaveBeenCalled();
+
+				finishUpload( startedUpload( 0 ) );
+
+				expect( unlockPostSaving ).toHaveBeenCalled();
+			} );
 		} );
 	} );
 } );

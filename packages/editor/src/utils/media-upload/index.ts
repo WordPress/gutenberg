@@ -32,7 +32,27 @@ const noop = () => {};
  */
 const MAX_CONCURRENT_UPLOADS = 2;
 
-const enqueueUpload = createUploadQueue( MAX_CONCURRENT_UPLOADS );
+/**
+ * Longest a `mediaUpload()` call can hold its upload slot, in milliseconds.
+ *
+ * A call frees its slot once every one of its files has uploaded or failed.
+ * Nothing here gives up on a request, though, so without this, two calls whose
+ * requests never come back would keep every later call waiting for good. After
+ * this long a call stops counting towards the limit: its upload carries on,
+ * and the next call starts.
+ *
+ * This makes the limit a soft one for calls that take longer, such as a large
+ * video on a slow connection. Three minutes is a compromise rather than a
+ * bound: it leaves room for the usual gateway timeouts of one to two minutes
+ * to fail a request to an overloaded server first, while the uploads waiting
+ * behind a stuck one still start without a reload.
+ */
+const MAX_UPLOAD_SLOT_HOLD_TIME = 3 * 60 * 1000;
+
+const enqueueUpload = createUploadQueue(
+	MAX_CONCURRENT_UPLOADS,
+	MAX_UPLOAD_SLOT_HOLD_TIME
+);
 
 /**
  * Upload a media file when the file upload button is activated.
@@ -40,8 +60,11 @@ const enqueueUpload = createUploadQueue( MAX_CONCURRENT_UPLOADS );
  *
  * At most two calls upload at once; later calls wait for a free slot. The
  * limit applies to calls, not files: a call with several files still uploads
- * them in parallel. Calls with `isTransportOnly` set skip the limit, because
- * they come from the `@wordpress/upload-media` queue, which has its own.
+ * them in parallel. A call still uploading after three minutes no longer
+ * counts towards the limit, so that an upload that never finishes cannot hold
+ * up the calls waiting behind it. Calls with `isTransportOnly` set skip the
+ * limit, because they come from the `@wordpress/upload-media` queue, which has
+ * its own.
  *
  * @param $0                   Parameters object passed to the function.
  * @param $0.additionalData    Additional data to include in the request.
@@ -182,14 +205,26 @@ export default function mediaUpload( {
 
 					// Settled before any callback runs, so a callback that
 					// throws cannot keep the slot held. The queue starts the
-					// next call only after this callback has returned.
+					// next call only after this callback has returned, unless
+					// the callback calls `mediaUpload()` itself.
 					settledCompletedCount = Math.max(
 						settledCompletedCount,
 						entityFiles.length
 					);
 					releaseSlotIfSettled();
 
-					onFileChange?.( files );
+					try {
+						onFileChange?.( files );
+					} catch ( error ) {
+						// `uploadMedia()` reports a failed file by calling
+						// `onFileChange` without it and then `onError`. A
+						// callback that throws on the first keeps the second
+						// from running, so this call would never see the file
+						// as settled. Free the slot now, so that later calls
+						// still start.
+						releaseSlot();
+						throw error;
+					}
 
 					if ( entityFiles?.length ) {
 						const invalidateCache = true;

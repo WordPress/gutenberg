@@ -11,16 +11,27 @@ export type UploadQueueTask = ( release: () => void ) => void;
  *
  * A task added while a slot is free starts right away, during the call that
  * adds it. A task waiting for a slot starts in a microtask after a slot is
- * released, so it never starts in the middle of the code that released the
- * slot, such as another upload's callbacks. Calling a task's `release` more
- * than once has no effect.
+ * released, so it does not start in the middle of the code that released the
+ * slot, such as another upload's callbacks. The exception is code that adds a
+ * task itself after releasing a slot: adding a task starts the waiting tasks
+ * that fit, in order, right away. Calling a task's `release` more than once
+ * has no effect.
  *
- * @param limit Maximum number of tasks in flight at once.
+ * With `maxHoldTime` set, a task that has not released its slot after that
+ * long loses it: the task itself carries on, but it no longer counts towards
+ * the limit, so the next task starts. This keeps a task that never settles
+ * from holding up the queue for good, at the cost of more than `limit` tasks
+ * in flight while tasks outlast the hold time.
+ *
+ * @param limit       Maximum number of tasks in flight at once.
+ * @param maxHoldTime Longest a task can hold its slot, in milliseconds. Without
+ *                    it, a slot is held until the task releases it.
  *
  * @return Adds a task to the queue, starting it right away if a slot is free.
  */
 export function createUploadQueue(
-	limit: number
+	limit: number,
+	maxHoldTime?: number
 ): ( task: UploadQueueTask ) => void {
 	let activeCount = 0;
 	let isDraining = false;
@@ -54,20 +65,28 @@ export function createUploadQueue(
 					break;
 				}
 				let isReleased = false;
+				let holdTimer: ReturnType< typeof setTimeout > | undefined;
+				const release = () => {
+					if ( isReleased ) {
+						return;
+					}
+					isReleased = true;
+					clearTimeout( holdTimer );
+					activeCount--;
+					scheduleDrain();
+				};
 				activeCount++;
 				try {
-					task( () => {
-						if ( isReleased ) {
-							return;
-						}
-						isReleased = true;
-						activeCount--;
-						scheduleDrain();
-					} );
+					task( release );
 				} catch ( error ) {
 					// Keep starting the tasks behind it, so that one task's
 					// error cannot stall the queue.
 					errors.push( error );
+				}
+				// Set after the task has started, so that it also covers a
+				// task that threw without releasing its slot.
+				if ( ! isReleased && maxHoldTime !== undefined ) {
+					holdTimer = setTimeout( release, maxHoldTime );
 				}
 			}
 		} finally {

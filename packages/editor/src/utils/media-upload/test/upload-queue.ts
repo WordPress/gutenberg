@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createUploadQueue } from '../upload-queue';
 
 /**
@@ -102,5 +102,111 @@ describe( 'createUploadQueue', () => {
 			'Task failed'
 		);
 		expect( started ).toEqual( [ 'c' ] );
+	} );
+
+	describe( 'with a maximum hold time', () => {
+		beforeEach( () => {
+			vi.useFakeTimers();
+		} );
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		it( 'starts the next waiting task once a task has held its slot for that long', async () => {
+			const enqueue = createUploadQueue( 1, 1000 );
+			const started: string[] = [];
+
+			enqueue( () => started.push( 'a' ) );
+			enqueue( () => started.push( 'b' ) );
+
+			vi.advanceTimersByTime( 999 );
+			await waitForQueue();
+
+			expect( started ).toEqual( [ 'a' ] );
+
+			vi.advanceTimersByTime( 1 );
+			await waitForQueue();
+
+			expect( started ).toEqual( [ 'a', 'b' ] );
+		} );
+
+		it( 'does not free another slot when a task releases after losing its slot', async () => {
+			const enqueue = createUploadQueue( 1, 1000 );
+			const started: string[] = [];
+			let releaseFirst = () => {};
+
+			enqueue( ( release ) => {
+				releaseFirst = release;
+			} );
+			enqueue( () => started.push( 'b' ) );
+			enqueue( () => started.push( 'c' ) );
+
+			vi.advanceTimersByTime( 1000 );
+			await waitForQueue();
+			releaseFirst();
+			await waitForQueue();
+
+			expect( started ).toEqual( [ 'b' ] );
+		} );
+
+		it( 'counts the hold time from when each task starts', async () => {
+			const enqueue = createUploadQueue( 1, 1000 );
+			const started: string[] = [];
+			let releaseFirst = () => {};
+
+			enqueue( ( release ) => {
+				releaseFirst = release;
+			} );
+			enqueue( () => started.push( 'b' ) );
+			enqueue( () => started.push( 'c' ) );
+
+			vi.advanceTimersByTime( 500 );
+			releaseFirst();
+			await waitForQueue();
+			vi.advanceTimersByTime( 999 );
+			await waitForQueue();
+
+			expect( started ).toEqual( [ 'b' ] );
+
+			vi.advanceTimersByTime( 1 );
+			await waitForQueue();
+
+			expect( started ).toEqual( [ 'b', 'c' ] );
+		} );
+
+		it( 'stops timing a task that releases its slot', () => {
+			const enqueue = createUploadQueue( 1, 1000 );
+			let releaseFirst = () => {};
+
+			enqueue( ( release ) => {
+				releaseFirst = release;
+			} );
+
+			expect( vi.getTimerCount() ).toBe( 1 );
+
+			releaseFirst();
+
+			expect( vi.getTimerCount() ).toBe( 0 );
+		} );
+
+		it( 'frees the slot of a task that threw without releasing it', async () => {
+			const enqueue = createUploadQueue( 1, 1000 );
+			const started: string[] = [];
+
+			expect( () =>
+				enqueue( () => {
+					throw new Error( 'Task failed' );
+				} )
+			).toThrow( 'Task failed' );
+			enqueue( () => started.push( 'b' ) );
+
+			expect( started ).toEqual( [] );
+
+			vi.advanceTimersByTime( 1000 );
+			await waitForQueue();
+
+			expect( started ).toEqual( [ 'b' ] );
+		} );
 	} );
 } );
