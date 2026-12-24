@@ -6,7 +6,7 @@ import {
 	LIVE_PHOTO_ATTRIBUTES,
 } from '../live-photo';
 
-vi.mock( '../../utils/reduced-motion', () => ( {
+vi.mock( import( '../../utils/reduced-motion' ), () => ( {
 	prefersReducedMotion: vi.fn(),
 } ) );
 
