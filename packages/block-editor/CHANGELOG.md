@@ -23,6 +23,7 @@
 -   Cutting with the keyboard no longer overwrites the clipboard, or removes locked blocks inside a partial selection, when the selection includes a block that can't be removed ([#88796](https://github.com/WordPress/gutenberg/pull/88796)).
 -   `resetBlocks`: Stop unchanged controlled inner blocks, such as those of a Template Part, from being reported as an edit to their entity ([#89006](https://github.com/WordPress/gutenberg/pull/89006)).
 -   Keep the selection inside controlled inner blocks when the root blocks are reset ([#89011](https://github.com/WordPress/gutenberg/pull/89011)).
+-   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
 -   Clipboard: Include resolved content from opted-in binding sources when copying blocks, preserve saved fallbacks and bindings, and consistently wrap copied List Items ([#84428](https://github.com/WordPress/gutenberg/pull/84428)).
 
 ### Internal
