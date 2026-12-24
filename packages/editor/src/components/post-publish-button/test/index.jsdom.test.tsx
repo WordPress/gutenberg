@@ -3,6 +3,7 @@ import type { Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
+import { store as uploadStore } from '@wordpress/upload-media';
 import PostPublishButton from '../';
 import { store as editorStore } from '../../../store';
 
@@ -87,6 +88,25 @@ describe( 'PostPublishButton', () => {
 				'true'
 			);
 		} );
+
+		it.each( [ false, true ] )(
+			'should be true while media is uploading (isToggle: %s)',
+			( isToggle ) => {
+				mockSelector( 'isEditedPostPublishable', true );
+				mockSelector( 'isEditedPostSaveable', true );
+				vi.spyOn(
+					select( uploadStore ),
+					'isUploading'
+				).mockReturnValue( true );
+
+				render( <PostPublishButton isToggle={ isToggle } /> );
+
+				expect( screen.getByRole( 'button' ) ).toHaveAttribute(
+					'aria-disabled',
+					'true'
+				);
+			}
+		);
 
 		it( 'should be true if a non-post entity is being saved', () => {
 			mockSelector( 'isEditedPostPublishable', true );

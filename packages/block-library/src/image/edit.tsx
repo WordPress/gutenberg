@@ -269,6 +269,10 @@ export function ImageEdit( {
 			).getItemByPreviewUrl( singleMedia.url );
 			if ( item && item.id !== attributes.uploadId ) {
 				setUploadIdAttribute( item.id );
+				unlock( registry.dispatch( uploadStore ) ).updateItem(
+					item.id,
+					{ isReconnectable: true }
+				);
 			}
 			return;
 		}

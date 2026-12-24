@@ -23,6 +23,7 @@ import {
 	type State,
 	Type,
 	type UnknownAction,
+	type UpdateItemAction,
 	type UpdateProgressAction,
 	type UpdateSettingsAction,
 } from './types';
@@ -68,6 +69,7 @@ type Action =
 	| OperationStartAction
 	| CacheBlobUrlAction
 	| RevokeBlobUrlsAction
+	| UpdateItemAction
 	| UpdateProgressAction
 	| UpdateSettingsAction
 	| SetInterruptedAction
@@ -352,6 +354,16 @@ function reducer(
 				},
 			};
 		}
+
+		case Type.UpdateItem:
+			return {
+				...state,
+				queue: state.queue.map( ( item ): QueueItem =>
+					item.id === action.id
+						? { ...item, ...action.updates }
+						: item
+				),
+			};
 
 		case Type.SetInterrupted:
 			return { ...state, interrupted: action.items };

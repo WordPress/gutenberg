@@ -78,6 +78,19 @@ describe( 'resuming interrupted uploads', () => {
 		await expect.poll( getStoredIds ).toEqual( [ 'marker' ] );
 	} );
 
+	it( 'knows an upload is recoverable once it is stored and its block has the ID', async () => {
+		const { actions, selectors } = createSession();
+		actions.addItems( { files: [ createFile() ], uploadId: 'marker' } );
+		expect( selectors.hasUnrecoverableUploads() ).toBe( true );
+
+		await expect.poll( selectors.hasUnrecoverableUploads ).toBe( false );
+
+		// No block has the ID of this one.
+		actions.addItems( { files: [ createFile() ] } );
+		await expect.poll( getStoredIds ).toHaveLength( 2 );
+		expect( selectors.hasUnrecoverableUploads() ).toBe( true );
+	} );
+
 	it( 'gives each file its own ID when several are uploaded', () => {
 		const { actions, selectors } = createSession();
 		actions.addItems( {

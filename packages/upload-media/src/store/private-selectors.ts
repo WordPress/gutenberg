@@ -279,3 +279,18 @@ export function getItemByPreviewUrl(
 export function getInterruptedItems( state: State ): QueueItem[] {
 	return state.interrupted;
 }
+
+/**
+ * Determines whether a file in the queue would be lost with the page.
+ *
+ * An upload is recoverable when it is stored and a block can find it again.
+ *
+ * @param state Upload state.
+ * @return Whether any upload is not recoverable.
+ */
+export function hasUnrecoverableUploads( state: State ): boolean {
+	return state.queue.some(
+		( item ) =>
+			! item.parentId && ! ( item.isStored && item.isReconnectable )
+	);
+}

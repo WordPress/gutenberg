@@ -176,8 +176,10 @@ export function useUploadMediaFromBlobURL(
 
 		hasUploadStartedRef.current = true;
 
-		const uploadId = uuidv4();
-		args.onUploadStart?.( uploadId );
+		const uploadId = args.onUploadStart ? uuidv4() : undefined;
+		if ( uploadId ) {
+			args.onUploadStart?.( uploadId );
+		}
 
 		mediaUpload( {
 			filesList: [ file ],

@@ -75,6 +75,7 @@ import type {
 	Settings,
 	State,
 	SubSizeData,
+	UpdateItemAction,
 	UpdateProgressAction,
 	UpdateSettingsAction,
 } from './types';
@@ -103,6 +104,7 @@ type ActionCreators = {
 	transcodeGifItem: typeof transcodeGifItem;
 	generateThumbnails: typeof generateThumbnails;
 	finalizeItem: typeof finalizeItem;
+	updateItem: typeof updateItem;
 	updateItemProgress: typeof updateItemProgress;
 	revokeBlobUrls: typeof revokeBlobUrls;
 	detectUltraHdr: typeof detectUltraHdr;
@@ -159,7 +161,7 @@ interface AddItemArgs {
  * @param [$0.sourceAttachmentId] Source attachment ID. Used when optimizing an existing file for example.
  * @param [$0.abortController]    Abort controller for upload cancellation.
  * @param [$0.operations]         List of operations to perform. Defaults to automatically determined list, based on the file.
- * @param [$0.id]                 Item ID. Generated when omitted.
+ * @param [$0.id]                 Item ID, when a block stores it to find the upload after a reload.
  */
 export function addItem( {
 	file: fileOrBlob,
@@ -173,9 +175,11 @@ export function addItem( {
 	sourceAttachmentId,
 	abortController,
 	operations,
-	id: itemId = uuidv4(),
+	id,
 }: AddItemArgs ) {
 	return async ( { select, dispatch }: ThunkArgs ) => {
+		const itemId = id ?? uuidv4();
+
 		// Hardening in case a Blob is passed instead of a File.
 		// See https://github.com/WordPress/gutenberg/pull/65693 for an example.
 		const file = convertBlobToFile( fileOrBlob );
@@ -198,6 +202,7 @@ export function addItem( {
 				id: itemId,
 				batchId,
 				scope: select.getSettings().uploadScope,
+				isReconnectable: id !== undefined,
 				status: ItemStatus.Processing,
 				sourceFile: cloneFile( file ),
 				file,
@@ -221,7 +226,11 @@ export function addItem( {
 			},
 		} );
 
-		void persistItem( select.getItem( itemId ) );
+		void persistItem( select.getItem( itemId ) ).then( ( isStored ) => {
+			if ( isStored ) {
+				dispatch.updateItem( itemId, { isStored } );
+			}
+		} );
 
 		dispatch.processItem( itemId );
 	};
@@ -2112,6 +2121,19 @@ export function updateSettings(
 }
 
 /**
+ * Records what is known about recovering an item after a reload.
+ *
+ * @param id      Item ID.
+ * @param updates Properties to change.
+ */
+export function updateItem(
+	id: QueueItemId,
+	updates: UpdateItemAction[ 'updates' ]
+): UpdateItemAction {
+	return { type: Type.UpdateItem, id, updates };
+}
+
+/**
  * Loads the uploads that a previous session left behind in the current scope.
  */
 export function loadInterruptedUploads() {
@@ -2151,6 +2173,7 @@ export function loadInterruptedUploads() {
 			}
 			return {
 				...item,
+				isStored: true,
 				status: ItemStatus.Processing,
 				attachment,
 				abortController: new AbortController(),

@@ -61,6 +61,10 @@ export interface QueueItem {
 	subSizes?: SubSizeData[];
 	// The `uploadScope` setting at the time the item was added.
 	scope?: string;
+	// Whether the item is in durable storage.
+	isStored?: boolean;
+	// Whether a block stores the item's ID, to find the upload after a reload.
+	isReconnectable?: boolean;
 	// First error that kept one of this item's sub-sizes from being saved,
 	// or the first storage limit error if there is one.
 	subSizeError?: Error;
@@ -130,6 +134,7 @@ export enum Type {
 	UpdateSettings = 'UPDATE_SETTINGS',
 	SetInterrupted = 'SET_INTERRUPTED',
 	RegisterCallbacks = 'REGISTER_CALLBACKS',
+	UpdateItem = 'UPDATE_ITEM',
 }
 
 type Action< T = Type, Payload = Record< string, unknown > > = {
@@ -238,6 +243,13 @@ export type PersistedQueueItem = Pick<
 export type SetInterruptedAction = Action<
 	Type.SetInterrupted,
 	{ items: QueueItem[] }
+>;
+export type UpdateItemAction = Action<
+	Type.UpdateItem,
+	{
+		id: QueueItemId;
+		updates: Pick< QueueItem, 'isStored' | 'isReconnectable' >;
+	}
 >;
 export type RegisterCallbacksAction = Action<
 	Type.RegisterCallbacks,

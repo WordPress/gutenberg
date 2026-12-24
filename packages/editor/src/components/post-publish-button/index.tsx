@@ -1,5 +1,6 @@
 import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { store as uploadStore } from '@wordpress/upload-media';
 import PublishButtonLabel from './label';
 import { store as editorStore } from '../../store';
 import type { PostPublishButtonProps, SavedEntity } from './types';
@@ -26,6 +27,7 @@ export function PostPublishButton( {
 		visibility,
 		hasNonPostEntityChanges,
 		isSavingNonPostEntityChanges,
+		isUploading,
 		postStatus,
 		postStatusHasChanged,
 		postType,
@@ -49,6 +51,7 @@ export function PostPublishButton( {
 			postStatusHasChanged: store.getPostEdits()?.status,
 			hasNonPostEntityChanges: store.hasNonPostEntityChanges(),
 			isSavingNonPostEntityChanges: store.isSavingNonPostEntityChanges(),
+			isUploading: select( uploadStore ).isUploading(),
 		};
 	}, [] );
 
@@ -97,6 +100,8 @@ export function PostPublishButton( {
 
 	const isButtonDisabled =
 		isPostSavingLocked ||
+		// A draft can be saved during an upload, but not published.
+		isUploading ||
 		// Disable while a non-post entity (e.g. a newly created term) is mid-save.
 		isSavingNonPostEntityChanges ||
 		( ( isSaving ||
@@ -106,6 +111,7 @@ export function PostPublishButton( {
 
 	const isToggleDisabled =
 		isPostSavingLocked ||
+		isUploading ||
 		isSavingNonPostEntityChanges ||
 		( ( isPublished ||
 			isSaving ||
