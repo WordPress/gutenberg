@@ -380,12 +380,13 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 		$custom_aria_label = sprintf( __( 'Enlarged image: %s' ), $alt );
 	}
 
-	if ( isset( $block['attrs']['id'] ) ) {
-		$img_uploaded_src = wp_get_attachment_url( $block['attrs']['id'] );
-		$img_metadata     = wp_get_attachment_metadata( $block['attrs']['id'] );
+	// Read the id from the block instance, which has the values from block bindings.
+	if ( ! empty( $block_instance->attributes['id'] ) ) {
+		$img_uploaded_src = wp_get_attachment_url( $block_instance->attributes['id'] );
+		$img_metadata     = wp_get_attachment_metadata( $block_instance->attributes['id'] );
 		$has_dimensions   = ( $img_metadata['width'] ?? '' ) && ( $img_metadata['height'] ?? '' );
 		$srcset_size      = $has_dimensions ? array( $img_metadata['width'], $img_metadata['height'] ) : 'large';
-		$img_srcset       = wp_get_attachment_image_srcset( $block['attrs']['id'], $srcset_size );
+		$img_srcset       = wp_get_attachment_image_srcset( $block_instance->attributes['id'], $srcset_size );
 		$img_width        = $img_metadata['width'] ?? 'none';
 		$img_height       = $img_metadata['height'] ?? 'none';
 	}
@@ -601,6 +602,7 @@ function block_core_image_print_lightbox_overlay() {
 				</button>
 				<div data-wp-text="state.ariaLabel" aria-live="polite" aria-atomic="true" class="screen-reader-text"></div>
 				<div class="scrim" style="background-color: {$background_color}" aria-hidden="true" data-wp-on--click="actions.hideLightbox"></div>
+				<svg class="wp-lightbox-loading-indicator" style="color:{$close_button_color}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="m 12 0 a 12 12 0 0 1 0 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
 		</div>
 HTML;
 }
