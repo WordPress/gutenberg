@@ -9,6 +9,7 @@
 ### Enhancements
 
 -   `getAutosave`: Request the given author's autosave rather than resolving the whole collection through `getAutosaves`. WordPress stores one autosave per author and the selector only ever returns that author's, so on a post with many editors this fetches one record instead of all of them. `hasFetchedAutosaves` no longer reports on this request; use `hasFinishedResolution( 'getAutosave', [ postType, postId, authorId ] )` ([#71367](https://github.com/WordPress/gutenberg/pull/71367)).
+-   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ## 9.4.0 (2026-12-16)
 
