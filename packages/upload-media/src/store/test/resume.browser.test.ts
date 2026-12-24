@@ -110,6 +110,22 @@ describe( 'resuming interrupted uploads', () => {
 		);
 	} );
 
+	it( 'remembers what earlier steps found out about the file', async () => {
+		const { actions } = createSession();
+		const animatedGifFile = createFile( 'animated.gif' );
+		actions.addItem( { id: 'interrupted', file: createFile() } );
+		actions.finishOperation( 'interrupted', {
+			animatedGifFile,
+			isUltraHdr: true,
+		} );
+		await expect
+			.poll( async () => ( await getAllItems() )[ 0 ] )
+			.toMatchObject( {
+				isUltraHdr: true,
+				animatedGifFile: expect.any( File ),
+			} );
+	} );
+
 	it( 'leaves an interrupted upload alone when the network comes back', async () => {
 		const { actions, selectors } = await createSessionAfterCrash();
 

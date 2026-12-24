@@ -37,6 +37,8 @@ export interface QueueItem {
 	// (recorded in attachment metadata as `animated_video`). Not set for
 	// non-animated-GIF items.
 	animatedGifFile?: File;
+	// Whether the source file is a JPEG with an UltraHDR gain map.
+	isUltraHdr?: boolean;
 	poster?: File;
 	attachment?: Partial< Attachment >;
 	status: ItemStatus;
@@ -213,6 +215,8 @@ export type PersistedQueueItem = Pick<
 	| 'file'
 	| 'sourceFile'
 	| 'originalHeicFile'
+	| 'animatedGifFile'
+	| 'isUltraHdr'
 	| 'poster'
 	| 'operations'
 	| 'attachment'

@@ -85,15 +85,6 @@ import { persistItem, deleteItem, pruneStale } from './utils/persistence';
 
 const DEFAULT_OUTPUT_QUALITY = 0.82;
 
-/**
- * Tracks parent item IDs whose source file is an UltraHDR JPEG so that
- * sub-size resize operations can route through libvips's uhdrload/uhdrsave
- * to preserve the gain map. Entries are cleared in `removeItem` when the
- * parent item leaves the queue, covering both successful completion and
- * cancellation.
- */
-const ultraHdrItems = new Set< QueueItemId >();
-
 type ActionCreators = {
 	cancelItem: typeof cancelItem;
 	executeRetry: typeof executeRetry;
@@ -597,11 +588,6 @@ export function removeItem( id: QueueItemId ) {
 			return;
 		}
 
-		// Clear any UltraHDR tracking for this item. removeItem runs on both
-		// successful completion and cancellation, so this prevents the set
-		// from growing unbounded over a long editing session.
-		ultraHdrItems.delete( id );
-
 		// Clear any pending retry timer for this item.
 		clearRetryTimer( id );
 		void deleteItem( id );
@@ -1063,15 +1049,10 @@ export function detectUltraHdr( id: QueueItemId ) {
 			// If UltraHDR detection fails, continue with regular upload.
 		}
 
-		// Track the item so downstream resize operations preserve the gain
-		// map and skip format transcoding. The original file is uploaded
-		// unmodified — UltraHDR JPEGs are already backwards compatible (SDR
-		// displays use the embedded base image).
-		if ( info ) {
-			ultraHdrItems.add( id );
-		}
-
-		dispatch.finishOperation( id, {} );
+		// Downstream resize operations preserve the gain map and skip format
+		// transcoding. The original file is uploaded unmodified: UltraHDR JPEGs
+		// are backwards compatible (SDR displays use the embedded base image).
+		dispatch.finishOperation( id, info ? { isUltraHdr: true } : {} );
 	};
 }
 
@@ -1818,7 +1799,7 @@ export function generateThumbnails( id: QueueItemId ) {
 			// (which preserves the gain map). Format transcoding is skipped
 			// for UltraHDR sources because converting to a different codec
 			// would strip the ISO 21496-1 gain map data.
-			const isUltraHdr = ultraHdrItems.has( item.id );
+			const isUltraHdr = !! item.isUltraHdr;
 
 			// Read per-file format conversion data from the attachment response.
 			const outputMimeType = attachment.image_output_format;

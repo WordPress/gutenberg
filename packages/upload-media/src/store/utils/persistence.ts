@@ -81,6 +81,8 @@ export async function persistItem(
 		file: item.file,
 		sourceFile: item.sourceFile,
 		originalHeicFile: item.originalHeicFile,
+		animatedGifFile: item.animatedGifFile,
+		isUltraHdr: item.isUltraHdr,
 		poster: item.poster,
 		operations: item.operations,
 		attachment: item.attachment,
