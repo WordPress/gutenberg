@@ -118,6 +118,36 @@ describe( 'theme.json schema', () => {
 		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
 	} );
 
+	test.each(
+		[ 'padding', 'margin' ].flatMap( ( property ) =>
+			[ 'top', 'right', 'bottom', 'left' ].map( ( side ) => [
+				property,
+				side,
+			] )
+		)
+	)( 'rejects a unitless %s %s', ( property, side ) => {
+		const theme = {
+			version: 3,
+			styles: { spacing: { [ property ]: { [ side ]: '0' } } },
+		};
+
+		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
+	} );
+
+	test( 'accepts padding and margin with a unit or a preset reference', () => {
+		const theme = {
+			version: 3,
+			styles: {
+				spacing: {
+					padding: { top: '0px', left: 'var:preset|spacing|40' },
+					margin: { bottom: '1.5rem' },
+				},
+			},
+		};
+
+		expect( ajv.validate( themeSchema, theme ) ).toBe( true );
+	} );
+
 	test.each( [
 		[ 'root styles', { spacing: { blockGap: '0' } } ],
 		[
