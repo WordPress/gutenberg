@@ -130,7 +130,9 @@ test.describe( 'Block Notes', () => {
 			content: 'Testing block comments',
 			note: 'Test comment',
 		} );
-		const replyTextbox = page.getByRole( 'textbox', { name: 'Reply to' } );
+		const replyTextbox = page.getByRole( 'textbox', {
+			name: 'Reply or @ mention',
+		} );
 
 		/*
 		 * Selecting a thread renders its reply field but deliberately keeps
@@ -243,7 +245,7 @@ test.describe( 'Block Notes', () => {
 			await thread.click();
 			await expect( resolveButton ).toBeDisabled();
 			await page
-				.getByRole( 'textbox', { name: 'Reply to' } )
+				.getByRole( 'textbox', { name: 'Reply or @ mention' } )
 				.fill( 'Test reply that reopens the comment.' );
 			await page
 				.getByRole( 'region', { name: 'Editor settings' } )
@@ -536,7 +538,7 @@ test.describe( 'Block Notes', () => {
 			expanded: true,
 		} );
 		const replyTextbox = activeThread.getByRole( 'textbox', {
-			name: 'Reply to',
+			name: 'Reply or @ mention',
 		} );
 
 		// Note and reply textbox should be active for the last inserted block.
@@ -847,7 +849,7 @@ test.describe( 'Block Notes', () => {
 				).toBeFocused();
 				await page.keyboard.press( 'Enter' );
 				await expect(
-					page.getByRole( 'textbox', { name: 'Reply to' } )
+					page.getByRole( 'textbox', { name: 'Reply or @ mention' } )
 				).toBeFocused();
 			} );
 
@@ -969,7 +971,7 @@ test.describe( 'Block Notes', () => {
 				// actions they survive being deselected.
 				await blockNoteUtils.deselect();
 				await expect(
-					page.getByRole( 'combobox', { name: 'Add reaction' } )
+					page.getByRole( 'button', { name: 'Add reaction' } )
 				).toHaveCount( 0 );
 				await expect( reactionButton ).toBeVisible();
 			} );
@@ -985,7 +987,7 @@ test.describe( 'Block Notes', () => {
 			} );
 
 			// Open the emoji picker with keyboard.
-			const addReactionTrigger = page.getByRole( 'combobox', {
+			const addReactionTrigger = page.getByRole( 'button', {
 				name: 'Add reaction',
 			} );
 			await addReactionTrigger.focus();
@@ -1025,9 +1027,7 @@ test.describe( 'Block Notes', () => {
 				comment: 'Tab order in the emoji picker',
 			} );
 
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.focus();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).focus();
 			await page.keyboard.press( 'Enter' );
 			await blockNoteUtils.waitForFullPicker();
 
@@ -1070,9 +1070,7 @@ test.describe( 'Block Notes', () => {
 				comment: 'Test comment for the picker footer',
 			} );
 
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.click();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
 			await blockNoteUtils.waitForFullPicker();
 
 			// The footer is visual only, since the highlighted cell is
@@ -1114,7 +1112,7 @@ test.describe( 'Block Notes', () => {
 				comment: 'Test comment for the picker footer search',
 			} );
 
-			const trigger = page.getByRole( 'combobox', {
+			const trigger = page.getByRole( 'button', {
 				name: 'Add reaction',
 			} );
 			await trigger.click();
@@ -1170,9 +1168,7 @@ test.describe( 'Block Notes', () => {
 				comment: 'Test comment for the picker load failure',
 			} );
 
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.click();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
 			await expect(
 				page.getByText( 'Couldn’t load emojis.' )
 			).toBeVisible();
@@ -1190,7 +1186,7 @@ test.describe( 'Block Notes', () => {
 				note: 'Test comment for the hover trigger',
 			} );
 
-			const trigger = page.getByRole( 'combobox', {
+			const trigger = page.getByRole( 'button', {
 				name: 'Add reaction',
 			} );
 			// The reply composer shares the note class, so match only the
@@ -1242,7 +1238,7 @@ test.describe( 'Block Notes', () => {
 			} );
 			await expect( reactionPill ).toBeVisible();
 
-			const addReaction = sidebar.getByRole( 'combobox', {
+			const addReaction = sidebar.getByRole( 'button', {
 				name: 'Add reaction',
 			} );
 			const resolveButton = sidebar.getByRole( 'button', {
@@ -1302,9 +1298,7 @@ test.describe( 'Block Notes', () => {
 			 * exact match skips "smiling face with hearts", and the cell is
 			 * marked as the user's own reaction.
 			 */
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.click();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
 			await blockNoteUtils.waitForFullPicker();
 			await page.getByPlaceholder( 'Search emoji' ).fill( 'heart' );
 			await page
@@ -1345,9 +1339,7 @@ test.describe( 'Block Notes', () => {
 				comment: 'Escape unwinds one layer at a time',
 			} );
 
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.click();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
 			await blockNoteUtils.waitForFullPicker();
 
 			// Open the nested skin-tone menu.
@@ -1389,7 +1381,7 @@ test.describe( 'Block Notes', () => {
 				page.getByPlaceholder( 'Search emoji' )
 			).toBeHidden();
 			await expect(
-				page.getByRole( 'combobox', { name: 'Add reaction' } )
+				page.getByRole( 'button', { name: 'Add reaction' } )
 			).toBeFocused();
 		} );
 
@@ -1411,9 +1403,7 @@ test.describe( 'Block Notes', () => {
 					.set( 'core', 'emojiPickerFrequentEmojis', [] )
 			);
 
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.click();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
 			await blockNoteUtils.waitForFullPicker();
 
 			// Seeded with the curated set, so it has content before any picks.
@@ -1451,9 +1441,7 @@ test.describe( 'Block Notes', () => {
 
 			// On reopening, the pick has joined the Frequently used section,
 			// marked as the user's own reaction.
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.click();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
 			await blockNoteUtils.waitForFullPicker();
 			await expect(
 				frequentSection.getByRole( 'gridcell', {
@@ -1473,9 +1461,7 @@ test.describe( 'Block Notes', () => {
 				comment: 'Pick a toned thumbs up',
 			} );
 
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.click();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
 			await blockNoteUtils.waitForFullPicker();
 
 			// The persistent toggle next to the search field shows the
@@ -1553,9 +1539,7 @@ test.describe( 'Block Notes', () => {
 			} );
 			await expect( thread ).toHaveAttribute( 'aria-expanded', 'true' );
 
-			await page
-				.getByRole( 'combobox', { name: 'Add reaction' } )
-				.click();
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
 			await blockNoteUtils.waitForFullPicker();
 
 			// Focus has moved into the portaled popup, but its focus events
@@ -1857,7 +1841,7 @@ test.describe( 'Block Notes', () => {
 
 			const thread = blockNoteUtils.getThread( 'Test comment' );
 			const replyForm = page.getByRole( 'textbox', {
-				name: 'Reply to',
+				name: 'Reply or @ mention',
 			} );
 
 			await thread.click();
@@ -3063,7 +3047,7 @@ test.describe( 'Block Notes', () => {
 				note: 'Reply link note',
 			} );
 			const replyTextbox = page.getByRole( 'textbox', {
-				name: 'Reply to',
+				name: 'Reply or @ mention',
 			} );
 			await replyTextbox.click();
 			await page.keyboard.type( 'visit example' );

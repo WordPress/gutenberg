@@ -40,7 +40,7 @@ describe( 'EmojiPicker', () => {
 			/>
 		);
 
-		fireEvent.click( screen.getByRole( 'combobox', { name: 'React' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'React' } ) );
 
 		const search = await screen.findByRole( 'combobox', {
 			name: 'Search emoji',
