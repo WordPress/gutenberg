@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import triggerFetch from '@wordpress/api-fetch';
+import { createRegistry } from '@wordpress/data';
 import type { Mock } from 'vitest';
+import { store as coreDataStore } from '../index';
 import { getEntitySyncManager } from '../entity-sync';
 import {
 	getEntityRecord,
@@ -1207,7 +1209,7 @@ describe( 'getAutosave', () => {
 				receiveAutosaves: vi.fn(),
 			} ),
 			select: Object.assign( vi.fn(), {
-				getAutosaves: vi.fn( () => [
+				getReceivedAutosaves: vi.fn( () => [
 					{ ...AUTOSAVE, id: 98 },
 					OTHER_AUTOSAVE,
 				] ),
@@ -1264,6 +1266,82 @@ describe( 'getAutosave', () => {
 			expect( triggerFetch ).not.toHaveBeenCalled();
 		}
 	);
+
+	describe( 'with a real store', () => {
+		const POST_TYPE = {
+			slug: 'post',
+			rest_base: 'posts',
+			supports: { autosave: true },
+		};
+		const COLLECTION_PATH = `/wp/v2/posts/${ postId }/autosaves?context=edit`;
+		const AUTHOR_PATH = `${ COLLECTION_PATH }&author=${ AUTHOR_ID }`;
+		let registry: ReturnType< typeof createRegistry >;
+
+		const mockAutosaves = ( autosaves: Array< object > ) => {
+			apiFetchMock.mockReset();
+			apiFetchMock.mockImplementation(
+				async ( { path }: { path: string } ) =>
+					path.includes( '/autosaves' )
+						? autosaves
+						: {
+								headers: new Map( [ [ 'allow', 'GET' ] ] ),
+								json: async () => POST_TYPE,
+							}
+			);
+		};
+
+		const getAutosavesPaths = () =>
+			apiFetchMock.mock.calls
+				.map( ( [ { path } ] ) => path )
+				.filter( ( path ) => path.includes( '/autosaves' ) );
+
+		beforeEach( () => {
+			registry = createRegistry();
+			registry.register( coreDataStore );
+		} );
+
+		it( 'does not request the collection when the author has an autosave', async () => {
+			mockAutosaves( [ AUTOSAVE ] );
+
+			const autosave = await registry
+				.resolveSelect( coreDataStore )
+				.getAutosave( postType, postId, AUTHOR_ID );
+			// Resolvers start in a timeout, so let any that was triggered run.
+			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+			expect( autosave ).toEqual( AUTOSAVE );
+			expect( getAutosavesPaths() ).toEqual( [ AUTHOR_PATH ] );
+			expect(
+				registry
+					.select( coreDataStore )
+					.hasStartedResolution( 'getAutosaves', [
+						postType,
+						postId,
+					] )
+			).toBe( false );
+		} );
+
+		it( 'replaces the autosaves of every author in the response', async () => {
+			const unrelated = { id: 101, author: 1000 };
+			const refreshed = { ...OTHER_AUTOSAVE, content: 'refreshed' };
+			await registry
+				.dispatch( coreDataStore )
+				.receiveAutosaves( postId, [ OTHER_AUTOSAVE, unrelated ] );
+			// WordPress before 7.3 ignores `author` and returns every autosave.
+			mockAutosaves( [ AUTOSAVE, refreshed ] );
+
+			await registry
+				.resolveSelect( coreDataStore )
+				.getAutosave( postType, postId, AUTHOR_ID );
+
+			expect(
+				registry
+					.select( coreDataStore )
+					.getAutosaves( postType, postId )
+			).toEqual( [ unrelated, AUTOSAVE, refreshed ] );
+		} );
+	} );
 } );
 
 describe( 'getCurrentUser', () => {

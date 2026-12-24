@@ -808,10 +808,14 @@ export const getAutosave =
 		);
 
 		if ( autosaves.length ) {
-			// Keeps the autosaves already received for other authors.
+			// Keeps the autosaves already received for authors missing from the
+			// response, which holds every author's before WordPress 7.3.
+			const receivedAuthors = new Set(
+				autosaves.map( ( { author } ) => author )
+			);
 			const others = (
-				select.getAutosaves( postType, postId ) ?? []
-			).filter( ( autosave ) => autosave.author !== authorId );
+				select.getReceivedAutosaves( postId ) ?? []
+			).filter( ( { author } ) => ! receivedAuthors.has( author ) );
 
 			dispatch.receiveAutosaves( postId, [ ...others, ...autosaves ] );
 		}
