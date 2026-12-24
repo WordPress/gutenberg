@@ -759,7 +759,9 @@ class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller 
 
 			$emoji_key = trim( wp_strip_all_tags( $raw_content ) );
 
-			if ( ! self::is_emoji_key( $emoji_key ) ) {
+			// Sites can exclude emoji or limit reactions to the named list
+			// via `gutenberg_note_reaction_emoji_settings`.
+			if ( ! self::is_emoji_key( $emoji_key ) || ! gutenberg_is_note_reaction_key_allowed( $emoji_key ) ) {
 				return new WP_Error(
 					'rest_comment_invalid_reaction',
 					__( 'Invalid reaction emoji.', 'gutenberg' ),
