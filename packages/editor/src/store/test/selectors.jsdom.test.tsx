@@ -6,7 +6,6 @@ import {
 	describe,
 	expect,
 	it,
-	vi,
 } from 'vitest';
 import deepFreeze from 'deep-freeze';
 import {
@@ -43,7 +42,8 @@ type MockState = Record< string, unknown > & {
 	__experimentalGetDirtyEntityRecords?: () => unknown[];
 	__experimentalGetEntitiesBeingSaved?: () => unknown[];
 	getCurrentUser?: () => unknown;
-	hasFinishedResolution?: ( ...args: unknown[] ) => boolean;
+	hasFetchedAutosaves?: () => boolean;
+	hasFinishedResolution?: () => boolean;
 	getAutosave?: () => unknown;
 	getBlocks?: () => unknown[];
 };
@@ -147,10 +147,13 @@ selectorNames.forEach( ( name ) => {
 				return state.getCurrentUser && state.getCurrentUser();
 			},
 
-			hasFinishedResolution( ...resolutionArgs: unknown[] ) {
+			hasFetchedAutosaves() {
+				return state.hasFetchedAutosaves && state.hasFetchedAutosaves();
+			},
+
+			hasFinishedResolution() {
 				return (
-					state.hasFinishedResolution &&
-					state.hasFinishedResolution( ...resolutionArgs )
+					state.hasFinishedResolution && state.hasFinishedResolution()
 				);
 			},
 
@@ -1472,10 +1475,8 @@ describe( 'selectors', () => {
 				},
 				postAutosavingLock: {},
 				saving: {},
-				getCurrentUser() {
-					return { id: 1 };
-				},
-				hasFinishedResolution() {
+				getCurrentUser: () => ( { id: 1 } ),
+				hasFetchedAutosaves() {
 					return false;
 				},
 				getAutosave() {
@@ -1483,34 +1484,6 @@ describe( 'selectors', () => {
 						title: 'sassel',
 					};
 				},
-			};
-
-			expect( isEditedPostAutosaveable( state ) ).toBe( false );
-		} );
-
-		it( 'should return false if the current user is not yet known', () => {
-			const state = {
-				editor: {
-					present: {
-						blocks: {
-							value: [],
-						},
-						edits: {},
-					},
-				},
-				initialEdits: {},
-				currentPost: {
-					title: 'sassel',
-				},
-				postAutosavingLock: {},
-				saving: {},
-				getCurrentUser() {},
-				// The resolver returns early without a user, which still
-				// counts as a finished resolution.
-				hasFinishedResolution() {
-					return true;
-				},
-				getAutosave() {},
 			};
 
 			expect( isEditedPostAutosaveable( state ) ).toBe( false );
@@ -1532,10 +1505,8 @@ describe( 'selectors', () => {
 				},
 				postAutosavingLock: {},
 				saving: {},
-				getCurrentUser() {
-					return { id: 1 };
-				},
-				hasFinishedResolution() {
+				getCurrentUser: () => ( { id: 1 } ),
+				hasFetchedAutosaves() {
 					return true;
 				},
 				getAutosave() {
@@ -1562,22 +1533,44 @@ describe( 'selectors', () => {
 				currentPost: {
 					title: 'sassel',
 				},
-				postType: 'post',
-				postId: 123,
 				saving: {},
-				getCurrentUser() {
-					return { id: 1 };
+				getCurrentUser: () => ( { id: 1 } ),
+				hasFetchedAutosaves() {
+					return true;
 				},
-				hasFinishedResolution: vi.fn( () => true ),
 				getAutosave() {},
 				postAutosavingLock: {},
 			};
 
 			expect( isEditedPostAutosaveable( state ) ).toBe( true );
-			// The key the post editor preloads the autosave under.
-			expect( state.hasFinishedResolution ).toHaveBeenCalledWith(
-				'getAutosave',
-				[ 'post', 123, 1 ]
+		} );
+
+		it.each( [
+			[ 'false while the current user is loading', false ],
+			[ 'true if the current user could not be loaded', true ],
+		] )( 'should return %s', ( _, isUserRequestFinished ) => {
+			const state = {
+				editor: {
+					present: {
+						blocks: {
+							value: [],
+						},
+						edits: {},
+					},
+				},
+				initialEdits: {},
+				currentPost: {
+					title: 'sassel',
+				},
+				saving: {},
+				getCurrentUser() {},
+				hasFinishedResolution: () => isUserRequestFinished,
+				getAutosave() {},
+				postAutosavingLock: {},
+			};
+
+			expect( isEditedPostAutosaveable( state ) ).toBe(
+				isUserRequestFinished
 			);
 		} );
 
@@ -1598,10 +1591,8 @@ describe( 'selectors', () => {
 					excerpt: 'foo',
 				},
 				saving: {},
-				getCurrentUser() {
-					return { id: 1 };
-				},
-				hasFinishedResolution() {
+				getCurrentUser: () => ( { id: 1 } ),
+				hasFetchedAutosaves() {
 					return true;
 				},
 				getAutosave() {
@@ -1630,10 +1621,8 @@ describe( 'selectors', () => {
 					excerpt: 'foo',
 				},
 				saving: {},
-				getCurrentUser() {
-					return { id: 1 };
-				},
-				hasFinishedResolution() {
+				getCurrentUser: () => ( { id: 1 } ),
+				hasFetchedAutosaves() {
 					return true;
 				},
 				getAutosave() {
@@ -1671,10 +1660,8 @@ describe( 'selectors', () => {
 							content: 'foo',
 						},
 						saving: {},
-						getCurrentUser() {
-							return { id: 1 };
-						},
-						hasFinishedResolution() {
+						getCurrentUser: () => ( { id: 1 } ),
+						hasFetchedAutosaves() {
 							return true;
 						},
 						getAutosave() {
@@ -1716,10 +1703,8 @@ describe( 'selectors', () => {
 					title: 'sassel',
 				},
 				saving: {},
-				getCurrentUser() {
-					return { id: 1 };
-				},
-				hasFinishedResolution() {
+				getCurrentUser: () => ( { id: 1 } ),
+				hasFetchedAutosaves() {
 					return true;
 				},
 				getAutosave() {},

@@ -654,15 +654,19 @@ export const isEditedPostAutosaveable = createRegistrySelector(
 
 		const postId = getCurrentPostId( state );
 		const currentUserId = select( coreStore ).getCurrentUser()?.id;
-		// Without a user nothing is requested, which is not the same as the
-		// user having no autosave.
+		// A failed user request must not disable autosaving, so without a user
+		// only wait for that request to finish.
 		const hasFetchedAutosave =
-			currentUserId !== undefined &&
-			select( coreStore ).hasFinishedResolution( 'getAutosave', [
-				postType,
-				postId,
-				currentUserId,
-			] );
+			currentUserId === undefined
+				? select( coreStore ).hasFinishedResolution(
+						'getCurrentUser',
+						[]
+					)
+				: select( coreStore ).hasFetchedAutosaves(
+						postType as string,
+						postId as string | number,
+						currentUserId
+					);
 
 		// Disable reason - this line causes the side-effect of fetching the autosave
 		// via a resolver, moving below the return would result in the autosave never

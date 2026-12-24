@@ -430,19 +430,3 @@ export function getEntitySyncConnectionStatus(
 		`${ kind }/${ name }:${ recordId }`
 	];
 }
-
-/**
- * Returns the autosaves already received for a post. Unlike `getAutosaves`,
- * this has no resolver, so reading them never requests the collection.
- *
- * @param state  Data state.
- * @param postId The id of the parent post.
- *
- * @return The received autosaves, or undefined if there are none.
- */
-export function getReceivedAutosaves(
-	state: State,
-	postId: EntityRecordKey
-): Array< any > | undefined {
-	return state.autosaves[ postId ];
-}

@@ -1394,16 +1394,27 @@ export function canUserEditEntityRecord(
  * @param state    State tree.
  * @param postType The type of the parent post.
  * @param postId   The id of the parent post.
+ * @param authorId Optional. Limits the autosaves to this author's.
  *
  * @return An array of autosaves for the post, or undefined if there is none.
  */
-export function getAutosaves(
-	state: State,
-	postType: string,
-	postId: EntityRecordKey
-): Array< any > | undefined {
-	return state.autosaves[ postId ];
-}
+export const getAutosaves = createSelector(
+	(
+		state: State,
+		postType: string,
+		postId: EntityRecordKey,
+		authorId?: EntityRecordKey
+	): Array< any > | undefined => {
+		const autosaves: Array< any > | undefined = state.autosaves[ postId ];
+
+		return authorId === undefined
+			? autosaves
+			: autosaves?.filter( ( { author } ) => author === authorId );
+	},
+	( state: State, postType: string, postId: EntityRecordKey ) => [
+		state.autosaves[ postId ],
+	]
+);
 
 /**
  * Returns the autosave for the post and author.
@@ -1425,11 +1436,7 @@ export function getAutosave< EntityRecord extends ET.EntityRecord< any > >(
 		return;
 	}
 
-	const autosaves = state.autosaves[ postId ];
-
-	return autosaves?.find(
-		( autosave: any ) => autosave.author === authorId
-	) as EntityRecord | undefined;
+	return getAutosaves( state, postType, postId, authorId )?.[ 0 ];
 }
 
 /**
@@ -1438,6 +1445,7 @@ export function getAutosave< EntityRecord extends ET.EntityRecord< any > >(
  * @param state    State tree.
  * @param postType The type of the parent post.
  * @param postId   The id of the parent post.
+ * @param authorId Optional. The author the request was limited to.
  *
  * @return True if the REST request was completed. False otherwise.
  */
@@ -1446,11 +1454,13 @@ export const hasFetchedAutosaves = createRegistrySelector(
 		(
 			state: State,
 			postType: string,
-			postId: EntityRecordKey
+			postId: EntityRecordKey,
+			authorId?: EntityRecordKey
 		): boolean => {
 			return select( STORE_NAME ).hasFinishedResolution( 'getAutosaves', [
 				postType,
 				postId,
+				authorId,
 			] );
 		}
 );
