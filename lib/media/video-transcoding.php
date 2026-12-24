@@ -3,9 +3,9 @@
  * Video transcoding: clean up the web-safe companion of a transcoded video and
  * expose the developer opt-out filter.
  *
- * When client-side media processing is enabled, an uploaded video that is not
- * already web-safe (non-MP4/WebM container, non-web-safe codec, oversized, or
- * over a bitrate budget) is transcoded in the browser to a web-safe format.
+ * When the `gutenberg-video-transcoding` experiment is enabled, an uploaded video that is not
+ * already web-safe (non-MP4/WebM container, non-web-safe codec, or oversized)
+ * is transcoded in the browser to a web-safe format.
  * The original upload is kept as the attachment - so it can be linked to or
  * used to regenerate a new version later, the same principle behind the
  * `-scaled` image original and the HEIC original. The transcoded, web-safe
@@ -83,7 +83,7 @@ add_action( 'delete_attachment', 'gutenberg_delete_optimized_video' );
  * The value reaches the editor as `video_keep_original` on the REST API root
  * index (see gutenberg_media_processing_filter_rest_index()).
  *
- * @since 24.0.0
+ * @since 24.8.0
  *
  * @return bool Whether to keep the original video upload.
  */
@@ -96,7 +96,7 @@ function gutenberg_video_transcoding_keep_original(): bool {
 	 * false, the video is transcoded before upload so only the optimized file
 	 * is stored.
 	 *
-	 * @since 24.0.0
+	 * @since 24.8.0
 	 *
 	 * @param bool $keep_original Whether to keep the original video upload.
 	 */

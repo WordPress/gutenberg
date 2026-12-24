@@ -10,9 +10,8 @@ const ASSETS_DIR = path.join( __dirname, '..', '..', '..', 'assets' );
 /**
  * Small non-web-safe video fixture used for transcoding tests.
  *
- * A WebM clip: with the default MP4 output target it triggers a real
- * transcode (container mismatch, VP8/VP9 → H.264) without needing a
- * server-side encoder.
+ * An AV1 WebM clip. AV1 does not play on every device, so it is transcoded, and
+ * Chromium can decode it without proprietary codecs.
  */
 const VIDEO_FIXTURE = '160x120-transcode-test.webm';
 
@@ -97,6 +96,9 @@ const test = base.extend< { videoTranscodingUtils: VideoTranscodingUtils } >( {
 
 test.describe( 'Video transcoding: web-safe conversion', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.setGutenbergExperiments( [
+			'gutenberg-video-transcoding',
+		] );
 		await requestUtils.deleteAllMedia();
 	} );
 
@@ -107,6 +109,10 @@ test.describe( 'Video transcoding: web-safe conversion', () => {
 
 	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllMedia();
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.setGutenbergExperiments( [] );
 	} );
 
 	test( 'transcodes a non-web-safe upload and plays the companion', async ( {
