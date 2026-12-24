@@ -2,8 +2,17 @@
 
 ## Unreleased
 
+## 6.4.0 (2026-12-16)
+
 ### Bug Fixes
 
+-   `MediaUpload`: Fix a `TypeError` when opening the image editor for an image in an existing gallery ([#81285](https://github.com/WordPress/gutenberg/pull/81285)).
+
+## 6.3.0 (2026-12-02)
+
+### Bug Fixes
+
+-   `sideloadMedia`: Report a sideload rejected by a multisite storage limit with the `STORAGE_LIMIT_REACHED` error code ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
 -   `MediaEdit`: Show the image preview for attachments with `media_type` `image` and an empty `mime_type` ([#87207](https://github.com/WordPress/gutenberg/pull/87207)).
 -   `MediaEdit`: Keep the compact control the same height after selecting media ([#87542](https://github.com/WordPress/gutenberg/pull/87542)).
 
