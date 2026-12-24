@@ -10,10 +10,8 @@ import {
 import { __ } from '@wordpress/i18n';
 import { MenuItem, ToolbarButton } from '@wordpress/components';
 import { crop, link } from '@wordpress/icons';
-import { ALLOWED_MEDIA_TYPES, EMBED_VIDEO_BACKGROUND_TYPE } from '../shared';
+import { ALLOWED_MEDIA_TYPES } from '../shared';
 import { unlock } from '../../lock-unlock';
-import EmbedVideoUrlInput from './embed-video-url-input';
-import { getAllowedVideoProviders } from '../embed-video-utils';
 import type { CoverBlockControlsProps } from '../types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
@@ -24,37 +22,25 @@ export default function CoverBlockControls( {
 	attributes,
 	setAttributes,
 	onSelectMedia,
+	onSelectURL,
 	currentSettings,
 	toggleUseFeaturedImage,
 	onClearMedia,
-	onSelectEmbedUrl,
+	onOpenEmbedUrlInput,
 	onEditMedia,
 	editMediaButtonRef,
 	showEditMediaButton,
 	isEditMediaDisabled,
 	blockEditingMode,
 }: CoverBlockControlsProps ) {
-	const {
-		contentPosition,
-		id,
-		useFeaturedImage,
-		style,
-		backgroundType,
-		allowedVideoProviders,
-	} = attributes;
+	const { contentPosition, id, useFeaturedImage, style } = attributes;
 	const { hasInnerBlocks, url } = currentSettings;
-
-	const filteredVideoProviders = getAllowedVideoProviders(
-		allowedVideoProviders
-	);
-	const hasAllowedVideoProviders = filteredVideoProviders.length > 0;
 
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
 	];
 	const minHeight = style?.dimensions?.minHeight;
 	const [ prevMinHeight, setPrevMinHeight ] = useState( minHeight );
-	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
 	const isMinFullHeight =
 		minHeight === FULL_HEIGHT && ! style?.dimensions?.aspectRatio;
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
@@ -123,18 +109,18 @@ export default function CoverBlockControls( {
 					mediaURL={ url }
 					allowedTypes={ ALLOWED_MEDIA_TYPES }
 					onSelect={ onSelectMedia }
+					onSelectURL={ onSelectURL }
 					onToggleFeaturedImage={ toggleUseFeaturedImage }
 					useFeaturedImage={ useFeaturedImage }
 					name={ ! url ? __( 'Add media' ) : __( 'Replace' ) }
 					onReset={ onClearMedia }
-					variant="toolbar"
 				>
 					{ ( { onClose } ) =>
-						hasAllowedVideoProviders ? (
+						onOpenEmbedUrlInput ? (
 							<MenuItem
 								icon={ link }
 								onClick={ () => {
-									setIsEmbedUrlInputOpen( true );
+									onOpenEmbedUrlInput();
 									onClose();
 								} }
 							>
@@ -144,20 +130,6 @@ export default function CoverBlockControls( {
 					}
 				</MediaReplaceFlow>
 			</BlockControls>
-			{ isEmbedUrlInputOpen && (
-				<EmbedVideoUrlInput
-					onSubmit={ ( embedUrl ) => {
-						onSelectEmbedUrl( embedUrl );
-					} }
-					onClose={ () => setIsEmbedUrlInputOpen( false ) }
-					initialUrl={
-						backgroundType === EMBED_VIDEO_BACKGROUND_TYPE
-							? url
-							: ''
-					}
-					allowedVideoProviders={ filteredVideoProviders }
-				/>
-			) }
 		</>
 	);
 }
