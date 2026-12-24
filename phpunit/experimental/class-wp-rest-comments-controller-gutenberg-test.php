@@ -2103,6 +2103,35 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * Moving a note reply to no post would leave it under a note on the post
+	 * it left. WordPress 7.1.0 does not check the target post's permissions, so
+	 * the controller is called directly.
+	 */
+	public function test_cannot_detach_note_reply_from_its_post(): void {
+		list( $post_id, $note_id ) = $this->create_editor_note();
+		$reply_id                  = self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $post_id,
+				'comment_type'     => 'note',
+				'comment_parent'   => $note_id,
+				'comment_approved' => 0,
+				'user_id'          => self::$editor_id,
+			)
+		);
+		$this->assertIsInt( $reply_id );
+
+		$this->act_as_editor();
+
+		$request = new WP_REST_Request( 'PUT', '/wp/v2/comments/' . $reply_id );
+		$request->set_param( 'id', $reply_id );
+		$request->set_param( 'post', 0 );
+
+		$controller = new Gutenberg_REST_Comment_Controller_7_2();
+
+		$this->assertErrorResponse( 'rest_comment_invalid_parent', $controller->update_item( $request ), 400 );
+	}
+
+	/**
 	 * The database can treat a key with another case or a trailing space as
 	 * equal to the curated one, which must not hide or inflate the real count.
 	 *
