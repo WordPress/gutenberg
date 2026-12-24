@@ -5,7 +5,7 @@ import { __, _n, sprintf, _x } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -64,7 +64,7 @@ const trashPost: ActionScriptParts< PostWithPermissions > = {
 							) }
 				</WCText>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ closeModal }
@@ -72,8 +72,8 @@ const trashPost: ActionScriptParts< PostWithPermissions > = {
 						accessibleWhenDisabled
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ async () => {
@@ -186,7 +186,7 @@ const trashPost: ActionScriptParts< PostWithPermissions > = {
 						accessibleWhenDisabled
 					>
 						{ _x( 'Trash', 'verb' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		);

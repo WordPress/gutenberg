@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type VipsFactory from 'wasm-vips';
-import { getUltraHdrInfo, resizeImage } from '../';
+import { getUltraHdrInfo, resizeImage, rotateImage } from '../';
 
 const {
 	MockImage,
@@ -34,6 +34,12 @@ const {
 		crop = cropMock.mockImplementation( () => this );
 		copy = vi.fn( () => this );
 		setImage = setImageMock;
+		remove = vi.fn();
+		flipHor = vi.fn( () => this );
+		flipVer = vi.fn( () => this );
+		rot90 = vi.fn( () => this );
+		rot180 = vi.fn( () => this );
+		rot270 = vi.fn( () => this );
 		// These sources are never indexed: libvips reports GType 0 for a field the
 		// image does not carry.
 		getTypeof = vi.fn( () => 0 );
@@ -269,6 +275,88 @@ describe( 'UltraHDR helpers', () => {
 			} );
 
 			expect( thumb.crop ).toHaveBeenCalledWith( 50, 0, 100, 100 );
+			expect( mockSetImage ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'rotateImage', () => {
+		it.each( [
+			[ 2, [ 'flipHor' ] ],
+			[ 3, [ 'rot180' ] ],
+			[ 4, [ 'flipVer' ] ],
+			[ 5, [ 'flipHor', 'rot270' ] ],
+			[ 6, [ 'rot90' ] ],
+			[ 7, [ 'flipHor', 'rot90' ] ],
+			[ 8, [ 'rot270' ] ],
+		] as const )(
+			'rotates the attached gain map alongside the base image for EXIF orientation %d',
+			async ( orientation, expectedOps ) => {
+				const image = new MockImage();
+				const gainmap = new MockImage();
+				const gainmapOps: string[] = [];
+
+				for ( const op of [
+					'flipHor',
+					'flipVer',
+					'rot90',
+					'rot180',
+					'rot270',
+				] as const ) {
+					gainmap[ op ].mockImplementation( () => {
+						gainmapOps.push( op );
+						return gainmap;
+					} );
+				}
+
+				image.gainmap = gainmap;
+				mockNewFromBuffer.mockReturnValueOnce( image );
+
+				await rotateImage(
+					'itemId',
+					new ArrayBuffer( 16 ),
+					'image/jpeg',
+					orientation
+				);
+
+				expect( gainmapOps ).toEqual( expectedOps );
+				expect( image.copy ).toHaveBeenCalled();
+				expect( mockSetImage ).toHaveBeenCalledWith(
+					'gainmap',
+					gainmap
+				);
+			}
+		);
+
+		it( 'does not transform or re-attach the gain map for EXIF orientation 1', async () => {
+			const image = new MockImage();
+			const gainmap = new MockImage();
+			image.gainmap = gainmap;
+			mockNewFromBuffer.mockReturnValueOnce( image );
+
+			await rotateImage(
+				'itemId',
+				new ArrayBuffer( 16 ),
+				'image/jpeg',
+				1
+			);
+
+			expect( gainmap.rot90 ).not.toHaveBeenCalled();
+			expect( gainmap.flipHor ).not.toHaveBeenCalled();
+			expect( mockSetImage ).not.toHaveBeenCalled();
+		} );
+
+		it( 'skips gain-map rotation when no gain map is present', async () => {
+			const image = new MockImage();
+			mockNewFromBuffer.mockReturnValueOnce( image );
+
+			await rotateImage(
+				'itemId',
+				new ArrayBuffer( 16 ),
+				'image/jpeg',
+				6
+			);
+
+			expect( image.rot90 ).toHaveBeenCalled();
 			expect( mockSetImage ).not.toHaveBeenCalled();
 		} );
 	} );

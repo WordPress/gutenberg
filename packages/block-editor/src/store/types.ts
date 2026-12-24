@@ -412,16 +412,12 @@ export type Settings = Record< string | symbol, unknown > & {
 	__experimentalCreatePageEntity?: ( page: {
 		title: string;
 		status: string;
-	} ) => Promise<
-		| {
-				id: number;
-				type: string;
-				title: { rendered: string };
-				link: string;
-		  }
-		// A failed save resolves without a page.
-		| undefined
-	>;
+	} ) => Promise< {
+		id: number;
+		type: string;
+		title: { rendered: string };
+		link: string;
+	} >;
 	__experimentalUserCanCreatePages?: boolean;
 	/** Opens an entity, such as a template part, for editing. */
 	onNavigateToEntityRecord?: ( params: {
@@ -540,6 +536,12 @@ export interface BlocksState {
 export interface SelectionState {
 	selectionStart: BlockSelection;
 	selectionEnd: BlockSelection;
+	/** Block client IDs in the order they were selected in a per-block multi-selection. */
+	perBlockSelectionClientIds?: string[];
+	/** Selected block client IDs in document order, derived for a per-block multi-selection. */
+	orderedSelectionClientIds?: string[];
+	/** Block client IDs covered by the current range within a per-block multi-selection. */
+	selectionRangeClientIds?: string[];
 }
 
 /**
@@ -678,6 +680,12 @@ export type Action =
 			type: 'MULTI_SELECT';
 			start: string;
 			end: string;
+			rangeClientIds?: string[];
+			initialPosition?: InitialPosition;
+	  }
+	| {
+			type: 'MULTI_SELECT_CLIENT_IDS';
+			clientIds: string[];
 			initialPosition?: InitialPosition;
 	  }
 	| { type: 'OPEN_LIST_VIEW_CONTENT_PANEL' }
@@ -809,7 +817,11 @@ export type Action =
 	| { type: 'TOGGLE_LIST_VIEW_PANEL'; clientId: string; isOpen: boolean }
 	| { type: 'TOGGLE_SELECTION'; isSelectionEnabled: boolean }
 	| { type: 'UNSET_BLOCK_EDITING_MODE'; clientId: string }
-	| { type: 'UPDATE_BLOCK'; clientId: string; updates: Partial< Block > }
+	| {
+			type: 'UPDATE_BLOCK';
+			clientId: string;
+			updates: Partial< Omit< Block, 'innerBlocks' > >;
+	  }
 	| {
 			type: 'UPDATE_BLOCK_ATTRIBUTES';
 			clientIds: string[];
