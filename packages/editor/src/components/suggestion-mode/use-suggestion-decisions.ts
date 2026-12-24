@@ -14,7 +14,10 @@ import { speak } from '@wordpress/a11y';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useSuggestionSession } from './suggestion-session';
 import { findInlineMarker } from './anchor-index';
-import { getAttributeApplyRefusal } from './apply-refusal';
+import {
+	getAttributeApplyRefusal,
+	STRUCTURAL_MARKER_TYPES,
+} from './apply-refusal';
 import {
 	markerForNote,
 	nestedMarkerFor,
@@ -834,28 +837,39 @@ export function useSuggestionDecisions() {
 				commentId,
 				'rejected',
 				() => {
+					if ( ! clientId ) {
+						return;
+					}
+					/*
+					 * A peer's decision can sync while the status is written
+					 * and leave only other suggestions on the block. Those
+					 * stay as they are, and the note is still rejected:
+					 * nothing else can close it.
+					 */
+					const attributes = selectBlockAttributes( clientId );
+					const marker = markerForNote( attributes, commentId );
+					if (
+						! marker ||
+						( structuralOp &&
+							marker.type !==
+								STRUCTURAL_MARKER_TYPES[ structuralOp.type ] )
+					) {
+						return;
+					}
 					/*
 					 * A suggestion nested on another author's made no change
 					 * of its own to the block: rejecting it drops it and
 					 * leaves the block's other suggestions as they are.
 					 */
-					const remaining =
-						clientId &&
-						nestedMarkerFor(
-							selectBlockAttributes( clientId ),
-							commentId
-						)
-							? withoutMarkerEntry(
-									selectBlockAttributes( clientId )?.metadata,
-									commentId
-								)
-							: null;
-					if ( clientId && remaining ) {
+					const remaining = nestedMarkerFor( attributes, commentId )
+						? withoutMarkerEntry( attributes?.metadata, commentId )
+						: null;
+					if ( remaining ) {
 						requestInterceptorBypass( clientId );
 						updateBlockAttributes( clientId, {
 							metadata: remaining,
 						} );
-					} else if ( structuralOp && clientId ) {
+					} else if ( structuralOp ) {
 						runPlan(
 							planStructuralReject(
 								structuralOp,
@@ -863,7 +877,7 @@ export function useSuggestionDecisions() {
 								registry.select( blockEditorStore )
 							)
 						);
-					} else if ( clientId ) {
+					} else {
 						/*
 						 * An attribute-only suggestion lives entirely in the
 						 * marker's proposal: the live block never took the
@@ -871,9 +885,7 @@ export function useSuggestionDecisions() {
 						 * but the proposal must go or it keeps rendering the
 						 * rejected value.
 						 */
-						const clear = clearProposedAttributes(
-							selectBlockAttributes( clientId )
-						);
+						const clear = clearProposedAttributes( attributes );
 						if ( clear ) {
 							requestInterceptorBypass( clientId );
 							updateBlockAttributes( clientId, clear );
