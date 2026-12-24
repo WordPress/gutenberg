@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	TextControl,
 	Notice as WCNotice,
 	CheckboxControl as WCCheckboxControl,
@@ -81,6 +81,7 @@ export function LinkUIPageCreator( {
 					title: decodeEntities( savedRecord.title.rendered ),
 					url: savedRecord.link,
 					kind: 'post-type',
+					status: savedRecord.status,
 				};
 
 				// Show success notice
@@ -145,7 +146,7 @@ export function LinkUIPageCreator( {
 						) }
 
 						<HStack spacing={ 2 } justify="flex-end">
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ onBack }
@@ -153,8 +154,8 @@ export function LinkUIPageCreator( {
 								accessibleWhenDisabled
 							>
 								{ __( 'Cancel' ) }
-							</Button>
-							<Button
+							</WCButton>
+							<WCButton
 								__next40pxDefaultSize
 								variant="primary"
 								type="submit"
@@ -162,7 +163,7 @@ export function LinkUIPageCreator( {
 								aria-disabled={ isSubmitDisabled }
 							>
 								{ __( 'Create page' ) }
-							</Button>
+							</WCButton>
 						</HStack>
 					</VStack>
 				</form>

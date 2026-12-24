@@ -202,12 +202,6 @@ function Controls( {
 				? categorySuggestions[ token ]
 				: token;
 		} );
-		// We do nothing if the category is not selected
-		// from suggestions.
-		// @ts-expect-error Bug: lookups give `undefined`, not `null`, and the check above already returns for those.
-		if ( allCategories.includes( null ) ) {
-			return;
-		}
 		setAttributes( {
 			categories: allCategories as LatestPostsCategory[],
 		} );

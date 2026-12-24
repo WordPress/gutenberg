@@ -682,10 +682,6 @@ function GridVisualizerAppender( {
 		<ButtonBlockAppender
 			rootClientId={ gridClientId }
 			className="block-editor-grid-visualizer__appender"
-			// @ts-expect-error The appender ignores `style`.
-			style={ {
-				color: gridInfo.currentColor,
-			} }
 			onSelect={ ( block ) => {
 				if ( ! block ) {
 					return;

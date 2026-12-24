@@ -82,7 +82,6 @@ export interface EditorInterfaceProps {
 	autoFocus?: boolean;
 	customSaveButton?: ReactNode;
 	customSavePanel?: ReactNode;
-	forceDisableBlockTools?: boolean;
 	iframeProps?: Record< string, unknown >;
 }
 
@@ -94,7 +93,6 @@ export default function EditorInterface( {
 	autoFocus,
 	customSaveButton,
 	customSavePanel,
-	forceDisableBlockTools,
 	iframeProps,
 }: EditorInterfaceProps ) {
 	const {
@@ -282,8 +280,6 @@ export default function EditorInterface( {
 							setEntitiesSavedStatesCallback as () => void
 						}
 						customSaveButton={ customSaveButton }
-						// @ts-expect-error Bug: Header does not declare forceDisableBlockTools in its props.
-						forceDisableBlockTools={ forceDisableBlockTools }
 					/>
 				)
 			}
