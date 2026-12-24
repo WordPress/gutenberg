@@ -1,6 +1,6 @@
 import { __, _x } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	Placeholder,
 	__experimentalInputControl as WCInputControl,
 } from '@wordpress/components';
@@ -37,9 +37,9 @@ export default function EmbedPlaceholder( {
 					placeholder={ __( 'Enter URL to embed here…' ) }
 					onChange={ onChange }
 				/>
-				<Button __next40pxDefaultSize variant="primary" type="submit">
+				<WCButton __next40pxDefaultSize variant="primary" type="submit">
 					{ _x( 'Embed', 'button label' ) }
-				</Button>
+				</WCButton>
 			</form>
 			<div className="wp-block-embed__learn-more">
 				<Link
@@ -61,21 +61,21 @@ export default function EmbedPlaceholder( {
 						{ __( 'Sorry, this content could not be embedded.' ) }
 					</div>
 					<Stack direction="row" gap="md" justify="flex-start">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							onClick={ tryAgain }
 						>
 							{ _x( 'Try again', 'button label' ) }
-						</Button>
+						</WCButton>
 						{ fallback && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="secondary"
 								onClick={ fallback }
 							>
 								{ _x( 'Convert to link', 'button label' ) }
-							</Button>
+							</WCButton>
 						) }
 					</Stack>
 				</Stack>

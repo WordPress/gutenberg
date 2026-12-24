@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
-import { Button, Placeholder } from '@wordpress/components';
+import { Button as WCButton, Placeholder } from '@wordpress/components';
 import { layout } from '@wordpress/icons';
 import type { ComponentProps } from 'react';
 import type { BlockTypeIconDescriptor } from '@wordpress/blocks';
@@ -37,7 +37,7 @@ function BlockVariationPicker( {
 			>
 				{ variations.map( ( variation ) => (
 					<li key={ variation.name }>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							// A variation icon is a descriptor or the icon itself.
@@ -49,7 +49,7 @@ function BlockVariationPicker( {
 											variation.icon as BlockTypeIconDescriptor
 										 ).src
 									: variation.icon ) as ComponentProps<
-									typeof Button
+									typeof WCButton
 								>[ 'icon' ]
 							}
 							iconSize={ 48 }
@@ -66,13 +66,13 @@ function BlockVariationPicker( {
 			{ /* eslint-enable jsx-a11y/no-redundant-roles */ }
 			{ allowSkip && (
 				<div className="block-editor-block-variation-picker__skip">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="link"
 						onClick={ () => onSelect() }
 					>
 						{ __( 'Skip' ) }
-					</Button>
+					</WCButton>
 				</div>
 			) }
 		</Placeholder>

@@ -1,8 +1,10 @@
-import { ADMIN_CONTENT_BACKGROUND } from '@wordpress/admin-ui';
+import { DEFAULT_THEME_SETTINGS } from '@wordpress/theme';
 
 /**
  * Seeds the root provider, the content surfaces, and the snackbars that float
- * over them with the content background color instead of the admin color
+ * over them with the default background color instead of the admin color
  * scheme's. Nested providers inherit the admin scheme's primary color.
  */
-export const CONTENT_COLOR = { background: ADMIN_CONTENT_BACKGROUND };
+export const CONTENT_COLOR = {
+	background: DEFAULT_THEME_SETTINGS.color.background,
+};

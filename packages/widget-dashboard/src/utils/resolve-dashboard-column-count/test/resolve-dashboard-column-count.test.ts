@@ -52,17 +52,14 @@ describe( 'resolveDashboardColumns', () => {
 				'-10': 3,
 				wide: 4,
 				960: Number.NaN,
-			} as unknown as Record< number, number > )
+			} as Record< number, number > )
 		).toEqual( { 0: 1 } );
 	} );
 
 	it( 'treats an empty map or a non-object as unset', () => {
 		expect( resolveDashboardColumns( {} ) ).toBeUndefined();
 		expect(
-			resolveDashboardColumns( { wide: 4 } as unknown as Record<
-				number,
-				number
-			> )
+			resolveDashboardColumns( { wide: 4 } as Record< number, number > )
 		).toBeUndefined();
 		expect(
 			resolveDashboardColumns( '4' as unknown as number )
