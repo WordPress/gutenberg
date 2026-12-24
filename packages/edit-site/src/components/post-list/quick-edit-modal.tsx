@@ -5,13 +5,13 @@ import type { Post } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
 import type { Form } from '@wordpress/dataviews';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	Popover as WCPopover,
-	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
+import { Stack } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
@@ -143,22 +143,27 @@ export function QuickEditModal( {
 					/>
 				) }
 			</div>
-			<HStack className="dataviews-action-modal__quick-edit-footer">
-				<Button
+			<Stack
+				direction="row"
+				align="center"
+				gap="sm"
+				className="dataviews-action-modal__quick-edit-footer"
+			>
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ closeModal }
 				>
 					{ __( 'Cancel' ) }
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					__next40pxDefaultSize
 					variant="primary"
 					onClick={ onSave }
 				>
 					{ __( 'Done' ) }
-				</Button>
-			</HStack>
+				</WCButton>
+			</Stack>
 			{ modalElement &&
 				// Keep popovers inside modal isolation but outside the clipped frame.
 				createPortal( <WCPopover.Slot />, modalElement ) }

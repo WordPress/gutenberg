@@ -6,7 +6,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useState } from '@wordpress/element';
 import { parse, __unstableSerializeAndClean } from '@wordpress/blocks';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -253,7 +253,7 @@ const resetPostAction: ActionScriptParts< Template | TemplatePart > = {
 					{ __( 'Reset to default and clear all customizations?' ) }
 				</WCText>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ closeModal }
@@ -261,8 +261,8 @@ const resetPostAction: ActionScriptParts< Template | TemplatePart > = {
 						accessibleWhenDisabled
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ async () => {
@@ -277,7 +277,7 @@ const resetPostAction: ActionScriptParts< Template | TemplatePart > = {
 						accessibleWhenDisabled
 					>
 						{ __( 'Reset' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		);
