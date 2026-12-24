@@ -26,7 +26,7 @@ export const settings: BlockModule< NavigationSubmenuAttributes >[ 'settings' ] 
 			}
 			return addSubmenu;
 		},
-		__experimentalLabel( attributes, { context } ) {
+		label( attributes, { context } ) {
 			const { label } = attributes;
 
 			const customName = attributes?.metadata?.name as string | undefined;

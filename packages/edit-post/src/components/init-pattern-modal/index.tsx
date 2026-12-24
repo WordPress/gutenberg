@@ -2,7 +2,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
 import {
 	Modal,
-	Button,
+	Button as WCButton,
 	ToggleControl,
 	TextControl,
 } from '@wordpress/components';
@@ -62,7 +62,7 @@ export default function InitPatternModal() {
 						} }
 					/>
 					<Stack justify="end">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
@@ -70,7 +70,7 @@ export default function InitPatternModal() {
 							accessibleWhenDisabled
 						>
 							{ __( 'Create' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>
