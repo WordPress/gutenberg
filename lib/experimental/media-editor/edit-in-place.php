@@ -89,6 +89,11 @@ function gutenberg_media_editor_get_edit_file_path( $attachment_id ) {
  * case files from earlier edits are deleted and only the original is kept.
  * `original_image` (the pre-scaling upload) is left alone, as core does.
  *
+ * If the metadata cannot be stored, the attachment is pointed back at its
+ * previous file and metadata. No files are deleted: the new sub-sizes stay on
+ * disk, unreferenced, and the new full-size file is left to the caller, which
+ * created it.
+ *
  * @param int    $attachment_id Attachment ID.
  * @param string $new_path      Absolute path of the new full-size file,
  *                              from gutenberg_media_editor_get_edit_file_path().
@@ -103,6 +108,7 @@ function gutenberg_media_editor_commit_image_file( $attachment_id, $new_path ) {
 			array( 'status' => 404 )
 		);
 	}
+	$old_meta = $meta;
 	if ( ! isset( $meta['sizes'] ) || ! is_array( $meta['sizes'] ) ) {
 		$meta['sizes'] = array();
 	}
@@ -111,6 +117,7 @@ function gutenberg_media_editor_commit_image_file( $attachment_id, $new_path ) {
 	if ( ! is_array( $backup_sizes ) ) {
 		$backup_sizes = array();
 	}
+	$old_backup_sizes = $backup_sizes;
 
 	$editor = wp_get_image_editor( $new_path );
 	if ( is_wp_error( $editor ) ) {
@@ -215,8 +222,29 @@ function gutenberg_media_editor_commit_image_file( $attachment_id, $new_path ) {
 		$editor->multi_resize( $resize_args )
 	);
 
-	wp_update_attachment_metadata( $attachment_id, $meta );
-	update_post_meta( $attachment_id, '_wp_attachment_backup_sizes', $backup_sizes );
+	// Both functions also return false when the value is unchanged, so each
+	// write is only made, and checked, when there is something to write.
+	$stored = true;
+	if ( $meta !== $old_meta ) {
+		$stored = wp_update_attachment_metadata( $attachment_id, $meta );
+	}
+	if ( $stored && $backup_sizes !== $old_backup_sizes ) {
+		$stored = update_post_meta( $attachment_id, '_wp_attachment_backup_sizes', $backup_sizes );
+	}
+
+	if ( ! $stored ) {
+		// Put the attachment back as it was. When the new file replaced the
+		// current one (`IMAGE_EDIT_OVERWRITE`) there is nothing to go back to.
+		if ( $path !== $new_path ) {
+			update_attached_file( $attachment_id, $path );
+			wp_update_attachment_metadata( $attachment_id, $old_meta );
+		}
+		return new WP_Error(
+			'rest_cannot_update_attachment',
+			__( 'Cannot save image metadata.', 'gutenberg' ),
+			array( 'status' => 500 )
+		);
+	}
 
 	return $meta;
 }

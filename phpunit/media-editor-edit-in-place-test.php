@@ -378,6 +378,30 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertFalse( has_filter( 'image_editor_output_format', '__return_empty_array' ) );
 	}
 
+	public function test_patch_edit_puts_the_attachment_back_when_the_metadata_cannot_be_stored() {
+		$id       = $this->make_attachment();
+		$old_file = get_attached_file( $id );
+		$old_meta = wp_get_attachment_metadata( $id );
+
+		// Make the backup list fail to save, after the metadata has been stored.
+		add_filter(
+			'update_post_metadata',
+			static function ( $check, $object_id, $meta_key ) {
+				return '_wp_attachment_backup_sizes' === $meta_key ? false : $check;
+			},
+			10,
+			3
+		);
+
+		$response = $this->edit_request( $id, 'PATCH' );
+
+		$this->assertSame( 500, $response->get_status() );
+		$this->assertSame( 'rest_cannot_update_attachment', $response->as_error()->get_error_code() );
+		$this->assertSame( $old_file, get_attached_file( $id ) );
+		$this->assertSame( $old_meta, wp_get_attachment_metadata( $id ) );
+		$this->assertFileExists( $old_file );
+	}
+
 	public function test_patch_edit_rejects_an_unknown_src() {
 		$id       = $this->make_attachment();
 		$response = $this->edit_request( $id, 'PATCH', array( 'src' => 'https://example.com/elsewhere.jpg' ) );
