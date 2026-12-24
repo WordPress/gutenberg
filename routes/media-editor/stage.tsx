@@ -56,10 +56,6 @@ const EXCLUDED_ACTION_IDS = [ 'duplicate-post', 'rename-post' ];
  * The `MediaEditor` callback arguments this route reads. The private API
  * does not publish its types, so these stay local until it stabilizes.
  */
-interface SaveResult {
-	id: number;
-}
-
 interface FrameProps {
 	children: ReactNode;
 	mediaType: string | null;
@@ -276,16 +272,9 @@ function MediaEditorRoute() {
 			fields={ fields }
 			form={ form }
 			onClose={ () => navigateBack() }
-			// The route edits the item itself, so saves keep its id. Edits to
-			// an attachment's own metadata and a crop both land here; the
-			// id only changes when the id in the URL is a copy whose root
-			// the user opened via "Edit original".
+			// The route edits the item itself, so a save keeps its id and
+			// there is nowhere to navigate afterwards.
 			saveMode="replace"
-			onSaved={ ( { id: savedId }: SaveResult ) => {
-				if ( savedId !== attachmentId ) {
-					openAttachment( savedId );
-				}
-			} }
 			onEditOriginal={ openAttachment }
 			renderFrame={ ( {
 				children,
