@@ -2,7 +2,6 @@ import deprecated from '@wordpress/deprecated';
 import { speak } from '@wordpress/a11y';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
-	createBlock,
 	getBlockType,
 	isUnmodifiedBlock,
 	privateApis as blocksPrivateApis,
@@ -307,39 +306,6 @@ export const ensureDefaultBlock =
 		}
 
 		dispatch.insertDefaultBlock();
-	};
-
-/**
- * Replaces an invalid block with a valid one of the same type, created from its
- * attributes and inner blocks. The block list keeps the same block types in the
- * same order, so unlike `replaceBlocks`, this isn't subject to template locking.
- *
- * @param clientId Client ID of the invalid block.
- */
-export const recoverBlock =
-	( clientId: string ) =>
-	( { select, dispatch }: BlockEditorThunkArgs ) => {
-		const block = select.getBlock( clientId );
-		if (
-			! block ||
-			block.isValid ||
-			! getBlockType( block.name ) ||
-			select.getBlockEditingMode( clientId ) === 'disabled' ||
-			// A block replaced in an instance of a synced pattern isn't saved.
-			select.getBlockParentsByBlockName( clientId, 'core/block' ).length
-		) {
-			return;
-		}
-
-		dispatch( {
-			type: 'REPLACE_BLOCKS',
-			clientIds: [ clientId ],
-			blocks: [
-				createBlock( block.name, block.attributes, block.innerBlocks ),
-			],
-			time: Date.now(),
-			initialPosition: 0,
-		} );
 	};
 
 /**

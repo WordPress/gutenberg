@@ -46,6 +46,61 @@ test.describe( 'Invalid blocks', () => {
 		).toHaveText( [ '<p>invalid paragraph', '<p>invalid paragraph</p>' ] );
 	} );
 
+	test( 'should recover a block when the template is locked', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.setContent( `<!-- wp:group {"templateLock":"all"} -->
+<div class="wp-block-group"><!-- wp:heading -->
+<h2 class="wp-block-heading" data-test="test">Hello</h2>
+<!-- /wp:heading --></div>
+<!-- /wp:group -->` );
+
+		const recoverButton = editor.canvas.getByRole( 'button', {
+			name: 'Attempt recovery',
+		} );
+		await recoverButton.click();
+
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Heading' } )
+		).toBeFocused();
+		await page.keyboard.type( 'Oh ' );
+		await expect.poll( editor.getEditedPostContent )
+			.toBe( `<!-- wp:group {"templateLock":"all"} -->
+<div class="wp-block-group"><!-- wp:heading -->
+<h2 class="wp-block-heading">Oh Hello</h2>
+<!-- /wp:heading --></div>
+<!-- /wp:group -->` );
+
+		// Undo the typing, then the recovery.
+		await pageUtils.pressKeys( 'primary+z', { times: 2 } );
+		await expect( recoverButton ).toBeVisible();
+	} );
+
+	test( 'should show a block visually when it is recovered while editing its HTML', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'hello' },
+		} );
+		await editor.clickBlockOptionsMenuItem( 'Edit as HTML' );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await paragraph.getByRole( 'textbox' ).fill( '<p>invalid paragraph' );
+		// Takes the focus away from the block so the invalid warning is triggered.
+		await editor.saveDraft();
+		await paragraph
+			.getByRole( 'button', { name: 'Attempt recovery' } )
+			.click();
+
+		await expect( paragraph ).toBeFocused();
+		await expect( paragraph ).toHaveText( 'invalid paragraph' );
+	} );
+
 	test( 'should strip potentially malicious on* attributes', async ( {
 		editor,
 		page,

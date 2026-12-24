@@ -7,7 +7,6 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import Warning from '../warning';
 import BlockCompare from '../block-compare';
 import { store as blockEditorStore } from '../../store';
-import { unlock } from '../../lock-unlock';
 import type { InvalidBlock } from '../block-compare/types';
 import type { WarningSecondaryAction } from '../warning/types';
 
@@ -41,9 +40,9 @@ export default function BlockInvalidWarning( {
 		},
 		[ clientId ]
 	);
-	const { replaceBlock, recoverBlock } = unlock(
-		useDispatch( blockEditorStore )
-	);
+	const { getBlockMode } = useSelect( blockEditorStore );
+	const { replaceBlock, toggleBlockMode, updateBlock } =
+		useDispatch( blockEditorStore );
 
 	const [ compare, setCompare ] = useState( false );
 	const onCompareClose = useCallback( () => setCompare( false ), [] );
@@ -63,8 +62,18 @@ export default function BlockInvalidWarning( {
 				const newBlocks = blockToBlocks( block );
 				return replaceBlock( block.clientId, newBlocks );
 			},
+			toRecoveredBlock() {
+				// Show the recovered block visually, even if its HTML was
+				// being edited.
+				if ( getBlockMode( block.clientId ) === 'html' ) {
+					toggleBlockMode( block.clientId );
+				}
+				// Unlike replacing the block, this works when a template
+				// lock prevents insertion.
+				return updateBlock( block.clientId, { isValid: true } );
+			},
 		} ),
-		[ block, replaceBlock ]
+		[ block, getBlockMode, replaceBlock, toggleBlockMode, updateBlock ]
 	);
 
 	const secondaryActions = useMemo(
@@ -91,7 +100,7 @@ export default function BlockInvalidWarning( {
 					<WCButton
 						__next40pxDefaultSize
 						key="recover"
-						onClick={ () => recoverBlock( clientId ) }
+						onClick={ convert.toRecoveredBlock }
 						variant="primary"
 					>
 						{ __( 'Attempt recovery' ) }

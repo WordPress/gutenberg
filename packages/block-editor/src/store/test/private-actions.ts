@@ -1,13 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
-import {
-	createBlock,
-	registerBlockType,
-	unregisterBlockType,
-} from '@wordpress/blocks';
-import type { Block } from '@wordpress/blocks';
-import { createRegistry } from '@wordpress/data';
-import { store as blockEditorStore } from '../';
+import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
 import {
 	hideBlockInterface,
 	showBlockInterface,
@@ -24,7 +17,6 @@ import {
 	stopEditingContentOnlySection,
 } from '../private-actions';
 import type { BlockEditorThunkArgs, Settings } from '../types';
-import { unlock } from '../../lock-unlock';
 
 type MockDispatch = Mock & { [ key: string ]: any };
 
@@ -185,179 +177,6 @@ describe( 'private actions', () => {
 				value: false,
 			} );
 		} );
-	} );
-
-	describe( 'recoverBlock', () => {
-		const TEST_BLOCK = 'core/test-recover-block';
-
-		const createInvalidBlock = ( overrides = {} ) => ( {
-			clientId: 'invalid-block',
-			name: TEST_BLOCK,
-			isValid: false,
-			originalContent: '<p data-test="test">Hello</p>',
-			attributes: { content: 'Hello', unknown: true },
-			innerBlocks: [
-				createBlock( TEST_BLOCK, { content: 'Inner block' } ),
-			],
-			...overrides,
-		} );
-
-		function setupRegistry( blocks: Block[], settings = {} ) {
-			const registry = createRegistry();
-			registry.register( blockEditorStore );
-			const { updateSettings, resetBlocks } =
-				registry.dispatch( blockEditorStore );
-			updateSettings( settings );
-			resetBlocks( blocks );
-			return registry;
-		}
-
-		beforeAll( () => {
-			for ( const name of [ TEST_BLOCK, 'core/block', 'core/group' ] ) {
-				registerBlockType( name, {
-					apiVersion: 3,
-					title: name,
-					category: 'text',
-					attributes: {
-						content: { type: 'string', role: 'content' },
-						size: { type: 'string', default: 'medium' },
-						metadata: { type: 'object' },
-					},
-					save: () => null,
-				} );
-			}
-		} );
-
-		afterAll( () => {
-			for ( const name of [ TEST_BLOCK, 'core/block', 'core/group' ] ) {
-				unregisterBlockType( name );
-			}
-		} );
-
-		it( 'replaces an invalid block in a locked list with one created from its attributes and inner blocks', () => {
-			const invalidBlock = createInvalidBlock();
-			const registry = setupRegistry( [ invalidBlock ], {
-				templateLock: 'all',
-			} );
-
-			unlock( registry.dispatch( blockEditorStore ) ).recoverBlock(
-				invalidBlock.clientId
-			);
-
-			const blocks = registry.select( blockEditorStore ).getBlocks();
-			expect( blocks ).toEqual( [
-				{
-					clientId: expect.any( String ),
-					name: TEST_BLOCK,
-					isValid: true,
-					attributes: { content: 'Hello', size: 'medium' },
-					innerBlocks: invalidBlock.innerBlocks,
-				},
-			] );
-			expect( blocks[ 0 ].clientId ).not.toBe( invalidBlock.clientId );
-		} );
-
-		it( 'recovers the content of an unsynced pattern', () => {
-			const invalidBlock = createInvalidBlock();
-			const pattern = createBlock(
-				'core/group',
-				{ metadata: { patternName: 'test/pattern' } },
-				[ invalidBlock ]
-			);
-			const registry = setupRegistry( [ pattern ] );
-			const { getBlockEditingMode, getBlocks } =
-				registry.select( blockEditorStore );
-			expect( getBlockEditingMode( invalidBlock.clientId ) ).toBe(
-				'contentOnly'
-			);
-
-			unlock( registry.dispatch( blockEditorStore ) ).recoverBlock(
-				invalidBlock.clientId
-			);
-
-			expect( getBlocks( pattern.clientId ) ).toMatchObject( [
-				{ name: TEST_BLOCK, isValid: true },
-			] );
-		} );
-
-		it( 'does nothing when the block does not exist, is valid, or has a type that is no longer registered', () => {
-			const blocks = [
-				createBlock( TEST_BLOCK ),
-				createInvalidBlock( { name: 'core/gone' } ),
-			];
-			const registry = setupRegistry( blocks );
-			const { recoverBlock } = unlock(
-				registry.dispatch( blockEditorStore )
-			);
-
-			recoverBlock( 'missing-block' );
-			recoverBlock( blocks[ 0 ].clientId );
-			recoverBlock( blocks[ 1 ].clientId );
-
-			expect( registry.select( blockEditorStore ).getBlocks() ).toEqual(
-				blocks
-			);
-		} );
-
-		it( 'does nothing when editing the block is disabled', () => {
-			const invalidBlock = createInvalidBlock();
-			const registry = setupRegistry( [ invalidBlock ] );
-			const dispatch = unlock( registry.dispatch( blockEditorStore ) );
-			dispatch.setBlockEditingMode( invalidBlock.clientId, 'disabled' );
-
-			dispatch.recoverBlock( invalidBlock.clientId );
-
-			expect( registry.select( blockEditorStore ).getBlocks() ).toEqual( [
-				invalidBlock,
-			] );
-		} );
-
-		it.each( [
-			[ 'a synced pattern', ( pattern: Block ) => pattern ],
-			[
-				'a synced pattern nested in an unsynced one',
-				( pattern: Block ) =>
-					createBlock(
-						'core/group',
-						{ metadata: { patternName: 'test/pattern' } },
-						[ pattern ]
-					),
-			],
-		] )(
-			'does nothing when the block is an overridable one inside %s',
-			( _description, wrap ) => {
-				const invalidBlock = createInvalidBlock( {
-					attributes: {
-						content: 'Hello',
-						metadata: {
-							bindings: {
-								__default: { source: 'core/pattern-overrides' },
-							},
-						},
-					},
-				} );
-				const pattern = createBlock( 'core/block' );
-				const registry = setupRegistry( [ wrap( pattern ) ] );
-				const { getBlockEditingMode, getBlocks } =
-					registry.select( blockEditorStore );
-				// The content of a synced pattern comes from another post.
-				const { setHasControlledInnerBlocks, replaceInnerBlocks } =
-					registry.dispatch( blockEditorStore );
-				setHasControlledInnerBlocks( pattern.clientId, true );
-				replaceInnerBlocks( pattern.clientId, [ invalidBlock ] );
-				expect( getBlockEditingMode( invalidBlock.clientId ) ).toBe(
-					'contentOnly'
-				);
-
-				unlock( registry.dispatch( blockEditorStore ) ).recoverBlock(
-					invalidBlock.clientId
-				);
-
-				expect( getBlocks( pattern.clientId ) ).toEqual( [
-					invalidBlock,
-				] );
-			}
-		);
 	} );
 
 	describe( 'editContentOnlySection', () => {
