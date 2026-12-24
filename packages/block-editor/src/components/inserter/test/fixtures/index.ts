@@ -26,36 +26,6 @@ export const paragraphItem = {
 	keywords: [ 'random' ],
 };
 
-export const withSingleVariationItem = {
-	id: 'core/embed',
-	name: 'core/embed',
-	description: 'core description',
-	initialAttributes: {},
-	category: 'embed',
-	variations: [
-		{
-			name: 'youtube',
-			title: 'YouTube',
-			description: 'youtube description',
-		},
-	],
-};
-
-export const withDefaultVariationItem = {
-	id: 'core/block-with-default-variation',
-	name: 'core/block-with-default-variation',
-	description: 'core description',
-	initialAttributes: {},
-	category: 'text',
-	variations: [
-		{
-			name: 'special',
-			title: 'Special',
-			isDefault: true,
-		},
-	],
-};
-
 export const withVariationsItem = {
 	id: 'core/block-with-variations',
 	name: 'core/block-with-variations',

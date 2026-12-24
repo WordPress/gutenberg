@@ -24,7 +24,7 @@ interface UseCropOptionsReturn {
  * @param aspectRatioPresets Optional caller-supplied presets.
  * @return The full preset list to render.
  */
-export function getAspectRatioOptions(
+function getAspectRatioOptions(
 	aspectRatioPresets?: AspectRatioPreset[]
 ): AspectRatioPreset[] {
 	return [
