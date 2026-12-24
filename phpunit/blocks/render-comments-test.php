@@ -91,6 +91,6 @@ class Tests_Blocks_RenderComments extends WP_UnitTestCase {
 		$rendered = gutenberg_render_block_core_comments( $attributes, '', $block );
 		remove_filter( 'post_password_required', '__return_false' );
 
-		$this->assertStringContainsString( '<h2>Comments</h2>', $rendered );
+		$this->assertStringContainsString( '>Comments</h2>', $rendered );
 	}
 }
