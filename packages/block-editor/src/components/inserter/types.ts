@@ -181,7 +181,6 @@ export interface PatternsExplorerProps {
 	initialCategory?: PatternCategory | null;
 	rootClientId?: string | null;
 	onModalClose: () => void;
-	patternCategories?: PatternCategory[];
 }
 
 export interface PatternExplorerSidebarProps {
