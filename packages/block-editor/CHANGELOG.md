@@ -25,6 +25,7 @@
 -   Keep the selection inside controlled inner blocks when the root blocks are reset ([#89011](https://github.com/WordPress/gutenberg/pull/89011)).
 -   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
 -   Undo and redo: Return the caret to where the edit was made inside a Template Part, Navigation or other block that shows a separate entity ([#89062](https://github.com/WordPress/gutenberg/pull/89062)).
+-   Widgets screen: Keep focus in the settings sidebar when a setting of a newly added block is switched back to its saved value.
 
 ### Internal
 

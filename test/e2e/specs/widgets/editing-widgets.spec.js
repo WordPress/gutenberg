@@ -708,6 +708,27 @@ test.describe( 'Widgets screen', () => {
 		await expect( paragraphs ).toHaveText( [ 'First', 'New!' ] );
 	} );
 
+	test( 'keeps focus on a setting when it is switched back to its saved value', async ( {
+		page,
+		editor,
+		widgetsScreen,
+	} ) => {
+		await widgetsScreen.widgetAreas.first().waitFor();
+		const [ { clientId } ] = await editor.getBlocks( { full: true } );
+		await editor.insertBlock( { name: 'core/details' }, { clientId } );
+		await widgetsScreen.saveWidgets();
+
+		const setting = page
+			.getByRole( 'region', { name: 'Widgets settings' } )
+			.getByRole( 'checkbox', { name: 'Open by default' } );
+		await setting.click();
+		await expect( setting ).toBeChecked();
+		await page.keyboard.press( 'Space' );
+
+		await expect( setting ).not.toBeChecked();
+		await expect( setting ).toBeFocused();
+	} );
+
 	test( 'can toggle sidebar list view', async ( { page } ) => {
 		const toggleListViewButton = page
 			.getByRole( 'toolbar', { name: 'Document tools' } )
