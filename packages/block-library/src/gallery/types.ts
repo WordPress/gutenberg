@@ -227,4 +227,5 @@ export interface SelectedGalleryImage {
 	caption?: string;
 	alt?: string;
 	type?: string;
+	media_type?: string;
 }
