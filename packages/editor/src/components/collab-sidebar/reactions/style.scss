@@ -197,6 +197,11 @@
 	// The brand outline marks the user's own reactions, as on the pills.
 	&.is-reacted {
 		box-shadow: inset 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-interactive-brand);
+
+		// Forced colors remove shadows.
+		@media (forced-colors: active) {
+			border: var(--wpds-border-width-sm) solid currentColor;
+		}
 	}
 }
 
