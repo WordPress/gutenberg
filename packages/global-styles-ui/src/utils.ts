@@ -396,6 +396,36 @@ export function getOverridingBlockTypes(
 }
 
 /**
+ * Removes copies of a theme variation's CSS from custom CSS. Only whole, top
+ * level matches are removed, so the same text inside a longer selector, value or
+ * block of the user's CSS is left alone.
+ *
+ * @param css          Custom CSS to remove the copies from.
+ * @param variationCss Custom CSS of a theme style variation.
+ * @return The custom CSS without the copies.
+ */
+function removeWholeCssMatches( css: string, variationCss: string ): string {
+	let result = css;
+	let index = result.indexOf( variationCss );
+	while ( index !== -1 ) {
+		const before = result.slice( 0, index ).trimEnd();
+		const after = result.slice( index + variationCss.length );
+		const isWholeMatch =
+			( before === '' || before.endsWith( '}' ) ) &&
+			before.split( '{' ).length === before.split( '}' ).length &&
+			( after === '' || /^\s/.test( after ) );
+		if ( isWholeMatch ) {
+			result = before + after;
+		}
+		index = result.indexOf(
+			variationCss,
+			isWholeMatch ? before.length : index + 1
+		);
+	}
+	return result;
+}
+
+/**
  * Removes the custom CSS that was copied from a theme style variation into
  * the user's custom CSS when that variation was selected, so that only CSS the
  * user wrote themselves is left.
@@ -410,16 +440,21 @@ export function removeVariationCss(
 	variations: GlobalStylesConfig[],
 	blockName?: string
 ): string {
-	let result = css ?? '';
-	for ( const variation of variations ) {
-		const variationCss = (
-			blockName
+	const variationStyles = variations
+		.map( ( variation ) =>
+			( blockName
 				? variation?.styles?.blocks?.[ blockName ]?.css
 				: variation?.styles?.css
-		)?.trim();
-		if ( variationCss ) {
-			result = result.split( variationCss ).join( '' );
-		}
-	}
+			)?.trim()
+		)
+		.filter( ( variationCss ) => !! variationCss ) as string[];
+	let result = css ?? '';
+	let previous;
+	// Removing one copy can bring another to the start, so repeat until
+	// nothing changes.
+	do {
+		previous = result;
+		result = variationStyles.reduce( removeWholeCssMatches, result );
+	} while ( result !== previous );
 	return result.trim();
 }

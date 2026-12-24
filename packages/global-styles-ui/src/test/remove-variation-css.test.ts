@@ -4,13 +4,12 @@ import { removeVariationCss } from '../utils';
 
 const variations = [
 	{
-		title: 'Boxed',
 		styles: {
 			css: 'body { padding: 20px; }',
 			blocks: { 'core/group': { css: '.a { margin: 0; }' } },
 		},
 	},
-	{ title: 'Plain', styles: {} },
+	{ styles: {} },
 ] as GlobalStylesConfig[];
 
 describe( 'removeVariationCss', () => {
@@ -47,5 +46,41 @@ describe( 'removeVariationCss', () => {
 				'core/group'
 			)
 		).toBe( '.b { top: 0; }' );
+	} );
+
+	it( 'keeps a user selector that ends with a variation rule', () => {
+		const css = '.x body { padding: 20px; }';
+
+		expect( removeVariationCss( css, variations ) ).toBe( css );
+	} );
+
+	it( 'keeps a matching rule nested in a user block', () => {
+		const css = '@media print { a { top: 0; } body { padding: 20px; } }';
+
+		expect( removeVariationCss( css, variations ) ).toBe( css );
+	} );
+
+	it( 'keeps a longer value that starts with variation CSS', () => {
+		const declarations = [
+			{ styles: { css: 'color: red' } },
+		] as GlobalStylesConfig[];
+
+		expect( removeVariationCss( 'color: redwood', declarations ) ).toBe(
+			'color: redwood'
+		);
+	} );
+
+	it( 'removes repeated copies in any variation order', () => {
+		const declarations = [
+			{ styles: { css: 'color: red;' } },
+			{ styles: { css: 'margin: 0;' } },
+		] as GlobalStylesConfig[];
+
+		expect(
+			removeVariationCss(
+				'margin: 0; color: red; color: red; top: 0;',
+				declarations
+			)
+		).toBe( 'top: 0;' );
 	} );
 } );
