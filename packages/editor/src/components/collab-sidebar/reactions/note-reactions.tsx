@@ -24,8 +24,10 @@ import {
 } from './emojibase-data';
 import {
 	emojiToHexKey,
+	getNamedHexKeys,
 	getReactionEmoji,
 	hexKeyToEmoji,
+	isReactionEmojiAllowed,
 	useReactionEmojiRules,
 	useReactionEmojis,
 } from './reaction-emojis';
@@ -137,9 +139,12 @@ function ReactionButton( {
 		names?.length === count
 			? formatReactorNames(
 					names,
-					// A default emoji keeps its own mid-sentence form.
-					emoji?.sentenceLabel ||
+					// A default emoji keeps its own mid-sentence form,
+					// unless the site renamed it.
+					( overrideLabel === emoji?.label &&
+						emoji?.sentenceLabel ) ||
 						overrideLabel ||
+						emoji?.sentenceLabel ||
 						resolvedLabel ||
 						glyph
 				)
@@ -220,6 +225,8 @@ export function NoteReactions( {
 		return null;
 	}
 
+	const namedKeys = getNamedHexKeys( emojis );
+
 	return (
 		// The editor sets `cornerRadius="none"`; reactions read as badges, so
 		// they take the pill shape.
@@ -242,7 +249,17 @@ export function NoteReactions( {
 						hexKey={ hexKey }
 						count={ entry.count }
 						isActive={ entry.current_user_reaction > 0 }
-						disabled={ disabled }
+						// The REST API rejects adding an emoji the site no
+						// longer allows, but one's own can still be removed.
+						disabled={
+							disabled ||
+							( ! entry.current_user_reaction &&
+								! isReactionEmojiAllowed(
+									hexKey,
+									rules,
+									namedKeys
+								) )
+						}
 						onToggle={ toggleReaction }
 					/>
 				) ) }
