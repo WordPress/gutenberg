@@ -24,4 +24,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockType< HtmlAttributes >[ 'transforms' ];
+export default transforms as BlockType< HtmlAttributes >[ 'transforms' ];
