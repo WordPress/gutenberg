@@ -10,6 +10,7 @@ import type {
 	SaveOptions,
 	ThumbnailOptions,
 	ConvertImageOptions,
+	EncodePixelsOptions,
 	ResizeImageOptions,
 } from './types.ts';
 import {
@@ -40,13 +41,12 @@ const BYTES_PER_PIXEL = 4;
 /**
  * Memory budget (in bytes) for decoding every frame of an animated image.
  *
- * wasm-vips runs in a fixed 1 GiB WASM heap that cannot grow (wasm-vips 0.0.18
- * builds with `INITIAL_MEMORY` === `MAXIMUM_MEMORY` === 1 GiB), so an
- * animation loaded with `[n=-1]` — every frame stacked into one tall image —
- * costs at most frames * width * pageHeight * 4 bytes. A long animation of
- * otherwise modest dimensions can therefore exhaust the heap even though a
- * single frame is small. ~0.5 GiB leaves headroom for the resize and re-encode
- * steps.
+ * An animation loaded with `[n=-1]` (every frame stacked into one tall image)
+ * costs at most frames * width * pageHeight * 4 bytes, so a long animation of
+ * otherwise modest dimensions can exhaust the heap even though a single frame
+ * is small. wasm-vips grows its heap up to 2 GiB, but growth can fail
+ * on memory-constrained devices, so ~0.75 GiB leaves headroom for that and
+ * for the resize and re-encode steps.
  *
  * The estimate is the fully materialized frame stack, which is an upper bound:
  * libvips streams the sequential load/resize/save pipeline, so real peak usage
@@ -55,7 +55,7 @@ const BYTES_PER_PIXEL = 4;
  * that would have fit against never failing an upload outright. See
  * `logAnimationFallback()` for how that decision is surfaced.
  */
-const ANIMATION_MEMORY_BUDGET = 0.5 * 1024 * 1024 * 1024;
+const ANIMATION_MEMORY_BUDGET = 0.75 * 1024 * 1024 * 1024;
 
 /**
  * Warns that an animation was flattened even though it was asked to keep it.
@@ -84,7 +84,7 @@ function logAnimationFallback(
 			estimatedBytes
 		) } MiB, over the ${ mib(
 			ANIMATION_MEMORY_BUDGET
-		) } MiB budget for the 1 GiB WASM heap.`
+		) } MiB budget for the WASM heap.`
 	);
 }
 
@@ -1066,6 +1066,51 @@ export async function getUltraHdrInfo(
 }
 
 /**
+ * Applies an EXIF orientation transform (2–8) to a libvips image.
+ *
+ * @param img         Image to transform.
+ * @param orientation EXIF orientation value (1–8).
+ * @return Transformed image, or the original image for orientation 1 / unknown.
+ */
+function applyExifOrientation(
+	img: Vips.Image,
+	orientation: number
+): Vips.Image {
+	// Apply transformation based on EXIF orientation.
+	// See: https://exiftool.org/TagNames/EXIF.html#:~:text=0x0112,Orientation
+	switch ( orientation ) {
+		case 2:
+			// Flipped horizontally
+			return img.flipHor();
+		case 3:
+			// Rotated 180°
+			return img.rot180();
+		case 4:
+			// Flipped vertically
+			return img.flipVer();
+		case 5:
+			// Mirrored horizontally and rotated 270° CW (transpose).
+			// The mirror is applied before the rotation, matching the
+			// EXIF spec; the operand order matters for orientations 5/7.
+			return img.flipHor().rot270();
+		case 6:
+			// Rotated 90° CW
+			return img.rot90();
+		case 7:
+			// Mirrored horizontally and rotated 90° CW (transverse).
+			// The mirror is applied before the rotation, matching the
+			// EXIF spec; the operand order matters for orientations 5/7.
+			return img.flipHor().rot90();
+		case 8:
+			// Rotated 90° CCW
+			return img.rot270();
+		default:
+			// case 1 and default: no transformation needed
+			return img;
+	}
+}
+
+/**
  * Rotates an image based on EXIF orientation value.
  *
  * EXIF orientation values:
@@ -1118,46 +1163,22 @@ export async function rotateImage(
 			}
 		};
 
-		// Read this off the source, before the transforms below replace
+		// Read these off the source, before the transforms below replace
 		// `image` with their result.
 		const isPalette = isPaletteImage( image );
+		const gainmap = image.gainmap;
 
-		// Apply transformation based on EXIF orientation.
-		// See: https://exiftool.org/TagNames/EXIF.html#:~:text=0x0112,Orientation
-		switch ( orientation ) {
-			case 2:
-				// Flipped horizontally
-				image = image.flipHor();
-				break;
-			case 3:
-				// Rotated 180°
-				image = image.rot180();
-				break;
-			case 4:
-				// Flipped vertically
-				image = image.flipVer();
-				break;
-			case 5:
-				// Mirrored horizontally and rotated 270° CW (transpose).
-				// The mirror is applied before the rotation, matching the
-				// EXIF spec; the operand order matters for orientations 5/7.
-				image = image.flipHor().rot270();
-				break;
-			case 6:
-				// Rotated 90° CW
-				image = image.rot90();
-				break;
-			case 7:
-				// Mirrored horizontally and rotated 90° CW (transverse).
-				// The mirror is applied before the rotation, matching the
-				// EXIF spec; the operand order matters for orientations 5/7.
-				image = image.flipHor().rot90();
-				break;
-			case 8:
-				// Rotated 90° CCW
-				image = image.rot270();
-				break;
-			// case 1 and default: no transformation needed
+		image = applyExifOrientation( image, orientation );
+
+		// For UltraHDR sources, also transform the attached gain map to match
+		// the rotated/flipped base image. libvips pixel operations do not
+		// transform attached gain maps automatically. See:
+		// https://www.libvips.org/API/current/uhdr.html#a-la-carte-processing
+		if ( gainmap && orientation >= 2 && orientation <= 8 ) {
+			const rotatedGainmap = applyExifOrientation( gainmap, orientation );
+			// setImage mutates, so produce a unique copy first.
+			image = image.copy();
+			image.setImage( 'gainmap', rotatedGainmap );
 		}
 
 		// The pixels have now been physically rotated, so strip the EXIF
@@ -1232,6 +1253,102 @@ export async function hasTransparency(
 	return minAlpha < opaqueValue;
 }
 
+/**
+ * Encodes raw RGBA pixels as a JPEG, optionally carrying over the EXIF block
+ * from the file the pixels were decoded from.
+ *
+ * This backs the HEIC upload path: wasm-vips ships no HEVC decoder, so the
+ * browser decodes HEIC to pixels with its platform codecs, and a canvas
+ * re-encode would drop all metadata. libvips reads the source's EXIF from the
+ * container header alone, so no HEVC decoding is needed here either.
+ *
+ * @param id      Item ID.
+ * @param pixels  Tightly packed 8-bit RGBA pixel data, as returned by `ImageData.data`.
+ * @param width   Image width in pixels.
+ * @param height  Image height in pixels.
+ * @param options Encoding options.
+ * @return JPEG file data.
+ */
+export async function encodePixelsAsJpeg(
+	id: ItemId,
+	pixels: ArrayBuffer,
+	width: number,
+	height: number,
+	options: EncodePixelsOptions = {}
+): Promise< ArrayBuffer | ArrayBufferLike > {
+	const { quality = 0.82, metadataSource } = options;
+
+	inProgressOperations.add( id );
+
+	try {
+		const vips = await getVips();
+
+		// JPEG has no alpha channel and decoded photo pixels are opaque, so
+		// the alpha band is dropped rather than flattened.
+		const image = vips.Image.newFromMemory(
+			new Uint8Array( pixels ),
+			width,
+			height,
+			4,
+			vips.BandFormat.uchar
+		)
+			.extractBand( 0, { n: 3 } )
+			.copy( { interpretation: vips.Interpretation.srgb } );
+
+		image.onProgress = () => {
+			if ( ! inProgressOperations.has( id ) ) {
+				image.kill = true;
+			}
+		};
+
+		if ( metadataSource ) {
+			copyExif( vips, metadataSource, image );
+		}
+
+		const outBuffer = image.jpegsaveBuffer( {
+			Q: quality * 100,
+			// The source metadata was copied in deliberately; keep it.
+			keep: 'all',
+		} );
+		const result = outBuffer.buffer;
+
+		cleanup?.();
+
+		return result;
+	} finally {
+		inProgressOperations.delete( id );
+	}
+}
+
+/**
+ * Copies the EXIF block of an image file onto a decoded image, resetting the
+ * orientation to 1 as the destination pixels are already upright.
+ *
+ * Only the source header is read, so this works for formats libvips can parse
+ * but not decode (HEIC with HEVC tiles). A source without EXIF, or one libvips
+ * cannot parse, leaves the destination untouched.
+ *
+ * @param vips   The vips instance.
+ * @param source Raw bytes of the source image file.
+ * @param image  Decoded image to receive the EXIF block.
+ */
+function copyExif(
+	vips: typeof Vips,
+	source: ArrayBuffer,
+	image: Vips.Image
+): void {
+	try {
+		// `unlimited` lifts libheif's item-count limits, which the many tiles
+		// and auxiliary items of a phone HEIC exceed. Only the header is
+		// parsed here, so the decode-time guard it disables does not apply.
+		const sourceImage = vips.Image.newFromBuffer( source, '[unlimited]' );
+		image.setBlob( 'exif-data', sourceImage.getBlob( 'exif-data' ) );
+		image.setInt( 'orientation', 1 );
+	} catch {
+		// Best effort: the JPEG is still valid without metadata.
+	}
+}
+
 // Re-export with vips prefix for worker module compatibility.
 // The worker loader expects these prefixed names.
 export {
@@ -1241,5 +1358,6 @@ export {
 	rotateImage as vipsRotateImage,
 	hasTransparency as vipsHasTransparency,
 	getUltraHdrInfo as vipsGetUltraHdrInfo,
+	encodePixelsAsJpeg as vipsEncodePixelsAsJpeg,
 	cancelOperations as vipsCancelOperations,
 };

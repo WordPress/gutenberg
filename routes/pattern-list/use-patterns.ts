@@ -1,14 +1,8 @@
 import { useSelect, createSelector } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { useMemo } from '@wordpress/element';
-import {
-	privateApis as patternPrivateApis,
-	// @ts-expect-error - No type declarations available for @wordpress/patterns
-} from '@wordpress/patterns';
-import {
-	privateApis as blockEditorPrivateApis,
-	// @ts-expect-error - No type declarations available for @wordpress/block-editor
-} from '@wordpress/block-editor';
+import { privateApis as patternPrivateApis } from '@wordpress/patterns';
+import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { filterOutDuplicatesByName } from './utils';
 
@@ -290,7 +284,6 @@ const selectUserPatterns = createSelector(
 		return {
 			patterns,
 			isResolving,
-			categories: userPatternCategories,
 		};
 	},
 	( select ) => [
@@ -406,7 +399,7 @@ export function useAugmentPatternsWithPermissions(
 	);
 }
 
-export const usePatterns = (
+const usePatterns = (
 	postType: string | null,
 	categoryId?: string,
 	{ search = '', syncStatus }: { search?: string; syncStatus?: string } = {}

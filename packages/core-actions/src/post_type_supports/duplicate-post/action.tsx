@@ -4,7 +4,7 @@ import { __, sprintf, _x } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	__experimentalInputControl as WCInputControl,
@@ -82,16 +82,17 @@ const duplicatePost: ActionScriptParts< BasePost > = {
 			} );
 			setIsCreatingPage( true );
 			try {
-				const newItem = await saveEntityRecord(
+				// A registered post type saved with `throwOnError` returns the post.
+				const newItem = ( await saveEntityRecord(
 					'postType',
 					item.type,
 					newItemObject,
 					{ throwOnError: true }
-				);
+				) ) as unknown as BasePost;
 
 				createSuccessNotice(
 					sprintf(
-						// translators: %s: Title of the created post, e.g: "Hello world".
+						// translators: %s: Title of the created post or template, e.g: "Hello world".
 						__( '"%s" successfully created.' ),
 						getItemTitle( newItem )
 					),
@@ -135,14 +136,14 @@ const duplicatePost: ActionScriptParts< BasePost > = {
 						}
 					/>
 					<HStack spacing={ 2 } justify="end">
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ closeModal }
 							__next40pxDefaultSize
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							variant="primary"
 							type="submit"
 							isBusy={ isCreatingPage }
@@ -150,7 +151,7 @@ const duplicatePost: ActionScriptParts< BasePost > = {
 							__next40pxDefaultSize
 						>
 							{ _x( 'Duplicate', 'action label' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</VStack>
 			</form>

@@ -2,12 +2,11 @@ import { trash } from '@wordpress/icons';
 import { __, _x, _n, sprintf } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-// @ts-expect-error `@wordpress/patterns` is not typed yet.
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
@@ -64,7 +63,7 @@ const deletePost: ActionScriptParts< Template | TemplatePart | Pattern > = {
 							) }
 				</WCText>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						variant="tertiary"
 						onClick={ closeModal }
 						disabled={ isBusy }
@@ -72,8 +71,8 @@ const deletePost: ActionScriptParts< Template | TemplatePart | Pattern > = {
 						__next40pxDefaultSize
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						variant="primary"
 						onClick={ async () => {
 							setIsBusy( true );
@@ -188,7 +187,7 @@ const deletePost: ActionScriptParts< Template | TemplatePart | Pattern > = {
 						__next40pxDefaultSize
 					>
 						{ __( 'Delete' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		);

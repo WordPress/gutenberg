@@ -23,6 +23,7 @@ class WP_Theme_JSON_Gutenberg {
 	 *
 	 * @since 5.8.0
 	 * @var array
+	 * @phpstan-var array{ version?: int, settings?: array<string, mixed>, styles?: array<string, mixed>, ...<string, mixed> }
 	 */
 	protected $theme_json = null;
 
@@ -253,6 +254,9 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 6.6.0 Added `background-[image|position|repeat|size]` properties.
 	 * @since 7.0.0 Added `dimensions.width`, `dimensions.height`, and
 	 *              `typography.textIndent` properties.
+	 * @since 7.3.0 Added `text-wrap` property.
+	 * @since 7.3.0 Added the `transform.rotate`, `transform.translate` and
+	 *              `transform.scale` properties.
 	 *
 	 * @var array
 	 */
@@ -311,6 +315,11 @@ class WP_Theme_JSON_Gutenberg {
 		'padding-right'                     => array( 'spacing', 'padding', 'right' ),
 		'padding-bottom'                    => array( 'spacing', 'padding', 'bottom' ),
 		'padding-left'                      => array( 'spacing', 'padding', 'left' ),
+		'rotate'                            => array( 'transform', 'rotate' ),
+		'--wp--style--translate-x'          => array( 'transform', 'translate', 'x' ),
+		'--wp--style--translate-y'          => array( 'transform', 'translate', 'y' ),
+		'translate'                         => array( 'transform', 'translate' ),
+		'scale'                             => array( 'transform', 'scale' ),
 		'--wp--style--root--padding'        => array( 'spacing', 'padding' ),
 		'--wp--style--root--padding-top'    => array( 'spacing', 'padding', 'top' ),
 		'--wp--style--root--padding-right'  => array( 'spacing', 'padding', 'right' ),
@@ -320,6 +329,7 @@ class WP_Theme_JSON_Gutenberg {
 		'text-shadow'                       => array( 'typography', 'textShadow' ),
 		'text-transform'                    => array( 'typography', 'textTransform' ),
 		'text-indent'                       => array( 'typography', 'textIndent' ),
+		'text-wrap'                         => array( 'typography', 'textWrap' ),
 		'filter'                            => array( 'filter', 'duotone' ),
 		'box-shadow'                        => array( 'shadow' ),
 		'height'                            => array( 'dimensions', 'height' ),
@@ -406,6 +416,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 7.1.0 Added `viewport` property.
 	 * @since 7.2.0 Added `typography.textShadow`, `typography.textShadowPresets`,
 	 *              and `typography.defaultTextShadowPresets`.
+	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`.
 	 * @var array
 	 */
 	const VALID_SETTINGS = array(
@@ -483,6 +494,11 @@ class WP_Theme_JSON_Gutenberg {
 			'presets'        => null,
 			'defaultPresets' => null,
 		),
+		'transform'                     => array(
+			'rotate'    => null,
+			'translate' => null,
+			'scale'     => null,
+		),
 		'typography'                    => array(
 			'fluid'                    => null,
 			'customFontSize'           => null,
@@ -550,6 +566,8 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 6.6.0 Added `dimensions.aspectRatio`.
 	 * @since 7.0.0 Added `dimensions.width`, `dimensions.height`, and
 	 *              `typography.textIndent` properties.
+	 * @since 7.3.0 Added `typography.textWrap`.
+	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`, for blocks and block style variations only.
 	 * @var array
 	 */
 	const VALID_STYLES = array(
@@ -599,6 +617,14 @@ class WP_Theme_JSON_Gutenberg {
 			'padding'  => null,
 			'blockGap' => null,
 		),
+		'transform'  => array(
+			'rotate'    => null,
+			'translate' => array(
+				'x' => null,
+				'y' => null,
+			),
+			'scale'     => null,
+		),
 		'typography' => array(
 			'fontFamily'     => null,
 			'fontSize'       => null,
@@ -612,6 +638,7 @@ class WP_Theme_JSON_Gutenberg {
 			'textIndent'     => null,
 			'textShadow'     => null,
 			'textTransform'  => null,
+			'textWrap'       => null,
 			'writingMode'    => null,
 		),
 		'css'        => null,
@@ -620,10 +647,10 @@ class WP_Theme_JSON_Gutenberg {
 	/**
 	 * Defines which pseudo selectors are enabled for which elements.
 	 *
-	 * The order of the selectors should be: link, any-link, visited, hover, focus, focus-visible, active.
-	 * This is to ensure the user action (hover, focus and active) styles have a higher
-	 * specificity than the visited styles, which in turn have a higher specificity than
-	 * the unvisited styles.
+	 * The selector order controls the cascade when multiple states match. Link and button
+	 * selectors follow the LVHA order, with focus-visible immediately after focus. Text input
+	 * validation states come before the focus states because an edited field can match both
+	 * at once, so user action styles must be output last to win.
 	 *
 	 * See https://core.trac.wordpress.org/ticket/56928.
 	 * Note: this will affect both top-level and block-level elements.
@@ -631,10 +658,14 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 6.1.0
 	 * @since 6.2.0 Added support for `:link` and `:any-link`.
 	 * @since 6.8.0 Added support for `:focus-visible`.
+	 * @since 7.2.0 Added support for text input pseudo-selectors.
+	 * @since 7.2.0 Added `:hover`, `:focus`, `:focus-visible`, and `:active` support for the select element.
 	 */
 	const VALID_ELEMENT_PSEUDO_SELECTORS = array(
-		'link'   => array( ':link', ':any-link', ':visited', ':hover', ':focus', ':focus-visible', ':active' ),
-		'button' => array( ':link', ':any-link', ':visited', ':hover', ':focus', ':focus-visible', ':active' ),
+		'link'      => array( ':link', ':any-link', ':visited', ':hover', ':focus', ':focus-visible', ':active' ),
+		'button'    => array( ':link', ':any-link', ':visited', ':hover', ':focus', ':focus-visible', ':active' ),
+		'textInput' => array( ':required', ':user-valid', ':user-invalid', ':focus', ':focus-visible', '::placeholder' ),
+		'select'    => array( ':hover', ':focus', ':focus-visible', ':active' ),
 	);
 
 	/**
@@ -675,10 +706,16 @@ class WP_Theme_JSON_Gutenberg {
 	 *
 	 *     @type bool $include_desktop Whether to include the desktop media query. Default false.
 	 * }
-	 * @return array Responsive media queries.
+	 * @return array<string, string> Responsive media queries, keyed by style-state name.
+	 *
+	 * @phpstan-return array{
+	 *     '@mobile'?: non-falsy-string,
+	 *     '@tablet'?: non-falsy-string,
+	 *     '@desktop'?: non-falsy-string,
+	 * }
 	 */
 	public static function get_viewport_media_queries( $viewport_settings = null, $options = array() ) {
-		$breakpoints = static::sanitize_viewport_settings( $viewport_settings );
+		$breakpoints = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize_viewport_settings( $viewport_settings );
 
 		$responsive_media_queries = array();
 
@@ -708,115 +745,6 @@ class WP_Theme_JSON_Gutenberg {
 		}
 
 		return $responsive_media_queries;
-	}
-
-	/**
-	 * Checks whether a viewport breakpoint value is a safe CSS length.
-	 *
-	 * Viewport breakpoints are limited to numeric `px`, `em`, and `rem` lengths.
-	 * CSS functions, percentages, and other units are rejected because breakpoint
-	 * values are interpolated into generated media queries.
-	 *
-	 * @since 7.1.0
-	 *
-	 * @param mixed $value Value to check.
-	 * @return bool Whether the value is valid.
-	 */
-	private static function is_valid_viewport_breakpoint_size( $value ) {
-		if ( ! is_string( $value ) ) {
-			return false;
-		}
-
-		$value = trim( $value );
-		if ( '' === $value ) {
-			return false;
-		}
-
-		return 1 === preg_match( '/^(?:\d+|\d*\.\d+)(?:px|em|rem)$/', $value );
-	}
-
-	/**
-	 * Converts a valid viewport breakpoint size to pixels for ordering checks.
-	 *
-	 * Generated media queries keep the original units. This method only
-	 * normalizes values so `mobile` and `tablet` can be compared safely. `em`
-	 * and `rem` lengths use a 16px base for comparison.
-	 *
-	 * @since 7.1.0
-	 *
-	 * @param mixed $value Viewport breakpoint size.
-	 * @return float|null Viewport breakpoint size in pixels, or null when invalid.
-	 */
-	private static function get_viewport_breakpoint_value_in_pixels( $value ) {
-		if ( ! static::is_valid_viewport_breakpoint_size( $value ) ) {
-			return null;
-		}
-
-		$value = trim( $value );
-		$unit  = substr( $value, -3 );
-		if ( 'rem' === $unit ) {
-			$number = (float) substr( $value, 0, -3 );
-		} else {
-			$unit   = substr( $value, -2 );
-			$number = (float) substr( $value, 0, -2 );
-		}
-
-		/*
-		 * Use the most common browser default font size as the base for em/rem
-		 * media query conversions. This pixel value is only used to compare
-		 * breakpoint order; generated media queries keep the original units.
-		 */
-		return 'px' === $unit ? $number : $number * 16;
-	}
-
-	/**
-	 * Sanitizes and normalizes viewport breakpoint settings.
-	 *
-	 * Keeps only supported breakpoint keys, trims valid CSS lengths, and returns
-	 * the default breakpoints when no valid custom breakpoint is provided. When
-	 * only one breakpoint is valid, it remains keyed by its configured state and
-	 * uses a single max-width media query. When `tablet` is not larger than
-	 * `mobile`, it is removed.
-	 *
-	 * @since 7.1.0
-	 *
-	 * @param mixed $viewport_settings Viewport settings from theme.json.
-	 * @return array Sanitized viewport breakpoint settings.
-	 */
-	private static function sanitize_viewport_settings( $viewport_settings ) {
-		if ( ! is_array( $viewport_settings ) ) {
-			return static::DEFAULT_VIEWPORT_BREAKPOINTS;
-		}
-
-		$breakpoints = array();
-		foreach ( array_keys( static::DEFAULT_VIEWPORT_BREAKPOINTS ) as $breakpoint ) {
-			$value = $viewport_settings[ $breakpoint ] ?? null;
-			$px    = static::get_viewport_breakpoint_value_in_pixels( $value );
-			if ( null !== $px ) {
-				$breakpoints[ $breakpoint ] = array(
-					'value' => trim( $value ),
-					'px'    => $px,
-				);
-			}
-		}
-
-		if ( empty( $breakpoints ) ) {
-			return static::DEFAULT_VIEWPORT_BREAKPOINTS;
-		}
-
-		if ( 1 === count( $breakpoints ) ) {
-			$breakpoint = key( $breakpoints );
-			return array( $breakpoint => $breakpoints[ $breakpoint ]['value'] );
-		}
-
-		$sanitized = array( 'mobile' => $breakpoints['mobile']['value'] );
-
-		if ( isset( $breakpoints['tablet'] ) && $breakpoints['mobile']['px'] < $breakpoints['tablet']['px']
-		) {
-			$sanitized['tablet'] = $breakpoints['tablet']['value'];
-		}
-
-		return $sanitized;
 	}
 
 	/**
@@ -887,55 +815,23 @@ class WP_Theme_JSON_Gutenberg {
 	);
 
 	/**
-	 * Return the input schema at the root and per origin.
+	 * Calls WP_Theme_JSON_Sanitizer_Gutenberg::schema_in_root_and_per_origin(), where the logic now lives.
 	 *
 	 * @since 6.5.0
+	 * @since 7.3.0 Moved to WP_Theme_JSON_Sanitizer_Gutenberg.
 	 *
 	 * @param array $schema The base schema.
 	 * @return array The schema at the root and per origin.
-	 *
-	 * Example:
-	 * schema_in_root_and_per_origin(
-	 *   array(
-	 *    'fontFamily' => null,
-	 *    'slug' => null,
-	 *   )
-	 * )
-	 *
-	 * Returns:
-	 * array(
-	 *  'fontFamily' => null,
-	 *  'slug' => null,
-	 *  'default' => array(
-	 *    'fontFamily' => null,
-	 *    'slug' => null,
-	 *  ),
-	 *  'blocks' => array(
-	 *    'fontFamily' => null,
-	 *    'slug' => null,
-	 *  ),
-	 *  'theme' => array(
-	 *     'fontFamily' => null,
-	 *     'slug' => null,
-	 *  ),
-	 *  'custom' => array(
-	 *     'fontFamily' => null,
-	 *     'slug' => null,
-	 *  ),
-	 * )
 	 */
 	protected static function schema_in_root_and_per_origin( $schema ) {
-		$schema_in_root_and_per_origin = $schema;
-		foreach ( static::VALID_ORIGINS as $origin ) {
-			$schema_in_root_and_per_origin[ $origin ] = $schema;
-		}
-		return $schema_in_root_and_per_origin;
+		return WP_Theme_JSON_Sanitizer_Gutenberg::schema_in_root_and_per_origin( $schema );
 	}
 
 	/**
 	 * Processes pseudo-selectors for any node (block or variation).
 	 *
 	 * @since 7.0.0
+	 * @since 7.3.0 Added the `$default_node` parameter.
 	 *
 	 * @param array      $node            The node data (block or variation).
 	 * @param string     $base_selector   The base selector.
@@ -943,9 +839,10 @@ class WP_Theme_JSON_Gutenberg {
 	 * @param string     $block_name      The block name.
 	 * @param array|null $block_metadata  Metadata about the block to get styles for.
 	 * @param array|null $style_variation Style variation metadata.
+	 * @param array|null $default_node    For a breakpoint node, the node outside the breakpoint.
 	 * @return array Array of pseudo-selector declarations.
 	 */
-	private function process_pseudo_selectors( $node, $base_selector, $settings, $block_name, $block_metadata = null, $style_variation = null ) {
+	private function process_pseudo_selectors( $node, $base_selector, $settings, $block_name, $block_metadata = null, $style_variation = null, $default_node = null ) {
 		$pseudo_declarations = array();
 		$add_declarations    = static function ( $selector, $declarations ) use ( &$pseudo_declarations ) {
 			if ( empty( $declarations ) ) {
@@ -974,29 +871,46 @@ class WP_Theme_JSON_Gutenberg {
 				$base_styles[] = $layer;
 			}
 		}
+		if ( is_array( $block_metadata ) ) {
+			$base_styles[] = self::get_text_clip_base_block_styles( $block_metadata );
+		}
 
 		foreach ( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block_name ] as $pseudo_selector ) {
 			if ( isset( $node[ $pseudo_selector ] ) ) {
-				$pseudo_node = $node[ $pseudo_selector ];
+				$pseudo_node          = $node[ $pseudo_selector ];
+				$feature_declarations = array();
 
 				if ( is_array( $block_metadata ) ) {
 					$feature_declarations = $this->get_feature_declarations_for_node( $block_metadata, $pseudo_node );
-					$feature_declarations = static::update_paragraph_text_indent_selector( $feature_declarations, $settings, $block_name );
-					$feature_declarations = static::update_button_width_declarations( $feature_declarations, $settings );
+					$feature_declarations = self::update_paragraph_text_indent_selector( $feature_declarations, $settings, $block_name );
+					$feature_declarations = self::update_button_width_declarations( $feature_declarations, $settings );
+				}
 
-					foreach ( $feature_declarations as $feature_selector => $declarations ) {
-						$target_selector   = is_array( $style_variation )
-							? static::get_block_style_variation_feature_selector( $style_variation, $feature_selector )
-							: $feature_selector;
-						$combined_selector = static::append_to_selector( $target_selector, $pseudo_selector );
+				// Mirror of `get_state_base_styles()`: the default pseudo-state comes nearest.
+				$pseudo_base = is_array( $default_node[ $pseudo_selector ] ?? null )
+					? array_merge( array( $default_node[ $pseudo_selector ] ), $base_styles )
+					: $base_styles;
 
-						$add_declarations( $combined_selector, $declarations );
-					}
+				// `$pseudo_node` has lost its feature styles, so check the untouched state.
+				$declarations = static::compute_style_properties( $pseudo_node, $settings, null, null );
+				$declarations = self::get_state_declarations_with_text_clip_escapes(
+					$declarations,
+					$node[ $pseudo_selector ],
+					$pseudo_base,
+					$block_metadata['selectors'] ?? array(),
+					$feature_declarations
+				);
+
+				foreach ( $feature_declarations as $feature_selector => $individual_feature_declarations ) {
+					$target_selector   = is_array( $style_variation )
+						? static::get_block_style_variation_feature_selector( $style_variation, $feature_selector )
+						: $feature_selector;
+					$combined_selector = static::append_to_selector( $target_selector, $pseudo_selector );
+
+					$add_declarations( $combined_selector, $individual_feature_declarations );
 				}
 
 				$combined_selector = static::append_to_selector( $base_selector, $pseudo_selector );
-				$declarations      = static::compute_style_properties( $pseudo_node, $settings, null, null );
-				$declarations      = self::get_state_declarations_with_text_clip_escapes( $declarations, $pseudo_node, $base_styles );
 				$add_declarations( $combined_selector, $declarations );
 			}
 		}
@@ -1028,6 +942,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 6.0.0
 	 * @since 6.2.0 Added `dimensions.minHeight` and `position.sticky`.
 	 * @since 7.0.0 Added `dimensions.width` and `dimensions.height`.
+	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`.
 	 * @var array
 	 */
 	const APPEARANCE_TOOLS_OPT_INS = array(
@@ -1057,6 +972,9 @@ class WP_Theme_JSON_Gutenberg {
 		array( 'spacing', 'blockGap' ),
 		array( 'spacing', 'margin' ),
 		array( 'spacing', 'padding' ),
+		array( 'transform', 'rotate' ),
+		array( 'transform', 'translate' ),
+		array( 'transform', 'scale' ),
 		array( 'typography', 'lineHeight' ),
 		array( 'typography', 'textColumns' ),
 	);
@@ -1093,7 +1011,7 @@ class WP_Theme_JSON_Gutenberg {
 		$valid_block_names   = array_keys( $blocks_metadata );
 		$valid_element_names = array_keys( static::ELEMENTS );
 		$valid_variations    = static::get_valid_block_style_variations( $blocks_metadata );
-		$this->theme_json    = static::unwrap_shared_block_style_variations( $this->theme_json, $valid_variations );
+		$this->theme_json    = self::unwrap_shared_block_style_variations( $this->theme_json, $valid_variations );
 		$this->theme_json    = static::sanitize( $this->theme_json, $valid_block_names, $valid_element_names, $valid_variations );
 		$this->theme_json    = static::maybe_opt_in_into_settings( $this->theme_json );
 
@@ -1131,8 +1049,8 @@ class WP_Theme_JSON_Gutenberg {
 		if ( isset( $spacing_scale ) ) {
 			$sizes_path           = array( 'settings', 'spacing', 'spacingSizes', $origin );
 			$spacing_sizes        = _wp_array_get( $this->theme_json, $sizes_path, array() );
-			$spacing_scale_sizes  = static::compute_spacing_sizes( $spacing_scale );
-			$merged_spacing_sizes = static::merge_spacing_sizes( $spacing_scale_sizes, $spacing_sizes );
+			$spacing_scale_sizes  = self::compute_spacing_sizes( $spacing_scale );
+			$merged_spacing_sizes = self::merge_spacing_sizes( $spacing_scale_sizes, $spacing_sizes );
 			_wp_array_set( $this->theme_json, $sizes_path, $merged_spacing_sizes );
 		}
 	}
@@ -1182,12 +1100,27 @@ class WP_Theme_JSON_Gutenberg {
 	 * @return array Theme json data with shared variation definitions unwrapped under appropriate block types.
 	 */
 	private static function unwrap_shared_block_style_variations( $theme_json, $valid_variations ) {
-		if ( empty( $theme_json['styles']['variations'] ) || empty( $valid_variations ) ) {
+		if ( ! isset( $theme_json['styles'] ) || ! is_array( $theme_json['styles'] ) || ! array_key_exists( 'variations', $theme_json['styles'] ) ) {
 			return $theme_json;
 		}
 
 		$new_theme_json = $theme_json;
 		$variations     = $new_theme_json['styles']['variations'];
+
+		if ( WP_Theme_JSON_Sanitizer_Gutenberg::is_collecting() ) {
+			if ( ! is_array( $variations ) ) {
+				WP_Theme_JSON_Sanitizer_Gutenberg::add_diagnostic( 'theme_json_expected_object', array( 'styles', 'variations' ) );
+			} else {
+				$registered_variations = array_merge( array(), ...array_values( $valid_variations ) );
+				foreach ( $variations as $variation_name => $variation_data ) {
+					if ( ! in_array( $variation_name, $registered_variations, true ) ) {
+						WP_Theme_JSON_Sanitizer_Gutenberg::add_diagnostic( 'theme_json_unregistered_variation', array( 'styles', 'variations', $variation_name ) );
+					} elseif ( ! is_array( $variation_data ) ) {
+						WP_Theme_JSON_Sanitizer_Gutenberg::add_diagnostic( 'theme_json_expected_object', array( 'styles', 'variations', $variation_name ) );
+					}
+				}
+			}
+		}
 
 		foreach ( $valid_variations as $block_type => $registered_variations ) {
 			foreach ( $registered_variations as $variation_name ) {
@@ -1257,13 +1190,14 @@ class WP_Theme_JSON_Gutenberg {
 	}
 
 	/**
-	 * Sanitizes the input according to the schemas.
+	 * Calls WP_Theme_JSON_Sanitizer_Gutenberg::sanitize(), where the logic now lives.
 	 *
 	 * @since 5.8.0
 	 * @since 5.9.0 Added the `$valid_block_names` and `$valid_element_name` parameters.
 	 * @since 6.6.0 Extended schema definition to allow enhanced block style variations.
 	 * @since 7.1.1 Updated schema to allow responsive breakpoint states and pseudo-selectors
 	 *              at the top level of `styles` for block style variation partials.
+	 * @since 7.3.0 Moved to WP_Theme_JSON_Sanitizer_Gutenberg.
 	 *
 	 * @param array $input               Structure to sanitize.
 	 * @param array $valid_block_names   List of valid block names.
@@ -1272,279 +1206,45 @@ class WP_Theme_JSON_Gutenberg {
 	 * @return array The sanitized output.
 	 */
 	protected static function sanitize( $input, $valid_block_names, $valid_element_names, $valid_variations ) {
+		return WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( $input, $valid_block_names, $valid_element_names, $valid_variations );
+	}
 
-		$output = array();
+	/**
+	 * Determines whether a pseudo selector is a pseudo-element, e.g. '::placeholder'.
+	 *
+	 * Pseudo-elements are not valid inside `:where()`, so rules that target them
+	 * cannot use the `:root :where()` specificity wrapper.
+	 *
+	 * @since 7.2.0
+	 *
+	 * @param string|null $pseudo_selector Pseudo selector to check, e.g. ':hover' or '::placeholder'.
+	 * @return bool True if the pseudo selector is a pseudo-element.
+	 */
+	protected static function is_pseudo_element( $pseudo_selector ) {
+		return is_string( $pseudo_selector ) && str_starts_with( $pseudo_selector, '::' );
+	}
 
-		if ( ! is_array( $input ) ) {
-			return $output;
+	/**
+	 * Builds the specificity-capped selector for a pseudo selector rule.
+	 *
+	 * Pseudo-classes are appended to each part of the base selector inside the
+	 * `:root :where()` wrapper, e.g. `:root :where(a:hover)`. Pseudo-elements are
+	 * not valid inside `:where()`, so they are appended after the wrapper instead,
+	 * e.g. `:root :where(textarea, input)::placeholder`, which keeps the same
+	 * specificity regardless of where the element styles are defined.
+	 *
+	 * @since 7.2.0
+	 *
+	 * @param string $base_selector   Selector without the pseudo selector, e.g. 'textarea, input'.
+	 * @param string $pseudo_selector Pseudo selector to apply, e.g. ':hover' or '::placeholder'.
+	 * @return string The selector to use for the rule.
+	 */
+	protected static function get_pseudo_rule_selector( $base_selector, $pseudo_selector ) {
+		if ( static::is_pseudo_element( $pseudo_selector ) ) {
+			return ':root :where(' . $base_selector . ')' . $pseudo_selector;
 		}
 
-		// Preserve only the top most level keys.
-		$output = array_intersect_key( $input, array_flip( static::VALID_TOP_LEVEL_KEYS ) );
-
-		/*
-		 * Remove any rules that are annotated as "top" in VALID_STYLES constant.
-		 * Some styles are only meant to be available at the top-level (e.g.: blockGap),
-		 * hence, the schema for blocks & elements should not have them.
-		 */
-		$styles_non_top_level = static::VALID_STYLES;
-		foreach ( array_keys( $styles_non_top_level ) as $section ) {
-			// array_key_exists() needs to be used instead of isset() because the value can be null.
-			if ( array_key_exists( $section, $styles_non_top_level ) && is_array( $styles_non_top_level[ $section ] ) ) {
-				foreach ( array_keys( $styles_non_top_level[ $section ] ) as $prop ) {
-					if ( 'top' === $styles_non_top_level[ $section ][ $prop ] ) {
-						unset( $styles_non_top_level[ $section ][ $prop ] );
-					}
-				}
-			}
-		}
-
-		// Build the schema based on valid block & element names.
-		$schema                   = array();
-		$schema_styles_elements   = array();
-		$responsive_media_queries = static::get_viewport_media_queries( $input['settings']['viewport'] ?? null );
-
-		/*
-		 * Set allowed element pseudo selectors and responsive breakpoint states.
-		 * Target data structure in schema:
-		 * e.g.
-		 * - top level elements: `$schema['styles']['elements']['link'][':hover']`.
-		 * - block level elements: `$schema['styles']['blocks']['core/button']['elements']['link'][':hover']`.
-		 * - block responsive elements: `$schema['styles']['blocks']['core/button']['@tablet']['elements']['link'][':hover']`.
-		 */
-		foreach ( $valid_element_names as $element ) {
-			$schema_styles_elements[ $element ] = $styles_non_top_level;
-
-			if ( isset( static::VALID_ELEMENT_PSEUDO_SELECTORS[ $element ] ) ) {
-				foreach ( static::VALID_ELEMENT_PSEUDO_SELECTORS[ $element ] as $pseudo_selector ) {
-					$schema_styles_elements[ $element ][ $pseudo_selector ] = $styles_non_top_level;
-				}
-			}
-
-			// Add responsive breakpoint states for elements.
-			foreach ( array_keys( $responsive_media_queries ) as $breakpoint_state ) {
-				$schema_styles_elements[ $element ][ $breakpoint_state ] = $styles_non_top_level;
-			}
-		}
-
-		$schema_styles_blocks   = array();
-		$schema_settings_blocks = array();
-		$breakpoint_states      = array_keys( $responsive_media_queries );
-
-		$common_block_settings = static::VALID_SETTINGS;
-		// `viewport` and `blockVisibility` are global-only settings and cannot be set per block for now.
-		unset(
-			$common_block_settings['viewport'],
-			$common_block_settings['blockVisibility']
-		);
-
-		/*
-		 * Generate a schema for blocks.
-		 * - Block styles can contain `elements`, `variations`, and responsive breakpoint state definitions.
-		 * - Variations definitions cannot be nested.
-		 * - Variations can contain styles for inner `blocks`, `elements`, and responsive breakpoint states.
-		 * - Variation inner `blocks` styles can contain `elements` and responsive breakpoint states.
-		 *
-		 * As each variation needs both a `blocks` schema and responsive `blocks` schemas
-		 * for further nested inner `blocks`, the overall schema is generated in multiple passes.
-		 *
-		 * All blocks start with the same style schema. Build that common schema
-		 * once, then add block-specific pseudo and custom states below.
-		 */
-		$responsive_block_schema             = $styles_non_top_level;
-		$responsive_block_schema['elements'] = $schema_styles_elements;
-
-		$common_block_schema             = $styles_non_top_level;
-		$common_block_schema['elements'] = $schema_styles_elements;
-
-		foreach ( $breakpoint_states as $breakpoint_state ) {
-			$common_block_schema[ $breakpoint_state ] = $responsive_block_schema;
-		}
-
-		foreach ( $valid_block_names as $block ) {
-			$schema_settings_blocks[ $block ] = $common_block_settings;
-			$schema_styles_blocks[ $block ]   = $common_block_schema;
-
-			// Add responsive pseudo-selectors only to blocks that support them.
-			if ( isset( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] ) ) {
-				foreach ( $breakpoint_states as $breakpoint_state ) {
-					foreach ( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] as $pseudo_selector ) {
-						$schema_styles_blocks[ $block ][ $breakpoint_state ][ $pseudo_selector ] = $styles_non_top_level;
-					}
-				}
-			}
-
-			// Add pseudo-selectors for blocks that support them.
-			if ( isset( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] ) ) {
-				foreach ( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] as $pseudo_selector ) {
-					$schema_styles_blocks[ $block ][ $pseudo_selector ] = $styles_non_top_level;
-				}
-			}
-
-			// Add custom states for blocks that support them (e.g. '-current' for navigation).
-			if ( isset( static::VALID_BLOCK_CUSTOM_STATES[ $block ] ) ) {
-				foreach ( static::VALID_BLOCK_CUSTOM_STATES[ $block ] as $custom_state ) {
-					$custom_state_schema = $styles_non_top_level;
-					// The same pseudo-selectors valid for the block at the top level
-					// are also valid within each custom state.
-					if ( isset( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] ) ) {
-						foreach ( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] as $pseudo ) {
-							$custom_state_schema[ $pseudo ] = $styles_non_top_level;
-						}
-					}
-					$schema_styles_blocks[ $block ][ $custom_state ] = $custom_state_schema;
-				}
-			}
-		}
-
-		$block_style_variation_styles             = static::VALID_STYLES;
-		$block_style_variation_styles['blocks']   = $schema_styles_blocks;
-		$block_style_variation_styles['elements'] = $schema_styles_elements;
-
-		foreach ( $valid_block_names as $block ) {
-			// Build the schema for each block style variation.
-			$style_variation_names = array();
-			if (
-				! empty( $input['styles']['blocks'][ $block ]['variations'] ) &&
-				is_array( $input['styles']['blocks'][ $block ]['variations'] ) &&
-				isset( $valid_variations[ $block ] )
-			) {
-				$style_variation_names = array_intersect(
-					array_keys( $input['styles']['blocks'][ $block ]['variations'] ),
-					$valid_variations[ $block ]
-				);
-			}
-
-			$schema_styles_variations = array();
-			if ( ! empty( $style_variation_names ) ) {
-				foreach ( $style_variation_names as $variation_name ) {
-					$variation_schema = $block_style_variation_styles;
-
-					// Add responsive breakpoint states to block style variations.
-					foreach ( array_keys( $responsive_media_queries ) as $breakpoint_state ) {
-						$variation_schema[ $breakpoint_state ]             = $styles_non_top_level;
-						$variation_schema[ $breakpoint_state ]['elements'] = $schema_styles_elements;
-
-						if ( isset( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] ) ) {
-							foreach ( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] as $pseudo_selector ) {
-								$variation_schema[ $breakpoint_state ][ $pseudo_selector ] = $styles_non_top_level;
-							}
-						}
-					}
-
-					// Add pseudo-selectors to variations for blocks that support them.
-					if ( isset( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] ) ) {
-						foreach ( static::VALID_BLOCK_PSEUDO_SELECTORS[ $block ] as $pseudo_selector ) {
-							$variation_schema[ $pseudo_selector ] = $styles_non_top_level;
-						}
-					}
-
-					$schema_styles_variations[ $variation_name ] = $variation_schema;
-				}
-			}
-
-			$schema_styles_blocks[ $block ]['variations'] = $schema_styles_variations;
-		}
-
-		$schema['styles']                                 = static::VALID_STYLES;
-		$schema['styles']['blocks']                       = $schema_styles_blocks;
-		$schema['styles']['elements']                     = $schema_styles_elements;
-		$schema['settings']                               = static::VALID_SETTINGS;
-		$schema['settings']['blocks']                     = $schema_settings_blocks;
-		$schema['settings']['typography']['fontFamilies'] = static::schema_in_root_and_per_origin( static::FONT_FAMILY_SCHEMA );
-
-		/*
-		 * Add block style variation states to the top-level styles schema.
-		 *
-		 * Block style variations defined in a standalone JSON partial within a
-		 * theme's `styles` directory declare their styles at the root of the
-		 * `styles` object, so they are sanitized against the top-level schema.
-		 * It needs to allow the same states that are allowed for variations
-		 * declared inline in theme.json, otherwise those states are silently
-		 * removed as unknown keys.
-		 *
-		 * The `blockTypes` property is only present on block style variation
-		 * partials, so it both identifies the config as a variation and
-		 * determines which pseudo-selectors are valid for it. Regular
-		 * theme.json files are unaffected.
-		 */
-		if ( ! empty( $input['blockTypes'] ) && is_array( $input['blockTypes'] ) ) {
-			$variation_pseudo_selectors = array();
-			foreach ( $input['blockTypes'] as $variation_block_type ) {
-				if ( is_string( $variation_block_type ) && isset( static::VALID_BLOCK_PSEUDO_SELECTORS[ $variation_block_type ] ) ) {
-					$variation_pseudo_selectors = array_merge(
-						$variation_pseudo_selectors,
-						static::VALID_BLOCK_PSEUDO_SELECTORS[ $variation_block_type ]
-					);
-				}
-			}
-			$variation_pseudo_selectors = array_unique( $variation_pseudo_selectors );
-
-			foreach ( $breakpoint_states as $breakpoint_state ) {
-				$schema['styles'][ $breakpoint_state ]             = $styles_non_top_level;
-				$schema['styles'][ $breakpoint_state ]['elements'] = $schema_styles_elements;
-
-				foreach ( $variation_pseudo_selectors as $pseudo_selector ) {
-					$schema['styles'][ $breakpoint_state ][ $pseudo_selector ] = $styles_non_top_level;
-				}
-			}
-
-			foreach ( $variation_pseudo_selectors as $pseudo_selector ) {
-				$schema['styles'][ $pseudo_selector ] = $styles_non_top_level;
-			}
-		}
-
-		// Remove anything that's not present in the schema.
-		foreach ( array( 'styles', 'settings' ) as $subtree ) {
-			if ( ! isset( $input[ $subtree ] ) ) {
-				continue;
-			}
-
-			if ( ! is_array( $input[ $subtree ] ) ) {
-				unset( $output[ $subtree ] );
-				continue;
-			}
-
-			$result = static::remove_keys_not_in_schema( $input[ $subtree ], $schema[ $subtree ] );
-
-			if ( 'settings' === $subtree && array_key_exists( 'viewport', $input[ $subtree ] ) ) {
-				$result['viewport'] = static::sanitize_viewport_settings( $input[ $subtree ]['viewport'] );
-			}
-
-			if ( 'settings' === $subtree ) {
-				// Preset leaves are untyped in VALID_SETTINGS, but consumers read `$preset['slug']` as a string.
-				$is_valid_preset = static function ( $preset ) {
-					return is_array( $preset ) && ( ! isset( $preset['slug'] ) || is_scalar( $preset['slug'] ) );
-				};
-				foreach ( static::get_setting_nodes( array( 'settings' => $result ) ) as $node ) {
-					foreach ( static::PRESETS_METADATA as $preset_metadata ) {
-						$path    = array_merge( array_slice( $node['path'], 1 ), $preset_metadata['path'] );
-						$presets = _wp_array_get( $result, $path, null );
-						if ( ! is_array( $presets ) ) {
-							continue;
-						}
-						if ( isset( $presets[0] ) ) {
-							$presets = array_values( array_filter( $presets, $is_valid_preset ) );
-						} else {
-							foreach ( static::VALID_ORIGINS as $origin ) {
-								if ( isset( $presets[ $origin ] ) && is_array( $presets[ $origin ] ) ) {
-									$presets[ $origin ] = array_values( array_filter( $presets[ $origin ], $is_valid_preset ) );
-								}
-							}
-						}
-						_wp_array_set( $result, $path, $presets );
-					}
-				}
-			}
-
-			if ( empty( $result ) ) {
-				unset( $output[ $subtree ] );
-			} else {
-				$output[ $subtree ] = static::resolve_custom_css_format( $result );
-			}
-		}
-
-		return $output;
+		return ':root :where(' . static::append_to_selector( $base_selector, $pseudo_selector ) . ')';
 	}
 
 	/**
@@ -1855,9 +1555,7 @@ class WP_Theme_JSON_Gutenberg {
 					$style_selectors = $block_metadata['styleVariations'] ?? array();
 
 					foreach ( $registered_styles[ $block_name ] as $block_style ) {
-						if ( ! isset( $style_selectors[ $block_style['name'] ] ) ) {
-							$style_selectors[ $block_style['name'] ] = static::get_block_style_variation_selector( $block_style['name'], $block_metadata['selector'] );
-						}
+						$style_selectors[ $block_style['name'] ] ??= static::get_block_style_variation_selector( $block_style['name'], $block_metadata['selector'] );
 					}
 
 					static::$blocks_metadata[ $block_name ]['styleVariations'] = $style_selectors;
@@ -1922,65 +1620,18 @@ class WP_Theme_JSON_Gutenberg {
 	}
 
 	/**
-	 * Given a tree, removes the keys that are not present in the schema.
-	 *
-	 * It is recursive and modifies the input in-place.
+	 * Calls WP_Theme_JSON_Sanitizer_Gutenberg::remove_keys_not_in_schema(), where the logic now lives.
 	 *
 	 * @since 5.8.0
 	 * @since 7.0.0 Added type validation for boolean values.
+	 * @since 7.3.0 Moved to WP_Theme_JSON_Sanitizer_Gutenberg.
 	 *
 	 * @param array $tree   Input to process.
 	 * @param array $schema Schema to adhere to.
 	 * @return array The modified $tree.
 	 */
 	protected static function remove_keys_not_in_schema( $tree, $schema ) {
-		if ( ! is_array( $tree ) ) {
-			return $tree;
-		}
-
-		foreach ( $tree as $key => $value ) {
-			// Remove keys not in the schema or with null/empty values.
-			if ( ! array_key_exists( $key, $schema ) ) {
-				unset( $tree[ $key ] );
-				continue;
-			}
-
-			// Validate type if schema specifies a boolean marker.
-			if ( is_bool( $schema[ $key ] ) ) {
-				// Schema expects a boolean value - validate the input matches.
-				if ( ! is_bool( $value ) ) {
-					unset( $tree[ $key ] );
-					continue;
-				}
-				// Type matches, keep the value and continue to next key.
-				continue;
-			}
-
-			if ( is_array( $schema[ $key ] ) ) {
-				if ( ! is_array( $value ) ) {
-					unset( $tree[ $key ] );
-				} elseif ( wp_is_numeric_array( $value ) ) {
-					// If indexed, process each item in the array.
-					foreach ( $value as $item_key => $item_value ) {
-						if ( isset( $schema[ $key ][0] ) && is_array( $schema[ $key ][0] ) ) {
-							$tree[ $key ][ $item_key ] = self::remove_keys_not_in_schema( $item_value, $schema[ $key ][0] );
-						} else {
-							// If the schema does not define a further structure, keep the value as is.
-							$tree[ $key ][ $item_key ] = $item_value;
-						}
-					}
-				} else {
-					// If associative, process as a single object.
-					$tree[ $key ] = self::remove_keys_not_in_schema( $value, $schema[ $key ] );
-
-					if ( empty( $tree[ $key ] ) ) {
-						unset( $tree[ $key ] );
-					}
-				}
-			}
-		}
-
-		return $tree;
+		return WP_Theme_JSON_Sanitizer_Gutenberg::remove_keys_not_in_schema( $tree, $schema );
 	}
 
 	/**
@@ -2020,6 +1671,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 5.8.0
 	 * @since 5.9.0 Removed the `$type` parameter`, added the `$types` and `$origins` parameters.
 	 * @since 6.6.0 Added option to skip root layout or block style variation styles.
+	 * @since 7.3.0 Added the private `text_clip_base_blocks` option.
 	 *
 	 * @param array $types   Types of styles to load. Will load all by default. It accepts:
 	 *                       - `variables`: only the CSS Custom Properties for presets & custom ones.
@@ -2034,6 +1686,8 @@ class WP_Theme_JSON_Gutenberg {
 	 *                       - `skip_root_layout_styles` which omits root layout styles from the generated stylesheet.
 	 *                       - `base_layout_styles` which when true generates only base layout styles without alignment rules. Defaults to false.
 	 *                       - `include_block_style_variations` which includes CSS for block style variations.
+	 *                       - `text_clip_base_blocks` (private) block type styles the nodes layer over, read
+	 *                         only to escape a text clip set there. They are never output.
 	 * @return string The resulting stylesheet.
 	 */
 	public function get_stylesheet( $types = array( 'variables', 'styles', 'presets' ), $origins = null, $options = array() ) {
@@ -2056,6 +1710,14 @@ class WP_Theme_JSON_Gutenberg {
 		$blocks_metadata = static::get_blocks_metadata();
 		$style_nodes     = static::get_style_nodes( $this->theme_json, $blocks_metadata, $options );
 		$setting_nodes   = static::get_setting_nodes( $this->theme_json, $blocks_metadata );
+
+		// `get_block_classes()` passes only node metadata to `get_styles_for_block()`.
+		if ( ! empty( $options['text_clip_base_blocks'] ) ) {
+			foreach ( $style_nodes as &$node ) {
+				$node['text_clip_base_blocks'] = $options['text_clip_base_blocks'];
+			}
+			unset( $node );
+		}
 
 		$root_style_key    = array_search( static::ROOT_BLOCK_SELECTOR, array_column( $style_nodes, 'selector' ), true );
 		$root_settings_key = array_search( static::ROOT_BLOCK_SELECTOR, array_column( $setting_nodes, 'selector' ), true );
@@ -2228,14 +1890,14 @@ class WP_Theme_JSON_Gutenberg {
 	 * Returns the global styles custom CSS for a single block.
 	 * This function is deprecated; please do not sync to core.
 	 *
-	 * @param array  $css      The block css node.
+	 * @param string $css      The block CSS.
 	 * @param string $selector The block selector.
 	 *
 	 * @return string The global styles custom CSS for the block.
 	 */
 	public function get_block_custom_css( $css, $selector ) {
 		_deprecated_function( __METHOD__, 'Gutenberg 18.6.0', 'get_styles_for_block' );
-		return $this->process_blocks_custom_css( $css, $selector );
+		return static::process_blocks_custom_css( $css, $selector );
 	}
 
 	/**
@@ -2635,11 +2297,9 @@ class WP_Theme_JSON_Gutenberg {
 					continue;
 				}
 
-				$target = static::get_feature_selector( $feature_selectors, $preset_metadata['path'][0], $selector );
+				$target = self::get_feature_selector( $feature_selectors, $preset_metadata['path'][0], $selector );
 
-				if ( ! isset( $vars_by_selector[ $target ] ) ) {
-					$vars_by_selector[ $target ] = array();
-				}
+				$vars_by_selector[ $target ] ??= array();
 
 				foreach ( $values_by_slug as $slug => $value ) {
 					$vars_by_selector[ $target ][] = array(
@@ -2691,6 +2351,97 @@ class WP_Theme_JSON_Gutenberg {
 		}
 
 		return $default_selector;
+	}
+
+	/**
+	 * Returns a ruleset that fits a rotated block to its content, like the
+	 * `.has-rotation` rule in the block library common styles. Only children
+	 * of a flow layout fit, since other layouts and classic themes set margins
+	 * that would move the narrower box. A block with its own rotation is
+	 * skipped: `.has-rotation` fits it, and `0deg` keeps its full width.
+	 * The fitted box moves to where its text alignment puts the text.
+	 * Mirror of `getRotationFitContentRuleset()` in the global styles engine.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string      $selector     Block or block style variation selector.
+	 * @param array       $declarations The node's declarations.
+	 * @param array       $nodes        The node and the nodes it layers over, nearest first.
+	 * @param string|null $block_name   Block name, whose `transform.fitContent` support opts in.
+	 * @return string The ruleset, or an empty string.
+	 */
+	protected static function get_rotation_fit_content_ruleset( $selector, $declarations, $nodes, $block_name ) {
+		$values = array_column( $declarations, 'value', 'name' );
+		$rotate = $values['rotate'] ?? null;
+		if ( null === $rotate && ! isset( $values['text-align'] ) ) {
+			return '';
+		}
+
+		$block_type = $block_name ? WP_Block_Type_Registry::get_instance()->get_registered( $block_name ) : null;
+		if ( ! $block_type || ! block_has_support( $block_type, array( 'transform', 'fitContent' ), false ) ) {
+			return '';
+		}
+
+		foreach ( $nodes as $node ) {
+			if ( isset( $node['dimensions']['width'] ) ) {
+				return '';
+			}
+		}
+
+		$exclusions = ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)';
+		// Mirror of the `.has-rotation` margins in the block library common styles.
+		$text_align_margins = array(
+			'center' => array( 'margin-left', 'margin-right' ),
+			'right'  => array( 'margin-left' ),
+			'left'   => array( 'margin-right' ),
+		);
+		$to_margins         = static function ( $properties ) {
+			return array_map(
+				static function ( $property ) {
+					return array(
+						'name'  => $property,
+						'value' => 'auto !important',
+					);
+				},
+				$properties
+			);
+		};
+
+		$ruleset = '';
+		if ( null !== $rotate && ! _gutenberg_is_zero_rotation( $rotate ) ) {
+			$fit_selector = ':root :where(' . static::append_to_selector( $selector, $exclusions . ':not([style*="rotate:"])' ) . ')';
+			$ruleset     .= static::to_ruleset(
+				$fit_selector,
+				array(
+					array(
+						'name'  => 'width',
+						'value' => 'fit-content',
+					),
+				)
+			);
+			foreach ( $text_align_margins as $text_align => $properties ) {
+				$ruleset .= static::to_ruleset( $fit_selector . ':where(.has-text-align-' . $text_align . ')', $to_margins( $properties ) );
+			}
+		}
+
+		// A text alignment from Global Styles has no class to key the margins on.
+		$text_align     = null;
+		$nearest_rotate = $rotate;
+		foreach ( $nodes as $node ) {
+			$text_align     ??= $node['typography']['textAlign'] ?? null;
+			$nearest_rotate ??= $node['transform']['rotate'] ?? null;
+		}
+		if ( is_string( $text_align ) && isset( $text_align_margins[ $text_align ] ) ) {
+			$rotated  = null !== $nearest_rotate && ! _gutenberg_is_zero_rotation( $nearest_rotate )
+				? ':where(.has-rotation, :not([style*="rotate:"]))'
+				: '.has-rotation';
+			$ruleset .= static::to_ruleset(
+				':root :where(' . static::append_to_selector( $selector, $exclusions . ':not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)' . $rotated ) . ')',
+				$to_margins( $text_align_margins[ $text_align ] )
+			);
+		}
+
+		return $ruleset;
 	}
 
 	/**
@@ -3129,6 +2880,8 @@ class WP_Theme_JSON_Gutenberg {
 	 * @param string  $selector         The style block selector.
 	 * @param boolean $use_root_padding Whether to add custom properties at root level.
 	 * @return array Returns the modified $declarations.
+	 *
+	 * @phpstan-return list<array{ name: non-falsy-string, value: scalar }>
 	 */
 	protected static function compute_style_properties( $styles, $settings = array(), $properties = null, $theme_json = null, $selector = null, $use_root_padding = null ) {
 		if ( empty( $styles ) ) {
@@ -3195,6 +2948,13 @@ class WP_Theme_JSON_Gutenberg {
 					$background_size = $styles['background']['backgroundSize'] ?? null;
 					$value           = 'contain' === $background_size ? '50% 50%' : null;
 				}
+			}
+
+			// The style engine validates transform values.
+			if ( 'transform' === $value_path[0] ) {
+				// Each translate axis and the `translate` declaration come from the whole value.
+				$transform_value = 'translate' === $value_path[1] ? ( $styles['transform']['translate'] ?? null ) : $value;
+				$value           = gutenberg_style_engine_get_styles( array( 'transform' => array( $value_path[1] => $transform_value ) ) )['declarations'][ $css_property ] ?? null;
 			}
 
 			// Skip if empty and not "0" or value represents array of longhand values.
@@ -3454,11 +3214,9 @@ class WP_Theme_JSON_Gutenberg {
 			return $nodes;
 		}
 
-		$block_options = $options;
-		if ( ! isset( $block_options['include_block_style_variations'] ) ) {
-			$block_options['include_block_style_variations'] = true;
-		}
-		$block_nodes = static::get_block_nodes( $theme_json, $selectors, $block_options );
+		$block_options                                     = $options;
+		$block_options['include_block_style_variations'] ??= true;
+		$block_nodes                                       = self::get_block_nodes( $theme_json, $selectors, $block_options );
 		foreach ( $block_nodes as $block_node ) {
 			$nodes[] = $block_node;
 		}
@@ -3483,7 +3241,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * @return array The block nodes in theme.json.
 	 */
 	public function get_styles_block_nodes() {
-		return static::get_block_nodes( $this->theme_json );
+		return self::get_block_nodes( $this->theme_json );
 	}
 
 	/**
@@ -3981,8 +3739,11 @@ class WP_Theme_JSON_Gutenberg {
 	 * Returns the style objects a state node layers over, nearest first.
 	 *
 	 * Drops the path's state keys (e.g. `@mobile`) from the innermost outward.
+	 * A breakpoint pseudo-state (e.g. `@mobile` `:hover`) also layers over the
+	 * default pseudo-state.
 	 *
 	 * @since 7.2.0
+	 * @since 7.3.0 Includes the default pseudo-state for a breakpoint pseudo-state.
 	 *
 	 * @param string[]             $path     Path to the node within the theme.json tree.
 	 * @param array<string, mixed> $tree     The theme.json tree to read from.
@@ -3993,6 +3754,21 @@ class WP_Theme_JSON_Gutenberg {
 		$state_keys  = self::get_style_state_keys( $settings );
 		$base_path   = $path;
 		$base_styles = array();
+
+		// A breakpoint pseudo-state is output after the default pseudo-state, so that comes nearest.
+		$count = count( $path );
+		if (
+			$count >= 2 &&
+			in_array( $path[ $count - 1 ], array_merge( ...array_values( static::VALID_BLOCK_PSEUDO_SELECTORS ) ), true ) &&
+			array_key_exists( $path[ $count - 2 ], static::get_viewport_media_queries( $settings['viewport'] ?? null ) )
+		) {
+			$default_pseudo_path = $path;
+			unset( $default_pseudo_path[ $count - 2 ] );
+			$layer = _wp_array_get( $tree, array_values( $default_pseudo_path ) );
+			if ( is_array( $layer ) ) {
+				$base_styles[] = $layer;
+			}
+		}
 
 		foreach ( array_reverse( array_keys( $path ) ) as $index ) {
 			if ( ! in_array( $path[ $index ], $state_keys, true ) ) {
@@ -4010,16 +3786,51 @@ class WP_Theme_JSON_Gutenberg {
 	}
 
 	/**
+	 * Returns the block type styles a block node layers over, from the private
+	 * `text_clip_base_blocks` stylesheet option.
+	 *
+	 * A block style variation instance stylesheet is built from the variation
+	 * alone, so it cannot otherwise see a text clip set for its block type.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $block_metadata Metadata about the block to get styles for.
+	 * @return array<string, mixed> The block type styles, empty when there are none.
+	 */
+	private static function get_text_clip_base_block_styles( array $block_metadata ): array {
+		$path = $block_metadata['path'] ?? array();
+		if ( empty( $block_metadata['text_clip_base_blocks'] ) || 'blocks' !== ( $path[1] ?? null ) || ! isset( $path[2] ) || in_array( 'elements', $path, true ) ) {
+			return array();
+		}
+
+		$base_styles = $block_metadata['text_clip_base_blocks'][ $path[2] ] ?? array();
+
+		return is_array( $base_styles ) ? $base_styles : array();
+	}
+
+	/**
 	 * Adds the declarations a state needs to escape a text clip set below it.
 	 *
-	 * @since 7.2.0
+	 * The text fill reset goes on the block's `color` feature selector and the
+	 * clip escape on its `background` one, where those styles are output.
+	 * Without those selectors, both stay on the state's own selector.
 	 *
-	 * @param array[]              $declarations Declarations generated for the state.
-	 * @param array<string, mixed> $state_style  State style object.
-	 * @param array[]              $base_styles  Style objects the state layers over, nearest first.
+	 * @since 7.2.0
+	 * @since 7.3.0 Added the `$feature_selectors` and `$feature_declarations` parameters.
+	 *
+	 * @param array[]                                     $declarations         Declarations generated for the state.
+	 * @param array<string, mixed>                        $state_style          State style object, as in the theme.json data.
+	 * @param array[]                                     $base_styles          Style objects the state layers over, nearest first.
+	 * @param array<string, string|array<string, string>> $feature_selectors    Optional. The block's feature selectors.
+	 * @param array<string, array[]>                      $feature_declarations Optional. Feature declarations keyed by selector,
+	 *                                                                          which receive the escapes for feature selectors.
 	 * @return array[] Declarations with the escapes applied where needed.
+	 *
+	 * @phpstan-param list<array{ name: non-falsy-string, value: scalar }> $declarations
+	 * @phpstan-param array{ root?: string, ...<string, string|array<string, string>> } $feature_selectors
+	 * @phpstan-return list<array{ name: non-falsy-string, value: scalar }>
 	 */
-	private static function get_state_declarations_with_text_clip_escapes( array $declarations, array $state_style, array $base_styles ): array {
+	private static function get_state_declarations_with_text_clip_escapes( array $declarations, array $state_style, array $base_styles, array $feature_selectors = array(), array &$feature_declarations = array() ): array {
 		$base_clip = '';
 		foreach ( $base_styles as $base_style ) {
 			if ( ! empty( $base_style['background']['backgroundClip'] ) ) {
@@ -4032,16 +3843,29 @@ class WP_Theme_JSON_Gutenberg {
 			return $declarations;
 		}
 
-		$escapes = array_merge(
-			gutenberg_get_state_text_clip_escape( $state_style, $base_clip ),
-			gutenberg_get_state_text_fill_reset( $state_style )
+		$escapes = array(
+			'background' => gutenberg_get_state_text_clip_escape( $state_style, $base_clip ),
+			'color'      => gutenberg_get_state_text_fill_reset( $state_style ),
 		);
 
-		foreach ( $escapes as $name => $value ) {
-			$declarations[] = array(
-				'name'  => $name,
-				'value' => $value,
-			);
+		foreach ( $escapes as $feature => $properties ) {
+			$feature_selector = $feature_selectors[ $feature ] ?? null;
+			if ( is_array( $feature_selector ) ) {
+				$subfeature       = 'color' === $feature ? 'text' : 'root';
+				$feature_selector = $feature_selector[ $subfeature ] ?? $feature_selector['root'] ?? null;
+			}
+
+			foreach ( $properties as $name => $value ) {
+				$declaration = array(
+					'name'  => $name,
+					'value' => $value,
+				);
+				if ( is_string( $feature_selector ) ) {
+					$feature_declarations[ $feature_selector ][] = $declaration;
+				} else {
+					$declarations[] = $declaration;
+				}
+			}
 		}
 
 		return $declarations;
@@ -4061,12 +3885,14 @@ class WP_Theme_JSON_Gutenberg {
 		$node                     = _wp_array_get( $this->theme_json, $block_metadata['path'], array() );
 		$use_root_padding         = isset( $this->theme_json['settings']['useRootPaddingAwareAlignments'] ) && true === $this->theme_json['settings']['useRootPaddingAwareAlignments'];
 		$selector                 = $block_metadata['selector'];
-		$settings                 = $this->theme_json['settings'] ?? null;
+		$settings                 = $this->theme_json['settings'] ?? array();
 		$is_root_selector         = static::ROOT_BLOCK_SELECTOR === $selector;
 		$media_query              = $block_metadata['media_query'] ?? null;
 		$responsive_media_queries = static::get_viewport_media_queries( $settings['viewport'] ?? null );
 
 		$feature_declarations = static::get_feature_declarations_for_node( $block_metadata, $node );
+
+		$text_clip_base_block_styles = self::get_text_clip_base_block_styles( $block_metadata );
 
 		// The block's `css` feature selector, used for custom CSS of the block and its style variations.
 		$css_feature_selector = $block_metadata['selectors']['css'] ?? null;
@@ -4079,11 +3905,11 @@ class WP_Theme_JSON_Gutenberg {
 
 		// Update text indent selector for paragraph blocks based on the textIndent setting.
 		$block_name           = $block_metadata['name'] ?? null;
-		$feature_declarations = static::update_paragraph_text_indent_selector( $feature_declarations, $settings, $block_name );
+		$feature_declarations = self::update_paragraph_text_indent_selector( $feature_declarations, $settings, $block_name );
 		$block_elements       = $block_metadata['elements'] ?? array();
 
 		// Update button width declarations for percentage values to use calc() with block gap.
-		$feature_declarations = static::update_button_width_declarations( $feature_declarations, $settings );
+		$feature_declarations = self::update_button_width_declarations( $feature_declarations, $settings );
 
 		// If there are style variations, generate the declarations for them, including any feature selectors the block may have.
 		// Responsive nodes (those with a media_query) do not process variations — variation responsive
@@ -4093,18 +3919,36 @@ class WP_Theme_JSON_Gutenberg {
 		$style_variation_responsive_css        = array();
 		$style_variation_responsive_pseudo_css = array();
 		$style_variation_layout_metadata       = array();
+		$style_variation_fit_content_rules     = array();
 		if ( ! $media_query && ! empty( $block_metadata['variations'] ) ) {
+			/*
+			 * Feature selector extraction strips the nodes it reads, so the text clip
+			 * checks read the theme.json data. A block pseudo node lists the variations
+			 * too, so read the block's resting styles.
+			 */
+			$variation_block_node = _wp_array_get( $this->theme_json, array_slice( $block_metadata['path'], 0, 3 ), array() );
+
 			foreach ( $block_metadata['variations'] as $style_variation ) {
-				$style_variation_node = _wp_array_get( $this->theme_json, $style_variation['path'], array() );
+				$style_variation_node   = _wp_array_get( $this->theme_json, $style_variation['path'], array() );
+				$style_variation_source = $style_variation_node;
 
 				// Generate any feature/subfeature style declarations for the current style variation.
 				$variation_declarations = static::get_feature_declarations_for_node( $block_metadata, $style_variation_node );
 
 				// Update text indent selector for paragraph blocks based on the textIndent setting.
-				$variation_declarations = static::update_paragraph_text_indent_selector( $variation_declarations, $settings, $block_name );
+				$variation_declarations = self::update_paragraph_text_indent_selector( $variation_declarations, $settings, $block_name );
 
 				// Update button width declarations for percentage values to use calc() with block gap.
-				$variation_declarations = static::update_button_width_declarations( $variation_declarations, $settings );
+				$variation_declarations = self::update_button_width_declarations( $variation_declarations, $settings );
+
+				// Compute declarations for remaining styles not covered by feature level selectors.
+				$variation_base_declarations = self::get_state_declarations_with_text_clip_escapes(
+					static::compute_style_properties( $style_variation_node, $settings, null, $this->theme_json ),
+					$style_variation_source,
+					array( $variation_block_node, $text_clip_base_block_styles ),
+					$block_metadata['selectors'] ?? array(),
+					$variation_declarations
+				);
 
 				// Combine selectors with style variation's selector and add to overall style variation declarations.
 				foreach ( $variation_declarations as $current_selector => $new_declarations ) {
@@ -4113,12 +3957,18 @@ class WP_Theme_JSON_Gutenberg {
 					// Add the new declarations to the overall results under the modified selector.
 					$style_variation_declarations[ $combined_selectors ] = $new_declarations;
 				}
-				// Compute declarations for remaining styles not covered by feature level selectors.
-				$style_variation_declarations[ $style_variation['selector'] ] = static::compute_style_properties( $style_variation_node, $settings, null, $this->theme_json );
+				$style_variation_declarations[ $style_variation['selector'] ] = $variation_base_declarations;
+
+				$style_variation_fit_content_rules[ $style_variation['selector'] ] = static::get_rotation_fit_content_ruleset(
+					$style_variation['selector'],
+					$variation_base_declarations,
+					array( $style_variation_source, $variation_block_node ),
+					$block_metadata['path'][2] ?? null
+				);
 
 				// Process pseudo-selectors for this variation (e.g., :hover, :focus).
-				$block_name                    = $block_metadata['name'] ?? ( in_array( 'blocks', $block_metadata['path'], true ) && count( $block_metadata['path'] ) >= 3 ? static::get_block_name_from_metadata_path( $block_metadata ) : null );
-				$variation_pseudo_declarations = $this->process_pseudo_selectors( $style_variation_node, $style_variation['selector'], $settings, $block_name, $block_metadata, $style_variation );
+				$block_name                    = $block_metadata['name'] ?? ( in_array( 'blocks', $block_metadata['path'], true ) && count( $block_metadata['path'] ) >= 3 ? self::get_block_name_from_metadata_path( $block_metadata ) : null );
+				$variation_pseudo_declarations = $this->process_pseudo_selectors( $style_variation_source, $style_variation['selector'], $settings, $block_name, $block_metadata, $style_variation );
 				$style_variation_declarations  = array_merge( $style_variation_declarations, $variation_pseudo_declarations );
 
 				// Custom CSS targets the block's `css` feature selector, if any.
@@ -4128,7 +3978,7 @@ class WP_Theme_JSON_Gutenberg {
 
 				// Store custom CSS for the style variation.
 				if ( isset( $style_variation_node['css'] ) ) {
-					$style_variation_custom_css[ $style_variation['selector'] ] = $this->process_blocks_custom_css( $style_variation_node['css'], $variation_css_selector );
+					$style_variation_custom_css[ $style_variation['selector'] ] = static::process_blocks_custom_css( $style_variation_node['css'], $variation_css_selector );
 				}
 
 				// Store variation metadata and node for layout styles generation.
@@ -4167,8 +4017,19 @@ class WP_Theme_JSON_Gutenberg {
 					$breakpoint_media = $responsive_media_queries[ $breakpoint ];
 					// Process feature-level declarations for this breakpoint.
 					$breakpoint_feature_declarations = static::get_feature_declarations_for_node( $block_metadata, $breakpoint_node );
-					$breakpoint_feature_declarations = static::update_paragraph_text_indent_selector( $breakpoint_feature_declarations, $settings, $block_name );
-					$breakpoint_feature_declarations = static::update_button_width_declarations( $breakpoint_feature_declarations, $settings );
+					$breakpoint_feature_declarations = self::update_paragraph_text_indent_selector( $breakpoint_feature_declarations, $settings, $block_name );
+					$breakpoint_feature_declarations = self::update_button_width_declarations( $breakpoint_feature_declarations, $settings );
+
+					// Process base properties for this breakpoint.
+					$breakpoint_declarations = static::compute_style_properties( $breakpoint_node, $settings, null, $this->theme_json );
+					$breakpoint_declarations = self::get_state_declarations_with_text_clip_escapes(
+						$breakpoint_declarations,
+						$style_variation_source[ $breakpoint ],
+						array( $style_variation_source, $variation_block_node, $text_clip_base_block_styles ),
+						$block_metadata['selectors'] ?? array(),
+						$breakpoint_feature_declarations
+					);
+
 					foreach ( $breakpoint_feature_declarations as $feature_selector => $feature_decl ) {
 						$combined_selectors = static::get_block_style_variation_feature_selector( $style_variation, $feature_selector );
 
@@ -4176,19 +4037,18 @@ class WP_Theme_JSON_Gutenberg {
 						$variation_responsive_css .= $breakpoint_media . '{' . $feature_ruleset . '}';
 					}
 
-					// Process base properties for this breakpoint.
-					$breakpoint_declarations = static::compute_style_properties( $breakpoint_node, $settings, null, $this->theme_json );
-					$breakpoint_declarations = self::get_state_declarations_with_text_clip_escapes(
-						$breakpoint_declarations,
-						$breakpoint_node,
-						array( $style_variation_node, $node )
-					);
 					if ( ! empty( $breakpoint_declarations ) ) {
 						$base_ruleset              = static::to_ruleset( ':root :where(' . $style_variation['selector'] . ')', $breakpoint_declarations );
+						$base_ruleset             .= static::get_rotation_fit_content_ruleset(
+							$style_variation['selector'],
+							$breakpoint_declarations,
+							array( $style_variation_source[ $breakpoint ], $style_variation_source, $variation_block_node ),
+							$block_metadata['path'][2] ?? null
+						);
 						$variation_responsive_css .= $breakpoint_media . '{' . $base_ruleset . '}';
 					}
 
-					$breakpoint_pseudo_declarations = $this->process_pseudo_selectors( $breakpoint_node, $style_variation['selector'], $settings, $block_name, $block_metadata, $style_variation );
+					$breakpoint_pseudo_declarations = $this->process_pseudo_selectors( $style_variation_source[ $breakpoint ], $style_variation['selector'], $settings, $block_name, $block_metadata, $style_variation, $style_variation_source );
 					foreach ( $breakpoint_pseudo_declarations as $pseudo_selector => $pseudo_declarations ) {
 						if ( empty( $pseudo_declarations ) ) {
 							continue;
@@ -4251,7 +4111,7 @@ class WP_Theme_JSON_Gutenberg {
 										continue;
 									}
 
-									$pseudo_selector_ruleset          = static::to_ruleset( ':root :where(' . static::append_to_selector( $variation_element_selector, $pseudo_selector ) . ')', $pseudo_declarations );
+									$pseudo_selector_ruleset          = static::to_ruleset( static::get_pseudo_rule_selector( $variation_element_selector, $pseudo_selector ), $pseudo_declarations );
 									$variation_responsive_pseudo_css .= $breakpoint_media . '{' . $pseudo_selector_ruleset . '}';
 								}
 							}
@@ -4307,7 +4167,8 @@ class WP_Theme_JSON_Gutenberg {
 		 * element then compute the style properties for it.
 		 * Otherwise just compute the styles for the default selector as normal.
 		 */
-		$base_styles = self::get_state_base_styles( $block_metadata['path'] ?? array(), $this->theme_json, $settings ?? array() );
+		$base_styles   = self::get_state_base_styles( $block_metadata['path'] ?? array(), $this->theme_json, $settings );
+		$base_styles[] = $text_clip_base_block_styles;
 
 		if ( $pseudo_selector && isset( $node[ $pseudo_selector ] ) &&
 			isset( static::VALID_ELEMENT_PSEUDO_SELECTORS[ $current_element ] )
@@ -4326,7 +4187,13 @@ class WP_Theme_JSON_Gutenberg {
 			 * so those properties are not output twice.
 			 */
 			$declarations = static::compute_style_properties( $node, $settings, null, $this->theme_json, $selector, $use_root_padding );
-			$declarations = self::get_state_declarations_with_text_clip_escapes( $declarations, $node, $base_styles );
+			$declarations = self::get_state_declarations_with_text_clip_escapes(
+				$declarations,
+				_wp_array_get( $this->theme_json, $block_metadata['path'], array() ),
+				$base_styles,
+				$block_metadata['selectors'] ?? array(),
+				$feature_declarations
+			);
 		}
 
 		$block_rules = '';
@@ -4384,7 +4251,7 @@ class WP_Theme_JSON_Gutenberg {
 
 		// Update declarations if there are separators with only background color defined.
 		if ( '.wp-block-separator' === $selector ) {
-			$declarations = static::update_separator_declarations( $declarations );
+			$declarations = self::update_separator_declarations( $declarations );
 		}
 
 		/*
@@ -4397,6 +4264,9 @@ class WP_Theme_JSON_Gutenberg {
 		 * Pseudo classes, e.g. :hover, :focus etc., are a class-level selector so
 		 * still need to be wrapped in `:root :where` to cap specificity for nested
 		 * variations etc. Pseudo selectors won't match the ELEMENTS selector exactly.
+		 *
+		 * Pseudo-elements, e.g. ::placeholder, are not valid inside `:where()`, so
+		 * they are appended after the wrapper instead.
 		 */
 		$element_only_selector = $is_root_selector || (
 				$current_element &&
@@ -4406,9 +4276,28 @@ class WP_Theme_JSON_Gutenberg {
 				static::ELEMENTS[ $current_element ] === $selector
 			);
 
-		// 2. Generate and append the rules that use the general selector.
-		$general_selector = $element_only_selector ? $selector : ":root :where($selector)";
-		$block_rules     .= static::to_ruleset( $general_selector, $declarations );
+		if ( static::is_pseudo_element( $pseudo_selector ) ) {
+			// The node selector already carries the pseudo-element on each part, so strip it to get the base selector.
+			$general_selector = static::get_pseudo_rule_selector( str_replace( $pseudo_selector, '', $selector ), $pseudo_selector );
+		} else {
+			$general_selector = $element_only_selector ? $selector : ":root :where($selector)";
+		}
+		$block_rules .= static::to_ruleset( $general_selector, $declarations );
+
+		// Block pseudo nodes, like `:hover`, end their path with the pseudo selector.
+		$node_path_end = end( $block_metadata['path'] );
+		if (
+			'blocks' === ( $block_metadata['path'][1] ?? null ) &&
+			! $is_processing_element &&
+			! str_starts_with( $node_path_end, ':' )
+		) {
+			$block_rules .= static::get_rotation_fit_content_ruleset(
+				$selector,
+				$declarations,
+				array_merge( array( _wp_array_get( $this->theme_json, $block_metadata['path'], array() ) ), $base_styles ),
+				$block_metadata['path'][2]
+			);
+		}
 
 		// 3. Generate and append the rules that use the duotone selector.
 		if ( isset( $block_metadata['duotone'] ) && ! empty( $declarations_duotone ) ) {
@@ -4431,6 +4320,9 @@ class WP_Theme_JSON_Gutenberg {
 		// 6. Generate and append the style variation rulesets.
 		foreach ( $style_variation_declarations as $style_variation_selector => $individual_style_variation_declarations ) {
 			$block_rules .= static::to_ruleset( ":root :where($style_variation_selector)", $individual_style_variation_declarations );
+			if ( isset( $style_variation_fit_content_rules[ $style_variation_selector ] ) ) {
+				$block_rules .= $style_variation_fit_content_rules[ $style_variation_selector ];
+			}
 			if ( isset( $style_variation_layout_metadata[ $style_variation_selector ] ) ) {
 				$variation_data = $style_variation_layout_metadata[ $style_variation_selector ];
 				$block_rules   .= $this->get_layout_styles( $variation_data['metadata'], array( 'node' => $variation_data['node'] ) );
@@ -4455,7 +4347,7 @@ class WP_Theme_JSON_Gutenberg {
 
 		// 7. Generate and append any custom CSS rules.
 		if ( isset( $node['css'] ) && ! $is_root_selector ) {
-			$block_rules .= $this->process_blocks_custom_css( $node['css'], $css_selector );
+			$block_rules .= static::process_blocks_custom_css( $node['css'], $css_selector );
 		}
 
 		// 8. Wrap the entire block output in a media query if this is a responsive node.
@@ -4627,8 +4519,8 @@ class WP_Theme_JSON_Gutenberg {
 			// Generate and merge the scales for this layer.
 			$sizes_path           = array( 'settings', 'spacing', 'spacingSizes', $origin );
 			$spacing_sizes        = _wp_array_get( $incoming_data, $sizes_path, array() );
-			$spacing_scale_sizes  = static::compute_spacing_sizes( $flattened_spacing_scale );
-			$merged_spacing_sizes = static::merge_spacing_sizes( $spacing_scale_sizes, $spacing_sizes );
+			$spacing_scale_sizes  = self::compute_spacing_sizes( $flattened_spacing_scale );
+			$merged_spacing_sizes = self::merge_spacing_sizes( $spacing_scale_sizes, $spacing_sizes );
 
 			_wp_array_set( $incoming_data, $sizes_path, $merged_spacing_sizes );
 		}
@@ -4725,7 +4617,7 @@ class WP_Theme_JSON_Gutenberg {
 		 * some values provide exceptions, namely style values that are
 		 * objects and represent unique definitions for the style.
 		 */
-		$style_nodes = static::get_block_nodes(
+		$style_nodes = self::get_block_nodes(
 			$this->theme_json,
 			array(),
 			array( 'include_node_paths_only' => true )
@@ -4964,7 +4856,7 @@ class WP_Theme_JSON_Gutenberg {
 			}
 
 			$block_name = in_array( 'blocks', $metadata['path'], true )
-				? static::get_block_name_from_metadata_path( $metadata )
+				? self::get_block_name_from_metadata_path( $metadata )
 				: null;
 
 			// The global styles custom CSS is not sanitized, but can only be edited by users with 'edit_css' capability.
@@ -5289,13 +5181,13 @@ class WP_Theme_JSON_Gutenberg {
 		}
 
 		// Ensure indirect properties not included in any `PRESETS_METADATA` value are allowed.
-		static::remove_indirect_properties( $input, $output );
+		self::remove_indirect_properties( $input, $output );
 
 		// Preserve all valid settings that have type markers in VALID_SETTINGS.
 		self::preserve_valid_typed_settings( $input, $output, static::VALID_SETTINGS );
 
 		if ( $allow_viewport && array_key_exists( 'viewport', $input ) ) {
-			$output['viewport'] = static::sanitize_viewport_settings( $input['viewport'] );
+			$output['viewport'] = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize_viewport_settings( $input['viewport'] );
 		}
 
 		return $output;
@@ -5329,7 +5221,7 @@ class WP_Theme_JSON_Gutenberg {
 		}
 
 		// Ensure indirect properties not handled by `compute_style_properties` are allowed.
-		static::remove_indirect_properties( $input, $output );
+		self::remove_indirect_properties( $input, $output );
 
 		return $output;
 	}
@@ -5646,7 +5538,7 @@ class WP_Theme_JSON_Gutenberg {
 			return null;
 		}
 
-		$spacing_sizes = static::compute_spacing_sizes( $spacing_scale );
+		$spacing_sizes = self::compute_spacing_sizes( $spacing_scale );
 
 		// If there are 7 or less steps in the scale revert to numbers for labels instead of t-shirt sizes.
 		if ( $spacing_scale['steps'] <= 7 ) {
@@ -5698,7 +5590,7 @@ class WP_Theme_JSON_Gutenberg {
 	 *         'operator'   => '+',
 	 *         'increment'  => 2,
 	 *     );
-	 *     $spacing_sizes = static::compute_spacing_sizes( $spacing_scale );
+	 *     $spacing_sizes = self::compute_spacing_sizes( $spacing_scale );
 	 *     // -> array(
 	 *     //        array( 'name' => 'Small',   'slug' => '40', 'size' => '14px' ),
 	 *     //        array( 'name' => 'Medium',  'slug' => '50', 'size' => '16px' ),
@@ -5722,7 +5614,8 @@ class WP_Theme_JSON_Gutenberg {
 	private static function compute_spacing_sizes( $spacing_scale ) {
 		/*
 		 * This condition is intentionally missing some checks on ranges for the values in order to
-		 * keep backwards compatibility with the previous implementation.
+		 * keep backwards compatibility with the previous implementation. A zero multiplier is
+		 * rejected because some sizes are computed by dividing by it.
 		 */
 		if (
 			! isset( $spacing_scale['steps'] ) ||
@@ -5735,7 +5628,8 @@ class WP_Theme_JSON_Gutenberg {
 			! isset( $spacing_scale['operator'] ) ||
 			( '+' !== $spacing_scale['operator'] && '*' !== $spacing_scale['operator'] ) ||
 			! isset( $spacing_scale['increment'] ) ||
-			! is_numeric( $spacing_scale['increment'] )
+			! is_numeric( $spacing_scale['increment'] ) ||
+			( '*' === $spacing_scale['operator'] && 0.0 === (float) $spacing_scale['increment'] )
 		) {
 			return array();
 		}
@@ -5828,25 +5722,27 @@ class WP_Theme_JSON_Gutenberg {
 	/**
 	 * Returns the selectors metadata for a block.
 	 *
-	 * @param object $block_type    The block type.
-	 * @param string $root_selector The block's root selector.
+	 * @param WP_Block_Type $block_type    The block type.
+	 * @param string        $root_selector The block's root selector.
 	 *
-	 * @return object The custom selectors set by the block.
+	 * @return array<string, string|array<string, string>> The custom selectors set by the block.
+	 *
+	 * @phpstan-return array{ root?: string, ...<string, string|array<string, string>> }
 	 */
 	protected static function get_block_selectors( $block_type, $root_selector ) {
 		if ( ! empty( $block_type->selectors ) ) {
 			return $block_type->selectors;
 		}
 
-		$selectors = array( 'root' => $root_selector );
+		$feature_selectors = array();
 		foreach ( static::BLOCK_SUPPORT_FEATURE_LEVEL_SELECTORS as $key => $feature ) {
 			$feature_selector = wp_get_block_css_selector( $block_type, $key );
 			if ( null !== $feature_selector ) {
-				$selectors[ $feature ] = array( 'root' => $feature_selector );
+				$feature_selectors[ $feature ] = array( 'root' => $feature_selector );
 			}
 		}
 
-		return $selectors;
+		return array( 'root' => $root_selector ) + $feature_selectors;
 	}
 
 	/**
@@ -5878,15 +5774,18 @@ class WP_Theme_JSON_Gutenberg {
 	}
 
 	/**
-	 * Generates style declarations for a node's features e.g. color, border,
-	 * typography etc, that have custom selectors in their related block's
+	 * Generates style declarations for a node's features e.g., color, border,
+	 * typography etc. that have custom selectors in their related block's
 	 * metadata.
 	 *
-	 * @param object $metadata The related block metadata containing selectors.
-	 * @param object $node     A merged theme.json node for block or variation.
+	 * @param array<string, mixed> $metadata The related block metadata containing selectors.
+	 * @param array<string, mixed> $node     A merged theme.json node for block or variation. Features
+	 *                                       promoted to their own selector are removed from it.
+	 * @return array<string, array[]> The style declarations for the node's features with custom
+	 *                                selectors, keyed by selector.
 	 *
-	 * @return array The style declarations for the node's features with custom
-	 * selectors.
+	 * @phpstan-param array{ selectors?: array{ root?: string, ...<string, string|array<string, string>> } } $metadata
+	 * @phpstan-return array<string, list<array{ name: non-falsy-string, value: scalar }>>
 	 */
 	protected function get_feature_declarations_for_node( $metadata, &$node ) {
 		$declarations = array();
@@ -5895,26 +5794,31 @@ class WP_Theme_JSON_Gutenberg {
 			return $declarations;
 		}
 
-		$settings = $this->theme_json['settings'] ?? null;
+		$settings = $this->theme_json['settings'] ?? array();
 
 		foreach ( $metadata['selectors'] as $feature => $feature_selectors ) {
-			// Skip if this is the block's root selector, the custom CSS
-			// selector, or the block doesn't have any styles for the feature.
+			/*
+			 * Skip if this is the block's root selector, the custom CSS
+			 * selector, or the block doesn't have any styles for the feature.
+			 */
 			if ( 'root' === $feature || 'css' === $feature || empty( $node[ $feature ] ) ) {
 				continue;
 			}
 
-			if ( is_array( $feature_selectors ) ) {
+			if ( is_array( $feature_selectors ) && is_array( $node[ $feature ] ) ) {
+				$feature_styles = $node[ $feature ];
 				foreach ( $feature_selectors as $subfeature => $subfeature_selector ) {
-					if ( 'root' === $subfeature || empty( $node[ $feature ][ $subfeature ] ) ) {
+					if ( 'root' === $subfeature || empty( $feature_styles[ $subfeature ] ) ) {
 						continue;
 					}
 
-					// Create temporary node containing only the subfeature data
-					// to leverage existing `compute_style_properties` function.
+					/*
+					 * Create temporary node containing only the subfeature data
+					 * to leverage existing `compute_style_properties` function.
+					 */
 					$subfeature_node = array(
 						$feature => array(
-							$subfeature => $node[ $feature ][ $subfeature ],
+							$subfeature => $feature_styles[ $subfeature ],
 						),
 					);
 
@@ -5930,31 +5834,40 @@ class WP_Theme_JSON_Gutenberg {
 						$declarations[ $subfeature_selector ] = $new_declarations;
 					}
 
-					// Remove the subfeature from the block's node now its
-					// styles will be included under its own selector not the
-					// block's.
-					unset( $node[ $feature ][ $subfeature ] );
+					/*
+					 * Remove the subfeature from the block's node now its
+					 * styles will be included under its own selector not the
+					 * block's.
+					 */
+					unset( $feature_styles[ $subfeature ] );
 				}
+				$node[ $feature ] = $feature_styles;
 			}
 
-			// Now subfeatures have been processed and removed we can process
-			// feature root selector or simple string selector.
+			/*
+			 * Now subfeatures have been processed and removed we can process
+			 * feature root selector or simple string selector.
+			 */
 			if (
 				is_string( $feature_selectors ) ||
 				( isset( $feature_selectors['root'] ) && $feature_selectors['root'] )
 			) {
 				$feature_selector = is_string( $feature_selectors ) ? $feature_selectors : $feature_selectors['root'];
 
-				// Create temporary node containing only the feature data
-				// to leverage existing `compute_style_properties` function.
+				/*
+				 * Create temporary node containing only the feature data
+				 * to leverage existing `compute_style_properties` function.
+				 */
 				$feature_node = array( $feature => $node[ $feature ] );
 
 				// Generate the style declarations.
 				$new_declarations = static::compute_style_properties( $feature_node, $settings, null, $this->theme_json );
 
-				// Merge new declarations with any that already exist for
-				// the feature selector. This may occur when multiple block
-				// support features use the same custom selector.
+				/*
+				 * Merge new declarations with any that already exist for
+				 * the feature selector. This may occur when multiple block
+				 * support features use the same custom selector.
+				 */
 				if ( isset( $declarations[ $feature_selector ] ) ) {
 					foreach ( $new_declarations as $new_declaration ) {
 						$declarations[ $feature_selector ][] = $new_declaration;
@@ -5963,78 +5876,15 @@ class WP_Theme_JSON_Gutenberg {
 					$declarations[ $feature_selector ] = $new_declarations;
 				}
 
-				// Remove the feature from the block's node now its styles
-				// will be included under its own selector not the block's.
+				/*
+				 * Remove the feature from the block's node now its styles
+				 * will be included under its own selector not the block's.
+				 */
 				unset( $node[ $feature ] );
 			}
 		}
 
 		return $declarations;
-	}
-
-	/**
-	 * This is used to convert the internal representation of variables to the CSS representation.
-	 * For example, `var:preset|color|vivid-green-cyan` becomes `var(--wp--preset--color--vivid-green-cyan)`.
-	 *
-	 * @since 6.3.0
-	 * @since 7.2.0 Preset reference slugs are kebab-cased to match the generated custom properties.
-	 * @param string $value The variable such as var:preset|color|vivid-green-cyan to convert.
-	 * @return string The converted variable.
-	 */
-	private static function convert_custom_properties( $value ) {
-		$prefix     = 'var:';
-		$prefix_len = strlen( $prefix );
-		$token_in   = '|';
-		$token_out  = '--';
-		if ( str_starts_with( $value, $prefix ) ) {
-			$parts = explode( $token_in, substr( $value, $prefix_len ) );
-
-			/*
-			 * The slug of a preset reference is kebab-cased so the resulting
-			 * custom property matches the one generated from the preset,
-			 * whose slug is also kebab-cased (see `get_settings_values_by_slug()`).
-			 * For slugs that are not already kebab-cased (e.g. `n27`), a verbatim
-			 * conversion produces a reference to a custom property that does
-			 * not exist (`--wp--preset--font-family--n27` instead of the
-			 * generated `--wp--preset--font-family--n-27`).
-			 *
-			 * Duotone is the exception: its custom properties are generated by
-			 * `WP_Duotone_Gutenberg` from the presets it registers in
-			 * `get_all_global_styles_presets()`. Duotone references are
-			 * kebab-cased all the same: the editor and the JS style engine
-			 * kebab-case the references of every preset type, and
-			 * `WP_Duotone_Gutenberg` looks up presets by kebab-cased filter ID.
-			 */
-			if ( 3 === count( $parts ) && 'preset' === $parts[0] ) {
-				$parts[2] = _wp_to_kebab_case( $parts[2] );
-			}
-
-			$value = 'var(--wp--' . implode( $token_out, $parts ) . ')';
-		}
-
-		return $value;
-	}
-
-	/**
-	 * Given a tree, converts the internal representation of variables to the CSS representation.
-	 * It is recursive and modifies the input in-place.
-	 *
-	 * @since 6.3.0
-	 * @param array $tree Input to process.
-	 * @return array The modified $tree.
-	 */
-	private static function resolve_custom_css_format( $tree ) {
-		$prefix = 'var:';
-
-		foreach ( $tree as $key => $data ) {
-			if ( is_string( $data ) && str_starts_with( $data, $prefix ) ) {
-				$tree[ $key ] = self::convert_custom_properties( $data );
-			} elseif ( is_array( $data ) ) {
-				$tree[ $key ] = self::resolve_custom_css_format( $data );
-			}
-		}
-
-		return $tree;
 	}
 
 	/**
@@ -6058,7 +5908,7 @@ class WP_Theme_JSON_Gutenberg {
 				continue;
 			}
 
-			if ( 0 <= strpos( $style, 'var(' ) ) {
+			if ( str_contains( $style, 'var(' ) ) {
 				// find all the variables in the string in the form of var(--variable-name, fallback), with fallback in the second capture group.
 
 				$has_matches = preg_match_all( '/var\(([^),]+)?,?\s?(\S+)?\)/', $style, $var_parts );
@@ -6234,8 +6084,6 @@ class WP_Theme_JSON_Gutenberg {
 	 * @return string|null The block name or null if not found.
 	 */
 	private static function get_block_name_from_metadata_path( $block_metadata ) {
-		if ( isset( $block_metadata['path'] ) ) {
-			return $block_metadata['path'][2];
-		}
+		return $block_metadata['path'][2] ?? null;
 	}
 }

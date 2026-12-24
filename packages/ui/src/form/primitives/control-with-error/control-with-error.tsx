@@ -1,7 +1,8 @@
 import { mergeProps, useRender } from '@base-ui/react';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	cloneElement,
+	createInterpolateElement,
 	forwardRef,
 	useEffect,
 	useId,
@@ -21,29 +22,50 @@ function appendRequiredIndicator(
 	required: boolean | undefined,
 	markWhenOptional: boolean | undefined
 ) {
-	let suffix;
+	let format;
 	if ( required && ! markWhenOptional ) {
-		suffix = `(${ __( 'Required' ) })`;
+		/* translators: %s: Field label. */
+		format = __( '%s (Required)' );
 	} else if ( ! required && markWhenOptional ) {
-		suffix = `(${ __( 'Optional' ) })`;
+		/* translators: %s: Field label. */
+		format = __( '%s (Optional)' );
 	}
 
-	if ( ! suffix ) {
+	if ( ! format ) {
 		return label;
 	}
 
 	if ( typeof label === 'string' ) {
-		return `${ label } ${ suffix }`;
+		return sprintf( format, label );
 	}
 
-	return (
-		<>
-			{ label } { suffix }
-		</>
-	);
+	// Translators can still move a label that is an element, which
+	// `createInterpolateElement()` puts in place of the `<Label />` tag.
+	return createInterpolateElement( sprintf( format, '<Label />' ), {
+		Label: <>{ label }</>,
+	} );
 }
 
 const VALIDITY_VISIBLE_ATTRIBUTE = 'data-validity-visible';
+
+type Validity = NonNullable< ControlWithErrorProps[ 'customValidity' ] >;
+
+function getValidity(
+	customValidity: ControlWithErrorProps[ 'customValidity' ],
+	validityTarget: ValidityTarget | null | undefined
+): Validity | undefined {
+	if ( customValidity?.type === 'validating' ) {
+		return customValidity;
+	}
+	if ( validityTarget?.validationMessage ) {
+		return { type: 'invalid', message: validityTarget.validationMessage };
+	}
+	return customValidity?.type === 'valid' ? customValidity : undefined;
+}
+
+function isSameValidity( a?: Validity, b?: Validity ) {
+	return a?.type === b?.type && a?.message === b?.message;
+}
 
 /**
  * A wrapper that adds inline validation feedback to a form control, based on
@@ -51,9 +73,14 @@ const VALIDITY_VISIBLE_ATTRIBUTE = 'data-validity-visible';
  *
  * The wrapped control is cloned with `label` and `required` props, and the
  * validity state is read from the element returned by `getValidityTarget`.
- * Validation messages become visible once the control has been touched
- * (blurred at least once), when the enclosing form is submitted, or when an
- * `invalid` event is dispatched on the validity target.
+ * The validation message describes the element returned by
+ * `getInteractiveTarget`, or the validity target by default.
+ *
+ * Validation messages become visible once the control has been touched, when
+ * the enclosing form is submitted, or when an `invalid` event is dispatched on
+ * the validity target. A blur counts as a touch unless it leaves a required
+ * control empty, so tabbing or clicking through a form doesn't report missing
+ * values before the user has entered anything.
  */
 export const ControlWithError = forwardRef<
 	HTMLDivElement,
@@ -64,20 +91,14 @@ export const ControlWithError = forwardRef<
 		markWhenOptional,
 		customValidity,
 		getValidityTarget,
+		getInteractiveTarget,
 		children,
 		render = DEFAULT_RENDER,
 		...restProps
 	},
 	forwardedRef
 ) {
-	const [ errorMessage, setErrorMessage ] = useState< string | undefined >();
-	const [ statusMessage, setStatusMessage ] = useState<
-		| {
-				type: 'validating' | 'valid';
-				message?: string;
-		  }
-		| undefined
-	>();
+	const [ validity, setValidity ] = useState< Validity | undefined >();
 	const [ showMessage, setShowMessage ] = useState( false );
 	const [ isTouched, setIsTouched ] = useState( false );
 
@@ -93,7 +114,7 @@ export const ControlWithError = forwardRef<
 			// While async validation is pending, keep its indicator instead
 			// of showing a message its result may supersede.
 			if ( customValidity?.type !== 'validating' ) {
-				setErrorMessage( validityTarget?.validationMessage );
+				setValidity( getValidity( customValidity, validityTarget ) );
 			}
 			setShowMessage( true );
 			validityTarget?.setAttribute( VALIDITY_VISIBLE_ATTRIBUTE, '' );
@@ -101,7 +122,7 @@ export const ControlWithError = forwardRef<
 
 		validityTarget?.addEventListener( 'invalid', handler );
 		return () => validityTarget?.removeEventListener( 'invalid', handler );
-	}, [ customValidity?.type, getValidityTarget ] );
+	}, [ customValidity, getValidityTarget ] );
 
 	// Suppress the native error popover, while keeping the focus behavior intact.
 	useEffect( () => {
@@ -157,51 +178,25 @@ export const ControlWithError = forwardRef<
 		};
 	}, [ getValidityTarget ] );
 
-	// Handle validity messages.
+	// Re-read the native validity after every render, since the target's value
+	// and constraints can change without a prop change here. Only set state
+	// when the result differs, or each render schedules another.
+	// eslint-disable-next-line react-hooks/exhaustive-deps
 	useEffect( () => {
 		const validityTarget = getValidityTarget();
+		validityTarget?.setCustomValidity(
+			customValidity?.type === 'invalid'
+				? ( customValidity.message ?? '' )
+				: ''
+		);
 
-		if ( ! customValidity?.type ) {
-			validityTarget?.setCustomValidity( '' );
-			setErrorMessage( validityTarget?.validationMessage );
-			setStatusMessage( undefined );
-			return;
+		const nextValidity = getValidity( customValidity, validityTarget );
+		if ( ! isSameValidity( nextValidity, validity ) ) {
+			setValidity( nextValidity );
 		}
+	} );
 
-		switch ( customValidity.type ) {
-			case 'validating': {
-				validityTarget?.setCustomValidity( '' );
-				setErrorMessage( undefined );
-
-				setStatusMessage( {
-					type: 'validating',
-					message: customValidity.message,
-				} );
-				break;
-			}
-			case 'valid': {
-				validityTarget?.setCustomValidity( '' );
-				setErrorMessage( validityTarget?.validationMessage );
-
-				setStatusMessage( {
-					type: 'valid',
-					message: customValidity.message,
-				} );
-				break;
-			}
-			case 'invalid': {
-				validityTarget?.setCustomValidity(
-					customValidity.message ?? ''
-				);
-				setErrorMessage( validityTarget?.validationMessage );
-
-				setStatusMessage( undefined );
-				break;
-			}
-		}
-	}, [ customValidity, getValidityTarget ] );
-
-	// Show messages if field has been touched (i.e. has blurred at least once),
+	// Show messages if field has been touched (see `onBlur`),
 	// or validation has been triggered by the consumer/user.
 	useEffect( (): ReturnType< React.EffectCallback > => {
 		if ( ! isTouched || showMessage ) {
@@ -232,9 +227,16 @@ export const ControlWithError = forwardRef<
 			return;
 		}
 
-		if ( ! isTouched ) {
+		const validityTarget = getValidityTarget();
+		const targetValidity = validityTarget?.validity;
+		// A number or date input with unparseable text also reports
+		// `valueMissing`, but the user has entered something.
+		const isLeftEmpty =
+			targetValidity?.valueMissing && ! targetValidity.badInput;
+
+		if ( ! isTouched && ! isLeftEmpty ) {
 			setIsTouched( true );
-			getValidityTarget()?.setAttribute( VALIDITY_VISIBLE_ATTRIBUTE, '' );
+			validityTarget?.setAttribute( VALIDITY_VISIBLE_ATTRIBUTE, '' );
 		}
 
 		// A control that commits an adjusted value on blur (e.g. a number
@@ -242,46 +244,33 @@ export const ControlWithError = forwardRef<
 		// while its controlled value catches up with the parent, so a message
 		// sampled in the render triggered by this event may be stale. Re-read
 		// it once React has flushed the blur's work.
-		const validityTarget = getValidityTarget();
 		const isValidating = customValidity?.type === 'validating';
 		window.queueMicrotask( () => {
 			if ( ! isValidating ) {
-				setErrorMessage( validityTarget?.validationMessage );
+				setValidity( getValidity( customValidity, validityTarget ) );
 			}
 		} );
 	};
 
 	const messageId = useId();
 
-	const message = ( () => {
-		if ( errorMessage ) {
-			return (
-				<ValidityIndicator
-					id={ messageId }
-					type="invalid"
-					message={ errorMessage }
-				/>
-			);
-		}
-		if ( statusMessage?.type ) {
-			return (
-				<ValidityIndicator
-					id={ messageId }
-					type={ statusMessage.type }
-					message={ statusMessage.message }
-				/>
-			);
-		}
-		return null;
-	} )();
+	const message = validity ? (
+		<ValidityIndicator
+			id={ messageId }
+			type={ validity.type }
+			message={ validity.message }
+		/>
+	) : null;
 
 	const visibleMessage = showMessage ? message : null;
 
-	// Imperatively manage `aria-describedby` on the validity target so we
-	// merge with any value the child control sets internally (e.g. from a
-	// `help` prop), rather than competing with it at the props level.
+	// Imperatively manage `aria-describedby` on the element users interact
+	// with, so we merge with any value the child control sets internally (e.g.
+	// from a `help` prop), rather than competing with it at the props level.
 	useEffect( () => {
-		const target = getValidityTarget();
+		const target = getInteractiveTarget
+			? getInteractiveTarget()
+			: getValidityTarget();
 		if ( ! target ) {
 			return;
 		}
@@ -305,7 +294,7 @@ export const ControlWithError = forwardRef<
 		setDescribedBy( target, !! visibleMessage );
 
 		return () => setDescribedBy( target, false );
-	}, [ visibleMessage, messageId, getValidityTarget ] );
+	}, [ visibleMessage, messageId, getValidityTarget, getInteractiveTarget ] );
 
 	return useRender( {
 		render,

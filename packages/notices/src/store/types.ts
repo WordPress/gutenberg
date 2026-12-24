@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 /**
  * Object describing a user action option associated with a notice.
  */
@@ -16,6 +18,11 @@ export type NoticeAction = {
 	 * Optional function to invoke when action is triggered by user.
 	 */
 	onClick?: VoidFunction;
+
+	/**
+	 * Whether to open the URL in a new tab, in a snackbar notice.
+	 */
+	openInNewTab?: boolean;
 };
 
 /**
@@ -86,7 +93,7 @@ export type Notice = {
 	/**
 	 * An icon displayed with the notice. Only used when type is `snackbar`.
 	 */
-	icon?: string | null;
+	icon?: ReactNode;
 };
 
 export type NoticeOptions = {
@@ -127,7 +134,7 @@ export type NoticeOptions = {
 	/**
 	 * An icon displayed with the notice. Only used when type is set to `snackbar`.
 	 */
-	icon?: string | null;
+	icon?: ReactNode;
 
 	/**
 	 * Whether the notice includes an explicit dismiss button and can't be dismissed by clicking the body of the notice. Only applies when type is set to `snackbar`.

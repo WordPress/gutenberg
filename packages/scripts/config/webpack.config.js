@@ -282,10 +282,15 @@ class BlocksManifestPlugin {
 	 */
 	apply( compiler ) {
 		compiler.hooks.afterEmit.tap( 'BlocksManifest', () => {
+			const outputArg = process.env.WP_BLOCKS_MANIFEST_OUTPUT
+				? ` --output="${ resolve(
+						process.env.WP_BLOCKS_MANIFEST_OUTPUT
+					) }"`
+				: '';
 			exec(
 				`node "${ fromScriptsRoot(
 					'build-blocks-manifest'
-				) }" --input="${ compiler.options.output.path }"`
+				) }" --input="${ compiler.options.output.path }"${ outputArg }`
 			);
 		} );
 	}
@@ -294,6 +299,8 @@ class BlocksManifestPlugin {
 /** @type {webpack.Configuration} */
 const scriptConfig = {
 	...baseConfig,
+
+	name: 'scripts',
 
 	entry: getWebpackEntryPoints( 'script' ),
 
@@ -466,6 +473,8 @@ if ( hasExperimentalModulesFlag ) {
 	/** @type {webpack.Configuration} */
 	const moduleConfig = {
 		...baseConfig,
+
+		name: 'modules',
 
 		entry: getWebpackEntryPoints( 'module' ),
 
