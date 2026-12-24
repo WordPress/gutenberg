@@ -71,5 +71,6 @@ export interface MediaVideo {
 
 export interface VideoAttachmentRecord {
 	source_url?: string;
+	mime_type?: string;
 	media_details?: { optimized_video?: string };
 }

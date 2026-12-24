@@ -5,14 +5,7 @@ import { useSelect } from '@wordpress/data';
 import { video as videoIcon } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import { companionUrl } from './companion-url';
-
-type VideoAttachment = {
-	source_url?: string;
-	mime_type?: string;
-	media_details?: {
-		optimized_video?: string;
-	};
-};
+import type { VideoAttachmentRecord } from './types';
 
 type VideoOriginalControlProps = {
 	attributes: {
@@ -58,7 +51,7 @@ export default function VideoOriginalControl( {
 				'attachment',
 				id,
 				{ context: 'view' }
-			) as VideoAttachment | undefined;
+			) as VideoAttachmentRecord | undefined;
 			if ( ! record?.mime_type?.startsWith( 'video/' ) ) {
 				return null;
 			}
