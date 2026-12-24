@@ -25,6 +25,7 @@ import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { store as noticesStore } from '@wordpress/notices';
 import { media as icon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
+import { ALLOWED_MEDIA_TYPES } from './constants';
 import type { MediaContainerProps, MediaTextMedia } from './types';
 
 /**
@@ -53,14 +54,12 @@ const ResizableBoxContainer = forwardRef<
 } );
 
 function ToolbarEditButton( {
-	allowedMediaTypes,
 	mediaId,
 	mediaUrl,
 	onSelectMedia,
 	toggleUseFeaturedImage,
 	useFeaturedImage,
 }: {
-	allowedMediaTypes: string[];
 	mediaId?: number;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
@@ -72,7 +71,7 @@ function ToolbarEditButton( {
 			<MediaReplaceFlow
 				mediaId={ mediaId }
 				mediaURL={ mediaUrl }
-				allowedTypes={ allowedMediaTypes }
+				allowedTypes={ ALLOWED_MEDIA_TYPES }
 				onSelect={ onSelectMedia }
 				onToggleFeaturedImage={ toggleUseFeaturedImage }
 				useFeaturedImage={ useFeaturedImage }
@@ -84,13 +83,11 @@ function ToolbarEditButton( {
 }
 
 function PlaceholderContainer( {
-	allowedMediaTypes,
 	className,
 	mediaUrl,
 	onSelectMedia,
 	toggleUseFeaturedImage,
 }: {
-	allowedMediaTypes: string[];
 	className?: string;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
@@ -105,7 +102,7 @@ function PlaceholderContainer( {
 	const onFilesPreUpload = ( files: ArrayLike< File > ) => {
 		if (
 			files.length === 1 &&
-			allowedMediaTypes.some( ( mediaType ) =>
+			ALLOWED_MEDIA_TYPES.some( ( mediaType ) =>
 				files[ 0 ].type.startsWith( `${ mediaType }/` )
 			)
 		) {
@@ -122,7 +119,7 @@ function PlaceholderContainer( {
 			className={ className }
 			onSelect={ onSelectMedia }
 			onToggleFeaturedImage={ toggleUseFeaturedImage }
-			allowedTypes={ allowedMediaTypes }
+			allowedTypes={ ALLOWED_MEDIA_TYPES }
 			onFilesPreUpload={ onFilesPreUpload }
 			onError={ onUploadError }
 			disableMediaButtons={ mediaUrl as unknown as boolean }
@@ -135,7 +132,6 @@ function MediaContainer(
 	ref: ForwardedRef< HTMLElement >
 ) {
 	const {
-		allowedMediaTypes,
 		className,
 		commitWidthChange,
 		focalPoint,
@@ -164,7 +160,6 @@ function MediaContainer(
 
 	const toolbarEditButton = (
 		<ToolbarEditButton
-			allowedMediaTypes={ allowedMediaTypes }
 			onSelectMedia={ onSelectMedia }
 			mediaUrl={
 				useFeaturedImage && featuredImageURL

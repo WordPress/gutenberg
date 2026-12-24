@@ -208,7 +208,7 @@ function MediaTextEdit( {
 		mediaAlt,
 		mediaId,
 		mediaPosition,
-		mediaType: attributeMediaType,
+		mediaType,
 		mediaUrl,
 		mediaWidth,
 		mediaSizeSlug,
@@ -221,29 +221,6 @@ function MediaTextEdit( {
 	const hasPatternOverrides =
 		!! patternOverrides ||
 		metadata?.bindings?.__default?.source === 'core/pattern-overrides';
-
-	const allowedMediaTypes = patternOverrides
-		? [ attributeMediaType || 'image' ]
-		: ALLOWED_MEDIA_TYPES;
-
-	const overriddenMediaType = useSelect(
-		( select ) => {
-			if ( ! patternOverrides || ! mediaId ) {
-				return undefined;
-			}
-			const attachment = select( coreStore ).getEntityRecord(
-				'postType',
-				'attachment',
-				mediaId,
-				{ context: 'view' }
-			) as { mime_type?: string } | undefined;
-			const type = attachment?.mime_type?.split( '/' )[ 0 ];
-			return type === 'image' || type === 'video' ? type : undefined;
-		},
-		[ patternOverrides, mediaId ]
-	);
-
-	const mediaType = overriddenMediaType ?? attributeMediaType;
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
@@ -408,7 +385,7 @@ function MediaTextEdit( {
 							image?.slug ||
 							getFilename( mediaUrl )
 						}
-						allowedTypes={ allowedMediaTypes }
+						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectMedia }
 						onError={ onUploadError }
 						onReset={ () => onSelectMedia( undefined ) }
@@ -626,7 +603,6 @@ function MediaTextEdit( {
 				{ mediaPosition === 'right' && <div { ...innerBlocksProps } /> }
 				<MediaContainer
 					className="wp-block-media-text__media"
-					allowedMediaTypes={ allowedMediaTypes }
 					onSelectMedia={ onSelectMedia }
 					onWidthChange={ onWidthChange }
 					commitWidthChange={ commitWidthChange }

@@ -85,7 +85,6 @@ export interface MediaTextResolutionToolProps {
 }
 
 export interface MediaContainerProps {
-	allowedMediaTypes: string[];
 	className?: string;
 	commitWidthChange: ( width: number ) => void;
 	focalPoint?: FocalPoint;

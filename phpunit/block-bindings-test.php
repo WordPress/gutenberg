@@ -617,9 +617,10 @@ HTML;
 		$parsed_blocks = parse_blocks( $block_content );
 		$overrides     = array(
 			'Hero' => array(
-				'mediaAlt' => '',
-				'mediaId'  => '',
-				'mediaUrl' => '',
+				'mediaAlt'  => '',
+				'mediaId'   => '',
+				'mediaType' => '',
+				'mediaUrl'  => '',
 			),
 		);
 		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => $overrides ) );
@@ -635,41 +636,61 @@ HTML;
 	}
 
 	/**
-	 * Tests that media overridden in a pattern instance renders with its own
-	 * type after the pattern's media type changes.
+	 * Data provider for media of a different type than the pattern's media.
+	 *
+	 * @return array[]
+	 */
+	public function data_media_text_pattern_overrides_media_type() {
+		return array(
+			'image over a video'  => array(
+				'<video controls src="https://example.com/pattern.mp4"></video>',
+				'video',
+				array(
+					'mediaAlt'  => 'Override alt',
+					'mediaId'   => 12,
+					'mediaType' => 'image',
+					'mediaUrl'  => 'https://example.com/override.jpg',
+				),
+				'<img class="wp-image-12" src="https://example.com/override.jpg" alt="Override alt" />',
+			),
+			'video over an image' => array(
+				'<img src="https://example.com/pattern.jpg" alt="Pattern alt" class="wp-image-11 size-full"/>',
+				'image',
+				array(
+					'mediaAlt'  => '',
+					'mediaId'   => 12,
+					'mediaType' => 'video',
+					'mediaUrl'  => 'https://example.com/override.mp4',
+				),
+				'<video controls src="https://example.com/override.mp4"></video>',
+			),
+		);
+	}
+
+	/**
+	 * Tests that media overridden in a pattern instance renders with the
+	 * overridden media type.
 	 *
 	 * @covers ::register_block_bindings_source
+	 *
+	 * @dataProvider data_media_text_pattern_overrides_media_type
 	 */
-	public function test_media_text_pattern_overrides_media_type_from_attachment() {
-		$image_id = self::factory()->attachment->create_object(
-			array(
-				'file'           => 'override.jpg',
-				'post_mime_type' => 'image/jpeg',
-			)
-		);
-
+	public function test_media_text_pattern_overrides_media_type( $pattern_media, $pattern_media_type, $overrides, $expected_media ) {
 		$block_content = <<<HTML
-<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"},"mediaId":12,"mediaType":"video"} -->
-<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><video controls src="https://example.com/pattern.mp4"></video></figure><div class="wp-block-media-text__content"><p>Content</p></div></div>
+<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"},"mediaId":11,"mediaType":"{$pattern_media_type}"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media">{$pattern_media}</figure><div class="wp-block-media-text__content"><p>Content</p></div></div>
 <!-- /wp:media-text -->
 HTML;
 		$parsed_blocks = parse_blocks( $block_content );
-		$overrides     = array(
-			'Hero' => array(
-				'mediaAlt' => 'Override alt',
-				'mediaId'  => $image_id,
-				'mediaUrl' => 'https://example.com/override.jpg',
-			),
-		);
-		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => $overrides ) );
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => array( 'Hero' => $overrides ) ) );
 		$result        = $block->render();
 
 		$this->assertMatchesRegularExpression(
-			'#<figure\s+class="wp-block-media-text__media"\s*><img class="wp-image-' . $image_id . '" src="https://example.com/override.jpg" alt="Override alt" /></figure>#',
+			'#<figure\s+class="wp-block-media-text__media"\s*>' . preg_quote( $expected_media, '#' ) . '</figure>#',
 			$result,
-			'The overridden image should be rendered as an image.'
+			'The overridden media should be rendered with its own type.'
 		);
-		$this->assertStringNotContainsString( '<video', $result, 'The pattern video should not be rendered.' );
+		$this->assertStringNotContainsString( 'pattern.', $result, 'The pattern media should not be rendered.' );
 	}
 
 	/**
