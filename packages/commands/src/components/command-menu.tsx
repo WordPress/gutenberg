@@ -368,10 +368,14 @@ export function CommandMenu() {
 		} )
 	);
 
-	const closeAndReset = () => {
-		setSearch( '' );
-		close();
-	};
+	// The menu stays mounted while closed, so clear the search whenever it
+	// closes, whichever way it was closed (running a command, the shortcut,
+	// Escape or clicking outside).
+	useEffect( () => {
+		if ( ! paletteIsOpen ) {
+			setSearch( '' );
+		}
+	}, [ paletteIsOpen ] );
 
 	if ( ! paletteIsOpen ) {
 		return null;
@@ -381,7 +385,7 @@ export function CommandMenu() {
 		<Modal
 			className="commands-command-menu"
 			overlayClassName="commands-command-menu__overlay"
-			onRequestClose={ closeAndReset }
+			onRequestClose={ close }
 			__experimentalHideHeader
 			size="medium"
 			contentLabel={ __( 'Command palette' ) }

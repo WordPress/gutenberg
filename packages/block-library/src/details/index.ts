@@ -42,13 +42,13 @@ export const settings: BlockModule< DetailsAttributes >[ 'settings' ] = {
 			},
 		],
 	},
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { summary } = attributes;
 
 		const customName = (
 			attributes?.metadata as { name?: string } | undefined
 		 )?.name;
-		const hasSummary = ( summary?.trim().length as number ) > 0;
+		const hasSummary = !! summary?.toString().trim();
 
 		// In the list view, use the block's summary as the label.
 		// If the summary is empty, fall back to the default label.
@@ -66,7 +66,7 @@ export const settings: BlockModule< DetailsAttributes >[ 'settings' ] = {
 				: sprintf(
 						/* translators: %s: accessibility text; summary title. */
 						__( 'Details. %s' ),
-						summary!
+						String( summary )
 					);
 		}
 

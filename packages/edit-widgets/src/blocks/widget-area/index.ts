@@ -10,7 +10,7 @@ export { metadata, name };
 export const settings = {
 	title: __( 'Widget Area' ),
 	description: __( 'A widget area container.' ),
-	__experimentalLabel: ( { name: label }: WidgetAreaAttributes ) => label,
+	label: ( { name: label }: WidgetAreaAttributes ) => label,
 	icon,
 	edit,
 };

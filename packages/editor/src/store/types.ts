@@ -125,6 +125,7 @@ export interface EditorState {
 	revisionPage: number;
 	showRevisionDiff: boolean;
 	selectedNote: SelectedNoteState;
+	openWelcomeGuides: number;
 	dataviews: ReturnType< typeof dataviewsReducer >;
 }
 
@@ -240,6 +241,9 @@ export type EditorAction =
 			options?: Record< string, unknown >;
 	  }
 	| {
+			type: 'REGISTER_WELCOME_GUIDE' | 'UNREGISTER_WELCOME_GUIDE';
+	  }
+	| {
 			type: string;
 			[ key: string ]: unknown;
 	  };
@@ -296,7 +300,9 @@ type CurriedSelectors< S > = {
 
 export interface EditorThunkArgs {
 	select: CurriedSelectors< typeof selectors & typeof privateSelectors >;
-	dispatch: ( ( action: EditorAction ) => void ) &
+	dispatch: ( (
+		action: EditorAction | ( ( args: EditorThunkArgs ) => unknown )
+	) => void ) &
 		Record< string, ( ...args: unknown[] ) => unknown >;
 	registry: DataRegistry;
 }
