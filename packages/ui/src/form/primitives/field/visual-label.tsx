@@ -16,7 +16,13 @@ import type { FieldVisualLabelProps } from './types';
  */
 export const VisualLabel = forwardRef< HTMLSpanElement, FieldVisualLabelProps >(
 	function UnforwardedVisualLabel(
-		{ className, render, variant, ...restProps },
+		{
+			className,
+			render,
+			// Deprecated, and no longer changes the label.
+			variant: _variant,
+			...restProps
+		},
 		ref
 	) {
 		return useRender( {
@@ -24,11 +30,7 @@ export const VisualLabel = forwardRef< HTMLSpanElement, FieldVisualLabelProps >(
 			render,
 			ref,
 			props: mergeProps< 'span' >( restProps, {
-				className: clsx(
-					fieldStyles.label,
-					variant && fieldStyles[ `is-${ variant }` ],
-					className
-				),
+				className: clsx( fieldStyles.label, className ),
 			} ),
 		} );
 	}

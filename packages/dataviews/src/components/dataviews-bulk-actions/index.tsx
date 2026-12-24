@@ -282,9 +282,7 @@ function renderBulkActionsContent< Item >(
 					onClear={ onClearSelection }
 				/>
 				{ ! selection.length && ! isInfiniteScroll && (
-					<Field.Label variant="plain">
-						{ __( 'Select all' ) }
-					</Field.Label>
+					<Field.Label>{ __( 'Select all' ) }</Field.Label>
 				) }
 			</Field.Root>
 			{ !! selection.length && (

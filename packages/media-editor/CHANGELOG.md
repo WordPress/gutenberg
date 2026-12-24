@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Crop panel: Show the "Rotate", "Flip" and "Zoom" labels in sentence case with `Field.VisualLabel`, like the "Aspect ratio" label ([#77202](https://github.com/WordPress/gutenberg/pull/77202)).
+
 ## 0.25.0 (2026-12-16)
 
 ### Enhancements

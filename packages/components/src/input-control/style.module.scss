@@ -198,10 +198,9 @@
 }
 
 .label.label.label {
-	font-size: 11px;
-	font-weight: var(--wpds-typography-font-weight-emphasis);
-	line-height: 1.4;
-	text-transform: uppercase;
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-default);
+	line-height: var(--wpds-typography-line-height-xs);
 	box-sizing: border-box;
 	display: block;
 	padding-block: 0;

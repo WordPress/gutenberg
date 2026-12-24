@@ -7,17 +7,19 @@ import type { FieldLabelProps } from './types';
 
 export const Label = forwardRef< HTMLLabelElement, FieldLabelProps >(
 	function UnforwardedLabel(
-		{ className, hideFromVision, variant, ...restProps },
+		{
+			className,
+			hideFromVision,
+			// Deprecated, and no longer changes the label.
+			variant: _variant,
+			...restProps
+		},
 		ref
 	) {
 		const label = (
 			<_Field.Label
 				ref={ ref }
-				className={ clsx(
-					fieldStyles.label,
-					variant && fieldStyles[ `is-${ variant }` ],
-					className
-				) }
+				className={ clsx( fieldStyles.label, className ) }
 				{ ...restProps }
 			/>
 		);

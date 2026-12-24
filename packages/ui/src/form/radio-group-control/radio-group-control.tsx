@@ -60,10 +60,7 @@ export const RadioGroupControl = forwardRef<
 							/>
 						</div>
 						<TextContainer isStack={ !! item.description }>
-							<Field.Label
-								variant="plain"
-								className={ styles.label }
-							>
+							<Field.Label className={ styles.label }>
 								{ item.label }
 							</Field.Label>
 							{ item.description && (

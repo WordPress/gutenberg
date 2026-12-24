@@ -29,9 +29,7 @@ type FieldLabelVariantProps = {
 	/**
 	 * The visual variant of the label.
 	 *
-	 * Use 'plain' for controls like checkboxes and radio buttons.
-	 *
-	 * @default 'default'
+	 * @deprecated All labels now share one style, so this prop has no effect.
 	 */
 	variant?: 'default' | 'plain';
 };
