@@ -196,6 +196,74 @@ class Tests_Blocks_Render_Post_Time_To_Read extends WP_UnitTestCase {
 	/**
 	 * @covers ::render_block_core_post_time_to_read
 	 */
+	public function test_custom_average_reading_speed() {
+		global $wp_query;
+
+		$wp_query->post  = self::$two_minutes_post;
+		$GLOBALS['post'] = self::$two_minutes_post;
+
+		$attributes    = array(
+			'displayMode'         => 'time',
+			'averageReadingSpeed' => 100,
+		);
+		$parsed_blocks = parse_blocks( '<!-- wp:post-time-to-read /-->' );
+		$parsed_block  = $parsed_blocks[0];
+		$context       = array( 'postId' => self::$two_minutes_post->ID );
+		$block         = new WP_Block( $parsed_block, $context );
+
+		$actual   = gutenberg_render_block_core_post_time_to_read( $attributes, '', $block );
+		$expected = '<div class="wp-block-post-time-to-read">3 minutes</div>';
+
+		$this->assertSame( $expected, $actual );
+	}
+
+	/**
+	 * @dataProvider data_invalid_average_reading_speed
+	 *
+	 * @covers ::render_block_core_post_time_to_read
+	 *
+	 * @param mixed  $average_reading_speed Value of the averageReadingSpeed attribute.
+	 * @param bool   $display_as_range      Whether to display the time as a range.
+	 * @param string $expected              Expected block output.
+	 */
+	public function test_invalid_average_reading_speed_falls_back_to_default( $average_reading_speed, $display_as_range, $expected ) {
+		global $wp_query;
+
+		$wp_query->post  = self::$two_minutes_post;
+		$GLOBALS['post'] = self::$two_minutes_post;
+
+		$attributes    = array(
+			'displayMode'         => 'time',
+			'displayAsRange'      => $display_as_range,
+			'averageReadingSpeed' => $average_reading_speed,
+		);
+		$parsed_blocks = parse_blocks( '<!-- wp:post-time-to-read /-->' );
+		$parsed_block  = $parsed_blocks[0];
+		$context       = array( 'postId' => self::$two_minutes_post->ID );
+		$block         = new WP_Block( $parsed_block, $context );
+
+		$actual = gutenberg_render_block_core_post_time_to_read( $attributes, '', $block );
+
+		$this->assertSame( $expected, $actual );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_invalid_average_reading_speed() {
+		return array(
+			'zero'               => array( 0, false, '<div class="wp-block-post-time-to-read">2 minutes</div>' ),
+			'zero, as range'     => array( 0, true, '<div class="wp-block-post-time-to-read">1–2 minutes</div>' ),
+			'negative'           => array( -100, false, '<div class="wp-block-post-time-to-read">2 minutes</div>' ),
+			'non-numeric string' => array( 'fast', false, '<div class="wp-block-post-time-to-read">2 minutes</div>' ),
+		);
+	}
+
+	/**
+	 * @covers ::render_block_core_post_time_to_read
+	 */
 	public function test_show_word_count_only() {
 		global $wp_query;
 
