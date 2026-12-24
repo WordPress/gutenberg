@@ -14,13 +14,16 @@ const ELLIPSIS = '…';
  * Empty elements are pruned once their text is gone, except for these, which
  * still occupy space or carry meaning without any text of their own.
  */
-const VOID_TAGS = new Set( [ 'IMG', 'BR', 'HR', 'INPUT', 'SVG' ] );
+const VOID_TAGS = new Set( [ 'IMG', 'BR', 'HR', 'INPUT' ] );
 
 /*
  * How many words to walk back looking for room for the ellipsis. It normally
  * fits straight away; the bound just keeps a pathological note from looping.
  */
 const MAX_BACKOFF_STEPS = 4;
+
+// Longer words, such as URLs, are cut in the middle.
+const MAX_WORD_LENGTH = 30;
 
 // How many lines of a long note stay visible while it is collapsed.
 const COLLAPSED_LINES = 3;
@@ -30,7 +33,7 @@ const COLLAPSED_LINES = 3;
  * work it out on its own: `1lh` is the container's line height, which is not
  * the line height of the paragraphs inside it.
  */
-export const COLLAPSED_HEIGHT_PROPERTY = '--wp-note-collapsed-height';
+const COLLAPSED_HEIGHT_PROPERTY = '--wp-note-collapsed-height';
 
 type TextNodeEntry = { node: Text; start: number };
 
@@ -158,18 +161,27 @@ function findCutOffset(
 }
 
 /**
- * Moves a cut back to the end of the last whole word, so the collapsed note
- * never ends mid-word.
+ * Moves a cut back to the end of a whole word, or to the nearest whole
+ * character when the word is too long to drop.
  *
  * @param text Full text of the content.
  * @param cut  Character offset to move back from.
  */
 function toWordBoundary( text: string, cut: number ): number {
-	if ( cut >= text.length || /\s/.test( text.charAt( cut ) ) ) {
+	if ( cut <= 0 || cut >= text.length ) {
 		return cut;
 	}
-	const match = /\s\S*$/.exec( text.slice( 0, cut ) );
-	return match ? match.index : cut;
+	// Not every language puts spaces between words.
+	const words = new Intl.Segmenter( undefined, { granularity: 'word' } );
+	const wordStart = words.segment( text ).containing( cut )?.index ?? cut;
+	const boundary = text.slice( 0, wordStart ).trimEnd().length;
+	if ( boundary > 0 && cut - wordStart <= MAX_WORD_LENGTH ) {
+		return boundary;
+	}
+	const characters = new Intl.Segmenter( undefined, {
+		granularity: 'grapheme',
+	} );
+	return characters.segment( text ).containing( cut )?.index ?? cut;
 }
 
 /**
@@ -286,9 +298,7 @@ export function truncateToFit( element: HTMLElement ): string | null {
 		if ( element.scrollHeight <= element.clientHeight || cut <= 0 ) {
 			break;
 		}
-		// A single unbroken word has no boundary to fall back to.
-		const match = /\s\S*$/.exec( text.slice( 0, cut ) );
-		cut = match ? match.index : cut - 1;
+		cut = toWordBoundary( text, cut - 1 );
 	}
 
 	if ( trimmed === null ) {
