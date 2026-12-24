@@ -6,6 +6,12 @@
 
 -   `toHTMLString`: Close non-void inline objects, preserve their children, and omit comments that would close prematurely ([#85895](https://github.com/WordPress/gutenberg/pull/85895)).
 
+## 9.1.0 (2026-12-16)
+
+### Bug Fixes
+
+-   `useAnchor`: Type `settings` as only the properties the hook reads (`tagName`, `className` and `isActive`), so callers no longer need to pass a full `FormatType` ([#88085](https://github.com/WordPress/gutenberg/pull/88085)).
+
 ## 9.0.0 (2026-12-02)
 
 ### Breaking Changes

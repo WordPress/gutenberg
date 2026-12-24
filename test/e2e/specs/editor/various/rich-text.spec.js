@@ -1,6 +1,12 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'RichText (@firefox, @webkit)', () => {
+	// The presets picked below are the active theme's, and not every spec that
+	// switches theme switches back.
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
@@ -324,6 +330,34 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 			{
 				name: 'core/paragraph',
 				attributes: { content: 'A <code>backtick</code> and more.' },
+			},
+		] );
+	} );
+
+	test( 'should keep backticks typed in inline code', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.canvas
+			.locator( 'role=document[name="Add default block"i]' )
+			.click();
+		await page.keyboard.type( 'A `code`' );
+		// Move into the end of the inline code.
+		await page.keyboard.press( 'ArrowLeft' );
+
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'A <code>code</code>' },
+			},
+		] );
+
+		await page.keyboard.type( '`x`' );
+
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'A <code>code`x`</code>' },
 			},
 		] );
 	} );
@@ -836,7 +870,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 			name: 'core/paragraph',
 			attributes: {
 				content:
-					'<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-cyan-bluish-gray-color">1</mark>',
+					'<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-dark-gray-color">1</mark>',
 			},
 		};
 

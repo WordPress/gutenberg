@@ -1,5 +1,5 @@
 import { __, _x } from '@wordpress/i18n';
-import { Button, Modal } from '@wordpress/components';
+import { Button as WCButton, Modal } from '@wordpress/components';
 import { useState, useCallback, useMemo } from '@wordpress/element';
 import { createBlock, rawHandler } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
@@ -93,14 +93,14 @@ export default function BlockInvalidWarning( {
 		<>
 			<Warning
 				actions={ [
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						key="recover"
 						onClick={ convert.toRecoveredBlock }
 						variant="primary"
 					>
 						{ __( 'Attempt recovery' ) }
-					</Button>,
+					</WCButton>,
 				] }
 				secondaryActions={ secondaryActions }
 			>

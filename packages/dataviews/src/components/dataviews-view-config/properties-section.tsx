@@ -22,7 +22,10 @@ function FieldItem( {
 	onToggleVisibility?: () => void;
 } ) {
 	return (
-		<WCItem onClick={ field.enableHiding ? onToggleVisibility : undefined }>
+		<WCItem
+			onClick={ field.enableHiding ? onToggleVisibility : undefined }
+			aria-pressed={ field.enableHiding ? isVisible : undefined }
+		>
 			<Stack direction="row" gap="sm" justify="flex-start" align="center">
 				<div style={ { height: 24, width: 24 } }>
 					{ isVisible && <WCIcon icon={ check } /> }

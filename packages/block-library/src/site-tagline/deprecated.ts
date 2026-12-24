@@ -1,4 +1,4 @@
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
 import type { SiteTaglineAttributes } from './types';
@@ -59,7 +59,7 @@ const v2: BlockDeprecation< SiteTaglineAttributes > = {
 			width: true,
 			style: true,
 		},
-	} as BlockSupports,
+	},
 	migrate: migrateTextAlign,
 	isEligible( attributes: SiteTaglineAttributes ) {
 		return (
@@ -97,7 +97,7 @@ const v1: BlockDeprecation< SiteTaglineAttributes > = {
 			__experimentalFontWeight: true,
 			__experimentalLetterSpacing: true,
 		},
-	} as BlockSupports,
+	},
 	save() {
 		return null;
 	},

@@ -3,12 +3,14 @@ import { __ } from '@wordpress/i18n';
 import { search as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
-import metadata from './block.json';
+import blockJson from './block.json';
+import deprecated from './deprecated';
 import edit from './edit';
 import variations from './variations';
 import type { SearchAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< SearchAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -20,12 +22,12 @@ export const settings: BlockModule< SearchAttributes >[ 'settings' ] = {
 	},
 	variations: variations as BlockVariation< SearchAttributes >[],
 	edit,
+	deprecated,
 };
 
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< SearchAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Internal
+
+-   Remove unused internal re-exports, and the `open` value that the widget settings toggle hook returned but nothing read ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
+## 0.14.0 (2026-12-16)
+
+### Enhancements
+
+-   The widget toolbar and the widget tile in edit mode hide their stroke, since the `--wpds-shadow-outer-xs` token now draws their edge ([#88013](https://github.com/WordPress/gutenberg/pull/88013)).
+-   The widget toolbar and the widget tile in edit mode use the `--wpds-shadow-outer-xs` design token, so their shadow follows the background of the surrounding `ThemeProvider` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
+### Bug Fixes
+
+-   Widget header: reserve the full title width when fitting inline controls and add a buffer before expanding them to prevent flicker while resizing ([#86794](https://github.com/WordPress/gutenberg/pull/86794)).
+
 ## 0.13.0 (2026-12-02)
 
 ### Bug Fixes
