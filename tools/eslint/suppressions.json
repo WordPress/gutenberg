@@ -370,7 +370,7 @@
 	},
 	"packages/block-library/src/accordion-heading/edit.tsx": {
 		"no-restricted-syntax": {
-			"count": 1
+			"count": 2
 		}
 	},
 	"packages/block-library/src/accordion-item/edit.tsx": {
@@ -930,7 +930,7 @@
 	},
 	"packages/block-library/src/search/edit.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 1
 		},
 		"no-restricted-syntax": {
 			"count": 1
@@ -1172,11 +1172,6 @@
 	"packages/components/src/form-file-upload/index.tsx": {
 		"react-hooks/refs": {
 			"count": 1
-		}
-	},
-	"packages/components/src/input-control/input-field.tsx": {
-		"react-hooks/immutability": {
-			"count": 2
 		}
 	},
 	"packages/components/src/number-control/index.tsx": {
@@ -1578,11 +1573,6 @@
 			"count": 2
 		}
 	},
-	"packages/edit-site/src/components/post-list/quick-edit-modal.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/edit-site/src/components/resizable-frame/index.tsx": {
 		"react-hooks/refs": {
 			"count": 4
@@ -1649,11 +1639,6 @@
 	"packages/editor/src/components/global-styles-sidebar/welcome-guide.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
-		}
-	},
-	"packages/editor/src/components/global-styles/header.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 5
 		}
 	},
 	"packages/editor/src/components/list-view-sidebar/list-view-outline.tsx": {
@@ -1743,7 +1728,7 @@
 	},
 	"packages/editor/src/components/post-publish-panel/postpublish.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 1
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/revisions-canvas.tsx": {
@@ -1793,7 +1778,7 @@
 	},
 	"packages/editor/src/components/post-url/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 3
+			"count": 2
 		}
 	},
 	"packages/editor/src/components/post-visibility/index.tsx": {
@@ -2478,11 +2463,6 @@
 		"@wordpress/no-non-module-stylesheet-imports": {
 			"count": 1
 		},
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"routes/post-list/quick-edit-modal.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		}

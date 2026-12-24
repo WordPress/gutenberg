@@ -81,7 +81,6 @@ describe( 'MediaEdit', () => {
 					field={ field }
 					onChange={ () => {} }
 					featuredImageFlow
-					pickerTitle="Choose a cover"
 				/>
 			</RegistryProvider>
 		);
@@ -98,7 +97,6 @@ describe( 'MediaEdit', () => {
 					onChange={ () => {} }
 					isPickerFiltered
 					featuredImageFlow
-					pickerTitle="Choose a cover"
 				/>
 			</RegistryProvider>
 		);
@@ -110,7 +108,7 @@ describe( 'MediaEdit', () => {
 			unstableFeaturedImageFlow: true,
 			allowedTypes: [ 'image' ],
 			multiple: false,
-			title: 'Choose a cover',
+			title: 'Featured Image',
 		} );
 		expect(
 			screen.getByRole( 'button', { name: 'Set featured image' } )
