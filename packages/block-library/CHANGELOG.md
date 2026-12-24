@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Image: Fill the content width with the placeholder shown while uploading a file the browser cannot preview, instead of shrinking it to a small box ([#79647](https://github.com/WordPress/gutenberg/pull/79647)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
 -   Navigation Submenu: Wrap a Login/out block in a list item, so the submenu stays a valid list. Submenus now use the Navigation block's `block_core_navigation_listable_blocks` list, so a third-party block is wrapped only when a plugin adds it to that filter ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
 -   Navigation: Wrap Login/out in a list item, like Site Title and Site Logo, so it stays inside the menu list instead of splitting it. A wrapped block hidden on a viewport now hides its list item too, instead of leaving an empty one ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).

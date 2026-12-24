@@ -34,6 +34,7 @@ import {
 import Image from './image';
 import { getDefaultLinkDestination, isValidFileType } from './utils';
 import { useMaxWidthObserver } from './use-max-width-observer';
+import { unlock } from '../lock-unlock';
 import {
 	LINK_DESTINATION_ATTACHMENT,
 	LINK_DESTINATION_MEDIA,
@@ -114,6 +115,7 @@ export function ImageEdit( {
 		scale,
 		align,
 		metadata,
+		preserveStillImage,
 	} = attributes;
 
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
@@ -342,14 +344,28 @@ export function ImageEdit( {
 	const isExternal = isExternalImage( id, url );
 	const src = isExternal ? url : undefined;
 
-	const isSideloading = useSelect(
+	const { isSideloading, isBecomingLivePhoto } = useSelect(
 		( select ) => {
 			if ( ! window.__clientSideMediaProcessing || ! id ) {
-				return false;
+				return { isSideloading: false, isBecomingLivePhoto: false };
 			}
-			return select( uploadStore ).isUploadingById( id );
+			const { isUploadingById, isUploadingImageSequence } = unlock(
+				select( uploadStore )
+			);
+			const blockEditor = select( blockEditorStore );
+			return {
+				isSideloading: isUploadingById( id ),
+				// An image sequence stays a still image in a gallery, or when
+				// the author asked for that.
+				isBecomingLivePhoto:
+					! preserveStillImage &&
+					isUploadingImageSequence( id ) &&
+					blockEditor.getBlockName(
+						blockEditor.getBlockRootClientId( clientId )
+					) !== 'core/gallery',
+			};
 		},
-		[ id ]
+		[ id, clientId, preserveStillImage ]
 	);
 
 	const mediaPreview = !! url && (
@@ -394,6 +410,7 @@ export function ImageEdit( {
 
 	const classes = clsx( className, {
 		'is-transient': !! temporaryURL || isSideloading,
+		'is-becoming-live-photo': isBecomingLivePhoto,
 		'is-resized': !! width || !! height,
 		[ `size-${ sizeSlug }` ]: sizeSlug,
 		'has-custom-border': hasCustomBorder,

@@ -251,6 +251,99 @@ test.describe( 'Video conversion: HEIC/HEIF image sequence', () => {
 			// media library shows.
 			expect( blocks[ 0 ].attributes.poster ).toBe( media.source_url );
 		} );
+
+		test( 'shows the still at the size of the video it becomes', async ( {
+			editor,
+			page,
+			sequenceUtils,
+		} ) => {
+			// Hold the companion video so the still stays on screen.
+			let releaseSideloads = () => {};
+			const sideloadsReleased = new Promise< void >( ( resolve ) => {
+				releaseSideloads = resolve;
+			} );
+			await page.route( /sideload/, async ( route ) => {
+				await sideloadsReleased;
+				await route.continue();
+			} );
+
+			await expect(
+				editor.canvas.getByRole( 'document', {
+					name: 'Add default block',
+				} )
+			).toBeVisible();
+			await editor.insertBlock( { name: 'core/image' } );
+			const imageBlock = editor.canvas.getByRole( 'document', {
+				name: 'Block: Image',
+			} );
+			await sequenceUtils.upload(
+				imageBlock.getByTestId( 'form-file-upload-input' ),
+				IMAGE_SEQUENCE_FIXTURE
+			);
+
+			const still = imageBlock.locator( 'img[src^="http"]' );
+			await expect( still ).toBeVisible();
+			const stillBox = await still.boundingBox();
+
+			releaseSideloads();
+			await sequenceUtils.waitForBlockNames( [ 'core/video' ] );
+			const video = editor.canvas
+				.getByRole( 'document', { name: 'Block: Video' } )
+				.locator( 'video' );
+			await expect( video ).toBeVisible();
+			const videoBox = await video.boundingBox();
+
+			expect( stillBox!.width ).toBeCloseTo( videoBox!.width, 0 );
+			expect( stillBox!.height ).toBeCloseTo( videoBox!.height, 0 );
+		} );
+	} );
+
+	test( 'fills the content width while the upload has no preview', async ( {
+		admin,
+		editor,
+		page,
+		sequenceUtils,
+	} ) => {
+		await admin.createNewPost();
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Add default block',
+			} )
+		).toBeVisible();
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Image',
+		} );
+		const emptyBox = await imageBlock.boundingBox();
+
+		// Hold the upload so the block keeps its placeholder.
+		let releaseUpload = () => {};
+		const uploadReleased = new Promise< void >( ( resolve ) => {
+			releaseUpload = resolve;
+		} );
+		await page.route( /wp(\/|%2F)v2(\/|%2F)media/, async ( route ) => {
+			if ( route.request().method() === 'POST' ) {
+				await uploadReleased;
+			}
+			await route.continue();
+		} );
+
+		await sequenceUtils.upload(
+			imageBlock.getByTestId( 'form-file-upload-input' ),
+			IMAGE_SEQUENCE_FIXTURE
+		);
+
+		// Browsers other than Safari cannot show the file itself.
+		const placeholder = imageBlock.locator(
+			'.wp-block-image__placeholder'
+		);
+		await expect( placeholder ).toBeVisible();
+		await expect
+			.poll( async () => ( await placeholder.boundingBox() )?.width )
+			.toBeCloseTo( emptyBox!.width, 0 );
+
+		releaseUpload();
+		await sequenceUtils.waitForUploadQueueEmpty();
 	} );
 
 	test.describe( 'editor behavior', () => {

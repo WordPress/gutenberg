@@ -153,6 +153,25 @@ export function getActiveImageProcessingCount( state: State ): number {
 }
 
 /**
+ * Determines whether an attachment being uploaded is the still frame of an
+ * image sequence whose motion is still being converted.
+ *
+ * @param state        Upload state.
+ * @param attachmentId Attachment ID.
+ *
+ * @return Whether an image sequence is being uploaded for the attachment.
+ */
+export function isUploadingImageSequence(
+	state: State,
+	attachmentId: number
+): boolean {
+	return state.queue.some(
+		( item ) =>
+			!! item.heicSequenceFile && item.attachment?.id === attachmentId
+	);
+}
+
+/**
  * Returns the number of items currently performing video processing operations.
  *
  * This counts items whose current operation encodes video, used to enforce the
