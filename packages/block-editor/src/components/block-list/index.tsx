@@ -234,7 +234,8 @@ function Items( {
 	const {
 		order,
 		isZoomOut,
-		selectedBlocks,
+		firstSelectedBlock,
+		lastSelectedBlock,
 		selectionAncestor,
 		visibleBlocks,
 		ghostBlockName,
@@ -264,7 +265,8 @@ function Items( {
 			if ( getSettings().isPreviewMode ) {
 				return {
 					order: _order,
-					selectedBlocks: EMPTY_ARRAY,
+					firstSelectedBlock: undefined,
+					lastSelectedBlock: undefined,
 					selectionAncestor: undefined,
 					visibleBlocks: EMPTY_SET,
 				};
@@ -338,7 +340,8 @@ function Items( {
 
 			return {
 				order: _order,
-				selectedBlocks: selectedBlockClientIds,
+				firstSelectedBlock: selectedBlockClientId,
+				lastSelectedBlock: selectedBlockClientIds.at( -1 ),
 				selectionAncestor: _selectionAncestor,
 				visibleBlocks: __unstableGetVisibleBlocks(),
 				isZoomOut: _isZoomOut(),
@@ -385,16 +388,15 @@ function Items( {
 				<AsyncModeProvider
 					key={ clientId }
 					value={
-						// Only provide data asynchronously if the block is
-						// not visible, not selected or holding the selection,
-						// and not the ghost. A block holding the selection
-						// may sync controlled inner blocks with an entity,
-						// which has to render every change it sends out:
-						// an undo that lands before a deferred render
-						// would otherwise go unnoticed.
+						// Defer updates of blocks out of view, except for:
+						// - The ends of the selection, which own its toolbar and
+						//   text boundaries. The rest can be the whole post.
+						// - The block holding the selection. If it syncs inner
+						//   blocks with an entity, a late render misses an undo.
 						clientId !== ghostBlock?.clientId &&
 						! visibleBlocks.has( clientId ) &&
-						! selectedBlocks.includes( clientId ) &&
+						clientId !== firstSelectedBlock &&
+						clientId !== lastSelectedBlock &&
 						clientId !== selectionAncestor
 					}
 				>
