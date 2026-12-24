@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Ship type declarations for the main and `/eslintrc` entry points, so that the plugin can be used from a type-checked `eslint.config.ts` ([#82739](https://github.com/WordPress/gutenberg/pull/82739)).
+
 ## 30.0.0 (2026-12-16)
 
 ### Breaking Changes
