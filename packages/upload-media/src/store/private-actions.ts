@@ -81,7 +81,7 @@ import type {
 import { ItemStatus, OperationType, Type } from './types';
 import type { cancelItem, executeRetry } from './actions';
 import { clearRetryTimer } from './utils/retry';
-import { persistItem, deleteItem, pruneStale } from './utils/persistence';
+import { claimInterrupted, deleteItem, persistItem } from './utils/persistence';
 
 const DEFAULT_OUTPUT_QUALITY = 0.82;
 
@@ -197,6 +197,7 @@ export function addItem( {
 			item: {
 				id: itemId,
 				batchId,
+				scope: select.getSettings().uploadScope,
 				status: ItemStatus.Processing,
 				sourceFile: cloneFile( file ),
 				file,
@@ -2111,12 +2112,32 @@ export function updateSettings(
 }
 
 /**
- * Loads the uploads that a previous session left behind.
+ * Loads the uploads that a previous session left behind in the current scope.
  */
 export function loadInterruptedUploads() {
-	return async ( { dispatch }: ThunkArgs ) => {
-		const records = await pruneStale();
-		const items = records.map( ( { persistedAt, ...item } ): QueueItem => {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		for ( const item of select.getInterruptedItems() ) {
+			dispatch.revokeBlobUrls( item.id );
+		}
+		dispatch< SetInterruptedAction >( {
+			type: Type.SetInterrupted,
+			items: [],
+		} );
+
+		const { uploadScope } = select.getSettings();
+		if ( ! uploadScope ) {
+			return;
+		}
+		const records = await claimInterrupted(
+			uploadScope,
+			select.getAllItems().map( ( { id } ) => id )
+		);
+		if ( select.getSettings().uploadScope !== uploadScope ) {
+			return;
+		}
+
+		const items = records.map( ( record ): QueueItem => {
+			const { persistedAt, sessionId, ...item } = record;
 			// The preview of a file that is not on the server yet.
 			let attachment = item.attachment;
 			if ( ! attachment?.id ) {

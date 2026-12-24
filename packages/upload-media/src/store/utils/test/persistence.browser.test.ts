@@ -16,6 +16,7 @@ function createItem( overrides: Partial< QueueItem > = {} ): QueueItem {
 	} );
 	return {
 		id: 'item-1',
+		scope: 'post-1',
 		file,
 		sourceFile: file,
 		additionalData: {},

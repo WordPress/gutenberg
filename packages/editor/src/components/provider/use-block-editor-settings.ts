@@ -142,6 +142,7 @@ const {
 	isNavigationOverlayContextKey,
 	isNavigationPostEditorKey,
 	mediaUploadOnSuccessKey,
+	uploadScopeKey,
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
 } = unlock( privateApis );
@@ -188,6 +189,7 @@ function useBlockEditorSettings(
 		isRevisionsMode,
 		viewablePostTypeLabel,
 		currentPostId,
+		uploadScope,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -195,6 +197,7 @@ function useBlockEditorSettings(
 				getRawEntityRecord,
 				getEntityRecord,
 				getBlockPatternCategories,
+				getCurrentUser,
 				getPostType,
 			} = select( coreStore );
 			const { get } = select( preferencesStore );
@@ -216,6 +219,7 @@ function useBlockEditorSettings(
 			// Fetch image sizes from REST API index for client-side media processing.
 			const baseData = getEntityRecord( 'root', '__unstableBase' ) as
 				| {
+						home?: string;
 						image_sizes?: unknown;
 						image_size_threshold?: number;
 						image_strip_meta?: boolean;
@@ -233,6 +237,7 @@ function useBlockEditorSettings(
 			// whole `/wp/v2/types` collection rather than the single, already
 			// fetched record for the current type.
 			const currentPostType = getCurrentPostType();
+			const currentUser = getCurrentUser();
 			const postTypeObject = currentPostType
 				? getPostType( currentPostType )
 				: undefined;
@@ -291,6 +296,15 @@ function useBlockEditorSettings(
 					? postTypeObject?.labels?.singular_name
 					: undefined,
 				currentPostId: getCurrentPostId(),
+				uploadScope:
+					baseData && currentUser && currentPostType
+						? [
+								baseData.home,
+								currentUser.id,
+								currentPostType,
+								getCurrentPostId(),
+							].join( '|' )
+						: undefined,
 				restBlockPatternCategories: getBlockPatternCategories(),
 				sectionRootClientId: getSectionRootBlock(),
 				deviceType: getDeviceType(),
@@ -449,6 +463,7 @@ function useBlockEditorSettings(
 			[ mediaUploadOnSuccessKey ]: hasUploadPermissions
 				? mediaUploadOnSuccess
 				: undefined,
+			[ uploadScopeKey ]: uploadScope,
 			mediaSideload: hasUploadPermissions ? mediaSideload : undefined,
 			[ mediaSideloadFromUrlKey ]: hasUploadPermissions
 				? mediaSideloadFromUrl
@@ -553,6 +568,7 @@ function useBlockEditorSettings(
 		imageMaxBitDepth,
 		generateAnimatedImageSubsizes,
 		isNavigationOverlayContext,
+		uploadScope,
 	] );
 }
 

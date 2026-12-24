@@ -59,6 +59,8 @@ export interface QueueItem {
 	abortController?: AbortController;
 	parentId?: QueueItemId;
 	subSizes?: SubSizeData[];
+	// The `uploadScope` setting at the time the item was added.
+	scope?: string;
 	// First error that kept one of this item's sub-sizes from being saved,
 	// or the first storage limit error if there is one.
 	subSizeError?: Error;
@@ -212,6 +214,7 @@ export type PersistedQueueItem = Pick<
 	QueueItem,
 	| 'id'
 	| 'batchId'
+	| 'scope'
 	| 'file'
 	| 'sourceFile'
 	| 'originalHeicFile'
@@ -226,6 +229,8 @@ export type PersistedQueueItem = Pick<
 	| 'sourceUrl'
 	| 'sourceAttachmentId'
 > & {
+	// The page that is uploading the item.
+	sessionId: string;
 	// Wall-clock time the record was written, for stale pruning.
 	persistedAt: number;
 };
@@ -334,6 +339,9 @@ export interface Settings {
 	// Output format for GIF-to-video conversion.
 	// Accepts 'video/mp4' or 'video/webm'. Default is 'video/mp4'.
 	videoOutputFormat?: 'video/mp4' | 'video/webm';
+	// Identifies what is being edited, and by whom. An interrupted upload is
+	// only offered again in the same scope. Without one, it cannot be resumed.
+	uploadScope?: string;
 	// Retry settings for automatic retry on failure.
 	retry?: RetrySettings;
 	// Function for deleting an attachment from the server. Used to clean up

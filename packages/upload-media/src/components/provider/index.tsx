@@ -17,15 +17,15 @@ const MediaUploadProvider = withRegistryProvider( ( props: any ) => {
 		updateSettings( settings );
 	}, [ settings, updateSettings ] );
 
-	// Detect and offer to resume uploads interrupted by a reload or crash.
+	// Offer to resume uploads interrupted by a reload or crash.
+	const uploadScope = settings?.uploadScope;
 	useEffect( () => {
 		let cancelled = false;
+		const { createWarningNotice, removeNotice } =
+			registry.dispatch( noticesStore );
 
 		( async () => {
 			const dispatch = unlock( registry.dispatch( uploadStore ) );
-			const { createWarningNotice, removeNotice } =
-				registry.dispatch( noticesStore );
-
 			await dispatch.loadInterruptedUploads();
 			if ( cancelled ) {
 				return;
@@ -50,6 +50,8 @@ const MediaUploadProvider = withRegistryProvider( ( props: any ) => {
 				),
 				{
 					id: RESUME_NOTICE_ID,
+					// Resume and Discard are the only ways to settle it.
+					isDismissible: false,
 					actions: [
 						{
 							label: __( 'Resume' ),
@@ -72,10 +74,9 @@ const MediaUploadProvider = withRegistryProvider( ( props: any ) => {
 
 		return () => {
 			cancelled = true;
+			removeNotice( RESUME_NOTICE_ID );
 		};
-		// Run once on mount.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [] );
+	}, [ registry, uploadScope ] );
 
 	return <>{ children }</>;
 } );
