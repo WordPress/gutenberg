@@ -458,8 +458,14 @@ function gutenberg_media_editor_update_media_item( WP_REST_Request $request ) {
 
 	$new_path = gutenberg_media_editor_get_edit_file_path( $attachment_id );
 
+	// An in-place edit keeps the attachment's image type. A mapped output
+	// format would save the file under another extension than `$new_path`,
+	// and `wp_restore_image()` does not change the type back.
+	add_filter( 'image_editor_output_format', '__return_empty_array', 100 );
+
 	$saved = wp_save_image_file( $new_path, $editor, get_post_mime_type( $attachment_id ), $attachment_id );
 	if ( ! $saved || is_wp_error( $saved ) ) {
+		remove_filter( 'image_editor_output_format', '__return_empty_array', 100 );
 		return new WP_Error(
 			'rest_cannot_save_image',
 			__( 'Unable to save the image.', 'gutenberg' ),
@@ -467,7 +473,9 @@ function gutenberg_media_editor_update_media_item( WP_REST_Request $request ) {
 		);
 	}
 
+	// The sub-sizes are written here, so the filter stays on until it is done.
 	$meta = gutenberg_media_editor_commit_image_file( $attachment_id, $new_path );
+	remove_filter( 'image_editor_output_format', '__return_empty_array', 100 );
 	if ( is_wp_error( $meta ) ) {
 		if ( get_attached_file( $attachment_id ) !== $new_path ) {
 			wp_delete_file( $new_path );

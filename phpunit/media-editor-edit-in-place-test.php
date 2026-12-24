@@ -312,6 +312,34 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertEmpty( get_post_meta( $id, '_wp_attachment_backup_sizes', true ) );
 	}
 
+	public function test_patch_edit_keeps_the_image_type_when_an_output_format_is_mapped() {
+		if ( ! wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) ) ) {
+			$this->markTestSkipped( 'The image editor cannot write WebP, so the mapping would not apply.' );
+		}
+
+		// Uploaded before the mapping is added, so its own sub-sizes are JPEGs.
+		$id = $this->make_attachment();
+
+		add_filter(
+			'image_editor_output_format',
+			static function ( $formats ) {
+				$formats['image/jpeg'] = 'image/webp';
+				return $formats;
+			}
+		);
+
+		$response = $this->edit_request( $id, 'PATCH' );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'image/jpeg', $response->get_data()['mime_type'] );
+		$this->assertStringEndsWith( '.jpg', get_attached_file( $id ) );
+		$this->assertFileExists( get_attached_file( $id ) );
+		foreach ( wp_get_attachment_metadata( $id )['sizes'] as $size ) {
+			$this->assertStringEndsWith( '.jpg', $size['file'] );
+		}
+		$this->assertFalse( has_filter( 'image_editor_output_format', '__return_empty_array' ) );
+	}
+
 	public function test_patch_edit_rejects_an_unknown_src() {
 		$id       = $this->make_attachment();
 		$response = $this->edit_request( $id, 'PATCH', array( 'src' => 'https://example.com/elsewhere.jpg' ) );
