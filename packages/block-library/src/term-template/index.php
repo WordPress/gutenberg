@@ -71,6 +71,22 @@ function render_block_core_term_template( $attributes, $content, $block ) {
 		}
 	}
 
+	/**
+	 * Filters the arguments passed to `get_terms()` for the Terms Query block.
+	 *
+	 * Use it to support custom keys in the block's `termQuery` attribute, which are
+	 * available in `$block->context['termQuery']`. The arguments must make `get_terms()`
+	 * return `WP_Term` objects, so `fields` should not be changed.
+	 *
+	 * This only affects the front end. The editor preview uses the REST API.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array    $query_args Arguments for `get_terms()`, built from the block context.
+	 * @param WP_Block $block      The Term Template block instance.
+	 */
+	$query_args = apply_filters( 'terms_query_block_query_vars', $query_args, $block );
+
 	$terms = get_terms( $query_args );
 
 	if ( ! $terms || is_wp_error( $terms ) ) {

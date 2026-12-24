@@ -295,6 +295,22 @@ if( 'my-plugin/books-list' === $block[ 'attrs' ][ 'namespace' ] ) {
 
 (In the code above, we assume you have some way to access the block, for example within a [`pre_render_block`](https://developer.wordpress.org/reference/hooks/pre_render_block/) filter, but the specific solution can be different depending on the use-case, so this is not a firm recommendation).
 
+The Terms Query block has a similar filter, `terms_query_block_query_vars`, for the arguments its Term Template block passes to [`get_terms()`](https://developer.wordpress.org/reference/functions/get_terms/). Your callback can read custom keys of the `termQuery` attribute from the block context, and should check for them so that other Terms Query blocks are not affected:
+
+```php
+add_filter(
+	'terms_query_block_query_vars',
+	function( $query_args, $block ) {
+		if ( ! empty( $block->context['termQuery']['nameLike'] ) ) {
+			$query_args['name__like'] = sanitize_text_field( $block->context['termQuery']['nameLike'] );
+		}
+		return $query_args;
+	},
+	10,
+	2
+);
+```
+
 ### Making your custom query work on the editor side
 
 To finish up our custom variation, we might want the editor to react to changes in our custom query and display an appropriate preview accordingly. This is not required for a functioning block, but it enables a fully integrated user experience for the consumers of your block.
