@@ -110,6 +110,15 @@ The optional custom text to display as the confirmation button's label.
 
 The optional custom text to display as the cancellation button's label.
 
+### `focusOnMount`
+
+ - Type: `Mode | "firstContentElement"`
+ - Required: No
+ - Default: `true`
+
+Determines focus behavior when the dialog mounts. See `Modal`'s
+`focusOnMount` prop.
+
 ### `isOpen`
 
  - Type: `boolean`
