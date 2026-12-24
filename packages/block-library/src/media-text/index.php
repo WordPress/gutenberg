@@ -36,7 +36,7 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 
 		$media_type         = $attributes['mediaType'] ?? 'image';
 		$is_video           = 'video' === $media_type;
-		$media_alt          = $attributes['mediaAlt'] ?? '';
+		$media_alt          = is_string( $attributes['mediaAlt'] ?? null ) ? $attributes['mediaAlt'] : '';
 		$media_id           = isset( $media_bindings['mediaId'] ) && is_numeric( $attributes['mediaId'] ?? null ) ? absint( $attributes['mediaId'] ) : 0;
 		$has_media_on_right = 'right' === ( $attributes['mediaPosition'] ?? null );
 		$figure_query       = array(
@@ -51,7 +51,7 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 			$alt_source = get_block_bindings_source( $alt_binding['source'] );
 			if ( null !== $alt_source ) {
 				$alt_args      = isset( $alt_binding['args'] ) && is_array( $alt_binding['args'] ) ? $alt_binding['args'] : array();
-				$has_bound_alt = null !== $alt_source->get_value( $alt_args, $block, 'mediaAlt' );
+				$has_bound_alt = is_string( $alt_source->get_value( $alt_args, $block, 'mediaAlt' ) );
 			}
 		}
 

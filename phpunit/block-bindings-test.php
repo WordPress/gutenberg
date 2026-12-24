@@ -548,31 +548,38 @@ HTML;
 
 	public function data_media_text_pattern_overrides_alt() {
 		return array(
-			'no override'                  => array(
+			'no override'                   => array(
 				array(),
 				'<img src="https://example.com/original.jpg" alt="Original alt text"/>',
 			),
-			'alt override only'            => array(
+			'alt override only'             => array(
 				array( 'mediaAlt' => 'New alt text' ),
 				'<img src="https://example.com/original.jpg" alt="New alt text"/>',
 			),
-			'image override only'          => array(
+			'image override only'           => array(
 				array( 'mediaUrl' => 'https://example.com/new.jpg' ),
 				'<img src="https://example.com/new.jpg" alt="Original alt text"/>',
 			),
-			'image and empty alt override' => array(
+			'image and empty alt override'  => array(
 				array(
 					'mediaUrl' => 'https://example.com/new.jpg',
 					'mediaAlt' => '',
 				),
 				'<img src="https://example.com/new.jpg" alt=""/>',
 			),
-			'image and alt override'       => array(
+			'image and alt override'        => array(
 				array(
 					'mediaUrl' => 'https://example.com/new.jpg',
 					'mediaAlt' => 'New alt text',
 				),
 				'<img src="https://example.com/new.jpg" alt="New alt text"/>',
+			),
+			'alt override that is not text' => array(
+				array(
+					'mediaUrl' => 'https://example.com/new.jpg',
+					'mediaAlt' => array( 'New alt text' ),
+				),
+				'<img src="https://example.com/new.jpg" alt="Original alt text"/>',
 			),
 		);
 	}
