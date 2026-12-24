@@ -280,7 +280,7 @@ class BlockNoteUtils {
 
 	async addReactionToComment( emoji ) {
 		await this.#page
-			.getByRole( 'combobox', { name: 'Add reaction' } )
+			.getByRole( 'button', { name: 'Add reaction' } )
 			.click();
 		await this.waitForFullPicker();
 
@@ -317,7 +317,7 @@ class BlockNoteUtils {
 	 */
 	async pickFullPickerEmojiBySearch( search ) {
 		await this.#page
-			.getByRole( 'combobox', { name: 'Add reaction' } )
+			.getByRole( 'button', { name: 'Add reaction' } )
 			.click();
 		await this.waitForFullPicker();
 
