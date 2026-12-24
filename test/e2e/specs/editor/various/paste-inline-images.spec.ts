@@ -111,4 +111,68 @@ test.describe( 'Pasting inline images', () => {
 			/src="(data|blob):/
 		);
 	} );
+
+	test( 'should upload images pasted in the post title', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'textbox', { name: 'Add title' } )
+			.click();
+		pageUtils.setClipboardData( {
+			plainText: 'Title\nText',
+			html: `<h1>Title</h1><p>Text ${ IMAGE }</p>`,
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getEditedPostContent )
+			.toMatch( /<p>Text <img[^>]* src="http[^>]*><\/p>/ );
+	} );
+
+	test( 'should upload images pasted in the List View', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/spacer' } );
+		await pageUtils.pressKeys( 'access+o' );
+		await page
+			.getByRole( 'treegrid', { name: 'Block navigation structure' } )
+			.getByRole( 'link', { name: 'Spacer' } )
+			.focus();
+		pageUtils.setClipboardData( {
+			plainText: 'Text',
+			html: `<p>Text ${ IMAGE }</p>`,
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getEditedPostContent )
+			.toMatch( /<p>Text <img[^>]* src="http[^>]*><\/p>/ );
+	} );
+
+	test( 'should upload images dropped between blocks', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( { name: 'core/spacer' } );
+		// Playwright cannot drag from outside the page.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Spacer' } )
+			.evaluate( ( node, html ) => {
+				const dataTransfer = new DataTransfer();
+				dataTransfer.setData( 'text/html', html );
+				node.dispatchEvent(
+					new DragEvent( 'drop', {
+						bubbles: true,
+						cancelable: true,
+						dataTransfer,
+					} )
+				);
+			}, `<p>Text ${ IMAGE }</p>` );
+
+		await expect
+			.poll( editor.getEditedPostContent )
+			.toMatch( /<p>Text <img[^>]* src="http[^>]*><\/p>/ );
+	} );
 } );

@@ -3,8 +3,11 @@ import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { forwardRef, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
-import { useSelect, useDispatch } from '@wordpress/data';
-import { store as blockEditorStore } from '@wordpress/block-editor';
+import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
+import {
+	store as blockEditorStore,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import { pasteHandler, type Block } from '@wordpress/blocks';
 import {
 	privateApis as richTextPrivateApis,
@@ -20,6 +23,7 @@ import PostTypeSupportCheck from '../post-type-support-check';
 import { unlock } from '../../lock-unlock';
 
 const { useRichText } = unlock( richTextPrivateApis );
+const { uploadInlineImages } = unlock( blockEditorPrivateApis );
 
 const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 	const { placeholder, isEditingContentOnlySection, isPreview } = useSelect(
@@ -38,6 +42,7 @@ const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 		[]
 	);
 
+	const registry = useRegistry();
 	const [ isSelected, setIsSelected ] = useState( false );
 
 	const { ref: focusRef } = usePostTitleFocus( forwardedRef );
@@ -84,6 +89,7 @@ const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 
 	function onInsertBlockAfter( blocks: Block[] ) {
 		insertBlocks( blocks, 0 );
+		uploadInlineImages( blocks, registry );
 	}
 
 	function onSelect() {

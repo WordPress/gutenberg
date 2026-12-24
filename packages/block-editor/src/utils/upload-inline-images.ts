@@ -1,4 +1,6 @@
 import { getBlobByURL, revokeBlobURL } from '@wordpress/blob';
+import { serialize } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
@@ -67,10 +69,14 @@ function replaceInlineImage(
  * text can't upload them itself, and their blob URLs only work in this browser
  * session. Call it once the content is in the editor.
  *
- * @param html     The pasted HTML.
+ * @param content  The pasted HTML or blocks.
  * @param registry The registry the content was pasted in.
  */
-export function uploadInlineImages( html: string, registry: DataRegistry ) {
+export function uploadInlineImages(
+	content: string | Block[],
+	registry: DataRegistry
+) {
+	const html = typeof content === 'string' ? content : serialize( content );
 	const blobURLs = new Set(
 		Array.from(
 			html.matchAll( /<img\b[^>]*?\ssrc="(blob:[^"]+)"/g ),
@@ -119,6 +125,7 @@ export function uploadInlineImages( html: string, registry: DataRegistry ) {
 		function onError( message: string ) {
 			finish();
 			registry.dispatch( noticesStore ).createErrorNotice( message, {
+				id: 'inline-image-upload-error',
 				type: 'snackbar',
 				explicitDismiss: true,
 			} );

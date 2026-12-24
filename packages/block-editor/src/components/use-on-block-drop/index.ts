@@ -22,6 +22,7 @@ import type {
 	OnBlocksDrop,
 	UseOnBlockDropOptions,
 } from './types';
+import { uploadInlineImages } from '../../utils/upload-inline-images';
 
 /**
  * Retrieve the data for a block drop event.
@@ -435,7 +436,10 @@ export default function useOnBlockDrop(
 		canInsertBlockType,
 		insertOrReplaceBlocks
 	);
-	const _onHTMLDrop = onHTMLDrop( insertOrReplaceBlocks );
+	const _onHTMLDrop = onHTMLDrop( ( blocks ) => {
+		insertOrReplaceBlocks( blocks );
+		uploadInlineImages( blocks as Block[], registry );
+	} );
 
 	return ( event: DragEvent | globalThis.DragEvent ) => {
 		// Drop events carry a data transfer.

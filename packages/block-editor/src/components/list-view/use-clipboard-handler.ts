@@ -6,6 +6,7 @@ import { store as blockEditorStore } from '../../store';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
 import { focusListItem } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
+import { uploadInlineImages } from '../../utils/upload-inline-images';
 import { getBlocksFromFiles, setClipboardBlocks } from '../writing-flow/utils';
 import type { TreeBlock } from '../../store/types';
 import type { ListViewSelectBlock } from './types';
@@ -141,6 +142,7 @@ export default function useClipboardHandler( {
 				)
 			) {
 				insertBlocks( blocks, undefined, selectedBlockClientId );
+				uploadInlineImages( blocks, registry );
 				updateFocusAndSelection( blocks[ 0 ]?.clientId, false );
 				return;
 			}
@@ -151,6 +153,7 @@ export default function useClipboardHandler( {
 				blocks.length - 1,
 				-1
 			);
+			uploadInlineImages( blocks, registry );
 			updateFocusAndSelection( blocks[ 0 ]?.clientId, false );
 		}
 

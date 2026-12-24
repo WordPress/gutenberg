@@ -1,4 +1,4 @@
-import { pasteHandler, hasBlockSupport, serialize } from '@wordpress/blocks';
+import { pasteHandler, hasBlockSupport } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import {
 	documentHasSelection,
@@ -302,7 +302,7 @@ export default function useClipboardHandler() {
 			}
 
 			if ( 'blocks' in result ) {
-				uploadInlineImages( serialize( result.blocks ), registry );
+				uploadInlineImages( result.blocks, registry );
 			}
 		}
 

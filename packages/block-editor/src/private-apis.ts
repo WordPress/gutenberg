@@ -82,6 +82,7 @@ import isURLLike, {
 	isRelativePath,
 } from './components/link-control/is-url-like';
 import { isElementVisible } from './utils/dom';
+import { uploadInlineImages } from './utils/upload-inline-images';
 
 const { getDuotoneFilter } = unlock( globalStylesEnginePrivateApis );
 
@@ -164,4 +165,5 @@ lock( privateApis, {
 	isElementVisible,
 	getPopulatedCategories,
 	searchItems,
+	uploadInlineImages,
 } );
