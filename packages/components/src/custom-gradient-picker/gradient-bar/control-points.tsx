@@ -232,12 +232,19 @@ function ControlPoints( {
 		}
 	}, [ controlPoints ] );
 
-	const removePoint = ( index: number ) => {
-		// Closing the dropdown returns focus to its toggle, which then shows the
-		// next point. The last point's toggle unmounts, so focus the previous one.
-		if ( index === controlPoints.length - 1 ) {
-			buttonsRef.current[ index - 1 ]?.focus();
+	const removedLastPointRef = useRef( false );
+
+	// Closing the dropdown returns focus to its toggle, which then shows the
+	// next point. The last point's toggle unmounts, so focus the new last point.
+	useIsomorphicLayoutEffect( () => {
+		if ( removedLastPointRef.current ) {
+			removedLastPointRef.current = false;
+			buttonsRef.current[ controlPoints.length - 1 ]?.focus();
 		}
+	}, [ controlPoints ] );
+
+	const removePoint = ( index: number ) => {
+		removedLastPointRef.current = index === controlPoints.length - 1;
 		onChange( removeControlPoint( controlPoints, index ) );
 	};
 
