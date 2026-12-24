@@ -41,6 +41,11 @@ export interface BlockSelectionState {
 	selectionStart?: BlockSelection;
 	selectionEnd?: BlockSelection;
 	initialPosition?: InitialPosition;
+	/**
+	 * The inner block controller the selection was made in, unless it was the
+	 * root. Several controllers can render the same entity.
+	 */
+	controllerClientId?: string;
 }
 
 /**
@@ -48,7 +53,10 @@ export interface BlockSelectionState {
  */
 export interface SelectionContextValue {
 	getSelection: () => BlockSelectionState | undefined;
-	onChangeSelection: ( selection: BlockSelectionState ) => void;
+	onChangeSelection: (
+		selection: BlockSelectionState,
+		options: { undoIgnore?: boolean }
+	) => void;
 }
 
 /**
@@ -121,7 +129,7 @@ export interface BlockEditorProviderProps {
 	stripExperimentalSettings?: boolean;
 	useSubRegistry?: boolean;
 	selection?: BlockSelectionState;
-	onChangeSelection?: ( selection: BlockSelectionState ) => void;
+	onChangeSelection?: SelectionContextValue[ 'onChangeSelection' ];
 	clientId?: string | null;
 	value?: Block[];
 	onChange?: OnBlockUpdate;

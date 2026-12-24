@@ -177,7 +177,10 @@ export interface ExperimentalEditorProviderProps {
 	BlockEditorProviderComponent?: ComponentType<
 		ComponentProps< typeof BlockEditorProvider > & {
 			selection?: unknown;
-			onChangeSelection?: ( selection: unknown ) => void;
+			onChangeSelection?: (
+				selection: unknown,
+				options: { undoIgnore?: boolean }
+			) => void;
 		}
 	>;
 	/** The template object. */
@@ -389,13 +392,14 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		const registry = useRegistry();
 
 		const onChangeSelection = useCallback(
-			( newSelection: unknown ) => {
+			( newSelection: unknown, options: { undoIgnore?: boolean } ) => {
 				editEntityRecord(
 					'postType',
 					post.type,
 					post.id,
 					{ selection: newSelection },
-					{ undoIgnore: true }
+					// Joins the undo level of the edit it was reported with.
+					{ ...options, isCached: true }
 				);
 			},
 			[ editEntityRecord, post.type, post.id ]

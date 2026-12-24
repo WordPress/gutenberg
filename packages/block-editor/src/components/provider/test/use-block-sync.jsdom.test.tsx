@@ -738,7 +738,10 @@ describe( 'useBlockSync hook', () => {
 				setRegistry( registry );
 				const [ context ] = useState( () => ( {
 					getSelection: () => selectionRef.current,
-					onChangeSelection,
+					onChangeSelection: ( selection: BlockSelectionState ) => {
+						selectionRef.current = selection;
+						onChangeSelection( selection );
+					},
 				} ) );
 				return (
 					<SelectionContext.Provider value={ context }>
@@ -788,8 +791,10 @@ describe( 'useBlockSync hook', () => {
 		}
 
 		it( 'does not take the selection from another controller of the same entity', () => {
-			const { registry, update, select, selectBlock, selectionRef } =
-				renderCanvas( [ 'copy-a', 'copy-b' ] );
+			const { registry, update, select, selectBlock } = renderCanvas( [
+				'copy-a',
+				'copy-b',
+			] );
 			let entity = [ paragraph( 'p', 1 ) ];
 			const onChangeA = ( blocks: TestBlock[] ) => ( entity = blocks );
 			const onChangeB = vi.fn();
@@ -811,10 +816,6 @@ describe( 'useBlockSync hook', () => {
 			const [ cloneA ] = select().getBlocks( 'copy-a' );
 			const [ cloneB ] = select().getBlocks( 'copy-b' );
 			selectBlock( cloneA.clientId );
-			selectionRef.current = {
-				selectionStart: { clientId: 'p' },
-				selectionEnd: { clientId: 'p' },
-			};
 
 			// Edit copy A, and hand the edited entity to both copies.
 			registry
@@ -836,8 +837,10 @@ describe( 'useBlockSync hook', () => {
 		// Adding a link to a Navigation block can leave the Navigation block
 		// itself selected. That selection is in copy A too.
 		it( 'does not take the selection when another controller of the same entity is selected', () => {
-			const { registry, update, select, selectBlock, selectionRef } =
-				renderCanvas( [ 'copy-a', 'copy-b' ] );
+			const { registry, update, select, selectBlock } = renderCanvas( [
+				'copy-a',
+				'copy-b',
+			] );
 			let entity = [ paragraph( 'p', 1 ) ];
 			const onChangeA = ( blocks: TestBlock[] ) => ( entity = blocks );
 			const onChangeB = vi.fn();
@@ -856,11 +859,8 @@ describe( 'useBlockSync hook', () => {
 				},
 			];
 			update( controllers() );
+			selectBlock( select().getBlocks( 'copy-a' )[ 0 ].clientId );
 			selectBlock( 'copy-a' );
-			selectionRef.current = {
-				selectionStart: { clientId: 'p' },
-				selectionEnd: { clientId: 'p' },
-			};
 
 			// Add a block to copy A, and hand the new entity to both copies.
 			registry
@@ -1233,16 +1233,12 @@ describe( 'useBlockSync hook', () => {
 		} );
 
 		// Post Content inside a Template Part, with the caret on Post Title
-		// next to it in the same Template Part. Only another block of the
-		// same type renders the same entity.
-		it( 'restores the selection when the caret is in a controller of another type', () => {
+		// next to it in the same Template Part.
+		it( 'restores the selection when the caret is in a controller of another entity', () => {
 			const { update, select, selectBlock, selectionRef } = renderCanvas(
 				[ 'part' ]
 			);
-			const contentHost = {
-				...paragraph( 'content-host', 0 ),
-				name: 'test/other-block',
-			};
+			const contentHost = paragraph( 'content-host', 0 );
 			const part = {
 				clientId: 'part',
 				value: [ paragraph( 'title', 0 ), contentHost ],
@@ -1274,6 +1270,29 @@ describe( 'useBlockSync hook', () => {
 			expect( contentBlockClone.attributes.foo ).toBe( 0 );
 			expect( select().getSelectionStart().clientId ).toBe(
 				contentBlockClone.clientId
+			);
+		} );
+
+		// Undoing a change to the blocks around a controller can replace it.
+		it( 'restores the selection when the controller it was made in is gone', () => {
+			const { update, select, selectionRef } = renderCanvas( [
+				'new-host',
+			] );
+			update( [
+				{ clientId: 'new-host', value: [ paragraph( 'p', 1 ) ] },
+			] );
+
+			selectionRef.current = {
+				selectionStart: { clientId: 'p' },
+				selectionEnd: { clientId: 'p' },
+				controllerClientId: 'old-host',
+			};
+			update( [
+				{ clientId: 'new-host', value: [ paragraph( 'p', 0 ) ] },
+			] );
+
+			expect( select().getSelectionStart().clientId ).toBe(
+				select().getBlocks( 'new-host' )[ 0 ].clientId
 			);
 		} );
 

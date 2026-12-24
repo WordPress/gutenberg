@@ -247,14 +247,20 @@ export default function useBlockSync( {
 		}
 
 		const startClientId = selection.selectionStart.clientId;
+		const { controllerClientId } = selection;
 
 		// Check if this selection belongs to this controller.
 		// Inner block controllers (clientId is set) own the block if
-		// the external ID appears in their clone mapping.
+		// the external ID appears in their clone mapping. Controllers of
+		// the same entity share external IDs, so the selection goes to the
+		// one it was made in, unless that one is gone.
 		// The root controller (no clientId) owns it if the block
 		// exists directly in the store.
 		const isOurs = clientId
-			? idMappingRef.current.externalToInternal.has( startClientId )
+			? idMappingRef.current.externalToInternal.has( startClientId ) &&
+				( ! controllerClientId ||
+					controllerClientId === clientId ||
+					! getBlockName( controllerClientId ) )
 			: !! getBlockName( startClientId );
 
 		if ( isOurs ) {
@@ -287,65 +293,6 @@ export default function useBlockSync( {
 			);
 			isRestoringSelectionRef.current = false;
 		}
-	};
-
-	// Whether the block-editor's current selection sits inside a *different*
-	// inner block controller of the same block type.
-	//
-	// Several controllers can render one entity — two Navigation blocks using
-	// the same menu, two Post Content blocks showing the same post. Each keeps
-	// private clones of that entity's blocks, but they all map the same
-	// external IDs, so each of them recognizes the entity's selection as its
-	// own. A controller that finds the selection already sitting in another
-	// controller is therefore looking at a selection that belongs to a copy
-	// other than itself.
-	//
-	// The root controller is never one of several instances, and a selection
-	// held by the root block list belongs to no controller at all.
-	const isSelectionHeldByAnotherController = () => {
-		if ( clientId === null ) {
-			return false;
-		}
-
-		const currentStartClientId = getSelectionStart()?.clientId;
-		if ( ! currentStartClientId ) {
-			return false;
-		}
-
-		// One of our own clones, so the selection is already where it
-		// belongs and there is no need to walk the tree for it.
-		if (
-			idMappingRef.current.internalToExternal.has( currentStartClientId )
-		) {
-			return false;
-		}
-
-		// A selection anywhere inside this controller is in this copy, even
-		// one inside a controller nested in it, such as a synced pattern
-		// inside Post Content. Outside it, another copy is a controller of
-		// the same block type, such as a second Navigation block. One of
-		// another type, such as a Template Part around Post Title, renders
-		// another entity, and the root block list belongs to no controller.
-		// The selected block counts as well as its parents: adding a link to
-		// a Navigation block can leave that Navigation block selected.
-		// Two controllers of one type that render different entities, such
-		// as Template Parts on different slugs, count as copies too. Telling
-		// them apart would need each controller to record its entity in the
-		// store. The block type is the simpler check, and where it is wrong
-		// it only skips a restore, leaving the selection where it is.
-		const holders = [
-			...getBlockParents( currentStartClientId ),
-			currentStartClientId,
-		];
-		const blockName = getBlockName( clientId );
-		return (
-			! holders.includes( clientId ) &&
-			holders.some(
-				( holderId ) =>
-					areInnerBlocksControlled( holderId ) &&
-					getBlockName( holderId ) === blockName
-			)
-		);
 	};
 
 	// Whether the controlled value has the same structure as the clones
@@ -548,20 +495,13 @@ export default function useBlockSync( {
 			pendingChangesRef.current.outgoing = [];
 			setControlledBlocks();
 
-			// An edit made in another block rendering this same entity
-			// arrives here as an external change too, but that one must not
-			// move the selection: the caret is in the block being edited,
-			// and restoring would drag it — and the canvas — into this copy.
-			// See https://github.com/WordPress/gutenberg/issues/79096.
-			if ( ! isSelectionHeldByAnotherController() ) {
-				// Restore selection from context if it targets our scope.
-				// Only done when blocks were reset from an external source
-				// (undo/redo, entity navigation) — NOT for outgoing changes,
-				// because dispatching resetSelection between keystrokes
-				// breaks the isUpdatingSameBlockAttribute chain and creates
-				// per-character undo levels.
-				restoreSelection();
-			}
+			// Restore selection from context if it targets our scope.
+			// Only done when blocks were reset from an external source
+			// (undo/redo, entity navigation) — NOT for outgoing changes,
+			// because dispatching resetSelection between keystrokes
+			// breaks the isUpdatingSameBlockAttribute chain and creates
+			// per-character undo levels.
+			restoreSelection();
 		}
 	}, [ controlledBlocks, clientId ] );
 
@@ -634,6 +574,22 @@ export default function useBlockSync( {
 			}
 
 			if ( blocksChanged || selectionChanged ) {
+				const selectionInfo: BlockSelectionState = {
+					selectionStart: newSelectionStart,
+					selectionEnd: newSelectionEnd,
+					initialPosition: getSelectedBlocksInitialCaretPosition(),
+				};
+				// Restore external IDs in selection for inner block controllers.
+				const selection = clientId
+					? {
+							...restoreSelectionIds(
+								selectionInfo,
+								idMappingRef.current
+							),
+							controllerClientId: clientId,
+						}
+					: selectionInfo;
+
 				// Batch block and selection updates so the entity
 				// receives both changes atomically.
 				registry.batch( () => {
@@ -647,21 +603,6 @@ export default function useBlockSync( {
 							? restoreExternalIds( blocks, idMappingRef.current )
 							: blocks;
 
-						// Build selection state for the undo level.
-						const selectionInfo = {
-							selectionStart: newSelectionStart,
-							selectionEnd: newSelectionEnd,
-							initialPosition:
-								getSelectedBlocksInitialCaretPosition(),
-						};
-						// Restore external IDs in selection for inner block controllers.
-						const selectionForParent = clientId
-							? restoreSelectionIds(
-									selectionInfo,
-									idMappingRef.current
-								)
-							: selectionInfo;
-
 						pendingChangesRef.current.outgoing.push(
 							blocksForParent
 						);
@@ -670,53 +611,38 @@ export default function useBlockSync( {
 							? onChangeRef.current
 							: onInputRef.current;
 						const updateOptions: Parameters< OnBlockUpdate >[ 1 ] =
-							{
-								selection: selectionForParent,
-							};
+							{ selection };
 						if ( blockHistoryMode === 'ignore' ) {
 							updateOptions.undoIgnore = true;
 						}
 						updateParent( blocksForParent, updateOptions );
 					}
 
+					// The root entity receives the selection with its blocks.
+					// An undo reads the selection from the post being edited. An
+					// edit in a nested controller can go to another entity, so it
+					// reports its selection as well.
 					if (
-						selectionChanged &&
-						! blocksChanged &&
+						( clientId || ! blocksChanged ) &&
 						newSelectionStart?.clientId &&
 						! isRestoringSelectionRef.current
 					) {
-						// Report selection via onChangeSelection.
-						// Each useBlockSync only reports if the selected block
-						// is within its own scope.
-						// Inner block controllers own the block if the internal
-						// ID appears in their clone mapping.
-						// The root controller owns it if the block is not inside
-						// any controlled inner block.
-						const isOurs = clientId
-							? idMappingRef.current.internalToExternal.has(
-									newSelectionStart.clientId
-								)
-							: ! getBlockParents(
-									newSelectionStart.clientId
-								).some( ( parentId ) =>
-									areInnerBlocksControlled( parentId )
-								);
+						// Only the closest controller around the selected
+						// block reports it, or the root when there is none.
+						const ownerClientId =
+							getBlockParents(
+								newSelectionStart.clientId,
+								true
+							).find( ( parentId ) =>
+								areInnerBlocksControlled( parentId )
+							) ?? null;
 
-						if ( isOurs ) {
-							const selectionInfo = {
-								selectionStart: newSelectionStart,
-								selectionEnd: newSelectionEnd,
-								initialPosition:
-									getSelectedBlocksInitialCaretPosition(),
-							};
-							onChangeSelection(
-								clientId
-									? restoreSelectionIds(
-											selectionInfo,
-											idMappingRef.current
-										)
-									: selectionInfo
-							);
+						if ( ownerClientId === clientId ) {
+							onChangeSelection( selection, {
+								undoIgnore:
+									! blocksChanged ||
+									blockHistoryMode === 'ignore',
+							} );
 						}
 					}
 				} );
