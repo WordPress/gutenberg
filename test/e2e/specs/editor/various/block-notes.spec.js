@@ -612,7 +612,7 @@ test.describe( 'Block Notes', () => {
 
 		// A reply is prose inside its thread, not a nested item of its own.
 		const replyForm = secondThread.getByRole( 'textbox', {
-			name: 'Reply to',
+			name: 'Reply or @ mention',
 		} );
 		await replyForm.click();
 		await replyForm.pressSequentially( 'A reply' );
