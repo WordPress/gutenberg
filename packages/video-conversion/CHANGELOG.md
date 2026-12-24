@@ -5,6 +5,7 @@
 ### New Features
 
 -   Added `transcodeVideo`, which converts a video to MP4/H.264 or WebM/VP9, copying streams that already use the target codec and re-encoding the rest, and `getVideoCodec`, which reads the codec of a video. ([#79375](https://github.com/WordPress/gutenberg/pull/79375))
+-   `transcodeVideo` takes an `onProgress` callback, and rejects with the `VIDEO_SIZE_LIMIT_ERROR_PREFIX` message prefix when a video is too long to re-encode. ([#89066](https://github.com/WordPress/gutenberg/pull/89066))
 
 ## 0.13.0 (2026-12-16)
 
