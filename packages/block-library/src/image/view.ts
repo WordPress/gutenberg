@@ -303,14 +303,18 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				return getImageMetadata( state.selectedImageId );
 			},
 			get hasNavigationIcon(): boolean {
-				const { navigationButtonType } = state.selectedImage!;
+				// No image is selected while the lightbox is closed.
+				const navigationButtonType =
+					state.selectedImage?.navigationButtonType;
 				return (
 					navigationButtonType === 'icon' ||
 					navigationButtonType === 'both'
 				);
 			},
 			get hasNavigationText(): boolean {
-				const { navigationButtonType } = state.selectedImage!;
+				// No image is selected while the lightbox is closed.
+				const navigationButtonType =
+					state.selectedImage?.navigationButtonType;
 				return (
 					navigationButtonType === 'text' ||
 					navigationButtonType === 'both'

@@ -1371,6 +1371,44 @@ test.describe( 'Image - lightbox', () => {
 			} );
 		} );
 
+		test( 'should keep the names of the overlay buttons while the lightbox is closed', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.setContent( `<!-- wp:image {"id":${ uploadedMedia.id },"sizeSlug":"full","linkDestination":"none","lightbox":{"enabled":true}} -->
+			<figure class="wp-block-image size-full"><img src="${ uploadedMedia.source_url }" alt="" class="wp-image-${ uploadedMedia.id }"/></figure>
+			<!-- /wp:image --> ` );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const overlay = page.locator( '.wp-lightbox-overlay' );
+			const expectButtonNames = async () => {
+				await expect(
+					overlay.locator( '.wp-lightbox-close-button' )
+				).toHaveAttribute( 'aria-label', 'Close' );
+				await expect(
+					overlay.locator( '.wp-lightbox-navigation-button-prev' )
+				).toHaveAttribute( 'aria-label', 'Previous' );
+				await expect(
+					overlay.locator( '.wp-lightbox-navigation-button-next' )
+				).toHaveAttribute( 'aria-label', 'Next' );
+			};
+
+			await expectButtonNames();
+
+			await page
+				.getByRole( 'button', { name: 'Enlarge', exact: true } )
+				.click();
+			await expect( overlay ).toHaveAttribute( 'role', 'dialog' );
+			await expectButtonNames();
+
+			await overlay.getByRole( 'button', { name: 'Close' } ).click();
+			// The role is removed once the selected image has been reset.
+			await expect( overlay ).not.toHaveAttribute( 'role' );
+			await expectButtonNames();
+		} );
+
 		test( 'should keep the overlay intact when reopened before the close cleanup runs', async ( {
 			editor,
 			page,
