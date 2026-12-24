@@ -25,6 +25,7 @@ import { default as mediaSideloadFromUrl } from '../../utils/media-sideload-from
 import { default as mediaFinalize } from '../../utils/media-finalize';
 import { default as mediaDelete } from '../../utils/media-delete';
 import { store as editorStore } from '../../store';
+import { EDITOR_INTENT_SUGGEST } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 import { useGlobalStyles } from '../global-styles';
 import { stripSuggestionDataFromBlocks } from '../suggestion-mode/clipboard-strip';
@@ -146,6 +147,7 @@ const {
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
 	prepareCopiedBlocksKey,
+	isSuggestingKey,
 } = unlock( privateApis );
 
 /**
@@ -188,6 +190,7 @@ function useBlockEditorSettings(
 		deviceType,
 		isNavigationOverlayContext,
 		isRevisionsMode,
+		isSuggesting,
 		viewablePostTypeLabel,
 		currentPostId,
 	} = useSelect(
@@ -203,9 +206,11 @@ function useBlockEditorSettings(
 			const { getBlockTypes } = select( blocksStore );
 			const { getCurrentPostId, getCurrentPostType } =
 				select( editorStore );
-			const { getDeviceType, isRevisionsMode: _isRevisionsMode } = unlock(
-				select( editorStore )
-			);
+			const {
+				getDeviceType,
+				getEditorIntent,
+				isRevisionsMode: _isRevisionsMode,
+			} = unlock( select( editorStore ) );
 			const { getBlocksByName, getBlockAttributes } =
 				select( blockEditorStore );
 			const siteSettings = canUser( 'read', {
@@ -305,6 +310,7 @@ function useBlockEditorSettings(
 							)?.area === 'navigation-overlay'
 						: false,
 				isRevisionsMode: _isRevisionsMode(),
+				isSuggesting: getEditorIntent() === EDITOR_INTENT_SUGGEST,
 			};
 		},
 		[ postType, postId, isLargeViewport, renderingMode ]
@@ -444,6 +450,7 @@ function useBlockEditorSettings(
 			 * way to resolve ids from this one.
 			 */
 			[ prepareCopiedBlocksKey ]: stripSuggestionDataFromBlocks,
+			[ isSuggestingKey ]: isSuggesting,
 			[ openMediaEditorModalKey ]: ( {
 				id,
 				onUpdate,
@@ -531,6 +538,7 @@ function useBlockEditorSettings(
 		return blockEditorSettings;
 	}, [
 		isRevisionsMode,
+		isSuggesting,
 		allowedBlockTypes,
 		allowRightClickOverrides,
 		focusMode,
