@@ -207,6 +207,20 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( $rel, $this->get_item_links( $id ) );
 	}
 
+	public function test_restore_link_is_left_out_when_fields_do_not_include_links() {
+		$id  = $this->make_attachment();
+		$rel = GUTENBERG_MEDIA_EDITOR_RESTORE_LINK_REL;
+		gutenberg_media_editor_commit_image_file( $id, $this->stage_edit_file( $id ) );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/media/' . $id );
+		$request->set_param( 'context', 'edit' );
+		$request->set_param( '_fields', 'id' );
+		$this->assertArrayNotHasKey( $rel, rest_do_request( $request )->get_links() );
+
+		$request->set_param( '_fields', 'id,_links' );
+		$this->assertArrayHasKey( $rel, rest_do_request( $request )->get_links() );
+	}
+
 	public function test_delete_edit_brings_back_the_original_file_and_metadata() {
 		$id       = $this->make_attachment();
 		$old_path = get_attached_file( $id );

@@ -327,6 +327,15 @@ function gutenberg_media_editor_add_restore_link( $response, $post, $request ) {
 	if ( 'edit' !== $request['context'] ) {
 		return $response;
 	}
+	// Skip the link when a `_fields` request does not ask for links, as the
+	// controller does for its own.
+	if ( isset( $request['_fields'] ) ) {
+		$fields = array_map( 'trim', wp_parse_list( $request['_fields'] ) );
+		// An empty list means every field, as it does in core.
+		if ( $fields && ! rest_is_field_included( '_links', $fields ) && ! rest_is_field_included( '_embedded', $fields ) ) {
+			return $response;
+		}
+	}
 	// `rest_prepare_attachment` runs twice per attachment (the posts
 	// controller's `prepare_item_for_response()` and the attachments
 	// controller wrapping it) and `add_link()` appends unconditionally.
