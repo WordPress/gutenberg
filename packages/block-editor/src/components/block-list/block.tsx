@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { memo, RawHTML, useContext, useMemo } from '@wordpress/element';
+import { memo, useContext, useMemo } from '@wordpress/element';
 import {
 	getBlockType,
 	getSaveContent,
@@ -9,14 +9,12 @@ import {
 	getDefaultBlockName,
 	isUnmodifiedBlock,
 	isReusableBlock,
-	getBlockDefaultClassName,
 	hasBlockSupport,
 	createBlock,
 	store as blocksStore,
 } from '@wordpress/blocks';
 import { withFilters } from '@wordpress/components';
 import { useRegistry, useSelect } from '@wordpress/data';
-import { safeHTML } from '@wordpress/dom';
 import type { ComponentType, ReactNode } from 'react';
 import type { Block as BlockObject } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
@@ -25,6 +23,7 @@ import BlockInvalidWarning from './block-invalid-warning';
 import BlockCrashWarning from './block-crash-warning';
 import BlockCrashBoundary from './block-crash-boundary';
 import BlockHtml from './block-html';
+import SafeRawHTML from '../safe-raw-html';
 import { useBlockProps } from './use-block-props';
 import { store as blockEditorStore } from '../../store';
 import { useLayout } from './layout';
@@ -202,7 +201,7 @@ function BlockListBlock( {
 		block = (
 			<Block className="has-warning">
 				<BlockInvalidWarning clientId={ clientId } />
-				<RawHTML>{ safeHTML( saveContent ) }</RawHTML>
+				<SafeRawHTML html={ saveContent } />
 			</Block>
 		);
 	} else if ( mode === 'html' ) {
@@ -254,11 +253,11 @@ function BlockListBlock( {
 			} }
 		>
 			<BlockCrashBoundary
-				fallback={
+				fallback={ ( error ) => (
 					<Block className="has-warning">
-						<BlockCrashWarning />
+						<BlockCrashWarning error={ error } />
 					</Block>
-				}
+				) }
 			>
 				{ block }
 			</BlockCrashBoundary>
@@ -343,11 +342,11 @@ function mapDispatchToProps(
 			const { rootClientId } = ownProps;
 			insertBlocks( blocks, index, rootClientId );
 		},
-		onInsertBlocksAfter( blocks: BlockObject[] ) {
+		onInsertBlocksAfter( blocks: BlockObject | BlockObject[] ) {
 			const { clientId, rootClientId } = ownProps;
 			const { getBlockIndex } = registry.select( blockEditorStore );
 			const index = getBlockIndex( clientId );
-			insertBlocks( blocks, index + 1, rootClientId );
+			insertBlocks( blocks as BlockObject[], index + 1, rootClientId );
 		},
 		onMerge( forward?: boolean ) {
 			const { clientId, rootClientId } = ownProps;
@@ -491,53 +490,52 @@ function mapDispatchToProps(
 			// For `Delete` or forward merge, we should do the exact same thing
 			// as `Backspace`, but from the other block.
 			if ( forward ) {
-				if ( rootClientId ) {
-					const nextRootClientId =
-						getNextBlockClientId( rootClientId );
-
-					if ( nextRootClientId ) {
-						// If there is a block that follows with the same parent
-						// block name and the same attributes, merge the inner
-						// blocks.
-						if (
-							getBlockName( rootClientId ) ===
-							getBlockName( nextRootClientId )
-						) {
-							// Both root blocks exist.
-							const rootAttributes = getBlockAttributes(
-								rootClientId
-							) as Record< string, unknown >;
-							const previousRootAttributes = getBlockAttributes(
-								nextRootClientId
-							) as Record< string, unknown >;
-
-							if (
-								Object.keys( rootAttributes ).every(
-									( key ) =>
-										rootAttributes[ key ] ===
-										previousRootAttributes[ key ]
-								)
-							) {
-								registry.batch( () => {
-									moveBlocksToPosition(
-										getBlockOrder( nextRootClientId ),
-										nextRootClientId,
-										rootClientId
-									);
-									removeBlock( nextRootClientId, false );
-								} );
-								return;
-							}
-						} else {
-							mergeBlocks( rootClientId, nextRootClientId );
-							return;
-						}
-					}
-				}
-
 				const nextBlockClientId = getNextBlockClientId( clientId );
 
+				// Only the last block merges with what follows its parent.
 				if ( ! nextBlockClientId ) {
+					if ( rootClientId ) {
+						const nextRootClientId =
+							getNextBlockClientId( rootClientId );
+
+						if ( nextRootClientId ) {
+							// If there is a block that follows with the same parent
+							// block name and the same attributes, merge the inner
+							// blocks.
+							if (
+								getBlockName( rootClientId ) ===
+								getBlockName( nextRootClientId )
+							) {
+								// Both root blocks exist.
+								const rootAttributes = getBlockAttributes(
+									rootClientId
+								) as Record< string, unknown >;
+								const previousRootAttributes =
+									getBlockAttributes(
+										nextRootClientId
+									) as Record< string, unknown >;
+
+								if (
+									Object.keys( rootAttributes ).every(
+										( key ) =>
+											rootAttributes[ key ] ===
+											previousRootAttributes[ key ]
+									)
+								) {
+									registry.batch( () => {
+										moveBlocksToPosition(
+											getBlockOrder( nextRootClientId ),
+											nextRootClientId,
+											rootClientId
+										);
+										removeBlock( nextRootClientId, false );
+									} );
+								}
+							} else {
+								mergeBlocks( rootClientId, nextRootClientId );
+							}
+						}
+					}
 					return;
 				}
 
@@ -681,7 +679,7 @@ const FilteredBlockListBlock = withFilters( 'editor.BlockListBlock' )(
 // context to pass the rest of the information to the filtered BlockListBlock
 // component, and useBlockProps.
 function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
-	const { clientId, rootClientId, ghostBlock } = props;
+	const { clientId, rootClientId, ghostBlock, ghostAttributes } = props;
 	const registry = useRegistry();
 	const dispatchProps = useMemo(
 		() =>
@@ -760,7 +758,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				getAllBlockBindingsSources,
 			} = unlock( select( blocksStore ) );
 			const attributes =
-				getBlockAttributes( clientId ) ?? ghostBlock?.attributes;
+				getBlockAttributes( clientId ) ?? ghostAttributes;
 			const { name: blockName, isValid } = blockWithoutAttributes;
 			const blockType = getBlockType( blockName );
 			const settings = getSettings();
@@ -786,12 +784,10 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				isValid,
 				themeSupportsLayout: supportsLayout,
 				index: getBlockIndex( clientId ),
+				blockApiVersion: blockType?.apiVersion || 1,
 				isReusable: isReusableBlock( blockType ),
 				className: hasLightBlockWrapper
 					? attributes.className
-					: undefined,
-				defaultClassName: hasLightBlockWrapper
-					? getBlockDefaultClassName( blockName )
 					: undefined,
 				blockTitle: blockType?.title,
 				bindableAttributes,
@@ -866,7 +862,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 						'__experimentalExposeControlsToChildren',
 						false
 					) && hasSelectedInnerBlock( clientId ),
-				blockApiVersion: blockType?.apiVersion || 1,
 				blockTitle: match?.title || blockType?.title,
 				isSubtreeDisabled:
 					blockEditingMode === 'disabled' &&
@@ -900,7 +895,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				),
 			};
 		},
-		[ clientId, rootClientId, ghostBlock, ghostBlockWithoutAttributes ]
+		[ clientId, rootClientId, ghostAttributes, ghostBlockWithoutAttributes ]
 	);
 
 	const currentViewport = useContext( CurrentViewport );
@@ -961,7 +956,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isEditingDisabled,
 		hasEditableOutline,
 		className,
-		defaultClassName,
 		originalBlockClientId,
 		bindableAttributes,
 		blockBindingsSources,
@@ -1002,7 +996,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,
-		defaultClassName,
 		mayDisplayControls,
 		mayDisplayParentControls,
 		originalBlockClientId,

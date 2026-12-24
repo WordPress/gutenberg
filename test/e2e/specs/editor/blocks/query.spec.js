@@ -28,6 +28,225 @@ test.describe( 'Query block', () => {
 		] );
 	} );
 
+	test.describe( 'Query selectors', () => {
+		test.beforeAll( async ( { requestUtils } ) => {
+			await requestUtils.activatePlugin(
+				'gutenberg-test-custom-post-types'
+			);
+		} );
+
+		test.beforeEach( async ( { page, editor } ) => {
+			await editor.insertBlock( {
+				name: 'core/query',
+				attributes: { query: { inherit: false, postType: 'post' } },
+				innerBlocks: [
+					{
+						name: 'core/post-template',
+						innerBlocks: [ { name: 'core/post-title' } ],
+					},
+				],
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Query Loop',
+				} )
+			);
+			await editor.openDocumentSettingsSidebar();
+			await expect(
+				page.getByRole( 'combobox', { name: 'Post type', exact: true } )
+			).toBeVisible();
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.deactivatePlugin(
+				'gutenberg-test-custom-post-types'
+			);
+		} );
+
+		for ( const { label, options } of [
+			{
+				label: 'Order by',
+				options: [ 'Newest to oldest', 'Oldest to newest' ],
+			},
+			{ label: 'Sticky posts', options: [ 'Include', 'Exclude' ] },
+		] ) {
+			test( `keeps a saved post unchanged when reselecting ${ label }`, async ( {
+				page,
+				editor,
+			} ) => {
+				const control = page.getByRole( 'combobox', {
+					name: label,
+					exact: true,
+				} );
+				for ( const option of options ) {
+					await control.click();
+					await page
+						.getByRole( 'option', { name: option, exact: true } )
+						.click();
+					await editor.saveDraft();
+					const before = ( await editor.getBlocks() )[ 0 ].attributes
+						.query;
+					await expect
+						.poll( () =>
+							page.evaluate( () =>
+								window.wp.data
+									.select( 'core/editor' )
+									.isEditedPostDirty()
+							)
+						)
+						.toBe( false );
+					await control.click();
+					await page
+						.getByRole( 'option', { name: option, exact: true } )
+						.click();
+					await expect( control ).toHaveAttribute(
+						'aria-expanded',
+						'false'
+					);
+					expect(
+						await page.evaluate( () =>
+							window.wp.data
+								.select( 'core/editor' )
+								.isEditedPostDirty()
+						)
+					).toBe( false );
+					expect(
+						( await editor.getBlocks() )[ 0 ].attributes.query
+					).toEqual( before );
+				}
+			} );
+		}
+
+		test( 'keeps query state when reselecting the current post type', async ( {
+			page,
+			editor,
+		} ) => {
+			for ( const postType of [ 'post', 'page' ] ) {
+				await page.evaluate( ( type ) => {
+					const { getBlocks } =
+						window.wp.data.select( 'core/block-editor' );
+					const block = getBlocks()[ 0 ];
+					window.wp.data
+						.dispatch( 'core/block-editor' )
+						.updateBlockAttributes( block.clientId, {
+							query: {
+								...block.attributes.query,
+								postType: type,
+								taxQuery: { include: { category: [ 1 ] } },
+								parents: [ 123 ],
+								format: [ 'aside' ],
+								sticky: type === 'post' ? 'exclude' : '',
+								author: '1',
+								search: 'Post',
+								offset: 2,
+							},
+						} );
+				}, postType );
+				const before = ( await editor.getBlocks() )[ 0 ].attributes
+					.query;
+				const control = page.getByRole( 'combobox', {
+					name: 'Post type',
+					exact: true,
+				} );
+				await control.click();
+				await page
+					.getByRole( 'option', {
+						name: postType === 'post' ? 'Post' : 'Page',
+						exact: true,
+					} )
+					.click();
+				await expect( control ).toHaveAttribute(
+					'aria-expanded',
+					'false'
+				);
+				expect(
+					( await editor.getBlocks() )[ 0 ].attributes.query
+				).toEqual( before );
+			}
+		} );
+
+		test( 'keeps only the filters that apply to posts when the post type is reset without post types to choose from', async ( {
+			page,
+			editor,
+		} ) => {
+			await page.evaluate( () => {
+				const { getBlocks } =
+					window.wp.data.select( 'core/block-editor' );
+				const block = getBlocks()[ 0 ];
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.updateBlockAttributes( block.clientId, {
+						query: {
+							...block.attributes.query,
+							postType: 'book',
+							taxQuery: { include: { genre: [ 1 ] } },
+							format: [ 'aside' ],
+						},
+					} );
+			} );
+
+			// Reload the post types with none to choose from, so the reset has
+			// to read the filters to keep from the `post` record.
+			await page.route( '**/wp/v2/types?*', ( route ) =>
+				route.fulfill( { json: [] } )
+			);
+			const postTypesResponse =
+				page.waitForResponse( '**/wp/v2/types?*' );
+			await page.evaluate( () => {
+				window.wp.data
+					.dispatch( 'core' )
+					.invalidateResolution( 'getPostTypes', [
+						{ per_page: -1 },
+					] );
+			} );
+			await postTypesResponse;
+			await expect(
+				page.getByRole( 'combobox', { name: 'Post type', exact: true } )
+			).toContainText( 'book (unavailable)' );
+
+			await page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'button', { name: 'Settings options' } )
+				.click();
+			await page
+				.getByRole( 'menuitem', {
+					name: 'Post type, reset to default',
+				} )
+				.click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					attributes: {
+						query: {
+							postType: 'post',
+							format: [ 'aside' ],
+							taxQuery: undefined,
+						},
+					},
+				},
+			] );
+		} );
+
+		test( 'shows a saved sort order that Order by does not offer as unavailable', async ( {
+			page,
+		} ) => {
+			await page.evaluate( () => {
+				const { getBlocks } =
+					window.wp.data.select( 'core/block-editor' );
+				const block = getBlocks()[ 0 ];
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.updateBlockAttributes( block.clientId, {
+						query: { ...block.attributes.query, orderBy: 'rand' },
+					} );
+			} );
+
+			await expect(
+				page.getByRole( 'combobox', { name: 'Order by', exact: true } )
+			).toContainText( 'rand/desc (unavailable)' );
+		} );
+	} );
+
 	test.describe( 'Post Template block movers', () => {
 		test( 'should show vertical movers for blocks inside a grid Post Template', async ( {
 			page,
@@ -721,6 +940,123 @@ test.describe( 'Query block', () => {
 					page.getByRole( 'option', { name: 'Zebra 01' } )
 				).toBeHidden();
 			} );
+		} );
+	} );
+
+	test.describe( 'Query block as a pattern', () => {
+		test.beforeEach( async ( { page, editor, pageUtils } ) => {
+			await editor.setContent( `<!-- wp:query {"queryId":1,"query":{"perPage":3,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"date","author":"","search":"","exclude":[],"sticky":"","inherit":false},"metadata":{"patternName":"theme/posts-list","name":"Posts list"}} -->
+<div class="wp-block-query"><!-- wp:post-template -->
+<!-- wp:post-title /-->
+<!-- /wp:post-template --></div>
+<!-- /wp:query -->` );
+
+			await pageUtils.pressKeys( 'access+o' );
+			await page
+				.getByRole( 'treegrid', { name: 'Block navigation structure' } )
+				.getByRole( 'gridcell', { name: 'Posts list', exact: true } )
+				.click();
+			await editor.openDocumentSettingsSidebar();
+		} );
+
+		// See: https://github.com/WordPress/gutenberg/issues/78930
+		test( 'shows the query settings without editing the pattern', async ( {
+			page,
+			editor,
+		} ) => {
+			const editorSettings = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			// The block is still presented as a pattern.
+			await expect(
+				editorSettings.getByRole( 'button', { name: 'Edit pattern' } )
+			).toBeVisible();
+
+			await editorSettings
+				.getByRole( 'radiogroup', { name: 'Query type' } )
+				.getByRole( 'radio', { name: 'Default' } )
+				.click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/query',
+					attributes: { query: { inherit: true } },
+				},
+			] );
+		} );
+
+		test( 'keeps the query settings when a block inside the pattern is selected', async ( {
+			page,
+			editor,
+		} ) => {
+			await editor.selectBlocks(
+				editor.canvas
+					.getByRole( 'document', { name: 'Block: Title' } )
+					.first()
+			);
+			await expect
+				.poll( () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/block-editor' )
+								.getSelectedBlock()?.name
+					)
+				)
+				.toBe( 'core/post-title' );
+
+			await page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'radiogroup', { name: 'Query type' } )
+				.getByRole( 'radio', { name: 'Default' } )
+				.click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/query',
+					attributes: { query: { inherit: true } },
+				},
+			] );
+		} );
+
+		test( 'shows the query settings once, with the Advanced panel, when editing the pattern', async ( {
+			page,
+			editor,
+		} ) => {
+			const editorSettings = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			const queryType = editorSettings.getByRole( 'radiogroup', {
+				name: 'Query type',
+			} );
+			const advancedPanel = editorSettings.getByRole( 'button', {
+				name: 'Advanced',
+				exact: true,
+			} );
+
+			// As a pattern, only the query settings are shown.
+			await expect( queryType ).toBeVisible();
+			await expect( advancedPanel ).toBeHidden();
+
+			await editorSettings
+				.getByRole( 'button', { name: 'Edit pattern' } )
+				.click();
+
+			await expect(
+				editorSettings.getByRole( 'button', { name: 'Exit pattern' } )
+			).toBeVisible();
+			await expect( advancedPanel ).toBeVisible();
+			// The settings move to the default group, and are not duplicated.
+			await expect( queryType ).toHaveCount( 1 );
+
+			await queryType.getByRole( 'radio', { name: 'Default' } ).click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/query',
+					attributes: { query: { inherit: true } },
+				},
+			] );
 		} );
 	} );
 } );

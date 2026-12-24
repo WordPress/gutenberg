@@ -1,6 +1,6 @@
 import { ColorSpace, to, get, OKLCH, sRGB } from 'colorjs.io/fn';
-import colorTokens from '../../src/prebuilt/ts/color-tokens.ts';
-import { DEFAULT_RAMPS } from '../../src/color-ramps/lib/default-ramps.ts';
+import type { TokenNormalized } from '@terrazzo/parser';
+import { makeCSSVar } from '@terrazzo/token-tools/css';
 import { DEFAULT_SEED_COLORS } from '../../src/color-ramps/lib/constants.ts';
 
 const WP_ADMIN_THEME_COLOR_VAR = '--wp-admin-theme-color';
@@ -224,45 +224,42 @@ export function formatDesignTokenFallbacksScss(
 	].join( '\n' );
 }
 
-export function createTokenFallbackResolver() {
-	// Map semantic CSS variable names to primary ramp values.
+export function createTokenFallbackResolver(
+	tokens: Record< string, TokenNormalized >
+) {
 	// Only primary ramp aliases receive dynamic brand fallbacks.
-	const brandTokenStepHex: Record< string, string > = {};
-	const primaryRamp = DEFAULT_RAMPS.primary.ramp;
-
-	for ( const [ rampKey, tokenNames ] of Object.entries( colorTokens ) ) {
-		if ( ! rampKey.startsWith( 'primary-' ) ) {
-			continue;
-		}
-
-		const stepName = rampKey.replace(
-			'primary-',
-			''
-		) as keyof typeof primaryRamp;
-		const stepHex = primaryRamp[ stepName ];
-		if ( ! stepHex ) {
-			continue;
-		}
-
-		for ( const tokenName of tokenNames ) {
-			brandTokenStepHex[ `--wpds-color-${ tokenName }` ] = stepHex;
+	const brandTokens = new Set< string >();
+	for ( const token of Object.values( tokens ) ) {
+		if ( token.aliasOf?.startsWith( 'wpds-color.primitive.primary.' ) ) {
+			brandTokens.add( makeCSSVar( token.id ) );
 		}
 	}
 
 	const overrides: Record< string, string > = {
-		// These foreground tokens sit on a strong brand background.
+		// These tokens sit on a strong brand background.
 		// White is the safest fallback regardless of admin theme color.
 		'--wpds-color-foreground-interactive-brand-strong': '#fff',
 		'--wpds-color-foreground-interactive-brand-strong-active': '#fff',
+		'--wpds-color-background-thumb-brand-strong': '#fff',
 		// Prefer the WP admin focus width when available.
 		'--wpds-border-width-focus': 'var(--wp-admin-border-width-focus, 2px)',
 	};
 
+	// An older `ThemeProvider` doesn't set these newer tokens. Fall back to the
+	// token each one replaced, so its color still follows the theme.
+	const replacedTokens: Record< string, string > = {
+		'--wpds-color-foreground-content-neutral-strong':
+			'--wpds-color-foreground-content-neutral',
+	};
+
 	return ( tokenName: string, css: string ): string => {
-		const brandStepHex = brandTokenStepHex[ tokenName ];
-		const fallback = brandStepHex
-			? computeBrandFallback( brandStepHex )
+		const fallback = brandTokens.has( tokenName )
+			? computeBrandFallback( css )
 			: css;
+
+		if ( replacedTokens[ tokenName ] ) {
+			return `var(${ replacedTokens[ tokenName ] }, ${ fallback })`;
+		}
 
 		return overrides[ tokenName ] ?? fallback;
 	};

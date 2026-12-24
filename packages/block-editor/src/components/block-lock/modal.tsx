@@ -1,7 +1,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	Flex,
 	FlexItem,
@@ -73,6 +73,8 @@ export default function BlockLockModal( {
 		} );
 	}, [ isEditLocked, isMoveLocked, isRemoveLocked, allowsEditLocking ] );
 
+	const canApplyTemplateLock =
+		hasTemplateLock && ! ( lock.move && ! lock.remove );
 	const isAllChecked = Object.values( lock ).every( Boolean );
 	const isMixed = Object.values( lock ).some( Boolean ) && ! isAllChecked;
 
@@ -80,7 +82,7 @@ export default function BlockLockModal( {
 		lock.move !== isMoveLocked ||
 		lock.remove !== isRemoveLocked ||
 		( allowsEditLocking && lock.edit !== isEditLocked ) ||
-		( hasTemplateLock && applyTemplateLock !== !! templateLock );
+		( canApplyTemplateLock && applyTemplateLock !== !! templateLock );
 
 	return (
 		<Modal
@@ -102,9 +104,11 @@ export default function BlockLockModal( {
 					}
 					updateBlockAttributes( [ clientId ], {
 						lock,
-						templateLock: applyTemplateLock
-							? getTemplateLockValue( lock )
-							: undefined,
+						...( canApplyTemplateLock && {
+							templateLock: applyTemplateLock
+								? getTemplateLockValue( lock )
+								: undefined,
+						} ),
 					} );
 					onClose();
 				} }
@@ -209,7 +213,7 @@ export default function BlockLockModal( {
 							className="block-editor-block-lock-modal__template-lock"
 							label={ __( 'Apply to all blocks inside' ) }
 							checked={ applyTemplateLock }
-							disabled={ lock.move && ! lock.remove }
+							disabled={ ! canApplyTemplateLock }
 							onChange={ () =>
 								setApplyTemplateLock( ! applyTemplateLock )
 							}
@@ -222,16 +226,16 @@ export default function BlockLockModal( {
 					expanded={ false }
 				>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ onClose }
 							__next40pxDefaultSize
 						>
 							{ __( 'Cancel' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="primary"
 							type="submit"
 							disabled={ ! isDirty }
@@ -239,7 +243,7 @@ export default function BlockLockModal( {
 							__next40pxDefaultSize
 						>
 							{ __( 'Apply' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 			</form>

@@ -32,6 +32,26 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => ( {
 const mockedSelect = vi.mocked( select ) as Mock;
 const mockedGetBlockSupport = vi.mocked( getBlockSupport ) as Mock;
 
+const FIT_CONTENT_EXCLUSIONS =
+	':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)';
+
+const getFitContentRuleset = ( selector: string ) => {
+	const fitSelector = `:root :where(${ selector }${ FIT_CONTENT_EXCLUSIONS }:not([style*="rotate:"]))`;
+	return (
+		`${ fitSelector }{width: fit-content;}` +
+		`${ fitSelector }:where(.has-text-align-center){margin-left: auto !important;margin-right: auto !important;}` +
+		`${ fitSelector }:where(.has-text-align-right){margin-left: auto !important;}` +
+		`${ fitSelector }:where(.has-text-align-left){margin-right: auto !important;}`
+	);
+};
+
+const mockFitContent = ( blockName: string ) =>
+	mockedGetBlockSupport.mockImplementation( ( name, path, defaultValue ) =>
+		name === blockName && path === 'transform.fitContent'
+			? true
+			: defaultValue
+	);
+
 // Mock WordPress elements (minimal, no mocking of complex APIs)
 const ELEMENTS = {
 	link: 'a:where(:not(.wp-element-button))',
@@ -168,6 +188,7 @@ describe( 'global styles renderer', () => {
 					},
 					selector: '.my-heading1, .my-heading2',
 					name: 'core/heading',
+					sourceStyles: tree.styles.blocks[ 'core/heading' ],
 				},
 				{
 					styles: {
@@ -215,6 +236,7 @@ describe( 'global styles renderer', () => {
 					selector: '.my-image',
 					name: 'core/image',
 					featureSelectors: '.my-image img, .my-image .crop-area',
+					sourceStyles: tree.styles.blocks[ 'core/image' ],
 				},
 			] );
 		} );
@@ -319,6 +341,24 @@ describe( 'global styles renderer', () => {
 		it( 'should return a ruleset', () => {
 			const tree: GlobalStylesConfig = {
 				settings: {
+					dimensions: {
+						aspectRatios: {
+							default: [
+								{
+									name: 'Square - 1:1',
+									slug: 'square',
+									ratio: '1',
+								},
+							],
+							theme: [
+								{
+									name: 'Wide - 16:9',
+									slug: '16-9',
+									ratio: '16/9',
+								},
+							],
+						},
+					},
 					color: {
 						palette: {
 							custom: [
@@ -378,7 +418,7 @@ describe( 'global styles renderer', () => {
 			};
 
 			expect( generateCustomProperties( tree, blockSelectors ) ).toEqual(
-				':root{--wp--preset--color--white: white;--wp--preset--color--black: black;--wp--preset--color--white-2-black: value;--wp--custom--white-2-black: value;--wp--custom--font-primary: value;--wp--custom--line-height--body: 1.7;--wp--custom--line-height--heading: 1.3;}h1,h2,h3,h4,h5,h6{--wp--preset--font-size--small: 12px;--wp--preset--font-size--medium: 23px;}'
+				':root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--color--white: white;--wp--preset--color--black: black;--wp--preset--color--white-2-black: value;--wp--custom--white-2-black: value;--wp--custom--font-primary: value;--wp--custom--line-height--body: 1.7;--wp--custom--line-height--heading: 1.3;}h1,h2,h3,h4,h5,h6{--wp--preset--font-size--small: 12px;--wp--preset--font-size--medium: 23px;}'
 			);
 		} );
 	} );
@@ -402,7 +442,7 @@ describe( 'global styles renderer', () => {
 					styles: {
 						elements: { textInput: textInputStyles },
 					},
-				} as unknown as GlobalStylesConfig ),
+				} ),
 				{},
 				false,
 				false,
@@ -748,7 +788,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -796,7 +836,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -903,7 +943,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			};
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -941,7 +981,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -981,7 +1021,7 @@ describe( 'global styles renderer', () => {
 						styles: {
 							blocks: { 'core/paragraph': paragraphStyles },
 						},
-					} as unknown as GlobalStylesConfig ),
+					} ),
 					blockSelectors,
 					false,
 					false,
@@ -1028,6 +1068,39 @@ describe( 'global styles renderer', () => {
 				);
 			} );
 
+			it( 'restores the fill on the color feature selector', () => {
+				const result = transformToStyles(
+					Object.freeze( {
+						styles: {
+							blocks: {
+								'core/search': {
+									...textGradient,
+									'@mobile': { color: { text: '#00ff00' } },
+								},
+							},
+						},
+					} as GlobalStylesConfig ),
+					{
+						'core/search': {
+							selector: '.wp-block-search',
+							featureSelectors: {
+								color: '.wp-block-search__button',
+								background: '.wp-block-search__button',
+							},
+						},
+					},
+					false,
+					false,
+					true,
+					true,
+					minimalStyleOptions
+				);
+
+				expect( result ).toContain(
+					'@media (width <= 480px){:root :where(.wp-block-search__button){color: #00ff00;-webkit-text-fill-color: currentColor;}}'
+				);
+			} );
+
 			it( 'adds nothing when the breakpoint keeps the text clip', () => {
 				const result = render( {
 					...textGradient,
@@ -1067,7 +1140,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{ 'core/button': { selector: '.wp-block-button' } },
 					false,
 					false,
@@ -1101,7 +1174,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{
 						'core/group': {
 							selector: '.wp-block-group',
@@ -1140,7 +1213,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{
 						'core/group': {
 							selector: '.wp-block-group',
@@ -1179,7 +1252,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{ 'core/button': { selector: '.wp-block-button' } },
 					false,
 					false,
@@ -1191,6 +1264,35 @@ describe( 'global styles renderer', () => {
 				// The breakpoint already escaped the clip, so no fill is needed.
 				expect( result ).toContain(
 					'@media (width <= 480px){:root :where(.wp-block-button:hover){color: #00ff00;}}'
+				);
+			} );
+
+			it( 'reads the default pseudo state clip for a breakpoint pseudo state', () => {
+				const result = transformToStyles(
+					Object.freeze( {
+						styles: {
+							blocks: {
+								'core/button': {
+									':hover': textGradient,
+									'@mobile': {
+										':hover': {
+											color: { text: '#00ff00' },
+										},
+									},
+								},
+							},
+						},
+					} as GlobalStylesConfig ),
+					{ 'core/button': { selector: '.wp-block-button' } },
+					false,
+					false,
+					true,
+					true,
+					minimalStyleOptions
+				);
+
+				expect( result ).toContain(
+					'@media (width <= 480px){:root :where(.wp-block-button:hover){color: #00ff00;-webkit-text-fill-color: currentColor;}}'
 				);
 			} );
 		} );
@@ -1240,7 +1342,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} ),
 					blockSelectors,
 					false,
 					false,
@@ -1355,7 +1457,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			};
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -1396,7 +1498,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -1478,7 +1580,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -1529,7 +1631,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -1565,7 +1667,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -1609,7 +1711,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1656,7 +1758,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1703,7 +1805,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1750,7 +1852,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1796,7 +1898,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1819,6 +1921,382 @@ describe( 'global styles renderer', () => {
 			);
 		} );
 
+		it( 'outputs a rotation under the transform feature selector', () => {
+			const tree = {
+				settings: {},
+				styles: {
+					blocks: {
+						'core/button': {
+							transform: {
+								rotate: '0.25turn',
+							},
+							'@mobile': {
+								transform: {
+									rotate: '-15deg',
+								},
+							},
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			const blockSelectors = {
+				'core/button': {
+					selector: '.wp-block-button',
+					featureSelectors: {
+						transform: '.wp-block-button .wp-block-button__link',
+					},
+				},
+			};
+
+			const result = transformToStyles(
+				Object.freeze( tree ),
+				blockSelectors,
+				false,
+				false,
+				true,
+				true,
+				minimalStyleOptions
+			);
+
+			expect( result ).toEqual(
+				':root :where(.wp-block-button .wp-block-button__link){rotate: 0.25turn;}@media (width <= 480px){:root :where(.wp-block-button .wp-block-button__link){rotate: -15deg;}}'
+			);
+		} );
+
+		it( 'outputs a translation with a rotation under the transform feature selector', () => {
+			const tree = {
+				settings: {},
+				styles: {
+					blocks: {
+						'core/button': {
+							transform: {
+								rotate: '5deg',
+								translate: { x: '10px', y: '-50%' },
+							},
+							'@mobile': {
+								transform: {
+									translate: { y: '1rem' },
+								},
+							},
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			const blockSelectors = {
+				'core/button': {
+					selector: '.wp-block-button',
+					featureSelectors: {
+						transform: '.wp-block-button .wp-block-button__link',
+					},
+				},
+			};
+
+			const result = transformToStyles(
+				Object.freeze( tree ),
+				blockSelectors,
+				false,
+				false,
+				true,
+				true,
+				minimalStyleOptions
+			);
+
+			expect( result ).toEqual(
+				':root :where(.wp-block-button .wp-block-button__link){rotate: 5deg;--wp--style--translate-x: 10px;--wp--style--translate-y: -50%;translate: var(--wp--style--translate-x, 0) var(--wp--style--translate-y, 0);}@media (width <= 480px){:root :where(.wp-block-button .wp-block-button__link){--wp--style--translate-y: 1rem;translate: var(--wp--style--translate-x, 0) var(--wp--style--translate-y, 0);}}'
+			);
+		} );
+
+		it( 'fits a rotated block or block style variation to its content', () => {
+			mockFitContent( 'core/heading' );
+			const tree = {
+				settings: {},
+				styles: {
+					blocks: {
+						'core/heading': {
+							transform: { rotate: '15deg' },
+							'@mobile': {
+								transform: { rotate: '5deg' },
+							},
+							variations: {
+								tilted: {
+									transform: { rotate: '-5deg' },
+								},
+							},
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			const blockSelectors = {
+				'core/heading': {
+					selector: '.wp-block-heading',
+					styleVariationSelectors: {
+						tilted: '.wp-block-heading.is-style-tilted',
+					},
+				},
+			};
+
+			const result = transformToStyles(
+				Object.freeze( tree ),
+				blockSelectors,
+				false,
+				false,
+				true,
+				true,
+				{ ...minimalStyleOptions, variationStyles: true }
+			);
+
+			expect( result ).toEqual(
+				':root :where(.wp-block-heading){rotate: 15deg;}' +
+					getFitContentRuleset( '.wp-block-heading' ) +
+					'@media (width <= 480px){:root :where(.wp-block-heading){rotate: 5deg;}' +
+					getFitContentRuleset( '.wp-block-heading' ) +
+					'}' +
+					':root :where(.wp-block-heading.is-style-tilted){rotate: -5deg;}' +
+					getFitContentRuleset( '.wp-block-heading.is-style-tilted' )
+			);
+		} );
+
+		it( 'moves a fitted block to its Global Styles text alignment', () => {
+			mockFitContent( 'core/heading' );
+			const tree = {
+				settings: {},
+				styles: {
+					blocks: {
+						'core/heading': {
+							typography: { textAlign: 'center' },
+							'@mobile': {
+								transform: { rotate: '5deg' },
+							},
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			const result = transformToStyles(
+				Object.freeze( tree ),
+				{ 'core/heading': { selector: '.wp-block-heading' } },
+				false,
+				false,
+				true,
+				true,
+				minimalStyleOptions
+			);
+
+			const textAlignSelector = `.wp-block-heading${ FIT_CONTENT_EXCLUSIONS }:not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)`;
+			expect( result ).toEqual(
+				':root :where(.wp-block-heading){text-align: center;}' +
+					`:root :where(${ textAlignSelector }.has-rotation){margin-left: auto !important;margin-right: auto !important;}` +
+					'@media (width <= 480px){:root :where(.wp-block-heading){rotate: 5deg;}' +
+					getFitContentRuleset( '.wp-block-heading' ) +
+					`:root :where(${ textAlignSelector }:where(.has-rotation, :not([style*="rotate:"]))){margin-left: auto !important;margin-right: auto !important;}` +
+					'}'
+			);
+		} );
+
+		it.each( [ '0', '0deg', '-0deg', '+0.0rad', '.0grad', '0TURN' ] )(
+			'does not fit a block with a %s rotation',
+			( rotate ) => {
+				mockFitContent( 'core/heading' );
+				const tree = {
+					settings: {},
+					styles: {
+						blocks: {
+							'core/heading': { transform: { rotate } },
+						},
+					},
+				} as GlobalStylesConfig;
+
+				const result = transformToStyles(
+					Object.freeze( tree ),
+					{ 'core/heading': { selector: '.wp-block-heading' } },
+					false,
+					false,
+					true,
+					true,
+					minimalStyleOptions
+				);
+
+				expect( result ).toEqual(
+					`:root :where(.wp-block-heading){rotate: ${ rotate };}`
+				);
+			}
+		);
+
+		it.each( [
+			[ 'block', { dimensions: { width: '20rem' } }, {}, false ],
+			[ 'variation', {}, { dimensions: { width: '20rem' } }, true ],
+		] )(
+			'leaves a rotated block to a width set on the %s',
+			( _label, blockStyles, variationStyles, fitsBlock ) => {
+				mockFitContent( 'core/heading' );
+				const tree = {
+					settings: {},
+					styles: {
+						blocks: {
+							'core/heading': {
+								...blockStyles,
+								transform: { rotate: '15deg' },
+								variations: {
+									tilted: {
+										...variationStyles,
+										transform: { rotate: '-5deg' },
+									},
+								},
+							},
+						},
+					},
+				} as GlobalStylesConfig;
+
+				const blockSelectors = {
+					'core/heading': {
+						selector: '.wp-block-heading',
+						styleVariationSelectors: {
+							tilted: '.wp-block-heading.is-style-tilted',
+						},
+					},
+				};
+
+				const result = transformToStyles(
+					Object.freeze( tree ),
+					blockSelectors,
+					false,
+					false,
+					true,
+					true,
+					{ ...minimalStyleOptions, variationStyles: true }
+				);
+
+				expect( result ).toContain( 'rotate: -5deg' );
+				expect( result.includes( '.wp-block-heading:not' ) ).toBe(
+					fitsBlock
+				);
+				expect( result ).not.toContain( '.is-style-tilted:not' );
+			}
+		);
+
+		it( 'outputs a scale with a rotation on the block', () => {
+			const tree = {
+				settings: {},
+				styles: {
+					blocks: {
+						'core/heading': {
+							transform: {
+								rotate: '5deg',
+								scale: 1.2,
+							},
+							'@mobile': {
+								transform: {
+									scale: '90%',
+								},
+							},
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			const blockSelectors = {
+				'core/heading': {
+					selector: '.wp-block-heading',
+				},
+			};
+
+			const result = transformToStyles(
+				Object.freeze( tree ),
+				blockSelectors,
+				false,
+				false,
+				true,
+				true,
+				minimalStyleOptions
+			);
+
+			expect( result ).toEqual(
+				':root :where(.wp-block-heading){rotate: 5deg;scale: 1.2;}@media (width <= 480px){:root :where(.wp-block-heading){scale: 90%;}}'
+			);
+		} );
+
+		it( 'outputs no scale that is not a single non-negative number or percentage', () => {
+			const tree = {
+				settings: {},
+				styles: {
+					blocks: {
+						'core/heading': {
+							transform: { scale: 'calc(1 + 1)' },
+						},
+						'core/group': {
+							transform: { scale: -1 },
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			const blockSelectors = {
+				'core/heading': { selector: '.wp-block-heading' },
+				'core/group': { selector: '.wp-block-group' },
+			};
+
+			const result = transformToStyles(
+				Object.freeze( tree ),
+				blockSelectors,
+				false,
+				false,
+				true,
+				true,
+				minimalStyleOptions
+			);
+
+			expect( result ).not.toContain( 'scale' );
+		} );
+
+		it( 'keeps the width of a rotated block that does not opt in to fitting', () => {
+			const tree = {
+				settings: {},
+				styles: {
+					blocks: {
+						'core/group': {
+							transform: { rotate: '4deg' },
+							'@mobile': {
+								transform: { rotate: '2deg' },
+							},
+							variations: {
+								tilted: {
+									transform: { rotate: '-4deg' },
+								},
+							},
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			const blockSelectors = {
+				'core/group': {
+					selector: '.wp-block-group',
+					styleVariationSelectors: {
+						tilted: '.wp-block-group.is-style-tilted',
+					},
+				},
+			};
+
+			const result = transformToStyles(
+				Object.freeze( tree ),
+				blockSelectors,
+				false,
+				false,
+				true,
+				true,
+				{ ...minimalStyleOptions, variationStyles: true }
+			);
+
+			expect( result ).toEqual(
+				':root :where(.wp-block-group){rotate: 4deg;}' +
+					'@media (width <= 480px){:root :where(.wp-block-group){rotate: 2deg;}}' +
+					':root :where(.wp-block-group.is-style-tilted){rotate: -4deg;}'
+			);
+		} );
+
 		it( 'handles responsive feature selector styles', () => {
 			const tree = {
 				settings: {},
@@ -1836,7 +2314,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1886,7 +2364,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			};
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -1920,7 +2398,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -1962,7 +2440,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -2011,7 +2489,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -2054,7 +2532,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -2107,7 +2585,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -2668,7 +3146,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
