@@ -82,6 +82,29 @@ export const NoArrow: Story = {
 };
 
 /**
+ * A popover with a visually hidden title. The title stays in the DOM and
+ * still labels the popover through `aria-labelledby`, but sighted users do
+ * not see it.
+ *
+ * Render `VisuallyHidden` with `<Popover.Title />` as its `render` prop, so
+ * that `Popover.Title` keeps its heading element.
+ */
+export const WithVisuallyHiddenTitle: Story = {
+	args: {
+		children: [
+			<Popover.Trigger key="trigger">Open Popover</Popover.Trigger>,
+			<Popover.Popup key="popup">
+				<Popover.Arrow />
+				<VisuallyHidden render={ <Popover.Title /> }>
+					Popover title
+				</VisuallyHidden>
+				<Popover.Description>Popover description</Popover.Description>
+			</Popover.Popup>,
+		],
+	},
+};
+
+/**
  * All combinations of `side` and `align` props on `Popover.Positioner`.
  *
  * Each row shows a side (`top`, `right`, `bottom`, `left`), and each column
@@ -882,42 +905,6 @@ export const Anchor: Story = {
 				</div>
 			</div>
 		);
-	},
-};
-
-/**
- * Use `variant="unstyled"` and custom inline styles to replicate a toolbar-like
- * appearance: high-contrast border, no shadow, and a smaller border radius.
- *
- * A first-class `variant="toolbar"` may be added in the future if this pattern
- * becomes widespread.
- */
-export const ToolbarVariant: Story = {
-	args: {
-		children: [
-			<Popover.Trigger key="trigger">Open Toolbar</Popover.Trigger>,
-			<Popover.Popup
-				variant="unstyled"
-				style={ {
-					display: 'flex',
-					gap: 'var(--wpds-dimension-gap-xs)',
-					padding: '4px 8px',
-					border: '1px solid #1e1e1e',
-					borderRadius: 2,
-					background: '#fff',
-					fontSize: 13,
-				} }
-				key="popup"
-			>
-				<VisuallyHidden render={ <Popover.Title /> }>
-					Formatting
-				</VisuallyHidden>
-				<button type="button">B</button>
-				<button type="button">I</button>
-				<button type="button">U</button>
-				<button type="button">Link</button>
-			</Popover.Popup>,
-		],
 	},
 };
 

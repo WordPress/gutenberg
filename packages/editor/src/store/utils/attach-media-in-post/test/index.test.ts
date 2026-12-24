@@ -13,7 +13,7 @@ vi.mock(
 	() =>
 		( {
 			store: {},
-		} ) as unknown as typeof import( '@wordpress/core-data' )
+		} ) as typeof import( '@wordpress/core-data' )
 );
 
 const { mockParse } = vi.hoisted( () => ( {

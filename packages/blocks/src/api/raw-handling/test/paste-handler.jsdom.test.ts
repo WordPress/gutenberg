@@ -3,6 +3,9 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { pasteHandler, serialize } from '@wordpress/blocks';
 import type { Block } from '../../../types';
 // Dynamically import block-library modules so TypeScript does not traverse outside rootDir.
+const { init: initAndRegisterHeadingBlock } = await import(
+	`${ '../../../../../block-library/src/heading' }`
+);
 const { init: initAndRegisterImageBlock } = await import(
 	`${ '../../../../../block-library/src/image' }`
 );
@@ -14,9 +17,6 @@ const { init: initAndRegisterVideoBlock } = await import(
 );
 const { init: initAndRegisterParagraphBlock } = await import(
 	`${ '../../../../../block-library/src/paragraph' }`
-);
-const { init: initAndRegisterHeadingBlock } = await import(
-	`${ '../../../../../block-library/src/heading' }`
 );
 
 const tableWithHeaderFooterAndBodyUsingColspan = `
@@ -91,6 +91,10 @@ const tableWithCellAlignments = `
 		</tr>
 	</tbody>
 </table>`;
+
+beforeAll( () => {
+	initAndRegisterHeadingBlock();
+} );
 
 describe( 'pasteHandler', () => {
 	beforeAll( () => {
@@ -328,12 +332,33 @@ describe( 'pasteHandler', () => {
 		expect( result.name ).toEqual( 'core/video' );
 		expect( result.isValid ).toBeTruthy();
 	} );
+
+	it( 'drops the empty bookmark links Word adds to headings', () => {
+		const [ result ] = pasteHandler( {
+			HTML: '<h3><a name="_Toc123"></a>Moderne ritmes</h3>',
+		} ) as Block[];
+
+		expect( console ).toHaveLogged();
+		expect( serialize( result ) ).toBe(
+			'<!-- wp:heading {"level":3} -->\n<h3 class="wp-block-heading">Moderne ritmes</h3>\n<!-- /wp:heading -->'
+		);
+	} );
+
+	it( 'unwraps the Word bookmark links that wrap heading text', () => {
+		const [ result ] = pasteHandler( {
+			HTML: '<h3><a name="_Toc123">Moderne ritmes</a></h3>',
+		} ) as Block[];
+
+		expect( console ).toHaveLogged();
+		expect( serialize( result ) ).toBe(
+			'<!-- wp:heading {"level":3} -->\n<h3 class="wp-block-heading">Moderne ritmes</h3>\n<!-- /wp:heading -->'
+		);
+	} );
 } );
 
 describe( 'pasteHandler — optional Markdown conversion', () => {
 	beforeAll( () => {
 		initAndRegisterParagraphBlock();
-		initAndRegisterHeadingBlock();
 	} );
 
 	it.each( [

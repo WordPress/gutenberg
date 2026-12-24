@@ -1,4 +1,4 @@
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import migrateTextAlign from '../utils/migrate-text-align';
 import type { PostTimeToReadAttributes } from './types';
 
@@ -52,7 +52,7 @@ const v1: BlockDeprecation< PostTimeToReadAttributes > = {
 			width: true,
 			style: true,
 		},
-	} as BlockSupports,
+	},
 	migrate: migrateTextAlign,
 	isEligible( attributes: PostTimeToReadAttributes ) {
 		return (

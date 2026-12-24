@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { __, isRTL } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
@@ -28,7 +28,7 @@ import { unlock } from '../../lock-unlock';
 import useEditedSectionDetails from './useEditedSectionDetails';
 
 const { getTemplateInfo } = unlock( coreDataPrivateApis );
-const MotionButton = motion.create( Button );
+const MotionButton = motion.create( WCButton );
 
 /**
  * This component renders a navigation bar at the top of the editor. It displays the title of the current document,
@@ -203,7 +203,7 @@ export default function DocumentBar( props: {
 			{ isNotFound ? (
 				<WCText>{ __( 'Document not found' ) }</WCText>
 			) : (
-				<Button
+				<WCButton
 					className="editor-document-bar__command"
 					onClick={ () => openCommandCenter() }
 					size="compact"
@@ -263,7 +263,7 @@ export default function DocumentBar( props: {
 								) }
 						</WCText>
 					</motion.div>
-				</Button>
+				</WCButton>
 			) }
 		</div>
 	);
