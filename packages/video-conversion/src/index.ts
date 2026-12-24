@@ -56,6 +56,12 @@ export const UNSUPPORTED_ERROR_PREFIX = 'Unsupported';
 export const SIZE_LIMIT_ERROR_PREFIX = `${ UNSUPPORTED_ERROR_PREFIX }: GIF exceeds maximum conversion size`;
 
 /**
+ * Message prefix for videos that are not re-encoded because they exceed
+ * `MAX_TRANSCODE_PIXELS`. Also starts with UNSUPPORTED_ERROR_PREFIX.
+ */
+export const VIDEO_SIZE_LIMIT_ERROR_PREFIX = `${ UNSUPPORTED_ERROR_PREFIX }: video exceeds maximum conversion size`;
+
+/**
  * Default budget for total decoded pixels (width × height × frame count)
  * beyond which conversion is not attempted.
  *
@@ -82,6 +88,11 @@ export const MAX_TRANSCODE_PIXELS = 20_000_000_000;
  * put about 50ms of silence before the start of the video.
  */
 const MAX_AUDIO_PRIMING = 0.1;
+
+/**
+ * Shortest time, in milliseconds, between two progress reports.
+ */
+const PROGRESS_INTERVAL = 250;
 
 /**
  * Hardware acceleration hints to try, in order of preference.
@@ -451,6 +462,27 @@ async function exceedsTranscodeBudget(
 }
 
 /**
+ * Wraps a progress callback so that it is called with whole percentages, and
+ * at most once per `PROGRESS_INTERVAL`.
+ *
+ * @param onProgress Called with the progress (0-100).
+ * @return Callback that takes the progress as a fraction (0-1).
+ */
+function throttleProgress( onProgress: ( progress: number ) => void ) {
+	let lastProgress = 0;
+	let lastTime = -Infinity;
+	return ( fraction: number ) => {
+		const progress = Math.floor( fraction * 100 );
+		const time = performance.now();
+		if ( progress > lastProgress && time - lastTime >= PROGRESS_INTERVAL ) {
+			lastProgress = progress;
+			lastTime = time;
+			onProgress( progress );
+		}
+	};
+}
+
+/**
  * Converts a video to a web-safe format (MP4/H.264 or WebM/VP9).
  *
  * A stream that already uses the target codec is copied as is, without quality
@@ -466,13 +498,16 @@ async function exceedsTranscodeBudget(
  * @param outputMimeType Output MIME type ('video/mp4' or 'video/webm').
  * @param maxDimensions  Maximum longest edge in pixels; larger videos are
  *                       downscaled.
+ * @param onProgress     Called with the progress (0-100) during the
+ *                       conversion.
  * @return Encoded video buffer.
  */
 export async function transcodeVideo(
 	id: ItemId,
 	source: ArrayBuffer | Blob,
 	outputMimeType: string,
-	maxDimensions: number = Infinity
+	maxDimensions: number = Infinity,
+	onProgress?: ( progress: number ) => void
 ): Promise< ArrayBuffer > {
 	inProgressOperations.add( id );
 
@@ -527,9 +562,7 @@ export async function transcodeVideo(
 			const height = padToEven( Math.round( sourceHeight * scale ) );
 
 			if ( await exceedsTranscodeBudget( track, width, height ) ) {
-				throw new Error(
-					`${ UNSUPPORTED_ERROR_PREFIX }: video exceeds maximum conversion size`
-				);
+				throw new Error( VIDEO_SIZE_LIMIT_ERROR_PREFIX );
 			}
 
 			const hardwareAcceleration = await selectHardwareAcceleration(
@@ -603,6 +636,10 @@ export async function transcodeVideo(
 					lostAudio ? 'audio' : 'video'
 				} track cannot be converted`
 			);
+		}
+
+		if ( onProgress ) {
+			conversion.onProgress = throttleProgress( onProgress );
 		}
 
 		activeConversions.set( id, conversion );
