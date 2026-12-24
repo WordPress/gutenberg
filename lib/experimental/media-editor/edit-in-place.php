@@ -526,7 +526,10 @@ function gutenberg_media_editor_filter_rest_endpoints( $endpoints ) {
 	}
 	$create = $endpoints[ $edit_route ][0];
 
-	// Same arguments and permissions as creating a copy.
+	// Same arguments and permissions as creating a copy. The deprecated
+	// arguments that `modifiers` replaced (`rotation`, `x`, `y`, `width`,
+	// `height`) are listed but not applied; in core both callbacks would
+	// share the code that reads them.
 	$endpoints[ $edit_route ][] = array_merge(
 		$create,
 		array(
