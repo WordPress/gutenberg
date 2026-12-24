@@ -38,6 +38,14 @@ export const ADMIN_THEME_COLORS = new Map< string, AdminThemeColors >( [
 ] );
 
 /**
+ * Background color that seeds a `ThemeProvider` (`color.background`) for the
+ * light content area of an admin app, and for UI that belongs to it, such as
+ * portaled popovers and modals. It matches the `ThemeProvider` default
+ * background seed.
+ */
+export const ADMIN_CONTENT_BACKGROUND = '#fcfcfc';
+
+/**
  * Reads the active WordPress admin color scheme from the `admin-color-*` body
  * class and returns its primary and background colors. Intended to seed a
  * `ThemeProvider` (`color` prop) so the design system matches the user's chosen

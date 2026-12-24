@@ -45,7 +45,7 @@ export default function RootSinglePage() {
 			<PluginArea />
 			<ThemeProvider
 				isRoot
-				color={ { ...themeColors, background: '#f8f8f8' } }
+				color={ { ...themeColors, ...CONTENT_COLOR } }
 			>
 				<ThemeProvider color={ themeColors }>
 					<div
