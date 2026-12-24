@@ -312,6 +312,32 @@ describe( 'compressImagePreview', () => {
 		await expect( second ).resolves.toBe( encoded );
 	} );
 
+	it( 'resolves a replaced preview to null when it could not be cancelled', async () => {
+		const file = new File( [ 'x' ], 'photo.jpg', { type: 'image/jpeg' } );
+		const stale = new File( [ 'y' ], 'photo.jpg', { type: 'image/jpeg' } );
+		const latest = new File( [ 'z' ], 'photo.jpg', { type: 'image/jpeg' } );
+		let resolveFirst: ( result: File ) => void = () => {};
+		( vipsConvertImageFormat as Mock )
+			.mockImplementationOnce(
+				() =>
+					new Promise( ( resolve ) => {
+						resolveFirst = resolve;
+					} )
+			)
+			.mockResolvedValueOnce( latest );
+		( vipsCancelOperations as Mock ).mockResolvedValue( false );
+
+		const { compressImagePreview } = unlock(
+			registry.dispatch( uploadStore )
+		);
+		const first = compressImagePreview( file, 0.8 );
+		const second = compressImagePreview( file, 0.2 );
+		resolveFirst( stale );
+
+		await expect( first ).resolves.toBeNull();
+		await expect( second ).resolves.toBe( latest );
+	} );
+
 	it( 'rejects file types it cannot re-encode', async () => {
 		const file = new File( [ 'x' ], 'anim.gif', { type: 'image/gif' } );
 

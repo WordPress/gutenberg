@@ -817,7 +817,7 @@ export function compressImagePreview( file: File, quality: number ) {
 		const { imageStripMeta, imageMaxBitDepth } = select.getSettings();
 
 		try {
-			return await vipsConvertImageFormat(
+			const preview = await vipsConvertImageFormat(
 				previewId,
 				file,
 				file.type as PreviewMimeType,
@@ -828,6 +828,8 @@ export function compressImagePreview( file: File, quality: number ) {
 					maxBitdepth: imageMaxBitDepth,
 				}
 			);
+			// Cancelling is best-effort, so a replaced encode can still finish.
+			return currentPreviewId === previewId ? preview : null;
 		} catch ( error ) {
 			if ( currentPreviewId !== previewId ) {
 				return null;
