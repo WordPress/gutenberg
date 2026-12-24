@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 const require = createRequire( import.meta.url );
-const { findReusableRuns } = require( '../find-reusable-plugin-artifacts.mjs' );
+const { findReusableRuns } = require( '../find-reusable-plugin-artifacts.mts' );
 
 const sha = 'a'.repeat( 40 );
 const runsPath = `/actions/workflows/performance.yml/runs?event=push&branch=trunk&head_sha=${ sha }&per_page=5`;

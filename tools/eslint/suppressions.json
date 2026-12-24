@@ -4195,11 +4195,6 @@
 			"count": 1
 		}
 	},
-	"tools/release/cherry-pick.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/release/cli.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -4245,16 +4240,6 @@
 			"count": 1
 		}
 	},
-	"tools/release/find-reusable-plugin-artifacts.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/release/generate-php-sync-issue.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/release/lib/logger.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -4295,17 +4280,7 @@
 			"count": 1
 		}
 	},
-	"tools/release/test/cherry-pick.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/release/test/cli.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/release/test/find-reusable-plugin-artifacts.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}

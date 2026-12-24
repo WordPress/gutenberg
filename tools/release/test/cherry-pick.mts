@@ -9,7 +9,7 @@ import {
 	isGhVersionSupported,
 	parseGhVersion,
 	MINIMUM_GH_VERSION,
-} from '../cherry-pick.mjs';
+} from '../cherry-pick.mts';
 
 const LOCAL_AUTHOR = {
 	name: 'Marco Ciampini',
