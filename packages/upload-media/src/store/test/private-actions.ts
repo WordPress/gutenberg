@@ -2248,6 +2248,63 @@ describe( 'private actions', () => {
 				} )
 			);
 		} );
+
+		it.each( [
+			[ 'warns', 'keeps the HEIC file', 'live-photo.heic', true ],
+			[ 'does not warn', 'converts it', 'live-photo.jpg', false ],
+		] )(
+			'%s when the server %s',
+			async ( _outcome, _cause, uploadedName, isWarned ) => {
+				const attachment = {
+					id: 1,
+					url: `https://example.com/${ uploadedName }`,
+				};
+				const file = new File( [ 'content' ], 'live-photo.heic', {
+					type: 'image/heic',
+				} );
+				const mediaUpload = vi.fn( ( { onSuccess } ) =>
+					onSuccess( [ attachment ] )
+				);
+				const dispatch = Object.assign( vi.fn(), {
+					finishOperation: vi.fn(),
+					cancelItem: vi.fn(),
+				} );
+
+				await uploadItem( 'item-1' )( {
+					select: {
+						getItem: () => ( {
+							id: 'item-1',
+							file,
+							sourceFile: file,
+						} ),
+						getSettings: () => ( { mediaUpload } ),
+					},
+					dispatch,
+				} as unknown as ThunkArgs );
+
+				expect( dispatch.mock.calls ).toEqual(
+					isWarned
+						? [
+								[
+									{
+										type: Type.AddWarning,
+										warning: {
+											id: 'item-1',
+											code: ErrorCode.HEIC_DECODE_ERROR,
+											message:
+												'"live-photo.heic" was uploaded, but may not display in most browsers.',
+										},
+									},
+								],
+							]
+						: []
+				);
+				expect( dispatch.finishOperation ).toHaveBeenCalledWith(
+					'item-1',
+					{ attachment }
+				);
+			}
+		);
 	} );
 
 	describe( 'removeItem worker teardown', () => {

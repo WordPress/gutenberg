@@ -36,7 +36,8 @@ export function getFailureCount( state: State ): number {
 }
 
 /**
- * Returns the uploads that succeeded without all of their sub-sizes.
+ * Returns the uploads that succeeded without all of their sub-sizes, or in a
+ * format most browsers cannot display.
  *
  * The list only ever grows, so consumers keep track of how many they have
  * already handled.

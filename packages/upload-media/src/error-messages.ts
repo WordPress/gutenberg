@@ -177,3 +177,17 @@ export function getIncompleteUploadMessage(
 		fileName
 	);
 }
+
+/**
+ * Gets the message for a photo that uploaded as HEIC, without being converted.
+ *
+ * @param fileName The name of the uploaded file.
+ * @return Message telling the user the photo may not display.
+ */
+export function getUnconvertedHeicMessage( fileName: string ): string {
+	return sprintf(
+		/* translators: %s: file name */
+		__( '"%s" was uploaded, but may not display in most browsers.' ),
+		fileName
+	);
+}

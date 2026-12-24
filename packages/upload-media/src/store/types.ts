@@ -94,7 +94,8 @@ export interface State {
 	 */
 	failureCount: number;
 	/**
-	 * Uploads that succeeded without all of their sub-sizes.
+	 * Uploads that succeeded without all of their sub-sizes, or in a format
+	 * most browsers cannot display.
 	 *
 	 * Like `failureCount` this only ever grows, since the items themselves
 	 * leave the queue. Consumers keep track of how many they have handled.

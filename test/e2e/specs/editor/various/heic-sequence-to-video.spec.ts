@@ -359,6 +359,7 @@ test.describe( 'Video conversion: HEIC/HEIF image sequence', () => {
 	test( 'finishes the upload with the original file when the browser cannot decode it', async ( {
 		admin,
 		editor,
+		page,
 		sequenceUtils,
 	} ) => {
 		await admin.createNewPost();
@@ -388,6 +389,16 @@ test.describe( 'Video conversion: HEIC/HEIF image sequence', () => {
 					url: expect.stringMatching( /^http.+\.\w+$/ ),
 				},
 			} );
+
+		// A server that can read HEIC converts it, and then all is well.
+		const [ { attributes } ] = await sequenceUtils.getBlocks();
+		await expect(
+			page
+				.getByTestId( 'snackbar' )
+				.filter( { hasText: 'may not display in most browsers' } )
+		).toBeVisible( {
+			visible: /\.heic$/.test( String( attributes.url ) ),
+		} );
 	} );
 
 	test.describe( 'editor behavior', () => {

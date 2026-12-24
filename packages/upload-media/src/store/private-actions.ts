@@ -35,7 +35,10 @@ import {
 } from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
-import { getIncompleteUploadMessage } from '../error-messages';
+import {
+	getIncompleteUploadMessage,
+	getUnconvertedHeicMessage,
+} from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
 	vipsResizeImage,
@@ -940,7 +943,8 @@ export function prepareItem( id: QueueItemId ) {
 				 * demux or decode failure, or a single frame with no motion)
 				 * the original uploads untouched. WordPress stores it and
 				 * relabels it as an ordinary still `.heic`, the same outcome
-				 * as uploading the file outside the editor.
+				 * as uploading the file outside the editor. uploadItem warns
+				 * that most browsers may not display it.
 				 */
 				const still = await decodeHeicSequenceStill(
 					buffer,
@@ -1229,6 +1233,20 @@ export function uploadItem( id: QueueItemId ) {
 					[ 'File name', item.file.name ],
 				],
 			} );
+
+			// Go by the uploaded URL: the server may have converted the file.
+			if ( /\.hei[cf]s?$/i.test( attachment.url ?? '' ) ) {
+				dispatch< AddWarningAction >( {
+					type: Type.AddWarning,
+					warning: {
+						id,
+						code: ErrorCode.HEIC_DECODE_ERROR,
+						message: getUnconvertedHeicMessage(
+							item.sourceFile.name
+						),
+					},
+				} );
+			}
 
 			dispatch.finishOperation( id, { attachment } );
 		};
