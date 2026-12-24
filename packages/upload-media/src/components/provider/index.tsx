@@ -26,14 +26,14 @@ const MediaUploadProvider = withRegistryProvider( ( props: any ) => {
 			const { createWarningNotice, removeNotice } =
 				registry.dispatch( noticesStore );
 
-			await dispatch.loadPersistedQueue();
+			await dispatch.loadInterruptedUploads();
 			if ( cancelled ) {
 				return;
 			}
 
 			const count = unlock(
 				registry.select( uploadStore )
-			).getResumableItems().length;
+			).getInterruptedItems().length;
 			if ( count === 0 ) {
 				return;
 			}
@@ -54,14 +54,14 @@ const MediaUploadProvider = withRegistryProvider( ( props: any ) => {
 						{
 							label: __( 'Resume' ),
 							onClick: () => {
-								dispatch.resumePersistedQueue();
+								dispatch.resumeInterruptedUploads();
 								removeNotice( RESUME_NOTICE_ID );
 							},
 						},
 						{
 							label: __( 'Discard' ),
 							onClick: () => {
-								dispatch.discardPersistedQueue();
+								dispatch.discardInterruptedUploads();
 								removeNotice( RESUME_NOTICE_ID );
 							},
 						},

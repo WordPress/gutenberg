@@ -55,7 +55,6 @@ import type {
 	BatchId,
 	CacheBlobUrlAction,
 	ImageFormat,
-	LoadPersistedAction,
 	OnBatchSuccessHandler,
 	OnChangeHandler,
 	OnErrorHandler,
@@ -71,6 +70,7 @@ import type {
 	RegisterCallbacksAction,
 	ResumeQueueAction,
 	RevokeBlobUrlsAction,
+	SetInterruptedAction,
 	SideloadAdditionalData,
 	Settings,
 	State,
@@ -115,10 +115,10 @@ type ActionCreators = {
 	updateItemProgress: typeof updateItemProgress;
 	revokeBlobUrls: typeof revokeBlobUrls;
 	detectUltraHdr: typeof detectUltraHdr;
-	loadPersistedQueue: typeof loadPersistedQueue;
+	loadInterruptedUploads: typeof loadInterruptedUploads;
 	registerItemCallbacks: typeof registerItemCallbacks;
-	resumePersistedQueue: typeof resumePersistedQueue;
-	discardPersistedQueue: typeof discardPersistedQueue;
+	resumeInterruptedUploads: typeof resumeInterruptedUploads;
+	discardInterruptedUploads: typeof discardInterruptedUploads;
 	< T = Record< string, unknown > >( args: T ): void;
 };
 
@@ -2130,43 +2130,33 @@ export function updateSettings(
 }
 
 /**
- * Loads any persisted upload-queue records into the store as inert
- * PendingResume items. Stale and over-budget records are pruned first. Each
- * loaded item gets a fresh AbortController and a recreated preview blob URL so
- * the originating block can show the image again once reconnected.
+ * Loads the uploads that a previous session left behind.
  */
-export function loadPersistedQueue() {
+export function loadInterruptedUploads() {
 	return async ( { dispatch }: ThunkArgs ) => {
-		const survivors = await pruneStale();
-		if ( survivors.length === 0 ) {
-			return;
-		}
-
-		const items: QueueItem[] = survivors.map(
-			( { persistedAt, ...item } ): QueueItem => {
+		const records = await pruneStale();
+		const items = records.map( ( { persistedAt, ...item } ): QueueItem => {
+			// The preview of a file that is not on the server yet.
+			let attachment = item.attachment;
+			if ( ! attachment?.id ) {
 				const blobUrl = createBlobURL( item.file );
-				return {
-					...item,
-					status: ItemStatus.PendingResume,
-					attachment: { ...item.attachment, url: blobUrl },
-					abortController: new AbortController(),
-				};
-			}
-		);
-
-		// Track the recreated preview blob URLs so they can be revoked on discard.
-		for ( const item of items ) {
-			if ( item.attachment?.url ) {
 				dispatch< CacheBlobUrlAction >( {
 					type: Type.CacheBlobUrl,
 					id: item.id,
-					blobUrl: item.attachment.url,
+					blobUrl,
 				} );
+				attachment = { ...attachment, url: blobUrl };
 			}
-		}
+			return {
+				...item,
+				status: ItemStatus.Processing,
+				attachment,
+				abortController: new AbortController(),
+			};
+		} );
 
-		dispatch< LoadPersistedAction >( {
-			type: Type.LoadPersisted,
+		dispatch< SetInterruptedAction >( {
+			type: Type.SetInterrupted,
 			items,
 		} );
 	};
@@ -2189,35 +2179,37 @@ export function registerItemCallbacks(
 }
 
 /**
- * Resumes all loaded (PendingResume) items: flips them to Processing and runs
- * the next operation. Items whose block never re-registered callbacks still
- * finish to the Media Library.
+ * Moves the interrupted uploads to the queue and continues them.
  */
-export function resumePersistedQueue() {
+export function resumeInterruptedUploads() {
 	return async ( { select, dispatch }: ThunkArgs ) => {
-		const resumable = select.getResumableItems();
-		for ( const item of resumable ) {
-			dispatch( { type: Type.ResumeItem, id: item.id } );
+		const items = select.getInterruptedItems();
+		dispatch< SetInterruptedAction >( {
+			type: Type.SetInterrupted,
+			items: [],
+		} );
+		for ( const item of items ) {
+			dispatch< AddAction >( { type: Type.Add, item } );
 		}
-		for ( const item of resumable ) {
+		for ( const item of items ) {
 			dispatch.processItem( item.id );
 		}
 	};
 }
 
 /**
- * Discards all loaded items and their persisted records. Called when the user
- * declines to resume.
- *
- * Records are deleted per item (via removeItem) rather than wholesale, so the
- * persisted record of an upload that is currently in flight is left intact.
+ * Deletes the interrupted uploads.
  */
-export function discardPersistedQueue() {
+export function discardInterruptedUploads() {
 	return async ( { select, dispatch }: ThunkArgs ) => {
-		const resumable = select.getResumableItems();
-		for ( const item of resumable ) {
+		const items = select.getInterruptedItems();
+		dispatch< SetInterruptedAction >( {
+			type: Type.SetInterrupted,
+			items: [],
+		} );
+		for ( const item of items ) {
 			dispatch.revokeBlobUrls( item.id );
-			dispatch.removeItem( item.id );
+			void deleteItem( item.id );
 		}
 	};
 }

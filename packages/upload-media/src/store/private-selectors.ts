@@ -1,6 +1,5 @@
 import {
 	type BatchId,
-	ItemStatus,
 	OperationType,
 	type QueueItem,
 	type QueueItemId,
@@ -272,27 +271,11 @@ export function getItemByPreviewUrl(
 }
 
 /**
- * Returns items loaded from durable storage that are awaiting a resume decision.
+ * Returns the uploads that a previous session left behind.
  *
  * @param state Upload state.
- * @return Items in PendingResume status.
+ * @return Items the user can resume or discard.
  */
-export function getResumableItems( state: State ): QueueItem[] {
-	return state.queue.filter(
-		( item ) => item.status === ItemStatus.PendingResume
-	);
-}
-
-/**
- * Returns an item only while it is awaiting a resume decision.
- *
- * @param state Upload state.
- * @param id    Item ID.
- * @return The item, or undefined when it is missing or already live.
- */
-export function getResumableItem(
-	state: State,
-	id: QueueItemId
-): QueueItem | undefined {
-	return getResumableItems( state ).find( ( item ) => item.id === id );
+export function getInterruptedItems( state: State ): QueueItem[] {
+	return state.interrupted;
 }

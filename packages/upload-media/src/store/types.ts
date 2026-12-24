@@ -76,6 +76,11 @@ export interface UploadWarning {
 
 export interface State {
 	queue: QueueItem[];
+	/**
+	 * Uploads left behind by a previous session. They join the queue when the
+	 * user chooses to resume them.
+	 */
+	interrupted: QueueItem[];
 	queueStatus: QueueStatus;
 	blobUrls: Record< QueueItemId, string[] >;
 	settings: Settings;
@@ -119,7 +124,7 @@ export enum Type {
 	RecordSubSizeError = 'RECORD_SUB_SIZE_ERROR',
 	AddWarning = 'ADD_WARNING',
 	UpdateSettings = 'UPDATE_SETTINGS',
-	LoadPersisted = 'LOAD_PERSISTED',
+	SetInterrupted = 'SET_INTERRUPTED',
 	RegisterCallbacks = 'REGISTER_CALLBACKS',
 }
 
@@ -221,8 +226,8 @@ export type PersistedQueueItem = Pick<
 	persistedAt: number;
 };
 
-export type LoadPersistedAction = Action<
-	Type.LoadPersisted,
+export type SetInterruptedAction = Action<
+	Type.SetInterrupted,
 	{ items: QueueItem[] }
 >;
 export type RegisterCallbacksAction = Action<
@@ -395,9 +400,6 @@ export enum ItemStatus {
 	PendingRetry = 'PENDING_RETRY',
 	Uploaded = 'UPLOADED',
 	Error = 'ERROR',
-	// Loaded from durable storage on editor mount, inert until the user
-	// chooses to resume.
-	PendingResume = 'PENDING_RESUME',
 }
 
 export enum OperationType {

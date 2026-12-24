@@ -6,7 +6,6 @@ import {
 	type CacheBlobUrlAction,
 	type CancelAction,
 	ItemStatus,
-	type LoadPersistedAction,
 	type OperationFinishAction,
 	type OperationStartAction,
 	type PauseItemAction,
@@ -20,6 +19,7 @@ import {
 	type RetryItemAction,
 	type RevokeBlobUrlsAction,
 	type ScheduleRetryAction,
+	type SetInterruptedAction,
 	type State,
 	Type,
 	type UnknownAction,
@@ -37,6 +37,7 @@ const noop = () => {};
 
 const DEFAULT_STATE: State = {
 	queue: [],
+	interrupted: [],
 	queueStatus: 'active',
 	blobUrls: {},
 	settings: {
@@ -69,7 +70,7 @@ type Action =
 	| RevokeBlobUrlsAction
 	| UpdateProgressAction
 	| UpdateSettingsAction
-	| LoadPersistedAction
+	| SetInterruptedAction
 	| RegisterCallbacksAction
 	| UnknownAction;
 
@@ -352,27 +353,13 @@ function reducer(
 			};
 		}
 
-		case Type.LoadPersisted: {
-			// Guard against double-loading (e.g. a re-mounted provider):
-			// items already in the queue keep their current state.
-			const existingIds = new Set(
-				state.queue.map( ( item ) => item.id )
-			);
-			return {
-				...state,
-				queue: [
-					...state.queue,
-					...action.items.filter(
-						( item ) => ! existingIds.has( item.id )
-					),
-				],
-			};
-		}
+		case Type.SetInterrupted:
+			return { ...state, interrupted: action.items };
 
 		case Type.RegisterCallbacks: {
 			return {
 				...state,
-				queue: state.queue.map( ( item ): QueueItem =>
+				interrupted: state.interrupted.map( ( item ): QueueItem =>
 					item.id === action.id
 						? {
 								...item,

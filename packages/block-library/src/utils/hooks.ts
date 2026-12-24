@@ -272,7 +272,9 @@ export function useResumeUploadFromMarker( {
 	const item = useSelect(
 		( select ) =>
 			uploadId
-				? unlock( select( uploadStore ) ).getResumableItem( uploadId )
+				? unlock( select( uploadStore ) )
+						.getInterruptedItems()
+						.find( ( { id }: { id: string } ) => id === uploadId )
 				: undefined,
 		[ uploadId ]
 	);

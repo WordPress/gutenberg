@@ -35,7 +35,7 @@ async function createSessionAfterCrash( id = 'interrupted' ) {
 	createSession().actions.addItem( { id, file: createFile() } );
 	await expect.poll( getStoredIds ).toEqual( [ id ] );
 	const session = createSession();
-	await session.actions.loadPersistedQueue();
+	await session.actions.loadInterruptedUploads();
 	return session;
 }
 
@@ -87,17 +87,49 @@ describe( 'resuming interrupted uploads', () => {
 	it( 'loads an interrupted upload with a new preview', async () => {
 		const { selectors } = await createSessionAfterCrash();
 
-		const [ item ] = selectors.getResumableItems();
+		const [ item ] = selectors.getInterruptedItems();
 		expect( item.id ).toBe( 'interrupted' );
 		expect( item.attachment.url ).toMatch( /^blob:/ );
+	} );
+
+	it( 'keeps the URL of a file that is already on the server', async () => {
+		const { actions } = createSession();
+		actions.addItem( { id: 'interrupted', file: createFile() } );
+		actions.finishOperation( 'interrupted', {
+			attachment: { id: 1, url: 'https://example.org/image.jpg' },
+		} );
+		await expect
+			.poll( async () => ( await getAllItems() )[ 0 ]?.attachment?.id )
+			.toBe( 1 );
+
+		const { actions: nextActions, selectors } = createSession();
+		await nextActions.loadInterruptedUploads();
+
+		expect( selectors.getInterruptedItems()[ 0 ].attachment.url ).toBe(
+			'https://example.org/image.jpg'
+		);
+	} );
+
+	it( 'leaves an interrupted upload alone when the network comes back', async () => {
+		const { actions, selectors } = await createSessionAfterCrash();
+
+		await actions.resumeQueue();
+
+		expect( selectors.getAllItems() ).toEqual( [] );
+	} );
+
+	it( 'does not report an interrupted upload as in progress', async () => {
+		const { selectors } = await createSessionAfterCrash();
+
+		expect( selectors.isUploading() ).toBe( false );
 	} );
 
 	it( 'processes interrupted uploads after resuming', async () => {
 		const { actions, selectors } = await createSessionAfterCrash();
 
-		await actions.resumePersistedQueue();
+		await actions.resumeInterruptedUploads();
 
-		expect( selectors.getResumableItems() ).toEqual( [] );
+		expect( selectors.getInterruptedItems() ).toEqual( [] );
 		expect( selectors.getItem( 'interrupted' ).status ).toBe(
 			ItemStatus.Processing
 		);
@@ -108,9 +140,9 @@ describe( 'resuming interrupted uploads', () => {
 		actions.addItem( { id: 'new', file: createFile() } );
 		await expect.poll( getStoredIds ).toEqual( [ 'interrupted', 'new' ] );
 
-		await actions.discardPersistedQueue();
+		await actions.discardInterruptedUploads();
 
 		await expect.poll( getStoredIds ).toEqual( [ 'new' ] );
-		expect( selectors.getItem( 'interrupted' ) ).toBeUndefined();
+		expect( selectors.getInterruptedItems() ).toEqual( [] );
 	} );
 } );
