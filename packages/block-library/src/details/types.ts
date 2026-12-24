@@ -1,3 +1,4 @@
+import type { RichTextData } from '@wordpress/rich-text';
 import type { StyledBlockAttributes } from '../utils/types';
 
 export interface DetailsAttributes extends StyledBlockAttributes {
@@ -9,7 +10,7 @@ export interface DetailsAttributes extends StyledBlockAttributes {
 	/**
 	 * Summary text for the details element.
 	 */
-	summary?: string;
+	summary?: string | RichTextData;
 
 	/**
 	 * Name attribute for grouping details elements.

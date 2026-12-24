@@ -234,6 +234,29 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that featured images declare their printed size as `contain-intrinsic-size`.
+	 *
+	 * @covers ::render_block_core_latest_posts
+	 */
+	public function test_render_block_core_latest_posts_sets_featured_image_intrinsic_size() {
+		$attributes = array(
+			'displayFeaturedImage'   => true,
+			'postsToShow'            => 1,
+			'orderBy'                => 'date',
+			'order'                  => 'DESC',
+			'excerptLength'          => 0,
+			'featuredImageSizeSlug'  => 'thumbnail',
+			'addLinkToFeaturedImage' => false,
+		);
+
+		$image = new WP_HTML_Tag_Processor( gutenberg_render_block_core_latest_posts( $attributes ) );
+		$this->assertTrue( $image->next_tag( 'img' ), 'The featured image should be rendered.' );
+
+		$intrinsic_size = sprintf( 'contain-intrinsic-size:%dpx %dpx;', $image->get_attribute( 'width' ), $image->get_attribute( 'height' ) );
+		$this->assertStringContainsString( $intrinsic_size, (string) $image->get_attribute( 'style' ) );
+	}
+
+	/**
 	 * Tests that recursion is prevented when a Latest Posts block displays itself.
 	 *
 	 * When a Latest Posts block is added to a post and that post is then displayed

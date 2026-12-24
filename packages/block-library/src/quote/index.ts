@@ -4,12 +4,13 @@ import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import save from './save';
 import transforms from './transforms';
 import type { QuoteAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< QuoteAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -43,7 +44,6 @@ export const settings: BlockModule< QuoteAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< QuoteAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
