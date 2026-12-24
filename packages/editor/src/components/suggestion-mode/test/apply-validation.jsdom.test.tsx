@@ -370,6 +370,80 @@ describe( 'accepting an attribute suggestion', () => {
 			expect( errors() ).toEqual( [ GONE ] );
 		} );
 
+		describe.each( [
+			[
+				'removal',
+				'pending-remove',
+				{ type: 'block-remove', blockName: GROUP },
+			],
+			[
+				'insertion',
+				'pending-insert',
+				{ type: 'block-insert-after', blockName: GROUP },
+			],
+			[
+				'move',
+				'pending-move',
+				{
+					type: 'block-move',
+					blockName: GROUP,
+					fromParentClientId: null,
+					fromIndex: 0,
+					toParentClientId: null,
+				},
+			],
+		] )( 'a suggested %s', ( _label, markerType, operation ) => {
+			const otherAuthors = {
+				type: markerType,
+				authorId: 4,
+				commentId: 5,
+			};
+
+			it.each( [
+				[ 'was withdrawn', { noteId: [ NOTE ] } ],
+				[
+					"was withdrawn and another author's is on the block",
+					{ noteId: [ 5, NOTE ], suggestion: otherAuthors },
+				],
+			] )( 'is refused when it %s', async ( _case, metadata ) => {
+				const { accept, attributes, saves, errors } = setup( {
+					metadata,
+				} );
+				await accept( payloadOf( [ operation ] ) );
+				expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+				expect( saves ).toEqual( [] );
+				expect( errors() ).toEqual( [ GONE ] );
+			} );
+
+			it( 'is refused when the block now shows another kind of suggestion', async () => {
+				const metadata = proposing( { anchor: 'intro' } );
+				const { accept, attributes, saves, errors } = setup( {
+					metadata,
+				} );
+				await accept( payloadOf( [ operation ] ) );
+				expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+				expect( saves ).toEqual( [] );
+				expect( errors() ).toEqual( [ CHANGED ] );
+			} );
+
+			it( 'is accepted while the block still shows it', async () => {
+				const { accept, attributes, errors, successes } = setup( {
+					metadata: {
+						noteId: [ NOTE ],
+						suggestion: {
+							type: markerType,
+							authorId: 3,
+							commentId: NOTE,
+						},
+					},
+				} );
+				await accept( payloadOf( [ operation ] ) );
+				expect( errors() ).toEqual( [] );
+				expect( successes() ).toHaveLength( 1 );
+				expect( attributes()?.metadata?.suggestion ).toBeUndefined();
+			} );
+		} );
+
 		it( 'accepts when the only difference is a value the block already has', async () => {
 			const { accept, attributes, errors } = setup( {
 				anchor: 'intro',
