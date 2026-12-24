@@ -334,14 +334,14 @@ class Gutenberg_REST_Attachments_Controller extends WP_REST_Attachments_Controll
 				'type'              => 'integer',
 				'minimum'           => 1,
 				'description'       => __( 'ID of the attachment the uploaded image was edited from. Recorded in the new attachment\'s metadata, as the edit endpoint does.', 'gutenberg' ),
-				'validate_callback' => static function ( $value, $request, $param ) {
+				'validate_callback' => static function ( $value, WP_REST_Request $request, string $param ) {
 					// Re-apply the schema checks a custom validate_callback replaces.
 					$valid = rest_validate_request_arg( $value, $request, $param );
 					if ( is_wp_error( $valid ) ) {
 						return $valid;
 					}
 
-					if ( ! wp_attachment_is_image( (int) $value ) ) {
+					if ( ! wp_attachment_is_image( absint( $value ) ) ) {
 						return new WP_Error(
 							'rest_invalid_param',
 							__( 'Invalid parent image.', 'gutenberg' ),
@@ -370,7 +370,7 @@ class Gutenberg_REST_Attachments_Controller extends WP_REST_Attachments_Controll
 	 */
 	public function create_item_permissions_check( $request ) {
 		// Recording an edit relation requires being allowed to edit the source, as the edit endpoint requires.
-		if ( ! empty( $request['parent_image'] ) && ! current_user_can( 'edit_post', (int) $request['parent_image'] ) ) {
+		if ( ! empty( $request['parent_image'] ) && ! current_user_can( 'edit_post', absint( $request['parent_image'] ) ) ) {
 			return new WP_Error(
 				'rest_cannot_edit_image',
 				__( 'Sorry, you are not allowed to edit this image.', 'gutenberg' ),
@@ -513,7 +513,7 @@ class Gutenberg_REST_Attachments_Controller extends WP_REST_Attachments_Controll
 	 *
 	 * @param int $attachment_id ID of the new attachment.
 	 * @param int $parent_id     ID of the attachment it was edited from.
-	 * @return array The updated attachment metadata.
+	 * @return array<string, mixed> The updated attachment metadata.
 	 */
 	private function record_parent_image( int $attachment_id, int $parent_id ): array {
 		$metadata = wp_get_attachment_metadata( $attachment_id );
@@ -557,7 +557,11 @@ class Gutenberg_REST_Attachments_Controller extends WP_REST_Attachments_Controll
 		}
 
 		/** This filter is documented in wp-includes/rest-api/endpoints/class-wp-rest-attachments-controller.php */
-		$metadata = apply_filters( 'wp_edited_image_metadata', $metadata, $attachment_id, $parent_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		$filtered = apply_filters( 'wp_edited_image_metadata', $metadata, $attachment_id, $parent_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		if ( is_array( $filtered ) ) {
+			/** @var array<string, mixed> $filtered */
+			$metadata = $filtered;
+		}
 
 		wp_update_attachment_metadata( $attachment_id, $metadata );
 

@@ -338,7 +338,7 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 	 * @param int|null $parent_image Attachment the upload was edited from.
 	 * @return WP_REST_Response Response.
 	 */
-	private function create_edited_image_response( $parent_image = null ) {
+	private function create_edited_image_response( ?int $parent_image = null ): WP_REST_Response {
 		$request = new WP_REST_Request( 'POST', '/wp/v2/media' );
 		$request->set_header( 'Content-Type', 'image/jpeg' );
 		$request->set_header( 'Content-Disposition', 'attachment; filename=canola-edited.jpg' );
@@ -346,9 +346,47 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 		if ( null !== $parent_image ) {
 			$request->set_param( 'parent_image', $parent_image );
 		}
-		$request->set_body( file_get_contents( DIR_TESTDATA . '/images/canola.jpg' ) );
+		$request->set_body( (string) file_get_contents( DIR_TESTDATA . '/images/canola.jpg' ) );
 
 		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
+	 * Creates the image attachment an edit starts from.
+	 *
+	 * @return int Attachment ID.
+	 */
+	private function create_source_image(): int {
+		$id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$this->assertIsInt( $id );
+		return $id;
+	}
+
+	/**
+	 * Uploads an edit of an attachment and returns the response data.
+	 *
+	 * @param int|null $parent_image Attachment the upload was edited from.
+	 * @return array{id: int, edit_root?: int, media_details: array<string, mixed>} Response data.
+	 */
+	private function create_edited_image( ?int $parent_image = null ): array {
+		$response = $this->create_edited_image_response( $parent_image );
+		$this->assertSame( 201, $response->get_status() );
+
+		/** @var array{id: int, edit_root?: int, media_details: array<string, mixed>} $data */
+		$data = $response->get_data();
+		return $data;
+	}
+
+	/**
+	 * Reads attachment metadata, including keys core does not document.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return array<string, mixed> Metadata.
+	 */
+	private function get_metadata( int $attachment_id ): array {
+		$metadata = wp_get_attachment_metadata( $attachment_id );
+		$this->assertIsArray( $metadata );
+		return $metadata;
 	}
 
 	/**
@@ -357,28 +395,27 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 	 * @covers ::create_item
 	 * @covers ::record_parent_image
 	 */
-	public function test_create_item_records_parent_image() {
+	public function test_create_item_records_parent_image(): void {
 		wp_set_current_user( self::$admin_id );
 
-		$parent_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$parent_id = $this->create_source_image();
 
-		$parent_metadata                              = wp_get_attachment_metadata( $parent_id );
+		$parent_metadata = $this->get_metadata( $parent_id );
+		$this->assertIsArray( $parent_metadata['image_meta'] );
 		$parent_metadata['image_meta']['credit']      = 'Photographer';
 		$parent_metadata['image_meta']['orientation'] = 6;
 		wp_update_attachment_metadata( $parent_id, $parent_metadata );
 
-		$response = $this->create_edited_image_response( $parent_id );
-		$this->assertSame( 201, $response->get_status() );
-
-		$data     = $response->get_data();
-		$metadata = wp_get_attachment_metadata( $data['id'] );
+		$data     = $this->create_edited_image( $parent_id );
+		$metadata = $this->get_metadata( $data['id'] );
 		$expected = array(
 			'attachment_id' => $parent_id,
-			'file'          => _wp_relative_upload_path( wp_get_original_image_path( $parent_id ) ),
+			'file'          => _wp_relative_upload_path( (string) wp_get_original_image_path( $parent_id ) ),
 		);
 
 		$this->assertSame( $expected, $metadata['parent_image'], 'The metadata records the source attachment.' );
 		$this->assertSame( $expected, $data['media_details']['parent_image'], 'The response reflects the source attachment.' );
+		$this->assertIsArray( $metadata['image_meta'] );
 		$this->assertSame( 'Photographer', $metadata['image_meta']['credit'], 'EXIF fields the new file lacks are copied from the source.' );
 		$this->assertSame( 1, $metadata['image_meta']['orientation'], 'The edited pixels are upright.' );
 	}
@@ -388,16 +425,21 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 	 *
 	 * @covers ::record_parent_image
 	 */
-	public function test_create_item_filters_the_edited_image_metadata() {
+	public function test_create_item_filters_the_edited_image_metadata(): void {
 		wp_set_current_user( self::$admin_id );
 
-		$parent_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
-		$received  = array();
+		$parent_id = $this->create_source_image();
+
+		$received_new_id    = 0;
+		$received_parent_id = 0;
+		$received_metadata  = array();
 
 		add_filter(
 			'wp_edited_image_metadata',
-			static function ( $new_image_meta, $new_attachment_id, $attachment_id ) use ( &$received ) {
-				$received                        = compact( 'new_image_meta', 'new_attachment_id', 'attachment_id' );
+			static function ( array $new_image_meta, int $new_attachment_id, int $attachment_id ) use ( &$received_new_id, &$received_parent_id, &$received_metadata ): array {
+				$received_new_id                 = $new_attachment_id;
+				$received_parent_id              = $attachment_id;
+				$received_metadata               = $new_image_meta;
 				$new_image_meta['original_root'] = $attachment_id;
 				return $new_image_meta;
 			},
@@ -405,15 +447,13 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 			3
 		);
 
-		$response = $this->create_edited_image_response( $parent_id );
-		$this->assertSame( 201, $response->get_status() );
+		$new_id = $this->create_edited_image( $parent_id )['id'];
 
-		$new_id = $response->get_data()['id'];
-
-		$this->assertSame( $new_id, $received['new_attachment_id'], 'The filter receives the new attachment.' );
-		$this->assertSame( $parent_id, $received['attachment_id'], 'The filter receives the source attachment.' );
-		$this->assertSame( $parent_id, $received['new_image_meta']['parent_image']['attachment_id'], 'The filter sees the recorded source.' );
-		$this->assertSame( $parent_id, wp_get_attachment_metadata( $new_id )['original_root'], 'The filtered metadata is what gets saved.' );
+		$this->assertSame( $new_id, $received_new_id, 'The filter receives the new attachment.' );
+		$this->assertSame( $parent_id, $received_parent_id, 'The filter receives the source attachment.' );
+		$this->assertIsArray( $received_metadata['parent_image'] );
+		$this->assertSame( $parent_id, $received_metadata['parent_image']['attachment_id'], 'The filter sees the recorded source.' );
+		$this->assertSame( $parent_id, $this->get_metadata( $new_id )['original_root'], 'The filtered metadata is what gets saved.' );
 	}
 
 	/**
@@ -421,60 +461,63 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 	 *
 	 * @covers ::record_parent_image
 	 */
-	public function test_create_item_records_the_edit_root() {
+	public function test_create_item_records_the_edit_root(): void {
 		wp_set_current_user( self::$admin_id );
 
-		$root_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$root_id = $this->create_source_image();
 
-		$first_id = $this->create_edited_image_response( $root_id )->get_data()['id'];
+		$first_id = $this->create_edited_image( $root_id )['id'];
 		$this->assertSame( $root_id, gutenberg_get_edit_root_attachment_id( $first_id ), 'An edit of an unedited image points at its source.' );
 
-		$second = $this->create_edited_image_response( $first_id )->get_data();
+		$second = $this->create_edited_image( $first_id );
 		$this->assertSame( $root_id, gutenberg_get_edit_root_attachment_id( $second['id'] ), 'An edit of an edited image points at the top of the chain.' );
-		$this->assertSame( $root_id, $second['edit_root'], 'The create response reports the recorded edit root.' );
+		$this->assertSame( $root_id, $second['edit_root'] ?? null, 'The create response reports the recorded edit root.' );
 	}
 
 	/**
 	 * @covers ::create_item
 	 */
-	public function test_create_item_without_parent_image_records_nothing() {
+	public function test_create_item_without_parent_image_records_nothing(): void {
 		wp_set_current_user( self::$admin_id );
 
-		$response = $this->create_edited_image_response();
-		$this->assertSame( 201, $response->get_status() );
-
-		$metadata = wp_get_attachment_metadata( $response->get_data()['id'] );
+		$metadata = $this->get_metadata( $this->create_edited_image()['id'] );
 		$this->assertArrayNotHasKey( 'parent_image', $metadata );
 	}
 
 	/**
 	 * @covers ::get_endpoint_args_for_item_schema
 	 */
-	public function test_create_item_rejects_a_parent_image_that_is_not_an_image() {
+	public function test_create_item_rejects_a_parent_image_that_is_not_an_image(): void {
 		wp_set_current_user( self::$admin_id );
 
-		$post_id  = self::factory()->post->create();
+		$post_id = self::factory()->post->create();
+		$this->assertIsInt( $post_id );
 		$response = $this->create_edited_image_response( $post_id );
 
 		$this->assertSame( 400, $response->get_status() );
-		$this->assertSame( 'rest_invalid_param', $response->get_data()['code'] );
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertSame( 'rest_invalid_param', $data['code'] );
 	}
 
 	/**
 	 * @covers ::create_item_permissions_check
 	 */
-	public function test_create_item_requires_permission_to_edit_the_parent_image() {
+	public function test_create_item_requires_permission_to_edit_the_parent_image(): void {
 		wp_set_current_user( self::$admin_id );
-		$parent_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$parent_id = $this->create_source_image();
 
 		// Authors can upload, but cannot edit another user's attachment.
 		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		$this->assertIsInt( $author_id );
 		wp_set_current_user( $author_id );
 
 		$response = $this->create_edited_image_response( $parent_id );
 
 		$this->assertSame( 403, $response->get_status() );
-		$this->assertSame( 'rest_cannot_edit_image', $response->get_data()['code'] );
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertSame( 'rest_cannot_edit_image', $data['code'] );
 	}
 
 	public function test_prepare_item() {
@@ -558,10 +601,6 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 	 * @covers ::sideload_item_permissions_check
 	 */
 	public function test_sideload_item_year_month_based_folders() {
-		if ( version_compare( get_bloginfo( 'version' ), '6.6-beta1', '<' ) ) {
-			$this->markTestSkipped( 'This test requires WordPress 6.6+' );
-		}
-
 		update_option( 'uploads_use_yearmonth_folders', 1 );
 
 		wp_set_current_user( self::$admin_id );
@@ -616,10 +655,6 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 	 * @covers ::sideload_item_permissions_check
 	 */
 	public function test_sideload_item_year_month_based_folders_page_post_type() {
-		if ( version_compare( get_bloginfo( 'version' ), '6.6-beta1', '<' ) ) {
-			$this->markTestSkipped( 'This test requires WordPress 6.6+' );
-		}
-
 		update_option( 'uploads_use_yearmonth_folders', 1 );
 
 		wp_set_current_user( self::$admin_id );
