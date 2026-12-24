@@ -11,37 +11,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Load script module registration.
-$modules_file = __DIR__ . '/modules.php';
-if ( file_exists( $modules_file ) ) {
-	require_once $modules_file;
+if ( file_exists( __DIR__ . '/modules.php' ) ) {
+	require_once __DIR__ . '/modules.php';
 }
 
 // Load script registration.
-$scripts_file = __DIR__ . '/scripts.php';
-if ( file_exists( $scripts_file ) ) {
-	require_once $scripts_file;
+if ( file_exists( __DIR__ . '/scripts.php' ) ) {
+	require_once __DIR__ . '/scripts.php';
 }
 
 // Load style registration.
-$styles_file = __DIR__ . '/styles.php';
-if ( file_exists( $styles_file ) ) {
-	require_once $styles_file;
+if ( file_exists( __DIR__ . '/styles.php' ) ) {
+	require_once __DIR__ . '/styles.php';
 }
 
 // Load routes registration.
-$routes_file = __DIR__ . '/routes.php';
-if ( file_exists( $routes_file ) ) {
-	require_once $routes_file;
+if ( file_exists( __DIR__ . '/routes.php' ) ) {
+	require_once __DIR__ . '/routes.php';
 }
 
 // Load widgets registration.
-$widgets_file = __DIR__ . '/widgets.php';
-if ( file_exists( $widgets_file ) ) {
-	require_once $widgets_file;
+if ( file_exists( __DIR__ . '/widgets.php' ) ) {
+	require_once __DIR__ . '/widgets.php';
 }
 
 // Load pages registration.
-$pages_file = __DIR__ . '/pages.php';
-if ( file_exists( $pages_file ) ) {
-	require_once $pages_file;
+if ( file_exists( __DIR__ . '/pages.php' ) ) {
+	require_once __DIR__ . '/pages.php';
 }
