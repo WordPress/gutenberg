@@ -121,7 +121,7 @@ function block_core_gallery_is_valid_caption_position( $value ) {
 /**
  * Returns Gallery-specific responsive aspect ratio rules for a viewport.
  *
- * Unlike the column and crop rules, these are not scoped to the Flex layout:
+ * Unlike the layout-specific column and crop rules,
  * the aspect ratio applies to the images in every Gallery layout. They also
  * cover dynamic galleries, whose images are rendered by the Gallery rather than
  * carrying their own block attributes.
@@ -492,6 +492,7 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 	$layout         = is_array( $attributes['layout'] ?? null ) ? $attributes['layout'] : array();
 	$layout_type    = $layout['type'] ?? null;
 	$is_flex_layout = ! is_string( $layout_type ) || '' === $layout_type || 'flex' === $layout_type;
+	$is_grid_layout = 'grid' === $layout_type;
 
 	// In dynamic mode the gallery's images are resolved at render time instead of
 	// being authored as inner blocks, so `save.jsx` persists at most the
@@ -553,6 +554,8 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 			if ( $attributes['imageCrop'] ?? true ) {
 				$gallery_classes .= ' is-cropped';
 			}
+		} elseif ( $is_grid_layout && ( $attributes['gridImageCrop'] ?? false ) ) {
+			$gallery_classes .= ' is-cropped';
 		}
 		$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => $gallery_classes ) );
 
@@ -591,9 +594,10 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 		}
 	}
 
-	// Aspect ratio and caption position need per-instance styles in every layout.
+	// Aspect ratio, caption position, and Grid cropping can require instance styles.
 	$has_viewport_aspect_ratio  = false;
 	$viewport_caption_positions = array();
+	$viewport_grid_image_crop   = array();
 	foreach ( $responsive_media_queries as $breakpoint => $media_query ) {
 		$viewport_style = $style_attr[ $breakpoint ] ?? null;
 		if ( ! is_array( $viewport_style ) ) {
@@ -606,16 +610,21 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 		if ( $has_nested_images && block_core_gallery_is_valid_caption_position( $caption_position ) ) {
 			$viewport_caption_positions[ $breakpoint ] = $caption_position;
 		}
+		$grid_image_crop = $viewport_style['gridImageCrop'] ?? null;
+		if ( $is_grid_layout && $has_nested_images && is_bool( $grid_image_crop ) ) {
+			$viewport_grid_image_crop[ $breakpoint ] = $grid_image_crop;
+		}
 	}
 
 	/*
 	 * Only generate the gap styles — and, when nothing else needs it, the unique
 	 * classname that exists solely to scope them — if the theme has not opted out
-	 * of layout styles. Aspect ratio and caption position still apply.
+	 * of layout styles. Aspect ratio, caption position, and Grid cropping
+	 * still apply.
 	 */
 	$should_generate_gap_styles = $is_flex_layout && ! current_theme_supports( 'disable-layout-styles' );
 
-	if ( $should_generate_gap_styles || $has_viewport_aspect_ratio || $viewport_caption_positions ) {
+	if ( $should_generate_gap_styles || $has_viewport_aspect_ratio || $viewport_caption_positions || $viewport_grid_image_crop ) {
 		$unique_gallery_classname = wp_unique_id( 'wp-block-gallery-' );
 		$processed_content->add_class( $unique_gallery_classname );
 		$gallery_styles = array();
@@ -708,6 +717,14 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 				$gallery_styles[] = array(
 					'selector'     => ".{$unique_gallery_classname}.wp-block-gallery.has-nested-images",
 					'declarations' => array( '--wp--gallery-caption-position' => "{$viewport_caption_positions[ $breakpoint ]} !important" ),
+					'rules_group'  => $media_query,
+				);
+			}
+
+			if ( isset( $viewport_grid_image_crop[ $breakpoint ] ) ) {
+				$gallery_styles[] = array(
+					'selector'     => ".{$unique_gallery_classname}.wp-block-gallery.has-nested-images:where(.is-layout-grid)",
+					'declarations' => array( '--wp--gallery-grid-image-crop' => $viewport_grid_image_crop[ $breakpoint ] ? 'true !important' : 'false !important' ),
 					'rules_group'  => $media_query,
 				);
 			}
