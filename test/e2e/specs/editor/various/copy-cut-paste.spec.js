@@ -606,6 +606,57 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		);
 	} );
 
+	test( 'should paste single line text over partial cross-block selection', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B block' );
+		// Partial select from both blocks.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		pageUtils.setClipboardData( { plainText: 'REPLACEMENT' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'A REPLACEMENT' },
+			},
+			{ name: 'core/paragraph', attributes: { content: 'block' } },
+		] );
+	} );
+
+	test( 'should paste text copied in the editor over partial cross-block selection', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B copied' );
+		// Copy part of a paragraph.
+		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 6 } );
+		await pageUtils.pressKeys( 'primary+c' );
+		// Partial select from both blocks.
+		await page.keyboard.press( 'ArrowLeft' );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'A copied' } },
+			{ name: 'core/paragraph', attributes: { content: 'copied' } },
+		] );
+	} );
+
 	test( 'should cut partial selection and merge like a normal `delete` - not forward', async ( {
 		editor,
 		page,
@@ -823,6 +874,28 @@ Paragra‸</code></pre>
 <!-- /wp:list-item --></ul>
 <!-- /wp:list -->`
 		);
+	} );
+
+	test( 'should paste list in an empty item of an existing list', async ( {
+		page,
+		pageUtils,
+		editor,
+	} ) => {
+		pageUtils.setClipboardData( { html: '<ul><li>x</li><li>y</li></ul>' } );
+		await editor.insertBlock( { name: 'core/list' } );
+		await page.keyboard.type( 'a' );
+		await page.keyboard.press( 'Enter' );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/list',
+				innerBlocks: [
+					{ attributes: { content: 'a' } },
+					{ attributes: { content: 'x' } },
+					{ attributes: { content: 'y' } },
+				],
+			},
+		] );
 	} );
 
 	test( 'should link selection', async ( { pageUtils, editor } ) => {
@@ -1298,6 +1371,88 @@ Paragra‸</code></pre>
 		] );
 	} );
 
+	test( 'should fall back to paragraph when target block is not allowed', async ( {
+		pageUtils,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { allowedBlocks: [ 'core/paragraph' ] },
+			innerBlocks: [ { name: 'core/paragraph' } ],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Empty block' } )
+			.click();
+		pageUtils.setClipboardData( {
+			plainText:
+				'Lorem ipsum.\n\nhttps://www.youtube.com/watch?v=FcTLMTyD2DU\n\nDolor sit amet.',
+			html: '<p>Lorem ipsum.</p><h2>Heading text.</h2><p>https://www.youtube.com/watch?v=FcTLMTyD2DU</p><p>Dolor sit amet.</p>',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Lorem ipsum.' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Heading text.' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: {
+							content:
+								'<a href="https://www.youtube.com/watch?v=FcTLMTyD2DU">https://www.youtube.com/watch?v=FcTLMTyD2DU</a>',
+						},
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Dolor sit amet.' },
+					},
+				],
+			},
+		] );
+	} );
+
+	test( 'should fall back to paragraph when replacing selected blocks', async ( {
+		pageUtils,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { allowedBlocks: [ 'core/paragraph' ] },
+			innerBlocks: [
+				{ name: 'core/paragraph', attributes: { content: 'a' } },
+				{ name: 'core/paragraph', attributes: { content: 'b' } },
+			],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.filter( { hasText: 'b' } )
+			.click();
+		await pageUtils.pressKeys( 'primary+a', { times: 2 } );
+		pageUtils.setClipboardData( { html: '<h2>x</h2><p>y</p>' } );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'x' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'y' },
+					},
+				],
+			},
+		] );
+	} );
+
 	test( 'should copy the block when its entire text is selected', async ( {
 		editor,
 		page,
@@ -1369,6 +1524,95 @@ Paragra‸</code></pre>
 				attributes: { content: 'A heading‸', level: 3 },
 			},
 		] );
+	} );
+
+	test( 'should not cut a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		// Pasting shows whether the block was written to the clipboard.
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ attributes: { content: 'Locked' } },
+				{ attributes: { content: '' } },
+			] );
+		await expect(
+			page.getByTestId( 'snackbar' ).filter( { hasText: 'Moved' } )
+		).toBeHidden();
+	} );
+
+	test( 'should cut text selected inside a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked text', lock: { remove: true } },
+		} );
+		await editor.canvas.getByText( 'Locked text' ).click();
+		await page.keyboard.press( 'End' );
+		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 4 } );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ attributes: { content: 'Locked ' } },
+				{ attributes: { content: 'text' } },
+			] );
+	} );
+
+	test( 'should not cut a partial selection that includes a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await editor.insertBlock( {
+			name: 'core/spacer',
+			attributes: { lock: { remove: true } },
+		} );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B block' );
+		// Partial select from outer blocks.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () =>
+					window.wp.data
+						.select( 'core/block-editor' )
+						.getSelectedBlockCount()
+				)
+			)
+			.toBe( 3 );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'A block' } },
+				{ name: 'core/spacer' },
+				{ name: 'core/paragraph', attributes: { content: 'B block' } },
+			] );
 	} );
 
 	test.describe( 'Bound text', () => {
@@ -1445,5 +1689,56 @@ Paragra‸</code></pre>
 				},
 			] );
 		} );
+	} );
+} );
+
+test.describe( 'Paste with disabled blocks (@firefox, @webkit)', () => {
+	test.beforeEach( async ( { admin, requestUtils } ) => {
+		await requestUtils.setPreferences( 'core', {
+			hiddenBlockTypes: [ 'core/embed', 'core/math' ],
+		} );
+		await admin.createNewPost();
+	} );
+
+	test.afterEach( async ( { requestUtils } ) => {
+		await requestUtils.resetPreferences();
+	} );
+
+	// See https://github.com/WordPress/gutenberg/issues/27835
+	test( 'should paste a URL among paragraphs as a link in a group', async ( {
+		pageUtils,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			innerBlocks: [ { name: 'core/paragraph' } ],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Empty block' } )
+			.click();
+		pageUtils.setClipboardData( {
+			plainText: 'a\n\nhttps://www.youtube.com/watch?v=FcTLMTyD2DU\n\nb',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} )
+		).toHaveText( [
+			'a',
+			'https://www.youtube.com/watch?v=FcTLMTyD2DU',
+			'b',
+		] );
+	} );
+
+	test( 'should paste a formula as text', async ( { pageUtils, editor } ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		pageUtils.setClipboardData( { plainText: '$$x^2 + y$$' } );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} )
+		).toHaveText( '$$x^2 + y$$' );
 	} );
 } );

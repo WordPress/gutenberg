@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	FormFileUpload,
 	Placeholder,
 	DropZone,
@@ -50,7 +50,7 @@ const InsertFromURLPopover = ( {
 				value={ src }
 				suffix={
 					<InputControlSuffixWrapper variant="control">
-						<Button
+						<WCButton
 							size="small"
 							icon={ keyboardReturn }
 							label={ __( 'Apply' ) }
@@ -93,7 +93,7 @@ const URLSelectionUI = ( {
 
 	return (
 		<div className="block-editor-media-placeholder__url-input-container">
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				className="block-editor-media-placeholder__button"
 				onClick={ openURLInput }
@@ -103,7 +103,7 @@ const URLSelectionUI = ( {
 				ref={ setPopoverAnchor }
 			>
 				{ __( 'Insert from URL' ) }
-			</Button>
+			</WCButton>
 			{ isURLInputVisible && (
 				<InsertFromURLPopover
 					src={ src }
@@ -429,7 +429,7 @@ export function MediaPlaceholder( {
 	const renderCancelLink = () => {
 		return (
 			onCancel && (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					className="block-editor-media-placeholder__cancel-button"
 					title={ __( 'Cancel' ) }
@@ -437,7 +437,7 @@ export function MediaPlaceholder( {
 					onClick={ onCancel }
 				>
 					{ __( 'Cancel' ) }
-				</Button>
+				</WCButton>
 			)
 		);
 	};
@@ -458,14 +458,14 @@ export function MediaPlaceholder( {
 		return (
 			onToggleFeaturedImage && (
 				<div className="block-editor-media-placeholder__url-input-container">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						className="block-editor-media-placeholder__button"
 						onClick={ onToggleFeaturedImage }
 						variant="secondary"
 					>
 						{ __( 'Use featured image' ) }
-					</Button>
+					</WCButton>
 				</div>
 			)
 		);
@@ -474,7 +474,7 @@ export function MediaPlaceholder( {
 	const renderMediaUploadChecked = () => {
 		const defaultButton = ( { open }: { open: () => void } ) => {
 			return (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ () => {
@@ -482,7 +482,7 @@ export function MediaPlaceholder( {
 					} }
 				>
 					{ __( 'Media Library' ) }
-				</Button>
+				</WCButton>
 			);
 		};
 		const libraryButton = mediaLibraryButton ?? defaultButton;
@@ -516,7 +516,7 @@ export function MediaPlaceholder( {
 						render={ ( { openFileDialog } ) => {
 							const content = (
 								<>
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										variant="primary"
 										className={ clsx(
@@ -526,7 +526,7 @@ export function MediaPlaceholder( {
 										onClick={ openFileDialog }
 									>
 										{ _x( 'Upload', 'verb' ) }
-									</Button>
+									</WCButton>
 									{ uploadMediaLibraryButton }
 									{ renderUrlSelectionUI() }
 									{ renderFeaturedImageToggle() }
@@ -546,7 +546,7 @@ export function MediaPlaceholder( {
 					{ renderDropZone() }
 					<FormFileUpload
 						render={ ( { openFileDialog } ) => (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								onClick={ openFileDialog }
 								variant="primary"
@@ -556,7 +556,7 @@ export function MediaPlaceholder( {
 								) }
 							>
 								{ _x( 'Upload', 'verb' ) }
-							</Button>
+							</WCButton>
 						) }
 						onChange={ onUpload }
 						accept={ computedAccept }

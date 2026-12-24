@@ -1,7 +1,6 @@
 import { usePrevious } from '@wordpress/compose';
 import { useState, useLayoutEffect } from '@wordpress/element';
 import { getRectangleFromRange } from '@wordpress/dom';
-import type { FormatType } from '../types';
 import { ownsSelection } from '../owns-selection';
 
 /**
@@ -160,7 +159,25 @@ function getAnchor(
 	);
 }
 
-const DEFAULT_SETTINGS = {
+/**
+ * The settings `useAnchor` reads to find the format element to anchor to.
+ */
+type UseAnchorSettings = {
+	/**
+	 * The tag name of the format element.
+	 */
+	tagName: string;
+	/**
+	 * The class name of the format element.
+	 */
+	className?: string | null;
+	/**
+	 * Whether the format is active. A change in this value updates the anchor.
+	 */
+	isActive?: boolean;
+};
+
+const DEFAULT_SETTINGS: UseAnchorSettings = {
 	tagName: '',
 	className: '',
 };
@@ -173,7 +190,9 @@ const DEFAULT_SETTINGS = {
  *
  * @param obj                        Named parameters.
  * @param obj.editableContentElement The element containing the editable content.
- * @param obj.settings               The format type's settings.
+ * @param obj.settings               The tag name and class name of the
+ *                                   format element to anchor to, and whether
+ *                                   the format is active.
  * @return                           The active element or selection range.
  */
 export function useAnchor( {
@@ -181,19 +200,13 @@ export function useAnchor( {
 	settings,
 }: {
 	editableContentElement: HTMLElement | null;
-	settings?: FormatType;
+	settings?: UseAnchorSettings;
 } ): Element | VirtualAnchorElement | undefined | null {
-	const { tagName, className } = settings ?? DEFAULT_SETTINGS;
-
-	// `isActive` is not a property of `FormatType`, but it has made its way into
-	// `settings` in certain cases (see `core/link` format). Avoid making this
-	// exception "public" in the function signature: tell TS how to look for it
-	// dynamically.
-	const isActive = !! (
-		settings &&
-		'isActive' in settings &&
-		settings.isActive
-	);
+	const {
+		tagName,
+		className,
+		isActive = false,
+	} = settings ?? DEFAULT_SETTINGS;
 
 	const [ anchor, setAnchor ] = useState( () =>
 		getAnchor( editableContentElement, tagName, className ?? '' )
