@@ -23,7 +23,7 @@ import type {
 } from 'react';
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { store as noticesStore } from '@wordpress/notices';
-import { media as icon } from '@wordpress/icons';
+import { media as icon, plugins as pluginsIcon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
 import { ALLOWED_MEDIA_TYPES } from './constants';
 import type { MediaContainerProps, MediaTextMedia } from './types';
@@ -63,7 +63,7 @@ function ToolbarEditButton( {
 	mediaId?: number;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
-	toggleUseFeaturedImage: () => void;
+	toggleUseFeaturedImage?: () => void;
 	useFeaturedImage: boolean;
 } ) {
 	return (
@@ -91,7 +91,7 @@ function PlaceholderContainer( {
 	className?: string;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
-	toggleUseFeaturedImage: () => void;
+	toggleUseFeaturedImage?: () => void;
 } ) {
 	const { createErrorNotice } = useDispatch( noticesStore );
 
@@ -152,13 +152,15 @@ function MediaContainer(
 		featuredImageURL,
 		featuredImageAlt,
 		refMedia,
+		lockUrlControls,
+		lockUrlControlsMessage,
 	} = props;
 
 	const isTemporaryMedia = ! mediaId && isBlobURL( mediaUrl );
 
 	const { toggleSelection } = useDispatch( blockEditorStore );
 
-	const toolbarEditButton = (
+	const toolbarEditButton = ! lockUrlControls && (
 		<ToolbarEditButton
 			onSelectMedia={ onSelectMedia }
 			mediaUrl={
@@ -173,6 +175,11 @@ function MediaContainer(
 	);
 
 	if ( mediaUrl || featuredImageURL || useFeaturedImage ) {
+		// `mediaType` may be unset when the media comes from a block binding
+		// (e.g. a pattern override) rather than a media library selection.
+		// Default to rendering an image so the bound media is visible in the editor.
+		const mediaTypeToRender = mediaType || 'image';
+
 		const onResizeStart = () => {
 			toggleSelection( false );
 		};
@@ -250,9 +257,11 @@ function MediaContainer(
 				ref={ ref }
 			>
 				{ toolbarEditButton }
-				{ ( mediaTypeRenderers[ mediaType! ] || noop )() }
+				{ ( mediaTypeRenderers[ mediaTypeToRender ] || noop )() }
 				{ isTemporaryMedia && <WCSpinner /> }
-				{ ! useFeaturedImage && <PlaceholderContainer { ...props } /> }
+				{ ! useFeaturedImage && ! lockUrlControls && (
+					<PlaceholderContainer { ...props } />
+				) }
 				{ ! featuredImageURL && useFeaturedImage && (
 					<Placeholder
 						className="wp-block-media-text--placeholder-image"
@@ -261,6 +270,18 @@ function MediaContainer(
 					/>
 				) }
 			</ResizableBoxContainer>
+		);
+	}
+
+	if ( lockUrlControls ) {
+		return (
+			<Placeholder
+				className={ className }
+				icon={ <BlockIcon icon={ pluginsIcon } /> }
+				label={ __( 'Media area' ) }
+			>
+				{ lockUrlControlsMessage }
+			</Placeholder>
 		);
 	}
 

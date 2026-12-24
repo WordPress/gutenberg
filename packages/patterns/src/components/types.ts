@@ -155,6 +155,7 @@ export interface PatternOverridesControlsProps {
 	attributes: {
 		metadata?: BlockMetadata;
 		href?: string;
+		useFeaturedImage?: boolean;
 	};
 	setAttributes: ( attributes: { metadata: BlockMetadata } ) => void;
 	name: string;

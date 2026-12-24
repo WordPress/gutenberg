@@ -54,17 +54,25 @@ function PatternOverridesControls( {
 		return null;
 	}
 
-	const hasUnsupportedImageAttributes =
-		blockName === 'core/image' && !! attributes.href?.length;
+	const hasImageLink =
+		( blockName === 'core/image' || blockName === 'core/media-text' ) &&
+		!! attributes.href?.length;
+	const usesFeaturedImage =
+		blockName === 'core/media-text' && !! attributes.useFeaturedImage;
+	const hasUnsupportedImageAttributes = hasImageLink || usesFeaturedImage;
 
-	const helpText =
-		! hasOverrides && hasUnsupportedImageAttributes
-			? __(
-					`Overrides currently don't support image links. Remove the link first before enabling overrides.`
-				)
-			: __(
-					'Allow changes to this block throughout instances of this pattern.'
-				);
+	let helpText: string = __(
+		'Allow changes to this block throughout instances of this pattern.'
+	);
+	if ( ! hasOverrides && hasImageLink ) {
+		helpText = __(
+			`Overrides currently don't support image links. Remove the link first before enabling overrides.`
+		);
+	} else if ( ! hasOverrides && usesFeaturedImage ) {
+		helpText = __(
+			`Overrides currently don't support featured image. Choose an image first before enabling overrides.`
+		);
+	}
 
 	return (
 		<>

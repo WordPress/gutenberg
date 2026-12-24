@@ -7,6 +7,7 @@ import {
 } from '@wordpress/blocks';
 import Edit from '../edit';
 import { BlockContextProvider } from '../../block-context';
+import { PrivateBlockContext } from '../../block-list/private-block-context';
 
 const noop = () => null;
 
@@ -108,6 +109,56 @@ describe( 'Edit', () => {
 
 		expect( container ).toHaveTextContent( 'Ok' );
 	} );
+
+	it.each( [ 'url', 'mediaUrl' ] )(
+		'should discard a bound %s value that is not a URL',
+		( attributeName ) => {
+			const edit = ( {
+				attributes,
+			}: {
+				attributes: Record< string, unknown >;
+			} ) => String( attributes[ attributeName ] );
+			registerBlockType( 'core/test-block', {
+				attributes: { [ attributeName ]: { type: 'string' } },
+				apiVersion: 3,
+				category: 'text',
+				title: 'block title',
+				edit,
+				save: noop,
+			} );
+
+			const { container } = render(
+				<PrivateBlockContext.Provider
+					value={ {
+						bindableAttributes: [ attributeName ],
+						blockBindingsSources: {
+							'test/source': {
+								label: 'Test source',
+								getValues: () => ( {
+									[ attributeName ]: 'Field label',
+								} ),
+							},
+						},
+					} }
+				>
+					<Edit
+						name="core/test-block"
+						attributes={ {
+							metadata: {
+								bindings: {
+									[ attributeName ]: {
+										source: 'test/source',
+									},
+								},
+							},
+						} }
+					/>
+				</PrivateBlockContext.Provider>
+			);
+
+			expect( container ).toHaveTextContent( 'null' );
+		}
+	);
 
 	describe( 'light wrapper', () => {
 		it( 'should assign context', () => {
