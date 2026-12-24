@@ -142,7 +142,8 @@ const EditWithGeneratedProps = ( props: BlockEditPublicProps ) => {
 						values
 					) ) {
 						if (
-							attributeName === 'url' &&
+							( attributeName === 'url' ||
+								attributeName === 'mediaUrl' ) &&
 							// Sources return URLs as strings.
 							( ! value || ! isURLLike( value as string ) )
 						) {

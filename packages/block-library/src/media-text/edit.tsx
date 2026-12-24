@@ -51,7 +51,7 @@ import type {
 	MediaTextResolutionToolProps,
 } from './types';
 
-const { ResolutionTool, isURLLike } = unlock( blockEditorPrivateApis );
+const { ResolutionTool } = unlock( blockEditorPrivateApis );
 
 // this limits the resize to a safe zone to avoid making broken layouts
 const applyWidthConstraints = ( width: number ): number =>
@@ -211,7 +211,7 @@ function MediaTextEdit( {
 		mediaId,
 		mediaPosition,
 		mediaType,
-		mediaUrl: mediaUrlAttribute,
+		mediaUrl,
 		mediaWidth,
 		mediaSizeSlug,
 		rel,
@@ -220,10 +220,6 @@ function MediaTextEdit( {
 		useFeaturedImage,
 		metadata,
 	} = attributes;
-	const mediaUrl =
-		metadata?.bindings?.mediaUrl && ! isURLLike( mediaUrlAttribute )
-			? undefined
-			: mediaUrlAttribute;
 	const hasPatternOverrides =
 		!! patternOverrides ||
 		metadata?.bindings?.__default?.source === 'core/pattern-overrides';
