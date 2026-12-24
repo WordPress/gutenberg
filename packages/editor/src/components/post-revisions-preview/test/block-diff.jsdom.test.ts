@@ -8,6 +8,7 @@ import {
 } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
 import * as paragraphBlock from '@wordpress/block-library/build-module/paragraph/index.mjs';
+import * as imageBlock from '@wordpress/block-library/build-module/image/index.mjs';
 import * as groupBlock from '@wordpress/block-library/build-module/group/index.mjs';
 import {
 	diffRevisionContent,
@@ -76,6 +77,13 @@ describe( 'diffRevisionContent', () => {
 			);
 		}
 
+		if ( ! getBlockType( 'core/image' ) ) {
+			registerBlockType(
+				{ ...imageBlock.metadata, name: imageBlock.name } as never,
+				imageBlock.settings as never
+			);
+		}
+
 		registerDiffFormatTypes();
 	} );
 
@@ -87,7 +95,101 @@ describe( 'diffRevisionContent', () => {
 			unregisterBlockType( 'core/group' );
 		}
 
+		if ( getBlockType( 'core/image' ) ) {
+			unregisterBlockType( 'core/image' );
+		}
+
 		unregisterDiffFormatTypes();
+	} );
+
+	describe( 'image comparisons', () => {
+		const image = ( attributes: Record< string, unknown > = {} ) =>
+			serialize( [
+				createBlock( 'core/image', {
+					url: 'before.jpg',
+					...attributes,
+				} ),
+			] );
+
+		it( 'keeps the caption diff separate from the two image previews', () => {
+			const [ block ] = diffRevisionContent(
+				image( { url: 'after.jpg', caption: 'New' } ),
+				image( { caption: 'Old' } )
+			);
+			expect( block.__revisionDiffStatus?.imageComparison ).toMatchObject(
+				{
+					before: { attributes: { url: 'before.jpg', caption: '' } },
+					after: { attributes: { url: 'after.jpg', caption: '' } },
+				}
+			);
+			expect(
+				block.__revisionDiffStatus?.changedAttributes?.url
+			).toBeDefined();
+			const caption = normalizeBlockTree( [ block ] )[ 0 ].attributes
+				.caption;
+			expect( caption ).toContain( '>Old</del>' );
+			expect( caption ).toContain( '>New</ins>' );
+		} );
+
+		it.each( [
+			{ aspectRatio: '1', scale: 'cover' },
+			{ width: '240px' },
+			{ style: { border: { radius: '20px' } } },
+			{ className: 'is-style-rounded' },
+		] )(
+			'compares a change to the image appearance (%j)',
+			( attributes ) => {
+				const [ block ] = diffRevisionContent(
+					image( attributes ),
+					image()
+				);
+				expect(
+					block.__revisionDiffStatus?.imageComparison?.after
+						.attributes
+				).toMatchObject( attributes );
+			}
+		);
+
+		it.each( [
+			{ caption: 'New caption' },
+			{ alt: 'New description' },
+			{ align: 'right' },
+			{ style: { spacing: { margin: { top: '1em' } } } },
+		] )(
+			'skips comparison for a text or layout change (%j)',
+			( attributes ) => {
+				const [ block ] = diffRevisionContent(
+					image( attributes ),
+					image()
+				);
+				expect( block.__revisionDiffStatus?.status ).toBe( 'modified' );
+				expect(
+					block.__revisionDiffStatus?.imageComparison
+				).toBeUndefined();
+			}
+		);
+
+		it( 'requires a source URL for both images', () => {
+			for ( const [ current, previous ] of [
+				[ image( { url: '' } ), image() ],
+				[ image(), image( { url: ' ' } ) ],
+			] ) {
+				const [ block ] = diffRevisionContent( current, previous );
+				expect( block.__revisionDiffStatus?.status ).toBe( 'modified' );
+				expect(
+					block.__revisionDiffStatus?.imageComparison
+				).toBeUndefined();
+			}
+		} );
+
+		it( 'leaves added and removed images unpaired', () => {
+			expect(
+				diffRevisionContent( image(), '' )[ 0 ].__revisionDiffStatus
+			).toEqual( { status: 'added' } );
+			expect(
+				diffRevisionContent( '', image() )[ 0 ].__revisionDiffStatus
+			).toEqual( { status: 'removed' } );
+		} );
 	} );
 
 	it( 'marks all blocks as added when no previous content', () => {

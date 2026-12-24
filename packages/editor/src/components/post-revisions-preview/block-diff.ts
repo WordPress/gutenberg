@@ -8,6 +8,7 @@ import { parse as grammarParse } from '@wordpress/block-serialization-default-pa
 import {
 	privateApis as blocksPrivateApis,
 	getBlockType,
+	cloneBlock,
 	type Block,
 } from '@wordpress/blocks';
 import {
@@ -27,6 +28,7 @@ const { parseRawBlock } = unlock( blocksPrivateApis );
 export interface RevisionDiffStatus {
 	status: 'added' | 'removed' | 'modified';
 	changedAttributes?: Record< string, Change[] >;
+	imageComparison?: { before: Block; after: Block };
 }
 
 type ParsedRawBlock = ReturnType< typeof grammarParse >[ number ];
@@ -784,6 +786,61 @@ export function diffRevisionHTML( currentHTML: string, previousHTML: string ) {
 	);
 }
 
+const IMAGE_ATTRIBUTES = [
+	'url',
+	'width',
+	'height',
+	'aspectRatio',
+	'scale',
+	'focalPoint',
+	'borderColor',
+	'className',
+];
+const IMAGE_STYLES = [ 'border', 'filter', 'shadow', 'transform' ];
+
+/**
+ * Only compare changes visible on the image itself. The surrounding layout
+ * (alignment, margins) and text changes already have their own diffs.
+ *
+ * @param before            Previous Image block.
+ * @param after             Current Image block.
+ * @param changedAttributes Attributes changed between revisions.
+ */
+function getImageComparison(
+	before: Block,
+	after: Block,
+	changedAttributes: Record< string, Change[] >
+) {
+	const beforeStyle = before.attributes.style as
+		Record< string, unknown > | undefined;
+	const afterStyle = after.attributes.style as
+		Record< string, unknown > | undefined;
+	const hasVisualChange =
+		IMAGE_ATTRIBUTES.some( ( key ) => changedAttributes[ key ] ) ||
+		( changedAttributes.style &&
+			IMAGE_STYLES.some(
+				( key ) =>
+					stringifyValue( beforeStyle?.[ key ] ) !==
+					stringifyValue( afterStyle?.[ key ] )
+			) );
+
+	if (
+		! hasVisualChange ||
+		! [ before, after ].every(
+			( { attributes: { url } } ) => typeof url === 'string' && url.trim()
+		)
+	) {
+		return;
+	}
+
+	// Captions are diffed inline. Bindings would resolve against today's data.
+	const previewAttributes = { caption: '', metadata: undefined };
+	return {
+		before: cloneBlock( before, previewAttributes ),
+		after: cloneBlock( after, previewAttributes ),
+	};
+}
+
 /**
  * Apply diffs to a modified block's attributes.
  * - Rich-text attributes: applies inline diff formatting (ins/del marks).
@@ -838,6 +895,13 @@ function applyDiffToBlock(
 
 	if ( Object.keys( changedAttributes ).length > 0 ) {
 		diffStatus.changedAttributes = changedAttributes;
+		if ( currentBlock.name === 'core/image' ) {
+			diffStatus.imageComparison = getImageComparison(
+				previousBlock,
+				currentBlock,
+				changedAttributes
+			);
+		}
 	}
 }
 
