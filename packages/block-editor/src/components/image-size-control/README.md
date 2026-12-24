@@ -41,7 +41,7 @@ If this property is added, a help text will be generated for the image size cont
 
 ### slug
 
-The currently-selected image size slug (`thumbnail`, `large`, etc). This is used by the parent component to get the specific image, which is used to populate `imageHeight` & `imageWidth`. This is not required, but necessary when `imageSizeOptions` is used.
+The currently-selected image size slug (`thumbnail`, `large`, etc). This is used by the parent component to get the specific image, which is used to populate `imageHeight` & `imageWidth`. This is not required, but necessary when `imageSizeOptions` is used. A slug that isn't one of the `imageSizeOptions` is shown as a disabled "(unavailable)" option, such as "full (unavailable)".
 
 -   Type: `string`
 -   Required: No
