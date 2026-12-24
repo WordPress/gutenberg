@@ -65,6 +65,23 @@ describe( 'PublishButtonLabel', () => {
 		expect( label ).toBe( 'Submit for Review' );
 	} );
 
+	it.each( [
+		[ 'published', { isPublished: true } ],
+		[ 'scheduled', { isScheduled: true, postStatus: 'future' } ],
+	] )(
+		'should show save for contributor if already %s, in any viewport',
+		( _status, state ) => {
+			( useSelect as Mock ).mockImplementation( () => ( {
+				hasPublishAction: false,
+				...state,
+			} ) );
+			expect( PublishButtonLabel() ).toBe( 'Save' );
+
+			vi.mocked( useViewportMatch ).mockReturnValueOnce( true );
+			expect( PublishButtonLabel() ).toBe( 'Save' );
+		}
+	);
+
 	it( 'should show save for already published', () => {
 		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: true,

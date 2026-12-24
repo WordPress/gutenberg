@@ -1,7 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
 import type { Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { store as coreStore } from '@wordpress/core-data';
 import { dispatch, select } from '@wordpress/data';
 import PostPublishButton from '../';
 import { store as editorStore } from '../../../store';
@@ -221,4 +230,101 @@ describe( 'PostPublishButton', () => {
 
 		expect( screen.getByRole( 'button' ) ).toHaveClass( 'is-busy' );
 	} );
+} );
+
+describe( 'PostPublishButton for a user who can edit but not publish the post', () => {
+	const POST_ID = 1;
+
+	beforeEach( () => {
+		dispatch( coreStore ).addEntities( [
+			{ kind: 'postType', name: 'post', baseURL: '/wp/v2/posts' },
+		] );
+		vi.spyOn( dispatch( editorStore ), 'savePost' ).mockImplementation(
+			() => Promise.resolve()
+		);
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	afterAll( () => {
+		// The other tests in this file expect no current post.
+		dispatch( coreStore ).clearEntityRecordEdits(
+			'postType',
+			'post',
+			POST_ID
+		);
+		dispatch( editorStore ).setEditedPost( null, null );
+	} );
+
+	function setupPost( status: string, edits: Record< string, unknown > ) {
+		dispatch( coreStore ).clearEntityRecordEdits(
+			'postType',
+			'post',
+			POST_ID
+		);
+		dispatch( coreStore ).receiveEntityRecords( 'postType', 'post', {
+			id: POST_ID,
+			type: 'post',
+			status,
+			title: { raw: 'Title' },
+			content: { raw: '' },
+			excerpt: { raw: '' },
+			date:
+				status === 'future'
+					? '2100-01-01T00:00:00'
+					: '2020-01-01T00:00:00',
+			_links: {},
+		} );
+		dispatch( editorStore ).setEditedPost( 'post', POST_ID );
+		dispatch( editorStore ).editPost( edits );
+	}
+
+	it.each( [ 'publish', 'private', 'future' ] )(
+		'should save without changing the status if it is %s',
+		async ( status ) => {
+			const user = userEvent.setup();
+			setupPost( status, { title: 'New title' } );
+
+			render( <PostPublishButton /> );
+			await user.click( screen.getByRole( 'button', { name: 'Save' } ) );
+
+			expect( select( editorStore ).getPostEdits() ).toEqual( {
+				title: 'New title',
+			} );
+			expect( dispatch( editorStore ).savePost ).toHaveBeenCalled();
+		}
+	);
+
+	it( 'should respect an explicitly changed status', async () => {
+		const user = userEvent.setup();
+		setupPost( 'publish', { status: 'draft' } );
+
+		render( <PostPublishButton /> );
+		await user.click( screen.getByRole( 'button', { name: 'Save' } ) );
+
+		expect( select( editorStore ).getPostEdits() ).toEqual( {
+			status: 'draft',
+		} );
+		expect( dispatch( editorStore ).savePost ).toHaveBeenCalled();
+	} );
+
+	it.each( [ 'auto-draft', 'draft', 'pending' ] )(
+		'should submit for review if the status is %s',
+		async ( status ) => {
+			const user = userEvent.setup();
+			setupPost( status, { title: 'New title' } );
+
+			render( <PostPublishButton /> );
+			await user.click(
+				screen.getByRole( 'button', { name: 'Submit for Review' } )
+			);
+
+			expect(
+				select( editorStore ).getEditedPostAttribute( 'status' )
+			).toBe( 'pending' );
+			expect( dispatch( editorStore ).savePost ).toHaveBeenCalled();
+		}
+	);
 } );
