@@ -114,4 +114,22 @@ class Video_Transcoding_Test extends WP_UnitTestCase {
 
 		remove_filter( 'gutenberg_video_transcoding_keep_original', '__return_false' );
 	}
+
+	/**
+	 * The preloaded index path requests the keep-original field once, in the
+	 * position packages/core-data/src/entities.ts has it.
+	 *
+	 * @covers ::gutenberg_block_editor_preload_paths_7_3
+	 */
+	public function test_preload_paths_request_the_keep_original_field(): void {
+		$paths = array( '/?_fields=name,url,page_for_posts', '/wp/v2/types' );
+
+		$filtered = gutenberg_block_editor_preload_paths_7_3( $paths );
+
+		$this->assertSame(
+			array( '/?_fields=name,url,video_keep_original,page_for_posts', '/wp/v2/types' ),
+			$filtered
+		);
+		$this->assertSame( $filtered, gutenberg_block_editor_preload_paths_7_3( $filtered ) );
+	}
 }
