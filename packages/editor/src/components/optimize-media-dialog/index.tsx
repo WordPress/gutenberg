@@ -5,7 +5,7 @@ import { useDebounce } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { createBlobURL, revokeBlobURL } from '@wordpress/blob';
 import { __, _x, sprintf } from '@wordpress/i18n';
-import { store as uploadStore } from '@wordpress/upload-media';
+import { ErrorCode, store as uploadStore } from '@wordpress/upload-media';
 import { unlock } from '../../lock-unlock';
 
 /**
@@ -21,6 +21,11 @@ const EXTENSION_TO_MIME_TYPE: Record< string, string > = {
 	webp: 'image/webp',
 	avif: 'image/avif',
 };
+
+/**
+ * Types whose encoder has a quality setting. PNG output is always lossless.
+ */
+const QUALITY_MIME_TYPES = [ 'image/jpeg', 'image/webp', 'image/avif' ];
 
 /**
  * Formats a byte count as KB or MB.
@@ -216,6 +221,7 @@ export default function OptimizeMediaDialog( {
 	const encodePreview = useCallback(
 		( file: File, value: number ) => {
 			setIsEncoding( true );
+			setError( null );
 			compressImagePreview( file, value / 100 )
 				.then( ( result: File | null ) => {
 					// A null result means a newer preview replaced this one.
@@ -225,9 +231,15 @@ export default function OptimizeMediaDialog( {
 						setIsEncoding( false );
 					}
 				} )
-				.catch( () => {
+				.catch( ( encodeError?: { code?: string } ) => {
 					setError(
-						__( 'The optimized preview could not be created.' )
+						encodeError?.code === ErrorCode.MIME_TYPE_NOT_SUPPORTED
+							? __(
+									'This image type can’t be optimized. Try a JPEG, PNG, WebP, or AVIF image.'
+								)
+							: __(
+									'The optimized preview could not be created.'
+								)
 					);
 					setIsEncoding( false );
 				} );
@@ -245,6 +257,11 @@ export default function OptimizeMediaDialog( {
 	}, [ original, quality ] );
 
 	useEffect( () => () => encode.cancel(), [ encode ] );
+
+	const supportsQuality =
+		!! original && QUALITY_MIME_TYPES.includes( original.type );
+	// Covers the debounce delay, before the new encode has started.
+	const isPreviewStale = quality !== encodedQuality;
 
 	const savings =
 		original && optimized
@@ -310,12 +327,14 @@ export default function OptimizeMediaDialog( {
 						{ isEncoding && <Spinner /> }
 					</Stack>
 				) }
-				<SwitchControl
-					label={ __( 'Adjust quality' ) }
-					checked={ showQuality }
-					onCheckedChange={ setShowQuality }
-				/>
-				{ showQuality && (
+				{ supportsQuality && (
+					<SwitchControl
+						label={ __( 'Adjust quality' ) }
+						checked={ showQuality }
+						onCheckedChange={ setShowQuality }
+					/>
+				) }
+				{ supportsQuality && showQuality && (
 					<RangeControl
 						label={ __( 'Quality' ) }
 						help={ __(
@@ -341,7 +360,12 @@ export default function OptimizeMediaDialog( {
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => onConfirm( encodedQuality / 100 ) }
-						disabled={ ! optimized || isEncoding || !! error }
+						disabled={
+							! optimized ||
+							isEncoding ||
+							isPreviewStale ||
+							!! error
+						}
 						accessibleWhenDisabled
 					>
 						{ __( 'Use optimized image' ) }
