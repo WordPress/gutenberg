@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalTruncate as Truncate,
 	__experimentalHStack as HStack,
 	Flex,
@@ -171,7 +171,7 @@ export default function LinkPreview( {
 						) }
 					</Flex>
 				</Flex>
-				<Button
+				<WCButton
 					icon={ pencil }
 					label={ __( 'Edit link' ) }
 					onClick={ onEditClick }
@@ -179,7 +179,7 @@ export default function LinkPreview( {
 					showTooltip={ ! showIconLabels }
 				/>
 				{ hasUnlinkControl && (
-					<Button
+					<WCButton
 						icon={ linkOff }
 						label={ __( 'Remove link' ) }
 						onClick={ onRemove }
@@ -187,7 +187,7 @@ export default function LinkPreview( {
 						showTooltip={ ! showIconLabels }
 					/>
 				) }
-				<Button
+				<WCButton
 					icon={ copy }
 					label={ __( 'Copy link' ) }
 					ref={ ref }
