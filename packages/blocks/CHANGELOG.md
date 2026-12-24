@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `pasteHandler`: Keep text that follows a paragraph in the pasted HTML in its own paragraph, instead of joining it onto that paragraph ([#88909](https://github.com/WordPress/gutenberg/pull/88909)).
+-   `rawHandler`, `pasteHandler`: Convert a shortcode on its own line to its block even when there is an inline or escaped shortcode before or after it ([#88936](https://github.com/WordPress/gutenberg/pull/88936)).
+
+## 17.4.0 (2026-12-16)
+
 ### Deprecations
 
 -   Stabilise the `__experimentalLabel` block type property as `label`. `__experimentalLabel` keeps working but is deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).
@@ -13,6 +20,8 @@
 -   `pasteHandler`: Unwrap links that have no `href` and no `id` left, such as the bookmarks Word wraps around headings ([#88325](https://github.com/WordPress/gutenberg/pull/88325)).
 -   Fix incomplete `BlockConfiguration` and `BlockSupports` types ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
 -   Allow the `label` and `__experimentalLabel` callback types to return `RichTextData` ([#88278](https://github.com/WordPress/gutenberg/pull/88278), [#88295](https://github.com/WordPress/gutenberg/pull/88295)).
+-   `BlockDeprecation`: Allow `migrate` callbacks to return `undefined` to retain parsed attributes unchanged ([#88364](https://github.com/WordPress/gutenberg/pull/88364)).
+-   `BlockBlockTransform` & `BlockConfiguration`: Discriminate `BlockBlockTransform` on `isMultiBlock` (`SingleBlockBlockTransform` and `MultiBlockBlockTransform`) and drop `Attributes` from `BlockConfiguration['transforms']['from']` ([#88348](https://github.com/WordPress/gutenberg/pull/88348)).
 
 ## 17.3.0 (2026-12-02)
 

@@ -9,7 +9,7 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	ComboboxControl,
 	ToggleControl,
 	__experimentalText as WCText,
@@ -153,11 +153,8 @@ function PostAuthorEdit( {
 					: null,
 				supportsAuthor:
 					getPostType( postType! )?.supports?.author ?? false,
-				canAssignAuthor: currentPost?._links?.[
-					'wp:action-assign-author'
-				]
-					? true
-					: false,
+				canAssignAuthor:
+					!! currentPost?._links?.[ 'wp:action-assign-author' ],
 			};
 		},
 		[ postType, postId ]
@@ -365,13 +362,13 @@ function PostAuthorEdit( {
 								'This block is no longer supported. Recreate its design with the Avatar, Author Name and Author Biography blocks.'
 							) }
 						</WCText>
-						<Button
+						<WCButton
 							variant="primary"
 							onClick={ transformBlock }
 							__next40pxDefaultSize
 						>
 							{ __( 'Recreate' ) }
-						</Button>
+						</WCButton>
 					</VStack>
 				</InspectorControlsLastItem>
 			) }
