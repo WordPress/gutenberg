@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import type { ForwardedRef, MouseEvent } from 'react';
 import { speak } from '@wordpress/a11y';
 import { __, _x, sprintf } from '@wordpress/i18n';
-import { Dropdown, Button } from '@wordpress/components';
+import { Dropdown, Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	createBlock,
@@ -33,7 +33,7 @@ const UnforwardedInserterToggle = (
 	ref: ForwardedRef< HTMLElement >
 ) => {
 	const {
-		as: Wrapper = Button,
+		as: Wrapper = WCButton,
 		label: labelProp,
 		onClick,
 		...rest
@@ -318,15 +318,13 @@ const UnforwardedInserter = (
 			return (
 				<QuickInserter
 					onSelect={ ( blocks ) => {
-						const firstBlock =
-							Array.isArray( blocks ) && blocks?.length
-								? blocks[ 0 ]
-								: blocks;
+						const firstBlock = Array.isArray( blocks )
+							? blocks[ 0 ]
+							: blocks;
 						if (
 							onSelectOrClose &&
 							typeof onSelectOrClose === 'function'
 						) {
-							// @ts-expect-error Bug: an empty selection passes an empty array.
 							onSelectOrClose( firstBlock );
 						}
 						onClose();

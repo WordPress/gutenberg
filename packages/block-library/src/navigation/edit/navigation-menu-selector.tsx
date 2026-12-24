@@ -9,12 +9,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useMemo, useState } from '@wordpress/element';
 import type { ComponentProps } from 'react';
-import {
-	store as coreStore,
-	useEntityRecords,
-	useEntityProp,
-} from '@wordpress/core-data';
-import { useSelect } from '@wordpress/data';
+import { useEntityRecords } from '@wordpress/core-data';
 import useNavigationMenu from '../use-navigation-menu';
 import type { ClassicMenuRecord, NavigationMenuSelectorProps } from '../types';
 
@@ -52,7 +47,15 @@ function NavigationMenuSelector( {
 
 	const [ isUpdatingMenuRef, setIsUpdatingMenuRef ] = useState( false );
 
-	actionLabel = actionLabel || createActionLabel;
+	const {
+		navigationMenu,
+		navigationMenus,
+		isResolvingNavigationMenus,
+		hasResolvedNavigationMenus,
+		canSwitchNavigationMenu,
+		isNavigationMenuMissing,
+		canUserCreateNavigationMenus,
+	} = useNavigationMenu( currentMenuId! );
 
 	const { records: classicMenus } = useEntityRecords< ClassicMenuRecord >(
 		'root',
@@ -60,32 +63,13 @@ function NavigationMenuSelector( {
 		{
 			per_page: -1,
 			context: 'view',
-		}
+		},
+		{ enabled: !! canUserCreateNavigationMenus }
 	);
 
-	const {
-		navigationMenus,
-		isResolvingNavigationMenus,
-		hasResolvedNavigationMenus,
-		canSwitchNavigationMenu,
-		isNavigationMenuMissing,
-	} = useNavigationMenu( currentMenuId! );
-
-	const canUserCreateNavigationMenus = useSelect(
-		( select ) =>
-			select( coreStore ).canUser( 'create', {
-				kind: 'postType',
-				name: 'wp_navigation',
-			} ),
-		[]
-	);
-
-	const [ currentTitle ] = useEntityProp(
-		'postType',
-		'wp_navigation',
-		'title',
-		currentMenuId!
-	);
+	// `navigationMenu.title` is a plain string: the raw title of an editable
+	// menu, or the decoded rendered title of a read-only menu.
+	const currentTitle = navigationMenu?.title ?? '';
 
 	const menuChoices = useMemo( () => {
 		return (
@@ -100,7 +84,7 @@ function NavigationMenuSelector( {
 				return {
 					value: id,
 					label,
-					'aria-label': sprintf( format, label ),
+					'aria-label': format ? sprintf( format, label ) : undefined,
 					disabled:
 						isUpdatingMenuRef ||
 						isResolvingNavigationMenus ||
@@ -207,8 +191,7 @@ function NavigationMenuSelector( {
 									setIsUpdatingMenuRef( true );
 									// Creating the menu rejects on error.
 									try {
-										// @ts-expect-error Bug: the placeholder does not pass `onCreateNew`, so this throws.
-										await onCreateNew();
+										await onCreateNew?.();
 									} finally {
 										setIsUpdatingMenuRef( false );
 									}
