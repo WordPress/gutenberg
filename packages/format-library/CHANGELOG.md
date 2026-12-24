@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Inline image: Set the width in any of the available units.
+-   Inline image: Set the width in any of the available units, and apply width and alternative text changes as they are made.
 
 ## 6.4.0 (2026-12-16)
 

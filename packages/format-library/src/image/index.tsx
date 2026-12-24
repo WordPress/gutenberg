@@ -1,12 +1,11 @@
 import {
 	Popover as WCPopover,
-	Button as WCButton,
 	TextareaControl as WCTextareaControl,
 } from '@wordpress/components';
 import { inlineImage } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
-import { useState } from '@wordpress/element';
+import { useLayoutEffect, useMemo, useRef } from '@wordpress/element';
 import { insertObject, useAnchor } from '@wordpress/rich-text';
 import type { RichTextValue } from '@wordpress/rich-text';
 import {
@@ -79,15 +78,84 @@ function getWidthFromStyle( style?: string ): string | undefined {
  * Builds the inline style string for a width.
  *
  * @param width The width, e.g. `150px`.
- * @return The value of the style attribute. Empty if there is no width, or
- *         the width is zero, as that would hide the image.
+ * @return The value of the style attribute. Empty if there is no width.
  */
 function getStyleFromWidth( width?: string ): string {
-	if ( ! width || parseFloat( width ) === 0 ) {
-		return '';
-	}
+	return width ? `width: ${ width };` : '';
+}
 
-	return `width: ${ width };`;
+type Anchor = ReturnType< typeof useAnchor >;
+
+/**
+ * Wraps an anchor so that a popover can hold its position while the anchor
+ * moves or changes size.
+ *
+ * While held, the anchor reports where it was when the hold started. The
+ * position is kept relative to the editable content, so the popover still
+ * follows scrolling.
+ *
+ * @param anchor                 The anchor to wrap.
+ * @param editableContentElement The element containing the editable content.
+ * @return The wrapped anchor, and functions to hold and release it.
+ */
+function useHoldableAnchor(
+	anchor: Anchor,
+	editableContentElement: HTMLElement | null
+) {
+	const anchorRef = useRef( anchor );
+	useLayoutEffect( () => {
+		anchorRef.current = anchor;
+	}, [ anchor ] );
+
+	// The held rectangle, positioned relative to the editable content.
+	const heldRectRef = useRef< DOMRect | null >( null );
+
+	return useMemo( () => {
+		if ( ! editableContentElement ) {
+			return { anchor: undefined, hold() {}, release() {} };
+		}
+
+		const getRect = () =>
+			anchorRef.current?.getBoundingClientRect() ??
+			editableContentElement.getBoundingClientRect();
+
+		return {
+			anchor: {
+				contextElement: editableContentElement,
+				getBoundingClientRect() {
+					const heldRect = heldRectRef.current;
+					if ( ! heldRect ) {
+						return getRect();
+					}
+					const contentRect =
+						editableContentElement.getBoundingClientRect();
+					return new window.DOMRect(
+						contentRect.x + heldRect.x,
+						contentRect.y + heldRect.y,
+						heldRect.width,
+						heldRect.height
+					);
+				},
+			},
+			hold() {
+				if ( heldRectRef.current ) {
+					return;
+				}
+				const rect = getRect();
+				const contentRect =
+					editableContentElement.getBoundingClientRect();
+				heldRectRef.current = new window.DOMRect(
+					rect.x - contentRect.x,
+					rect.y - contentRect.y,
+					rect.width,
+					rect.height
+				);
+			},
+			release() {
+				heldRectRef.current = null;
+			},
+		};
+	}, [ editableContentElement ] );
 }
 
 export const image = {
@@ -115,62 +183,84 @@ function InlineUI( {
 	const style = activeObjectAttributes.style;
 	const alt = activeObjectAttributes.alt;
 
-	const width = getWidthFromStyle( style );
-	const [ editedWidth, setEditedWidth ] = useState( width );
-	const [ editedAlt, setEditedAlt ] = useState( alt );
-	const hasChanged = editedWidth !== width || editedAlt !== alt;
-	const popoverAnchor = useAnchor( {
-		// eslint-disable-next-line react-hooks/refs
-		editableContentElement: contentRef.current,
+	// eslint-disable-next-line react-hooks/refs
+	const editableContentElement = contentRef.current;
+	const imageAnchor = useAnchor( {
+		editableContentElement,
 		settings: image,
 	} );
+	// The image changes size as its width is edited. Hold the popover in
+	// place while it has focus, so the controls don't move while in use.
+	const {
+		anchor: popoverAnchor,
+		hold,
+		release,
+	} = useHoldableAnchor( imageAnchor, editableContentElement );
+
+	const updateAttributes = (
+		newAttributes: Partial< ImageFormatAttributes >
+	) => {
+		if ( value.start === undefined ) {
+			return;
+		}
+
+		const newReplacements = value.replacements.slice();
+
+		newReplacements[ value.start ] = {
+			// Keep attributes the format doesn't register, like `loading`.
+			...value.replacements[ value.start ],
+			type: name,
+			attributes: {
+				...activeObjectAttributes,
+				...newAttributes,
+			},
+		};
+
+		onChange( {
+			...value,
+			replacements: newReplacements,
+		} );
+	};
 
 	return (
 		<WCPopover
 			focusOnMount={ false }
 			anchor={ popoverAnchor }
+			// The top of the image stays in place as the image grows.
+			placement="top-start"
 			className="block-editor-format-toolbar__image-popover"
 		>
-			<form
+			<div
 				className="block-editor-format-toolbar__image-container-content"
-				onSubmit={ ( event ) => {
-					event.preventDefault();
-
-					if ( value.start === undefined ) {
-						return;
+				onFocus={ hold }
+				onBlur={ ( event ) => {
+					if (
+						! event.currentTarget.contains( event.relatedTarget )
+					) {
+						release();
 					}
-
-					const newReplacements = value.replacements.slice();
-
-					newReplacements[ value.start ] = {
-						// Keep attributes the format doesn't register, like `loading`.
-						...value.replacements[ value.start ],
-						type: name,
-						attributes: {
-							...activeObjectAttributes,
-							style: getStyleFromWidth( editedWidth ),
-							alt: editedAlt ?? '',
-						},
-					};
-
-					onChange( {
-						...value,
-						replacements: newReplacements,
-					} );
 				} }
 			>
 				<Stack direction="column" gap="lg">
 					<DimensionControl
 						label={ __( 'Width' ) }
-						value={ editedWidth }
-						onChange={ setEditedWidth }
+						value={ getWidthFromStyle( style ) }
+						onChange={ ( newWidth ) => {
+							// Skip a zero width, as that would hide the image.
+							if ( newWidth && parseFloat( newWidth ) === 0 ) {
+								return;
+							}
+							updateAttributes( {
+								style: getStyleFromWidth( newWidth ),
+							} );
+						} }
 						dimensionSizes={ NO_DIMENSION_SIZES }
 					/>
 					<WCTextareaControl
 						label={ __( 'Alternative text' ) }
-						value={ editedAlt ?? '' }
+						value={ alt ?? '' }
 						onChange={ ( newAlt ) => {
-							setEditedAlt( newAlt );
+							updateAttributes( { alt: newAlt } );
 						} }
 						help={
 							<>
@@ -192,19 +282,8 @@ function InlineUI( {
 							</>
 						}
 					/>
-					<Stack justify="right">
-						<WCButton
-							disabled={ ! hasChanged }
-							accessibleWhenDisabled
-							variant="primary"
-							type="submit"
-							size="compact"
-						>
-							{ __( 'Apply' ) }
-						</WCButton>
-					</Stack>
 				</Stack>
-			</form>
+			</div>
 		</WCPopover>
 	);
 }
