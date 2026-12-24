@@ -135,6 +135,7 @@ describe( 'diffRevisionContent', () => {
 			{ aspectRatio: '1', scale: 'cover' },
 			{ width: '240px' },
 			{ style: { border: { radius: '20px' } } },
+			{ style: { color: { duotone: 'var:preset|duotone|grayscale' } } },
 			{ className: 'is-style-rounded' },
 		] )(
 			'compares a change to the image appearance (%j)',

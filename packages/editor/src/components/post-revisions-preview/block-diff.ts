@@ -815,14 +815,21 @@ function getImageComparison(
 		Record< string, unknown > | undefined;
 	const afterStyle = after.attributes.style as
 		Record< string, unknown > | undefined;
+	const beforeColor = beforeStyle?.color as
+		Record< string, unknown > | undefined;
+	const afterColor = afterStyle?.color as
+		Record< string, unknown > | undefined;
 	const hasVisualChange =
 		IMAGE_ATTRIBUTES.some( ( key ) => changedAttributes[ key ] ) ||
 		( changedAttributes.style &&
-			IMAGE_STYLES.some(
+			( IMAGE_STYLES.some(
 				( key ) =>
 					stringifyValue( beforeStyle?.[ key ] ) !==
 					stringifyValue( afterStyle?.[ key ] )
-			) );
+			) ||
+				// Duotone is declared under supports.filter, but persisted at style.color.duotone.
+				stringifyValue( beforeColor?.duotone ) !==
+					stringifyValue( afterColor?.duotone ) ) );
 
 	if (
 		! hasVisualChange ||
