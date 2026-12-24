@@ -85,6 +85,43 @@ class Tests_Notes_Templates extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * Creates a user with `edit_theme_options` but not `edit_posts`.
+	 *
+	 * @return int User ID.
+	 */
+	protected function create_theme_only_user(): int {
+		$user = self::factory()->user->create_and_get( array( 'role' => 'subscriber' ) );
+		$this->assertInstanceOf( WP_User::class, $user );
+		$user->add_cap( 'edit_theme_options' );
+
+		return $user->ID;
+	}
+
+	/**
+	 * Dispatches the notes query the editor sends.
+	 *
+	 * @param int[]                 $post_ids Posts to list notes for.
+	 * @param array<string, string> $params   Optional. Parameters to override.
+	 * @return WP_REST_Response
+	 */
+	protected function dispatch_list_notes( array $post_ids, array $params = array() ): WP_REST_Response {
+		$request = new WP_REST_Request( 'GET', '/wp/v2/comments' );
+		$request->set_query_params(
+			array_merge(
+				array(
+					'post'    => $post_ids,
+					'type'    => 'note',
+					'status'  => 'all',
+					'context' => 'edit',
+				),
+				$params
+			)
+		);
+
+		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
 	 * Both template post types should report notes support in the shape the
 	 * REST controller and the editor's PostTypeSupportCheck consume.
 	 *
@@ -237,6 +274,75 @@ class Tests_Notes_Templates extends WP_Test_REST_TestCase {
 		$response = rest_get_server()->dispatch( $request );
 
 		$this->assertSame( 403, $response->get_status() );
+	}
+
+	/**
+	 * A custom role can have `edit_theme_options` without `edit_posts`. It can
+	 * create notes on templates, so it must be able to list them too.
+	 *
+	 * @dataProvider data_template_post_types
+	 *
+	 * @param string $post_type Template post type.
+	 */
+	public function test_read_notes_allowed_without_edit_posts( string $post_type ): void {
+		wp_set_current_user( $this->create_theme_only_user() );
+
+		$template_id = $this->create_template_post( $post_type );
+		$this->assertSame( 201, $this->dispatch_create_note( $template_id )->get_status(), 'The note should be created.' );
+
+		$response = $this->dispatch_list_notes( array( $template_id ) );
+
+		$this->assertSame( 200, $response->get_status(), 'The notes should be readable.' );
+		$this->assertCount( 1, (array) $response->get_data() );
+	}
+
+	/**
+	 * Every requested post must be editable, not just one of them.
+	 */
+	public function test_read_notes_denied_when_one_post_is_not_editable(): void {
+		$post_id = self::factory()->post->create();
+		$this->assertIsInt( $post_id );
+
+		wp_set_current_user( $this->create_theme_only_user() );
+
+		$response = $this->dispatch_list_notes( array( $this->create_template_post(), $post_id ) );
+
+		$this->assertErrorResponse( 'rest_forbidden_context', $response, 403 );
+	}
+
+	/**
+	 * Only notes are exempt from the `edit_posts` check on query parameters.
+	 *
+	 * @dataProvider data_requests_needing_edit_posts
+	 *
+	 * @param array<string, string> $params        Request parameters.
+	 * @param string                $expected_code Expected error code.
+	 */
+	public function test_other_requests_still_need_edit_posts( array $params, string $expected_code ): void {
+		wp_set_current_user( $this->create_theme_only_user() );
+
+		$response = $this->dispatch_list_notes( array( $this->create_template_post() ), $params );
+
+		$this->assertErrorResponse( $expected_code, $response, 403 );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array<string, array{array<string, string>, string}>
+	 */
+	public function data_requests_needing_edit_posts(): array {
+		return array(
+			'notes in view context'    => array( array( 'context' => 'view' ), 'rest_forbidden_param' ),
+			'comments in view context' => array(
+				array(
+					'context' => 'view',
+					'type'    => 'comment',
+				),
+				'rest_forbidden_param',
+			),
+			'comments in edit context' => array( array( 'type' => 'comment' ), 'rest_forbidden_context' ),
+		);
 	}
 
 	/**
