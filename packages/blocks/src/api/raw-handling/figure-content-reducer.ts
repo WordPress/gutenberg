@@ -76,10 +76,12 @@ export default function figureContentReducer(
 		nodeToInsert = node.parentNode!;
 	}
 
-	const wrapper = ( nodeToInsert as HTMLElement ).closest( 'p,div' );
+	const wrapper = ( nodeToInsert as HTMLElement ).closest(
+		'p,div,h1,h2,h3,h4,h5,h6'
+	);
 
-	// If wrapped in a paragraph or div, only extract if it's aligned or if
-	// there is no text content.
+	// If wrapped in a paragraph, div or heading, only extract if it's aligned
+	// or if there is no text content.
 	// Otherwise, if directly at the root, wrap in a figure element.
 	if ( wrapper ) {
 		const element = node as HTMLElement;
@@ -94,6 +96,15 @@ export default function figureContentReducer(
 			! wrapper.textContent!.trim()
 		) {
 			wrapFigureContent( nodeToInsert, wrapper );
+
+			// Unlike empty paragraphs, empty headings are kept when pasting.
+			if (
+				/^H[1-6]$/.test( wrapper.nodeName ) &&
+				! wrapper.textContent!.trim() &&
+				! wrapper.querySelector( 'img,video,audio,canvas,embed,object' )
+			) {
+				wrapper.remove();
+			}
 		}
 	} else {
 		wrapFigureContent( nodeToInsert );

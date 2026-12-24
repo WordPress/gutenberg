@@ -538,6 +538,7 @@ describe( 'Blocks raw handling', () => {
 			'google-docs-table-with-comments',
 			'google-docs-with-comments',
 			'google-docs-link-spacing',
+			'google-docs-inline-images',
 			'ms-word',
 			'ms-word-list',
 			'ms-word-styled',
@@ -633,6 +634,24 @@ describe( 'Blocks raw handling', () => {
 			);
 			expect( pasteHandler( { HTML } ) ).toMatchSnapshot();
 			expect( console ).toHaveLogged();
+		} );
+
+		it( 'should turn inline data URL images into blob URLs', () => {
+			const createObjectURL = vi.fn( () => 'blob:pasted-image' );
+			vi.stubGlobal(
+				'URL',
+				Object.assign( window.URL, { createObjectURL } )
+			);
+			const HTML =
+				'<p>Before <img src="data:image/png;base64,AAAA"> after</p>';
+
+			expect( pasteHandler( { HTML, mode: 'INLINE' } ) ).toBe(
+				'Before <img src="blob:pasted-image"> after'
+			);
+			expect( createObjectURL ).toHaveBeenCalledTimes( 1 );
+			expect( console ).toHaveLogged();
+			vi.unstubAllGlobals();
+			delete window.URL.createObjectURL;
 		} );
 
 		it( 'should preserve anchors on headings and paragraphs', () => {

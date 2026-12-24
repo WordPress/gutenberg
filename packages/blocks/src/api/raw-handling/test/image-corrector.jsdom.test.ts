@@ -37,4 +37,20 @@ describe( 'imageCorrector', () => {
 		// Distinct names avoid the server-side wp_unique_filename() collision.
 		expect( names[ 0 ] ).not.toBe( names[ 1 ] );
 	} );
+
+	it( 'should decode base64 and URL-encoded data URIs', async () => {
+		vi.mocked( createBlobURL ).mockClear();
+		deepFilterHTML(
+			`<img src="data:image/png;base64,/wA="><img src="data:image/svg+xml,%3Csvg viewBox='0,0,1,1'/%3E">`,
+			[ imageCorrector ]
+		);
+
+		const [ png, svg ] = vi
+			.mocked( createBlobURL )
+			.mock.calls.map( ( [ file ] ) => file );
+		expect( png.type ).toBe( 'image/png' );
+		expect( png.size ).toBe( 2 );
+		expect( svg.type ).toBe( 'image/svg+xml' );
+		expect( svg.size ).toBe( `<svg viewBox='0,0,1,1'/>`.length );
+	} );
 } );

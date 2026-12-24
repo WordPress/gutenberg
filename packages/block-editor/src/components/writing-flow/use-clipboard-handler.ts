@@ -16,6 +16,7 @@ import {
 	setContentEditableWrapper,
 } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
+import { uploadInlineImages } from '../../utils/upload-inline-images';
 import { getBlockClientId } from '../../utils/dom';
 import { getTextDropPoint } from '../rich-text/event-listeners/drag-and-drop';
 import type { WritingFlowClipboardEvent } from './types';
@@ -298,6 +299,10 @@ export default function useClipboardHandler() {
 				);
 			} else if ( result.type === 'split' ) {
 				__unstableSplitSelection( result.blocks );
+			}
+
+			if ( 'blocks' in result ) {
+				uploadInlineImages( result.blocks, registry );
 			}
 		}
 
