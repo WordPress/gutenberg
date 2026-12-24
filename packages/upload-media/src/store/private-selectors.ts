@@ -35,7 +35,7 @@ export function getFailureCount( state: State ): number {
 }
 
 /**
- * Returns the uploads that succeeded without all of their sub-sizes.
+ * Returns the uploads that succeeded, but not entirely.
  *
  * The list only ever grows, so consumers keep track of how many they have
  * already handled.
@@ -168,6 +168,19 @@ export function getActiveVideoProcessingCount( state: State ): number {
 			item.currentOperation === OperationType.TranscodeGif ||
 			item.currentOperation === OperationType.TranscodeVideo
 	).length;
+}
+
+/**
+ * Returns the item whose video is being transcoded. There is at most one.
+ *
+ * @param state Upload state.
+ *
+ * @return Queue item, or undefined if no video is being transcoded.
+ */
+export function getTranscodingVideo( state: State ): QueueItem | undefined {
+	return state.queue.find(
+		( item ) => item.currentOperation === OperationType.TranscodeVideo
+	);
 }
 
 /**

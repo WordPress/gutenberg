@@ -33,7 +33,10 @@ import {
 } from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
-import { getIncompleteUploadMessage } from '../error-messages';
+import {
+	getIncompleteUploadMessage,
+	getVideoTooLongMessage,
+} from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
 	vipsResizeImage,
@@ -52,6 +55,7 @@ import {
 	isConversionTimeoutError,
 	isSizeLimitConversionError,
 	isUnsupportedConversionError,
+	isVideoSizeLimitError,
 	terminateVideoConversionWorker,
 } from './utils/video-conversion';
 import type {
@@ -1710,7 +1714,7 @@ type TranscodeVideoItemArgs = OperationArgs[ OperationType.TranscodeVideo ];
  *
  * Runs as a sideload child of the video attachment. The original is already
  * uploaded, so on any failure the sideload is silently cancelled and the
- * original stays as is.
+ * original stays as is. Only a video over the size limit adds a warning.
  *
  * @param id     Item ID.
  * @param [args] Transcode arguments including output format.
@@ -1732,7 +1736,8 @@ export function transcodeVideoItem(
 				item.id,
 				item.file,
 				outputMimeType,
-				VIDEO_SIZE_THRESHOLD
+				VIDEO_SIZE_THRESHOLD,
+				( progress ) => dispatch.updateItemProgress( id, progress )
 			);
 
 			// Hand the transcoded video to the next Upload op as the payload.
@@ -1750,6 +1755,16 @@ export function transcodeVideoItem(
 						error instanceof Error ? error.message : error
 					}`
 				);
+				if ( isVideoSizeLimitError( error ) ) {
+					dispatch< AddWarningAction >( {
+						type: Type.AddWarning,
+						warning: {
+							id: item.parentId ?? id,
+							code: ErrorCode.VIDEO_TRANSCODING_ERROR,
+							message: getVideoTooLongMessage( item.file.name ),
+						},
+					} );
+				}
 			} else {
 				// eslint-disable-next-line no-console
 				console.error(

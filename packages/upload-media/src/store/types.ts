@@ -68,7 +68,8 @@ export interface QueueItem {
 }
 
 /**
- * An upload that succeeded, but not entirely.
+ * An upload that succeeded, but not entirely: an image without all of its
+ * sub-sizes, or a video that was too long to convert.
  */
 export interface UploadWarning {
 	// ID of the queue item the warning is about.
@@ -94,7 +95,7 @@ export interface State {
 	 */
 	failureCount: number;
 	/**
-	 * Uploads that succeeded without all of their sub-sizes.
+	 * Uploads that succeeded, but not entirely.
 	 *
 	 * Like `failureCount` this only ever grows, since the items themselves
 	 * leave the queue. Consumers keep track of how many they have handled.
