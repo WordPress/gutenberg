@@ -1,7 +1,7 @@
 @use "@wordpress/base-styles/variables" as *;
 
-// These are Sass variables because a container query uses them, and container
-// queries can't read custom properties.
+// Shared with the container query of the sidebar screens, which needs these
+// values at build time.
 
 // The minimum height of an item in a sidebar navigation list.
 $sidebar-navigation-item-min-height: $grid-unit-50;
