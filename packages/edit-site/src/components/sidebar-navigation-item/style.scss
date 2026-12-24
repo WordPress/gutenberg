@@ -4,8 +4,9 @@
 
 .edit-site-sidebar-navigation-item.components-item {
 	color: var(--wpds-color-foreground-interactive-neutral);
-	// 6px right padding to align with + button
-	padding: $grid-unit-10 6px $grid-unit-10 $grid-unit-20;
+	padding-block: var(--wpds-dimension-padding-sm);
+	// 6px end padding to align with + button
+	padding-inline: var(--wpds-dimension-padding-lg) 6px;
 	border: none;
 	position: relative;
 	margin-block-end: $sidebar-navigation-item-gap;
@@ -40,7 +41,7 @@
 	}
 
 	&.with-suffix {
-		padding-right: $grid-unit-20;
+		padding-inline-end: var(--wpds-dimension-padding-lg);
 	}
 }
 
