@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
@@ -87,7 +87,7 @@ export default function SkinTonePicker( {
 					render={
 						<Tooltip.Trigger
 							render={
-								<Button
+								<WCButton
 									__next40pxDefaultSize
 									className="editor-collab-sidebar-panel__skin-tone-toggle"
 									aria-label={ triggerLabel }
