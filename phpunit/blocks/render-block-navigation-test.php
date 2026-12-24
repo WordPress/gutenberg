@@ -463,6 +463,27 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The class names have to match the kebab-case class names in the generated preset styles.
+	 *
+	 * @covers ::gutenberg_block_core_navigation_build_css_colors
+	 * @covers ::gutenberg_block_core_home_link_build_css_colors
+	 */
+	public function test_preset_color_slugs_are_kebab_cased_in_class_names() {
+		$markup = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","textColor":"brand1","backgroundColor":"brand2","overlayTextColor":"brand3","overlayBackgroundColor":"brand4"} --><!-- wp:home-link {"label":"Home"} /--><!-- wp:navigation-submenu {"label":"More","url":"/more","kind":"custom"} --><!-- wp:navigation-link {"label":"Child","url":"/child","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation -->' );
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		foreach ( array( 'wp-block-navigation', 'wp-block-home-link' ) as $class_name ) {
+			$this->assertTrue( $processor->next_tag( array( 'class_name' => $class_name ) ) );
+			$this->assertTrue( $processor->has_class( 'has-brand-1-color' ), "$class_name should have the text color class." );
+			$this->assertTrue( $processor->has_class( 'has-brand-2-background-color' ), "$class_name should have the background color class." );
+		}
+
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-navigation__submenu-container' ) ) );
+		$this->assertTrue( $processor->has_class( 'has-brand-3-color' ), 'The submenu should have the overlay text color class.' );
+		$this->assertTrue( $processor->has_class( 'has-brand-4-background-color' ), 'The submenu should have the overlay background color class.' );
+	}
+
+	/**
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
 	public function test_custom_css_targets_only_the_navigation_wrapper() {

@@ -621,11 +621,11 @@ function get_typography_classes_for_block_core_search( $attributes ) {
 	$has_named_font_size   = ! empty( $attributes['fontSize'] );
 
 	if ( $has_named_font_size ) {
-		$typography_classes[] = sprintf( 'has-%s-font-size', esc_attr( $attributes['fontSize'] ) );
+		$typography_classes[] = sprintf( 'has-%s-font-size', esc_attr( _wp_to_kebab_case( $attributes['fontSize'] ) ) );
 	}
 
 	if ( $has_named_font_family ) {
-		$typography_classes[] = sprintf( 'has-%s-font-family', esc_attr( $attributes['fontFamily'] ) );
+		$typography_classes[] = sprintf( 'has-%s-font-family', esc_attr( _wp_to_kebab_case( $attributes['fontFamily'] ) ) );
 	}
 
 	return implode( ' ', $typography_classes );
@@ -703,7 +703,7 @@ function get_border_color_classes_for_block_core_search( $attributes ) {
 	}
 
 	if ( $has_named_border_color ) {
-		$border_color_classes[] = sprintf( 'has-%s-border-color', esc_attr( $attributes['borderColor'] ) );
+		$border_color_classes[] = sprintf( 'has-%s-border-color', esc_attr( _wp_to_kebab_case( $attributes['borderColor'] ) ) );
 	}
 
 	return implode( ' ', $border_color_classes );
@@ -725,7 +725,7 @@ function get_color_classes_for_block_core_search( $attributes ) {
 	$has_named_text_color  = ! empty( $attributes['textColor'] );
 	$has_custom_text_color = ! empty( $attributes['style']['color']['text'] );
 	if ( $has_named_text_color ) {
-		$classnames[] = sprintf( 'has-text-color has-%s-color', $attributes['textColor'] );
+		$classnames[] = sprintf( 'has-text-color has-%s-color', _wp_to_kebab_case( $attributes['textColor'] ) );
 	} elseif ( $has_custom_text_color ) {
 		// If a custom 'textColor' was selected instead of a preset, still add the generic `has-text-color` class.
 		$classnames[] = 'has-text-color';
@@ -747,10 +747,10 @@ function get_color_classes_for_block_core_search( $attributes ) {
 		$classnames[] = 'has-background';
 	}
 	if ( $has_named_background_color ) {
-		$classnames[] = sprintf( 'has-%s-background-color', $attributes['backgroundColor'] );
+		$classnames[] = sprintf( 'has-%s-background-color', _wp_to_kebab_case( $attributes['backgroundColor'] ) );
 	}
 	if ( $has_named_gradient ) {
-		$classnames[] = sprintf( 'has-%s-gradient-background', $attributes['gradient'] );
+		$classnames[] = sprintf( 'has-%s-gradient-background', _wp_to_kebab_case( $attributes['gradient'] ) );
 	}
 
 	return implode( ' ', $classnames );
