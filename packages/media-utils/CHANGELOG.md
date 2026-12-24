@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `MediaEdit`: Fix the horizontal move buttons moving items the wrong way in RTL languages ([#89070](https://github.com/WordPress/gutenberg/pull/89070)).
+
 ## 6.4.0 (2026-12-16)
 
 ### Bug Fixes

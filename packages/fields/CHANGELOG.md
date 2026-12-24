@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `MediaEdit`: Fix the horizontal move buttons moving items the wrong way in RTL languages ([#89070](https://github.com/WordPress/gutenberg/pull/89070)).
+
 ### Internal
 
 -   `MediaEdit`: Read the `__experimentalDataViewsMediaModal` flag from a typed global instead of casting `window` ([#88931](https://github.com/WordPress/gutenberg/pull/88931)).
