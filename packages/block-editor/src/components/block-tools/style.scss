@@ -107,40 +107,8 @@
 		pointer-events: all;
 		margin-top: $grid-unit-10;
 		margin-bottom: $grid-unit-10;
-		overflow: visible; // allow the parent selector to be visible
 		position: static;
 		width: auto;
-
-		// `Toolbar` paints the surface. When `NavigableToolbar` falls back to
-		// `NavigableMenu`, there is no `Toolbar`, so paint the same one here.
-		&:not(.components-accessible-toolbar) {
-			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
-			border-radius: var(--wpds-border-radius-md);
-			background-color: var(--wpds-color-background-surface-neutral-strong);
-			box-shadow: var(--wpds-shadow-outer-md);
-
-			// With text labels, the rows wrap and get their own shape.
-			.show-icon-labels & {
-				border: none;
-				background-color: transparent;
-				box-shadow: none;
-			}
-		}
-
-		&.has-parent {
-			margin-left: calc(#{$grid-unit-60} + #{$grid-unit-10});
-			.show-icon-labels & {
-				margin-left: 0;
-			}
-		}
-
-		// Make room for the inserter next to the parent selector.
-		&.has-parent:has(.block-editor-block-parent-selector__inserter) {
-			margin-left: calc(#{$grid-unit-60} + #{$grid-unit-30} + #{$grid-unit-15} + #{$grid-unit-10} + 2 * #{$border-width});
-			.show-icon-labels & {
-				margin-left: 0;
-			}
-		}
 	}
 
 	.block-editor-block-toolbar {
@@ -163,22 +131,26 @@
 	}
 
 	.block-editor-block-parent-selector {
-		position: absolute;
-		left: calc(-#{$grid-unit-60} - #{$grid-unit-10} - #{$border-width});
-
 		// With the inserter next to the parent button, the border moves to
 		// the shared container so the pair reads as one toolbar segment.
 		// The toolbar group sizing comes from the components-toolbar-group
 		// class the container carries when the inserter is in it; only the
-		// detached position and the full border are its own.
+		// full border is its own.
 		&:has(.block-editor-block-parent-selector__inserter) {
-			left: calc(-#{$grid-unit-60} - #{$grid-unit-30} - #{$grid-unit-15} - #{$grid-unit-10} - 3 * #{$border-width});
-			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border: var(--wpds-border-width-xs) solid transparent;
 			border-radius: var(--wpds-border-radius-md);
 			// The box paints the background, like the toolbar box does for
 			// its groups.
 			background-color: var(--wpds-color-background-surface-neutral-strong);
 			box-shadow: var(--wpds-shadow-outer-md);
+
+			// The group overlaps the container border, like the groups in
+			// the toolbar box overlap its border.
+			> .components-toolbar-group {
+				margin-block: -$border-width;
+				background: none;
+				flex-wrap: nowrap;
+			}
 
 			// The same rule the Toolbar container has for its last group;
 			// this box stands in for it here.
@@ -265,7 +237,7 @@
 		}
 
 		.block-editor-block-parent-selector__button {
-			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border: var(--wpds-border-width-xs) solid transparent;
 			border-radius: var(--wpds-border-radius-md);
 			padding-right: 6px;
 			padding-left: 6px;
@@ -287,11 +259,23 @@
 			max-width: fit-content;
 		}
 
+		// The parent selector looks like the toolbar groups: a border around
+		// the buttons, and the shadow of the toolbar around them.
 		.block-editor-block-parent-selector {
-			position: relative;
-			left: auto;
+			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border-radius: 0;
+			box-shadow: none;
+
+			> .components-toolbar-group {
+				margin-block: 0;
+			}
 		}
 
+		.block-editor-block-parent-selector__button {
+			border: none;
+			border-radius: 0;
+			box-shadow: none;
+		}
 	}
 }
 
