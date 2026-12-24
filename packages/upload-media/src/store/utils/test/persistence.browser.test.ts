@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	deleteItem,
 	getAllItems,
@@ -35,6 +35,10 @@ describe( 'upload queue persistence', () => {
 		}
 	} );
 
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
 	it( 'keeps the contents of the file', async () => {
 		await persistItem( createItem() );
 
@@ -58,10 +62,33 @@ describe( 'upload queue persistence', () => {
 		expect( await getAllItems() ).toEqual( [] );
 	} );
 
+	it( 'settles when the browser aborts the write', async () => {
+		// A full disk aborts the transaction after the request succeeded.
+		const { put } = IDBObjectStore.prototype;
+		vi.spyOn( IDBObjectStore.prototype, 'put' ).mockImplementation(
+			function ( this: IDBObjectStore, value ) {
+				const request = put.call( this, value );
+				request.addEventListener( 'success', () =>
+					this.transaction.abort()
+				);
+				return request;
+			}
+		);
+
+		expect( await persistItem( createItem() ) ).toBe( false );
+	} );
+
+	it( 'keeps a very large file', async () => {
+		const file = new File( [ new Uint8Array( 501 * 1024 * 1024 ) ], 'a' );
+		await persistItem( createItem( { file } ) );
+
+		expect( await pruneStale() ).toHaveLength( 1 );
+	} );
+
 	it( 'drops records that are too old', async () => {
 		await persistItem( createItem() );
 
-		expect( await pruneStale( {}, Date.now() + 8 * DAY ) ).toEqual( [] );
+		expect( await pruneStale( Date.now() + 8 * DAY ) ).toEqual( [] );
 		expect( await getAllItems() ).toEqual( [] );
 	} );
 } );

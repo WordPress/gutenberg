@@ -12,8 +12,7 @@ const DB_NAME = 'wp-upload-media';
 const DB_VERSION = 1;
 const STORE_NAME = 'queue';
 
-const DEFAULT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days.
-const DEFAULT_MAX_BYTES = 500 * 1024 * 1024; // 500 MB.
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days.
 
 /**
  * Whether durable storage is usable in this environment.
@@ -54,7 +53,8 @@ async function withStore< T >(
 			db.close();
 			resolve( request.result );
 		};
-		tx.onerror = () => {
+		// Also fires after a failed request.
+		tx.onabort = () => {
 			db.close();
 			reject( tx.error );
 		};
@@ -67,12 +67,13 @@ async function withStore< T >(
  * Does nothing for sub-sizes, which the parent regenerates on resume.
  *
  * @param item In-memory queue item.
+ * @return Whether the record was stored.
  */
 export async function persistItem(
 	item: QueueItem | undefined
-): Promise< void > {
+): Promise< boolean > {
 	if ( ! isPersistenceAvailable() || ! item || item.parentId ) {
-		return;
+		return false;
 	}
 	const record: PersistedQueueItem = {
 		id: item.id,
@@ -92,8 +93,10 @@ export async function persistItem(
 	};
 	try {
 		await withStore( 'readwrite', ( store ) => store.put( record ) );
+		return true;
 	} catch {
-		// Quota or transient IndexedDB failure: keep the in-memory pipeline going.
+		// The disk is full, for example. The upload itself goes on.
+		return false;
 	}
 }
 
@@ -132,51 +135,21 @@ export async function getAllItems(): Promise< PersistedQueueItem[] > {
 }
 
 /**
- * Drops stale and over-budget records.
+ * Deletes the records that are too old to be worth resuming.
  *
- * Removes records older than `maxAgeMs`, then, if the surviving records' total
- * `file.size` exceeds `maxBytes`, drops oldest-first until under budget.
- *
- * @param opts          Bounds.
- * @param opts.maxAgeMs Maximum age in ms (default 7 days).
- * @param opts.maxBytes Maximum total bytes (default 500 MB).
- * @param now           Current time in ms; injectable for tests.
- * @return The surviving records.
+ * @param now Current time in ms.
+ * @return The remaining records.
  */
 export async function pruneStale(
-	{
-		maxAgeMs = DEFAULT_MAX_AGE_MS,
-		maxBytes = DEFAULT_MAX_BYTES,
-	}: { maxAgeMs?: number; maxBytes?: number } = {},
-	now: number = Date.now()
+	now = Date.now()
 ): Promise< PersistedQueueItem[] > {
-	const all = await getAllItems();
-	if ( all.length === 0 ) {
-		return [];
-	}
-
-	const fresh = all.filter( ( r ) => now - r.persistedAt <= maxAgeMs );
-	const stale = all.filter( ( r ) => now - r.persistedAt > maxAgeMs );
-
-	// Oldest first, so over-budget pruning drops the oldest survivors.
-	fresh.sort( ( a, b ) => a.persistedAt - b.persistedAt );
-
-	const survivors: PersistedQueueItem[] = [];
-	const overBudget: PersistedQueueItem[] = [];
-	let total = fresh.reduce( ( sum, r ) => sum + ( r.file?.size ?? 0 ), 0 );
-
-	for ( const record of fresh ) {
-		if ( total > maxBytes ) {
-			overBudget.push( record );
-			total -= record.file?.size ?? 0;
-		} else {
-			survivors.push( record );
-		}
-	}
+	const records = await getAllItems();
+	const isStale = ( { persistedAt }: PersistedQueueItem ) =>
+		now - persistedAt > MAX_AGE_MS;
 
 	await Promise.all(
-		[ ...stale, ...overBudget ].map( ( r ) => deleteItem( r.id ) )
+		records.filter( isStale ).map( ( { id } ) => deleteItem( id ) )
 	);
 
-	return survivors;
+	return records.filter( ( record ) => ! isStale( record ) );
 }
