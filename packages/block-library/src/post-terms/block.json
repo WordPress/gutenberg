@@ -23,6 +23,10 @@
 			"type": "string",
 			"default": "",
 			"role": "content"
+		},
+		"isLink": {
+			"type": "boolean",
+			"default": true
 		}
 	},
 	"usesContext": [ "postId", "postType" ],

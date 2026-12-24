@@ -20,7 +20,7 @@ function render_block_core_post_terms( $attributes, $content, $block ) {
 		return '';
 	}
 
-	if ( ! is_taxonomy_viewable( $attributes['term'] ) ) {
+	if ( ! taxonomy_exists( $attributes['term'] ) ) {
 		return '';
 	}
 
@@ -46,19 +46,36 @@ function render_block_core_post_terms( $attributes, $content, $block ) {
 		$suffix = '<span class="wp-block-post-terms__suffix">' . $attributes['suffix'] . '</span>' . $suffix;
 	}
 
-	$post_terms = get_the_term_list(
-		$block->context['postId'],
-		$attributes['term'],
-		wp_kses_post( $prefix ),
-		'<span class="wp-block-post-terms__separator">' . esc_html( $separator ) . '</span>',
-		wp_kses_post( $suffix )
-	);
+	$separator_html = '<span class="wp-block-post-terms__separator">' . esc_html( $separator ) . '</span>';
+	$is_link        = is_taxonomy_viewable( $attributes['term'] ) && ( isset( $attributes['isLink'] ) ? $attributes['isLink'] : true );
 
-	if ( is_wp_error( $post_terms ) || empty( $post_terms ) ) {
+	if ( $is_link ) {
+		$post_terms = get_the_term_list(
+			$block->context['postId'],
+			$attributes['term'],
+			wp_kses_post( $prefix ),
+			$separator_html,
+			wp_kses_post( $suffix )
+		);
+
+		if ( is_wp_error( $post_terms ) || empty( $post_terms ) ) {
+			return '';
+		}
+
+		return $post_terms;
+	}
+
+	$terms = get_the_terms( $block->context['postId'], $attributes['term'] );
+	if ( is_wp_error( $terms ) || empty( $terms ) ) {
 		return '';
 	}
 
-	return $post_terms;
+	$term_names = array();
+	foreach ( $terms as $term ) {
+		$term_names[] = '<span>' . esc_html( $term->name ) . '</span>';
+	}
+
+	return wp_kses_post( $prefix ) . implode( $separator_html, $term_names ) . wp_kses_post( $suffix );
 }
 
 /**
@@ -71,8 +88,8 @@ function render_block_core_post_terms( $attributes, $content, $block ) {
 function block_core_post_terms_build_variations() {
 	$taxonomies = get_taxonomies(
 		array(
-			'publicly_queryable' => true,
-			'show_in_rest'       => true,
+			'public'       => true,
+			'show_in_rest' => true,
 		),
 		'objects'
 	);

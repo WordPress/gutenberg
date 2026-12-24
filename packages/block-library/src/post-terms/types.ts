@@ -5,6 +5,7 @@ export interface PostTermsAttributes extends StyledBlockAttributes {
 	separator?: string;
 	prefix?: string;
 	suffix?: string;
+	isLink?: boolean;
 	className?: string;
 }
 
