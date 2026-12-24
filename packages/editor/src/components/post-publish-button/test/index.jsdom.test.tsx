@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
 import type { Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -238,6 +246,16 @@ describe( 'PostPublishButton for a user who can edit but not publish the post', 
 
 	afterEach( () => {
 		vi.restoreAllMocks();
+	} );
+
+	afterAll( () => {
+		// The other tests in this file expect no current post.
+		dispatch( coreStore ).clearEntityRecordEdits(
+			'postType',
+			'post',
+			POST_ID
+		);
+		dispatch( editorStore ).setEditedPost( null, null );
 	} );
 
 	function setupPost( status: string, edits: Record< string, unknown > ) {
