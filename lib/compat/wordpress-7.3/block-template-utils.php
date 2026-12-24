@@ -34,8 +34,11 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 		return $default_template_types;
 	}
 
-	$post_types = get_post_types( array( 'public' => true ), 'objects' );
-	foreach ( $post_types as $post_type ) {
+	foreach ( get_post_types( array(), 'objects' ) as $post_type ) {
+		if ( ! is_post_type_viewable( $post_type ) ) {
+			continue;
+		}
+
 		$singular_name = ! empty( $post_type->labels->singular_name ) ? $post_type->labels->singular_name : $post_type->name;
 
 		$default_template_types[ 'single-' . $post_type->name ] = array(
@@ -69,8 +72,11 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 		}
 	}
 
-	$taxonomies = get_taxonomies( array( 'public' => true ), 'objects' );
-	foreach ( $taxonomies as $taxonomy ) {
+	foreach ( get_taxonomies( array(), 'objects' ) as $taxonomy ) {
+		if ( ! is_taxonomy_viewable( $taxonomy ) ) {
+			continue;
+		}
+
 		$singular_name = ! empty( $taxonomy->labels->singular_name ) ? $taxonomy->labels->singular_name : $taxonomy->name;
 
 		$default_template_types[ 'taxonomy-' . $taxonomy->name ] = array(

@@ -150,4 +150,54 @@ class Tests_Get_Default_Block_Template_Types extends WP_UnitTestCase {
 
 		unregister_post_type( 'book' );
 	}
+
+	/**
+	 * Reserves templates for types a visitor can reach, even when they are not
+	 * marked `public`, and skips types a visitor cannot reach, even when they
+	 * are.
+	 */
+	public function test_only_viewable_types_are_reserved() {
+		register_post_type(
+			'event',
+			array(
+				'public'             => false,
+				'publicly_queryable' => true,
+			)
+		);
+		register_post_type(
+			'internal',
+			array(
+				'public'             => true,
+				'publicly_queryable' => false,
+			)
+		);
+		register_taxonomy(
+			'venue',
+			'event',
+			array(
+				'public'             => false,
+				'publicly_queryable' => true,
+			)
+		);
+		register_taxonomy(
+			'internal_tag',
+			'post',
+			array(
+				'public'             => true,
+				'publicly_queryable' => false,
+			)
+		);
+
+		$types = get_default_block_template_types();
+
+		$this->assertArrayHasKey( 'single-event', $types, 'A viewable post type should be reserved even when it is not public.' );
+		$this->assertArrayNotHasKey( 'single-internal', $types, 'A post type visitors cannot view should not be reserved.' );
+		$this->assertArrayHasKey( 'taxonomy-venue', $types, 'A viewable taxonomy should be reserved even when it is not public.' );
+		$this->assertArrayNotHasKey( 'taxonomy-internal_tag', $types, 'A taxonomy visitors cannot view should not be reserved.' );
+
+		unregister_taxonomy( 'internal_tag' );
+		unregister_taxonomy( 'venue' );
+		unregister_post_type( 'internal' );
+		unregister_post_type( 'event' );
+	}
 }
