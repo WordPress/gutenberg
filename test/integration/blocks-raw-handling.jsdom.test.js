@@ -12,7 +12,10 @@ import {
 	serialize,
 	unregisterBlockType,
 } from '@wordpress/blocks';
-import { registerCoreBlocks } from '@wordpress/block-library';
+import {
+	registerCoreBlocks,
+	__experimentalRegisterExperimentalCoreBlocks,
+} from '@wordpress/block-library';
 import '../../packages/editor/src/hooks';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
@@ -27,6 +30,10 @@ function readFile( filePath ) {
 
 beforeAll( () => {
 	registerCoreBlocks();
+	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
+		window.__experimentalEnableBlockExperiments = true;
+		__experimentalRegisterExperimentalCoreBlocks();
+	}
 	registerBlockType( 'test/gallery', {
 		apiVersion: 3,
 		title: 'Test Gallery',
@@ -489,6 +496,34 @@ describe( 'Blocks raw handling', () => {
 		expect( console ).toHaveLogged();
 	} );
 
+	it( 'should convert a description list', () => {
+		const transformed = serialize(
+			pasteHandler( {
+				HTML: '<dl><dt>Term A</dt><dd>Description <strong>A</strong></dd><div><dt>Term B</dt><dd>Description B</dd></div></dl>',
+				plainText: 'Term A\nDescription A\nTerm B\nDescription B',
+			} )
+		);
+
+		expect( transformed ).toBe( `<!-- wp:description-list -->
+<dl class="wp-block-description-list"><!-- wp:description-term -->
+<dt class="wp-block-description-term">Term A</dt>
+<!-- /wp:description-term -->
+
+<!-- wp:description-detail -->
+<dd class="wp-block-description-detail">Description <strong>A</strong></dd>
+<!-- /wp:description-detail -->
+
+<!-- wp:description-term -->
+<dt class="wp-block-description-term">Term B</dt>
+<!-- /wp:description-term -->
+
+<!-- wp:description-detail -->
+<dd class="wp-block-description-detail">Description B</dd>
+<!-- /wp:description-detail --></dl>
+<!-- /wp:description-list -->` );
+		expect( console ).toHaveLogged();
+	} );
+
 	describe( 'pasteHandler', () => {
 		[
 			'plain',
@@ -719,6 +754,30 @@ describe( 'rawHandler', () => {
 		expect( serialize( rawHandler( { HTML } ) ) ).toMatchSnapshot();
 	} );
 
+	it( 'should convert a description list with grouped items', () => {
+		const HTML = `<dl>
+	<div>
+		<dt>Term</dt>
+		<dd>Description A</dd>
+		<dd>Description B</dd>
+	</div>
+</dl>`;
+		expect( serialize( rawHandler( { HTML } ) ) )
+			.toBe( `<!-- wp:description-list -->
+<dl class="wp-block-description-list"><!-- wp:description-term -->
+<dt class="wp-block-description-term">Term</dt>
+<!-- /wp:description-term -->
+
+<!-- wp:description-detail -->
+<dd class="wp-block-description-detail">Description A</dd>
+<!-- /wp:description-detail -->
+
+<!-- wp:description-detail -->
+<dd class="wp-block-description-detail">Description B</dd>
+<!-- /wp:description-detail --></dl>
+<!-- /wp:description-list -->` );
+	} );
+
 	it( 'should not strip any text-level elements', () => {
 		const HTML = '<p>This is <u>ncorect</u></p>';
 		expect( serialize( rawHandler( { HTML } ) ) ).toMatchSnapshot();
@@ -798,5 +857,17 @@ describe( 'rawHandler', () => {
 		expect( blocks ).toHaveLength( 1 );
 		expect( blocks[ 0 ].name ).toBe( 'core/list' );
 		expect( blocks[ 0 ].attributes.className ).toBe( 'fancy' );
+	} );
+
+	it( 'should keep the rows of every table body', () => {
+		const HTML =
+			'<table><thead><tr><th>Item</th></tr></thead><tbody><tr><td>One</td></tr><tr><td>Two</td></tr></tbody><tbody><tr><td>Three</td></tr></tbody></table>';
+		const blocks = rawHandler( { HTML } );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/table' );
+		expect( getBlockContent( blocks[ 0 ] ) ).toContain(
+			'<thead><tr><th>Item</th></tr></thead><tbody><tr><td>One</td></tr><tr><td>Two</td></tr><tr><td>Three</td></tr></tbody>'
+		);
 	} );
 } );
