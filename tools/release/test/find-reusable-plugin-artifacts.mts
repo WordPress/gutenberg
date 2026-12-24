@@ -1,11 +1,9 @@
-import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-const require = createRequire( import.meta.url );
-const { findReusableRuns } = require( '../find-reusable-plugin-artifacts.mts' );
+import { findReusableRuns } from '../find-reusable-plugin-artifacts.mts';
 
 const sha = 'a'.repeat( 40 );
 const runsPath = `/actions/workflows/performance.yml/runs?event=push&branch=trunk&head_sha=${ sha }&per_page=5`;
-const artifactsPath = ( id ) =>
+const artifactsPath = ( id: number ) =>
 	`/actions/runs/${ id }/artifacts?name=plugin-${ sha }`;
 
 const run = ( overrides = {} ) => ( {
@@ -21,9 +19,9 @@ const artifact = ( overrides = {} ) => ( {
 	...overrides,
 } );
 
-const request = ( responses ) => {
-	const paths = [];
-	const fake = ( path ) => {
+const request = ( responses: Record< string, unknown > ) => {
+	const paths: string[] = [];
+	const fake = ( path: string ) => {
 		paths.push( path );
 		return responses[ path ]
 			? Promise.resolve( responses[ path ] )
@@ -145,7 +143,7 @@ describe( 'findReusableRuns', () => {
 
 	it( 'stops mid branch once it runs out of time', async () => {
 		const fake = request( { [ runsPath ]: { workflow_runs: [ run() ] } } );
-		const slow = ( path ) =>
+		const slow = ( path: string ) =>
 			new Promise( ( resolve ) => setTimeout( resolve, 20 ) ).then( () =>
 				fake( path )
 			);

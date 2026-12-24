@@ -23,19 +23,33 @@ const REQUEST_TIMEOUT_MS = 10_000;
  */
 const LOOKUP_BUDGET_MS = 60_000;
 
-/**
- * @typedef {{ id: number, event: string, head_branch: string }} Run
- * @typedef {{ name: string, expired: boolean, workflow_run?: { id: number } }} Artifact
- * @typedef {{ name: string, sha?: string, reusable?: boolean, reuseRunId?: number }} Branch
- * @typedef {( path: string ) => Promise<any>} Request
- */
+interface Run {
+	id: number;
+	event: string;
+	head_branch: string;
+}
+
+interface Artifact {
+	name: string;
+	expired: boolean;
+	workflow_run?: { id: number };
+}
+
+interface Branch {
+	name: string;
+	sha?: string;
+	reusable?: boolean;
+	reuseRunId?: number;
+}
+
+type Request = ( path: string ) => Promise< unknown >;
 
 /**
- * @param {string} repository Owner and name of the repository.
- * @param {string} token      Token to authenticate with.
- * @return {Request} Reads a path from the GitHub API of that repository.
+ * @param repository Owner and name of the repository.
+ * @param token      Token to authenticate with.
+ * @return Reads a path from the GitHub API of that repository.
  */
-export function createRequest( repository, token ) {
+export function createRequest( repository: string, token: string ): Request {
 	return async ( path ) => {
 		const response = await fetch(
 			`https://api.github.com/repos/${ repository }${ path }`,
@@ -58,11 +72,14 @@ export function createRequest( repository, token ) {
 }
 
 /**
- * @param {Branch}  branch  Branch to find an earlier build for.
- * @param {Request} request Reads the GitHub API.
- * @return {Promise<number|undefined>} Id of the run holding a reusable plugin.
+ * @param branch  Branch to find an earlier build for.
+ * @param request Reads the GitHub API.
+ * @return Id of the run holding a reusable plugin.
  */
-async function findRun( branch, request ) {
+async function findRun(
+	branch: Branch,
+	request: Request
+): Promise< number | undefined > {
 	if ( ! branch.sha || ! branch.reusable ) {
 		return undefined;
 	}
@@ -73,9 +90,9 @@ async function findRun( branch, request ) {
 		head_sha: branch.sha,
 		per_page: '5',
 	} );
-	const { workflow_runs: runs = [] } = await request(
+	const { workflow_runs: runs = [] } = ( await request(
 		`/actions/workflows/${ WORKFLOW }/runs?${ query }`
-	);
+	) ) as { workflow_runs?: Run[] };
 
 	for ( const run of runs ) {
 		// The query filters already, but the answer decides what the tests measure.
@@ -86,9 +103,9 @@ async function findRun( branch, request ) {
 			continue;
 		}
 		// Asking for one name keeps the response small and avoids paginating.
-		const { artifacts = [] } = await request(
+		const { artifacts = [] } = ( await request(
 			`/actions/runs/${ run.id }/artifacts?name=${ name }`
-		);
+		) ) as { artifacts?: Artifact[] };
 		const found = artifacts.some(
 			( artifact ) =>
 				artifact.name === name &&
@@ -104,18 +121,18 @@ async function findRun( branch, request ) {
 }
 
 /**
- * @param {Branch[]} branches Branches from resolve-performance-branches.mjs.
- * @param {Request}  request  Reads the GitHub API.
- * @param {number}   deadline When to give up, as a `Date.now()` value.
- * @return {Promise<Branch[]>} The branches, with `reuseRunId` where one was found.
+ * @param branches Branches from resolve-performance-branches.mjs.
+ * @param request  Reads the GitHub API.
+ * @param deadline When to give up, as a `Date.now()` value.
+ * @return The branches, with `reuseRunId` where one was found.
  */
 export async function findReusableRuns(
-	branches,
-	request,
+	branches: Branch[],
+	request: Request,
 	deadline = Date.now() + LOOKUP_BUDGET_MS
-) {
+): Promise< Branch[] > {
 	// Guards every request, not just the first of a branch.
-	const withinBudget = ( path ) => {
+	const withinBudget: Request = ( path ) => {
 		if ( Date.now() > deadline ) {
 			throw new Error( 'the lookup ran out of time' );
 		}
@@ -128,7 +145,9 @@ export async function findReusableRuns(
 		} catch ( error ) {
 			// Reuse is an optimization; a lookup that fails just means building.
 			console.log(
-				`::warning::Could not look up a reusable build for ${ branch.name }: ${ error.message }`
+				`::warning::Could not look up a reusable build for ${ branch.name }: ${
+					( error as Error ).message
+				}`
 			);
 		}
 		console.log(
