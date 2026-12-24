@@ -81,6 +81,12 @@ test.describe( 'Notes in the site editor', () => {
 			content: 'A note on a template block',
 		} );
 
+		// Saving keeps the block's link to its note, which is stored in the
+		// template's content.
+		await editor.saveSiteEditorEntities( {
+			isOnlyCurrentEntityDirty: true,
+		} );
+
 		// The note is attached to the template's post, so it survives a reload.
 		await admin.visitSiteEditor( {
 			postId: template.id,
@@ -98,7 +104,10 @@ test.describe( 'Notes in the site editor', () => {
 			page
 				.getByRole( 'region', { name: NOTES_SURFACE } )
 				.getByRole( 'treeitem', {
+					// Without the link, the name starts with "Original block
+					// deleted", which a substring match would let through.
 					name: 'Note: A note on a template block',
+					exact: true,
 				} )
 		).toBeVisible();
 	} );
@@ -135,7 +144,10 @@ test.describe( 'Notes in the site editor', () => {
 			name: NOTES_SURFACE,
 		} );
 
-		const replyForm = page.getByRole( 'textbox', { name: 'Reply to' } );
+		const replyForm = page.getByRole( 'textbox', {
+			name: 'Reply or @ mention',
+			exact: true,
+		} );
 		await replyForm.click();
 		await replyForm.pressSequentially( 'Agreed, changing it' );
 		await settings
