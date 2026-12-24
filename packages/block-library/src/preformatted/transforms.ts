@@ -60,4 +60,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockType< PreformattedAttributes >[ 'transforms' ];
+export default transforms as BlockType< PreformattedAttributes >[ 'transforms' ];

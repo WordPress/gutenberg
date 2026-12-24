@@ -153,6 +153,7 @@ function UnforwardedResizableBox(
 		className,
 		children,
 		showHandle = true,
+		handleWrapperClass,
 		__experimentalShowTooltip: showTooltip = false,
 		__experimentalTooltipProps: tooltipProps = {},
 		...props
@@ -180,6 +181,10 @@ function UnforwardedResizableBox(
 				] )
 			) }
 			handleClasses={ HANDLE_CLASSES }
+			handleWrapperClass={ clsx(
+				'components-resizable-box__handle-wrapper',
+				handleWrapperClass
+			) }
 			handleStyles={ handleStyles }
 			ref={ mergedRef }
 			{ ...props }

@@ -1,4 +1,4 @@
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import migrateTextAlign from '../utils/migrate-text-align';
 import type { StyledBlockAttributes } from '../utils/types';
 
@@ -51,7 +51,7 @@ const v1: BlockDeprecation< StyledBlockAttributes > = {
 				style: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	migrate: migrateTextAlign,
 	isEligible( attributes ) {
 		return (
