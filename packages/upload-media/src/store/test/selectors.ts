@@ -196,6 +196,7 @@ describe( 'selectors', () => {
 				settings: {
 					mediaUpload: vi.fn(),
 					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
