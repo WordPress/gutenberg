@@ -1225,19 +1225,16 @@ async function generatePagesPhp( pageData, replacements ) {
 	await Promise.all( pageGenerationPromises );
 
 	// Generate pages.php loader
-	const pageFiles = pageData.flatMap( ( page ) => [
-		`\t__DIR__ . '/pages/${ page.slug }/page.php'`,
-		`\t__DIR__ . '/pages/${ page.slug }/page-wp-admin.php'`,
-	] );
-	const pageIncludes = [
-		'foreach ( [',
-		pageFiles.join( ',\n' ) + ',',
-		'] as $file ) {',
-		'\tif ( file_exists( $file ) ) {',
-		'\t\trequire_once $file;',
-		'\t}',
-		'}',
-	].join( '\n' );
+	const pageIncludes = pageData
+		.flatMap( ( page ) => [
+			`__DIR__ . '/pages/${ page.slug }/page.php'`,
+			`__DIR__ . '/pages/${ page.slug }/page-wp-admin.php'`,
+		] )
+		.map(
+			( file ) =>
+				`if ( file_exists( ${ file } ) ) {\n\trequire_once ${ file };\n}`
+		)
+		.join( '\n' );
 
 	await generatePhpFromTemplate(
 		'pages.php.template',
