@@ -95,6 +95,23 @@ describe( 'figureContentReducer', () => {
 		).toEqual( input );
 	} );
 
+	it( 'should replace a heading with its lone images', () => {
+		const input = '<h2><span><img></span><img></h2>';
+		const output = '<figure><img></figure><figure><img></figure>';
+
+		expect(
+			deepFilterHTML( input, [ figureContentReducer ], schema )
+		).toEqual( output );
+	} );
+
+	it( 'should not move embedded content from a heading with text', () => {
+		const input = '<h2>test<img></h2>';
+
+		expect(
+			deepFilterHTML( input, [ figureContentReducer ], schema )
+		).toEqual( input );
+	} );
+
 	it( 'should move an anchor with an image', () => {
 		const input = '<p><a href="#"><img class="alignleft"></a>test</p>';
 		const output =

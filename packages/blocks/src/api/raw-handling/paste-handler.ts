@@ -45,6 +45,7 @@ const log = ( ...args: unknown[] ): void => window?.console?.log?.( ...args );
 function filterInlineHTML( HTML: string ): string {
 	HTML = deepFilterHTML( HTML, [
 		headRemover,
+		imageCorrector,
 		googleDocsUIDRemover,
 		msListIgnore,
 		msCommentRemover,

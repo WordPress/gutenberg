@@ -12,6 +12,7 @@ import type { RefObject } from 'react';
 import { store as blockEditorStore } from '../../../store';
 import { addActiveFormats } from '../utils';
 import { getPasteEventData } from '../../../utils/pasting';
+import { uploadInlineImages } from '../../../utils/upload-inline-images';
 import { unlock } from '../../../lock-unlock';
 import { getDropPasteProps, isTextDrop } from './drag-and-drop';
 import type {
@@ -183,6 +184,7 @@ export function createPasteListener(
 
 		if ( typeof content === 'string' ) {
 			pasteInline( content );
+			uploadInlineImages( content, registry );
 			return;
 		}
 
