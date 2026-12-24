@@ -321,6 +321,31 @@ const MIGRATION_PATHS = {
 	gradient: [ [ 'gradient' ], [ 'style', 'color', 'gradient' ] ],
 };
 
+const NAMED_COLOR_ATTRIBUTES = [ 'backgroundColor', 'textColor', 'gradient' ];
+
+/**
+ * Leaves out the named color attributes that do not hold a color slug.
+ *
+ * A block can use the attribute name for its own value, such as a `gradient`
+ * boolean. The type of the value tells them apart, not the color support of the
+ * block: the Cover block has a gradient slug and no gradient support.
+ *
+ * @param block The block to read the colors from.
+ * @return The block with only slugs in its named color attributes.
+ */
+function omitNonSlugColors( block: Block ): Block {
+	return {
+		...block,
+		attributes: Object.fromEntries(
+			Object.entries( block.attributes ?? {} ).filter(
+				( [ key, value ] ) =>
+					! NAMED_COLOR_ATTRIBUTES.includes( key ) ||
+					typeof value === 'string'
+			)
+		),
+	};
+}
+
 /**
  * Copies the color attributes of the source blocks to a transformed block.
  *
@@ -368,7 +393,7 @@ export function addTransforms(
 		activeSupports,
 		MIGRATION_PATHS,
 		result,
-		source,
+		source.map( omitNonSlugColors ),
 		index,
 		results
 	);

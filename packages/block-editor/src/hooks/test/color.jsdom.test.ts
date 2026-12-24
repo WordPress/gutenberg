@@ -402,5 +402,46 @@ describe( 'color addTransforms', () => {
 				addTransforms( result, source, 0, [ result ] ).attributes
 			).toEqual( { backgroundColor: 'own-value', gradient: 'vivid' } );
 		} );
+
+		it.each( [
+			[ 'gradient', { backgroundColor: 'accent' } ],
+			[ 'backgroundColor', { gradient: 'vivid' } ],
+			[ 'textColor', { backgroundColor: 'accent' } ],
+		] )(
+			'does not copy a boolean `%s` from the source, only its colors',
+			( ownAttribute, colors ) => {
+				registerOwn(
+					{ background: true, gradients: false, text: true },
+					{ [ ownAttribute ]: { type: 'boolean' } }
+				);
+				const result = makeBlock( BLOCK_NAME, {} );
+				const source = [
+					makeBlock( OWN_BLOCK_NAME, {
+						[ ownAttribute ]: true,
+						...colors,
+					} ),
+				];
+
+				expect(
+					addTransforms( result, source, 0, [ result ] ).attributes
+				).toEqual( colors );
+			}
+		);
+
+		it( 'copies a gradient slug from a source without gradient support', () => {
+			// The Cover block keeps its gradient this way.
+			registerOwn(
+				{ background: false, text: true },
+				{ gradient: { type: 'string' } }
+			);
+			const result = makeBlock( BLOCK_NAME, {} );
+			const source = [
+				makeBlock( OWN_BLOCK_NAME, { gradient: 'vivid' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( { gradient: 'vivid' } );
+		} );
 	} );
 } );
