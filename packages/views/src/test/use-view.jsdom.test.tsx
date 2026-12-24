@@ -258,7 +258,7 @@ describe( 'useView', () => {
 				...BASE_PROPS,
 				defaultView: { type: 'table', perPage: 20 },
 				defaultLayouts: { table: true },
-			} as unknown as Parameters< typeof useView >[ 0 ] );
+			} as Parameters< typeof useView >[ 0 ] );
 			expect( result.current.view.perPage ).toBe( 20 );
 		} );
 
@@ -269,7 +269,7 @@ describe( 'useView', () => {
 				...BASE_PROPS,
 				defaultView: { type: 'table', perPage: 20 },
 				defaultLayouts: { table: { perPage: 50 }, grid: true },
-			} as unknown as Parameters< typeof useView >[ 0 ];
+			} as Parameters< typeof useView >[ 0 ];
 
 			it( 'should be ignored in favor of the layers below', () => {
 				const registry = createTestRegistry();
@@ -391,7 +391,7 @@ describe( 'useView', () => {
 					groupBy: { field: 'author', direction: 'asc' },
 				},
 				activeViewOverrides: { groupBy: { direction: 'desc' } },
-			} as unknown as Parameters< typeof useView >[ 0 ] );
+			} as Parameters< typeof useView >[ 0 ] );
 			expect( ( result.current.view as any ).groupBy ).toEqual( {
 				field: 'author',
 				direction: 'desc',
