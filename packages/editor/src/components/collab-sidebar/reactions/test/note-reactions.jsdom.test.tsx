@@ -10,7 +10,7 @@ const NOTE_ID = 1;
 
 let summary: ReactionSummary = {};
 
-vi.mock( '../emoji-picker', () => ( { default: () => null } ) );
+vi.mock( import( '../emoji-picker' ), () => ( { default: () => <></> } ) );
 vi.mock( import( '../use-note-reactions' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	useNoteReactions: () => [ summary, async () => {} ],
