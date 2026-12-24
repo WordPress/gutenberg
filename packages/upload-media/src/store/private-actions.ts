@@ -104,6 +104,7 @@ type ActionCreators = {
 	transcodeGifItem: typeof transcodeGifItem;
 	generateThumbnails: typeof generateThumbnails;
 	finalizeItem: typeof finalizeItem;
+	setInterruptedItems: typeof setInterruptedItems;
 	updateItem: typeof updateItem;
 	updateItemProgress: typeof updateItemProgress;
 	revokeBlobUrls: typeof revokeBlobUrls;
@@ -2134,6 +2135,17 @@ export function updateItem(
 }
 
 /**
+ * Sets the uploads that a previous session left behind.
+ *
+ * @param items Items the user can resume or discard.
+ */
+export function setInterruptedItems(
+	items: QueueItem[]
+): SetInterruptedAction {
+	return { type: Type.SetInterrupted, items };
+}
+
+/**
  * Loads the uploads that a previous session left behind in the current scope.
  */
 export function loadInterruptedUploads() {
@@ -2141,10 +2153,7 @@ export function loadInterruptedUploads() {
 		for ( const item of select.getInterruptedItems() ) {
 			dispatch.revokeBlobUrls( item.id );
 		}
-		dispatch< SetInterruptedAction >( {
-			type: Type.SetInterrupted,
-			items: [],
-		} );
+		dispatch.setInterruptedItems( [] );
 
 		const { uploadScope } = select.getSettings();
 		if ( ! uploadScope ) {
@@ -2180,10 +2189,7 @@ export function loadInterruptedUploads() {
 			};
 		} );
 
-		dispatch< SetInterruptedAction >( {
-			type: Type.SetInterrupted,
-			items,
-		} );
+		dispatch.setInterruptedItems( items );
 	};
 }
 
@@ -2209,10 +2215,7 @@ export function registerItemCallbacks(
 export function resumeInterruptedUploads() {
 	return async ( { select, dispatch }: ThunkArgs ) => {
 		const items = select.getInterruptedItems();
-		dispatch< SetInterruptedAction >( {
-			type: Type.SetInterrupted,
-			items: [],
-		} );
+		dispatch.setInterruptedItems( [] );
 		for ( const item of items ) {
 			dispatch< AddAction >( { type: Type.Add, item } );
 		}
@@ -2228,11 +2231,10 @@ export function resumeInterruptedUploads() {
 export function discardInterruptedUploads() {
 	return async ( { select, dispatch }: ThunkArgs ) => {
 		const items = select.getInterruptedItems();
-		dispatch< SetInterruptedAction >( {
-			type: Type.SetInterrupted,
-			items: [],
-		} );
+		dispatch.setInterruptedItems( [] );
 		for ( const item of items ) {
+			// Tells the block that nothing is coming.
+			item.onChange?.( [] );
 			dispatch.revokeBlobUrls( item.id );
 			void deleteItem( item.id );
 		}

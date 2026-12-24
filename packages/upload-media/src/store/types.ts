@@ -255,8 +255,8 @@ export type RegisterCallbacksAction = Action<
 	Type.RegisterCallbacks,
 	{
 		id: QueueItemId;
-		onChange?: OnChangeHandler;
-		onError?: OnErrorHandler;
+		onChange: OnChangeHandler;
+		onError: OnErrorHandler;
 	}
 >;
 

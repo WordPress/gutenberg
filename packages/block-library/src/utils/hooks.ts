@@ -232,18 +232,14 @@ export function useToolsPanelDropdownMenuProps() {
 }
 
 /**
- * Reconnects a block to an upload that was interrupted and is awaiting resume.
- *
- * When the block's durable `uploadId` matches a persisted (PendingResume) queue
- * item, the block's callbacks are registered so the resumed upload routes its
- * result back to the block. Returns a recreated preview URL while the resumed
- * upload is pending, or undefined when there is no matching item.
+ * Reconnects a block to its upload that was interrupted in a previous session.
  *
  * @param options          Options.
- * @param options.uploadId Durable marker stored in block attributes.
- * @param options.onChange Called with the attachment when available.
+ * @param options.uploadId ID of the upload, stored in the block's attributes.
+ * @param options.onChange Called with the attachment, or with undefined when
+ *                         the upload is discarded.
  * @param options.onError  Called with the error message when the upload fails.
- * @return A recreated preview blob URL, if available.
+ * @return URL of the preview until the upload finishes, if there is one.
  */
 export function useResumeUploadFromMarker( {
 	uploadId,
@@ -251,53 +247,78 @@ export function useResumeUploadFromMarker( {
 	onError,
 }: {
 	uploadId?: string;
-	onChange?: ( attachment: Record< string, unknown > | undefined ) => void;
-	onError?: ( message: string ) => void;
+	onChange: ( attachment: Record< string, unknown > | undefined ) => void;
+	onError: ( message: string ) => void;
 } ): string | undefined {
 	const registry = useRegistry();
+	const { getSettings } = useSelect( blockEditorStore );
+	const finishedIdRef = useRef< string | undefined >( undefined );
 
-	// Stable handlers that call the latest callbacks, so registration happens
-	// exactly once per item. Registering on every callback identity change
-	// would loop: dispatching registerItemCallbacks replaces the queue item,
-	// which would re-trigger an effect depending on it.
+	// The user may have chosen another file since. The ID is also gone once the
+	// upload finished, but later updates of its attachment still apply.
+	const isCurrent = ( id: string ) =>
+		id === uploadId || id === finishedIdRef.current;
+
 	const handleChange = useEvent(
-		( attachments?: Array< Record< string, unknown > > ) =>
-			onChange?.( attachments?.[ 0 ] )
+		( id: string, attachment?: Record< string, unknown > ) => {
+			if ( ! isCurrent( id ) ) {
+				return;
+			}
+			if ( attachment && ! isBlobURL( attachment.url as string ) ) {
+				finishedIdRef.current = id;
+			}
+			onChange( attachment );
+		}
 	);
-	const handleError = useEvent( ( error: Error ) =>
-		onError?.( error.message )
-	);
-	const registeredItemIdRef = useRef< string | undefined >( undefined );
+	const handleError = useEvent( ( id: string, error: Error | string ) => {
+		if ( isCurrent( id ) ) {
+			onError( typeof error === 'string' ? error : error.message );
+		}
+	} );
 
-	// Only PendingResume (loaded-from-storage) items need the block to
-	// re-register callbacks; live uploads already carry them.
-	const item = useSelect(
-		( select ) =>
-			uploadId
-				? unlock( select( uploadStore ) )
-						.getInterruptedItems()
-						.find( ( { id }: { id: string } ) => id === uploadId )
-				: undefined,
+	const { isInterrupted, previewURL } = useSelect(
+		( select ) => {
+			if ( ! uploadId ) {
+				return {};
+			}
+			const { getInterruptedItems, getItem } = unlock(
+				select( uploadStore )
+			);
+			const interrupted = getInterruptedItems().find(
+				( { id }: { id: string } ) => id === uploadId
+			);
+			return {
+				isInterrupted: !! interrupted,
+				previewURL: ( interrupted ?? getItem( uploadId ) )?.attachment
+					?.url as string | undefined,
+			};
+		},
 		[ uploadId ]
 	);
 
 	useEffect( () => {
-		if ( ! uploadId || ! item ) {
+		const { isPreviewMode } = getSettings() as { isPreviewMode?: boolean };
+		if ( ! uploadId || ! isInterrupted || isPreviewMode ) {
 			return;
 		}
-		if ( registeredItemIdRef.current === item.id ) {
-			return;
-		}
-		registeredItemIdRef.current = item.id;
-		// Only onChange and onError are registered here. The store fires onChange
-		// with the final attachment (which the block's onSelectImage uses to swap
-		// in the real URL and clear the marker) before onSuccess, so onSuccess is
-		// intentionally omitted.
 		unlock( registry.dispatch( uploadStore ) ).registerItemCallbacks(
 			uploadId,
-			{ onChange: handleChange, onError: handleError }
+			{
+				onChange: ( [ attachment ]: Array<
+					Record< string, unknown >
+				> ) => handleChange( uploadId, attachment ),
+				onError: ( error: Error | string ) =>
+					handleError( uploadId, error ),
+			}
 		);
-	}, [ uploadId, item, registry, handleChange, handleError ] );
+	}, [
+		uploadId,
+		isInterrupted,
+		registry,
+		getSettings,
+		handleChange,
+		handleError,
+	] );
 
-	return item?.attachment?.url;
+	return previewURL;
 }

@@ -375,8 +375,16 @@ function reducer(
 					item.id === action.id
 						? {
 								...item,
-								onChange: action.onChange ?? item.onChange,
-								onError: action.onError ?? item.onError,
+								// Several blocks can share an upload, such as
+								// a block and its duplicate.
+								onChange: ( attachments ) => {
+									item.onChange?.( attachments );
+									action.onChange( attachments );
+								},
+								onError: ( error ) => {
+									item.onError?.( error );
+									action.onError( error );
+								},
 							}
 						: item
 				),
