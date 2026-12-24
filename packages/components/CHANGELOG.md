@@ -6,6 +6,10 @@
 
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
+### Bug Fixes
+
+-   `ColorPicker`: Keep the saturation area, hue, and opacity sliders visible in forced-colors mode ([#88450](https://github.com/WordPress/gutenberg/pull/88450)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
@@ -30,7 +34,6 @@
 
 ### Bug Fixes
 
--   `ColorPicker`: Keep the saturation area, hue and opacity sliders visible in forced-colors mode ([#88450](https://github.com/WordPress/gutenberg/pull/88450)).
 -   `ColorPalette`: Preserve the custom color button's selected color fill and border in forced-colors mode ([#88096](https://github.com/WordPress/gutenberg/pull/88096)).
 -   `Snackbar`: Draw the focus ring inside the snackbar, so it keeps its contrast over any background ([#87996](https://github.com/WordPress/gutenberg/pull/87996)).
 -   `ResizableBox`: Fix handles of a nested `ResizableBox` showing even when `showHandle` is `false` ([#87952](https://github.com/WordPress/gutenberg/pull/87952)).
