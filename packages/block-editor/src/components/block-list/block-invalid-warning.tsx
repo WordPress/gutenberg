@@ -69,8 +69,12 @@ export default function BlockInvalidWarning( {
 					toggleBlockMode( block.clientId );
 				}
 				// Unlike replacing the block, this works when a template
-				// lock prevents insertion.
-				return updateBlock( block.clientId, { isValid: true } );
+				// lock prevents insertion. Without its invalid source, the
+				// block keeps later edits if it becomes invalid again.
+				return updateBlock( block.clientId, {
+					isValid: true,
+					__unstableBlockSource: undefined,
+				} );
 			},
 		} ),
 		[ block, getBlockMode, replaceBlock, toggleBlockMode, updateBlock ]
