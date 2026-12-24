@@ -27,6 +27,7 @@
 -   Navigation: Don't add a published page created from the link UI as a Navigation Link when the Navigation block has a Page List, which already lists it ([#87381](https://github.com/WordPress/gutenberg/pull/87381)).
 -   Navigation: Lower the specificity of the click-to-open submenu toggle's reset styles, so custom CSS can change its background, border and font styles ([#88393](https://github.com/WordPress/gutenberg/pull/88393)).
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
+-   Navigation: Fix the font size being applied to both the wrapper and the inner list, which multiplied relative units such as `em` ([#87073](https://github.com/WordPress/gutenberg/pull/87073)).
 
 ## 12.4.0 (2026-12-16)
 
@@ -159,7 +160,6 @@
 
 ### Bug Fixes
 
--   Navigation: Fix the font size being applied to both the wrapper and the inner list, which multiplied relative units such as `em` ([#87073](https://github.com/WordPress/gutenberg/pull/87073)).
 -   Embed: Keep the Amazon Kindle title and icon after a URL is embedded, and stop the provider slug changing on each save ([#87016](https://github.com/WordPress/gutenberg/pull/87016)).
 -   Embed: Match `legacy.reverbnation.com` in the ReverbNation variation, so URLs copied after ReverbNation's redirect resolve as ReverbNation embeds instead of generic ones ([#82757](https://github.com/WordPress/gutenberg/pull/82757)).
 -   Tag Cloud: Keep the taxonomy and the post counts setting when transforming to or from the Terms List block ([#86962](https://github.com/WordPress/gutenberg/pull/86962)).
