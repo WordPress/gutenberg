@@ -1,7 +1,6 @@
 import {
 	Popover as WCPopover,
 	Button as WCButton,
-	__experimentalNumberControl as NumberControl,
 	TextareaControl as WCTextareaControl,
 } from '@wordpress/components';
 import { inlineImage } from '@wordpress/icons';
@@ -11,6 +10,7 @@ import { useState } from '@wordpress/element';
 import { insertObject, useAnchor } from '@wordpress/rich-text';
 import type { RichTextValue } from '@wordpress/rich-text';
 import {
+	DimensionControl,
 	MediaUpload,
 	RichTextToolbarButton,
 	MediaUploadCheck,
@@ -58,6 +58,38 @@ function getCurrentImageId(
 	return id ? parseInt( id, 10 ) : undefined;
 }
 
+// The width control only offers units for now, so it gets no presets.
+const NO_DIMENSION_SIZES = {};
+
+/**
+ * Reads the width from an inline style string.
+ *
+ * @param style The value of the style attribute.
+ * @return The width, or undefined if the style doesn't set one.
+ */
+function getWidthFromStyle( style?: string ): string | undefined {
+	const width = style
+		?.match( /(?:^|;)\s*width\s*:\s*([^;]+)/i )?.[ 1 ]
+		.trim();
+
+	return width || undefined;
+}
+
+/**
+ * Builds the inline style string for a width.
+ *
+ * @param width The width, e.g. `150px`.
+ * @return The value of the style attribute. Empty if there is no width, or
+ *         the width is zero, as that would hide the image.
+ */
+function getStyleFromWidth( width?: string ): string {
+	if ( ! width || parseFloat( width ) === 0 ) {
+		return '';
+	}
+
+	return `width: ${ width };`;
+}
+
 export const image = {
 	name,
 	title,
@@ -83,7 +115,7 @@ function InlineUI( {
 	const style = activeObjectAttributes.style;
 	const alt = activeObjectAttributes.alt;
 
-	const width = style?.replace( /\D/g, '' );
+	const width = getWidthFromStyle( style );
 	const [ editedWidth, setEditedWidth ] = useState( width );
 	const [ editedAlt, setEditedAlt ] = useState( alt );
 	const hasChanged = editedWidth !== width || editedAlt !== alt;
@@ -116,9 +148,7 @@ function InlineUI( {
 						type: name,
 						attributes: {
 							...activeObjectAttributes,
-							style: editedWidth
-								? `width: ${ editedWidth }px;`
-								: '',
+							style: getStyleFromWidth( editedWidth ),
 							alt: editedAlt ?? '',
 						},
 					};
@@ -130,13 +160,11 @@ function InlineUI( {
 				} }
 			>
 				<Stack direction="column" gap="lg">
-					<NumberControl
+					<DimensionControl
 						label={ __( 'Width' ) }
 						value={ editedWidth }
-						min={ 1 }
-						onChange={ ( newWidth ) => {
-							setEditedWidth( newWidth );
-						} }
+						onChange={ setEditedWidth }
+						dimensionSizes={ NO_DIMENSION_SIZES }
 					/>
 					<WCTextareaControl
 						label={ __( 'Alternative text' ) }

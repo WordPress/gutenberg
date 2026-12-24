@@ -118,6 +118,41 @@ test.describe( 'adding inline tokens', () => {
 		] );
 	} );
 
+	test( 'should set the width of an inline image in another unit', async ( {
+		page,
+		editor,
+		pageUtils,
+		requestUtils,
+	} ) => {
+		const { source_url: src } = await requestUtils.uploadMedia(
+			'./assets/10x10_e2e_test_image_z9T8jK.png'
+		);
+		const image = ( width ) =>
+			`<img class="wp-image-1" style="width: ${ width };" src="${ src }" alt="">`;
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: `a ${ image( '10px' ) }` },
+		} );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.click();
+		await page.keyboard.press( 'End' );
+		await pageUtils.pressKeys( 'shift+ArrowLeft' );
+
+		await page
+			.getByRole( 'combobox', { name: 'Select unit' } )
+			.selectOption( '%' );
+		await page.getByRole( 'button', { name: 'Apply' } ).click();
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: `a ${ image( '10%' ) }` },
+			},
+		] );
+	} );
+
 	test( 'should select an inline image by clicking it @webkit @firefox', async ( {
 		page,
 		editor,

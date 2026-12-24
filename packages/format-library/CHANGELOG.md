@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Inline image: Set the width in any of the available units.
+
 ## 6.4.0 (2026-12-16)
 
 ### Bug Fixes
