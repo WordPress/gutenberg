@@ -265,23 +265,23 @@ export default function EmojiPicker( {
 	} = useEmojibaseData( isWarm ? baseUrl : null, locale );
 	const namedEmojis = useReactionEmojis();
 	const rules = useReactionEmojiRules();
-	// Offer only what the REST API accepts under the site's emoji rules, and
-	// leave out emoji the system can't draw.
+	// Tested on the whole dataset, whose emoji show which Emoji versions the
+	// system can draw.
+	const supported = useMemo(
+		() => filterSupportedEmojis( dataset ?? [] ),
+		[ dataset ]
+	);
+	// Offer only what the REST API accepts under the site's emoji rules.
 	const data = useMemo( () => {
-		if ( ! dataset ) {
-			return [];
-		}
 		const namedKeys = getNamedHexKeys( namedEmojis );
-		return filterSupportedEmojis(
-			dataset.filter( ( entry ) =>
-				isReactionEmojiAllowed(
-					normalizeHexcode( entry.hexcode ),
-					rules,
-					namedKeys
-				)
+		return supported.filter( ( entry ) =>
+			isReactionEmojiAllowed(
+				normalizeHexcode( entry.hexcode ),
+				rules,
+				namedKeys
 			)
 		);
-	}, [ dataset, namedEmojis, rules ] );
+	}, [ supported, namedEmojis, rules ] );
 	const [ query, setQuery ] = useState( '' );
 
 	/*

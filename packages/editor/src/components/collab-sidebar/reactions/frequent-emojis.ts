@@ -1,7 +1,13 @@
 import { useCallback, useMemo } from '@wordpress/element';
 import { useSelect, useRegistry } from '@wordpress/data';
 import { store as preferencesStore } from '@wordpress/preferences';
-import { REACTION_EMOJIS, useReactionEmojis } from './reaction-emojis';
+import {
+	REACTION_EMOJIS,
+	getNamedHexKeys,
+	isReactionEmojiAllowed,
+	useReactionEmojiRules,
+	useReactionEmojis,
+} from './reaction-emojis';
 
 /**
  * A recorded frequently-used emoji: its normalized hex key and how many
@@ -90,13 +96,18 @@ export function recordEmojiUse(
  *
  * @param entries     Stored `{ key, count }` entries.
  * @param defaultKeys Hex keys used to seed the list before usage fills it.
+ * @param isAllowed   Whether a recorded emoji can still be picked. Checked
+ *                    before the cap, so others don't hold a place in the list.
  * @return Ordered hex keys.
  */
 export function getFrequentEmojiKeys(
 	entries: unknown,
-	defaultKeys: string[] = DEFAULT_FREQUENT_EMOJI_KEYS
+	defaultKeys: string[] = DEFAULT_FREQUENT_EMOJI_KEYS,
+	isAllowed: ( key: string ) => boolean = () => true
 ): string[] {
-	const keys = sanitizeEntries( entries ).map( ( entry ) => entry.key );
+	const keys = sanitizeEntries( entries )
+		.map( ( entry ) => entry.key )
+		.filter( isAllowed );
 	const seen = new Set( keys );
 	for ( const key of defaultKeys ) {
 		if ( ! seen.has( key ) ) {
@@ -124,6 +135,7 @@ export function useFrequentEmojis(): {
 	 * `gutenberg_note_reaction_emoji_settings` sees its own set.
 	 */
 	const emojis = useReactionEmojis();
+	const rules = useReactionEmojiRules();
 	const entries = useSelect(
 		( select ) =>
 			select( preferencesStore ).get(
@@ -133,14 +145,14 @@ export function useFrequentEmojis(): {
 		[]
 	);
 	// Derived outside the selector, which must return a stable value.
-	const frequentKeys = useMemo(
-		() =>
-			getFrequentEmojiKeys(
-				entries,
-				emojis.map( ( entry ) => entry.hexKey )
-			),
-		[ entries, emojis ]
-	);
+	const frequentKeys = useMemo( () => {
+		const namedKeys = getNamedHexKeys( emojis );
+		return getFrequentEmojiKeys(
+			entries,
+			emojis.map( ( entry ) => entry.hexKey ),
+			( key ) => isReactionEmojiAllowed( key, rules, namedKeys )
+		);
+	}, [ entries, emojis, rules ] );
 	const recordUse = useCallback(
 		( key: string ) => {
 			// Read at call time so back-to-back picks don't clobber.
