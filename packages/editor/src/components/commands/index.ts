@@ -228,6 +228,15 @@ const getEditorCommandLoader = () =>
 			callback: ( { close } ) => {
 				toggle( 'core', 'showBlockBoundaries' );
 				close();
+				createInfoNotice(
+					showBlockBoundaries
+						? __( 'Block boundaries hidden.' )
+						: __( 'Block boundaries visible.' ),
+					{
+						id: 'core/editor/toggle-block-boundaries/notice',
+						type: 'snackbar',
+					}
+				);
 			},
 		} );
 
