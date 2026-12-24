@@ -105,12 +105,12 @@ export default function GalleryControls( {
 	setAppliedSort,
 	multiGallerySelection,
 	showFlexLayoutControls,
+	showGridLayoutControls,
 }: GalleryControlsProps ) {
 	const {
 		navigationButtonType,
 		columns,
 		captionPosition,
-		imageCrop,
 		randomOrder,
 		linkTarget,
 		linkTo,
@@ -197,7 +197,14 @@ export default function GalleryControls( {
 		( aspectRatioItems.length > 1 || hasViewportAspectRatio );
 
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
-	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
+	const showCropControl = showFlexLayoutControls || showGridLayoutControls;
+	const cropAttribute = showGridLayoutControls
+		? 'gridImageCrop'
+		: 'imageCrop';
+	const defaultImageCrop = ! showGridLayoutControls;
+	const imageCrop = attributes[ cropAttribute ];
+	const baseImageCrop =
+		typeof imageCrop === 'boolean' ? imageCrop : defaultImageCrop;
 	// Use the implicit Overlay position for display and viewport comparisons.
 	const baseCaptionPosition = getGalleryCaptionPosition( captionPosition );
 	const viewportCaptionPosition = isValidImageCaptionPosition(
@@ -213,13 +220,13 @@ export default function GalleryControls( {
 		isValidGalleryColumns( viewportStyle.columns );
 	const hasViewportImageCrop =
 		isViewportStyleState &&
-		Object.hasOwn( viewportStyle, 'imageCrop' ) &&
-		typeof viewportStyle.imageCrop === 'boolean';
+		Object.hasOwn( viewportStyle, cropAttribute ) &&
+		typeof viewportStyle[ cropAttribute ] === 'boolean';
 	const activeColumns = hasViewportColumns
 		? viewportStyle.columns
 		: baseColumns;
 	const activeImageCrop = hasViewportImageCrop
-		? viewportStyle.imageCrop
+		? viewportStyle[ cropAttribute ]
 		: baseImageCrop;
 
 	const currentOrder =
@@ -320,7 +327,7 @@ export default function GalleryControls( {
 				viewport: viewport!,
 				baseSettings: {
 					columns: baseColumns,
-					imageCrop: baseImageCrop,
+					[ cropAttribute ]: baseImageCrop,
 					aspectRatio: baseAspectRatio,
 					captionPosition: baseCaptionPosition,
 				},
@@ -334,7 +341,7 @@ export default function GalleryControls( {
 	}
 
 	function toggleImageCrop() {
-		setGallerySettings( { imageCrop: ! activeImageCrop } );
+		setGallerySettings( { [ cropAttribute ]: ! activeImageCrop } );
 	}
 
 	function toggleOpenInNewTab( openInNewTab: boolean ) {
@@ -428,8 +435,8 @@ export default function GalleryControls( {
 			setGallerySettings( {
 				...( showFlexLayoutControls && {
 					columns: undefined,
-					imageCrop: undefined,
 				} ),
+				...( showCropControl && { [ cropAttribute ]: undefined } ),
 				captionPosition: undefined,
 				...( ! multiGallerySelection && { aspectRatio: undefined } ),
 			} );
@@ -442,7 +449,9 @@ export default function GalleryControls( {
 			...( ! multiGallerySelection && { randomOrder: false } ),
 			...( showFlexLayoutControls && {
 				columns: undefined,
-				imageCrop: true,
+			} ),
+			...( showCropControl && {
+				[ cropAttribute ]: defaultImageCrop,
 			} ),
 		} );
 
@@ -639,18 +648,20 @@ export default function GalleryControls( {
 					</SelectControl>
 				</ToolsPanelItem>
 			) }
-			{ showFlexLayoutControls && (
+			{ showCropControl && (
 				<ToolsPanelItem
 					isShownByDefault
 					label={ __( 'Crop images to fit' ) }
 					hasValue={ () =>
 						isViewportStyleState
 							? hasViewportImageCrop
-							: ! activeImageCrop
+							: activeImageCrop !== defaultImageCrop
 					}
 					onDeselect={ () =>
 						setGallerySettings( {
-							imageCrop: isViewportStyleState ? undefined : true,
+							[ cropAttribute ]: isViewportStyleState
+								? undefined
+								: defaultImageCrop,
 						} )
 					}
 				>
