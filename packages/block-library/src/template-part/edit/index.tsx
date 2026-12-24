@@ -31,6 +31,7 @@ import { TemplatePartAdvancedControls } from './advanced-controls';
 import TemplatePartInnerBlocks from './inner-blocks';
 import { createTemplatePartId } from './utils/create-template-part-id';
 import EditOriginalInspectorButton from '../../utils/edit-original-inspector-button';
+import { unlock } from '../../lock-unlock';
 import {
 	useAlternativeBlockPatterns,
 	useAlternativeTemplateParts,
@@ -121,6 +122,23 @@ function TemplatesList( {
 	);
 }
 
+/**
+ * What the button that opens a part says, naming the part so the user knows
+ * which one they are about to change.
+ *
+ * @param area The part's area, from its own record where it has one.
+ * @return The button label.
+ */
+function getEditLabel( area?: string ) {
+	if ( area === 'header' ) {
+		return __( 'Edit header' );
+	}
+	if ( area === 'footer' ) {
+		return __( 'Edit footer' );
+	}
+	return __( 'Edit template part' );
+}
+
 export default function TemplatePartEdit( {
 	attributes,
 	setAttributes,
@@ -147,12 +165,16 @@ export default function TemplatePartEdit( {
 		title,
 		canUserEdit,
 		canUserEditBlock,
+		canIsolateInPlace,
 	} = useSelect(
 		( select ) => {
 			const { getEditedEntityRecord, hasFinishedResolution } =
 				select( coreStore );
 			const { getBlockCount, getSettings, canEditBlock } =
 				select( blockEditorStore );
+			const { isSectionBlock, getEditedContentOnlySection } = unlock(
+				select( blockEditorStore )
+			);
 
 			const getEntityArgs: [ string, string, string ] = [
 				'postType',
@@ -192,6 +214,16 @@ export default function TemplatePartEdit( {
 				title: entityRecord?.title,
 				canUserEdit: !! _canUserEdit,
 				canUserEditBlock: canEditBlock( clientId ),
+				/*
+				 * Where the part can be isolated in place, the block toolbar
+				 * offers that instead, and two competing ways into the same
+				 * element is the confusion this is meant to remove.
+				 */
+				canIsolateInPlace:
+					isSectionBlock( clientId ) ||
+					// A section stops counting as one while it is being
+					// edited, which must not bring the other button back.
+					getEditedContentOnlySection() === clientId,
 			};
 		},
 		[ templatePartId, attributes.area, clientId ]
@@ -259,12 +291,15 @@ export default function TemplatePartEdit( {
 	return (
 		<>
 			<RecursionProvider uniqueId={ templatePartId }>
-				<EditOriginalInspectorButton
-					clientId={ clientId }
-					postType="wp_template_part"
-					postId={ templatePartId! }
-				/>
-				{ isEntityAvailable &&
+				{ ! canIsolateInPlace && (
+					<EditOriginalInspectorButton
+						clientId={ clientId }
+						postType="wp_template_part"
+						postId={ templatePartId! }
+					/>
+				) }
+				{ ! canIsolateInPlace &&
+					isEntityAvailable &&
 					onNavigateToEntityRecord &&
 					canUserEdit && (
 						<BlockControls group="other">
@@ -346,11 +381,13 @@ export default function TemplatePartEdit( {
 
 				{ isEntityAvailable && (
 					<TemplatePartInnerBlocks
+						clientId={ clientId }
 						tagName={ TagName }
 						blockProps={ blockProps }
 						postId={ templatePartId! }
 						hasInnerBlocks={ hasInnerBlocks }
 						layout={ layout }
+						editLabel={ getEditLabel( area ) }
 					/>
 				) }
 				{ ! isPlaceholder && ! isResolved && (

@@ -88,7 +88,7 @@ Add a user’s avatar.
 
 ## Pattern
 
-Reuse this design across your site.
+Changes appear everywhere this pattern is used.
 
 -	**Name:** [core/block](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-reusable/core-block-block/)
 -	**Category:** [reusable](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-reusable/)

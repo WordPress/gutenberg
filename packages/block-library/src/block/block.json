@@ -4,7 +4,7 @@
 	"name": "core/block",
 	"title": "Pattern",
 	"category": "reusable",
-	"description": "Reuse this design across your site.",
+	"description": "Changes appear everywhere this pattern is used.",
 	"keywords": [ "reusable" ],
 	"textdomain": "default",
 	"attributes": {
