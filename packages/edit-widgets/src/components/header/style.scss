@@ -66,11 +66,12 @@
 				overflow: visible;
 			}
 
-			// Move up a little to prevent the toolbar shift when focus is on the vertical movers.
+			// Prevent the toolbar shift when focus is on the vertical movers.
 			@include break-small() {
 				&:not(.is-horizontal) .block-editor-block-mover__move-button-container {
+					height: $grid-unit-50;
 					position: relative;
-					top: -10px;
+					top: -6px;
 				}
 			}
 		}

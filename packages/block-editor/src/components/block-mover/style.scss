@@ -12,7 +12,7 @@
 			flex-direction: column;
 
 			> .block-editor-block-mover-button {
-				height: $block-toolbar-height * 0.5 - $grid-unit-05;
+				height: $block-toolbar-height * 0.5;
 				width: 100%;
 				min-width: 0 !important; // overrides default button width.
 
@@ -22,13 +22,16 @@
 				}
 			}
 
+			// Keep the chevrons the same distance apart at any button height.
 			.block-editor-block-mover-button.is-up-button svg {
-				top: 3px;
+				align-self: flex-end;
+				top: $grid-unit-15;
 				flex-shrink: 0;
 			}
 
 			.block-editor-block-mover-button.is-down-button svg {
-				bottom: 3px;
+				align-self: flex-start;
+				bottom: $grid-unit-15;
 				flex-shrink: 0;
 			}
 		}
