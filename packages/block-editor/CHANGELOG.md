@@ -24,6 +24,7 @@
 -   `resetBlocks`: Stop unchanged controlled inner blocks, such as those of a Template Part, from being reported as an edit to their entity ([#89006](https://github.com/WordPress/gutenberg/pull/89006)).
 -   Keep the selection inside controlled inner blocks when the root blocks are reset ([#89011](https://github.com/WordPress/gutenberg/pull/89011)).
 -   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
+-   Block bindings: Discard bound `mediaUrl` values that aren't URLs, as for `url` ([#81280](https://github.com/WordPress/gutenberg/pull/81280)).
 
 ### Internal
 
