@@ -105,7 +105,7 @@ function PlaceholderContainer( {
 	const onFilesPreUpload = ( files: ArrayLike< File > ) => {
 		if (
 			files.length === 1 &&
-			ALLOWED_MEDIA_TYPES.some( ( mediaType ) =>
+			allowedMediaTypes.some( ( mediaType ) =>
 				files[ 0 ].type.startsWith( `${ mediaType }/` )
 			)
 		) {

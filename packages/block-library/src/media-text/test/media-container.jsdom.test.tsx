@@ -41,10 +41,12 @@ function dropFiles( files: File[] ) {
 }
 
 function renderPlaceholder(
-	onSelectMedia: MediaContainerProps[ 'onSelectMedia' ]
+	onSelectMedia: MediaContainerProps[ 'onSelectMedia' ],
+	allowedMediaTypes = [ 'image', 'video' ]
 ) {
 	render(
 		<MediaContainer
+			allowedMediaTypes={ allowedMediaTypes }
 			commitWidthChange={ vi.fn() }
 			isSelected
 			isStackedOnMobile
@@ -90,6 +92,13 @@ describe( 'MediaContainer placeholder', () => {
 		dropFiles( [
 			new File( [ '' ], 'test.pdf', { type: 'application/pdf' } ),
 		] );
+
+		expect( onSelectMedia ).not.toHaveBeenCalled();
+	} );
+
+	it( 'ignores a dropped file of a type the block does not allow', () => {
+		renderPlaceholder( onSelectMedia, [ 'image' ] );
+		dropFiles( [ new File( [ '' ], 'file.mp4', { type: 'video/mp4' } ) ] );
 
 		expect( onSelectMedia ).not.toHaveBeenCalled();
 	} );
