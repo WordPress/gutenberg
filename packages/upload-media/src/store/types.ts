@@ -57,11 +57,6 @@ export interface QueueItem {
 	abortController?: AbortController;
 	parentId?: QueueItemId;
 	subSizes?: SubSizeData[];
-	// Durable marker written into block attributes so a resumed upload can be
-	// re-linked to its block after a reload. Distinct from `id` (regenerated).
-	uploadId?: string;
-	// Post the upload belongs to, persisted for the resume summary notice.
-	postId?: number;
 	// First error that kept one of this item's sub-sizes from being saved,
 	// or the first storage limit error if there is one.
 	subSizeError?: Error;
@@ -204,37 +199,27 @@ export type UpdateSettingsAction = Action<
 >;
 
 /**
- * The serializable subset of a QueueItem stored in IndexedDB.
- *
- * File/Blob members are structured-cloneable, so IndexedDB copies their bytes
- * and they survive a reload. Non-serializable members (abortController, the
- * on* callbacks, retry timers) are intentionally omitted and reconstructed on
- * rehydrate.
+ * The structured-cloneable subset of a queue item stored in IndexedDB.
  */
-export interface PersistedQueueItem {
-	id: QueueItemId;
-	uploadId?: string;
-	postId?: number;
-	batchId?: string;
-	parentId?: QueueItemId;
-	file: File;
-	sourceFile: File;
-	originalHeicFile?: File;
-	poster?: File;
-	operations?: Operation[];
-	currentOperation?: OperationType;
-	status: ItemStatus;
-	attachment?: Partial< Attachment >;
-	subSizes?: SubSizeData[];
-	additionalData: AdditionalData;
-	retryCount?: number;
-	nextRetryTimestamp?: number;
-	progress?: number;
-	sourceUrl?: string;
-	sourceAttachmentId?: number;
+export type PersistedQueueItem = Pick<
+	QueueItem,
+	| 'id'
+	| 'batchId'
+	| 'file'
+	| 'sourceFile'
+	| 'originalHeicFile'
+	| 'poster'
+	| 'operations'
+	| 'attachment'
+	| 'subSizes'
+	| 'additionalData'
+	| 'retryCount'
+	| 'sourceUrl'
+	| 'sourceAttachmentId'
+> & {
 	// Wall-clock time the record was written, for stale pruning.
 	persistedAt: number;
-}
+};
 
 export type LoadPersistedAction = Action<
 	Type.LoadPersisted,
@@ -245,7 +230,6 @@ export type RegisterCallbacksAction = Action<
 	{
 		id: QueueItemId;
 		onChange?: OnChangeHandler;
-		onSuccess?: OnSuccessHandler;
 		onError?: OnErrorHandler;
 	}
 >;
@@ -343,9 +327,6 @@ export interface Settings {
 	videoOutputFormat?: 'video/mp4' | 'video/webm';
 	// Retry settings for automatic retry on failure.
 	retry?: RetrySettings;
-	// Whether to persist the upload queue to durable storage (IndexedDB) so
-	// interrupted uploads can be resumed after a reload or crash. Default true.
-	durableQueue?: boolean;
 	// Function for deleting an attachment from the server. Used to clean up
 	// the parent attachment when client-side sub-size processing fails after
 	// the parent file has already been uploaded.

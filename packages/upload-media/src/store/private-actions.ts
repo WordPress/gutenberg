@@ -66,7 +66,6 @@ import type {
 	OperationStartAction,
 	PauseItemAction,
 	PauseQueueAction,
-	PersistedQueueItem,
 	QueueItem,
 	QueueItemId,
 	RegisterCallbacksAction,
@@ -82,13 +81,7 @@ import type {
 import { ItemStatus, OperationType, Type } from './types';
 import type { cancelItem, executeRetry } from './actions';
 import { clearRetryTimer } from './utils/retry';
-import {
-	persistItem,
-	deleteItem,
-	toPersistedRecord,
-	pruneStale,
-	isPersistenceAvailable,
-} from './utils/persistence';
+import { persistItem, deleteItem, pruneStale } from './utils/persistence';
 
 const DEFAULT_OUTPUT_QUALITY = 0.82;
 
@@ -100,35 +93,6 @@ const DEFAULT_OUTPUT_QUALITY = 0.82;
  * cancellation.
  */
 const ultraHdrItems = new Set< QueueItemId >();
-
-/**
- * Persists a queue item by id if durable storage is enabled. Fire-and-forget;
- * never throws into the pipeline.
- *
- * @param select             Store selectors.
- * @param select.getItem     Returns the item for a given id.
- * @param select.getSettings Returns the current store settings.
- * @param id                 Item id.
- */
-function maybePersist(
-	select: {
-		getItem: ( id: QueueItemId ) => QueueItem | undefined;
-		getSettings: () => Settings;
-	},
-	id: QueueItemId
-): void {
-	if ( select.getSettings().durableQueue === false ) {
-		return;
-	}
-	const item = select.getItem( id );
-	if ( ! item ) {
-		return;
-	}
-	const record = toPersistedRecord( item, Date.now() );
-	if ( record ) {
-		void persistItem( record );
-	}
-}
 
 type ActionCreators = {
 	cancelItem: typeof cancelItem;
@@ -186,8 +150,7 @@ interface AddItemArgs {
 	sourceAttachmentId?: number;
 	abortController?: AbortController;
 	operations?: Operation[];
-	uploadId?: string;
-	postId?: number;
+	id?: QueueItemId;
 }
 
 /**
@@ -205,8 +168,7 @@ interface AddItemArgs {
  * @param [$0.sourceAttachmentId] Source attachment ID. Used when optimizing an existing file for example.
  * @param [$0.abortController]    Abort controller for upload cancellation.
  * @param [$0.operations]         List of operations to perform. Defaults to automatically determined list, based on the file.
- * @param [$0.uploadId]           Durable upload ID written into block attributes for resume after reload.
- * @param [$0.postId]             Post the upload belongs to; persisted for the resume summary notice.
+ * @param [$0.id]                 Item ID. Generated when omitted.
  */
 export function addItem( {
 	file: fileOrBlob,
@@ -220,12 +182,9 @@ export function addItem( {
 	sourceAttachmentId,
 	abortController,
 	operations,
-	uploadId,
-	postId,
+	id: itemId = uuidv4(),
 }: AddItemArgs ) {
 	return async ( { select, dispatch }: ThunkArgs ) => {
-		const itemId = uuidv4();
-
 		// Hardening in case a Blob is passed instead of a File.
 		// See https://github.com/WordPress/gutenberg/pull/65693 for an example.
 		const file = convertBlobToFile( fileOrBlob );
@@ -247,11 +206,6 @@ export function addItem( {
 			item: {
 				id: itemId,
 				batchId,
-				// Self-generate a durable marker when the caller does not
-				// provide one, so every queue item can be persisted and
-				// resumed (at minimum to the Media Library) after a reload.
-				uploadId: uploadId ?? uuidv4(),
-				postId,
 				status: ItemStatus.Processing,
 				sourceFile: cloneFile( file ),
 				file,
@@ -275,7 +229,7 @@ export function addItem( {
 			},
 		} );
 
-		maybePersist( select, itemId );
+		void persistItem( select.getItem( itemId ) );
 
 		dispatch.processItem( itemId );
 	};
@@ -690,7 +644,7 @@ export function finishOperation(
 		} );
 
 		dispatch.processItem( id );
-		maybePersist( select, id );
+		void persistItem( select.getItem( id ) );
 
 		/*
 		 * If an upload just finished, there may be items waiting in the queue
@@ -2182,43 +2136,19 @@ export function updateSettings(
  * the originating block can show the image again once reconnected.
  */
 export function loadPersistedQueue() {
-	return async ( { select, dispatch }: ThunkArgs ) => {
-		if (
-			! isPersistenceAvailable() ||
-			select.getSettings().durableQueue === false
-		) {
-			return;
-		}
-
+	return async ( { dispatch }: ThunkArgs ) => {
 		const survivors = await pruneStale();
 		if ( survivors.length === 0 ) {
 			return;
 		}
 
 		const items: QueueItem[] = survivors.map(
-			( record: PersistedQueueItem ): QueueItem => {
-				const blobUrl = createBlobURL( record.file );
+			( { persistedAt, ...item } ): QueueItem => {
+				const blobUrl = createBlobURL( item.file );
 				return {
-					id: record.id,
-					uploadId: record.uploadId,
-					postId: record.postId,
-					batchId: record.batchId,
-					parentId: record.parentId,
-					file: record.file,
-					sourceFile: record.sourceFile,
-					originalHeicFile: record.originalHeicFile,
-					poster: record.poster,
-					operations: record.operations,
-					currentOperation: undefined,
+					...item,
 					status: ItemStatus.PendingResume,
-					attachment: { ...record.attachment, url: blobUrl },
-					subSizes: record.subSizes,
-					additionalData: record.additionalData,
-					retryCount: record.retryCount,
-					nextRetryTimestamp: record.nextRetryTimestamp,
-					progress: record.progress,
-					sourceUrl: record.sourceUrl,
-					sourceAttachmentId: record.sourceAttachmentId,
+					attachment: { ...item.attachment, url: blobUrl },
 					abortController: new AbortController(),
 				};
 			}
@@ -2243,40 +2173,19 @@ export function loadPersistedQueue() {
 }
 
 /**
- * Attaches a block's callbacks to a loaded item identified by its durable
- * marker, so a resumed upload routes its results back to the block.
+ * Attaches a block's callbacks to an item loaded from storage, so a resumed
+ * upload routes its result back to the block.
  *
- * @param uploadId            Durable marker.
- * @param callbacks           Block callbacks.
- * @param callbacks.onChange  Called as previews/attachments become available.
- * @param callbacks.onSuccess Called when the upload completes.
- * @param callbacks.onError   Called when the upload fails.
+ * @param id                 Item ID.
+ * @param callbacks          Block callbacks.
+ * @param callbacks.onChange Called as previews and attachments become available.
+ * @param callbacks.onError  Called when the upload fails.
  */
 export function registerItemCallbacks(
-	uploadId: string,
-	{
-		onChange,
-		onSuccess,
-		onError,
-	}: {
-		onChange?: OnChangeHandler;
-		onSuccess?: OnSuccessHandler;
-		onError?: OnErrorHandler;
-	}
-) {
-	return ( { select, dispatch }: ThunkArgs ) => {
-		const item = select.getItemByUploadId( uploadId );
-		if ( ! item ) {
-			return;
-		}
-		dispatch< RegisterCallbacksAction >( {
-			type: Type.RegisterCallbacks,
-			id: item.id,
-			onChange,
-			onSuccess,
-			onError,
-		} );
-	};
+	id: QueueItemId,
+	callbacks: Pick< RegisterCallbacksAction, 'onChange' | 'onError' >
+): RegisterCallbacksAction {
+	return { type: Type.RegisterCallbacks, id, ...callbacks };
 }
 
 /**

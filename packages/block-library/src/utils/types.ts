@@ -100,11 +100,7 @@ export interface UploadMediaFromBlobURLArgs {
 	 */
 	onError?: ( message: string ) => void;
 	/**
-	 * Durable upload identifier. When omitted a new one is generated.
-	 */
-	uploadId?: string;
-	/**
-	 * Function called with the resolved upload id when the upload starts.
+	 * Function called with the upload ID when the upload starts.
 	 */
 	onUploadStart?: ( uploadId: string ) => void;
 }

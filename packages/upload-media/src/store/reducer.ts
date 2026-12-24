@@ -377,7 +377,6 @@ function reducer(
 						? {
 								...item,
 								onChange: action.onChange ?? item.onChange,
-								onSuccess: action.onSuccess ?? item.onSuccess,
 								onError: action.onError ?? item.onError,
 							}
 						: item

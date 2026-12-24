@@ -7,18 +7,6 @@
  * older environments) so the in-memory pipeline keeps working.
  */
 import type { PersistedQueueItem, QueueItem, QueueItemId } from '../types';
-import { ItemStatus } from '../types';
-
-/**
- * Statuses worth persisting - anything still in flight. Completed/errored
- * items are removed from the queue (and from storage) by removeItem.
- */
-const PERSISTABLE_STATUSES = [
-	ItemStatus.Queued,
-	ItemStatus.Processing,
-	ItemStatus.Paused,
-	ItemStatus.PendingRetry,
-];
 
 const DB_NAME = 'wp-upload-media';
 const DB_VERSION = 1;
@@ -54,48 +42,56 @@ function openDb(): Promise< IDBDatabase > {
 	} );
 }
 
-function withStore< T >(
+async function withStore< T >(
 	mode: IDBTransactionMode,
-	run: ( store: IDBObjectStore ) => IDBRequest | void,
-	getResult: () => T
+	run: ( store: IDBObjectStore ) => IDBRequest< T >
 ): Promise< T > {
-	return openDb().then(
-		( db ) =>
-			new Promise< T >( ( resolve, reject ) => {
-				const tx = db.transaction( STORE_NAME, mode );
-				run( tx.objectStore( STORE_NAME ) );
-				tx.oncomplete = () => {
-					db.close();
-					resolve( getResult() );
-				};
-				tx.onerror = () => {
-					db.close();
-					reject( tx.error );
-				};
-			} )
-	);
+	const db = await openDb();
+	return new Promise< T >( ( resolve, reject ) => {
+		const tx = db.transaction( STORE_NAME, mode );
+		const request = run( tx.objectStore( STORE_NAME ) );
+		tx.oncomplete = () => {
+			db.close();
+			resolve( request.result );
+		};
+		tx.onerror = () => {
+			db.close();
+			reject( tx.error );
+		};
+	} );
 }
 
 /**
- * Writes (or replaces) a persisted queue item.
+ * Writes (or replaces) the stored record of an in-flight upload.
  *
- * Real browsers structured-clone File/Blob into IndexedDB natively and
- * efficiently, so the record is stored as-is without any serialization step.
+ * Does nothing for sub-sizes, which the parent regenerates on resume.
  *
- * @param record Serializable queue item.
+ * @param item In-memory queue item.
  */
 export async function persistItem(
-	record: PersistedQueueItem
+	item: QueueItem | undefined
 ): Promise< void > {
-	if ( ! isPersistenceAvailable() ) {
+	if ( ! isPersistenceAvailable() || ! item || item.parentId ) {
 		return;
 	}
+	const record: PersistedQueueItem = {
+		id: item.id,
+		batchId: item.batchId,
+		file: item.file,
+		sourceFile: item.sourceFile,
+		originalHeicFile: item.originalHeicFile,
+		poster: item.poster,
+		operations: item.operations,
+		attachment: item.attachment,
+		subSizes: item.subSizes,
+		additionalData: item.additionalData,
+		retryCount: item.retryCount,
+		sourceUrl: item.sourceUrl,
+		sourceAttachmentId: item.sourceAttachmentId,
+		persistedAt: Date.now(),
+	};
 	try {
-		await withStore(
-			'readwrite',
-			( store ) => store.put( record ),
-			() => undefined
-		);
+		await withStore( 'readwrite', ( store ) => store.put( record ) );
 	} catch {
 		// Quota or transient IndexedDB failure: keep the in-memory pipeline going.
 	}
@@ -111,11 +107,7 @@ export async function deleteItem( id: QueueItemId ): Promise< void > {
 		return;
 	}
 	try {
-		await withStore(
-			'readwrite',
-			( store ) => store.delete( id ),
-			() => undefined
-		);
+		await withStore( 'readwrite', ( store ) => store.delete( id ) );
 	} catch {
 		// Ignore - best-effort cleanup.
 	}
@@ -131,43 +123,11 @@ export async function getAllItems(): Promise< PersistedQueueItem[] > {
 		return [];
 	}
 	try {
-		let stored: PersistedQueueItem[] = [];
-		await withStore(
-			'readonly',
-			( store ) => {
-				const request = store.getAll();
-				request.onsuccess = () => {
-					stored = request.result as PersistedQueueItem[];
-				};
-				// A request-level failure aborts the transaction, which rejects via
-				// tx.onerror and degrades to an empty list in the catch below.
-				request.onerror = () => {
-					// Intentionally no-op: tx.onerror handles rejection.
-				};
-			},
-			() => stored
+		return await withStore< PersistedQueueItem[] >( 'readonly', ( store ) =>
+			store.getAll()
 		);
-		return stored;
 	} catch {
 		return [];
-	}
-}
-
-/**
- * Removes every persisted queue item.
- */
-export async function clearAll(): Promise< void > {
-	if ( ! isPersistenceAvailable() ) {
-		return;
-	}
-	try {
-		await withStore(
-			'readwrite',
-			( store ) => store.clear(),
-			() => undefined
-		);
-	} catch {
-		// Ignore.
 	}
 }
 
@@ -219,55 +179,4 @@ export async function pruneStale(
 	);
 
 	return survivors;
-}
-
-/**
- * Maps an in-memory queue item to its serializable persisted form.
- *
- * Returns null when the item should not be persisted (wrong status, or durable
- * storage is unavailable), so callers can simply bail on null.
- *
- * @param item In-memory queue item.
- * @param now  Timestamp to stamp the record with.
- * @return The persisted record, or null.
- */
-export function toPersistedRecord(
-	item: QueueItem,
-	now: number
-): PersistedQueueItem | null {
-	if ( ! isPersistenceAvailable() ) {
-		return null;
-	}
-	if ( ! PERSISTABLE_STATUSES.includes( item.status ) ) {
-		return null;
-	}
-	// Child sideload items (sub-sizes) are intentionally not persisted: the
-	// parent regenerates them on resume, and persisting them would resurrect
-	// orphaned top-level items on the next load.
-	if ( item.parentId ) {
-		return null;
-	}
-	return {
-		id: item.id,
-		uploadId: item.uploadId,
-		postId: item.postId,
-		batchId: item.batchId,
-		parentId: item.parentId,
-		file: item.file,
-		sourceFile: item.sourceFile,
-		originalHeicFile: item.originalHeicFile,
-		poster: item.poster,
-		operations: item.operations,
-		currentOperation: item.currentOperation,
-		status: item.status,
-		attachment: item.attachment,
-		subSizes: item.subSizes,
-		additionalData: item.additionalData,
-		retryCount: item.retryCount,
-		nextRetryTimestamp: item.nextRetryTimestamp,
-		progress: item.progress,
-		sourceUrl: item.sourceUrl,
-		sourceAttachmentId: item.sourceAttachmentId,
-		persistedAt: now,
-	};
 }

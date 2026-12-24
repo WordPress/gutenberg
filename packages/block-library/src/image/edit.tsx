@@ -267,8 +267,8 @@ export function ImageEdit( {
 			const item = unlock(
 				registry.select( uploadStore )
 			).getItemByPreviewUrl( singleMedia.url );
-			if ( item?.uploadId && item.uploadId !== attributes.uploadId ) {
-				setUploadIdAttribute( item.uploadId );
+			if ( item && item.id !== attributes.uploadId ) {
+				setUploadIdAttribute( item.id );
 			}
 			return;
 		}
@@ -373,7 +373,6 @@ export function ImageEdit( {
 		allowedTypes: ALLOWED_MEDIA_TYPES,
 		onChange: onSelectImage,
 		onError: onUploadError,
-		uploadId: attributes.uploadId,
 		onUploadStart: setUploadIdAttribute,
 	} );
 

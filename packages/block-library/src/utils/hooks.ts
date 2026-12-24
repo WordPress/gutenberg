@@ -162,7 +162,7 @@ export function useUploadMediaFromBlobURL(
 			return;
 		}
 
-		const { url, allowedTypes, uploadId } = args;
+		const { url, allowedTypes } = args;
 		const { mediaUpload, isPreviewMode } = getSettings() as {
 			mediaUpload?: MediaUploadFunction;
 			isPreviewMode?: boolean;
@@ -176,15 +176,13 @@ export function useUploadMediaFromBlobURL(
 
 		hasUploadStartedRef.current = true;
 
-		// Derive a durable upload identifier and notify the block so it can
-		// persist the marker to its attributes before the upload begins.
-		const resolvedUploadId = uploadId || uuidv4();
-		args.onUploadStart?.( resolvedUploadId );
+		const uploadId = uuidv4();
+		args.onUploadStart?.( uploadId );
 
 		mediaUpload( {
 			filesList: [ file ],
 			allowedTypes,
-			uploadId: resolvedUploadId,
+			uploadId,
 			onFileChange: ( [ media ] ) => {
 				if ( isBlobURL( media?.url as string | undefined ) ) {
 					return;
@@ -274,9 +272,7 @@ export function useResumeUploadFromMarker( {
 	const item = useSelect(
 		( select ) =>
 			uploadId
-				? unlock( select( uploadStore ) ).getResumableItemByUploadId(
-						uploadId
-					)
+				? unlock( select( uploadStore ) ).getResumableItem( uploadId )
 				: undefined,
 		[ uploadId ]
 	);

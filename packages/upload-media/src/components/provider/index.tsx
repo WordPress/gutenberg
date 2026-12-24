@@ -19,10 +19,6 @@ const MediaUploadProvider = withRegistryProvider( ( props: any ) => {
 
 	// Detect and offer to resume uploads interrupted by a reload or crash.
 	useEffect( () => {
-		if ( settings?.durableQueue === false ) {
-			return;
-		}
-
 		let cancelled = false;
 
 		( async () => {

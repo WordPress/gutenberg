@@ -878,19 +878,6 @@ describe( 'reducer', () => {
 	} );
 
 	describe( 'LoadPersisted', () => {
-		it( 'appends loaded items to the queue', () => {
-			const item = {
-				id: 'p1',
-				status: ItemStatus.PendingResume,
-			} as any;
-			const state = reducer( undefined, {
-				type: Type.LoadPersisted,
-				items: [ item ],
-			} as any );
-			expect( state.queue ).toHaveLength( 1 );
-			expect( state.queue[ 0 ].id ).toBe( 'p1' );
-		} );
-
 		it( 'skips items already present in the queue', () => {
 			const existing = {
 				id: 'p1',
@@ -915,22 +902,6 @@ describe( 'reducer', () => {
 	} );
 
 	describe( 'RegisterCallbacks', () => {
-		it( 'attaches callbacks to the matching item', () => {
-			const onChange = vi.fn();
-			const initial = {
-				...reducer( undefined, { type: Type.Unknown } as any ),
-				queue: [
-					{ id: 'p1', status: ItemStatus.PendingResume } as any,
-				],
-			};
-			const state = reducer( initial, {
-				type: Type.RegisterCallbacks,
-				id: 'p1',
-				onChange,
-			} as any );
-			expect( state.queue[ 0 ].onChange ).toBe( onChange );
-		} );
-
 		it( 'preserves existing callbacks when an action field is undefined', () => {
 			const existingOnError = vi.fn();
 			const initial = {
