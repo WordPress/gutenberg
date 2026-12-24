@@ -9,8 +9,8 @@ import { generateRule, generateBoxRules, camelCaseJoin } from '../utils';
  * @return A function that generates CSS rules.
  */
 function createBorderGenerateFunction( path: string[] ): GenerateFunction {
-	return ( style, options ) =>
-		generateRule( style, options, path, camelCaseJoin( path ) );
+	const ruleKey = camelCaseJoin( path );
+	return ( style, options ) => generateRule( style, options, path, ruleKey );
 }
 
 /**
@@ -21,12 +21,11 @@ function createBorderGenerateFunction( path: string[] ): GenerateFunction {
  * @return A function that generates CSS rules.
  */
 function createBorderEdgeGenerateFunction( edge: BoxEdge ): GenerateFunction {
-	return ( style, options ) => {
-		return [ 'color', 'style', 'width' ].flatMap( ( key ) => {
-			const path = [ 'border', edge, key ];
-			return createBorderGenerateFunction( path )( style, options );
-		} );
-	};
+	const generators = [ 'color', 'style', 'width' ].map( ( key ) =>
+		createBorderGenerateFunction( [ 'border', edge, key ] )
+	);
+	return ( style, options ) =>
+		generators.flatMap( ( generate ) => generate( style, options ) );
 }
 
 const color: StyleDefinition = {
