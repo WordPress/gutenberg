@@ -17,6 +17,35 @@
 
 class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller {
 
+	// START CHANGE: New method, added in 7.3.
+	/**
+	 * Whether a hex key names an emoji, in the one form the client's
+	 * `emojiToHexKey()` writes: lowercase code points, padded to four digits,
+	 * joined by `-` and without U+FE0F.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string $hex_key The submitted hex key, e.g. `2764`.
+	 * @return bool Whether the key is a known emoji in canonical form.
+	 */
+	private static function is_emoji_key( string $hex_key ): bool {
+		// Twemoji, the source of Core's list, leaves out © and ®.
+		if ( in_array( $hex_key, array( '00a9', '00ae' ), true ) ) {
+			return true;
+		}
+
+		if ( ! preg_match( '/^[0-9a-f]{4,5}(-[0-9a-f]{4,5})*$/D', $hex_key ) ) {
+			return false;
+		}
+
+		// Core writes `&#x23;&#xfe0f;&#x20e3;` for the key `0023-20e3`.
+		$entity = '&#x' . str_replace( '-', ';&#x', $hex_key ) . ';';
+		$entity = (string) preg_replace( '/&#x00([0-9a-f]{2});/', '&#x$1;', $entity );
+
+		return in_array( $entity, str_replace( '&#xfe0f;', '', _wp_emoji_list( 'entities' ) ), true );
+	}
+	// END CHANGE.
+
 	/**
 	 * Retrieves the comment schema, adding reaction_summary.
 	 *
@@ -724,23 +753,7 @@ class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller 
 
 			$emoji_key = trim( wp_strip_all_tags( $raw_content ) );
 
-			$is_hex_key = (bool) preg_match( '/^[0-9a-f]{4,6}(-[0-9a-f]{4,6}){0,15}$/', $emoji_key );
-
-			/*
-			 * Each code point must still be assignable: reject anything above
-			 * U+10FFFF or in the UTF-16 surrogate range (U+D800-U+DFFF).
-			 */
-			if ( $is_hex_key ) {
-				foreach ( explode( '-', $emoji_key ) as $codepoint ) {
-					$value = (int) hexdec( $codepoint );
-					if ( $value > 0x10FFFF || ( $value >= 0xD800 && $value <= 0xDFFF ) ) {
-						$is_hex_key = false;
-						break;
-					}
-				}
-			}
-
-			if ( ! $is_hex_key ) {
+			if ( ! self::is_emoji_key( $emoji_key ) ) {
 				return new WP_Error(
 					'rest_comment_invalid_reaction',
 					__( 'Invalid reaction emoji.', 'gutenberg' ),

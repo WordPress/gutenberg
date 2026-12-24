@@ -867,6 +867,12 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 			'hex with a bad segment'       => array( 'note', '1f468-200d-dfff', true, 'rest_comment_invalid_reaction', 400 ),
 			'uppercase hex key'            => array( 'note', '1F680', true, 'rest_comment_invalid_reaction', 400 ),
 			'unpadded hex key'             => array( 'note', 'a9', true, 'rest_comment_invalid_reaction', 400 ),
+			'unpadded keycap'              => array( 'note', '23-20e3', true, 'rest_comment_invalid_reaction', 400 ),
+			'over-padded hex key'          => array( 'note', '002764', true, 'rest_comment_invalid_reaction', 400 ),
+			'key with a U+FE0F selector'   => array( 'note', '2764-fe0f', true, 'rest_comment_invalid_reaction', 400 ),
+			'code points spelling a word'  => array( 'note', '0068-0065-006c-006c-006f', true, 'rest_comment_invalid_reaction', 400 ),
+			'bidirectional control'        => array( 'note', '202e', true, 'rest_comment_invalid_reaction', 400 ),
+			'two emoji in one key'         => array( 'note', '1f44d-1f525', true, 'rest_comment_invalid_reaction', 400 ),
 			'emoji name instead of hex'    => array( 'note', 'heart', true, 'rest_comment_invalid_reaction', 400 ),
 			'anonymous user'               => array( 'none', '2764', false, 'rest_comment_login_required', 401 ),
 			'raw content not a key'        => array( 'note', array( 'raw' => 'invalid_emoji' ), true, 'rest_comment_invalid_reaction', 400 ),
@@ -1015,6 +1021,10 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 			'single code point' => array( '1f525' ),
 			'ZWJ sequence'      => array( '1f468-200d-1f4bb' ),
 			'padded key'        => array( '00a9' ),
+			'registered sign'   => array( '00ae' ),
+			'keycap'            => array( '0023-20e3' ),
+			'country flag'      => array( '1f1eb-1f1f7' ),
+			'skin tone'         => array( '1f44d-1f3fd' ),
 		);
 	}
 
