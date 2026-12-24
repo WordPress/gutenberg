@@ -1102,6 +1102,65 @@ test.describe( 'Block Notes', () => {
 			);
 		} );
 
+		test( 'the emoji picker footer keeps its name between two emojis', async ( {
+			page,
+			blockNoteUtils,
+		} ) => {
+			await blockNoteUtils.addBlockWithNote( {
+				type: 'core/paragraph',
+				attributes: { content: 'Testing the picker footer gaps' },
+				comment: 'Test comment for the picker footer gaps',
+			} );
+
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
+			await blockNoteUtils.waitForFullPicker();
+
+			const footerName = page.locator(
+				'.editor-collab-sidebar-panel__picker-footer-name'
+			);
+			const cells = page.getByRole( 'gridcell' );
+			await cells.nth( 1 ).hover();
+			await expect( footerName ).toHaveText(
+				await cells.nth( 1 ).getAttribute( 'aria-label' )
+			);
+
+			// Stop the pointer halfway to the next emoji.
+			const left = await cells.nth( 1 ).boundingBox();
+			const right = await cells.nth( 2 ).boundingBox();
+			await page.mouse.move(
+				( left.x + left.width + right.x ) / 2,
+				left.y + left.height / 2,
+				{ steps: 10 }
+			);
+			await expect( cells.nth( 1 ) ).toHaveAttribute(
+				'data-highlighted'
+			);
+			await expect( footerName ).toHaveText(
+				await cells.nth( 1 ).getAttribute( 'aria-label' )
+			);
+		} );
+
+		test( 'the emoji picker footer gives way to the grid in a short window', async ( {
+			page,
+			blockNoteUtils,
+		} ) => {
+			await blockNoteUtils.addBlockWithNote( {
+				type: 'core/paragraph',
+				attributes: { content: 'Testing the picker in a short window' },
+				comment: 'Test comment for the short window',
+			} );
+
+			await page.getByRole( 'button', { name: 'Add reaction' } ).click();
+			await blockNoteUtils.waitForFullPicker();
+			const footer = page.locator(
+				'.editor-collab-sidebar-panel__picker-footer'
+			);
+			await expect( footer ).toBeVisible();
+
+			await page.setViewportSize( { width: 1280, height: 400 } );
+			await expect( footer ).toBeHidden();
+		} );
+
 		test( 'the emoji picker footer follows search and reopening', async ( {
 			page,
 			blockNoteUtils,

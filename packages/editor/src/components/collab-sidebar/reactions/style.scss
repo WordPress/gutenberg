@@ -237,6 +237,12 @@
 	scrollbar-gutter: stable both-edges;
 	// Stretch to the grid's width rather than widening the picker.
 	contain: inline-size;
+
+	// The picker shrinks with the window, as at high zoom, and the footer
+	// would take the height the grid needs to show its emoji.
+	@media (max-height: 480px) {
+		display: none;
+	}
 }
 
 // A cell-sized box, so the emoji lines up with the grid's first column.
