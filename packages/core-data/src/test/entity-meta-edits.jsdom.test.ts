@@ -466,6 +466,7 @@ describe( 'saving edited post metadata', () => {
 	} );
 
 	it( 'undoes and redoes cached changes to different keys as one complete edit', async () => {
+		editMeta( { first: 'initial edit' } );
 		editMeta( { first: 'edited first' }, { isCached: true } );
 		editMeta( { second: 'edited second' }, { isCached: true } );
 		actions.__unstableCreateUndoLevel();
@@ -535,6 +536,7 @@ describe( 'saving edited post metadata', () => {
 	it( 'restores both cached keys after a save without changing an untouched sibling', async () => {
 		post.meta.third = 'saved third';
 		receive( post );
+		editMeta( { first: 'initial edit' } );
 		editMeta( { first: 'edited first' }, { isCached: true } );
 		editMeta( { second: 'edited second' }, { isCached: true } );
 		mockedApiFetch.mockResolvedValue( {
@@ -882,6 +884,7 @@ describe( 'saving edited post metadata', () => {
 	} );
 
 	it( 'undoes a cached title and metadata change atomically', () => {
+		editMeta( { first: 'initial edit' } );
 		actions.editEntityRecord(
 			'postType',
 			'post',
