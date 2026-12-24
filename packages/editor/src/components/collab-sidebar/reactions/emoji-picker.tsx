@@ -6,6 +6,8 @@ import {
 	Icon,
 	Input,
 	InputLayout,
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Pending Design System review, see #76135.
+	Popover,
 	VisuallyHidden,
 } from '@wordpress/ui';
 import { search } from '@wordpress/icons';
@@ -65,7 +67,7 @@ interface EmojiOptionGroup {
 
 interface EmojiPickerProps {
 	/**
-	 * The button that opens the picker, passed to `Autocomplete.Trigger`
+	 * The button that opens the picker, passed to `Popover.Trigger`
 	 * as its `render` element.
 	 */
 	trigger: ReactElement< Record< string, unknown > >;
@@ -226,11 +228,12 @@ export function searchEmojis(
 }
 
 /**
- * Searchable emoji picker: a trigger button opening an autocomplete popup
- * with the search field on top of the emoji grid. Emoji data and labels
- * come from the per-locale Emojibase files at `noteEmojibaseUrl`; UI chrome
- * strings go through `@wordpress/i18n`. Without a dataset (no URL
- * configured, or the fetch failed) the popup shows an error message.
+ * Searchable emoji picker: a trigger button opening a popover with an
+ * inline autocomplete, the search field on top of the emoji grid. Emoji
+ * data and labels come from the per-locale Emojibase files at
+ * `noteEmojibaseUrl`; UI chrome strings go through `@wordpress/i18n`.
+ * Without a dataset (no URL configured, or the fetch failed) the popover
+ * shows an error message.
  *
  * @param props                Component props.
  * @param props.trigger        The button that opens the picker.
@@ -475,12 +478,13 @@ export default function EmojiPicker( {
 	}
 
 	return (
-		<Autocomplete.Root
-			grid
+		<Popover.Root
 			open={ isOpen }
 			onOpenChange={ ( nextOpen: boolean ) => {
 				setIsOpen( nextOpen );
 				if ( nextOpen ) {
+					// Start each opening from the full grid.
+					setQuery( '' );
 					warm();
 					// A failed load would otherwise stick until reload.
 					if ( error ) {
@@ -488,120 +492,125 @@ export default function EmojiPicker( {
 					}
 				}
 			} }
-			// Start each opening from the full grid.
-			onOpenChangeComplete={ ( nextOpen: boolean ) => {
-				if ( ! nextOpen ) {
-					setQuery( '' );
-				}
-			} }
-			// Groups while browsing, a flat list while searching. Base UI takes
-			// either at runtime, but its overloads can't take the union.
-			items={ items as readonly EmojiOption[] }
-			filter={ null }
-			// Enter picks the top hit once the user has typed.
-			autoHighlight
-			value={ query }
-			onValueChange={ ( value: string, { reason } ) => {
-				// Picking a cell would otherwise fill the search field.
-				if ( reason === 'item-press' ) {
-					return;
-				}
-				setQuery( value );
-				// Searches stay quiet, so drop the load announcement.
-				setHasJustLoaded( false );
-			} }
 		>
-			<Autocomplete.Trigger
+			<Popover.Trigger
 				render={ trigger }
 				onMouseEnter={ warm }
 				onFocus={ warm }
 			/>
-			<Autocomplete.Popup
-				aria-label={ label }
-				width="content"
-				className="editor-collab-sidebar-panel__picker"
-				positioner={
-					<Autocomplete.Positioner side="bottom" align="end" />
-				}
+			<Popover.Popup
+				positioner={ <Popover.Positioner side="bottom" align="end" /> }
 			>
-				<div className="editor-collab-sidebar-panel__picker-search">
-					<Autocomplete.InputGroup className="editor-collab-sidebar-panel__picker-input">
-						<Autocomplete.Input
-							aria-label={ __( 'Search emoji' ) }
-							placeholder={ __( 'Search emoji' ) }
-							render={
-								<Input
-									prefix={
-										<InputLayout.Slot padding="minimal">
-											<Icon icon={ search } />
-										</InputLayout.Slot>
-									}
-									suffix={
-										isSearching ? (
-											<InputLayout.Slot padding="minimal">
-												<Autocomplete.Clear
-													aria-label={ __(
-														'Reset search'
-													) }
-												/>
-											</InputLayout.Slot>
-										) : undefined
+				<VisuallyHidden render={ <Popover.Title /> }>
+					{ label }
+				</VisuallyHidden>
+				<Autocomplete.Root
+					inline
+					open
+					grid
+					// Groups while browsing, a flat list while searching. Base UI takes
+					// either at runtime, but its overloads can't take the union.
+					items={ items as readonly EmojiOption[] }
+					filter={ null }
+					// Enter picks the top hit once the user has typed.
+					autoHighlight
+					value={ query }
+					onValueChange={ ( value: string, { reason } ) => {
+						// Picking a cell would otherwise fill the search field.
+						if ( reason === 'item-press' ) {
+							return;
+						}
+						setQuery( value );
+						// Searches stay quiet, so drop the load announcement.
+						setHasJustLoaded( false );
+					} }
+				>
+					<div className="editor-collab-sidebar-panel__picker">
+						<div className="editor-collab-sidebar-panel__picker-search">
+							<Autocomplete.InputGroup className="editor-collab-sidebar-panel__picker-input">
+								<Autocomplete.Input
+									aria-label={ __( 'Search emoji' ) }
+									placeholder={ __( 'Search emoji' ) }
+									render={
+										<Input
+											prefix={
+												<InputLayout.Slot padding="minimal">
+													<Icon icon={ search } />
+												</InputLayout.Slot>
+											}
+											suffix={
+												isSearching ? (
+													<InputLayout.Slot padding="minimal">
+														<Autocomplete.Clear
+															aria-label={ __(
+																'Reset search'
+															) }
+														/>
+													</InputLayout.Slot>
+												) : undefined
+											}
+										/>
 									}
 								/>
-							}
-						/>
-					</Autocomplete.InputGroup>
-					<SkinTonePicker
-						value={ skinTone }
-						onChange={ ( tone ) =>
-							setPreference(
-								'core',
-								SKIN_TONE_PREFERENCE_KEY,
-								tone
-							)
-						}
-					/>
-				</div>
-				{ /*
-				 * The arrow keys in the search field drive the grid, so
-				 * keep its scroller out of the Tab order. Browsers would
-				 * otherwise make it a Tab stop, since none of the cells are
-				 * tabbable, and a screen reader would read out every emoji.
-				 */ }
-				<div
-					className="editor-collab-sidebar-panel__picker-viewport"
-					tabIndex={ -1 }
-				>
-					<Autocomplete.Status>{ status }</Autocomplete.Status>
-					<Autocomplete.Empty>
-						{ isLoading || loadFailed
-							? null
-							: __( 'No emoji found.' ) }
-					</Autocomplete.Empty>
-					<Autocomplete.List
-						aria-label={ _x( 'Emoji', 'emoji picker grid label' ) }
-						className={ clsx(
-							'editor-collab-sidebar-panel__picker-list',
-							{ 'is-searching': isSearching }
-						) }
-					>
-						{ isSearching
-							? renderRows( items as EmojiOption[] )
-							: ( group: EmojiOptionGroup ) => (
-									<Autocomplete.Group
-										key={ group.key }
-										items={ group.items }
-										className="editor-collab-sidebar-panel__picker-group"
-									>
-										<Autocomplete.GroupLabel className="editor-collab-sidebar-panel__picker-category">
-											{ group.label }
-										</Autocomplete.GroupLabel>
-										{ renderRows( group.items ) }
-									</Autocomplete.Group>
+							</Autocomplete.InputGroup>
+							<SkinTonePicker
+								value={ skinTone }
+								onChange={ ( tone ) =>
+									setPreference(
+										'core',
+										SKIN_TONE_PREFERENCE_KEY,
+										tone
+									)
+								}
+							/>
+						</div>
+						{ /*
+						 * The arrow keys in the search field drive the grid, so
+						 * keep its scroller out of the Tab order. Browsers would
+						 * otherwise make it a Tab stop, since none of the cells are
+						 * tabbable, and a screen reader would read out every emoji.
+						 */ }
+						<div
+							className="editor-collab-sidebar-panel__picker-viewport"
+							tabIndex={ -1 }
+						>
+							<Autocomplete.Status>
+								{ status }
+							</Autocomplete.Status>
+							<Autocomplete.Empty>
+								{ isLoading || loadFailed
+									? null
+									: __( 'No emoji found.' ) }
+							</Autocomplete.Empty>
+							<Autocomplete.List
+								aria-label={ _x(
+									'Emoji',
+									'emoji picker grid label'
 								) }
-					</Autocomplete.List>
-				</div>
-			</Autocomplete.Popup>
-		</Autocomplete.Root>
+								className={ clsx(
+									'editor-collab-sidebar-panel__picker-list',
+									{ 'is-searching': isSearching }
+								) }
+							>
+								{ isSearching
+									? renderRows( items as EmojiOption[] )
+									: ( group: EmojiOptionGroup ) => (
+											<Autocomplete.Group
+												key={ group.key }
+												items={ group.items }
+												className="editor-collab-sidebar-panel__picker-group"
+											>
+												<Autocomplete.GroupLabel className="editor-collab-sidebar-panel__picker-category">
+													{ group.label }
+												</Autocomplete.GroupLabel>
+												{ renderRows( group.items ) }
+											</Autocomplete.Group>
+										) }
+							</Autocomplete.List>
+						</div>
+					</div>
+				</Autocomplete.Root>
+			</Popover.Popup>
+		</Popover.Root>
 	);
 }

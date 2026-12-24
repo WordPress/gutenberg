@@ -256,7 +256,9 @@ class BlockNoteUtils {
 	 */
 	async addReply( content ) {
 		const sidebar = this.#getNotesSurface();
-		const replyForm = sidebar.getByRole( 'textbox', { name: 'Reply to' } );
+		const replyForm = sidebar.getByRole( 'textbox', {
+			name: 'Reply or @ mention',
+		} );
 		await replyForm.fill( content );
 		await sidebar
 			.getByRole( 'button', { name: 'Reply', exact: true } )
@@ -278,7 +280,7 @@ class BlockNoteUtils {
 
 	async addReactionToComment( emoji ) {
 		await this.#page
-			.getByRole( 'combobox', { name: 'Add reaction' } )
+			.getByRole( 'button', { name: 'Add reaction' } )
 			.click();
 		await this.waitForFullPicker();
 
@@ -315,7 +317,7 @@ class BlockNoteUtils {
 	 */
 	async pickFullPickerEmojiBySearch( search ) {
 		await this.#page
-			.getByRole( 'combobox', { name: 'Add reaction' } )
+			.getByRole( 'button', { name: 'Add reaction' } )
 			.click();
 		await this.waitForFullPicker();
 
