@@ -242,7 +242,6 @@ export async function getVideoMetadata( file: File ): Promise< {
 	codec: string | null;
 	width: number;
 	height: number;
-	bitrate: number;
 } > {
 	const { getVideoMetadata: read } = await loadVideoConversionModule();
 	return read( file );
@@ -251,31 +250,24 @@ export async function getVideoMetadata( file: File ): Promise< {
 /**
  * Transcodes a video to a web-safe format using the video conversion worker.
  *
- * @param id                    Queue item ID.
- * @param file                  Video file object.
- * @param outputMimeType        Output MIME type ('video/mp4' or 'video/webm').
- * @param options               Transcoding options.
- * @param options.maxDimensions Maximum dimension (longest edge) in pixels.
- * @param options.frameRate     Target output frame rate cap in hertz.
- * @param options.bitrate       Target output bitrate in bits per second.
+ * @param id             Queue item ID.
+ * @param file           Video file object.
+ * @param outputMimeType Output MIME type ('video/mp4' or 'video/webm').
+ * @param maxDimensions  Maximum dimension (longest edge) in pixels.
  * @return Transcoded video file.
  */
 export async function transcodeVideo(
 	id: QueueItemId,
 	file: File,
 	outputMimeType: string,
-	options?: {
-		maxDimensions?: number;
-		frameRate?: number;
-		bitrate?: number;
-	}
+	maxDimensions?: number
 ) {
 	const { transcodeVideo: transcode } = await loadVideoConversionModule();
 	/*
 	 * Pass the File straight through: the worker reads its bytes once, off
 	 * the main thread, instead of materializing an ArrayBuffer here.
 	 */
-	const buffer = await transcode( id, file, outputMimeType, options );
+	const buffer = await transcode( id, file, outputMimeType, maxDimensions );
 
 	const ext = outputMimeType === 'video/webm' ? 'webm' : 'mp4';
 	const fileName = `${ getFileBasename( file.name ) }.${ ext }`;

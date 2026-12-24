@@ -26,7 +26,7 @@ npm install @wordpress/video-conversion --save
 
 Cancels all ongoing operations for a given item ID.
 
-Cancellation takes effect at async boundaries (waiting for the lock, encoder-support check, decoder completion, between frames).
+Cancellation takes effect at async boundaries (waiting for the lock, encoder-support check, decoder completion, between frames). A running transcode is stopped right away.
 
 _Parameters_
 
@@ -64,11 +64,9 @@ Conversion cost is roughly proportional to the total number of decoded pixels. 3
 
 ### getVideoMetadata
 
-Reads metadata from a video file's primary video track.
+Reads the codec and dimensions of a video file's primary video track.
 
-Only the container headers are read (not the full media), so this is cheap enough to run on every upload to decide whether the video is already web-safe. The bitrate is best-effort: if it cannot be computed it is returned as 0, and the format/dimension checks still suffice.
-
-Accepts the video as a Blob/File so the bytes are read here in the worker. An ArrayBuffer is still accepted for direct callers and tests.
+Only the container headers are read, so this is cheap enough to run on every upload to decide whether the video is already web-safe.
 
 _Parameters_
 
@@ -78,6 +76,12 @@ _Returns_
 
 - `Promise< VideoMetadata >`: The primary video track's metadata.
 
+### MAX_TRANSCODE_PIXELS
+
+Budget for total encoded pixels (width × height × frame rate × duration) beyond which a video is not re-encoded.
+
+Equals about five minutes of 1080p at 30 frames per second. It keeps a long recording from occupying the encoder for many minutes. Copying a stream into another container costs very little, so the budget does not apply to it.
+
 ### SIZE_LIMIT_ERROR_PREFIX
 
 Message prefix for GIFs skipped because they exceed the total-pixel budget.
@@ -86,18 +90,18 @@ Starts with UNSUPPORTED_ERROR_PREFIX so existing consumers treat the skip as a g
 
 ### transcodeVideo
 
-Transcodes a video to a web-safe format (MP4/H.264 or WebM/VP9).
+Converts a video to a web-safe format (MP4/H.264 or WebM/VP9).
 
-Re-encodes the input with mediabunny / WebCodecs, optionally downscaling to a maximum dimension and capping the frame rate. The MP4 output uses Fast Start (moov atom at the front) for progressive playback.
+A stream that already uses the target codec is copied as is, without quality loss. Other streams, and videos larger than `maxDimensions`, are re-encoded. The MP4 output uses Fast Start (moov atom at the front) for progressive playback.
 
-Accepts the video as a Blob/File so the bytes are read once, here in the worker, instead of being materialized on the main thread and transferred. An ArrayBuffer is still accepted for direct callers and tests.
+Accepts the video as a Blob/File so the bytes are read here in the worker, instead of being materialized on the main thread and transferred.
 
 _Parameters_
 
 - _id_ `ItemId`: Item ID.
 - _source_ `ArrayBuffer | Blob`: Video file as a Blob/File or ArrayBuffer.
 - _outputMimeType_ `string`: Output MIME type ('video/mp4' or 'video/webm').
-- _options_ `TranscodeVideoOptions`: Transcoding options (max dimension, frame rate, bitrate).
+- _maxDimensions_ `number`: Maximum longest edge in pixels; larger videos are downscaled.
 
 _Returns_
 

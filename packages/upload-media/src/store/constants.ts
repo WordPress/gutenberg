@@ -59,10 +59,8 @@ export const HEIC_MIME_TYPES: readonly string[] = [
 /**
  * Video MIME types eligible for client-side transcoding.
  *
- * These are container/codec combinations mediabunny can decode in the browser.
- * Includes both already-web-safe formats (which may still need downscaling or
- * bitrate reduction) and non-web-safe formats (e.g. QuickTime/MOV, Matroska,
- * AVI) that need converting for broad browser playback.
+ * Includes both already-web-safe formats (which may still need downscaling)
+ * and formats that need converting for broad browser playback.
  */
 export const TRANSCODABLE_VIDEO_MIME_TYPES: readonly string[] = [
 	'video/mp4',
@@ -80,7 +78,7 @@ export const TRANSCODABLE_VIDEO_MIME_TYPES: readonly string[] = [
  * Web-safe video MIME types.
  *
  * A video already in one of these containers, with a web-safe codec and within
- * the dimension/bitrate budget, can skip transcoding.
+ * `VIDEO_SIZE_THRESHOLD`, can skip transcoding.
  */
 export const WEB_SAFE_VIDEO_MIME_TYPES: readonly string[] = [
 	'video/mp4',
@@ -98,13 +96,10 @@ export const WEB_SAFE_VIDEO_CODECS: readonly string[] = [
 ] as const;
 
 /**
- * Default maximum dimension (longest edge) in pixels for transcoded videos.
- *
- * Videos whose longest edge exceeds this are downscaled. Mirrors the
- * `media-experiments` default; overridable through the `bigVideoSizeThreshold`
- * store setting.
+ * Maximum dimension (longest edge) in pixels for transcoded videos. Larger
+ * videos are downscaled.
  */
-export const DEFAULT_VIDEO_SIZE_THRESHOLD = 1920;
+export const VIDEO_SIZE_THRESHOLD = 1920;
 
 /**
  * Sideload sizes that are optional companions of an already-uploaded

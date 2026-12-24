@@ -14,18 +14,4 @@ export interface VideoMetadata {
 	width: number;
 	/** Display height in pixels. */
 	height: number;
-	/** Average bitrate in bits per second (0 if it could not be computed). */
-	bitrate: number;
-}
-
-/**
- * Options controlling video transcoding.
- */
-export interface TranscodeVideoOptions {
-	/** Maximum dimension (longest edge) in pixels; downscales past it. */
-	maxDimensions?: number;
-	/** Target output frame rate cap in hertz. */
-	frameRate?: number;
-	/** Target output bitrate in bits per second. */
-	bitrate?: number;
 }

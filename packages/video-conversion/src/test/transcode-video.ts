@@ -1,31 +1,45 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	transcodeVideo,
+	cancelOperations,
 	getVideoMetadata,
 	UNSUPPORTED_ERROR_PREFIX,
 } from '../index';
 
-// Configurable primary-track metadata returned by the fake Input.
-let mockTrack: {
+type MockTrack = {
 	codec: string | null;
 	width: number;
 	height: number;
-	bitrate: number;
-} | null = {
-	codec: 'avc',
+	duration: number;
+};
+
+// A track that needs a re-encode: HEVC is not a web-safe codec.
+const HEVC_TRACK: MockTrack = {
+	codec: 'hevc',
 	width: 1280,
 	height: 720,
-	bitrate: 4_000_000,
+	duration: 10,
 };
+
+// Configurable primary-track metadata returned by the fake Input.
+let mockTrack: MockTrack | null = HEVC_TRACK;
+
+// First timestamp of the fake Input, negative for audio encoder priming.
+let mockFirstTimestamp = 0;
 
 // Records the options passed to Conversion.init so tests can assert on the
 // resolved video options (codec, bitrate, dimensions, hardwareAcceleration)
 // and the audio options.
 let mockConversionVideoOptions: Record< string, unknown > | undefined;
 let mockConversionAudioOptions: Record< string, unknown > | undefined;
+let mockConversionTrim: { start?: number } | undefined;
 
 // Tracks the fake Conversion reports as discarded after init.
 let mockDiscardedTracks: { track: { isAudioTrack: () => boolean } }[] = [];
+
+// Audio tracks the fake Conversion keeps, and whether it keeps the video.
+let mockKeptAudioTracks: { isAudioTrack: () => boolean }[] = [];
+let mockKeepsVideo = true;
 
 const mockExecute = vi.fn().mockResolvedValue( undefined );
 const mockCancel = vi.fn().mockResolvedValue( undefined );
@@ -38,23 +52,21 @@ vi.mock(
 			// Defined inline because a vi.mock factory may only reference
 			// `mock`-prefixed out-of-scope variables. Reads the shared mockTrack.
 			Input: class {
+				track = mockTrack && {
+					isAudioTrack: () => false,
+					getCodec: async () => mockTrack?.codec,
+					getDisplayWidth: async () => mockTrack?.width,
+					getDisplayHeight: async () => mockTrack?.height,
+					getDurationFromMetadata: async () => mockTrack?.duration,
+					computePacketStats: async () => ( {
+						averagePacketRate: 30,
+					} ),
+				};
 				async getPrimaryVideoTrack() {
-					// Read into a local so the accessors below close over a
-					// non-nullable value rather than the mutable module variable.
-					const track = mockTrack;
-					if ( ! track ) {
-						return null;
-					}
-					return {
-						getCodec: async () => track.codec,
-						getDisplayWidth: async () => track.width,
-						getDisplayHeight: async () => track.height,
-						computePacketStats: async () => ( {
-							averageBitrate: track.bitrate,
-							averagePacketRate: 30,
-							packetCount: 360,
-						} ),
-					};
+					return this.track;
+				}
+				async getFirstTimestamp() {
+					return mockFirstTimestamp;
 				}
 			},
 			Output: class {
@@ -69,16 +81,25 @@ vi.mock(
 			},
 			Conversion: {
 				init: async ( options: {
+					input: { track: { isAudioTrack: () => boolean } };
+					trim: { start?: number };
 					video: Record< string, unknown >;
 					audio: Record< string, unknown >;
 				} ) => {
 					mockConversionVideoOptions = options.video;
 					mockConversionAudioOptions = options.audio;
+					mockConversionTrim = options.trim;
 					return {
 						execute: mockExecute,
 						cancel: mockCancel,
 						isValid: true,
 						discardedTracks: mockDiscardedTracks,
+						utilizedTracks: [
+							...( mockKeepsVideo
+								? [ options.input.track ]
+								: [] ),
+							...mockKeptAudioTracks,
+						],
 					};
 				},
 			},
@@ -98,15 +119,14 @@ vi.mock(
 );
 
 beforeEach( () => {
-	mockTrack = {
-		codec: 'avc',
-		width: 1280,
-		height: 720,
-		bitrate: 4_000_000,
-	};
+	mockTrack = HEVC_TRACK;
+	mockFirstTimestamp = 0;
 	mockConversionVideoOptions = undefined;
 	mockConversionAudioOptions = undefined;
+	mockConversionTrim = undefined;
 	mockDiscardedTracks = [];
+	mockKeptAudioTracks = [];
+	mockKeepsVideo = true;
 	mockExecute.mockClear();
 	mockCancel.mockClear();
 	mockCanEncodeVideo.mockReset();
@@ -168,19 +188,97 @@ describe( 'transcodeVideo', () => {
 	} );
 
 	it( 'caps the longest edge when maxDimensions is exceeded', async () => {
-		mockTrack = {
-			codec: 'avc',
-			width: 3840,
-			height: 2160,
-			bitrate: 4_000_000,
-		};
-		await transcodeVideo( 'item-big', VIDEO_BUFFER, 'video/mp4', {
-			maxDimensions: 1920,
+		mockTrack = { ...HEVC_TRACK, width: 3840, height: 2160 };
+		await transcodeVideo( 'item-big', VIDEO_BUFFER, 'video/mp4', 1920 );
+		expect( mockConversionVideoOptions ).toMatchObject( {
+			width: 1920,
+			height: 1080,
 		} );
-		// Landscape video: width is the dominant edge, so it is capped while
-		// height is left for mediabunny to deduce from aspect ratio.
-		expect( mockConversionVideoOptions?.width ).toBe( 1920 );
-		expect( mockConversionVideoOptions?.height ).toBeUndefined();
+	} );
+
+	it( 'rounds odd dimensions up, which encoders require', async () => {
+		mockTrack = { ...HEVC_TRACK, width: 853, height: 481 };
+		await transcodeVideo( 'item-odd', VIDEO_BUFFER, 'video/mp4' );
+		expect( mockConversionVideoOptions ).toMatchObject( {
+			width: 854,
+			height: 482,
+		} );
+	} );
+
+	it( 'copies a stream that already uses the target codec', async () => {
+		// Copying needs no encoder, and any option but the codec would make
+		// mediabunny re-encode the stream.
+		delete ( globalThis as Record< string, unknown > ).VideoEncoder;
+		mockTrack = { ...HEVC_TRACK, codec: 'avc' };
+		await transcodeVideo( 'item-copy', VIDEO_BUFFER, 'video/mp4', 1920 );
+		expect( mockConversionVideoOptions ).toEqual( { codec: 'avc' } );
+		expect( mockExecute ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps audio priming but not footage the author trimmed', async () => {
+		mockFirstTimestamp = -0.05;
+		await transcodeVideo( 'item-priming', VIDEO_BUFFER, 'video/mp4' );
+		expect( mockConversionTrim ).toEqual( { start: -0.05 } );
+
+		mockFirstTimestamp = -2;
+		await transcodeVideo( 'item-trimmed', VIDEO_BUFFER, 'video/mp4' );
+		expect( mockConversionTrim ).toEqual( {} );
+	} );
+
+	it( 'does not re-encode a video over the budget', async () => {
+		mockTrack = { ...HEVC_TRACK, duration: 30 * 60 };
+		await expect(
+			transcodeVideo( 'item-long', VIDEO_BUFFER, 'video/mp4' )
+		).rejects.toThrow( new RegExp( `^${ UNSUPPORTED_ERROR_PREFIX }` ) );
+		expect( mockExecute ).not.toHaveBeenCalled();
+	} );
+
+	it( 'copies a long video, whatever its duration', async () => {
+		mockTrack = { ...HEVC_TRACK, codec: 'avc', duration: 30 * 60 };
+		await transcodeVideo( 'item-long-copy', VIDEO_BUFFER, 'video/mp4' );
+		expect( mockExecute ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'throws an Unsupported error when the video track is lost', async () => {
+		// Without an HEVC decoder only the audio would be left.
+		mockKeepsVideo = false;
+		mockKeptAudioTracks = [ { isAudioTrack: () => true } ];
+		await expect(
+			transcodeVideo( 'item-no-video', VIDEO_BUFFER, 'video/mp4' )
+		).rejects.toThrow( new RegExp( `^${ UNSUPPORTED_ERROR_PREFIX }` ) );
+		expect( mockExecute ).not.toHaveBeenCalled();
+	} );
+
+	it( 'proceeds when another audio track is kept', async () => {
+		// iPhones add a spatial audio track next to the AAC one.
+		mockDiscardedTracks = [ { track: { isAudioTrack: () => true } } ];
+		mockKeptAudioTracks = [ { isAudioTrack: () => true } ];
+		await transcodeVideo( 'item-spatial', VIDEO_BUFFER, 'video/mp4' );
+		expect( mockExecute ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'stops a running conversion when cancelled', async () => {
+		let rejectExecute: ( error: Error ) => void = () => {};
+		mockExecute.mockImplementationOnce(
+			() =>
+				new Promise( ( _resolve, reject ) => {
+					rejectExecute = reject;
+				} )
+		);
+		mockCancel.mockImplementationOnce( async () =>
+			rejectExecute( new Error( 'Conversion canceled' ) )
+		);
+
+		const result = transcodeVideo( 'item-c', VIDEO_BUFFER, 'video/mp4' );
+		// Handled below; the rejection happens before that assertion runs.
+		result.catch( () => {} );
+		await vi.waitFor( () =>
+			expect( mockExecute ).toHaveBeenCalledTimes( 1 )
+		);
+
+		expect( await cancelOperations( 'item-c' ) ).toBe( true );
+		await expect( result ).rejects.toThrow( 'canceled' );
+		expect( mockCancel ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'throws an Unsupported error when WebCodecs is unavailable', async () => {
@@ -218,16 +316,9 @@ describe( 'transcodeVideo', () => {
 	} );
 
 	it( 'probes encoder support at the real output dimensions', async () => {
-		mockTrack = {
-			codec: 'avc',
-			width: 3840,
-			height: 2160,
-			bitrate: 4_000_000,
-		};
+		mockTrack = { ...HEVC_TRACK, width: 3840, height: 2160 };
 
-		await transcodeVideo( 'item-probe', VIDEO_BUFFER, 'video/mp4', {
-			maxDimensions: 1920,
-		} );
+		await transcodeVideo( 'item-probe', VIDEO_BUFFER, 'video/mp4', 1920 );
 
 		// The probe must reflect the downscaled output, not the source, since
 		// encoder support is parameter-specific.
@@ -239,13 +330,12 @@ describe( 'transcodeVideo', () => {
 } );
 
 describe( 'getVideoMetadata', () => {
-	it( 'reads codec, dimensions and bitrate from the primary track', async () => {
+	it( 'reads the codec and dimensions from the primary track', async () => {
 		const metadata = await getVideoMetadata( VIDEO_BUFFER );
 		expect( metadata ).toEqual( {
-			codec: 'avc',
+			codec: 'hevc',
 			width: 1280,
 			height: 720,
-			bitrate: 4_000_000,
 		} );
 	} );
 

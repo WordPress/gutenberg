@@ -1,5 +1,5 @@
 import { wrap, terminate, type Remote } from '@wordpress/worker-threads';
-import type { ItemId, VideoMetadata, TranscodeVideoOptions } from './types.ts';
+import type { ItemId, VideoMetadata } from './types.ts';
 import type { WorkerAPI } from './worker.ts';
 import { workerCode } from './worker-code.ts';
 
@@ -89,17 +89,18 @@ export async function getVideoMetadata(
  * @param id             Item ID.
  * @param source         Video file as a Blob/File or ArrayBuffer.
  * @param outputMimeType Output MIME type ('video/mp4' or 'video/webm').
- * @param options        Transcoding options (max dimension, frame rate, bitrate).
+ * @param maxDimensions  Maximum longest edge in pixels; larger videos are
+ *                       downscaled.
  * @return Video file buffer.
  */
 export async function transcodeVideo(
 	id: ItemId,
 	source: ArrayBuffer | Blob,
 	outputMimeType: string,
-	options?: TranscodeVideoOptions
+	maxDimensions?: number
 ): Promise< ArrayBuffer > {
 	const api = getWorkerAPI();
-	return api.transcodeVideo( id, source, outputMimeType, options );
+	return api.transcodeVideo( id, source, outputMimeType, maxDimensions );
 }
 
 /**

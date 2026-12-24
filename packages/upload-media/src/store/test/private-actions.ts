@@ -1176,7 +1176,7 @@ describe( 'private actions', () => {
 
 			const select = {
 				getItem: () => item,
-				getSettings: () => settings,
+				getSettings: () => ( { videoConvert: true, ...settings } ),
 			};
 
 			await prepareItem( 'video-id' )( {
@@ -1205,7 +1205,6 @@ describe( 'private actions', () => {
 				codec: 'hevc',
 				width: 1280,
 				height: 720,
-				bitrate: 0,
 			} );
 
 			const { operations, dispatch, item } = await runPrepareItem( {
@@ -1233,7 +1232,6 @@ describe( 'private actions', () => {
 				codec: 'avc',
 				width: 1280,
 				height: 720,
-				bitrate: 0,
 			} );
 
 			const { operations, dispatch } = await runPrepareItem( { file } );
@@ -1249,6 +1247,39 @@ describe( 'private actions', () => {
 			);
 		} );
 
+		it( 'does nothing unless the setting is on', async () => {
+			const file = new File( [ 'mov' ], 'clip.mov', {
+				type: 'video/quicktime',
+			} );
+
+			const { operations } = await runPrepareItem( {
+				file,
+				settings: { videoConvert: undefined },
+			} );
+
+			expect( getVideoMetadata ).not.toHaveBeenCalled();
+			expect( flattenOperations( operations ) ).toEqual( [
+				OperationType.Upload,
+			] );
+		} );
+
+		it( 'leaves a web-safe WebM untouched', async () => {
+			const file = new File( [ 'webm' ], 'clip.webm', {
+				type: 'video/webm',
+			} );
+			vi.mocked( getVideoMetadata ).mockResolvedValue( {
+				codec: 'vp9',
+				width: 1280,
+				height: 720,
+			} );
+
+			const { operations } = await runPrepareItem( { file } );
+
+			expect( flattenOperations( operations ) ).toEqual( [
+				OperationType.Upload,
+			] );
+		} );
+
 		it( 'transcodes an oversized web-safe video', async () => {
 			const file = new File( [ 'mp4' ], 'clip.mp4', {
 				type: 'video/mp4',
@@ -1257,7 +1288,6 @@ describe( 'private actions', () => {
 				codec: 'avc',
 				width: 3840,
 				height: 2160,
-				bitrate: 0,
 			} );
 
 			const { operations } = await runPrepareItem( { file } );
@@ -1275,7 +1305,6 @@ describe( 'private actions', () => {
 				codec: 'hevc',
 				width: 1280,
 				height: 720,
-				bitrate: 0,
 			} );
 
 			const { operations, dispatch } = await runPrepareItem( {
@@ -1352,9 +1381,6 @@ describe( 'private actions', () => {
 					file: sourceVideo,
 					parentId,
 				} ) ),
-				getSettings: vi.fn( () => ( {
-					bigVideoSizeThreshold: 1920,
-				} ) ),
 			};
 			return { select, dispatch };
 		}
@@ -1379,7 +1405,7 @@ describe( 'private actions', () => {
 				'video-1',
 				sourceVideo,
 				'video/mp4',
-				{ maxDimensions: 1920 }
+				1920
 			);
 			expect( dispatch.finishOperation ).toHaveBeenCalledWith(
 				'video-1',
@@ -1444,6 +1470,25 @@ describe( 'private actions', () => {
 				'video-1',
 				{ file: sourceVideo }
 			);
+		} );
+
+		it( 'does nothing more when the item was cancelled', async () => {
+			vi.mocked( transcodeVideo ).mockRejectedValue(
+				new Error( 'Conversion canceled' )
+			);
+			const { select, dispatch } = buildArgs( { parentId: 'parent-1' } );
+			select.getItem
+				.mockReturnValueOnce( select.getItem() )
+				.mockReturnValueOnce( undefined as never );
+
+			await transcodeVideoItem( 'video-1' )( {
+				select,
+				dispatch,
+			} as unknown as ThunkArgs );
+
+			expect( dispatch.finishOperation ).not.toHaveBeenCalled();
+			expect( dispatch.cancelItem ).not.toHaveBeenCalled();
+			expect( console ).not.toHaveErrored();
 		} );
 
 		it( 'silently cancels the companion sideload on a hard failure', async () => {

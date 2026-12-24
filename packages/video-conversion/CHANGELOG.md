@@ -4,8 +4,7 @@
 
 ### New Features
 
--   Added `transcodeVideo`, which re-encodes a video to a web-safe format (MP4/H.264 or WebM/VP9) with optional downscaling, frame rate and bitrate caps, and `getVideoMetadata`, which reads the primary video track's codec, dimensions, bitrate and duration from the container headers so callers can decide whether a transcode is needed. ([#79375](https://github.com/WordPress/gutenberg/pull/79375))
--   `transcodeVideo` now probes encoder support before encoding and falls back from `'prefer-hardware'` to `'no-preference'` when the browser has no hardware encoder for the requested codec and output size. Previously the transcode failed outright on machines without a hardware encoder, such as headless browsers, virtual machines and CI runners. ([#79375](https://github.com/WordPress/gutenberg/pull/79375))
+-   Added `transcodeVideo`, which converts a video to MP4/H.264 or WebM/VP9, copying streams that already use the target codec and re-encoding the rest, and `getVideoMetadata`, which reads the codec and dimensions of a video. ([#79375](https://github.com/WordPress/gutenberg/pull/79375))
 
 ## 0.13.0 (2026-12-16)
 

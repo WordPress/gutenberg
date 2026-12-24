@@ -29,7 +29,7 @@ import {
 	TRANSCODABLE_VIDEO_MIME_TYPES,
 	WEB_SAFE_VIDEO_MIME_TYPES,
 	WEB_SAFE_VIDEO_CODECS,
-	DEFAULT_VIDEO_SIZE_THRESHOLD,
+	VIDEO_SIZE_THRESHOLD,
 } from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
@@ -786,67 +786,30 @@ export async function getTranscodeImageOperation(
 /**
  * Decides whether a video should be transcoded to a web-safe format.
  *
- * A video is left untouched ("already optimized") only when it is in the
- * desired web-safe container, uses a web-safe codec, fits within the
- * dimension threshold, and is within the optional bitrate budget. Anything
- * else (non-web-safe container/codec, oversized, or over budget) is
- * transcoded. This satisfies the "skip small/already-optimized files"
- * requirement.
+ * A video is left untouched when its container and codec play in all supported
+ * browsers and it fits within `VIDEO_SIZE_THRESHOLD`.
  *
- * @param file             The uploaded video file.
- * @param metadata         Metadata read from the video's primary track.
- * @param metadata.codec   The video codec, or null if unknown.
- * @param metadata.width   Display width in pixels.
- * @param metadata.height  Display height in pixels.
- * @param metadata.bitrate Average bitrate in bits per second.
- * @param settings         Upload-media settings.
+ * @param file            The uploaded video file.
+ * @param metadata        Metadata read from the video's primary track.
+ * @param metadata.codec  The video codec, or null if unknown.
+ * @param metadata.width  Display width in pixels.
+ * @param metadata.height Display height in pixels.
  * @return Whether the video needs transcoding.
  */
 function needsVideoTranscode(
 	file: File,
-	metadata: {
-		codec: string | null;
-		width: number;
-		height: number;
-		bitrate: number;
-	},
-	settings: Settings
+	{
+		codec,
+		width,
+		height,
+	}: { codec: string | null; width: number; height: number }
 ): boolean {
-	const targetMime = settings.videoOutputFormat ?? 'video/mp4';
-	const threshold =
-		settings.bigVideoSizeThreshold ?? DEFAULT_VIDEO_SIZE_THRESHOLD;
-
-	// Non-web-safe container, or not the desired output container.
-	if (
+	return (
 		! WEB_SAFE_VIDEO_MIME_TYPES.includes( file.type ) ||
-		file.type !== targetMime
-	) {
-		return true;
-	}
-
-	// Non-web-safe codec.
-	if (
-		! metadata.codec ||
-		! WEB_SAFE_VIDEO_CODECS.includes( metadata.codec )
-	) {
-		return true;
-	}
-
-	// Larger than the dimension threshold (longest edge).
-	if ( Math.max( metadata.width, metadata.height ) > threshold ) {
-		return true;
-	}
-
-	// Over the optional bitrate budget.
-	if (
-		settings.videoTranscodeMaxBitrate &&
-		metadata.bitrate &&
-		metadata.bitrate > settings.videoTranscodeMaxBitrate
-	) {
-		return true;
-	}
-
-	return false;
+		! codec ||
+		! WEB_SAFE_VIDEO_CODECS.includes( codec ) ||
+		Math.max( width, height ) > VIDEO_SIZE_THRESHOLD
+	);
 }
 
 /**
@@ -963,23 +926,20 @@ export function prepareItem( id: QueueItemId ) {
 		 */
 		if (
 			TRANSCODABLE_VIDEO_MIME_TYPES.includes( file.type ) &&
-			settings.videoConvert !== false &&
+			settings.videoConvert &&
 			typeof VideoEncoder !== 'undefined'
 		) {
 			let shouldTranscode = false;
 			try {
-				const metadata = await getVideoMetadata( file );
 				shouldTranscode = needsVideoTranscode(
 					file,
-					metadata,
-					settings
+					await getVideoMetadata( file )
 				);
 			} catch {
 				/*
 				 * If the video metadata can't be read, fall through to the
 				 * normal (server) upload path rather than failing the upload.
 				 */
-				shouldTranscode = false;
 			}
 
 			if ( shouldTranscode ) {
@@ -1814,75 +1774,56 @@ export function transcodeVideoItem(
 			return;
 		}
 
-		const settings = select.getSettings();
-		const outputFormat = args?.outputFormat ?? 'mp4';
-		const outputMimeType = `video/${ outputFormat }`;
-		const maxDimensions =
-			settings.bigVideoSizeThreshold ?? DEFAULT_VIDEO_SIZE_THRESHOLD;
-
-		/*
-		 * A sideload child means the original is already uploaded (companion
-		 * model); the primary item means replace-primary, where the original
-		 * must still be uploaded on failure.
-		 */
-		const isSideload = Boolean( item.parentId );
+		const outputMimeType = `video/${ args?.outputFormat ?? 'mp4' }`;
 
 		try {
 			const file = await transcodeVideo(
 				item.id,
 				item.file,
 				outputMimeType,
-				{ maxDimensions }
+				VIDEO_SIZE_THRESHOLD
 			);
 
 			// Hand the transcoded video to the next Upload op as the payload.
 			dispatch.finishOperation( id, { file } );
 		} catch ( error ) {
-			// "Unsupported" is a graceful outcome, not a failure.
-			if ( isUnsupportedConversionError( error ) ) {
-				if ( isSideload ) {
-					/*
-					 * Companion: the parent video attachment already exists
-					 * and stays as-is; silently drop the companion.
-					 */
-					dispatch.cancelItem(
-						id,
-						new Error( 'Video transcoding unsupported' ),
-						true
-					);
-				} else {
-					/*
-					 * Replace-primary: upload the original unchanged so the
-					 * user's video is not lost.
-					 */
-					dispatch.finishOperation( id, { file: item.file } );
-				}
+			// Cancelling the item stops its transcode, which rejects here.
+			if ( ! select.getItem( id ) ) {
 				return;
 			}
 
-			// Real engine failure. Log the cause for debuggability.
-			// eslint-disable-next-line no-console
-			console.error(
-				'[video-conversion] Video transcoding failed:',
-				error
-			);
-
-			if ( isSideload ) {
-				// Companion: silently drop it; the original is fine.
-				dispatch.cancelItem(
-					id,
-					new UploadError( {
-						code: ErrorCode.VIDEO_TRANSCODING_ERROR,
-						message: 'Video could not be transcoded',
-						file: item.file,
-						cause: error instanceof Error ? error : undefined,
-					} ),
-					true
+			// "Unsupported" is a graceful outcome, not a failure.
+			if ( isUnsupportedConversionError( error ) ) {
+				debug(
+					`Keeping the original video only: ${
+						error instanceof Error ? error.message : error
+					}`
 				);
 			} else {
-				// Replace-primary: fall back to uploading the original.
-				dispatch.finishOperation( id, { file: item.file } );
+				// eslint-disable-next-line no-console
+				console.error(
+					'[video-conversion] Video transcoding failed:',
+					error
+				);
 			}
+
+			if ( ! item.parentId ) {
+				// Replace-primary: upload the original unchanged.
+				dispatch.finishOperation( id, { file: item.file } );
+				return;
+			}
+
+			// Companion: the original is already uploaded and stays as is.
+			dispatch.cancelItem(
+				id,
+				new UploadError( {
+					code: ErrorCode.VIDEO_TRANSCODING_ERROR,
+					message: 'Video could not be transcoded',
+					file: item.file,
+					cause: error instanceof Error ? error : undefined,
+				} ),
+				true
+			);
 		}
 	};
 }
