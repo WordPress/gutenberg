@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { formatComponents, formatComponentDetail } from '../format';
 
 describe( 'formatComponents', () => {
-	it( 'should format components as markdown sections', () => {
+	it( 'should format components as markdown sections with the first paragraph of each description', () => {
 		const result = formatComponents( [
 			{
 				name: 'Button',
-				description: 'A button.',
+				description: 'A button.\n\n```jsx\n<Button />\n```',
 				packageName: '@wordpress/ui',
 			},
 			{
@@ -66,9 +66,9 @@ describe( 'formatComponentDetail', () => {
 		expect( result ).toBe(
 			`# Button
 
-A button component.
+**Package:** \`@wordpress/ui\`
 
-**Package:** \`@wordpress/ui\``
+A button component.`
 		);
 	} );
 
@@ -146,7 +146,11 @@ Button content.
 			importStatement: null,
 			props: [],
 			stories: [
-				{ name: 'Default', snippet: '<Button>Click</Button>' },
+				{
+					name: 'Default',
+					snippet: '<Button>Click</Button>',
+					description: 'A button with default settings.',
+				},
 				{ name: 'No Snippet' },
 			],
 		} );
@@ -159,6 +163,8 @@ Button content.
 ## Examples
 
 ### Default
+
+A button with default settings.
 
 \`\`\`tsx
 <Button>Click</Button>

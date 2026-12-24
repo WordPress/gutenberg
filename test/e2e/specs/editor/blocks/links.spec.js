@@ -154,6 +154,34 @@ test.describe( 'Links', () => {
 		] );
 	} );
 
+	test( `will automatically create a tel link that keeps the plus if selected text is a phone number`, async ( {
+		page,
+		editor,
+		pageUtils,
+	} ) => {
+		// Create a block with a phone number.
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+		} );
+		await page.keyboard.type( '+44 20 7946 0958' );
+
+		// Select the phone number.
+		await pageUtils.pressKeys( 'shift+Home' );
+
+		// Click on the Link button.
+		await editor.clickBlockToolbarButton( 'Link' );
+
+		// A tel link that keeps the plus should have been inserted.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: '<a href="tel:+442079460958">+44 20 7946 0958</a>',
+				},
+			},
+		] );
+	} );
+
 	test( `does not create link when link ui is closed without submission`, async ( {
 		page,
 		editor,
@@ -532,7 +560,7 @@ test.describe( 'Links', () => {
 		// and check that the input has the correct value.
 		await pageUtils.pressKeys( 'primary+K' );
 		await expect(
-			page.getByRole( 'link', { name: 'The new Gutenberg editing' } )
+			linkPopover.locator( `a[href="${ URL }"]` )
 		).toBeFocused();
 		await pageUtils.pressKeys( 'Tab' );
 		await pageUtils.pressKeys( 'Enter' );
@@ -1011,6 +1039,45 @@ test.describe( 'Links', () => {
 		).toBeVisible();
 	} );
 
+	// Fix for https://github.com/WordPress/gutenberg/issues/72505
+	test( 'can click fragment links to edit them without scrolling the canvas (@firefox @webkit)', async ( {
+		editor,
+		LinkUtils,
+	} ) => {
+		for ( let i = 0; i < 30; i++ ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: `Paragraph ${ i + 1 }` },
+			} );
+		}
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: `<a href="#section">Section link</a> and <a href="#">Empty link</a>`,
+			},
+		} );
+		const sectionLink = editor.canvas.getByRole( 'link', {
+			name: 'Section link',
+			exact: true,
+		} );
+		const emptyLink = editor.canvas.getByRole( 'link', {
+			name: 'Empty link',
+			exact: true,
+		} );
+		const linkPopover = LinkUtils.getLinkPopover();
+
+		await sectionLink.click();
+		await expect( linkPopover.getByText( '#section' ) ).toBeVisible();
+		await expect( sectionLink ).toBeInViewport();
+
+		// An empty fragment would scroll the canvas to the top.
+		await emptyLink.click();
+		await expect(
+			linkPopover.getByText( '#', { exact: true } )
+		).toBeVisible();
+		await expect( emptyLink ).toBeInViewport();
+	} );
+
 	test.describe( 'Editing link text', () => {
 		test( 'should allow editing text underneath popover when activated via mouse', async ( {
 			page,
@@ -1346,6 +1413,46 @@ test.describe( 'Links', () => {
 
 		// Verify focus is still on the input
 		await expect( urlInput ).toBeFocused();
+	} );
+
+	test( 'shows why creating a page failed', async ( {
+		context,
+		page,
+		editor,
+		pageUtils,
+		LinkUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block', exact: true } )
+			.click();
+		await page.keyboard.type( 'Link text' );
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+k' );
+		await expect(
+			page.getByRole( 'combobox', {
+				name: 'Search or type URL',
+				exact: true,
+			} )
+		).toBeFocused();
+		await page.keyboard.type( 'New page' );
+
+		const createPage = page.getByRole( 'option', {
+			name: 'Create page: New page',
+			exact: true,
+		} );
+		await expect( createPage ).toBeVisible();
+
+		await context.setOffline( true );
+		await page.keyboard.press( 'ArrowDown' );
+		await expect( createPage ).toHaveAttribute( 'aria-selected', 'true' );
+		await page.keyboard.press( 'Enter' );
+
+		await expect(
+			LinkUtils.getLinkPopover().getByText(
+				'Unable to connect. Please check your Internet connection.',
+				{ exact: true }
+			)
+		).toBeVisible();
 	} );
 
 	test( 'does not fire search requests while an IME composition is in progress', async ( {

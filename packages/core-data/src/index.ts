@@ -167,7 +167,6 @@ unlock( store ).registerPrivateActions( privateActions );
 register( store ); // Register store after unlocking private selectors to allow resolvers to use them.
 
 export { default as EntityProvider } from './entity-provider';
-export * from './entity-provider';
 export * from './entity-types';
 export * from './awareness/types';
 export * from './fetch';

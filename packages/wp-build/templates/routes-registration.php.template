@@ -7,6 +7,10 @@
  * @package {{PREFIX}}
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 // Load routes registry
 $routes_file = __DIR__ . '/routes/registry.php';
 if ( ! file_exists( $routes_file ) ) {
@@ -52,7 +56,10 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 			if ( file_exists( $content_asset_path ) ) {
 				$content_asset = require $content_asset_path;
 				$content_handle = '{{HANDLE_PREFIX}}/routes/' . $route['name'] . '/content';
-				$extension = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '.js' : '.min.js';
+				$extension = '.min.js';
+				if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG && $build_constants['has_debug_assets'] ) {
+					$extension = '.js';
+				}
 				// Deregister first to override any previously registered version
 				// (e.g., Core's default modules when running as a plugin).
 				wp_deregister_script_module( $content_handle );
@@ -62,6 +69,10 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 					$content_asset['module_dependencies'] ?? array(),
 					$content_asset['version'] ?? false
 				);
+				// A script module can't depend on classic scripts, so the page loads them instead.
+				foreach ( $content_asset['dependencies'] ?? array() as $dependency ) {
+					wp_enqueue_script( $dependency );
+				}
 			}
 		}
 
@@ -71,7 +82,10 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 			if ( file_exists( $route_asset_path ) ) {
 				$route_asset = require $route_asset_path;
 				$route_handle = '{{HANDLE_PREFIX}}/routes/' . $route['name'] . '/route';
-				$extension = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '.js' : '.min.js';
+				$extension = '.min.js';
+				if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG && $build_constants['has_debug_assets'] ) {
+					$extension = '.js';
+				}
 				// Deregister first to override any previously registered version
 				// (e.g., Core's default modules when running as a plugin).
 				wp_deregister_script_module( $route_handle );
@@ -81,6 +95,9 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 					$route_asset['module_dependencies'] ?? array(),
 					$route_asset['version'] ?? false
 				);
+				foreach ( $route_asset['dependencies'] ?? array() as $dependency ) {
+					wp_enqueue_script( $dependency );
+				}
 			}
 		}
 

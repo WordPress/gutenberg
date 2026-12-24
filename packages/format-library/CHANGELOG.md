@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 6.4.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Link: Fall back to the localized creation error in `InlineLinkUI` when `createPageEntity` resolves without a page ([#88291](https://github.com/WordPress/gutenberg/pull/88291)).
+-   Accept scroll-to-text fragments in anchor links ([#84336](https://github.com/WordPress/gutenberg/pull/84336)).
+
+## 6.3.0 (2026-12-02)
+
+## 6.2.0 (2026-11-18)
+
 ### New Features
 
 -   Text color format: Replace the "Highlight" toolbar item with separate "Text color" and "Highlight color" items, each opening a single color palette ([#85296](https://github.com/WordPress/gutenberg/pull/85296)).
@@ -14,6 +25,7 @@
 ### Bug Fixes
 
 -   Link: Preserve manually added attributes, HTML IDs, and unmanaged `rel` tokens when editing an existing inline link ([#84841](https://github.com/WordPress/gutenberg/pull/84841)).
+-   Link: Keep the leading `+` of an international phone number when linking it, so `+44 20 7946 0958` links to `tel:+442079460958` instead of `tel:442079460958` ([#86754](https://github.com/WordPress/gutenberg/pull/86754)).
 
 ## 6.1.0 (2026-11-04)
 
