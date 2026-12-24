@@ -56,6 +56,7 @@ import {
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
 	prepareCopiedBlocksKey,
+	isSuggestingKey,
 } from './store/private-keys';
 import { requiresWrapperOnCopy } from './components/writing-flow/utils';
 import { PrivateBlockPopover } from './components/block-popover';
@@ -150,6 +151,7 @@ lock( privateApis, {
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
 	prepareCopiedBlocksKey,
+	isSuggestingKey,
 	useBlockElement,
 	useBlockElementRef,
 	LinkPicker,
