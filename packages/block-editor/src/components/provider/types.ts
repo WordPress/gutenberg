@@ -41,14 +41,28 @@ export interface BlockSelectionState {
 	selectionStart?: BlockSelection;
 	selectionEnd?: BlockSelection;
 	initialPosition?: InitialPosition;
+	/**
+	 * The inner block controller the selection was made in, unless it was the
+	 * root. Several controllers can render the same entity.
+	 */
+	controllerClientId?: string;
 }
+
+/**
+ * A function to call with the current selection when it, or the blocks around
+ * it, have changed.
+ */
+export type OnSelectionChange = (
+	selection: BlockSelectionState,
+	options: { undoIgnore?: boolean }
+) => void;
 
 /**
  * The value of the selection context.
  */
 export interface SelectionContextValue {
 	getSelection: () => BlockSelectionState | undefined;
-	onChangeSelection: ( selection: BlockSelectionState ) => void;
+	onChangeSelection: OnSelectionChange;
 }
 
 /**
@@ -121,7 +135,7 @@ export interface BlockEditorProviderProps {
 	stripExperimentalSettings?: boolean;
 	useSubRegistry?: boolean;
 	selection?: BlockSelectionState;
-	onChangeSelection?: ( selection: BlockSelectionState ) => void;
+	onChangeSelection?: OnSelectionChange;
 	clientId?: string | null;
 	value?: Block[];
 	onChange?: OnBlockUpdate;

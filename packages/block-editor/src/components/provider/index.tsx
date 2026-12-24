@@ -23,9 +23,9 @@ import { SelectionContext } from './selection-context';
 import type { Settings } from '../../store/types';
 import type {
 	BlockEditorProviderProps,
-	BlockSelectionState,
 	MediaUploadFunction,
 	MediaUploadOptions,
+	OnSelectionChange,
 	RegistryProvidedProps,
 	UseBlockSyncProps,
 } from './types';
@@ -421,8 +421,9 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 		const selectionContextValue = useMemo(
 			() => ( {
 				getSelection: () => selectionRef.current,
-				onChangeSelection: ( ...args: [ BlockSelectionState ] ) =>
-					onChangeSelectionRef.current( ...args ),
+				onChangeSelection: (
+					...args: Parameters< OnSelectionChange >
+				) => onChangeSelectionRef.current( ...args ),
 			} ),
 			[]
 		);

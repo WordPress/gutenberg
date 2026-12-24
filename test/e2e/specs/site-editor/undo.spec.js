@@ -145,6 +145,43 @@ test.describe( 'undo in a container duplicated from one entity', () => {
 		await expect( edited ).toHaveText( 'Some container content' );
 	} );
 
+	test( 'returns the caret to the edited container on undo and redo', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		const containers = editor.canvas.getByRole( 'document', {
+			name: 'Block: Content Test',
+		} );
+		const edited = editor.canvas
+			.getByText( 'Some container content' )
+			.first();
+		const duplicate = editor.canvas
+			.getByText( 'Some container content' )
+			.last();
+
+		// A block overlay covers an unselected Template Part, so each
+		// container is clicked before the paragraph inside it.
+		await containers.first().click();
+		await edited.click();
+		await pageUtils.pressKeys( 'End' );
+		await page.keyboard.type( 'Hello' );
+
+		await containers.last().click();
+		await duplicate.click();
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect( edited ).toHaveText( 'Some container content' );
+		await expect( edited ).toHaveClass( /is-selected/ );
+
+		await containers.last().click();
+		await duplicate.click();
+		await pageUtils.pressKeys( 'primaryShift+z' );
+		await expect( edited ).toHaveText( 'Some container contentHello' );
+		await expect( edited ).toHaveClass( /is-selected/ );
+		await page.keyboard.type( '!' );
+		await expect( edited ).toHaveText( 'Some container contentHello!' );
+	} );
+
 	test( 'restores the entire typed run in both containers with one redo', async ( {
 		editor,
 		page,
@@ -266,14 +303,6 @@ async function pinAsideOffScreen( page ) {
 // controllers. An undo that reverts an edit in one of them while the caret sits
 // in the other should bring the caret back to the reverted block, the way it
 // does for blocks at the root of the document.
-//
-// It does not yet: a nested controller only restores the selection recorded
-// on the root record, which an undo of its own entity never changes. This is
-// unrelated to duplicated containers and predates
-// https://github.com/WordPress/gutenberg/pull/82706, which documents it as out
-// of scope. Once that is fixed, the guard that pull request adds would still
-// stop the restore: it counts two Template Parts as copies of each other
-// whatever their slugs, so it would also need to tell them apart.
 test.describe( 'undo across containers of different entities', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
@@ -294,7 +323,7 @@ test.describe( 'undo across containers of different entities', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
-	test.fixme( 'returns the caret to the reverted container', async ( {
+	test( 'returns the caret to the reverted container', async ( {
 		admin,
 		editor,
 		page,
@@ -373,6 +402,33 @@ test.describe( 'undo across containers of different entities', () => {
 				: null;
 		} );
 		expect( selected ).toBe( 'Part A text' );
+	} );
+
+	test( 'returns the caret to a block added in the same container', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await insertParts( { admin, editor } );
+		const partA = editor.canvas.getByRole( 'document', {
+			name: 'Block: Part A',
+		} );
+		const paragraphs = partA.locator( '[data-type="core/paragraph"]' );
+
+		// A block overlay covers an unselected Template Part, so the container
+		// is clicked before the paragraph inside it.
+		await partA.click();
+		await paragraphs.click();
+		await pageUtils.pressKeys( 'End' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'New' );
+		await paragraphs.first().click();
+
+		await pageUtils.pressKeys( 'primary+z' );
+		await page.keyboard.type( '!' );
+
+		await expect( paragraphs ).toHaveText( [ 'Part A text', '!' ] );
 	} );
 
 	test( 'keeps typing in the container an undo returns the caret to', async ( {
