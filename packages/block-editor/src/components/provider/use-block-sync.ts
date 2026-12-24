@@ -50,10 +50,11 @@ function cloneBlockWithMapping(
 
 /**
  * Restores external (original) client IDs on blocks before passing them
- * to onChange/onInput callbacks.
+ * to onChange/onInput callbacks. A block added in the editor is recorded
+ * under its internal ID, to recognize it when the entity's value comes back.
  *
  * @param blocks  The blocks with internal client IDs.
- * @param mapping The mapping object with internalToExternal Map.
+ * @param mapping The mapping object with externalToInternal and internalToExternal Maps.
  * @return Blocks with external client IDs restored.
  */
 function restoreExternalIds(
@@ -61,11 +62,15 @@ function restoreExternalIds(
 	mapping: ClientIdMapping
 ): Block[] {
 	return blocks.map( ( block ) => {
-		const externalId = mapping.internalToExternal.get( block.clientId );
+		let externalId = mapping.internalToExternal.get( block.clientId );
+		if ( ! externalId ) {
+			externalId = block.clientId;
+			mapping.externalToInternal.set( externalId, externalId );
+			mapping.internalToExternal.set( externalId, externalId );
+		}
 		return {
 			...block,
-			// Use external ID if available, otherwise keep internal ID (for new blocks)
-			clientId: externalId ?? block.clientId,
+			clientId: externalId,
 			innerBlocks: restoreExternalIds( block.innerBlocks, mapping ),
 		};
 	} );

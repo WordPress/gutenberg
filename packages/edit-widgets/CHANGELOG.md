@@ -6,6 +6,10 @@
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the List View panel title and the error screen titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
+### Bug Fixes
+
+-   Return the caret to the edited block on undo and redo ([#89064](https://github.com/WordPress/gutenberg/pull/89064)).
+
 ## 7.4.0 (2026-12-16)
 
 ### Enhancements
