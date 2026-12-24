@@ -606,6 +606,57 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		);
 	} );
 
+	test( 'should paste single line text over partial cross-block selection', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B block' );
+		// Partial select from both blocks.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		pageUtils.setClipboardData( { plainText: 'REPLACEMENT' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'A REPLACEMENT' },
+			},
+			{ name: 'core/paragraph', attributes: { content: 'block' } },
+		] );
+	} );
+
+	test( 'should paste text copied in the editor over partial cross-block selection', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B copied' );
+		// Copy part of a paragraph.
+		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 6 } );
+		await pageUtils.pressKeys( 'primary+c' );
+		// Partial select from both blocks.
+		await page.keyboard.press( 'ArrowLeft' );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'A copied' } },
+			{ name: 'core/paragraph', attributes: { content: 'copied' } },
+		] );
+	} );
+
 	test( 'should cut partial selection and merge like a normal `delete` - not forward', async ( {
 		editor,
 		page,
@@ -1473,6 +1524,95 @@ Paragra‸</code></pre>
 				attributes: { content: 'A heading‸', level: 3 },
 			},
 		] );
+	} );
+
+	test( 'should not cut a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		// Pasting shows whether the block was written to the clipboard.
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ attributes: { content: 'Locked' } },
+				{ attributes: { content: '' } },
+			] );
+		await expect(
+			page.getByTestId( 'snackbar' ).filter( { hasText: 'Moved' } )
+		).toBeHidden();
+	} );
+
+	test( 'should cut text selected inside a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked text', lock: { remove: true } },
+		} );
+		await editor.canvas.getByText( 'Locked text' ).click();
+		await page.keyboard.press( 'End' );
+		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 4 } );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ attributes: { content: 'Locked ' } },
+				{ attributes: { content: 'text' } },
+			] );
+	} );
+
+	test( 'should not cut a partial selection that includes a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await editor.insertBlock( {
+			name: 'core/spacer',
+			attributes: { lock: { remove: true } },
+		} );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B block' );
+		// Partial select from outer blocks.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () =>
+					window.wp.data
+						.select( 'core/block-editor' )
+						.getSelectedBlockCount()
+				)
+			)
+			.toBe( 3 );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'A block' } },
+				{ name: 'core/spacer' },
+				{ name: 'core/paragraph', attributes: { content: 'B block' } },
+			] );
 	} );
 
 	test.describe( 'Bound text', () => {
