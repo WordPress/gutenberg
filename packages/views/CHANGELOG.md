@@ -5,6 +5,7 @@
 ### Internal
 
 -   `useViewConfig`: Use the public `getViewConfig` selector of `@wordpress/core-data` when it is available, and the private one on older WordPress versions ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
+-   Exclude `src` from the published package files ([#77297](https://github.com/WordPress/gutenberg/pull/77297)).
 
 ## 3.4.0 (2026-12-16)
 
