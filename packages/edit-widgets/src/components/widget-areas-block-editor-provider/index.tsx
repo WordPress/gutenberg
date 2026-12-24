@@ -37,9 +37,14 @@ export default function WidgetAreasBlockEditorProvider( {
 		keepCaretInsideBlock,
 		pageOnFront,
 		pageForPosts,
+		selection,
 	} = useSelect( ( select ) => {
-		const { canUser, getEntityRecord, getEntityRecords } =
-			select( coreStore );
+		const {
+			canUser,
+			getEntityRecord,
+			getEntityRecordEdits,
+			getEntityRecords,
+		} = select( coreStore );
 		const siteSettings = canUser( 'read', {
 			kind: 'root',
 			name: 'site',
@@ -65,8 +70,14 @@ export default function WidgetAreasBlockEditorProvider( {
 			),
 			pageOnFront: siteSettings?.page_on_front,
 			pageForPosts: siteSettings?.page_for_posts,
+			selection: getEntityRecordEdits(
+				KIND,
+				POST_TYPE,
+				buildWidgetAreasPostId()
+			)?.selection,
 		};
 	}, [] );
+	const { editEntityRecord } = useDispatch( coreStore );
 	const { setIsInserterOpened } = useDispatch( editWidgetsStore );
 
 	const settings = useMemo( () => {
@@ -114,6 +125,20 @@ export default function WidgetAreasBlockEditorProvider( {
 		{ id: buildWidgetAreasPostId() }
 	);
 
+	const onChangeSelection = (
+		newSelection: unknown,
+		options: { undoIgnore?: boolean }
+	) => {
+		editEntityRecord(
+			KIND,
+			POST_TYPE,
+			buildWidgetAreasPostId(),
+			{ selection: newSelection },
+			// Joins the undo level of the edit it was reported with.
+			{ ...options, isCached: true }
+		);
+	};
+
 	return (
 		<SlotFillProvider>
 			<KeyboardShortcuts.Register />
@@ -121,6 +146,8 @@ export default function WidgetAreasBlockEditorProvider( {
 				value={ blocks }
 				onInput={ onInput }
 				onChange={ onChange }
+				selection={ selection }
+				onChangeSelection={ onChangeSelection }
 				settings={ settings }
 				useSubRegistry={ false }
 				{ ...props }

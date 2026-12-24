@@ -673,6 +673,41 @@ test.describe( 'Widgets screen', () => {
 		} );
 	} );
 
+	test( 'returns the caret to the edited paragraph on undo and redo', async ( {
+		page,
+		editor,
+		pageUtils,
+		widgetsScreen,
+	} ) => {
+		const firstWidgetArea = widgetsScreen.widgetAreas.first();
+		await firstWidgetArea.waitFor();
+		const [ { clientId } ] = await editor.getBlocks( { full: true } );
+		await editor.insertBlock(
+			{ name: 'core/paragraph', attributes: { content: 'First' } },
+			{ clientId }
+		);
+		const paragraphs = firstWidgetArea.getByRole( 'document', {
+			name: /^(Block: Paragraph|Empty block)/,
+		} );
+
+		await paragraphs.click();
+		await pageUtils.pressKeys( 'End' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'Second' );
+		await page.keyboard.press( 'ArrowUp' );
+		await pageUtils.pressKeys( 'primary+z' );
+		await page.keyboard.type( 'New' );
+		await expect( paragraphs ).toHaveText( [ 'First', 'New' ] );
+
+		await page.keyboard.press( 'ArrowUp' );
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect( paragraphs ).toHaveText( [ 'First', '' ] );
+		await page.keyboard.press( 'ArrowUp' );
+		await pageUtils.pressKeys( 'primaryShift+z' );
+		await page.keyboard.type( '!' );
+		await expect( paragraphs ).toHaveText( [ 'First', 'New!' ] );
+	} );
+
 	test( 'can toggle sidebar list view', async ( { page } ) => {
 		const toggleListViewButton = page
 			.getByRole( 'toolbar', { name: 'Document tools' } )
