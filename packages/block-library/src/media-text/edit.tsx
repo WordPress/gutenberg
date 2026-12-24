@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useState, useRef } from '@wordpress/element';
 import {
@@ -28,6 +28,7 @@ import { pullLeft, pullRight } from '@wordpress/icons';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { getFilename } from '@wordpress/url';
+import { getBlockBindingsSource } from '@wordpress/blocks';
 import type { BlockEditProps } from '@wordpress/blocks';
 import MediaContainer from './media-container';
 import {
@@ -50,7 +51,7 @@ import type {
 	MediaTextResolutionToolProps,
 } from './types';
 
-const { ResolutionTool } = unlock( blockEditorPrivateApis );
+const { ResolutionTool, isURLLike } = unlock( blockEditorPrivateApis );
 
 // this limits the resize to a safe zone to avoid making broken layouts
 const applyWidthConstraints = ( width: number ): number =>
@@ -195,8 +196,9 @@ function MediaTextEdit( {
 	attributes,
 	isSelected,
 	setAttributes,
-	context: { postId, postType, 'pattern/overrides': patternOverrides },
+	context,
 }: MediaTextEditProps ) {
+	const { postId, postType, 'pattern/overrides': patternOverrides } = context;
 	const {
 		focalPoint,
 		href,
@@ -209,7 +211,7 @@ function MediaTextEdit( {
 		mediaId,
 		mediaPosition,
 		mediaType,
-		mediaUrl,
+		mediaUrl: mediaUrlAttribute,
 		mediaWidth,
 		mediaSizeSlug,
 		rel,
@@ -218,9 +220,62 @@ function MediaTextEdit( {
 		useFeaturedImage,
 		metadata,
 	} = attributes;
+	const mediaUrl =
+		metadata?.bindings?.mediaUrl && ! isURLLike( mediaUrlAttribute )
+			? undefined
+			: mediaUrlAttribute;
 	const hasPatternOverrides =
 		!! patternOverrides ||
 		metadata?.bindings?.__default?.source === 'core/pattern-overrides';
+
+	const {
+		lockUrlControls = false,
+		lockUrlControlsMessage,
+		lockAltControls = false,
+		lockAltControlsMessage,
+	} = useSelect(
+		( select ) => {
+			const { mediaUrl: urlBinding, mediaAlt: altBinding } =
+				metadata?.bindings || {};
+			const urlBindingSource = getBlockBindingsSource(
+				urlBinding?.source!
+			);
+			const altBindingSource = getBlockBindingsSource(
+				altBinding?.source!
+			);
+			const getLockMessage = ( label?: string ) =>
+				label
+					? sprintf(
+							/* translators: %s: Label of the bindings source. */
+							__( 'Connected to %s' ),
+							label
+						)
+					: __( 'Connected to dynamic data' );
+			return {
+				lockUrlControls:
+					!! urlBinding &&
+					! urlBindingSource?.canUserEditValue?.( {
+						select,
+						context,
+						args: urlBinding?.args,
+					} ),
+				lockUrlControlsMessage: getLockMessage(
+					urlBindingSource?.label
+				),
+				lockAltControls:
+					!! altBinding &&
+					! altBindingSource?.canUserEditValue?.( {
+						select,
+						context,
+						args: altBinding?.args,
+					} ),
+				lockAltControlsMessage: getLockMessage(
+					altBindingSource?.label
+				),
+			};
+		},
+		[ context, metadata?.bindings ]
+	);
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
@@ -370,34 +425,36 @@ function MediaTextEdit( {
 				resetAll={ () => onSelectMedia( undefined ) }
 				dropdownMenuProps={ dropdownMenuProps }
 			>
-				<ToolsPanelItem
-					label={ __( 'Media' ) }
-					hasValue={ () => !! mediaUrl || !! useFeaturedImage }
-					onDeselect={ () => onSelectMedia( undefined ) }
-					isShownByDefault
-				>
-					<MediaControl
-						mediaId={ mediaId }
-						mediaUrl={ mediaUrl || featuredImageURL }
-						mediaType={ mediaType }
-						filename={
-							image?.media_details?.sizes?.full?.file ||
-							image?.slug ||
-							getFilename( mediaUrl )
-						}
-						allowedTypes={ ALLOWED_MEDIA_TYPES }
-						onSelect={ onSelectMedia }
-						onError={ onUploadError }
-						onReset={ () => onSelectMedia( undefined ) }
-						useFeaturedImage={ useFeaturedImage }
-						onToggleFeaturedImage={
-							hasPatternOverrides
-								? undefined
-								: toggleUseFeaturedImage
-						}
-						emptyLabel={ __( 'Add media' ) }
-					/>
-				</ToolsPanelItem>
+				{ ! lockUrlControls && (
+					<ToolsPanelItem
+						label={ __( 'Media' ) }
+						hasValue={ () => !! mediaUrl || !! useFeaturedImage }
+						onDeselect={ () => onSelectMedia( undefined ) }
+						isShownByDefault
+					>
+						<MediaControl
+							mediaId={ mediaId }
+							mediaUrl={ mediaUrl || featuredImageURL }
+							mediaType={ mediaType }
+							filename={
+								image?.media_details?.sizes?.full?.file ||
+								image?.slug ||
+								getFilename( mediaUrl )
+							}
+							allowedTypes={ ALLOWED_MEDIA_TYPES }
+							onSelect={ onSelectMedia }
+							onError={ onUploadError }
+							onReset={ () => onSelectMedia( undefined ) }
+							useFeaturedImage={ useFeaturedImage }
+							onToggleFeaturedImage={
+								hasPatternOverrides
+									? undefined
+									: toggleUseFeaturedImage
+							}
+							emptyLabel={ __( 'Add media' ) }
+						/>
+					</ToolsPanelItem>
+				) }
 				{ mediaType !== 'video' && mediaUrl && ! useFeaturedImage && (
 					<ToolsPanelItem
 						label={ __( 'Alternative text' ) }
@@ -409,23 +466,28 @@ function MediaTextEdit( {
 							label={ __( 'Alternative text' ) }
 							value={ mediaAlt || '' }
 							onChange={ onMediaAltChange }
+							readOnly={ lockAltControls }
 							help={
-								<>
-									<ExternalLink
-										href={
-											// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
-											__(
-												'https://www.w3.org/WAI/tutorials/images/decision-tree/'
-											)
-										}
-									>
-										{ __(
-											'Describe the purpose of the image.'
-										) }
-									</ExternalLink>
-									<br />
-									{ __( 'Leave empty if decorative.' ) }
-								</>
+								lockAltControls ? (
+									lockAltControlsMessage
+								) : (
+									<>
+										<ExternalLink
+											href={
+												// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
+												__(
+													'https://www.w3.org/WAI/tutorials/images/decision-tree/'
+												)
+											}
+										>
+											{ __(
+												'Describe the purpose of the image.'
+											) }
+										</ExternalLink>
+										<br />
+										{ __( 'Leave empty if decorative.' ) }
+									</>
+								)
 							}
 						/>
 					</ToolsPanelItem>
@@ -607,6 +669,8 @@ function MediaTextEdit( {
 					onWidthChange={ onWidthChange }
 					commitWidthChange={ commitWidthChange }
 					refMedia={ refMedia }
+					lockUrlControls={ lockUrlControls }
+					lockUrlControlsMessage={ lockUrlControlsMessage }
 					enableResize={ blockEditingMode === 'default' }
 					toggleUseFeaturedImage={
 						hasPatternOverrides ? undefined : toggleUseFeaturedImage

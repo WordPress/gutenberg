@@ -30,7 +30,10 @@ export interface MediaTextAttributes extends Record< string, unknown > {
 	useFeaturedImage: boolean;
 	allowedBlocks?: string[];
 	metadata?: {
-		bindings?: Record< string, { source?: string } >;
+		bindings?: Record<
+			string,
+			{ source?: string; args?: Record< string, unknown > }
+		>;
 	};
 	anchor?: string;
 	backgroundColor?: string;
@@ -102,6 +105,8 @@ export interface MediaContainerProps {
 	enableResize: boolean;
 	toggleUseFeaturedImage?: () => void;
 	useFeaturedImage: boolean;
+	lockUrlControls?: boolean;
+	lockUrlControlsMessage?: string;
 	featuredImageURL?: string;
 	featuredImageAlt?: string;
 	refMedia: RefObject< ( HTMLImageElement & HTMLVideoElement ) | null >;

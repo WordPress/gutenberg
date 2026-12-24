@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { useDispatch } from '@wordpress/data';
 import { createRef } from '@wordpress/element';
+import type { ReactNode } from 'react';
 import MediaContainer from '../media-container';
 import type { MediaContainerProps } from '../types';
 
 let mediaPlaceholderProps: Record< string, unknown > | undefined;
+let hasMediaReplaceFlow = false;
 
 vi.mock( import( '@wordpress/block-editor' ), ( () => ( {
 	store: {},
@@ -15,8 +17,18 @@ vi.mock( import( '@wordpress/block-editor' ), ( () => ( {
 		mediaPlaceholderProps = props;
 		return <div />;
 	},
-	MediaReplaceFlow: () => null,
+	MediaReplaceFlow: () => {
+		hasMediaReplaceFlow = true;
+		return null;
+	},
 } ) ) as never );
+
+vi.mock( import( '@wordpress/components' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	Placeholder: ( ( { children }: { children: ReactNode } ) => (
+		<div>{ children }</div>
+	) ) as never,
+} ) );
 
 vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -41,7 +53,8 @@ function dropFiles( files: File[] ) {
 }
 
 function renderPlaceholder(
-	onSelectMedia: MediaContainerProps[ 'onSelectMedia' ]
+	onSelectMedia: MediaContainerProps[ 'onSelectMedia' ],
+	props: Partial< MediaContainerProps > = {}
 ) {
 	render(
 		<MediaContainer
@@ -57,6 +70,7 @@ function renderPlaceholder(
 			toggleUseFeaturedImage={ vi.fn() }
 			useFeaturedImage={ false }
 			refMedia={ createRef() }
+			{ ...props }
 		/>
 	);
 }
@@ -66,6 +80,7 @@ describe( 'MediaContainer placeholder', () => {
 
 	beforeEach( () => {
 		mediaPlaceholderProps = undefined;
+		hasMediaReplaceFlow = false;
 		onSelectMedia = vi.fn();
 		vi.mocked( useDispatch ).mockReturnValue( {
 			createErrorNotice: vi.fn(),
@@ -102,5 +117,31 @@ describe( 'MediaContainer placeholder', () => {
 		] );
 
 		expect( onSelectMedia ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shows the binding instead of media controls when the media URL cannot be edited', () => {
+		renderPlaceholder( onSelectMedia, {
+			lockUrlControls: true,
+			lockUrlControlsMessage: 'Connected to Post Meta',
+		} );
+
+		expect( screen.getByText( 'Connected to Post Meta' ) ).toBeVisible();
+		expect( mediaPlaceholderProps ).toBeUndefined();
+		expect( hasMediaReplaceFlow ).toBe( false );
+	} );
+
+	it( 'hides the media controls of bound media that cannot be edited', () => {
+		renderPlaceholder( onSelectMedia, {
+			lockUrlControls: true,
+			mediaAlt: 'Bound image',
+			mediaType: 'image',
+			mediaUrl: 'https://example.com/image.jpg',
+		} );
+
+		expect(
+			screen.getByRole( 'img', { name: 'Bound image' } )
+		).toHaveAttribute( 'src', 'https://example.com/image.jpg' );
+		expect( mediaPlaceholderProps ).toBeUndefined();
+		expect( hasMediaReplaceFlow ).toBe( false );
 	} );
 } );

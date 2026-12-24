@@ -23,7 +23,7 @@ import type {
 } from 'react';
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { store as noticesStore } from '@wordpress/notices';
-import { media as icon } from '@wordpress/icons';
+import { media as icon, plugins as pluginsIcon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
 import { ALLOWED_MEDIA_TYPES } from './constants';
 import type { MediaContainerProps, MediaTextMedia } from './types';
@@ -152,13 +152,15 @@ function MediaContainer(
 		featuredImageURL,
 		featuredImageAlt,
 		refMedia,
+		lockUrlControls,
+		lockUrlControlsMessage,
 	} = props;
 
 	const isTemporaryMedia = ! mediaId && isBlobURL( mediaUrl );
 
 	const { toggleSelection } = useDispatch( blockEditorStore );
 
-	const toolbarEditButton = (
+	const toolbarEditButton = ! lockUrlControls && (
 		<ToolbarEditButton
 			onSelectMedia={ onSelectMedia }
 			mediaUrl={
@@ -257,7 +259,9 @@ function MediaContainer(
 				{ toolbarEditButton }
 				{ ( mediaTypeRenderers[ mediaTypeToRender ] || noop )() }
 				{ isTemporaryMedia && <WCSpinner /> }
-				{ ! useFeaturedImage && <PlaceholderContainer { ...props } /> }
+				{ ! useFeaturedImage && ! lockUrlControls && (
+					<PlaceholderContainer { ...props } />
+				) }
 				{ ! featuredImageURL && useFeaturedImage && (
 					<Placeholder
 						className="wp-block-media-text--placeholder-image"
@@ -266,6 +270,18 @@ function MediaContainer(
 					/>
 				) }
 			</ResizableBoxContainer>
+		);
+	}
+
+	if ( lockUrlControls ) {
+		return (
+			<Placeholder
+				className={ className }
+				icon={ <BlockIcon icon={ pluginsIcon } /> }
+				label={ __( 'Media area' ) }
+			>
+				{ lockUrlControlsMessage }
+			</Placeholder>
 		);
 	}
 
