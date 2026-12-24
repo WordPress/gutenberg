@@ -815,7 +815,10 @@ describe( 'rejectSuggestion (block-move)', () => {
 		// 0) INTO the group. Reject must restore it to the root.
 		const moved = createBlock( PARAGRAPH, {
 			content: 'Moved',
-			metadata: { suggestion: { type: 'pending-move' } },
+			metadata: {
+				noteId: [ 1 ],
+				suggestion: { type: 'pending-move' },
+			},
 		} );
 		const sibling = createBlock( PARAGRAPH, { content: 'Sibling' } );
 		const group = createBlock( GROUP, {}, [
@@ -860,7 +863,10 @@ describe( 'rejectSuggestion (block-move)', () => {
 		const a = createBlock( PARAGRAPH, { content: 'A' } );
 		const moved = createBlock( PARAGRAPH, {
 			content: 'Moved',
-			metadata: { suggestion: { type: 'pending-move' } },
+			metadata: {
+				noteId: [ 2 ],
+				suggestion: { type: 'pending-move' },
+			},
 		} );
 		const b = createBlock( PARAGRAPH, { content: 'B' } );
 
@@ -894,7 +900,10 @@ describe( 'rejectSuggestion (block-move)', () => {
 		const first = createBlock( PARAGRAPH, { content: 'First' } );
 		const moved = createBlock( PARAGRAPH, {
 			content: 'Moved',
-			metadata: { suggestion: { type: 'pending-move' } },
+			metadata: {
+				noteId: [ 3 ],
+				suggestion: { type: 'pending-move' },
+			},
 		} );
 		// Current order inside the group: [First, Moved]; the block was
 		// suggested-moved from index 0 in an earlier session.
@@ -928,7 +937,10 @@ describe( 'rejectSuggestion (block-move)', () => {
 	it( 'leaves a cross-parent move in place when a reload lost the parent it came from', async () => {
 		const moved = createBlock( PARAGRAPH, {
 			content: 'Moved',
-			metadata: { suggestion: { type: 'pending-move' } },
+			metadata: {
+				noteId: [ 4 ],
+				suggestion: { type: 'pending-move' },
+			},
 		} );
 		// The block was suggested-moved into the group from another one in
 		// an earlier session, and that one cannot be told from its id now.
