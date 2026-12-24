@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Image, Gallery: Reconnect to an upload that a reload or a browser crash interrupted ([#79389](https://github.com/WordPress/gutenberg/pull/79389)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
