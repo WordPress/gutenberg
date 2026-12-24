@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+
+### Enhancements
+
+-   Extract strings from template literals without interpolation ([#70679](https://github.com/WordPress/gutenberg/pull/70679)).
+
 ## 7.4.0 (2026-12-16)
 
 ## 7.3.0 (2026-12-02)
