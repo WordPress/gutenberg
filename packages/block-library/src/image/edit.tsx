@@ -27,6 +27,7 @@ import {
 } from '@wordpress/global-styles-engine';
 import type { ReactNode } from 'react';
 import { useTemporaryURL, useUploadMediaFromBlobURL } from '../utils/hooks';
+import { hasImageOnlySettings } from '../utils/motion-companion';
 import {
 	getImageCaptionPositionStyles,
 	getImageCaptionViewportCSS,
@@ -115,7 +116,6 @@ export function ImageEdit( {
 		scale,
 		align,
 		metadata,
-		preserveStillImage,
 	} = attributes;
 
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
@@ -344,29 +344,48 @@ export function ImageEdit( {
 	const isExternal = isExternalImage( id, url );
 	const src = isExternal ? url : undefined;
 
-	const { isSideloading, isBecomingLivePhoto } = useSelect(
+	const { isSideloading, isImageSequence } = useSelect(
 		( select ) => {
 			if ( ! window.__clientSideMediaProcessing || ! id ) {
-				return { isSideloading: false, isBecomingLivePhoto: false };
+				return { isSideloading: false, isImageSequence: false };
 			}
 			const { isUploadingById, isUploadingImageSequence } = unlock(
 				select( uploadStore )
 			);
-			const blockEditor = select( blockEditorStore );
 			return {
 				isSideloading: isUploadingById( id ),
-				// An image sequence stays a still image in a gallery, or when
-				// the author asked for that.
-				isBecomingLivePhoto:
-					! preserveStillImage &&
-					isUploadingImageSequence( id ) &&
-					blockEditor.getBlockName(
-						blockEditor.getBlockRootClientId( clientId )
-					) !== 'core/gallery',
+				isImageSequence: isUploadingImageSequence( id ),
 			};
 		},
-		[ id, clientId, preserveStillImage ]
+		[ id ]
 	);
+
+	// The attachment uploaded while this block showed it. An image picked from
+	// the library, saved earlier, or restored by undo is not one.
+	const [ uploadedId, setUploadedId ] = useState< number >();
+	if ( isSideloading && uploadedId !== id ) {
+		setUploadedId( id );
+	}
+
+	const isInGallery = useSelect(
+		( select ) => {
+			const blockEditor = select( blockEditorStore );
+			return (
+				blockEditor.getBlockName(
+					blockEditor.getBlockRootClientId( clientId )
+				) === 'core/gallery'
+			);
+		},
+		[ clientId ]
+	);
+
+	// An uploaded image sequence turns into a Live photo by itself, unless that
+	// would drop something the author set. A gallery only accepts images.
+	const canBecomeLivePhoto =
+		!! id &&
+		uploadedId === id &&
+		! isInGallery &&
+		! hasImageOnlySettings( attributes );
 
 	const mediaPreview = !! url && (
 		<img
@@ -410,7 +429,7 @@ export function ImageEdit( {
 
 	const classes = clsx( className, {
 		'is-transient': !! temporaryURL || isSideloading,
-		'is-becoming-live-photo': isBecomingLivePhoto,
+		'is-becoming-live-photo': isImageSequence && canBecomeLivePhoto,
 		'is-resized': !! width || !! height,
 		[ `size-${ sizeSlug }` ]: sizeSlug,
 		'has-custom-border': hasCustomBorder,
@@ -511,6 +530,7 @@ export function ImageEdit( {
 				<Image
 					temporaryURL={ temporaryURL }
 					isSideloading={ isSideloading }
+					canBecomeLivePhoto={ canBecomeLivePhoto }
 					isCaptionForcedOutside={ isCaptionForcedOutside }
 					attributes={ attributes }
 					setAttributes={ setAttributes }

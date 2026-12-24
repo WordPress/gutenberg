@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from '../utils/reduced-motion';
+
 /**
  * Video block attributes that decide how a video plays.
  */
@@ -43,7 +45,8 @@ export function isLivePhoto( attributes: PlaybackAttributes = {} ): boolean {
  *
  * It plays while pointed at or focused by keyboard, and rests on its still
  * frame otherwise. A touch screen has no hover, since a tap enters and leaves
- * in one gesture, so there a tap toggles the motion instead.
+ * in one gesture, so there a tap toggles the motion instead. With reduced
+ * motion nothing plays until asked to, so any click or tap toggles it.
  *
  * Shared by the editor and the front-end view module so both behave alike.
  *
@@ -57,14 +60,19 @@ export function handleLivePhotoEvent(
 	pointerType?: string
 ): void {
 	const isTouch = pointerType === 'touch';
+	const isReducedMotion = prefersReducedMotion();
 	let shouldPlay: boolean;
 
-	if ( type === 'click' && isTouch ) {
+	if ( type === 'click' && ( isTouch || isReducedMotion ) ) {
 		shouldPlay = video.paused;
-	} else if ( type === 'pointerenter' && ! isTouch ) {
+	} else if ( type === 'pointerenter' && ! isTouch && ! isReducedMotion ) {
 		shouldPlay = true;
-	} else if ( type === 'focus' && video.matches( ':focus-visible' ) ) {
+	} else if (
+		type === 'focus' &&
+		! isReducedMotion &&
 		// A tap focuses the video too; only keyboard focus plays it.
+		video.matches( ':focus-visible' )
+	) {
 		shouldPlay = true;
 	} else if ( type === 'blur' || ( type === 'pointerleave' && ! isTouch ) ) {
 		shouldPlay = false;

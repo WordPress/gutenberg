@@ -97,7 +97,7 @@ function render_block_core_video( array $attributes, string $content ): string {
 	$aspect_ratio_style = sprintf( 'aspect-ratio: auto %d / %d;', $metadata['width'], $metadata['height'] );
 	$p->set_attribute( 'style', $aspect_ratio_style . $style );
 
-	block_core_video_add_live_photo_directives( $metadata, $p );
+	block_core_video_add_live_photo_directives( $metadata, $p, $attributes['id'] );
 
 	return $p->get_updated_html();
 }
@@ -128,12 +128,13 @@ function render_block_core_video( array $attributes, string $content ): string {
  *
  * @since 7.3.0
  *
- * @param array                 $metadata Attachment metadata for the block's image.
- * @param WP_HTML_Tag_Processor $p        Processor positioned on the VIDEO tag.
+ * @param array                 $metadata      Attachment metadata for the block's image.
+ * @param WP_HTML_Tag_Processor $p             Processor positioned on the VIDEO tag.
+ * @param int                   $attachment_id Attachment ID of the block's image.
  *
  * @phpstan-param array<string, mixed> $metadata
  */
-function block_core_video_add_live_photo_directives( array $metadata, WP_HTML_Tag_Processor $p ): void {
+function block_core_video_add_live_photo_directives( array $metadata, WP_HTML_Tag_Processor $p, int $attachment_id ): void {
 	if ( empty( $metadata['animated_video'] ) ) {
 		return;
 	}
@@ -161,6 +162,22 @@ function block_core_video_add_live_photo_directives( array $metadata, WP_HTML_Ta
 	// Without this the video is not focusable, since it has no controls.
 	if ( null === $p->get_attribute( 'tabindex' ) ) {
 		$p->set_attribute( 'tabindex', '0' );
+	}
+	// A keyboard stop needs a name to announce.
+	if (
+		null === $p->get_attribute( 'aria-label' ) &&
+		null === $p->get_attribute( 'aria-labelledby' )
+	) {
+		$alt = get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
+		$alt = is_string( $alt ) ? trim( $alt ) : '';
+
+		$p->set_attribute(
+			'aria-label',
+			'' === $alt
+				? __( 'Live photo' )
+				/* translators: %s: Alternative text of the photo. */
+				: sprintf( __( 'Live photo: %s' ), $alt )
+		);
 	}
 }
 

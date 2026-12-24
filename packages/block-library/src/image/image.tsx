@@ -19,6 +19,7 @@ import {
 	Popover as WCPopover,
 } from '@wordpress/components';
 import {
+	useEvent,
 	useMergeRefs,
 	useResizeObserver,
 	useViewportMatch,
@@ -130,14 +131,6 @@ const scaleOptions = [
 const WRITEMODE_POPOVER_PROPS = {
 	placement: 'bottom-start' as const,
 };
-
-/*
- * Blocks already converted to a Live photo video, so undoing that conversion
- * does not immediately trigger it again. Undo restores the Image block with
- * its original client ID, and the companion is still there, so without this
- * the author could never get back to the still image.
- */
-const convertedSequenceClientIds = new Set();
 
 // If the image has a href, wrap in an <a /> tag to trigger any inherited link element styles.
 const ImageWrapper = ( { href, children }: ImageWrapperProps ) => {
@@ -309,6 +302,7 @@ function ContentOnlyControls( {
 export default function Image( {
 	temporaryURL,
 	isSideloading,
+	canBecomeLivePhoto,
 	isCaptionForcedOutside,
 	attributes,
 	setAttributes,
@@ -347,7 +341,6 @@ export default function Image( {
 		lightbox,
 		metadata,
 		isDecorative,
-		preserveStillImage,
 		captionPosition,
 	} = attributes;
 	const [ imageElement, setImageElement ] =
@@ -544,39 +537,11 @@ export default function Image( {
 		__unstableMarkNextChangeAsNotPersistent,
 	] );
 
-	/*
-	 * A HEIC/HEIF image sequence — an Apple Live Photo or Android burst —
-	 * uploads as a still frame with the motion re-encoded to a companion
-	 * video. What the author dropped in was something that moves, so once that
-	 * companion is available the block becomes a Live photo Video block, which
-	 * rests on this still and plays on hover. "Display as
-	 * still image" in the toolbar undoes it.
-	 *
-	 * An animated GIF is deliberately not converted here: it already animates
-	 * as an image, so its Video block is offered through the block switcher
-	 * instead (see transforms.ts).
-	 */
-	useEffect( () => {
-		if (
-			preserveStillImage ||
-			! isConvertedImageSequence( image ) ||
-			// A gallery only accepts image blocks.
-			isInGallery ||
-			convertedSequenceClientIds.has( clientId )
-		) {
-			return;
-		}
-
+	const convertToLivePhoto = useEvent( () => {
 		const companion = getMotionCompanion( image );
 		if ( ! companion ) {
 			return;
 		}
-
-		/*
-		 * Remember the block so undo does not land back here and immediately
-		 * re-convert, which would make the image block unreachable.
-		 */
-		convertedSequenceClientIds.add( clientId );
 
 		replaceBlocks(
 			clientId,
@@ -602,26 +567,27 @@ export default function Image( {
 				height: companion.height,
 			} )
 		);
-	}, [
-		image,
-		preserveStillImage,
-		isInGallery,
-		clientId,
-		id,
-		url,
-		attributes,
-		replaceBlocks,
-	] );
+	} );
 
 	/*
-	 * Clearing "Display as still image" has to also forget the earlier
-	 * conversion, or the guard above would keep the effect from running and
-	 * the checkbox would appear to do nothing.
+	 * A HEIC/HEIF image sequence — an Apple Live Photo or Android burst —
+	 * uploads as a still frame with the motion re-encoded to a companion
+	 * video. What the author dropped in was something that moves, so once that
+	 * companion is available the block becomes a Live photo Video block, which
+	 * rests on this still and plays on hover. "Display as still image" in the
+	 * toolbar undoes it.
+	 *
+	 * An animated GIF is deliberately not converted here: it already animates
+	 * as an image, so its Video block is offered through the block switcher
+	 * instead (see transforms.ts).
 	 */
-	const playAsLivePhoto = useCallback( () => {
-		convertedSequenceClientIds.delete( clientId );
-		setAttributes( { preserveStillImage: undefined } );
-	}, [ clientId, setAttributes ] );
+	const isLivePhotoReady =
+		canBecomeLivePhoto && isConvertedImageSequence( image );
+	useEffect( () => {
+		if ( isLivePhotoReady ) {
+			convertToLivePhoto();
+		}
+	}, [ isLivePhotoReady, convertToLivePhoto ] );
 
 	/*
 	 * Externally hosted images can be uploaded to the media library. The
@@ -1308,29 +1274,25 @@ export default function Image( {
 							</ToolsPanelItem>
 						) }
 
-						{ isConvertedImageSequence( image ) && (
-							<ToolsPanelItem
-								label={ __( 'Display as still image' ) }
-								isShownByDefault
-								hasValue={ () => !! preserveStillImage }
-								onDeselect={ () => playAsLivePhoto() }
-							>
-								<WCCheckboxControl
+						{ ! isInGallery &&
+							isConvertedImageSequence( image ) && (
+								<ToolsPanelItem
 									label={ __( 'Display as still image' ) }
-									checked={ !! preserveStillImage }
-									onChange={ ( value ) =>
-										value
-											? setAttributes( {
-													preserveStillImage: true,
-												} )
-											: playAsLivePhoto()
-									}
-									help={ __(
-										'Keep the photo still instead of playing its motion on hover.'
-									) }
-								/>
-							</ToolsPanelItem>
-						) }
+									isShownByDefault
+									hasValue={ () => true }
+									onDeselect={ convertToLivePhoto }
+								>
+									{ /* An Image block is the still; clearing this swaps it for the Video block. */ }
+									<WCCheckboxControl
+										label={ __( 'Display as still image' ) }
+										checked
+										onChange={ convertToLivePhoto }
+										help={ __(
+											'Keep the photo still instead of playing its motion on hover.'
+										) }
+									/>
+								</ToolsPanelItem>
+							) }
 					</ToolsPanel>
 				</InspectorControls>
 			) }

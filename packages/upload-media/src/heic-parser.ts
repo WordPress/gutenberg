@@ -976,15 +976,16 @@ function parseTkhdRotation(
 /**
  * Parse a Decoding/Composition Time-to-Sample box into per-sample deltas.
  *
- * @param r   Binary reader.
- * @param box BoxInfo for the stts box.
+ * @param r           Binary reader.
+ * @param box         BoxInfo for the stts box.
+ * @param sampleCount Number of samples in the track, the most deltas to read.
  */
-function parseStts( r: Reader, box: BoxInfo ): number[] {
+function parseStts( r: Reader, box: BoxInfo, sampleCount: number ): number[] {
 	r.pos = box.offset + box.headerSize + 4; // version + flags
 	const entryCount = r.u32();
 	const deltas: number[] = [];
-	for ( let i = 0; i < entryCount; i++ ) {
-		const count = r.u32();
+	for ( let i = 0; i < entryCount && deltas.length < sampleCount; i++ ) {
+		const count = Math.min( r.u32(), sampleCount - deltas.length );
 		const delta = r.u32();
 		for ( let j = 0; j < count; j++ ) {
 			deltas.push( delta );
@@ -994,17 +995,37 @@ function parseStts( r: Reader, box: BoxInfo ): number[] {
 }
 
 /**
+ * The most frames a sequence may declare: several minutes of video, far more
+ * than a Live Photo or burst holds. The count comes from the file, so without a
+ * limit a corrupt one could freeze the page.
+ */
+const MAX_SEQUENCE_SAMPLES = 10_000;
+
+/**
  * Parse a Sample Size box into per-sample byte sizes.
  *
- * @param r   Binary reader.
- * @param box BoxInfo for the stsz box.
+ * @param  r   Binary reader.
+ * @param  box BoxInfo for the stsz box.
+ * @throws {Error} If the frames cannot fit in the file.
  */
 function parseStsz( r: Reader, box: BoxInfo ): number[] {
 	r.pos = box.offset + box.headerSize + 4; // version + flags
 	const sampleSize = r.u32();
 	const sampleCount = r.u32();
+	if ( sampleCount > MAX_SEQUENCE_SAMPLES ) {
+		throw new Error( 'Image sequence declares too many frames' );
+	}
 	// A non-zero sample_size applies to every sample; otherwise one follows each.
-	return Array.from( { length: sampleCount }, () => sampleSize || r.u32() );
+	const sizes = Array.from(
+		{ length: sampleCount },
+		() => sampleSize || r.u32()
+	);
+	// Each frame is copied out, so overlapping ones could exhaust memory.
+	const totalSize = sizes.reduce( ( total, size ) => total + size, 0 );
+	if ( totalSize > r.view.byteLength ) {
+		throw new Error( 'Image sequence frames are larger than the file' );
+	}
+	return sizes;
 }
 
 /**
@@ -1079,20 +1100,21 @@ function buildSampleOffsets(
 ): number[] {
 	const offsets: number[] = [];
 	let sampleIndex = 0;
+	let run = 0;
 
 	for ( let chunk = 0; chunk < chunkOffsets.length; chunk++ ) {
 		/*
 		 * samples_per_chunk is taken from the last stsc run whose first_chunk
-		 * (1-based) is <= this chunk.
+		 * (1-based) is <= this chunk. Runs and chunks are both in order, so one
+		 * pass covers them.
 		 */
-		let samplesPerChunk = stsc.length ? stsc[ 0 ].samplesPerChunk : 0;
-		for ( const entry of stsc ) {
-			if ( entry.firstChunk <= chunk + 1 ) {
-				samplesPerChunk = entry.samplesPerChunk;
-			} else {
-				break;
-			}
+		while (
+			run + 1 < stsc.length &&
+			stsc[ run + 1 ].firstChunk <= chunk + 1
+		) {
+			run++;
 		}
+		const samplesPerChunk = stsc[ run ]?.samplesPerChunk ?? 0;
 
 		let offset = chunkOffsets[ chunk ];
 		for ( let i = 0; i < samplesPerChunk; i++ ) {
@@ -1323,7 +1345,7 @@ export function parseHeicSequence( buffer: ArrayBuffer ): HeicSequenceData {
 	const codecString = buildCodecString( r, hvcCDataStart );
 
 	const sizes = parseStsz( r, stszBox );
-	const deltas = parseStts( r, sttsBox );
+	const deltas = parseStts( r, sttsBox, sizes.length );
 	const stsc = parseStsc( r, stscBox );
 	const chunkOffsets = parseStco( r, stcoBox );
 	const syncSet = stssBox ? parseStss( r, stssBox ) : undefined;

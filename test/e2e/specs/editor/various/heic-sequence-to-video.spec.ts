@@ -135,19 +135,15 @@ class ImageSequenceUtils {
 	}
 
 	/**
-	 * Skip this test unless the browser can decode HEVC image sequences.
+	 * Whether the browser can decode HEVC image sequences.
 	 *
 	 * The conversion needs client-side media processing plus a platform HEVC
-	 * decoder, which CI's Linux Chromium does not have. Tests that only need
-	 * the editor behavior use the companion test plugin instead of this guard.
+	 * decoder, which CI's Linux Chromium does not have.
 	 *
-	 * @param testInstance      The test object.
-	 * @param testInstance.skip Skips the test when its condition is true.
+	 * @return Whether an uploaded sequence is converted.
 	 */
-	async skipIfSequenceConversionInactive( testInstance: {
-		skip: ( condition: boolean, description: string ) => void;
-	} ) {
-		const isActive = await this.page.evaluate( async () => {
+	async isSequenceConversionActive(): Promise< boolean > {
+		return this.page.evaluate( async () => {
 			if (
 				! ( window as any ).__clientSideMediaProcessing ||
 				typeof VideoDecoder === 'undefined' ||
@@ -167,8 +163,22 @@ class ImageSequenceUtils {
 				return false;
 			}
 		} );
+	}
+
+	/**
+	 * Skip this test unless the browser can decode HEVC image sequences.
+	 *
+	 * Tests that only need the editor behavior use the companion test plugin
+	 * instead of this guard.
+	 *
+	 * @param testInstance      The test object.
+	 * @param testInstance.skip Skips the test when its condition is true.
+	 */
+	async skipIfSequenceConversionInactive( testInstance: {
+		skip: ( condition: boolean, description: string ) => void;
+	} ) {
 		testInstance.skip(
-			! isActive,
+			! ( await this.isSequenceConversionActive() ),
 			'HEVC sequence conversion is not active in this environment (requires a platform HEVC decoder + cross-origin isolation)'
 		);
 	}
@@ -346,6 +356,40 @@ test.describe( 'Video conversion: HEIC/HEIF image sequence', () => {
 		await sequenceUtils.waitForUploadQueueEmpty();
 	} );
 
+	test( 'finishes the upload with the original file when the browser cannot decode it', async ( {
+		admin,
+		editor,
+		sequenceUtils,
+	} ) => {
+		await admin.createNewPost();
+		test.skip(
+			await sequenceUtils.isSequenceConversionActive(),
+			'This browser decodes HEVC, so the sequence is converted.'
+		);
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Add default block',
+			} )
+		).toBeVisible();
+		await editor.insertBlock( { name: 'core/image' } );
+		await sequenceUtils.upload(
+			editor.canvas
+				.getByRole( 'document', { name: 'Block: Image' } )
+				.getByTestId( 'form-file-upload-input' ),
+			IMAGE_SEQUENCE_FIXTURE
+		);
+
+		await expect
+			.poll( async () => ( await sequenceUtils.getBlocks() )[ 0 ] )
+			.toMatchObject( {
+				name: 'core/image',
+				attributes: {
+					id: expect.any( Number ),
+					url: expect.stringMatching( /^http.+\.\w+$/ ),
+				},
+			} );
+	} );
+
 	test.describe( 'editor behavior', () => {
 		// Recording a companion on an ordinary upload reproduces the state the
 		// conversion leaves behind, so these run everywhere, including on CI
@@ -505,10 +549,100 @@ test.describe( 'Video conversion: HEIC/HEIF image sequence', () => {
 
 			await sequenceUtils.waitForBlockNames( [ 'core/image' ] );
 
+			// The attachment still has its motion, and the block is selected, so
+			// this is where it would convert straight back.
+			await editor.openDocumentSettingsSidebar();
+			await expect(
+				page
+					.getByRole( 'region', { name: 'Editor settings' } )
+					.getByRole( 'checkbox', { name: 'Display as still image' } )
+			).toBeChecked();
 			const blocks = await sequenceUtils.getBlocks();
 			expect( blocks[ 0 ].name ).toBe( 'core/image' );
-			// The flag is what keeps it from converting straight back.
-			expect( blocks[ 0 ].attributes.preserveStillImage ).toBe( true );
+		} );
+
+		test( 'leaves an Image block already showing the still alone', async ( {
+			editor,
+			page,
+			requestUtils,
+			sequenceUtils,
+		} ) => {
+			const media = await requestUtils.uploadMedia(
+				path.join( ASSETS_DIR, STILL_IMAGE_FIXTURE )
+			);
+			await editor.insertBlock( {
+				name: 'core/image',
+				attributes: {
+					id: media.id,
+					url: media.source_url,
+					alt: 'A dog in the snow',
+					href: 'https://example.com/',
+					linkDestination: 'custom',
+				},
+			} );
+
+			// Shown once the block knows the attachment has motion.
+			await editor.openDocumentSettingsSidebar();
+			await expect(
+				page
+					.getByRole( 'region', { name: 'Editor settings' } )
+					.getByRole( 'checkbox', { name: 'Display as still image' } )
+			).toBeChecked();
+
+			const blocks = await sequenceUtils.getBlocks();
+			expect( blocks[ 0 ] ).toMatchObject( {
+				name: 'core/image',
+				attributes: {
+					alt: 'A dog in the snow',
+					href: 'https://example.com/',
+				},
+			} );
+		} );
+
+		test( 'offers no still image for an ordinary video that plays the same way', async ( {
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			// Any attachment without a companion will do: the block only has
+			// to find out that it has none.
+			await requestUtils.deactivatePlugin(
+				'gutenberg-test-live-photo-companion'
+			);
+			const media = await requestUtils.uploadMedia(
+				path.join( ASSETS_DIR, STILL_IMAGE_FIXTURE )
+			);
+			const recordLoaded = page.waitForResponse( ( response ) =>
+				decodeURIComponent( response.url() ).includes(
+					`/wp/v2/media/${ media.id }`
+				)
+			);
+			await editor.insertBlock( {
+				name: 'core/video',
+				attributes: {
+					id: media.id,
+					src: 'https://example.com/video.mp4',
+					controls: false,
+					loop: true,
+					muted: true,
+					playsInline: true,
+				},
+			} );
+			await recordLoaded;
+			await editor.openDocumentSettingsSidebar();
+			const settings = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			await settings
+				.getByRole( 'tab', { name: 'Settings', exact: true } )
+				.click();
+
+			await expect(
+				settings.getByRole( 'button', { name: 'Set poster image' } )
+			).toBeVisible();
+			await expect(
+				page.getByRole( 'button', { name: 'Display as still image' } )
+			).toBeHidden();
 		} );
 
 		test( 'offers a still frame picker in place of the poster control', async ( {

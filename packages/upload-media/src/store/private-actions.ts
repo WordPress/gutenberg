@@ -393,12 +393,14 @@ export function processItem( id: QueueItemId ) {
 		}
 
 		if ( attachment ) {
-			// Don't update the block with a HEIC URL — the browser can't
-			// display it.  The scaled JPEG sideload will call onChange
-			// with a usable URL once the client-side conversion completes.
+			// Don't update the block with a HEIC URL while a later step can
+			// still replace it, as most browsers can't display it. Once the
+			// item is done, the HEIC file is all there is, and withholding it
+			// would leave the block uploading forever.
 			const isHeicUrl =
 				attachment.url && /\.hei[cf]s?$/i.test( attachment.url );
-			if ( ! isHeicUrl ) {
+			const isFinal = ! operation && ! parentId;
+			if ( ! isHeicUrl || isFinal ) {
 				onChange?.( [ attachment ] );
 			}
 		}

@@ -42,10 +42,13 @@ import TracksEditor from './tracks-editor';
 import Tracks from './tracks';
 import { Caption } from '../utils/caption';
 import PosterImage from '../utils/poster-image';
-import { getCarriedMotionConversionAttributes } from '../utils/motion-companion';
+import {
+	getCarriedMotionConversionAttributes,
+	isConvertedImageSequence,
+} from '../utils/motion-companion';
 import {
 	handleLivePhotoEvent,
-	isLivePhoto as isLivePhotoAttributes,
+	isLivePhoto as hasLivePhotoPlayback,
 } from './live-photo';
 import LivePhotoStillFrame from './live-photo-still-frame';
 import type { MediaVideo, VideoAttributes } from './types';
@@ -76,7 +79,6 @@ function VideoEdit( {
 		muted,
 		playsInline,
 	} = attributes;
-	const isLivePhoto = isLivePhotoAttributes( attributes );
 	// `auto` makes the ratio size the content box, so a border does not shrink
 	// the picture under `box-sizing: border-box`. Until metadata loads the video
 	// has no natural ratio, so `W / H` holds the height and avoids the runaway
@@ -113,6 +115,32 @@ function VideoEdit( {
 		},
 		[ poster, prefersReducedMotion ]
 	);
+
+	/*
+	 * A Live photo plays a companion video of an image attachment, so this
+	 * block can be turned back into the still image it was converted from.
+	 * The companion also tells it apart from an ordinary video that plays the
+	 * same way. Both need the attachment record, which only resolves
+	 * asynchronously — hence a dedicated control rather than a block-switcher
+	 * transform, which has to decide synchronously whether it applies.
+	 */
+	const mayBeLivePhoto = hasLivePhotoPlayback( attributes );
+	const attachment = useSelect(
+		( select ) =>
+			mayBeLivePhoto && id && isSingleSelected
+				? select( coreStore ).getEntityRecord(
+						'postType',
+						'attachment',
+						id,
+						{ context: 'view' }
+					)
+				: null,
+		[ mayBeLivePhoto, id, isSingleSelected ]
+	) as ImageMedia | null | undefined;
+	const stillImage = isConvertedImageSequence( attachment )
+		? attachment
+		: undefined;
+	const isLivePhoto = mayBeLivePhoto && !! stillImage;
 
 	// A Live photo plays on hover, keyboard focus, or tap, as on the front end.
 	function onLivePhotoEvent( event: SyntheticEvent< HTMLVideoElement > ) {
@@ -198,26 +226,6 @@ function VideoEdit( {
 		createErrorNotice( message, { type: 'snackbar' } );
 	}
 
-	/*
-	 * A Live photo plays a companion video of an image attachment, so this
-	 * block can be turned back into the still image it was converted from.
-	 * That needs the attachment record, which only resolves asynchronously —
-	 * hence a dedicated control rather than a block-switcher transform, which
-	 * has to decide synchronously whether it applies.
-	 */
-	const stillImage = useSelect(
-		( select ) =>
-			isLivePhoto && id && isSingleSelected
-				? select( coreStore ).getEntityRecord(
-						'postType',
-						'attachment',
-						id,
-						{ context: 'view' }
-					)
-				: null,
-		[ isLivePhoto, id, isSingleSelected ]
-	) as ImageMedia | null | undefined;
-
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 
 	function convertToStillImage() {
@@ -234,11 +242,6 @@ function VideoEdit( {
 				url: poster || stillImage.source_url,
 				alt: stillImage.alt_text,
 				caption: attributes.caption,
-				/*
-				 * Without this the Image block would convert straight back to
-				 * a Live photo, since its companion video is still there.
-				 */
-				preserveStillImage: true,
 			} )
 		);
 	}
@@ -357,7 +360,7 @@ function VideoEdit( {
 							} }
 						/>
 					</BlockControls>
-					{ isLivePhoto && !! stillImage && (
+					{ isLivePhoto && (
 						<BlockControls group="other">
 							<ToolbarButton
 								icon={ imageIcon }

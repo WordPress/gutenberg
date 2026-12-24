@@ -228,6 +228,7 @@ export interface ContentOnlyControlsProps {
 export interface ImageComponentProps {
 	temporaryURL?: string;
 	isSideloading: boolean;
+	canBecomeLivePhoto: boolean;
 	isCaptionForcedOutside: boolean;
 	attributes: ImageAttributes;
 	setAttributes: BlockEditProps< ImageAttributes >[ 'setAttributes' ];

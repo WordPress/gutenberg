@@ -14,6 +14,23 @@
  * companion is found and addressed.
  */
 
+import type { ImageAttributes } from '../image/types';
+
+/** Image block attributes the Video block has no equivalent for. */
+const IMAGE_ONLY_ATTRIBUTES = [
+	'alt',
+	'isDecorative',
+	'title',
+	'width',
+	'height',
+	'aspectRatio',
+	'scale',
+	'focalPoint',
+	'lightbox',
+	'captionPosition',
+	'borderColor',
+];
+
 type CarriedAttributes = {
 	align?: string;
 	anchor?: string;
@@ -61,6 +78,31 @@ export function getCarriedMotionConversionAttributes(
 		...( className && { className } ),
 		...( margin && { style: { spacing: { margin } } } ),
 	};
+}
+
+/**
+ * Whether an Image block has settings that converting it to a Video block would
+ * drop, such as alternative text, a link, a crop or a border.
+ *
+ * A link the site adds to every image does not count, as the author did not
+ * choose it for this one.
+ *
+ * @param attributes Image block attributes.
+ * @return Whether converting the block would lose something.
+ */
+export function hasImageOnlySettings(
+	attributes: Partial< ImageAttributes >
+): boolean {
+	const { style, metadata, linkDestination } = attributes;
+	return (
+		IMAGE_ONLY_ATTRIBUTES.some( ( name ) => !! attributes[ name ] ) ||
+		linkDestination === 'custom' ||
+		!! metadata?.bindings ||
+		// Margin, the only spacing an image supports, is carried over.
+		Object.entries( style ?? {} ).some(
+			( [ name, value ] ) => name !== 'spacing' && value !== undefined
+		)
+	);
 }
 
 /**

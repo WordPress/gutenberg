@@ -809,6 +809,42 @@ describe( 'parseHeicSequence', () => {
 		expect( firstSync ).toBe( 0 );
 		expect( seq.samples[ firstSync ].data.length ).toBeGreaterThan( 0 );
 	} );
+
+	describe( 'corrupt sample tables', () => {
+		/**
+		 * Copies the fixture and overwrites 32-bit fields of one of its boxes.
+		 * Offsets are relative to the end of the box's version and flags.
+		 */
+		function corrupt( type: string, fields: Record< number, number > ) {
+			const copy = buffer.slice( 0 );
+			const start = Buffer.from( copy ).indexOf( type, 0, 'latin1' );
+			for ( const [ offset, value ] of Object.entries( fields ) ) {
+				writeU32( new DataView( copy ), start + 8 + +offset, value );
+			}
+			return copy;
+		}
+
+		it( 'rejects more frames than a sequence can plausibly hold', () => {
+			expect( () =>
+				parseHeicSequence( corrupt( 'stsz', { 0: 1, 4: 100_000 } ) )
+			).toThrow( 'too many frames' );
+		} );
+
+		it( 'rejects frames that add up to more than the file', () => {
+			expect( () =>
+				parseHeicSequence(
+					corrupt( 'stsz', { 0: buffer.byteLength, 4: 120 } )
+				)
+			).toThrow( 'larger than the file' );
+		} );
+
+		it( 'reads no more durations than there are frames', () => {
+			const { samples } = parseHeicSequence(
+				corrupt( 'stts', { 4: 0xffffffff } )
+			);
+			expect( samples ).toHaveLength( 120 );
+		} );
+	} );
 } );
 
 describe( 'isHeicSequence', () => {

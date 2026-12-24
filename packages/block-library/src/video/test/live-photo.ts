@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { prefersReducedMotion } from '../../utils/reduced-motion';
 import {
 	handleLivePhotoEvent,
 	isLivePhoto,
 	LIVE_PHOTO_ATTRIBUTES,
 } from '../live-photo';
+
+vi.mock( '../../utils/reduced-motion', () => ( {
+	prefersReducedMotion: vi.fn(),
+} ) );
 
 describe( 'isLivePhoto', () => {
 	it( 'matches a muted, looping, inline video that neither autoplays nor shows controls', () => {
@@ -45,6 +50,10 @@ describe( 'isLivePhoto', () => {
 } );
 
 describe( 'handleLivePhotoEvent', () => {
+	beforeEach( () => {
+		vi.mocked( prefersReducedMotion ).mockReturnValue( false );
+	} );
+
 	function createVideo( { paused = true, focusVisible = false } = {} ) {
 		return {
 			paused,
@@ -112,5 +121,27 @@ describe( 'handleLivePhotoEvent', () => {
 		const video = createVideo( { paused: false } );
 		handleLivePhotoEvent( video, 'blur' );
 		expect( video.load ).toHaveBeenCalled();
+	} );
+
+	describe( 'with reduced motion', () => {
+		beforeEach( () => {
+			vi.mocked( prefersReducedMotion ).mockReturnValue( true );
+		} );
+
+		it( 'does not play on hover or keyboard focus', () => {
+			const video = createVideo( { focusVisible: true } );
+			handleLivePhotoEvent( video, 'pointerenter', 'mouse' );
+			handleLivePhotoEvent( video, 'focus' );
+			expect( video.play ).not.toHaveBeenCalled();
+		} );
+
+		it.each( [ 'mouse', 'touch' ] )(
+			'still plays when asked to with a %s',
+			( pointerType ) => {
+				const video = createVideo();
+				handleLivePhotoEvent( video, 'click', pointerType );
+				expect( video.play ).toHaveBeenCalled();
+			}
+		);
 	} );
 } );

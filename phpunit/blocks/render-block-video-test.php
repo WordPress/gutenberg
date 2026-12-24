@@ -76,6 +76,46 @@ class Tests_Blocks_Render_Video extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A Live photo is a keyboard stop, so it needs an accessible name.
+	 *
+	 * @covers ::render_block_core_video
+	 */
+	public function test_live_photo_is_named_after_the_image(): void {
+		$this->add_motion_companion();
+		$attributes = array( 'id' => $this->attachment_id );
+		$content    = $this->get_content( 'loop muted playsinline' );
+
+		$this->assertStringContainsString(
+			'aria-label="Live photo"',
+			gutenberg_render_block_core_video( $attributes, $content )
+		);
+
+		update_post_meta( $this->attachment_id, '_wp_attachment_image_alt', 'A "good" dog' );
+
+		$this->assertStringContainsString(
+			'aria-label="Live photo: A &quot;good&quot; dog"',
+			gutenberg_render_block_core_video( $attributes, $content )
+		);
+	}
+
+	/**
+	 * A name already in the markup is the author's choice.
+	 *
+	 * @covers ::render_block_core_video
+	 */
+	public function test_live_photo_keeps_an_existing_name(): void {
+		$this->add_motion_companion();
+
+		$rendered = gutenberg_render_block_core_video(
+			array( 'id' => $this->attachment_id ),
+			$this->get_content( 'loop muted playsinline aria-label="Waves"' )
+		);
+
+		$this->assertStringContainsString( 'aria-label="Waves"', $rendered );
+		$this->assertStringNotContainsString( 'Live photo', $rendered );
+	}
+
+	/**
 	 * An ordinary video must not pay for behavior it does not use.
 	 *
 	 * @covers ::render_block_core_video
