@@ -17,8 +17,8 @@
 			},
 			"additionalProperties": false
 		},
-		"spacingSideValue": {
-			"description": "Spacing side value. Unitless numeric string values (for example, \"0\" or \"9\") are not allowed.",
+		"lengthValue": {
+			"description": "A CSS length value with a unit, such as \"10px\" or \"1.5rem\". Unitless numbers (for example, \"0\" or \"9\") are not allowed.",
 			"oneOf": [
 				{
 					"type": "string",
@@ -1894,19 +1894,19 @@
 							"properties": {
 								"top": {
 									"description": "Sets the `margin-top` CSS property.",
-									"$ref": "#/definitions/spacingSideValue"
+									"$ref": "#/definitions/lengthValue"
 								},
 								"right": {
 									"description": "Sets the `margin-right` CSS property.",
-									"$ref": "#/definitions/spacingSideValue"
+									"$ref": "#/definitions/lengthValue"
 								},
 								"bottom": {
 									"description": "Sets the `margin-bottom` CSS property.",
-									"$ref": "#/definitions/spacingSideValue"
+									"$ref": "#/definitions/lengthValue"
 								},
 								"left": {
 									"description": "Sets the `margin-left` CSS property.",
-									"$ref": "#/definitions/spacingSideValue"
+									"$ref": "#/definitions/lengthValue"
 								}
 							},
 							"additionalProperties": false
@@ -1917,19 +1917,19 @@
 							"properties": {
 								"top": {
 									"description": "Sets the `padding-top` CSS property.",
-									"$ref": "#/definitions/spacingSideValue"
+									"$ref": "#/definitions/lengthValue"
 								},
 								"right": {
 									"description": "Sets the `padding-right` CSS property.",
-									"$ref": "#/definitions/spacingSideValue"
+									"$ref": "#/definitions/lengthValue"
 								},
 								"bottom": {
 									"description": "Sets the `padding-bottom` CSS property.",
-									"$ref": "#/definitions/spacingSideValue"
+									"$ref": "#/definitions/lengthValue"
 								},
 								"left": {
 									"description": "Sets the `padding-left` CSS property.",
-									"$ref": "#/definitions/spacingSideValue"
+									"$ref": "#/definitions/lengthValue"
 								}
 							},
 							"additionalProperties": false
