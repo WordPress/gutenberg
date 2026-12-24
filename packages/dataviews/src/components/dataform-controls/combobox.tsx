@@ -2,14 +2,20 @@ import { Spinner as WCSpinner } from '@wordpress/components';
 import { useCallback } from '@wordpress/element';
 import type { DataFormControlProps } from '../../types';
 import useElements from '../../hooks/use-elements';
-import { ValidatedComboboxControl } from '../validated-form-controls';
+import {
+	ValidatedComboboxControl,
+	ValidatedSelectControl,
+} from '../validated-form-controls';
 import getCustomValidity from './utils/get-custom-validity';
-import Select from './select';
 
-export default function Combobox< Item >(
-	props: DataFormControlProps< Item >
-) {
-	const { data, field, onChange, hideLabelFromVision, validity } = props;
+export default function Combobox< Item >( {
+	data,
+	field,
+	onChange,
+	hideLabelFromVision,
+	markWhenOptional,
+	validity,
+}: DataFormControlProps< Item > ) {
 	const { label, description, placeholder, getValue, setValue, isValid } =
 		field;
 	const value = getValue( { item: data } ) ?? '';
@@ -31,7 +37,31 @@ export default function Combobox< Item >(
 
 	// ComboboxControl can't be disabled, so use a disabled select instead.
 	if ( field.isDisabled( { item: data, field } ) ) {
-		return <Select { ...props } />;
+		// Add an empty option when no element matches the value, so the select
+		// doesn't show the first element as selected, and still renders when
+		// the field has no elements.
+		const hasMatch = elements.some(
+			( element ) => element.value === value
+		);
+		return (
+			<ValidatedSelectControl
+				required={ !! field.isValid?.required }
+				markWhenOptional={ markWhenOptional }
+				customValidity={ getCustomValidity( isValid, validity ) }
+				label={ label }
+				value={ value }
+				help={ description }
+				options={
+					hasMatch
+						? elements
+						: [ { value: '', label: '' }, ...elements ]
+				}
+				// The select is disabled, so it never changes the value.
+				onChange={ () => {} }
+				hideLabelFromVision={ hideLabelFromVision }
+				disabled
+			/>
+		);
 	}
 
 	return (
