@@ -118,6 +118,63 @@ describe( 'theme.json schema', () => {
 		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
 	} );
 
+	test.each( [
+		[ 'root styles', { spacing: { blockGap: '0' } } ],
+		[
+			'block styles',
+			{ blocks: { 'core/group': { spacing: { blockGap: '12' } } } },
+		],
+		[
+			'a block row gap',
+			{
+				blocks: {
+					'core/group': {
+						spacing: { blockGap: { top: '0', left: '1em' } },
+					},
+				},
+			},
+		],
+		[
+			'a block column gap',
+			{
+				blocks: {
+					'core/group': {
+						spacing: { blockGap: { top: '1em', left: '0' } },
+					},
+				},
+			},
+		],
+		[
+			'element styles',
+			{ elements: { button: { spacing: { blockGap: '0' } } } },
+		],
+	] )( 'rejects a unitless block gap in %s', ( _, styles ) => {
+		expect( ajv.validate( themeSchema, { version: 3, styles } ) ).toBe(
+			false
+		);
+	} );
+
+	test( 'accepts a block gap with a unit or a preset reference', () => {
+		const theme = {
+			version: 3,
+			styles: {
+				spacing: { blockGap: '0px' },
+				blocks: {
+					'core/group': {
+						spacing: {
+							blockGap: {
+								top: 'var:preset|spacing|40',
+								left: '1.5rem',
+							},
+						},
+					},
+				},
+			},
+		};
+
+		expect( ajv.validate( themeSchema, theme ) ).toBe( true );
+	} );
+
 	test( 'accepts a rotation in block styles and block style variations', () => {
 		const theme = {
 			version: 3,
