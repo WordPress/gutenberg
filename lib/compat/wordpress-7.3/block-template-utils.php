@@ -44,7 +44,7 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 				? $post_type->labels->template_name
 				: sprintf(
 					/* translators: %s: Post type singular name. */
-					_x( 'Single item: %s', 'Template name' ),
+					_x( 'Single item: %s', 'Template name', 'gutenberg' ),
 					$singular_name
 				),
 			'description' => sprintf(
@@ -58,7 +58,7 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 			$default_template_types[ 'archive-' . $post_type->name ] = array(
 				'title'       => sprintf(
 					/* translators: %s: Post type plural name. */
-					_x( 'Archive: %s', 'Template name' ),
+					_x( 'Archive: %s', 'Template name', 'gutenberg' ),
 					$plural_name
 				),
 				'description' => sprintf(
@@ -79,7 +79,7 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 				? $taxonomy->labels->template_name
 				: sprintf(
 					/* translators: %s: Taxonomy singular name. */
-					_x( 'Taxonomy: %s', 'Template name' ),
+					_x( 'Taxonomy: %s', 'Template name', 'gutenberg' ),
 					$singular_name
 				),
 			'description' => sprintf(
