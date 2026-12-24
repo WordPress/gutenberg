@@ -1,33 +1,43 @@
-@use "@wordpress/base-styles/variables";
 @use "@wordpress/base-styles/mixins";
 
 // Override Item's default styles without depending on its class names.
 .item.item {
 	color: var(--wpds-color-foreground-interactive-neutral);
-	padding-inline: variables.$grid-unit-05;
+	padding-inline: var(--wpds-dimension-padding-xs);
 	padding-block: 0;
-	margin-inline: variables.$grid-unit-15;
-	margin-block-end: variables.$grid-unit-05;
-	width: calc(100% - variables.$grid-unit-15 * 2);
+	margin-inline: var(--wpds-dimension-gap-md);
+	margin-block-end: 2px;
+	width: calc(100% - 2 * var(--wpds-dimension-gap-md));
 	border: none;
-	min-height: variables.$grid-unit-40;
+	position: relative;
+	min-height: var(--wpds-dimension-size-md);
 	display: flex;
 	align-items: center;
 	@include mixins.body-medium();
 
-	// Rounded focus ring
 	border-radius: var(--wpds-border-radius-sm);
 
-	svg:last-child {
-		padding: variables.$grid-unit-05;
+	// Extend the clickable area into the gaps, so there is no dead space
+	// between items.
+	&::before {
+		content: "";
+		position: absolute;
+		inset-block: -2px;
+		inset-inline: 0;
 	}
 
-	// The current item is a persistent selection, so it uses the resting
-	// brand color. Hover and focus follow it to show the interaction state.
-	&[aria-current="true"],
+	svg:last-child {
+		padding: var(--wpds-dimension-padding-xs);
+	}
+
+	// The sidebar surface is darker than the page, so lift the item instead of
+	// using the hover color of minimal buttons, which barely shows on it.
+	&:hover,
+	&:focus-visible,
 	&[aria-current="page"],
 	&[data-status="active"] {
-		color: var(--wpds-color-foreground-interactive-brand);
+		background: var(--wpds-color-background-interactive-neutral-active);
+		color: var(--wpds-color-foreground-interactive-neutral-active);
 	}
 
 	&[aria-current="page"],
@@ -35,17 +45,12 @@
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 	}
 
-	&:hover,
-	&:focus {
-		color: var(--wpds-color-foreground-interactive-brand-active);
-	}
-
-	// Make sure the focus style is drawn on top of the current item background.
+	// Draw the focus ring on top of the next item's background.
 	&:focus-visible {
-		transform: translateZ(0);
+		z-index: 1;
 	}
 }
 
 .item.is-compact {
-	min-height: variables.$grid-unit-30;
+	min-height: var(--wpds-dimension-size-sm);
 }

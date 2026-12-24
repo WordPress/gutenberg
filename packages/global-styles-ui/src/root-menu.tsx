@@ -39,7 +39,7 @@ function RootMenu() {
 
 	return (
 		<>
-			<ItemGroup>
+			<ItemGroup className="global-styles-ui-root-menu">
 				{ hasTypographyPanel && (
 					<NavigationButtonAsItem
 						icon={ typography }

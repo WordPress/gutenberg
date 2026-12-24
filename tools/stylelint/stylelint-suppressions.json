@@ -1088,11 +1088,6 @@
 			"count": 2
 		}
 	},
-	"packages/edit-site/src/components/sidebar-navigation-item/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 1
-		}
-	},
 	"packages/edit-site/src/components/sidebar-navigation-screen-main/style.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 2

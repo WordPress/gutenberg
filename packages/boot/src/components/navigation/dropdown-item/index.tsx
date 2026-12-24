@@ -77,6 +77,7 @@ export default function DropdownItem( {
 					onToggle();
 				} }
 				onMouseDown={ ( e ) => e.preventDefault() }
+				aria-expanded={ isExpanded }
 			>
 				<HStack
 					justify="flex-start"

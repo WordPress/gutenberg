@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import {
 	Navigator,
 	__experimentalItem as WCItem,
@@ -7,18 +8,26 @@ import {
 import { IconWithCurrentColor } from './icon-with-current-color';
 
 interface GenericNavigationButtonProps {
+	className?: string;
 	icon?: any;
 	children: React.ReactNode;
 	[ key: string ]: any;
 }
 
 function GenericNavigationButton( {
+	className,
 	icon,
 	children,
 	...props
 }: GenericNavigationButtonProps ) {
 	return (
-		<WCItem { ...props }>
+		<WCItem
+			{ ...props }
+			className={ clsx(
+				'global-styles-ui-navigation-button',
+				className
+			) }
+		>
 			{ icon && (
 				<HStack justify="flex-start">
 					<IconWithCurrentColor icon={ icon } size={ 24 } />
