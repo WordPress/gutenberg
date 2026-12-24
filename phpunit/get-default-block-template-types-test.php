@@ -66,9 +66,41 @@ class Tests_Get_Default_Block_Template_Types extends WP_UnitTestCase {
 		$types = get_default_block_template_types();
 
 		$this->assertArrayHasKey( 'taxonomy-genre', $types, 'taxonomy-{taxonomy} should be reserved.' );
-		$this->assertSame( 'Taxonomy: Genre', $types['taxonomy-genre']['title'] );
+		$this->assertSame( 'Genre Archives', $types['taxonomy-genre']['title'] );
 
 		unregister_taxonomy( 'genre' );
+	}
+
+	public function test_titles_use_custom_template_name_labels() {
+		register_post_type(
+			'book',
+			array(
+				'public' => true,
+				'labels' => array(
+					'singular_name' => 'Book',
+					'template_name' => 'Book page',
+				),
+			)
+		);
+		register_taxonomy(
+			'genre',
+			'book',
+			array(
+				'public' => true,
+				'labels' => array(
+					'singular_name' => 'Genre',
+					'template_name' => 'Genre listing',
+				),
+			)
+		);
+
+		$types = get_default_block_template_types();
+
+		$this->assertSame( 'Book page', $types['single-book']['title'] );
+		$this->assertSame( 'Genre listing', $types['taxonomy-genre']['title'] );
+
+		unregister_taxonomy( 'genre' );
+		unregister_post_type( 'book' );
 	}
 
 	public function test_archive_not_reserved_for_post_type_without_archive() {

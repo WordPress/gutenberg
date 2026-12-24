@@ -40,11 +40,13 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 		$plural_name   = ! empty( $post_type->labels->name ) ? $post_type->labels->name : $post_type->name;
 
 		$default_template_types[ 'single-' . $post_type->name ] = array(
-			'title'       => sprintf(
-				/* translators: %s: Post type singular name. */
-				_x( 'Single item: %s', 'Template name' ),
-				$singular_name
-			),
+			'title'       => ! empty( $post_type->labels->template_name )
+				? $post_type->labels->template_name
+				: sprintf(
+					/* translators: %s: Post type singular name. */
+					_x( 'Single item: %s', 'Template name' ),
+					$singular_name
+				),
 			'description' => sprintf(
 				/* translators: %s: Post type singular name. */
 				__( 'Displays a single item of the "%s" post type.', 'gutenberg' ),
@@ -73,11 +75,13 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 		$singular_name = ! empty( $taxonomy->labels->singular_name ) ? $taxonomy->labels->singular_name : $taxonomy->name;
 
 		$default_template_types[ 'taxonomy-' . $taxonomy->name ] = array(
-			'title'       => sprintf(
-				/* translators: %s: Taxonomy singular name. */
-				_x( 'Taxonomy: %s', 'Template name' ),
-				$singular_name
-			),
+			'title'       => ! empty( $taxonomy->labels->template_name )
+				? $taxonomy->labels->template_name
+				: sprintf(
+					/* translators: %s: Taxonomy singular name. */
+					_x( 'Taxonomy: %s', 'Template name' ),
+					$singular_name
+				),
 			'description' => sprintf(
 				/* translators: %s: Taxonomy singular name. */
 				__( 'Displays the archive for a "%s" taxonomy term.', 'gutenberg' ),
