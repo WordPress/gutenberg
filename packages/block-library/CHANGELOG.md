@@ -14,6 +14,7 @@
 
 ### Bug Fixes
 
+-   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
 -   Navigation Submenu: Wrap a Login/out block in a list item, so the submenu stays a valid list. Submenus now use the Navigation block's `block_core_navigation_listable_blocks` list, so a third-party block is wrapped only when a plugin adds it to that filter ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
 -   Navigation: Wrap Login/out in a list item, like Site Title and Site Logo, so it stays inside the menu list instead of splitting it. A wrapped block hidden on a viewport now hides its list item too, instead of leaving an empty one ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
@@ -27,6 +28,7 @@
 -   Navigation: Don't add a published page created from the link UI as a Navigation Link when the Navigation block has a Page List, which already lists it ([#87381](https://github.com/WordPress/gutenberg/pull/87381)).
 -   Navigation: Lower the specificity of the click-to-open submenu toggle's reset styles, so custom CSS can change its background, border and font styles ([#88393](https://github.com/WordPress/gutenberg/pull/88393)).
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
+-   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
 
 ## 12.4.0 (2026-12-16)
 
