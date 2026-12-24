@@ -1267,8 +1267,11 @@ class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller 
 			...$note_ids
 		);
 
-		// Query 1: Get aggregated counts per emoji per note.
-		$query = "SELECT r.comment_parent, r.comment_content, COUNT(*) AS reaction_count $from $where GROUP BY r.comment_parent, r.comment_content";
+		/*
+		 * Query 1: Get aggregated counts per emoji per note. Group on a hash, as
+		 * the column's collation can treat "1F44D" or "1f44d " as "1f44d".
+		 */
+		$query = "SELECT r.comment_parent, MIN(r.comment_content) AS comment_content, COUNT(*) AS reaction_count $from $where GROUP BY r.comment_parent, MD5(r.comment_content)";
 		/** @var list<object{ comment_parent: decimal-int-string, comment_content: string, reaction_count: decimal-int-string }&stdClass>|null $counts */
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- It is prepared above.
 		$counts = $wpdb->get_results( $query );

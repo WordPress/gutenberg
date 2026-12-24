@@ -2101,4 +2101,46 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 		$this->assertSame( 201, $response->get_status() );
 		$this->assertArrayHasKey( self::HEART_REACTION_KEY, $this->get_reaction_summary( $note_id ) );
 	}
+
+	/**
+	 * The database can treat a key with another case or a trailing space as
+	 * equal to the curated one, which must not hide or inflate the real count.
+	 *
+	 * @dataProvider data_lookalike_reaction_keys
+	 *
+	 * @param string $lookalike Stored content the database compares as equal to "1f44d".
+	 */
+	public function test_reaction_summary_ignores_lookalike_keys( string $lookalike ): void {
+		list( $post_id, $note_id ) = $this->create_editor_note();
+
+		foreach ( array( $lookalike, '1f44d' ) as $content ) {
+			self::factory()->comment->create(
+				array(
+					'comment_post_ID'  => $post_id,
+					'comment_type'     => 'reaction',
+					'comment_parent'   => $note_id,
+					'comment_approved' => 1,
+					'user_id'          => self::$subscriber_id,
+					'comment_content'  => $content,
+				)
+			);
+		}
+
+		$summary = $this->get_reaction_summary( $note_id );
+
+		$this->assertSame( array( '1f44d' ), array_keys( $summary ) );
+		$this->assertSame( 1, $summary['1f44d']['count'] );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public function data_lookalike_reaction_keys(): array {
+		return array(
+			'uppercase'      => array( '1F44D' ),
+			'trailing space' => array( '1f44d ' ),
+		);
+	}
 }
