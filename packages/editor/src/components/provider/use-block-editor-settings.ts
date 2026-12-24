@@ -18,6 +18,7 @@ import {
 } from '@wordpress/block-editor';
 import { privateApis as mediaEditorPrivateApis } from '@wordpress/media-editor';
 import getInserterMediaCategories from '../media-categories';
+import getUploadScope from './upload-scope';
 import { mediaUpload } from '../../utils';
 import mediaUploadOnSuccess from '../../utils/media-upload/on-success';
 import { default as mediaSideload } from '../../utils/media-sideload';
@@ -197,7 +198,6 @@ function useBlockEditorSettings(
 				getRawEntityRecord,
 				getEntityRecord,
 				getBlockPatternCategories,
-				getCurrentUser,
 				getPostType,
 			} = select( coreStore );
 			const { get } = select( preferencesStore );
@@ -219,7 +219,6 @@ function useBlockEditorSettings(
 			// Fetch image sizes from REST API index for client-side media processing.
 			const baseData = getEntityRecord( 'root', '__unstableBase' ) as
 				| {
-						home?: string;
 						image_sizes?: unknown;
 						image_size_threshold?: number;
 						image_strip_meta?: boolean;
@@ -237,7 +236,6 @@ function useBlockEditorSettings(
 			// whole `/wp/v2/types` collection rather than the single, already
 			// fetched record for the current type.
 			const currentPostType = getCurrentPostType();
-			const currentUser = getCurrentUser();
 			const postTypeObject = currentPostType
 				? getPostType( currentPostType )
 				: undefined;
@@ -296,15 +294,7 @@ function useBlockEditorSettings(
 					? postTypeObject?.labels?.singular_name
 					: undefined,
 				currentPostId: getCurrentPostId(),
-				uploadScope:
-					baseData && currentUser && currentPostType
-						? [
-								baseData.home,
-								currentUser.id,
-								currentPostType,
-								getCurrentPostId(),
-							].join( '|' )
-						: undefined,
+				uploadScope: getUploadScope( select ),
 				restBlockPatternCategories: getBlockPatternCategories(),
 				sectionRootClientId: getSectionRootBlock(),
 				deviceType: getDeviceType(),
