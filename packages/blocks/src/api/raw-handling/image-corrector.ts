@@ -14,28 +14,26 @@ export default function imageCorrector( img: Node ): void {
 
 	// This piece cannot be tested outside a browser env.
 	if ( node.src.indexOf( 'data:' ) === 0 ) {
-		const [ properties, data ] = node.src.split( ',' );
-		const [ type ] = properties.slice( 5 ).split( ';' );
+		const [ , type, parameters, data ] =
+			node.src.match( /^data:([^;,]*)([^,]*),(.*)$/s ) ?? [];
 
 		if ( ! data || ! type ) {
 			node.src = '';
 			return;
 		}
 
-		let decoded;
+		let contents;
 
-		// Can throw DOMException!
+		// Both can throw on malformed data.
 		try {
-			decoded = atob( data );
+			contents = /;base64$/i.test( parameters )
+				? Uint8Array.from( atob( data ), ( character ) =>
+						character.charCodeAt( 0 )
+					)
+				: decodeURIComponent( data );
 		} catch {
 			node.src = '';
 			return;
-		}
-
-		const uint8Array = new Uint8Array( decoded.length );
-
-		for ( let i = 0; i < uint8Array.length; i++ ) {
-			uint8Array[ i ] = decoded.charCodeAt( i );
 		}
 
 		// Each pasted image needs its own filename: images pasted together are
@@ -43,7 +41,7 @@ export default function imageCorrector( img: Node ): void {
 		// unique filename check, so one upload can overwrite another.
 		const subtype = type.slice( type.indexOf( '/' ) + 1 );
 		const name = `image-${ uuid().slice( 0, 8 ) }.${ subtype }`;
-		const file = new window.File( [ uint8Array ], name, { type } );
+		const file = new window.File( [ contents ], name, { type } );
 
 		node.src = createBlobURL( file );
 	}
