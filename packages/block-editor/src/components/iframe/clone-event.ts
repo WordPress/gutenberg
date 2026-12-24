@@ -97,9 +97,7 @@ type EventConstructor = new (
  * @param interfaceName Name of the event interface, such as `PointerEvent`.
  */
 function getEventConstructor( interfaceName: string ) {
-	return ( window as unknown as Record< string, EventConstructor > )[
-		interfaceName
-	];
+	return Reflect.get( window, interfaceName ) as EventConstructor;
 }
 
 /**
