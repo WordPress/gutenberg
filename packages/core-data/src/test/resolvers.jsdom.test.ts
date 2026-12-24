@@ -11,6 +11,7 @@ import {
 	getCurrentUser,
 	getFieldsConfig,
 	getEntityActionsConfig,
+	getViewConfig,
 } from '../resolvers';
 import { RECEIVE_INTERMEDIATE_RESULTS } from '../utils';
 import type { EntitySyncManager } from '../entity-sync';
@@ -1294,5 +1295,45 @@ describe( 'getEntityActionsConfig', () => {
 			)( thunkArgs( { dispatch } ) )
 		).rejects.toBe( error );
 		expect( dispatch.receiveEntityActionsConfig ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'getViewConfig', () => {
+	const config = { default_view: { type: 'table' }, form: { fields: [] } };
+
+	it.each( [
+		{
+			description: 'the full config without options',
+			options: undefined,
+			path: '/wp/v2/view-config?kind=postType&name=page',
+		},
+		{
+			description: 'a subset given as a comma-separated string',
+			options: { fields: 'default_view,form' },
+			path: '/wp/v2/view-config?kind=postType&name=page&_fields=default_view%2Cform',
+		},
+		{
+			description: 'a subset given as an array',
+			options: { fields: [ 'default_view', 'form' ] },
+			path: '/wp/v2/view-config?kind=postType&name=page&_fields=default_view%2Cform',
+		},
+	] )( 'requests $description', async ( { options, path } ) => {
+		const dispatch = Object.assign( vi.fn(), {
+			receiveViewConfig: vi.fn(),
+		} );
+		apiFetchMock.mockResolvedValue( config );
+
+		await getViewConfig(
+			'postType',
+			'page',
+			options
+		)( thunkArgs( { dispatch } ) );
+
+		expect( triggerFetch ).toHaveBeenCalledWith( { path } );
+		expect( dispatch.receiveViewConfig ).toHaveBeenCalledWith(
+			'postType',
+			'page',
+			config
+		);
 	} );
 } );
