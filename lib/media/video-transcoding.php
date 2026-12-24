@@ -1,7 +1,6 @@
 <?php
 /**
- * Video transcoding: clean up the web-safe companion of a transcoded video and
- * expose the developer opt-out filter.
+ * Video transcoding: clean up the web-safe companion of a transcoded video.
  *
  * When the `gutenberg-video-transcoding` experiment is enabled, an uploaded video that is not
  * already web-safe (non-MP4/WebM container, non-web-safe codec, or oversized)
@@ -19,11 +18,6 @@
  * original from the block toolbar. The only thing left for PHP is removing the
  * sideloaded companion when its attachment is deleted, which core's
  * wp_delete_attachment_files() does not know about.
- *
- * Developers can opt out of keeping the original via the
- * `gutenberg_video_transcoding_keep_original` filter (default true); when it
- * returns false the editor transcodes before upload so only the optimized file
- * is stored.
  *
  * @package gutenberg
  */
@@ -71,34 +65,3 @@ function gutenberg_delete_optimized_video( int $post_id ): bool {
 }
 
 add_action( 'delete_attachment', 'gutenberg_delete_optimized_video' );
-
-/**
- * Whether the original video upload is kept when a video is transcoded.
- *
- * By default the original video upload is kept and the transcoded, web-safe
- * version is served as a companion. Developers can return false from the
- * `gutenberg_video_transcoding_keep_original` filter to transcode before
- * upload instead, so only the optimized file is stored.
- *
- * The value reaches the editor as `video_keep_original` on the REST API root
- * index (see gutenberg_media_processing_filter_rest_index()).
- *
- * @since 24.8.0
- *
- * @return bool Whether to keep the original video upload.
- */
-function gutenberg_video_transcoding_keep_original(): bool {
-	/**
-	 * Filters whether to keep the original video upload when transcoding.
-	 *
-	 * When true (default), the original video is stored as the attachment and
-	 * the transcoded web-safe version is served as a companion file. When
-	 * false, the video is transcoded before upload so only the optimized file
-	 * is stored.
-	 *
-	 * @since 24.8.0
-	 *
-	 * @param bool $keep_original Whether to keep the original video upload.
-	 */
-	return (bool) apply_filters( 'gutenberg_video_transcoding_keep_original', true );
-}

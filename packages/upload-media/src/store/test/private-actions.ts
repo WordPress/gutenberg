@@ -1297,37 +1297,6 @@ describe( 'private actions', () => {
 			);
 		} );
 
-		it( 'transcodes before upload when videoKeepOriginal is false', async () => {
-			const file = new File( [ 'mov' ], 'clip.mov', {
-				type: 'video/quicktime',
-			} );
-			vi.mocked( getVideoMetadata ).mockResolvedValue( {
-				codec: 'hevc',
-				width: 1280,
-				height: 720,
-			} );
-
-			const { operations, dispatch } = await runPrepareItem( {
-				file,
-				settings: { videoKeepOriginal: false },
-			} );
-
-			expect( operations?.[ 0 ] ).toEqual( [
-				OperationType.TranscodeVideo,
-				{ outputFormat: 'mp4' },
-			] );
-			expect( flattenOperations( operations ) ).toEqual( [
-				OperationType.TranscodeVideo,
-				OperationType.Upload,
-			] );
-			expect( dispatch.finishOperation ).not.toHaveBeenCalledWith(
-				'video-id',
-				expect.objectContaining( {
-					videoCompanionFile: expect.anything(),
-				} )
-			);
-		} );
-
 		it( 'falls through to a plain upload when WebCodecs is unavailable', async () => {
 			const file = new File( [ 'mov' ], 'clip.mov', {
 				type: 'video/quicktime',
@@ -1369,8 +1338,7 @@ describe( 'private actions', () => {
 			type: 'video/quicktime',
 		} );
 
-		// parentId set => companion sideload; absent => replace-primary.
-		function buildArgs( { parentId }: { parentId?: string } = {} ) {
+		function buildArgs() {
 			const dispatch = Object.assign( vi.fn(), {
 				finishOperation: vi.fn(),
 				cancelItem: vi.fn(),
@@ -1379,7 +1347,7 @@ describe( 'private actions', () => {
 				getItem: vi.fn( () => ( {
 					id: 'video-1',
 					file: sourceVideo,
-					parentId,
+					parentId: 'parent-1',
 				} ) ),
 			};
 			return { select, dispatch };
@@ -1394,7 +1362,7 @@ describe( 'private actions', () => {
 				type: 'video/mp4',
 			} );
 			vi.mocked( transcodeVideo ).mockResolvedValue( videoFile );
-			const { select, dispatch } = buildArgs( { parentId: 'parent-1' } );
+			const { select, dispatch } = buildArgs();
 
 			await transcodeVideoItem( 'video-1', { outputFormat: 'mp4' } )( {
 				select,
@@ -1418,7 +1386,7 @@ describe( 'private actions', () => {
 			vi.mocked( transcodeVideo ).mockRejectedValue(
 				new Error( 'Unsupported: encoder codec not supported' )
 			);
-			const { select, dispatch } = buildArgs( { parentId: 'parent-1' } );
+			const { select, dispatch } = buildArgs();
 
 			await transcodeVideoItem( 'video-1' )( {
 				select,
@@ -1434,49 +1402,11 @@ describe( 'private actions', () => {
 			expect( console ).not.toHaveErrored();
 		} );
 
-		it( 'uploads the original on an Unsupported error in replace-primary mode', async () => {
-			// No parentId => the video is the primary item; falling back to
-			// uploading the original must not lose the user's file.
-			vi.mocked( transcodeVideo ).mockRejectedValue(
-				new Error( 'Unsupported: WebCodecs unavailable' )
-			);
-			const { select, dispatch } = buildArgs();
-
-			await transcodeVideoItem( 'video-1' )( {
-				select,
-				dispatch,
-			} as unknown as ThunkArgs );
-
-			expect( dispatch.cancelItem ).not.toHaveBeenCalled();
-			expect( dispatch.finishOperation ).toHaveBeenCalledWith(
-				'video-1',
-				{ file: sourceVideo }
-			);
-		} );
-
-		it( 'uploads the original on a hard failure in replace-primary mode', async () => {
-			const cause = new Error( 'Encoder produced empty output' );
-			vi.mocked( transcodeVideo ).mockRejectedValue( cause );
-			const { select, dispatch } = buildArgs();
-
-			await transcodeVideoItem( 'video-1' )( {
-				select,
-				dispatch,
-			} as unknown as ThunkArgs );
-
-			expect( console ).toHaveErrored();
-			expect( dispatch.cancelItem ).not.toHaveBeenCalled();
-			expect( dispatch.finishOperation ).toHaveBeenCalledWith(
-				'video-1',
-				{ file: sourceVideo }
-			);
-		} );
-
 		it( 'does nothing more when the item was cancelled', async () => {
 			vi.mocked( transcodeVideo ).mockRejectedValue(
 				new Error( 'Conversion canceled' )
 			);
-			const { select, dispatch } = buildArgs( { parentId: 'parent-1' } );
+			const { select, dispatch } = buildArgs();
 			select.getItem
 				.mockReturnValueOnce( select.getItem() )
 				.mockReturnValueOnce( undefined as never );
@@ -1494,7 +1424,7 @@ describe( 'private actions', () => {
 		it( 'silently cancels the companion sideload on a hard failure', async () => {
 			const cause = new Error( 'Encoder produced empty output' );
 			vi.mocked( transcodeVideo ).mockRejectedValue( cause );
-			const { select, dispatch } = buildArgs( { parentId: 'parent-1' } );
+			const { select, dispatch } = buildArgs();
 
 			await transcodeVideoItem( 'video-1' )( {
 				select,

@@ -823,8 +823,7 @@ function needsVideoTranscode(
  *
  * Eligible videos are transcoded to a web-safe format: the original uploads
  * normally and the transcoded version is sideloaded as a companion file
- * (see generateVideoCompanion), unless the original is opted out of being
- * kept, in which case the video is transcoded before upload.
+ * (see generateVideoCompanion).
  *
  * UltraHDR JPEG images are detected and uploaded unmodified — they are
  * already backwards compatible (SDR displays use the embedded base image).
@@ -915,14 +914,12 @@ export function prepareItem( id: QueueItemId ) {
 		 * already runs only under cross-origin isolation, so this is a
 		 * capability check, not a browser-support fallback path.
 		 *
-		 * By default the original video uploads as a normal core/video
-		 * attachment and the transcoded, web-safe version is sideloaded as a
-		 * companion file of that attachment (recorded in attachment metadata
-		 * as `optimized_video`) once the upload completes (see
+		 * The original video uploads as a normal core/video attachment and the
+		 * transcoded, web-safe version is sideloaded as a companion file of
+		 * that attachment (recorded in attachment metadata as
+		 * `optimized_video`) once the upload completes (see
 		 * generateVideoCompanion). The editor then points the block's playback
-		 * src at that companion. When `videoKeepOriginal` is false, the video
-		 * is transcoded before upload instead, so only the optimized file is
-		 * stored.
+		 * src at that companion.
 		 */
 		if (
 			TRANSCODABLE_VIDEO_MIME_TYPES.includes( file.type ) &&
@@ -943,46 +940,14 @@ export function prepareItem( id: QueueItemId ) {
 			}
 
 			if ( shouldTranscode ) {
-				const outputFormat =
-					settings.videoOutputFormat === 'video/webm'
-						? 'webm'
-						: 'mp4';
-
-				if ( settings.videoKeepOriginal !== false ) {
-					/*
-					 * Companion model: upload the original, then transcode and
-					 * sideload the companion once the attachment exists.
-					 */
-					operations.push(
-						OperationType.Upload,
-						OperationType.GenerateVideoCompanion,
-						OperationType.Finalize
-					);
-
-					dispatch< AddOperationsAction >( {
-						type: Type.AddOperations,
-						id,
-						operations,
-					} );
-
-					dispatch.finishOperation( id, {
-						videoCompanionFile: item.file,
-						additionalData: {
-							...item.additionalData,
-							generate_sub_sizes: true,
-							convert_format: true,
-						},
-					} );
-					return;
-				}
-
 				/*
-				 * Replace-primary (opt-out): transcode before upload so only
-				 * the optimized file is stored.
+				 * Upload the original, then transcode and sideload the
+				 * companion once the attachment exists.
 				 */
 				operations.push(
-					[ OperationType.TranscodeVideo, { outputFormat } ],
-					OperationType.Upload
+					OperationType.Upload,
+					OperationType.GenerateVideoCompanion,
+					OperationType.Finalize
 				);
 
 				dispatch< AddOperationsAction >( {
@@ -992,6 +957,7 @@ export function prepareItem( id: QueueItemId ) {
 				} );
 
 				dispatch.finishOperation( id, {
+					videoCompanionFile: item.file,
 					additionalData: {
 						...item.additionalData,
 						generate_sub_sizes: true,
@@ -1753,13 +1719,9 @@ type TranscodeVideoItemArgs = OperationArgs[ OperationType.TranscodeVideo ];
 /**
  * Transcodes a video to a web-safe format (MP4/H.264 or WebM/VP9).
  *
- * Runs in one of two contexts:
- *
- * - As a sideload child of the video attachment (companion model): the
- *   original is already uploaded, so on any failure the sideload is silently
- *   cancelled and the original stays as-is.
- * - As the primary item (replace-primary opt-out): on any failure the
- *   original file is uploaded unchanged, so the user never loses their video.
+ * Runs as a sideload child of the video attachment. The original is already
+ * uploaded, so on any failure the sideload is silently cancelled and the
+ * original stays as is.
  *
  * @param id     Item ID.
  * @param [args] Transcode arguments including output format.
@@ -1807,13 +1769,6 @@ export function transcodeVideoItem(
 				);
 			}
 
-			if ( ! item.parentId ) {
-				// Replace-primary: upload the original unchanged.
-				dispatch.finishOperation( id, { file: item.file } );
-				return;
-			}
-
-			// Companion: the original is already uploaded and stays as is.
 			dispatch.cancelItem(
 				id,
 				new UploadError( {

@@ -169,7 +169,6 @@ function useBlockEditorSettings(
 		imageStripMeta,
 		imageMaxBitDepth,
 		generateAnimatedImageSubsizes,
-		videoKeepOriginal,
 		allowRightClickOverrides,
 		blockTypes,
 		focusMode,
@@ -222,7 +221,6 @@ function useBlockEditorSettings(
 						image_strip_meta?: boolean;
 						image_max_bit_depth?: number;
 						generate_animated_image_subsizes?: boolean;
-						video_keep_original?: boolean;
 				  }
 				| undefined;
 
@@ -259,7 +257,6 @@ function useBlockEditorSettings(
 				imageMaxBitDepth: baseData?.image_max_bit_depth,
 				generateAnimatedImageSubsizes:
 					baseData?.generate_animated_image_subsizes,
-				videoKeepOriginal: baseData?.video_keep_original,
 				allowRightClickOverrides: get(
 					'core',
 					'allowRightClickOverrides'
@@ -418,7 +415,6 @@ function useBlockEditorSettings(
 			imageStripMeta,
 			imageMaxBitDepth,
 			generateAnimatedImageSubsizes,
-			videoKeepOriginal,
 			allowedBlockTypes,
 			allowRightClickOverrides,
 			focusMode,
@@ -556,7 +552,6 @@ function useBlockEditorSettings(
 		imageStripMeta,
 		imageMaxBitDepth,
 		generateAnimatedImageSubsizes,
-		videoKeepOriginal,
 		isNavigationOverlayContext,
 	] );
 }

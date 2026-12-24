@@ -295,10 +295,6 @@ export interface Settings {
 	// Whether to transcode uploaded videos to a web-safe format (MP4/WebM)
 	// during upload. Default is false while the feature is experimental.
 	videoConvert?: boolean;
-	// Whether to keep the original video upload and serve the transcoded
-	// version as a companion file (default true). When false, the video is
-	// transcoded before upload so only the optimized file is stored.
-	videoKeepOriginal?: boolean;
 	// Retry settings for automatic retry on failure.
 	retry?: RetrySettings;
 	// Function for deleting an attachment from the server. Used to clean up

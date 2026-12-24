@@ -24,7 +24,6 @@ function useMediaUploadSettings( settings: Settings = {} ) {
 			generateAnimatedImageSubsizes:
 				settings.generateAnimatedImageSubsizes,
 			videoConvert: window.__experimentalVideoTranscoding,
-			videoKeepOriginal: settings.videoKeepOriginal,
 		} ),
 		[ settings ]
 	);
