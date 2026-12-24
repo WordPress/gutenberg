@@ -291,6 +291,8 @@ Every capture seam asks it:
 - The overlay HOC declines a `setAttributes` call on such a block, and the keyboards cancel typing, deleting, pasting, cutting, Enter, Backspace and Delete in its rich text, each with the notice "This block is saved outside this post, so it can't be changed while suggesting." This matches how an edit to a site setting is refused while suggesting. A block preview (the Template panel's, a pattern list's) is a block editor of its own with nothing of the post's in it: the HOC passes its blocks through (`isPreviewMode`), so a previewed block that writes an attribute as it loads is not refused.
 - The content and format handlers refuse a request for such a block.
 
+A Navigation block can also hold its links itself, with no menu behind it. Those links are the post's, so they take suggestions like any other block. Changing one normally saves the links as a new `wp_navigation` menu; the block does not do that while suggesting (the private `isSuggestingKey` block editor setting), or while any of the links has a note or a suggestion, since moving the links would leave both behind.
+
 See [Known Limitations](#known-limitations) for what this does not cover.
 
 ### Structural suggestions
