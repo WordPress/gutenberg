@@ -45,7 +45,7 @@ class Tests_Get_Default_Block_Template_Types extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'single-book', $types, 'single-{post_type} should be reserved.' );
 		$this->assertArrayHasKey( 'archive-book', $types, 'archive-{post_type} should be reserved when the post type has an archive.' );
 		$this->assertSame( 'Single item: Book', $types['single-book']['title'] );
-		$this->assertSame( 'Archive: Books', $types['archive-book']['title'] );
+		$this->assertSame( 'Archive: Book', $types['archive-book']['title'] );
 
 		unregister_post_type( 'book' );
 	}

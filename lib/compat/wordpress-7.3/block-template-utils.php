@@ -37,7 +37,6 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 	$post_types = get_post_types( array( 'public' => true ), 'objects' );
 	foreach ( $post_types as $post_type ) {
 		$singular_name = ! empty( $post_type->labels->singular_name ) ? $post_type->labels->singular_name : $post_type->name;
-		$plural_name   = ! empty( $post_type->labels->name ) ? $post_type->labels->name : $post_type->name;
 
 		$default_template_types[ 'single-' . $post_type->name ] = array(
 			'title'       => ! empty( $post_type->labels->template_name )
@@ -57,14 +56,14 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 		if ( $post_type->has_archive ) {
 			$default_template_types[ 'archive-' . $post_type->name ] = array(
 				'title'       => sprintf(
-					/* translators: %s: Post type plural name. */
+					/* translators: %s: Post type singular name. */
 					_x( 'Archive: %s', 'Template name', 'gutenberg' ),
-					$plural_name
+					$singular_name
 				),
 				'description' => sprintf(
-					/* translators: %s: Post type plural name. */
+					/* translators: %s: Post type singular name. */
 					__( 'Displays the archive of the "%s" post type.', 'gutenberg' ),
-					$plural_name
+					$singular_name
 				),
 			);
 		}
