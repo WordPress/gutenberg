@@ -21,7 +21,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
 	archive,
@@ -251,13 +251,23 @@ function MoveButtons( {
 	moveItem: ( id: number, direction: 'up' | 'down' ) => void;
 	orientation?: 'vertical' | 'horizontal';
 } ) {
-	const isHorizontal = orientation === 'horizontal';
+	let previousIcon = chevronUp;
+	let previousLabel: string = __( 'Move up' );
+	let nextIcon = chevronDown;
+	let nextLabel: string = __( 'Move down' );
+	if ( orientation === 'horizontal' ) {
+		// The items flow from right to left in RTL languages.
+		previousIcon = isRTL() ? chevronRight : chevronLeft;
+		previousLabel = isRTL() ? __( 'Move right' ) : __( 'Move left' );
+		nextIcon = isRTL() ? chevronLeft : chevronRight;
+		nextLabel = isRTL() ? __( 'Move left' ) : __( 'Move right' );
+	}
 	return (
 		<>
 			<WCButton
 				__next40pxDefaultSize
-				icon={ isHorizontal ? chevronLeft : chevronUp }
-				label={ isHorizontal ? __( 'Move left' ) : __( 'Move up' ) }
+				icon={ previousIcon }
+				label={ previousLabel }
 				size="small"
 				disabled={ isUploading || index === 0 }
 				accessibleWhenDisabled
@@ -269,8 +279,8 @@ function MoveButtons( {
 			/>
 			<WCButton
 				__next40pxDefaultSize
-				icon={ isHorizontal ? chevronRight : chevronDown }
-				label={ isHorizontal ? __( 'Move right' ) : __( 'Move down' ) }
+				icon={ nextIcon }
+				label={ nextLabel }
 				size="small"
 				disabled={ isUploading || index === totalItems - 1 }
 				accessibleWhenDisabled

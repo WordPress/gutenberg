@@ -3,13 +3,15 @@ import {
 	screen,
 	waitForElementToBeRemoved,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	createReduxStore,
 	createRegistry,
 	RegistryProvider,
 } from '@wordpress/data';
 import { addFilter, removeFilter } from '@wordpress/hooks';
+import { resetLocaleData, setLocaleData } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import MediaEdit, { MediaEditControl } from '../index';
 
@@ -56,6 +58,7 @@ function createTestRegistry( {
 describe( 'MediaEdit', () => {
 	afterEach( () => {
 		removeFilter( 'editor.MediaUpload', 'test/media-upload-marker' );
+		resetLocaleData();
 	} );
 
 	it( 'resolves the media picker through the editor.MediaUpload filter only in the filtered variant', async () => {
@@ -247,4 +250,44 @@ describe( 'MediaEdit', () => {
 			screen.queryByRole( 'img', { name: 'Forty-two' } )
 		).not.toBeInTheDocument();
 	} );
+
+	it.each( [
+		[ 'left-to-right', 'ltr', 'Move left' ],
+		[ 'right-to-left', 'rtl', 'Move right' ],
+	] )(
+		'names the button that moves an item to the start in %s languages after its direction',
+		async ( _name, direction, label ) => {
+			setLocaleData( { 'text direction\u0004ltr': [ direction ] } );
+			const onChange = vi.fn();
+			render(
+				<RegistryProvider
+					value={ createTestRegistry( {
+						attachments: [ 1, 2 ].map( ( id ) => ( {
+							id,
+							mime_type: 'image/jpeg',
+							title: { rendered: `Image ${ id }` },
+							source_url: `https://example.com/${ id }.jpg`,
+							media_details: {},
+						} ) ),
+					} ) }
+				>
+					<MediaEditControl
+						data={ { featured_media: [ 1, 2 ] } }
+						field={ field }
+						onChange={ onChange }
+						isExpanded
+						multiple
+					/>
+				</RegistryProvider>
+			);
+
+			const [ , secondItemButton ] = screen.getAllByRole( 'button', {
+				name: label,
+			} );
+			await userEvent.click( secondItemButton );
+			expect( onChange ).toHaveBeenCalledWith( {
+				featured_media: [ 2, 1 ],
+			} );
+		}
+	);
 } );
