@@ -143,6 +143,16 @@ class Tests_Blocks_Render_Gallery extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_dynamic_grid_crops_images_when_enabled() {
+		$output = $this->render_in_loop(
+			'<!-- wp:gallery {"dynamicContent":{"source":"core/attached-media"},"layout":{"type":"grid"},"gridImageCrop":true,"imageCrop":false} /-->'
+		);
+
+		$this->assertStringContainsString( 'is-layout-grid', $output );
+		$this->assertStringContainsString( 'is-cropped', $output );
+		$this->assertStringNotContainsString( 'columns-default', $output );
+	}
+
 	public function test_dynamic_attached_to_post_honours_order() {
 		$asc  = $this->render_in_loop(
 			'<!-- wp:gallery {"dynamicContent":{"source":"core/attached-media","args":{"orderBy":"date","order":"asc"}}} /-->'
@@ -416,8 +426,7 @@ class Tests_Blocks_Render_Gallery extends WP_UnitTestCase {
 	public function test_static_gallery_outputs_viewport_aspect_ratio_style_in_any_layout() {
 		WP_Style_Engine_CSS_Rules_Store_Gutenberg::remove_all_stores();
 
-		// A Grid Gallery: the column and crop rules don't apply to it, but the
-		// aspect ratio does, so it still needs the per-instance stylesheet.
+		// A Grid Gallery still needs the per-instance aspect ratio stylesheet.
 		$output     = do_blocks(
 			'<!-- wp:gallery {"layout":{"type":"grid"},"style":{"@mobile":{"aspectRatio":"16/9"}}} --><figure class="wp-block-gallery has-nested-images"><!-- wp:image --><figure class="wp-block-image"><img alt=""/></figure><!-- /wp:image --></figure><!-- /wp:gallery -->'
 		);
@@ -430,6 +439,23 @@ class Tests_Blocks_Render_Gallery extends WP_UnitTestCase {
 		$this->assertStringContainsString( '@media (width <= 480px)', $stylesheet );
 		$this->assertStringContainsString( 'aspect-ratio:16/9 !important', $stylesheet );
 		$this->assertStringContainsString( 'object-fit:cover !important', $stylesheet );
+		$this->assertStringNotContainsString( 'is-layout-flex', $stylesheet );
+	}
+
+	public function test_static_grid_gallery_outputs_viewport_crop_styles() {
+		WP_Style_Engine_CSS_Rules_Store_Gutenberg::remove_all_stores();
+
+		$output     = do_blocks(
+			'<!-- wp:gallery {"layout":{"type":"grid"},"gridImageCrop":true,"style":{"@mobile":{"gridImageCrop":false}}} --><figure class="wp-block-gallery has-nested-images is-cropped"><!-- wp:image --><figure class="wp-block-image"><img alt=""/></figure><!-- /wp:image --></figure><!-- /wp:gallery -->'
+		);
+		$stylesheet = gutenberg_style_engine_get_stylesheet_from_context(
+			'block-supports',
+			array( 'prettify' => false )
+		);
+
+		$this->assertMatchesRegularExpression( '/\bwp-block-gallery-\d+\b/', $output );
+		$this->assertStringContainsString( '@media (width <= 480px)', $stylesheet );
+		$this->assertStringContainsString( '--wp--gallery-grid-image-crop:false !important', $stylesheet );
 		$this->assertStringNotContainsString( 'is-layout-flex', $stylesheet );
 	}
 
