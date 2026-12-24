@@ -168,4 +168,52 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 			'A nested submenu item should not repeat the overlay color classes.'
 		);
 	}
+
+	/**
+	 * Page titles go through the_title, as they do in wp_list_pages() and in the
+	 * editor, which shows each page's rendered title. Markup a filter adds is kept
+	 * in the link and the submenu button, and stripped from the aria-label.
+	 *
+	 * @covers ::gutenberg_render_block_core_page_list
+	 */
+	public function test_should_apply_the_title_filter_to_page_titles() {
+		$parent_id = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'About',
+			)
+		);
+		$child_id  = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_title'  => 'Team',
+				'post_parent' => $parent_id,
+			)
+		);
+		add_filter(
+			'the_title',
+			static function ( $title, $post_id ) {
+				return "<em>$post_id</em> $title";
+			},
+			10,
+			2
+		);
+
+		$list = do_blocks( '<!-- wp:page-list /-->' );
+
+		$this->assertStringContainsString( "><em>$parent_id</em> About</a>", $list, 'A top-level page link should show the filtered title.' );
+		$this->assertStringContainsString( "><em>$child_id</em> Team</a>", $list, 'A child page link should show the filtered title.' );
+
+		$in_navigation = new WP_Block(
+			parse_blocks( '<!-- wp:page-list /-->' )[0],
+			array(
+				'showSubmenuIcon'   => true,
+				'submenuVisibility' => 'click',
+			)
+		);
+		$menu          = $in_navigation->render();
+
+		$this->assertStringContainsString( "aria-expanded=\"false\"><em>$parent_id</em> About</button>", $menu, 'The submenu button should show the filtered title.' );
+		$this->assertStringContainsString( "aria-label=\"$parent_id About submenu\"", $menu, 'The submenu aria-label should use the filtered title without markup.' );
+	}
 }
