@@ -162,6 +162,11 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 require __DIR__ . '/compat/wordpress-7.3/admin-color-schemes.php';
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
 require __DIR__ . '/compat/wordpress-7.3/notes-templates.php';
+if ( ! function_exists( '_block_bindings_parse_bound_inner_blocks' ) ) {
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-inner-blocks.php';
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php';
+	require __DIR__ . '/compat/wordpress-7.3/block-bindings.php';
+}
 
 // Experimental features.
 require __DIR__ . '/experimental/block-editor-settings-mobile.php';
@@ -203,6 +208,7 @@ require __DIR__ . '/script-loader.php';
 require __DIR__ . '/global-styles-and-settings.php';
 require __DIR__ . '/class-wp-theme-json-data-gutenberg.php';
 require __DIR__ . '/class-wp-theme-json-gutenberg.php';
+require __DIR__ . '/class-wp-theme-json-sanitizer-gutenberg.php';
 require __DIR__ . '/class-wp-theme-json-resolver-gutenberg.php';
 require __DIR__ . '/class-wp-theme-json-schema-gutenberg.php';
 require __DIR__ . '/class-wp-duotone-gutenberg.php';
