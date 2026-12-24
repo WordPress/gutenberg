@@ -619,8 +619,9 @@ export default function useBlockSync( {
 					}
 
 					// The root entity receives the selection with its blocks.
-					// An undo may not read the selection from the entity of
-					// another controller, so an edit there reports it as well.
+					// An undo reads the selection from the post being edited. An
+					// edit in a nested controller can go to another entity, so it
+					// reports its selection as well.
 					if (
 						( clientId || ! blocksChanged ) &&
 						newSelectionStart?.clientId &&

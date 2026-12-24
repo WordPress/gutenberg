@@ -392,17 +392,14 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		const registry = useRegistry();
 
 		const onChangeSelection = useCallback(
-			(
-				newSelection: unknown,
-				{ undoIgnore }: { undoIgnore?: boolean }
-			) => {
+			( newSelection: unknown, options: { undoIgnore?: boolean } ) => {
 				editEntityRecord(
 					'postType',
 					post.type,
 					post.id,
 					{ selection: newSelection },
 					// Joins the undo level of the edit it was reported with.
-					{ undoIgnore, isCached: true }
+					{ ...options, isCached: true }
 				);
 			},
 			[ editEntityRecord, post.type, post.id ]

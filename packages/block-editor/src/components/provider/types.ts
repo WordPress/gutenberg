@@ -49,20 +49,14 @@ export interface BlockSelectionState {
 }
 
 /**
- * A function to call with the current selection when it, or the blocks around
- * it, have changed.
- */
-export type OnSelectionChange = (
-	selection: BlockSelectionState,
-	options: { undoIgnore?: boolean }
-) => void;
-
-/**
  * The value of the selection context.
  */
 export interface SelectionContextValue {
 	getSelection: () => BlockSelectionState | undefined;
-	onChangeSelection: OnSelectionChange;
+	onChangeSelection: (
+		selection: BlockSelectionState,
+		options: { undoIgnore?: boolean }
+	) => void;
 }
 
 /**
@@ -135,7 +129,7 @@ export interface BlockEditorProviderProps {
 	stripExperimentalSettings?: boolean;
 	useSubRegistry?: boolean;
 	selection?: BlockSelectionState;
-	onChangeSelection?: OnSelectionChange;
+	onChangeSelection?: SelectionContextValue[ 'onChangeSelection' ];
 	clientId?: string | null;
 	value?: Block[];
 	onChange?: OnBlockUpdate;

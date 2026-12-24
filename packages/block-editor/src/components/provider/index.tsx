@@ -25,8 +25,8 @@ import type {
 	BlockEditorProviderProps,
 	MediaUploadFunction,
 	MediaUploadOptions,
-	OnSelectionChange,
 	RegistryProvidedProps,
+	SelectionContextValue,
 	UseBlockSyncProps,
 } from './types';
 
@@ -418,12 +418,11 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 		const onChangeSelectionRef = useRef( props.onChangeSelection ?? noop );
 		onChangeSelectionRef.current = props.onChangeSelection ?? noop;
 
-		const selectionContextValue = useMemo(
+		const selectionContextValue = useMemo< SelectionContextValue >(
 			() => ( {
 				getSelection: () => selectionRef.current,
-				onChangeSelection: (
-					...args: Parameters< OnSelectionChange >
-				) => onChangeSelectionRef.current( ...args ),
+				onChangeSelection: ( ...args ) =>
+					onChangeSelectionRef.current( ...args ),
 			} ),
 			[]
 		);
