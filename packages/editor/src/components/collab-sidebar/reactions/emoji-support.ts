@@ -1,4 +1,4 @@
-import type { EmojibaseEntry } from './emojibase-data';
+import type { EmojibaseEntry, EmojibaseSkin } from './emojibase-data';
 
 /*
  * The system font draws the emoji and can be older than the dataset. One
@@ -108,13 +108,20 @@ function getSupportKey(
 	return typeof version === 'number' ? `version-${ version }` : null;
 }
 
-function getCodePoints( entry: EmojibaseEntry ): number[] {
+function getCodePoints( entry: EmojibaseEntry | EmojibaseSkin ): number[] {
 	return entry.hexcode.split( '-' ).map( ( hex ) => parseInt( hex, 16 ) );
 }
 
+function isSupported( entry: EmojibaseEntry | EmojibaseSkin ): boolean {
+	const key = getSupportKey( getCodePoints( entry ), entry.version );
+	return ! key || results.get( key ) !== false;
+}
+
 /**
- * Drop the emoji the system can't draw. Returns the list untouched when
- * support can't be detected, such as without a canvas or a color emoji font.
+ * Drop the emoji and skin-tone variants the system can't draw, so an emoji
+ * whose variant is missing shows in its default tone. Returns the list
+ * untouched when support can't be detected, such as without a canvas or a
+ * color emoji font.
  *
  * @param emojis Emoji records.
  * @return The records the system can draw.
@@ -168,8 +175,11 @@ export function filterSupportedEmojis(
 		results.set( key, canDraw( ctx, emoji ) );
 	}
 
-	return emojis.filter( ( _entry, index ) => {
-		const key = keys[ index ];
-		return ! key || results.get( key ) !== false;
-	} );
+	return emojis
+		.filter( isSupported )
+		.map( ( entry ) =>
+			! entry.skins || entry.skins.every( isSupported )
+				? entry
+				: { ...entry, skins: entry.skins.filter( isSupported ) }
+		);
 }

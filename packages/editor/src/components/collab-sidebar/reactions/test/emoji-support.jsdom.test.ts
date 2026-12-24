@@ -146,6 +146,25 @@ describe( 'filterSupportedEmojis', () => {
 		] );
 	} );
 
+	it( 'drops skin tones newer than the system can draw, keeping the base emoji', async () => {
+		stubSystemFont( [ MELTING.emoji ] );
+		const medium = { ...toEntry( '1F44B-1F3FD', 1 ), tone: 3 };
+		const newer = { ...toEntry( '1F91D-1F3FD', 14 ), tone: 3 };
+		const wave = { ...toEntry( '1F44B', 1 ), skins: [ medium ] };
+		const handshake = { ...toEntry( '1F91D', 1 ), skins: [ newer ] };
+
+		expect(
+			await filterSupportedEmojis( [ ...DATASET, wave, handshake ] )
+		).toEqual( [
+			GRINNING,
+			FACE_IN_CLOUDS,
+			FRANCE,
+			ENGLAND,
+			wave,
+			{ ...handshake, skins: [] },
+		] );
+	} );
+
 	it( 'keeps every emoji when the system has no color emoji font', async () => {
 		stubSystemFont( DATASET.map( ( entry ) => entry.emoji ) );
 
