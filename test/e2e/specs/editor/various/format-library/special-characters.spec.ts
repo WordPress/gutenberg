@@ -132,7 +132,12 @@ test.describe( 'Format Library - Special characters', () => {
 		// while focused so keyboard users can see where focus went.
 		await page.keyboard.press( 'Tab' );
 		await expect( closeButton ).toBeFocused();
-		await expect( closeButton ).toBeVisible();
+		// `toBeVisible()` alone passes for a visually hidden button, so check
+		// that it is no longer clipped and has its full size.
+		await expect( closeButton ).toHaveCSS( 'clip-path', 'none' );
+		const box = await closeButton.boundingBox();
+		expect( box?.width ).toBeGreaterThan( 1 );
+		expect( box?.height ).toBeGreaterThan( 1 );
 
 		await page.keyboard.press( 'Enter' );
 		await expect(
@@ -144,6 +149,60 @@ test.describe( 'Format Library - Special characters', () => {
 			{
 				name: 'core/paragraph',
 				attributes: { content: 'Price: 5' },
+			},
+		] );
+	} );
+} );
+
+test.describe( 'Format Library - Special characters (RTL)', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activatePlugin(
+			'gutenberg-test-plugin-activate-rtl'
+		);
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deactivatePlugin(
+			'gutenberg-test-plugin-activate-rtl'
+		);
+	} );
+
+	test( 'draws mirrored characters in the direction of the paragraph', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		// An LTR paragraph in an RTL admin.
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'a', direction: 'ltr' },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.click();
+		await page.keyboard.press( 'End' );
+
+		await editor.clickBlockToolbarButton( 'More' );
+		await page
+			.getByRole( 'menuitem', { name: 'Special characters' } )
+			.click();
+
+		// In the RTL admin, ">" would be drawn as "<". Laid out left to
+		// right, the cell looks like the ">" it inserts.
+		const cell = page.getByRole( 'gridcell', {
+			name: 'Greater-than sign (U+003E)',
+		} );
+		await expect( cell.locator( '[aria-hidden="true"]' ) ).toHaveCSS(
+			'direction',
+			'ltr'
+		);
+
+		await cell.click();
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'a>' },
 			},
 		] );
 	} );

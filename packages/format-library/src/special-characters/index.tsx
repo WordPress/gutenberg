@@ -103,6 +103,18 @@ function CharacterGlyph( { option }: { option: CharacterOption } ) {
 }
 
 /**
+ * Reads the text direction of the element the character is inserted into.
+ *
+ * @param element The editable content element, if it has mounted.
+ * @return "rtl" or "ltr".
+ */
+function getTextDirection( element: HTMLElement | null ): 'rtl' | 'ltr' {
+	const style =
+		element?.ownerDocument.defaultView?.getComputedStyle( element );
+	return style?.direction === 'rtl' ? 'rtl' : 'ltr';
+}
+
+/**
  * Formats a character's Unicode code point, e.g. "U+2014".
  *
  * @param char A single character.
@@ -159,6 +171,15 @@ function InlineUI( {
 	const categories = useMemo( getSpecialCharacterCategories, [] );
 	const [ query, setQuery ] = useState( '' );
 	const [ highlighted, setHighlighted ] = useState< CharacterOption >();
+	/*
+	 * Mirrored characters such as "<", "«" and "≤" are drawn flipped in
+	 * right-to-left text. The glyphs follow the paragraph being edited, not
+	 * the admin, so that in an RTL admin with an LTR paragraph the cell that
+	 * looks like ">" also inserts ">". Read once, when the picker opens.
+	 */
+	const [ direction ] = useState( () =>
+		getTextDirection( contentRef.current )
+	);
 	const isSearching = query.trim() !== '';
 
 	/*
@@ -217,7 +238,7 @@ function InlineUI( {
 						onClick={ () => onSelect( option ) }
 					>
 						<Autocomplete.ItemLabel className="format-library-special-characters__character-label">
-							<span aria-hidden="true">
+							<span aria-hidden="true" dir={ direction }>
 								<CharacterGlyph option={ option } />
 							</span>
 							{ /* The cell's name, as text, so screen readers don't
@@ -382,7 +403,10 @@ function InlineUI( {
 						>
 							{ highlighted && (
 								<>
-									<span className="format-library-special-characters__preview-character">
+									<span
+										className="format-library-special-characters__preview-character"
+										dir={ direction }
+									>
 										<CharacterGlyph
 											option={ highlighted }
 										/>
@@ -409,6 +433,7 @@ function Edit( { value, onChange, onFocus, contentRef }: FormatEditProps ) {
 	return (
 		<>
 			<RichTextToolbarButton
+				name="special-characters"
 				icon={ icon }
 				title={ title }
 				onClick={ () => setIsPopoverVisible( true ) }

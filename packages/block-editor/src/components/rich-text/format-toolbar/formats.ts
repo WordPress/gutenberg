@@ -21,4 +21,5 @@ export const DROPDOWN_FORMATS = [
 	'language',
 	'math',
 	'footnote',
+	'special-characters',
 ];

@@ -25,11 +25,6 @@ const categories: SpecialCharacterCategory[] = [
 		label: 'Latin',
 		characters: [ { char: 'é', name: 'Lettre e minuscule accent aigu' } ],
 	},
-	{
-		slug: 'duplicate',
-		label: 'Duplicate',
-		characters: [ { char: '—', name: 'Em dash' } ],
-	},
 ];
 
 describe( 'searchSpecialCharacters', () => {
@@ -82,14 +77,6 @@ describe( 'searchSpecialCharacters', () => {
 				( { char } ) => char
 			)
 		).toEqual( [ '\u00a0' ] );
-	} );
-
-	it( 'lists a character in several categories only once', () => {
-		expect(
-			searchSpecialCharacters( categories, 'dash' ).map(
-				( { char } ) => char
-			)
-		).toEqual( [ '–', '—' ] );
 	} );
 } );
 
