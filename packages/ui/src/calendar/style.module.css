@@ -107,6 +107,7 @@
 			white-space: nowrap;
 			border: 0;
 
+			color: var(--wpds-color-foreground-content-neutral-strong);
 			text-transform: capitalize;
 		}
 

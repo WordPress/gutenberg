@@ -683,6 +683,40 @@ test.describe( 'List View', () => {
 			] );
 	} );
 
+	test( 'should keep the focused block when pasting a file without upload permissions', async ( {
+		editor,
+		page,
+		listViewUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/heading' } );
+		await page.evaluate( () =>
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.updateSettings( { mediaUpload: undefined } )
+		);
+		const listView = await listViewUtils.openListView();
+		const heading = listView.getByRole( 'link', { name: 'Heading' } );
+		await heading.click();
+
+		await heading.evaluate( ( element ) => {
+			const clipboardData = new DataTransfer();
+			clipboardData.items.add(
+				new File( [ '' ], 'image.png', { type: 'image/png' } )
+			);
+			element.dispatchEvent(
+				new ClipboardEvent( 'paste', {
+					bubbles: true,
+					cancelable: true,
+					clipboardData,
+				} )
+			);
+		} );
+
+		await expect
+			.poll( listViewUtils.getBlocksWithA11yAttributes )
+			.toMatchObject( [ { name: 'core/heading', focused: true } ] );
+	} );
+
 	test( 'should paste block styles using keyboard', async ( {
 		editor,
 		page,
@@ -842,6 +876,28 @@ test.describe( 'List View', () => {
 					],
 				},
 			] );
+	} );
+
+	test( 'should not cut a removal-locked block', async ( {
+		editor,
+		pageUtils,
+		listViewUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { lock: { remove: true } },
+		} );
+
+		const listView = await listViewUtils.openListView();
+		await listView.getByRole( 'link', { name: 'Group' } ).click();
+		await pageUtils.pressKeys( 'primary+x' );
+		// Pasting on a Group adds the clipboard contents to it, which shows
+		// whether the block was written to the clipboard.
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [ { name: 'core/group', innerBlocks: [] } ] );
 	} );
 
 	test( 'should select blocks using keyboard', async ( {
