@@ -19,6 +19,14 @@
 	~ .block-editor-block-manager__content .block-editor-block-manager__category-title {
 		top: $grid-unit-40 - 1;
 	}
+
+	// Keep focused elements in the list clear of this count. It covers the top
+	// of the scroll area down to where the category titles stick: their offset
+	// above, plus the modal content's top padding at desktop widths.
+	~ .block-editor-block-manager__content {
+		--wp-block-editor-block-manager-obscured-top: #{$grid-unit-40 - 1 + $grid-unit-05};
+	}
+
 	.is-link {
 		margin-left: 12px;
 	}

@@ -40,6 +40,13 @@ function gutenberg_reregister_core_block_types() {
 
 add_action( 'init', 'gutenberg_reregister_core_block_types' );
 
+/*
+ * Remove the WordPress core filter to avoid generating a second tabs ID for
+ * every tabs block: `wp_unique_prefixed_id()` advances a counter, so running
+ * both copies makes the numbering skip.
+ */
+remove_filter( 'render_block_context', 'block_core_tabs_provide_context', 10 );
+
 /**
  * Adds the defer loading strategy to all registered blocks.
  *
@@ -296,144 +303,3 @@ function gutenberg_legacy_wp_block_post_meta( $value, $object_id, $meta_key, $si
 }
 
 add_filter( 'default_post_metadata', 'gutenberg_legacy_wp_block_post_meta', 10, 4 );
-
-
-
-/**
- * Strips all HTML from the content of footnotes, and sanitizes the ID.
- *
- * This function expects slashed data on the footnotes content.
- *
- * @access private
- *
- * @param string $footnotes JSON encoded string of an array containing the content and ID of each footnote.
- * @return string Filtered content without any HTML on the footnote content and with the sanitized id.
- */
-function _gutenberg_filter_post_meta_footnotes( $footnotes ) {
-	$footnotes_decoded = json_decode( $footnotes, true );
-	if ( ! is_array( $footnotes_decoded ) ) {
-		return '';
-	}
-	$footnotes_sanitized = array();
-	foreach ( $footnotes_decoded as $footnote ) {
-		if ( ! empty( $footnote['content'] ) && ! empty( $footnote['id'] ) ) {
-			$footnotes_sanitized[] = array(
-				'id'      => sanitize_key( $footnote['id'] ),
-				'content' => wp_unslash( wp_filter_post_kses( wp_slash( $footnote['content'] ) ) ),
-			);
-		}
-	}
-	return wp_json_encode( $footnotes_sanitized );
-}
-
-/**
- * Adds the filters to filter footnotes meta field.
- *
- * @access private
- */
-function _gutenberg_footnotes_kses_init_filters() {
-	add_filter( 'sanitize_post_meta_footnotes', '_gutenberg_filter_post_meta_footnotes' );
-}
-
-/**
- * Removes the filters that filter footnotes meta field.
- *
- * @access private
- */
-function _gutenberg_footnotes_remove_filters() {
-	remove_filter( 'sanitize_post_meta_footnotes', '_gutenberg_filter_post_meta_footnotes' );
-}
-
-/**
- * Registers the filter of footnotes meta field if the user does not have unfiltered_html capability.
- *
- * @access private
- */
-function _gutenberg_footnotes_kses_init() {
-	if ( function_exists( '_wp_filter_post_meta_footnotes' ) ) {
-		return;
-	}
-	_gutenberg_footnotes_remove_filters();
-	if ( ! current_user_can( 'unfiltered_html' ) ) {
-		_gutenberg_footnotes_kses_init_filters();
-	}
-}
-
-/**
- * Initializes footnotes meta field filters when imported data should be filtered.
- *
- * This filter is the last being executed on force_filtered_html_on_import.
- * If the input of the filter is true it means we are in an import situation and should
- * enable kses, independently of the user capabilities.
- * So in that case we call _gutenberg_footnotes_kses_init_filters;
- *
- * @access private
- *
- * @param string $arg Input argument of the filter.
- * @return string Input argument of the filter.
- */
-function _gutenberg_footnotes_force_filtered_html_on_import_filter( $arg ) {
-	if ( function_exists( '_wp_filter_post_meta_footnotes' ) ) {
-		return;
-	}
-	// force_filtered_html_on_import is true we need to init the global styles kses filters.
-	if ( $arg ) {
-		_gutenberg_footnotes_kses_init_filters();
-	}
-	return $arg;
-}
-
-add_action( 'init', '_gutenberg_footnotes_kses_init' );
-add_action( 'set_current_user', '_gutenberg_footnotes_kses_init' );
-add_filter( 'force_filtered_html_on_import', '_gutenberg_footnotes_force_filtered_html_on_import_filter', 999 );
-
-/**
- * Applies standard content filters similar to 'the_content' filter.
- *
- * This function runs the typical content processing filters that WordPress
- * applies to post content, useful for blocks that render nested content.
- *
- * The filters applied in order are:
- * - shortcode_unautop()
- * - do_shortcode()
- * - do_blocks()
- * - wptexturize()
- * - convert_smilies()
- * - wp_filter_content_tags()
- * - $wp_embed->autoembed()
- *
- * Optionally supports recursion prevention by accepting a seen IDs array
- * and an ID. When provided, the ID is added to the array before do_blocks()
- * and removed after, preventing infinite loops when content references itself.
- *
- * @access private
- *
- * @param string      $content  The content to process.
- * @param string      $context  Optional. Context identifier for wp_filter_content_tags. Default empty string.
- * @param array|null  $seen_ids Optional. Reference to array tracking seen IDs for recursion prevention. Default null.
- * @param string|null $id       Optional. Unique identifier for this content, used with $seen_ids. Default null.
- * @return string The processed content.
- */
-function _gutenberg_apply_content_filters( $content, $context = '', &$seen_ids = null, $id = null ) {
-	$content = shortcode_unautop( $content );
-	$content = do_shortcode( $content );
-
-	if ( null !== $seen_ids && null !== $id ) {
-		$seen_ids[ $id ] = true;
-	}
-
-	$content = do_blocks( $content );
-
-	if ( null !== $seen_ids && null !== $id ) {
-		unset( $seen_ids[ $id ] );
-	}
-
-	$content = wptexturize( $content );
-	$content = convert_smilies( $content );
-	$content = wp_filter_content_tags( $content, $context );
-
-	global $wp_embed;
-	$content = $wp_embed->autoembed( $content );
-
-	return $content;
-}

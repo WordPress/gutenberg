@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { __unstableMotion as motion } from '@wordpress/components';
-
-/**
- * Internal dependencies
- */
 import { useStylesPreviewColors } from './preview-hooks';
 
 interface HighlightedColorsProps {
@@ -22,6 +15,7 @@ export default function HighlightedColors( {
 	return highlightedColors.map( ( { slug, color }, index ) => (
 		<motion.div
 			key={ `${ slug }-${ index }` }
+			className="global-styles-ui-preview__highlighted-color"
 			style={ {
 				height: scaledSwatchSize,
 				width: scaledSwatchSize,

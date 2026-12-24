@@ -10,23 +10,14 @@ import styles from './style.module.css';
  * Renders a `<div>` by default. Use the `render` prop to swap the
  * underlying element while preserving the visually-hidden behavior.
  *
- * ## Composing with other components
- *
  * When composing with another component that uses the `render` prop
  * pattern, keep `VisuallyHidden` as the **host** (outer component) and
  * pass the other component via `render`. This keeps the other
  * component's HTML element and semantics intact, while `VisuallyHidden`
- * only adds its hiding styles:
- *
- * ```jsx
- * // OtherComponent keeps its semantic element (e.g. <h2>).
- * <VisuallyHidden render={ <OtherComponent /> }>
- *   Accessible text
- * </VisuallyHidden>
- * ```
+ * only adds its hiding styles.
  */
 export const VisuallyHidden = forwardRef< HTMLDivElement, VisuallyHiddenProps >(
-	function VisuallyHidden( { render, ...restProps }, ref ) {
+	function UnforwardedVisuallyHidden( { render, ...restProps }, ref ) {
 		const element = useRender( {
 			render,
 			ref,
