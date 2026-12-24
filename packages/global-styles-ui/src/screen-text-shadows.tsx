@@ -28,14 +28,22 @@ export default function ScreenTextShadows() {
 	);
 
 	const addCustomTextShadow = () => {
-		const index = getNewIndexFromPresets( custom.presets, 'text-shadow-' );
+		// Custom text shadows added before the `custom-` prefix use
+		// `text-shadow-N`, so skip their numbers too and keep the names unique.
+		const index = Math.max(
+			getNewIndexFromPresets(
+				[ ...theme.presets, ...custom.presets ],
+				'custom-'
+			),
+			getNewIndexFromPresets( custom.presets, 'text-shadow-' )
+		);
 		custom.setPresets( [
 			...custom.presets,
 			{
 				/* translators: %d: is an index for a preset */
 				name: sprintf( __( 'Text Shadow %d' ), index ),
 				textShadow: DEFAULT_TEXT_SHADOW,
-				slug: `text-shadow-${ index }`,
+				slug: `custom-${ index }`,
 			},
 		] );
 	};

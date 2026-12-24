@@ -117,47 +117,6 @@ export function hasBorderSupport(
 }
 
 /**
- * Returns true if the block defines support for color.
- *
- * @param nameOrType Block name or type object.
- * @return Whether the block supports the feature.
- */
-export const hasColorSupport = (
-	nameOrType: string | BlockType
-): boolean | undefined => {
-	// Block supports are not validated against a schema.
-	const colorSupport = getBlockSupport( nameOrType, COLOR_SUPPORT_KEY ) as
-		ColorSupport | undefined;
-	return (
-		colorSupport &&
-		( colorSupport.link === true ||
-			colorSupport.gradient === true ||
-			colorSupport.background !== false ||
-			colorSupport.text !== false )
-	);
-};
-
-/**
- * Returns true if the block defines support for link color.
- *
- * @param nameOrType Block name or type object.
- * @return Whether the block supports the feature.
- */
-export const hasLinkColorSupport = (
-	nameOrType: string | BlockType
-): boolean => {
-	// Block supports are not validated against a schema.
-	const colorSupport = getBlockSupport( nameOrType, COLOR_SUPPORT_KEY ) as
-		ColorSupport | undefined;
-
-	return (
-		colorSupport !== null &&
-		typeof colorSupport === 'object' &&
-		!! colorSupport.link
-	);
-};
-
-/**
  * Returns true if the block defines support for gradient color.
  *
  * @param nameOrType Block name or type object.

@@ -22,7 +22,7 @@ const fields: Field< Item >[] = [
  * current page. Above 100 pages the footer offers a page number input instead
  * of a select listing every page.
  */
-export const LargePageCountComponent = ( {
+const LargePageCountComponent = ( {
 	totalItems = 1453038,
 }: {
 	totalItems?: number;
