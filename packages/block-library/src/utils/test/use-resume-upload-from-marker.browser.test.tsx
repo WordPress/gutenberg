@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from 'vitest-browser-react';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { createRegistry, RegistryProvider } from '@wordpress/data';
 import { store as uploadStore } from '@wordpress/upload-media';
@@ -35,11 +35,11 @@ describe( 'useResumeUploadFromMarker', () => {
 		] );
 	} );
 
-	function renderBlock( uploadId: string | undefined = 'marker' ) {
+	async function renderBlock( uploadId: string | undefined = 'marker' ) {
 		const onChange = vi.fn();
 		const onError = vi.fn();
-		const { result, rerender } = renderHook(
-			( props: { uploadId?: string } ) =>
+		const { act, result, rerender } = await renderHook(
+			( props?: { uploadId?: string } ) =>
 				useResumeUploadFromMarker( { ...props, onChange, onError } ),
 			{
 				initialProps: { uploadId } as { uploadId?: string },
@@ -50,23 +50,28 @@ describe( 'useResumeUploadFromMarker', () => {
 				),
 			}
 		);
-		return { result, rerender, onChange, onError };
-	}
-
-	async function resume() {
-		await act( () => uploads.resumeInterruptedUploads() );
-	}
-
-	async function finishUpload() {
-		await act( async () =>
-			mediaUpload.mock.calls[ 0 ][ 0 ].onSuccess( [ IMAGE ] )
-		);
+		return {
+			onChange,
+			onError,
+			rerender,
+			result,
+			resume: () => act( () => uploads.resumeInterruptedUploads() ),
+			discard: () => act( () => uploads.discardInterruptedUploads() ),
+			finish: () =>
+				act( () =>
+					mediaUpload.mock.calls[ 0 ][ 0 ].onSuccess( [ IMAGE ] )
+				),
+			fail: ( message: string ) =>
+				act( () =>
+					mediaUpload.mock.calls[ 0 ][ 0 ].onError( message )
+				),
+		};
 	}
 
 	it( 'passes the uploaded image to the block', async () => {
-		const { onChange } = renderBlock();
+		const { onChange, resume, finish } = await renderBlock();
 		await resume();
-		await finishUpload();
+		await finish();
 
 		expect( onChange ).toHaveBeenLastCalledWith(
 			expect.objectContaining( IMAGE )
@@ -74,10 +79,10 @@ describe( 'useResumeUploadFromMarker', () => {
 	} );
 
 	it( 'passes the uploaded image to every block with the same ID', async () => {
-		const original = renderBlock();
-		const duplicate = renderBlock();
-		await resume();
-		await finishUpload();
+		const original = await renderBlock();
+		const duplicate = await renderBlock();
+		await original.resume();
+		await original.finish();
 
 		expect( original.onChange ).toHaveBeenLastCalledWith(
 			expect.objectContaining( IMAGE )
@@ -88,10 +93,10 @@ describe( 'useResumeUploadFromMarker', () => {
 	} );
 
 	it( 'leaves a block alone that has another image by now', async () => {
-		const { onChange, rerender } = renderBlock();
-		rerender( { uploadId: undefined } );
+		const { onChange, rerender, resume, finish } = await renderBlock();
+		await rerender( { uploadId: undefined } );
 		await resume();
-		await finishUpload();
+		await finish();
 
 		expect( onChange ).not.toHaveBeenCalled();
 	} );
@@ -100,16 +105,16 @@ describe( 'useResumeUploadFromMarker', () => {
 		registry
 			.dispatch( blockEditorStore )
 			.updateSettings( { isPreviewMode: true } );
-		const { onChange } = renderBlock();
+		const { onChange, resume, finish } = await renderBlock();
 		await resume();
-		await finishUpload();
+		await finish();
 
 		expect( onChange ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps the preview while the resumed upload waits for its turn', async () => {
 		uploads.updateSettings( { maxConcurrentUploads: 0 } );
-		const { result } = renderBlock();
+		const { result, resume } = await renderBlock();
 		expect( result.current ).toBe( PREVIEW_URL );
 
 		await resume();
@@ -117,20 +122,26 @@ describe( 'useResumeUploadFromMarker', () => {
 		expect( result.current ).toBe( PREVIEW_URL );
 	} );
 
+	it( 'can recover the resumed upload a second time', async () => {
+		const { getItem } = unlock( registry.select( uploadStore ) );
+		const { resume } = await renderBlock();
+		await resume();
+
+		expect( getItem( 'marker' ).isReconnectable ).toBe( true );
+	} );
+
 	it( 'passes on why the upload failed', async () => {
 		uploads.updateSettings( { retry: undefined } );
-		const { onError } = renderBlock();
+		const { onError, resume, fail } = await renderBlock();
 		await resume();
-		await act( async () =>
-			mediaUpload.mock.calls[ 0 ][ 0 ].onError( 'The file is too large.' )
-		);
+		await fail( 'The file is too large.' );
 
 		expect( onError ).toHaveBeenCalledWith( 'The file is too large.' );
 	} );
 
 	it( 'resets the block when the upload is discarded', async () => {
-		const { onChange, result } = renderBlock();
-		await act( () => uploads.discardInterruptedUploads() );
+		const { onChange, result, discard } = await renderBlock();
+		await discard();
 
 		expect( onChange ).toHaveBeenCalledWith( undefined );
 		expect( result.current ).toBeUndefined();

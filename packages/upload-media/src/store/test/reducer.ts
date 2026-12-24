@@ -14,6 +14,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -39,6 +40,7 @@ describe( 'reducer', () => {
 			expect( state ).toEqual( {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -65,6 +67,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -92,6 +95,7 @@ describe( 'reducer', () => {
 			expect( state ).toEqual( {
 				queueStatus: 'active',
 				failureCount: 1,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -117,6 +121,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -149,6 +154,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 2,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -173,6 +179,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -199,6 +206,7 @@ describe( 'reducer', () => {
 			expect( state ).toEqual( {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -221,6 +229,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -245,6 +254,7 @@ describe( 'reducer', () => {
 			expect( state ).toEqual( {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -271,6 +281,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -300,6 +311,7 @@ describe( 'reducer', () => {
 			expect( state ).toEqual( {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -329,6 +341,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -356,6 +369,7 @@ describe( 'reducer', () => {
 			expect( state ).toEqual( {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -382,6 +396,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -415,6 +430,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -443,6 +459,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -473,6 +490,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -503,6 +521,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -542,6 +561,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -571,6 +591,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -601,6 +622,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -638,6 +660,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -658,6 +681,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -678,6 +702,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: { '1': [ 'blob:foo' ] },
 				settings: {
@@ -706,6 +731,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -726,6 +752,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -746,6 +773,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -778,6 +806,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -814,6 +843,7 @@ describe( 'reducer', () => {
 				{
 					queueStatus: 'active',
 					failureCount: 0,
+					interrupted: [],
 					warnings: [],
 					blobUrls: {},
 					settings: {
@@ -858,6 +888,7 @@ describe( 'reducer', () => {
 			const initialState: State = {
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [ first ],
 				blobUrls: {},
 				settings: {

@@ -33,6 +33,7 @@ describe( 'selectors', () => {
 				queue: [],
 				queueStatus: 'active',
 				failureCount: 3,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -55,6 +56,7 @@ describe( 'selectors', () => {
 				queue: [],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings,
 				blobUrls: {},
 				settings: {
@@ -74,6 +76,7 @@ describe( 'selectors', () => {
 				queue: [],
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -103,6 +106,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -132,6 +136,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -163,6 +168,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -199,6 +205,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -239,6 +246,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -262,6 +270,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -294,6 +303,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -354,6 +364,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -382,6 +393,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -418,6 +430,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -451,6 +464,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -525,6 +539,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -552,6 +567,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'paused',
 				failureCount: 0,
+				interrupted: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {

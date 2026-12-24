@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from 'vitest-browser-react';
 import { createRegistry, RegistryProvider } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
@@ -28,7 +28,7 @@ describe( 'useUploadSaveLock', () => {
 	 * @param updates.isStored        Whether the file is stored.
 	 * @param updates.isReconnectable Whether a block can find it again.
 	 */
-	function isLockedDuringUpload(
+	async function isLockedDuringUpload(
 		status: string,
 		updates: { isStored: boolean; isReconnectable: boolean }
 	) {
@@ -41,7 +41,7 @@ describe( 'useUploadSaveLock', () => {
 			{ id: 1, type: 'post', status },
 		] );
 		registry.dispatch( editorStore ).setEditedPost( 'post', 1 );
-		renderHook( () => useUploadSaveLock(), {
+		const { act } = await renderHook( () => useUploadSaveLock(), {
 			wrapper: ( { children }: { children: ReactNode } ) => (
 				<RegistryProvider value={ registry }>
 					{ children }
@@ -49,7 +49,7 @@ describe( 'useUploadSaveLock', () => {
 			),
 		} );
 
-		act( () => {
+		await act( () => {
 			const actions = unlock( registry.dispatch( uploadStore ) );
 			actions.pauseQueue();
 			actions.addItem( { id: 'item', file: new File( [ '' ], 'a' ) } );
@@ -59,36 +59,36 @@ describe( 'useUploadSaveLock', () => {
 		return registry.select( editorStore ).isPostSavingLocked();
 	}
 
-	it( 'allows saving a draft when the upload can be resumed', () => {
+	it( 'allows saving a draft when the upload can be resumed', async () => {
 		expect(
-			isLockedDuringUpload( 'draft', {
+			await isLockedDuringUpload( 'draft', {
 				isStored: true,
 				isReconnectable: true,
 			} )
 		).toBe( false );
 	} );
 
-	it( 'locks saving when the upload is not stored', () => {
+	it( 'locks saving when the upload is not stored', async () => {
 		expect(
-			isLockedDuringUpload( 'draft', {
+			await isLockedDuringUpload( 'draft', {
 				isStored: false,
 				isReconnectable: true,
 			} )
 		).toBe( true );
 	} );
 
-	it( 'locks saving when the block cannot reconnect to the upload', () => {
+	it( 'locks saving when the block cannot reconnect to the upload', async () => {
 		expect(
-			isLockedDuringUpload( 'draft', {
+			await isLockedDuringUpload( 'draft', {
 				isStored: true,
 				isReconnectable: false,
 			} )
 		).toBe( true );
 	} );
 
-	it( 'locks saving a published post', () => {
+	it( 'locks saving a published post', async () => {
 		expect(
-			isLockedDuringUpload( 'publish', {
+			await isLockedDuringUpload( 'publish', {
 				isStored: true,
 				isReconnectable: true,
 			} )

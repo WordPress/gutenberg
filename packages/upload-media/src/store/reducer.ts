@@ -375,6 +375,7 @@ function reducer(
 					item.id === action.id
 						? {
 								...item,
+								isReconnectable: true,
 								// Several blocks can share an upload, such as
 								// a block and its duplicate.
 								onChange: ( attachments ) => {
