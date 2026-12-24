@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   Return the caret to the edited block on undo and redo.
+-   Return the caret to the edited block on undo and redo ([#89064](https://github.com/WordPress/gutenberg/pull/89064)).
 
 ## 7.4.0 (2026-12-16)
 
