@@ -1,7 +1,7 @@
-const { command } = require( 'execa' );
 const npmPackageArg = require( 'npm-package-arg' );
 const writePkg = require( 'write-pkg' );
 const { info, error } = require( './log' );
+const runNpm = require( './run-npm' );
 
 module.exports = async ( {
 	author,
@@ -130,9 +130,7 @@ module.exports = async ( {
 			);
 
 			try {
-				await command( 'npm install', {
-					cwd: rootDirectory,
-				} );
+				await runNpm( [ 'install' ], rootDirectory );
 
 				info( '' );
 				info(

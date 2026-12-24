@@ -1,4 +1,7 @@
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import {
+	Button as WCButton,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon, close } from '@wordpress/icons';
 import OverlayMenuIcon from './overlay-menu-icon';
@@ -37,7 +40,7 @@ export default function OverlayMenuPreviewButton( {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				className={ overlayMenuPreviewClasses }
 				onClick={ () => setOverlayMenuPreview( ! overlayMenuPreview ) }
@@ -57,7 +60,7 @@ export default function OverlayMenuPreviewButton( {
 						<span>{ __( 'Close' ) }</span>
 					</>
 				) }
-			</Button>
+			</WCButton>
 			{ overlayMenuPreview && (
 				<VStack
 					id={ overlayMenuPreviewId }

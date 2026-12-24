@@ -20,23 +20,6 @@ const icons: { [ key in NoticeIntent ]: IconProps[ 'icon' ] | null } = {
  * A notice component that communicates system status and provides actions.
  * Render inside `Notice.List` to announce added or changed messages. Outside
  * a list, it does not announce its content to assistive technology.
- *
- * ```jsx
- * import { Notice } from '@wordpress/ui';
- *
- * function MyComponent() {
- * 	return (
- * 		<Notice.Root intent="info">
- * 			<Notice.Title>Heading</Notice.Title>
- * 			<Notice.Description>Body text</Notice.Description>
- * 			<Notice.Actions>
- * 				<Notice.ActionButton>Action</Notice.ActionButton>
- * 			</Notice.Actions>
- * 			<Notice.CloseIconButton onClick={() => {}} />
- * 		</Notice.Root>
- * 	);
- * }
- * ```
  */
 export const Root = forwardRef< HTMLDivElement, RootProps >( function Notice(
 	{
