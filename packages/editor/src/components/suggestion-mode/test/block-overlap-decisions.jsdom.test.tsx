@@ -43,12 +43,26 @@ const levelTo = ( level: number ) =>
 		{ type: 'attribute-set', attribute: 'level', before: 2, after: level },
 	] );
 
+const insertPayload = ( clientId: string ) =>
+	payload( [
+		{
+			type: 'block-insert-after',
+			clientId,
+			blockName: HEADING,
+			anchorClientId: null,
+			parentClientId: null,
+		},
+	] );
+
 const NOTES: Record< number, any > = {
 	12: { id: 12, author: ANNE, meta: {} },
 	15: { id: 15, author: BOB, meta: {} },
 };
 
 function setup( suggestion: any ) {
+	const saves: any[] = [];
+	// Runs while a status write is in flight.
+	const control: { duringSave?: () => void } = {};
 	const registry = createRegistry();
 	registry.register( noticesStore );
 	registry.register( blockEditorStore );
@@ -57,10 +71,11 @@ function setup( suggestion: any ) {
 			reducer: ( state = {} ) => state,
 			actions: {
 				saveEntityRecord:
-					( kind: string, name: string, record: any ) =>
-					async () => ( {
-						id: record.id,
-					} ),
+					( kind: string, name: string, record: any ) => async () => {
+						saves.push( record );
+						control.duringSave?.();
+						return { id: record.id };
+					},
 			},
 			selectors: {
 				getEditedEntityRecord: () => null,
@@ -103,6 +118,18 @@ function setup( suggestion: any ) {
 		attributes: () => attributesOf( registry, block.clientId ),
 		order: () => registry.select( blockEditorStore ).getBlockOrder(),
 		provider: () => provider,
+		saves,
+		control,
+		// A peer's change to the block's suggestion, as sync delivers it.
+		receiveSuggestion: ( next: any ) =>
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( block.clientId, {
+					metadata: {
+						noteId: [ 12, 15 ],
+						...( next ? { suggestion: next } : {} ),
+					},
+				} ),
 	};
 }
 
@@ -216,16 +243,6 @@ describe( 'decisions on block suggestions from several authors', () => {
 			payload( [
 				{ type: 'block-remove', clientId, blockName: HEADING },
 			] );
-		const insert = ( clientId: string ) =>
-			payload( [
-				{
-					type: 'block-insert-after',
-					clientId,
-					blockName: HEADING,
-					anchorClientId: null,
-					parentClientId: null,
-				},
-			] );
 
 		it( 'accepting the removal removes the block', async () => {
 			const { block, order, provider } = setup( insertion );
@@ -262,7 +279,7 @@ describe( 'decisions on block suggestions from several authors', () => {
 				await provider().applySuggestion( {
 					commentId: 12,
 					clientId: block.clientId,
-					payload: insert( block.clientId ),
+					payload: insertPayload( block.clientId ),
 				} );
 			} );
 			expect( order() ).toContain( block.clientId );
@@ -279,10 +296,81 @@ describe( 'decisions on block suggestions from several authors', () => {
 				await provider().rejectSuggestion( {
 					commentId: 12,
 					clientId: block.clientId,
-					payload: insert( block.clientId ),
+					payload: insertPayload( block.clientId ),
 				} );
 			} );
 			expect( order() ).not.toContain( block.clientId );
 		} );
 	} );
+
+	describe.each( [ 'before the reject', 'while the reject is saving' ] )(
+		"when a peer's decision on Anne's suggestion syncs %s",
+		( timing ) => {
+			const insertion = {
+				type: 'pending-insert',
+				authorId: ANNE,
+				commentId: 12,
+			};
+			const bobRemoval = {
+				type: 'pending-remove',
+				authorId: BOB,
+				commentId: 15,
+			};
+			const { commentId: _unlinked, ...bobUnsaved } = bobLevel4;
+
+			it.each( [
+				[
+					"keeps Bob's proposal",
+					{ ...anneLevel3, nested: [ bobLevel4 ] },
+					bobLevel4,
+					() => levelTo( 3 ),
+				],
+				[
+					"keeps the inserted block and Bob's removal of it",
+					{ ...insertion, nested: [ bobRemoval ] },
+					bobRemoval,
+					insertPayload,
+				],
+				[
+					"keeps the inserted block and Bob's unsaved proposal",
+					{ ...insertion, nested: [ bobUnsaved ] },
+					bobUnsaved,
+					insertPayload,
+				],
+				[
+					'keeps the inserted block once its suggestion is gone',
+					insertion,
+					undefined,
+					insertPayload,
+				],
+			] )( '%s', async ( _label, before, after, makePayload ) => {
+				const harness = setup( before );
+				const { block, attributes, order, provider, saves } = harness;
+				if ( timing === 'before the reject' ) {
+					harness.receiveSuggestion( after );
+				} else {
+					harness.control.duringSave = () =>
+						harness.receiveSuggestion( after );
+				}
+				await act( async () => {
+					await provider().rejectSuggestion( {
+						commentId: 12,
+						clientId: block.clientId,
+						payload: makePayload( block.clientId ),
+					} );
+				} );
+				expect( order() ).toContain( block.clientId );
+				expect( attributes().metadata.suggestion ).toEqual( after );
+				// The note is still closed: Reject is the only way to do it.
+				expect( saves ).toEqual( [
+					expect.objectContaining( {
+						id: 12,
+						meta: expect.objectContaining( {
+							_wp_suggestion_status: 'rejected-unsaved',
+						} ),
+					} ),
+				] );
+			} );
+		}
+	);
 } );

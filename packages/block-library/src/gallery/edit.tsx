@@ -239,8 +239,15 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 			)
 	);
 
-	function isValidFileType( file: { type?: string; blob?: string } ) {
-		const mediaTypeSelector = file.type;
+	function isValidFileType( file: {
+		type?: string;
+		media_type?: string;
+		blob?: string;
+	} ) {
+		// In REST attachments, `type` is the post type (`'attachment'`) and
+		// the media type is in `media_type`. The core media frame and
+		// `File` use `type` for the media type.
+		const mediaTypeSelector = file.media_type || file.type;
 
 		return (
 			ALLOWED_MEDIA_TYPES.some(
