@@ -84,6 +84,8 @@ add_filter( 'rest_endpoints', 'gutenberg_register_autosaves_author_param' );
  *
  * @see https://core.trac.wordpress.org/ticket/62057
  *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
  * @param mixed                $dispatch_result Dispatch result, will be used if not empty.
  * @param WP_REST_Request      $request         Request used to generate the response.
  * @param string               $route           Route matched for the request.
@@ -91,6 +93,8 @@ add_filter( 'rest_endpoints', 'gutenberg_register_autosaves_author_param' );
  * @return mixed The autosave collection, or the unchanged dispatch result.
  */
 function gutenberg_get_autosaves_by_author( $dispatch_result, $request, $route, $handler ) {
+	global $wpdb;
+
 	$author_ids = $request['author'];
 
 	if (
@@ -104,11 +108,29 @@ function gutenberg_get_autosaves_by_author( $dispatch_result, $request, $route, 
 	}
 
 	$controller = is_array( $handler['callback'] ) ? $handler['callback'][0] : null;
-	// The permission callback has already checked access to the parent.
-	$parent = is_numeric( $request['id'] ) ? get_post( (int) $request['id'] ) : null;
-
-	if ( ! $controller instanceof WP_REST_Autosaves_Controller || ! $parent ) {
+	if ( ! $controller instanceof WP_REST_Autosaves_Controller || ! $wpdb instanceof wpdb ) {
 		return $dispatch_result;
+	}
+
+	// The controller resolves template IDs such as `theme//slug`, but the method
+	// is protected. The permission callback has already checked access.
+	$get_parent = ( new ReflectionMethod( $controller, 'get_parent' ) )->getClosure( $controller );
+	$parent     = $get_parent( $request['id'] );
+	if ( ! $parent instanceof WP_Post ) {
+		return $dispatch_result;
+	}
+
+	// Autosaves made before WordPress 3.6 have no "-v1" suffix, so match the prefix.
+	$autosave_ids = $wpdb->get_col(
+		$wpdb->prepare(
+			"SELECT ID FROM %i WHERE post_parent = %d AND post_type = 'revision' AND post_status = 'inherit' AND post_name LIKE %s",
+			$wpdb->posts,
+			$parent->ID,
+			$wpdb->esc_like( $parent->ID . '-autosave' ) . '%'
+		)
+	);
+	if ( ! $autosave_ids ) {
+		return rest_ensure_response( array() );
 	}
 
 	$autosaves = get_posts(
@@ -116,8 +138,7 @@ function gutenberg_get_autosaves_by_author( $dispatch_result, $request, $route, 
 			'post_type'        => 'revision',
 			'post_status'      => 'inherit',
 			'post_parent'      => $parent->ID,
-			// Unlike `name`, this does not make the query singular.
-			'post_name__in'    => array( $parent->ID . '-autosave-v1' ),
+			'post__in'         => wp_parse_id_list( $autosave_ids ),
 			'author__in'       => wp_parse_id_list( $author_ids ),
 			'orderby'          => array(
 				'date' => 'DESC',

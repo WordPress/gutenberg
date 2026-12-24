@@ -164,6 +164,85 @@ class Tests_Autosaves_Author_Param extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Autosaves made before WordPress 3.6 have no "-v1" suffix.
+	 *
+	 * @dataProvider data_legacy_autosave_name
+	 *
+	 * @param string $suffix What follows "{$post_id}-autosave" in the name.
+	 */
+	public function test_returns_an_autosave_with_a_legacy_name( string $suffix ): void {
+		global $wpdb;
+		$this->assertInstanceOf( wpdb::class, $wpdb );
+
+		$autosave_ids = $this->create_autosaves();
+		$author_id    = self::$editor_ids[1];
+
+		$wpdb->update(
+			$wpdb->posts,
+			array( 'post_name' => self::$post_id . '-autosave' . $suffix ),
+			array( 'ID' => $autosave_ids[ $author_id ] )
+		);
+		clean_post_cache( $autosave_ids[ $author_id ] );
+
+		$response = $this->get_autosaves( $author_id );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( $autosave_ids[ $author_id ] ), $this->pluck( $response ) );
+	}
+
+	/**
+	 * Data provider for test_returns_an_autosave_with_a_legacy_name().
+	 *
+	 * @return array<string, array{ string }>
+	 */
+	public function data_legacy_autosave_name(): array {
+		return array(
+			'no suffix'      => array( '' ),
+			'numeric suffix' => array( '-2' ),
+		);
+	}
+
+	/**
+	 * Template routes identify the parent by a string such as `theme//slug`.
+	 */
+	public function test_scopes_template_autosaves_by_author(): void {
+		$theme       = get_stylesheet();
+		$template_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_template',
+				'post_name'    => 'autosave-template',
+				'post_title'   => 'Autosave template',
+				'post_content' => 'Template content',
+			)
+		);
+		$this->assertIsInt( $template_id );
+		wp_set_post_terms( $template_id, $theme, 'wp_theme' );
+
+		$admin_ids = array();
+		foreach ( array( 'First', 'Second' ) as $content ) {
+			$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+			$this->assertIsInt( $admin_id );
+			wp_set_current_user( $admin_id );
+			$autosave_id = wp_create_post_autosave(
+				array(
+					'post_content' => $content,
+					'post_ID'      => $template_id,
+					'post_type'    => 'wp_template',
+				)
+			);
+			$this->assertIsInt( $autosave_id );
+			$admin_ids[] = $admin_id;
+		}
+
+		$request = new WP_REST_Request( 'GET', "/wp/v2/templates/{$theme}//autosave-template/autosaves" );
+		$request->set_param( 'author', $admin_ids[0] );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( $admin_ids[0] ), $this->pluck( $response, 'author' ) );
+	}
+
+	/**
 	 * A controller that overrides `get_items()` must keep answering requests.
 	 */
 	public function test_leaves_a_controller_with_its_own_get_items_alone(): void {
