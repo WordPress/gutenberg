@@ -44,6 +44,7 @@ test.describe( 'Notes in the site editor', () => {
 		await requestUtils.deleteAllComments( 'note' );
 		await requestUtils.deleteAllTemplates( 'wp_template' );
 		await requestUtils.deleteAllTemplates( 'wp_template_part' );
+		await requestUtils.deleteAllMenus();
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -298,6 +299,51 @@ test.describe( 'Notes in the site editor', () => {
 		await expect(
 			page.getByRole( 'menuitem', { name: 'Add note' } )
 		).toBeEnabled();
+	} );
+
+	test( 'does not offer notes on the items of a saved navigation menu', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		// The item's note ID would save to the menu, while the note itself
+		// would attach to the template.
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Notes Menu',
+			content:
+				'<!-- wp:navigation-link {"label":"Menu item","url":"https://example.com","kind":"custom"} /-->',
+		} );
+		const template = await requestUtils.createTemplate( 'wp_template', {
+			slug: 'notes-template-with-menu',
+			title: 'Notes Template With Menu',
+			content: `<!-- wp:navigation {"ref":${ menu.id },"overlayMenu":"never"} /-->`,
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: template.id,
+			postType: 'wp_template',
+			canvas: 'edit',
+		} );
+
+		// The Navigation block itself saves to the template, so it takes notes.
+		const navigation = editor.canvas.getByRole( 'document', {
+			name: 'Block: Navigation',
+		} );
+		await editor.selectBlocks( navigation );
+		await editor.clickBlockToolbarButton( 'Options' );
+		await expect(
+			page.getByRole( 'menuitem', { name: 'Add note' } )
+		).toBeEnabled();
+		await page.keyboard.press( 'Escape' );
+
+		await editor.selectBlocks(
+			navigation.getByRole( 'document', { name: 'Block: Custom Link' } )
+		);
+		await editor.clickBlockToolbarButton( 'Options' );
+		await expect(
+			page.getByRole( 'menuitem', { name: 'Add note' } )
+		).toBeDisabled();
 	} );
 
 	test( 'does not offer notes on a pristine theme template', async ( {

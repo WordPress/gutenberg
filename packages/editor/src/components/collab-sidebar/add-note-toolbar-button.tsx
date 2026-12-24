@@ -9,6 +9,7 @@ import { getUnregisteredTypeHandlerName } from '@wordpress/blocks';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { comment as commentIcon } from '@wordpress/icons';
 import { unlock } from '../../lock-unlock';
+import { getSeparatelySavedAncestor } from './utils/note-target';
 
 const { NoteIconToolbarSlotFill } = unlock( blockEditorPrivateApis );
 
@@ -25,8 +26,7 @@ function NoteToolbarButton( {
 }: NoteToolbarButtonProps ) {
 	const { canAddNote, shortcut } = useSelect(
 		( select ) => {
-			const { getBlockName, isBlockValid, getBlockParentsByBlockName } =
-				select( blockEditorStore );
+			const { getBlockName, isBlockValid } = select( blockEditorStore );
 			return {
 				canAddNote: clientIds.every( ( clientId: string ) => {
 					const blockName = getBlockName( clientId );
@@ -34,10 +34,7 @@ function NoteToolbarButton( {
 						isBlockValid( clientId ) &&
 						blockName !== 'core/freeform' &&
 						blockName !== getUnregisteredTypeHandlerName() &&
-						! getBlockParentsByBlockName(
-							clientId,
-							'core/template-part'
-						).length
+						! getSeparatelySavedAncestor( select, clientId )
 					);
 				} ),
 				shortcut: select(

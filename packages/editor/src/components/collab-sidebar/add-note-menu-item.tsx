@@ -8,6 +8,7 @@ import { useSelect } from '@wordpress/data';
 import { getUnregisteredTypeHandlerName } from '@wordpress/blocks';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { unlock } from '../../lock-unlock';
+import { getSeparatelySavedAncestor } from './utils/note-target';
 
 const { NoteIconSlotFill } = unlock( blockEditorPrivateApis );
 
@@ -20,10 +21,9 @@ function NoteMenuItem( {
 	onClick: () => void;
 	isDistractionFree?: boolean;
 } ) {
-	const { isValid, isClassicBlock, isInTemplatePart, shortcut } = useSelect(
+	const { isValid, isClassicBlock, savedByAncestor, shortcut } = useSelect(
 		( select ) => {
-			const { getBlockName, isBlockValid, getBlockParentsByBlockName } =
-				select( blockEditorStore );
+			const { getBlockName, isBlockValid } = select( blockEditorStore );
 			return {
 				isValid: clientIds.every(
 					( clientId ) =>
@@ -34,13 +34,11 @@ function NoteMenuItem( {
 				isClassicBlock: clientIds.some(
 					( clientId ) => getBlockName( clientId ) === 'core/freeform'
 				),
-				isInTemplatePart: clientIds.some(
-					( clientId ) =>
-						getBlockParentsByBlockName(
-							clientId,
-							'core/template-part'
-						).length > 0
-				),
+				savedByAncestor: clientIds
+					.map( ( clientId ) =>
+						getSeparatelySavedAncestor( select, clientId )
+					)
+					.find( Boolean ),
 				shortcut: select(
 					keyboardShortcutsStore
 				).getShortcutRepresentation( 'core/editor/new-note' ),
@@ -53,7 +51,8 @@ function NoteMenuItem( {
 		return null;
 	}
 
-	const isDisabled = isDistractionFree || isClassicBlock || isInTemplatePart;
+	const isDisabled =
+		isDistractionFree || isClassicBlock || !! savedByAncestor;
 
 	let infoText: string | undefined;
 
@@ -61,10 +60,10 @@ function NoteMenuItem( {
 		infoText = __( 'Notes are disabled in distraction free mode.' );
 	} else if ( isClassicBlock ) {
 		infoText = __( 'Convert to blocks to add notes.' );
-	} else if ( isInTemplatePart ) {
-		// The block saves to the template part, but its notes would attach to
-		// the template, so they'd be lost from the part.
+	} else if ( savedByAncestor === 'core/template-part' ) {
 		infoText = __( 'Edit the template part to add notes.' );
+	} else if ( savedByAncestor === 'core/navigation' ) {
+		infoText = __( 'Add notes to the Navigation block instead.' );
 	}
 
 	return (

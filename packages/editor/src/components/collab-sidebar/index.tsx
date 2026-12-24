@@ -29,6 +29,7 @@ import {
 	useNoteThreads,
 	usePickNote,
 } from './hooks';
+import { getSeparatelySavedAncestor } from './utils/note-target';
 import type { NoteId } from './utils/types';
 import PostTypeSupportCheck from '../post-type-support-check';
 import { CanvasMargin } from '../visual-editor/canvas-margin';
@@ -46,11 +47,8 @@ function NotesSidebar( {
 	const { ref: canvasMarginRef } = useSlot( CanvasMargin.name );
 
 	const { clientIds, canAddNote } = useSelect( ( select ) => {
-		const {
-			getSelectedBlockClientIds,
-			getBlockName,
-			getBlockParentsByBlockName,
-		} = select( blockEditorStore );
+		const { getSelectedBlockClientIds, getBlockName } =
+			select( blockEditorStore );
 		const _clientIds = getSelectedBlockClientIds();
 		return {
 			clientIds: _clientIds,
@@ -59,8 +57,7 @@ function NotesSidebar( {
 				_clientIds.every(
 					( id ) =>
 						getBlockName( id ) !== 'core/freeform' &&
-						! getBlockParentsByBlockName( id, 'core/template-part' )
-							.length
+						! getSeparatelySavedAncestor( select, id )
 				),
 		};
 	}, [] );
