@@ -3,9 +3,9 @@ import styles from './view-tab-count.module.css';
 interface ViewTabCountProps {
 	/**
 	 * The number of items the view holds. Nothing is rendered when it is
-	 * `undefined`.
+	 * `null` or `undefined`.
 	 */
-	count?: number;
+	count?: number | null;
 }
 
 /**

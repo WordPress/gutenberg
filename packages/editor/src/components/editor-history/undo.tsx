@@ -1,5 +1,5 @@
 import { __, isRTL } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { displayShortcut } from '@wordpress/keycodes';
 import { undo as undoIcon, redo as redoIcon } from '@wordpress/icons';
@@ -17,7 +17,7 @@ function EditorHistoryUndo(
 	);
 	const { undo } = useDispatch( editorStore );
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			{ ...props }
 			ref={ ref }
