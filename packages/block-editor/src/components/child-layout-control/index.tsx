@@ -10,6 +10,7 @@ import { InputControl, Stack } from '@wordpress/ui';
 import { __, _x } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { useBlockEditContext } from '../block-edit/context';
 import { useGetNumberOfBlocksBeforeCell } from '../grid/use-get-number-of-blocks-before-cell';
 import { store as blockEditorStore } from '../../store';
 import { useSettings } from '../use-settings';
@@ -141,7 +142,15 @@ function FlexControls( {
 }: ChildLayoutControlsProps ) {
 	const { selfStretch, flexSize } = childLayout;
 	const { orientation = 'horizontal' } = parentLayout ?? {};
+	const { name } = useBlockEditContext();
+	// A Spacer has no intrinsic width, so fitting its contents collapses it.
+	const canFit = name !== 'core/spacer' || orientation !== 'horizontal';
 	const flexControlValue = selfStretch || FLEX_CHILD_LAYOUT_VALUES.fit;
+	// Leave the control unselected for existing Spacers saved with Fit.
+	const selectedValue =
+		! canFit && flexControlValue === FLEX_CHILD_LAYOUT_VALUES.fit
+			? undefined
+			: flexControlValue;
 	const hasFlexSizeValue = isFlexSizeValue( flexControlValue );
 	const hasFlexValue = () => !! selfStretch;
 	const flexResetLabel =
@@ -166,7 +175,7 @@ function FlexControls( {
 	};
 
 	useEffect( () => {
-		if ( isFlexSizeValue( selfStretch ) && ! flexSize ) {
+		if ( canFit && isFlexSizeValue( selfStretch ) && ! flexSize ) {
 			onChange( {
 				...childLayout,
 				selfStretch: FLEX_CHILD_LAYOUT_VALUES.fit,
@@ -186,8 +195,10 @@ function FlexControls( {
 		>
 			<ToggleGroupControl
 				label={ childLayoutOrientation( parentLayout ) }
-				value={ flexControlValue }
-				help={ helpText( flexControlValue, parentLayout ) }
+				value={ selectedValue }
+				help={
+					selectedValue && helpText( selectedValue, parentLayout )
+				}
 				onChange={ ( value ) => {
 					// The options have string values.
 					const newFlexSize = isFlexSizeValue( value as string )
@@ -200,14 +211,16 @@ function FlexControls( {
 				} }
 				isBlock
 			>
-				<ToggleGroupControlOption
-					key={ FLEX_CHILD_LAYOUT_VALUES.fit }
-					value={ FLEX_CHILD_LAYOUT_VALUES.fit }
-					label={ _x(
-						'Fit',
-						'Intrinsic block width in flex layout'
-					) }
-				/>
+				{ canFit && (
+					<ToggleGroupControlOption
+						key={ FLEX_CHILD_LAYOUT_VALUES.fit }
+						value={ FLEX_CHILD_LAYOUT_VALUES.fit }
+						label={ _x(
+							'Fit',
+							'Intrinsic block width in flex layout'
+						) }
+					/>
+				) }
 				<ToggleGroupControlOption
 					key={ FLEX_CHILD_LAYOUT_VALUES.grow }
 					value={ FLEX_CHILD_LAYOUT_VALUES.grow }

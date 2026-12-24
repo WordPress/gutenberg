@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
 import type { useDispatch } from '@wordpress/data';
+import { BlockEditContextProvider } from '../../block-edit/context';
 import ChildLayoutControl from '../';
 import type { ChildLayoutControlProps } from '../types';
 
@@ -57,14 +58,19 @@ describe( 'ChildLayoutControl', () => {
 		vi.clearAllMocks();
 	} );
 
-	function renderControl( props: Partial< ChildLayoutControlProps > ) {
+	function renderControl(
+		props: Partial< ChildLayoutControlProps >,
+		blockName = 'core/paragraph'
+	) {
 		return render(
 			<ToolsPanel
 				label="Dimensions"
 				resetAll={ vi.fn() }
 				panelId="client-id"
 			>
-				<ChildLayoutControl { ...baseProps } { ...props } />
+				<BlockEditContextProvider value={ { name: blockName } }>
+					<ChildLayoutControl { ...baseProps } { ...props } />
+				</BlockEditContextProvider>
 			</ToolsPanel>
 		);
 	}
@@ -148,6 +154,86 @@ describe( 'ChildLayoutControl', () => {
 		expect( onChange ).toHaveBeenCalledWith( {
 			columnSpan: 1,
 		} );
+	} );
+
+	it( 'offers Grow, Max and Fixed but hides Fit for a Spacer in a Row', async () => {
+		renderControl(
+			{
+				parentLayout: { type: 'flex' },
+				value: { selfStretch: 'fixed', flexSize: '100px' },
+			},
+			'core/spacer'
+		);
+
+		expect(
+			await screen.findByRole( 'radio', { name: 'Max' } )
+		).toBeChecked();
+		expect( screen.getByRole( 'radio', { name: 'Grow' } ) ).toBeEnabled();
+		expect( screen.getByRole( 'radio', { name: 'Fixed' } ) ).toBeEnabled();
+		expect(
+			screen.queryByRole( 'radio', { name: 'Fit' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'keeps Fixed selected when reopening a Spacer with an empty width', async () => {
+		const onChange = vi.fn();
+		renderControl(
+			{
+				parentLayout: { type: 'flex' },
+				value: { selfStretch: 'fixedNoShrink', flexSize: null },
+				onChange,
+			},
+			'core/spacer'
+		);
+
+		expect(
+			await screen.findByRole( 'radio', { name: 'Fixed' } )
+		).toBeChecked();
+		expect( onChange ).not.toHaveBeenCalled();
+	} );
+
+	it( 'leaves a Spacer saved with Fit unchanged until a width is chosen', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderControl(
+			{
+				parentLayout: { type: 'flex', orientation: 'horizontal' },
+				value: { selfStretch: 'fit', flexSize: null },
+				onChange,
+			},
+			'core/spacer'
+		);
+
+		expect( onChange ).not.toHaveBeenCalled();
+		expect( screen.queryByText( 'Fit contents.' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'radio', { checked: true } )
+		).not.toBeInTheDocument();
+
+		await user.click( screen.getByRole( 'radio', { name: 'Grow' } ) );
+		expect( onChange ).toHaveBeenCalledWith( {
+			selfStretch: 'fill',
+			flexSize: null,
+		} );
+	} );
+
+	it( 'keeps Fit available for a Paragraph in a Row', async () => {
+		renderControl( { parentLayout: { type: 'flex' } } );
+
+		expect(
+			await screen.findByRole( 'radio', { name: 'Fit' } )
+		).toBeChecked();
+	} );
+
+	it( 'keeps Fit available for the height of a Spacer in a Stack', async () => {
+		renderControl(
+			{ parentLayout: { type: 'flex', orientation: 'vertical' } },
+			'core/spacer'
+		);
+
+		expect(
+			await screen.findByRole( 'radio', { name: 'Fit' } )
+		).toBeChecked();
 	} );
 
 	it( 'shows legacy fixed flex sizing as max', async () => {
