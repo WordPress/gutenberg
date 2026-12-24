@@ -6,23 +6,23 @@
  */
 
 /**
- * Uses the assigned posts page for its title and featured image outside the loop.
+ * Supplies the assigned posts page as the default block context outside the loop.
  *
- * @param array $context      Block context.
- * @param array $parsed_block Parsed block.
- * @return array Filtered block context.
+ * @param array<string, mixed> $context      Block context.
+ * @param array<string, mixed> $parsed_block Parsed block.
+ * @param WP_Block|null        $parent_block Parent block, or null for a top-level block.
+ * @return array<string, mixed> Filtered block context.
  */
-function gutenberg_render_posts_page_context( $context, $parsed_block ) {
+function gutenberg_render_posts_page_context( $context, $parsed_block, $parent_block ) {
 	global $wp_query;
 
-	if ( empty( $wp_query->is_posts_page ) || in_the_loop() ||
-		! in_array( $parsed_block['blockName'], array( 'core/post-title', 'core/post-featured-image' ), true )
-	) {
+	// Nested blocks inherit this context unless a parent supplies its own.
+	if ( null !== $parent_block || ! ( $wp_query instanceof WP_Query ) || ! $wp_query->is_posts_page || in_the_loop() ) {
 		return $context;
 	}
 
-	// Only replace the default context inherited from the first post.
-	if ( isset( $context['postId'] ) && ( $wp_query->posts[0]->ID ?? null ) !== $context['postId'] ) {
+	// Preserve an explicitly supplied post instead of replacing it with the posts page.
+	if ( isset( $context['postId'] ) && ( $wp_query->post->ID ?? null ) !== $context['postId'] ) {
 		return $context;
 	}
 
@@ -35,4 +35,4 @@ function gutenberg_render_posts_page_context( $context, $parsed_block ) {
 	return $context;
 }
 // Run before Post Template supplies each loop item's context at priority 1.
-add_filter( 'render_block_context', 'gutenberg_render_posts_page_context', 0, 2 );
+add_filter( 'render_block_context', 'gutenberg_render_posts_page_context', 0, 3 );

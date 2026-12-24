@@ -14,12 +14,19 @@ class Tests_Render_Posts_Page extends WP_UnitTestCase {
 
 		$this->page_id = self::factory()->post->create(
 			array(
-				'post_type'  => 'page',
-				'post_title' => 'Blog',
+				'post_type'    => 'page',
+				'post_title'   => 'Blog',
+				'post_excerpt' => 'Blog introduction',
 			)
 		);
-		self::factory()->post->create( array( 'post_title' => 'First article' ) );
-		self::factory()->post->create( array( 'post_title' => 'Second article' ) );
+		foreach ( array( 'First', 'Second' ) as $label ) {
+			self::factory()->post->create(
+				array(
+					'post_title'   => "$label article",
+					'post_excerpt' => "$label summary",
+				)
+			);
+		}
 
 		update_option( 'show_on_front', 'page' );
 		update_option( 'page_on_front', self::factory()->post->create( array( 'post_type' => 'page' ) ) );
@@ -52,11 +59,29 @@ class Tests_Render_Posts_Page extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Blog</h2>', $html );
 	}
 
-	public function test_shows_each_post_title_inside_the_query_loop() {
-		$html = do_blocks( '<!-- wp:query {"query":{"inherit":true}} --><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --><!-- /wp:query -->' );
+	public function test_shows_page_excerpt_in_a_group_outside_the_loop() {
+		$html = do_blocks( '<!-- wp:group --><div class="wp-block-group"><!-- wp:post-excerpt /--></div><!-- /wp:group -->' );
+
+		$this->assertStringContainsString( 'Blog introduction', $html );
+	}
+
+	public function test_preserves_explicit_post_context_outside_the_loop() {
+		$context = array(
+			'postId'   => self::factory()->post->create(),
+			'postType' => 'post',
+		);
+
+		$this->assertSame( $context, apply_filters( 'render_block_context', $context, array( 'blockName' => 'core/post-excerpt' ), null ) );
+	}
+
+	public function test_shows_each_post_title_and_excerpt_inside_the_query_loop() {
+		$html = do_blocks( '<!-- wp:query {"query":{"inherit":true}} --><!-- wp:post-template --><!-- wp:post-title /--><!-- wp:post-excerpt /--><!-- /wp:post-template --><!-- /wp:query -->' );
 
 		$this->assertStringContainsString( '>First article</h2>', $html );
 		$this->assertStringContainsString( '>Second article</h2>', $html );
 		$this->assertStringNotContainsString( '>Blog</h2>', $html );
+		$this->assertStringContainsString( 'First summary', $html );
+		$this->assertStringContainsString( 'Second summary', $html );
+		$this->assertStringNotContainsString( 'Blog introduction', $html );
 	}
 }
