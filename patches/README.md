@@ -21,11 +21,3 @@ The `onPointerEnterCapture` and `onPointerLeaveCapture` events were removed. The
 to remove those events as well.
 
 See https://github.com/facebook/react/pull/17883.
-
-### `patches/react-devtools-core+4.28.5.patch`
-
-No notes.
-
-### `patches/react-native+0.73.3.patch`
-
-No notes.
