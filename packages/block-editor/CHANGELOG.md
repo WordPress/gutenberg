@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Any block type that provides the `pattern/overrides` context now hosts synced pattern editing, not only `core/block` ([#80182](https://github.com/WordPress/gutenberg/pull/80182)).
+
 ### Enhancements
 
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
@@ -35,7 +39,6 @@
 
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
--   Any block type that provides the `pattern/overrides` context now hosts synced pattern editing, not only `core/block` ([#80182](https://github.com/WordPress/gutenberg/pull/80182)).
 
 ### Enhancements
 
