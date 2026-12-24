@@ -15,7 +15,7 @@ import {
 	Placeholder,
 	Spinner as WCSpinner,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import { reset as resetIcon } from '@wordpress/icons';
@@ -30,10 +30,6 @@ import { getResolvedValue } from '@wordpress/global-styles-engine';
 import type { ComponentProps, RefObject } from 'react';
 import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
 import { hasBackgroundImageValue } from '../global-styles/background-panel';
-import {
-	InheritanceResetButton,
-	isGlobalStylesInheritanceIndicatorUIEnabled,
-} from '../global-styles/inheritance';
 import { useToolsPanelItemPopoverProps } from '../global-styles/utils';
 import { setImmutably } from '../../utils/object';
 import MediaReplaceFlow from '../media-replace-flow';
@@ -189,9 +185,9 @@ function InspectorImagePreviewItem( {
 	};
 
 	return as === 'button' ? (
-		<Button __next40pxDefaultSize { ...restToggleProps }>
+		<WCButton __next40pxDefaultSize { ...restToggleProps }>
 			{ renderPreviewContent() }
-		</Button>
+		</WCButton>
 	) : (
 		renderPreviewContent()
 	);
@@ -205,7 +201,6 @@ function BackgroundControlsPanel( {
 	onToggle: onToggleCallback = noop,
 	hasImageValue,
 	onReset,
-	hasLocalOverride,
 	containerRef,
 }: BackgroundControlsPanelProps ) {
 	const popoverProps = {
@@ -218,7 +213,7 @@ function BackgroundControlsPanel( {
 	}
 
 	// `getFilename` returns nothing for a missing URL.
-	const imgLabel = label || getFilename( imgUrl as string ) || __( 'Image' );
+	const imgLabel = label || getFilename( imgUrl ) || __( 'Image' );
 
 	return (
 		<Dropdown
@@ -244,38 +239,24 @@ function BackgroundControlsPanel( {
 							as="button"
 							onToggleCallback={ onToggleCallback }
 						/>
-						{ onReset &&
-							( hasLocalOverride ? (
-								<InheritanceResetButton
-									className="block-editor-global-styles-background-panel__reset"
-									onResetToInherited={ () => {
-										onReset();
-										// Close the dropdown if open.
-										if ( isOpen ) {
-											onToggle();
-										}
-										// Focus the toggle button.
-										focusToggleButton( containerRef );
-									} }
-								/>
-							) : (
-								<Button
-									__next40pxDefaultSize
-									label={ __( 'Reset' ) }
-									className="block-editor-global-styles-background-panel__reset"
-									size="small"
-									icon={ resetIcon }
-									onClick={ () => {
-										onReset();
-										// Close the dropdown if open.
-										if ( isOpen ) {
-											onToggle();
-										}
-										// Focus the toggle button.
-										focusToggleButton( containerRef );
-									} }
-								/>
-							) ) }
+						{ onReset && (
+							<WCButton
+								__next40pxDefaultSize
+								label={ __( 'Reset' ) }
+								className="block-editor-global-styles-background-panel__reset"
+								size="small"
+								icon={ resetIcon }
+								onClick={ () => {
+									onReset();
+									// Close the dropdown if open.
+									if ( isOpen ) {
+										onToggle();
+									}
+									// Focus the toggle button.
+									focusToggleButton( containerRef );
+								} }
+							/>
+						) }
 					</>
 				);
 			} }
@@ -446,7 +427,7 @@ function BackgroundImageControls( {
 	// an inherited image stores the `'none'` sentinel string.
 	const currentURL = /^https?:\/\//.test( rawURL ?? '' ) ? rawURL : undefined;
 	// `getFilename` returns nothing for a missing URL.
-	const imgLabel = title || getFilename( url as string ) || __( 'Image' );
+	const imgLabel = title || getFilename( url ) || __( 'Image' );
 
 	return (
 		<div className="block-editor-global-styles-background-panel__image-tools-panel-item">
@@ -472,7 +453,7 @@ function BackgroundImageControls( {
 					/>
 				}
 				renderToggle={ ( props ) => (
-					<Button { ...props } __next40pxDefaultSize />
+					<WCButton { ...props } __next40pxDefaultSize />
 				) }
 				onError={ onUploadError }
 				onReset={ () => {
@@ -739,7 +720,6 @@ export default function BackgroundImagePanel( {
 	inheritedValue = value,
 	settings,
 	defaultValues = {},
-	showInheritanceLabelIndicators = isGlobalStylesInheritanceIndicatorUIEnabled(),
 }: BackgroundImageControlProps ) {
 	/*
 	 * Resolve inherited `ref` pointers for background controls.
@@ -782,6 +762,7 @@ export default function BackgroundImagePanel( {
 		onChange(
 			setImmutably( value, [ 'background' ], {
 				gradient: value?.background?.gradient,
+				backgroundClip: value?.background?.backgroundClip,
 			} )
 		);
 
@@ -793,14 +774,6 @@ export default function BackgroundImagePanel( {
 	const localHasImageValue = hasBackgroundImageValue( value );
 	const hasImageValue =
 		localHasImageValue || hasBackgroundImageValue( resolvedInheritedValue );
-	// The blue-dot local-override affordance is part of the inherited-value
-	// treatment. When that treatment is disabled (e.g. in the Global Styles
-	// panel, where the edited value *is* the global style rather than a local
-	// override of it), fall back to the plain reset control.
-	const hasLocalOverride =
-		showInheritanceLabelIndicators &&
-		localHasImageValue &&
-		hasBackgroundImageValue( resolvedInheritedValue );
 
 	const imageValue =
 		value?.background?.backgroundImage ||
@@ -833,7 +806,6 @@ export default function BackgroundImagePanel( {
 					url={ url }
 					onToggle={ setIsDropDownOpen }
 					hasImageValue={ hasImageValue }
-					hasLocalOverride={ hasLocalOverride }
 					onReset={ localHasImageValue ? resetBackground : undefined }
 					containerRef={ containerRef }
 				>

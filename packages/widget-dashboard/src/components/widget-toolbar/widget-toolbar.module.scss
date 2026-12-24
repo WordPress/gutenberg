@@ -1,0 +1,11 @@
+.widget-toolbar {
+	padding: var(--wpds-dimension-padding-xs);
+	background: var(--wpds-color-background-surface-neutral-strong);
+}
+
+.elevated {
+	// The shadow token draws the edge. The border is transparent, so it only
+	// shows in forced-colors mode, which draws it in `CanvasText`.
+	border: var(--wpds-border-width-xs) solid transparent;
+	box-shadow: var(--wpds-shadow-outer-xs);
+}

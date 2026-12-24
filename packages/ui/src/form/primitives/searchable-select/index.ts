@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '../combobox/loading-indicator';
 import { Item } from './item';
 import { Trigger } from './trigger';
 import { ItemDescription } from '../combobox/item-description';
@@ -17,10 +18,9 @@ Group.displayName = 'SearchableSelect.Group';
 GroupLabel.displayName = 'SearchableSelect.GroupLabel';
 
 /**
- * A searchable single-selection component, with support for
- * a creatable footer action.
- *
- * Prefer `SearchableSelectControl` when using with a standard label and description.
+ * A searchable single-selection component, with support for a creatable footer
+ * action. Prefer `SearchableSelectControl` when using with a standard label and
+ * description.
  */
 export const SearchableSelect = Object.assign( _SearchableSelect, {
 	/**
@@ -31,6 +31,7 @@ export const SearchableSelect = Object.assign( _SearchableSelect, {
 	Item,
 	ItemLabel,
 	ItemDescription,
+	LoadingIndicator,
 	Group,
 	GroupLabel,
 	Separator,

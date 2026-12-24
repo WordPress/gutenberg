@@ -1,5 +1,4 @@
-import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
-import type { BlockType } from '@wordpress/blocks';
+import { getBlockSupport } from '@wordpress/blocks';
 import { useMemo, useCallback } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -9,7 +8,6 @@ import {
 	useHasTypographyPanel,
 } from '../components/global-styles/typography-panel';
 import { useResolvedStyle } from '../components/global-styles/inherited-value-context';
-import { LINE_HEIGHT_SUPPORT_KEY } from './line-height';
 import { FONT_FAMILY_SUPPORT_KEY } from './font-family';
 import { FONT_SIZE_SUPPORT_KEY } from './font-size';
 import { TEXT_ALIGN_SUPPORT_KEY } from './text-align';
@@ -26,6 +24,7 @@ import {
 import useBlockColorContrastWarning from './contrast-checker';
 import type { PanelStyle } from '../components/global-styles/types';
 import type {
+	ResetAllContext,
 	ResetAllFilter,
 	StyleInspectorControlProps,
 	TypographyAttributes,
@@ -39,6 +38,7 @@ function omit< T extends object >( object: T, keys: string[] ) {
 	) as Partial< T >;
 }
 
+const LINE_HEIGHT_SUPPORT_KEY = 'typography.lineHeight';
 const LETTER_SPACING_SUPPORT_KEY = 'typography.__experimentalLetterSpacing';
 const TEXT_TRANSFORM_SUPPORT_KEY = 'typography.__experimentalTextTransform';
 const TEXT_DECORATION_SUPPORT_KEY = 'typography.__experimentalTextDecoration';
@@ -161,8 +161,14 @@ function TypographyInspectorControl( {
 	resetAllFilter,
 }: StyleInspectorControlProps ) {
 	const attributesResetAllFilter = useCallback(
-		( attributes: TypographyAttributes ) => {
-			const existingStyle = attributesToStyle( attributes );
+		( attributes: TypographyAttributes, context?: ResetAllContext ) => {
+			// "Reset all" passes `style` as the first argument and the block's other
+			// attributes in `context`. A palette text color is saved in `textColor`,
+			// so add it, or the reset can't tell that the link color matches it.
+			const existingStyle = attributesToStyle( {
+				textColor: context?.attributes?.textColor as string | undefined,
+				...attributes,
+			} );
 			const updatedStyle = resetAllFilter( existingStyle );
 			return {
 				...attributes,
@@ -325,13 +331,17 @@ export function TypographyPanel( {
 				setAttributes( newAttributes );
 			};
 
-	// Link color failures are reported by the Elements panel, which owns the
-	// link color selection.
+	// The Elements panel reports link color failures and the Background panel
+	// a solid color clipped to the text, since those panels own the colors.
+	const hasTextGradient =
+		'text' === value?.background?.backgroundClip &&
+		!! value?.background?.gradient;
+	// The Gradient control shows without the text color setting.
 	const enableContrastChecking =
 		! value?.color?.gradient &&
-		'text' !== value?.background?.backgroundClip &&
-		!! value?.color?.text &&
-		settings?.color?.text &&
+		( 'text' === value?.background?.backgroundClip
+			? hasTextGradient
+			: !! value?.color?.text && settings?.color?.text ) &&
 		false !== getBlockSupport( name, [ 'color', 'enableContrastChecker' ] );
 
 	const contrastWarning = useBlockColorContrastWarning( {
@@ -339,9 +349,13 @@ export function TypographyPanel( {
 		name,
 		enabled: !! enableContrastChecking,
 		checkLinkColor: false,
-		messageOverride: __(
-			'This color has poor contrast against the background. Consider increasing contrast.'
-		),
+		messageOverride: hasTextGradient
+			? __(
+					'Part of this gradient has poor contrast against the background. Consider increasing contrast.'
+				)
+			: __(
+					'This color has poor contrast against the background. Consider increasing contrast.'
+				),
 	} );
 
 	if ( ! isEnabled ) {
@@ -378,9 +392,3 @@ export function TypographyPanel( {
 		/>
 	);
 }
-
-export const hasTypographySupport = ( blockName: string | BlockType ) => {
-	return TYPOGRAPHY_SUPPORT_KEYS.some( ( key ) =>
-		hasBlockSupport( blockName, key )
-	);
-};

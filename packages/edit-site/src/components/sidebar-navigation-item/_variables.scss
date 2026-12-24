@@ -1,0 +1,4 @@
+@use "@wordpress/base-styles/variables" as *;
+
+// The minimum height of an item in a sidebar navigation list.
+$sidebar-navigation-item-min-height: $grid-unit-50;
