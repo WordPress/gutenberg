@@ -154,6 +154,69 @@ describe( 'theme.json schema', () => {
 		);
 	} );
 
+	test.each( [
+		[ 'root styles', { typography: { fontSize: '16' } } ],
+		[
+			'block styles',
+			{
+				blocks: {
+					'core/paragraph': { typography: { fontSize: '18' } },
+				},
+			},
+		],
+		[
+			'element styles',
+			{ elements: { h1: { typography: { fontSize: '2.5' } } } },
+		],
+	] )( 'rejects a unitless font size in %s', ( _, styles ) => {
+		expect( ajv.validate( themeSchema, { version: 3, styles } ) ).toBe(
+			false
+		);
+	} );
+
+	test( 'rejects a unitless font size preset', () => {
+		const theme = {
+			version: 3,
+			settings: {
+				typography: {
+					fontSizes: [ { name: 'Large', slug: 'large', size: '22' } ],
+				},
+			},
+		};
+
+		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
+	} );
+
+	test( 'accepts font sizes with a unit, a function or a preset reference', () => {
+		const theme = {
+			version: 3,
+			settings: {
+				typography: {
+					fontSizes: [
+						{ name: 'Large', slug: 'large', size: '1.375rem' },
+						{
+							name: 'Huge',
+							slug: 'huge',
+							size: 'clamp(2rem, 5vw, 3rem)',
+						},
+					],
+				},
+			},
+			styles: {
+				typography: { fontSize: '16px' },
+				elements: {
+					h1: {
+						typography: {
+							fontSize: 'var:preset|font-size|huge',
+						},
+					},
+				},
+			},
+		};
+
+		expect( ajv.validate( themeSchema, theme ) ).toBe( true );
+	} );
+
 	test( 'accepts a block gap with a unit or a preset reference', () => {
 		const theme = {
 			version: 3,

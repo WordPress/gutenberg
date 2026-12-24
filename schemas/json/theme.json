@@ -17,15 +17,17 @@
 			},
 			"additionalProperties": false
 		},
-		"lengthValue": {
+		"lengthString": {
 			"description": "A CSS length value with a unit, such as \"10px\" or \"1.5rem\". Unitless numbers (for example, \"0\" or \"9\") are not allowed.",
+			"type": "string",
+			"not": {
+				"pattern": "^\\s*[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?\\s*$"
+			}
+		},
+		"lengthValue": {
+			"description": "A CSS length value with a unit, or a reference to another value.",
 			"oneOf": [
-				{
-					"type": "string",
-					"not": {
-						"pattern": "^\\s*[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?\\s*$"
-					}
-				},
+				{ "$ref": "#/definitions/lengthString" },
 				{ "$ref": "#/definitions/refComplete" }
 			]
 		},
@@ -821,7 +823,7 @@
 									},
 									"size": {
 										"description": "CSS font-size value, including units.",
-										"type": "string"
+										"$ref": "#/definitions/lengthString"
 									},
 									"fluid": {
 										"description": "Specifies the minimum and maximum font size value of a fluid font size. Set to `false` to bypass fluid calculations and use the static `size` value.",
@@ -1978,10 +1980,7 @@
 						},
 						"fontSize": {
 							"description": "Sets the `font-size` CSS property.",
-							"oneOf": [
-								{ "type": "string" },
-								{ "$ref": "#/definitions/refComplete" }
-							]
+							"$ref": "#/definitions/lengthValue"
 						},
 						"fontStyle": {
 							"description": "Sets the `font-style` CSS property.",
