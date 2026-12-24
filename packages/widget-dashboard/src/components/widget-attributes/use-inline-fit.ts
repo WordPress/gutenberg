@@ -1,18 +1,11 @@
-/**
- * External dependencies
- */
 import type { Ref } from 'react';
-
-/**
- * WordPress dependencies
- */
 import { useResizeObserver } from '@wordpress/compose';
 import { useState } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import { useWidgetHeaderAvailableSize } from '../widget-header/widget-header-fit';
+
+// Spare room (px) the collapsed controls need before they expand again, so
+// a tile resized around the threshold cannot flip between presentations.
+const EXPAND_BUFFER = 16;
 
 interface InlineFitOptions {
 	/**
@@ -50,22 +43,25 @@ export function useInlineFit( options: InlineFitOptions = {} ): InlineFit {
 
 	const availableSize = useWidgetHeaderAvailableSize();
 	const [ naturalSize, setNaturalSize ] = useState( 0 );
+	const [ held, setHeld ] = useState( false );
 
 	const measureRef = useResizeObserver< HTMLDivElement >( ( [ entry ] ) =>
 		setNaturalSize( entry.contentRect.width )
 	);
 
 	// The zero guards keep environments without layout (JSDOM) on the
-	// inline presentation.
+	// inline presentation. Once collapsed, require spare room to expand so
+	// small measurement changes cannot keep switching the controls.
 	const computed =
 		availableSize !== null &&
 		naturalSize > 0 &&
-		naturalSize > availableSize;
+		( held
+			? naturalSize + EXPAND_BUFFER > availableSize
+			: naturalSize > availableSize );
 
 	// The latch: while locked, the surface the user is interacting with
 	// must not be replaced under them, so the last unlocked decision holds.
 	// Releasing the lock lets the pending transition apply.
-	const [ held, setHeld ] = useState( computed );
 	if ( ! locked && held !== computed ) {
 		setHeld( computed );
 	}
