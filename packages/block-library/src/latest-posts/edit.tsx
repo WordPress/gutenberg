@@ -200,8 +200,7 @@ function Controls( {
 				? categorySuggestions[ token ]
 				: categoriesById.get( String( token.id ) );
 		} );
-		// We do nothing if the category is not selected
-		// from suggestions.
+		// A previously selected category ID may no longer be available.
 		if ( allCategories.includes( undefined ) ) {
 			return false;
 		}
@@ -600,6 +599,7 @@ export default function LatestPostsEdit( {
 					per_page: postsToShow,
 					_embed: 'author,wp:featuredmedia',
 					ignore_sticky: true,
+					excerpt_length: MAX_EXCERPT_LENGTH + 1,
 				} ).filter( ( [ , value ] ) => typeof value !== 'undefined' )
 			);
 
