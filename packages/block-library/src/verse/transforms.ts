@@ -21,4 +21,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockType< VerseAttributes >[ 'transforms' ];
+export default transforms as BlockType< VerseAttributes >[ 'transforms' ];

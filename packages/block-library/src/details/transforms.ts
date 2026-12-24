@@ -35,6 +35,6 @@ const transforms = {
 			},
 		},
 	],
-} as unknown as BlockType< DetailsAttributes >[ 'transforms' ];
+} as BlockType< DetailsAttributes >[ 'transforms' ];
 
 export default transforms;

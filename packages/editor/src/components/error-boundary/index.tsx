@@ -143,7 +143,12 @@ function ErrorReport( {
 			{ getErrorSections( error, componentStack ).map(
 				( { label, content } ) => (
 					<Stack key={ label } direction="column" gap="xs">
-						<Text variant="heading-md">{ label }</Text>
+						<Text
+							variant="heading-md"
+							className="editor-error-boundary__report-title"
+						>
+							{ label }
+						</Text>
 						<pre className="editor-error-boundary__report-section">
 							{ content }
 						</pre>
@@ -225,8 +230,7 @@ class ErrorBoundary extends Component<
 					<Notice.Title>{ title }</Notice.Title>
 					<Notice.Description>{ description }</Notice.Description>
 					<Notice.Actions>
-						{ canCopyContent && (
-							// @ts-expect-error Bug: `content` is undefined when `getEditedPostContent` throws, and the button then copies "undefined".
+						{ canCopyContent && content !== undefined && (
 							<CopyButton text={ content }>
 								{ __( 'Copy contents' ) }
 							</CopyButton>

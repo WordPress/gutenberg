@@ -256,6 +256,6 @@ const transforms = {
 						content: citation,
 					} ),
 				],
-} as unknown as BlockType< QuoteAttributes >[ 'transforms' ];
+} as BlockType< QuoteAttributes >[ 'transforms' ];
 
 export default transforms;

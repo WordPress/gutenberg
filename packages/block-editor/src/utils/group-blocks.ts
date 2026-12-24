@@ -1,6 +1,6 @@
 import type {
 	Block,
-	BlockBlockTransform,
+	MultiBlockBlockTransform,
 	NormalizedBlockTransform,
 } from '@wordpress/blocks';
 import {
@@ -16,11 +16,11 @@ const getGroupingBlockTransform = ( groupingBlockName: string ) =>
 			transform.type === 'block' &&
 			!! transform.isMultiBlock &&
 			transform.blocks.includes( '*' )
-	) as NormalizedBlockTransform< BlockBlockTransform > | null;
+	) as NormalizedBlockTransform< MultiBlockBlockTransform > | null;
 
 const matchesGroupingTransform = (
 	blocks: Block[],
-	transform: NormalizedBlockTransform< BlockBlockTransform > | null
+	transform: NormalizedBlockTransform< MultiBlockBlockTransform > | null
 ) =>
 	! transform?.__experimentalConvert ||
 	! transform.isMatch ||

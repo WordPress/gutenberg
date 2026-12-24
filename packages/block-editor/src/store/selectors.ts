@@ -487,9 +487,9 @@ export function getSelectionEnd( state: State ) {
 }
 
 /**
- * Returns the current block selection start. This value may be null, and it
- * may represent either a singular block selection or multi-selection start.
- * A selection is singular if its start and end match.
+ * Returns the client ID of the block where the selection starts. If the selection includes a range, the start and end identify where the range begins and ends. Otherwise, they both refer to the block a new range starts from: the most recently selected block that is still selected.
+ *
+ * Use `hasMultiSelection()` to check for a multi-selection and `getSelectedBlockClientIds()` to find which blocks are selected.
  *
  * @param {Object} state Global application state.
  *
@@ -500,9 +500,9 @@ export function getBlockSelectionStart( state: State ) {
 }
 
 /**
- * Returns the current block selection end. This value may be null, and it
- * may represent either a singular block selection or multi-selection end.
- * A selection is singular if its start and end match.
+ * Returns the client ID of the block where the selection ends. If the selection includes a range, the start and end identify where the range begins and ends. Otherwise, they both refer to the block a new range starts from: the most recently selected block that is still selected.
+ *
+ * Use `hasMultiSelection()` to check for a multi-selection and `getSelectedBlockClientIds()` to find which blocks are selected.
  *
  * @param {Object} state Global application state.
  *
@@ -538,6 +538,9 @@ export function getSelectedBlockCount( state: State ) {
  * @return {boolean} Whether a single block is selected.
  */
 export function hasSelectedBlock( state: State ) {
+	if ( state.selection.perBlockSelectionClientIds ) {
+		return false;
+	}
 	const { selectionStart, selectionEnd } = state.selection;
 	return (
 		!! selectionStart.clientId &&
@@ -554,14 +557,9 @@ export function hasSelectedBlock( state: State ) {
  * @return {?string} Selected block client ID.
  */
 export function getSelectedBlockClientId( state: State ) {
-	const { selectionStart, selectionEnd } = state.selection;
-	const { clientId } = selectionStart;
-
-	if ( ! clientId || clientId !== selectionEnd.clientId ) {
-		return null;
-	}
-
-	return clientId;
+	return hasSelectedBlock( state )
+		? state.selection.selectionStart.clientId!
+		: null;
 }
 
 /**
@@ -872,14 +870,17 @@ function getSelectionNestingAncestor( state: State ) {
 }
 
 /**
- * Returns the current selection set of block client IDs (multiselection or single selection).
+ * Returns the selected block client IDs in document order. Includes single-block selections and multi-selections. A per-block multi-selection can include non-contiguous blocks from different parents.
  *
  * @param {Object} state Editor state.
  *
- * @return {Array} Multi-selected block client IDs.
+ * @return {Array} Selected block client IDs in document order.
  */
 export const getSelectedBlockClientIds = createSelector(
 	( state: State ) => {
+		if ( state.selection.orderedSelectionClientIds ) {
+			return state.selection.orderedSelectionClientIds;
+		}
 		const { selectionStart, selectionEnd } = state.selection;
 
 		if ( ! selectionStart.clientId || ! selectionEnd.clientId ) {
@@ -920,6 +921,7 @@ export const getSelectedBlockClientIds = createSelector(
 	( state: State ) => [
 		state.blocks.order,
 		state.blocks.parents,
+		state.selection.orderedSelectionClientIds,
 		state.selection.selectionStart.clientId,
 		state.selection.selectionEnd.clientId,
 	]
@@ -928,12 +930,16 @@ export const getSelectedBlockClientIds = createSelector(
 /**
  * Returns the current multi-selection set of block client IDs, or an empty
  * array if there is no multi-selection.
+ * A per-block multi-selection can include non-contiguous blocks from different parents.
  *
  * @param {Object} state Editor state.
  *
  * @return {Array} Multi-selected block client IDs.
  */
 export function getMultiSelectedBlockClientIds( state: State ) {
+	if ( state.selection.orderedSelectionClientIds ) {
+		return state.selection.orderedSelectionClientIds;
+	}
 	const { selectionStart, selectionEnd } = state.selection;
 
 	if ( selectionStart.clientId === selectionEnd.clientId ) {
@@ -1045,16 +1051,16 @@ export const isAncestorMultiSelected = createSelector(
 	},
 	( state: State ) => [
 		state.blocks.order,
+		state.selection.orderedSelectionClientIds,
 		state.selection.selectionStart.clientId,
 		state.selection.selectionEnd.clientId,
 	]
 );
 
 /**
- * Returns the client ID of the block which begins the multi-selection set, or
- * null if there is no multi-selection.
+ * Returns the client ID at the start of the multi-selection, or null if there is no multi-selection. For a per-block multi-selection without a range, the start and end refer to the same selected block.
  *
- * This is not necessarily the first client ID in the selection.
+ * For the first selected block in document order, use `getFirstMultiSelectedBlockClientId()`.
  *
  * @see getFirstMultiSelectedBlockClientId
  *
@@ -1063,9 +1069,9 @@ export const isAncestorMultiSelected = createSelector(
  * @return {?string} Client ID of block beginning multi-selection.
  */
 export function getMultiSelectedBlocksStartClientId( state: State ) {
-	const { selectionStart, selectionEnd } = state.selection;
+	const { selectionStart } = state.selection;
 
-	if ( selectionStart.clientId === selectionEnd.clientId ) {
+	if ( ! hasMultiSelection( state ) ) {
 		return null;
 	}
 
@@ -1073,10 +1079,9 @@ export function getMultiSelectedBlocksStartClientId( state: State ) {
 }
 
 /**
- * Returns the client ID of the block which ends the multi-selection set, or
- * null if there is no multi-selection.
+ * Returns the client ID at the end of the multi-selection, or null if there is no multi-selection. For a per-block multi-selection without a range, the start and end refer to the same selected block.
  *
- * This is not necessarily the last client ID in the selection.
+ * For the last selected block in document order, use `getLastMultiSelectedBlockClientId()`.
  *
  * @see getLastMultiSelectedBlockClientId
  *
@@ -1085,9 +1090,9 @@ export function getMultiSelectedBlocksStartClientId( state: State ) {
  * @return {?string} Client ID of block ending multi-selection.
  */
 export function getMultiSelectedBlocksEndClientId( state: State ) {
-	const { selectionStart, selectionEnd } = state.selection;
+	const { selectionEnd } = state.selection;
 
-	if ( selectionStart.clientId === selectionEnd.clientId ) {
+	if ( ! hasMultiSelection( state ) ) {
 		return null;
 	}
 
@@ -1126,6 +1131,9 @@ export function __unstableIsFullySelected( state: State ) {
  * @return {boolean} Whether the selection is collapsed.
  */
 export function __unstableIsSelectionCollapsed( state: State ) {
+	if ( state.selection.perBlockSelectionClientIds ) {
+		return false;
+	}
 	const selectionAnchor = getSelectionStart( state );
 	const selectionFocus = getSelectionEnd( state );
 	return (
@@ -1157,6 +1165,9 @@ export function __unstableIsSelectionMergeable(
 	state: State,
 	isForward?: boolean
 ) {
+	if ( state.selection.perBlockSelectionClientIds ) {
+		return false;
+	}
 	const selectionAnchor = getSelectionStart( state );
 	const selectionFocus = getSelectionEnd( state );
 
@@ -1355,18 +1366,11 @@ export function getBlockIndex( state: State, clientId: string ) {
  * @param {Object} state    Editor state.
  * @param {string} clientId Block client ID.
  *
- * @return {boolean} Whether block is selected and multi-selection exists.
+ * @return {boolean} Whether block is selected and no multi-selection exists.
  */
 export function isBlockSelected( state: State, clientId?: string | null ) {
-	const { selectionStart, selectionEnd } = state.selection;
-
-	if ( selectionStart.clientId !== selectionEnd.clientId ) {
-		return false;
-	}
-
-	// Both sides are `undefined` when nothing is selected and the caller
-	// passes an optional client ID.
-	return !! clientId && selectionStart.clientId === clientId;
+	// An absent client ID never identifies a selected block.
+	return !! clientId && getSelectedBlockClientId( state ) === clientId;
 }
 
 /**
@@ -1476,13 +1480,16 @@ export function isBlockWithinSelection( state: State, clientId: string ) {
 }
 
 /**
- * Returns true if a multi-selection has been made, or false otherwise.
+ * Returns true if a multi-selection has been made, or false otherwise. For a per-block multi-selection, returns true even if the start and end refer to the same block.
  *
  * @param {Object} state Editor state.
  *
  * @return {boolean} Whether multi-selection has been made.
  */
 export function hasMultiSelection( state: State ) {
+	if ( state.selection.perBlockSelectionClientIds ) {
+		return true;
+	}
 	const { selectionStart, selectionEnd } = state.selection;
 	return selectionStart.clientId !== selectionEnd.clientId;
 }
@@ -3465,6 +3472,7 @@ export const __experimentalGetActiveBlockIdByBlockNames = createSelector(
 	( state: State, validBlockNames: string[] ) => [
 		state.selection.selectionStart.clientId,
 		state.selection.selectionEnd.clientId,
+		state.selection.orderedSelectionClientIds,
 		validBlockNames,
 	]
 );
