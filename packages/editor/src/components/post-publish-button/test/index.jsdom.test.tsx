@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
 import { store as uploadStore } from '@wordpress/upload-media';
 import PostPublishButton from '../';
 import { store as editorStore } from '../../../store';
+import { unlock } from '../../../lock-unlock';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
@@ -105,6 +106,26 @@ describe( 'PostPublishButton', () => {
 					'aria-disabled',
 					'true'
 				);
+			}
+		);
+
+		it.each( [ false, true ] )(
+			'should be true until interrupted uploads are resumed or discarded (isToggle: %s)',
+			async ( isToggle ) => {
+				mockSelector( 'isEditedPostPublishable', true );
+				mockSelector( 'isEditedPostSaveable', true );
+				const { setInterruptedItems, discardInterruptedUploads } =
+					unlock( dispatch( uploadStore ) );
+				setInterruptedItems( [ { id: 'interrupted' } ] );
+
+				render( <PostPublishButton isToggle={ isToggle } /> );
+
+				const button = screen.getByRole( 'button' );
+				expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
+
+				await act( () => discardInterruptedUploads() );
+
+				expect( button ).toHaveAttribute( 'aria-disabled', 'false' );
 			}
 		);
 

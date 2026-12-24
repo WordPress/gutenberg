@@ -3,6 +3,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { store as uploadStore } from '@wordpress/upload-media';
 import PublishButtonLabel from './label';
 import { store as editorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import type { PostPublishButtonProps, SavedEntity } from './types';
 
 const noop = () => {};
@@ -27,7 +28,7 @@ function PostPublishButton( {
 		visibility,
 		hasNonPostEntityChanges,
 		isSavingNonPostEntityChanges,
-		isUploading,
+		hasUnfinishedUploads,
 		postStatus,
 		postStatusHasChanged,
 		postType,
@@ -51,7 +52,10 @@ function PostPublishButton( {
 			postStatusHasChanged: store.getPostEdits()?.status,
 			hasNonPostEntityChanges: store.hasNonPostEntityChanges(),
 			isSavingNonPostEntityChanges: store.isSavingNonPostEntityChanges(),
-			isUploading: select( uploadStore ).isUploading(),
+			hasUnfinishedUploads:
+				select( uploadStore ).isUploading() ||
+				unlock( select( uploadStore ) ).getInterruptedItems().length >
+					0,
 		};
 	}, [] );
 
@@ -100,8 +104,8 @@ function PostPublishButton( {
 
 	const isButtonDisabled =
 		isPostSavingLocked ||
-		// A draft can be saved during an upload, but not published.
-		isUploading ||
+		// A draft can be saved with unfinished uploads, but not published.
+		hasUnfinishedUploads ||
 		// Disable while a non-post entity (e.g. a newly created term) is mid-save.
 		isSavingNonPostEntityChanges ||
 		( ( isSaving ||
@@ -111,7 +115,7 @@ function PostPublishButton( {
 
 	const isToggleDisabled =
 		isPostSavingLocked ||
-		isUploading ||
+		hasUnfinishedUploads ||
 		isSavingNonPostEntityChanges ||
 		( ( isPublished ||
 			isSaving ||

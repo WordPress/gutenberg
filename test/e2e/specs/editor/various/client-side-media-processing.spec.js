@@ -965,9 +965,17 @@ test.describe( 'Client-side media processing', () => {
 	} ) => {
 		await mediaProcessingUtils.interruptUpload( 'core/image' );
 
-		await page
-			.getByRole( 'button', { name: 'Resume', exact: true } )
-			.click();
+		const resumeButton = page.getByRole( 'button', {
+			name: 'Resume',
+			exact: true,
+		} );
+		const publishButton = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Publish', exact: true } );
+		await expect( resumeButton ).toBeVisible();
+		await expect( publishButton ).toBeDisabled();
+
+		await resumeButton.click();
 
 		const image = editor.canvas
 			.getByRole( 'document', { name: 'Block: Image' } )
@@ -983,6 +991,7 @@ test.describe( 'Client-side media processing', () => {
 		await expect
 			.poll( () => mediaProcessingUtils.countPersistedUploads() )
 			.toBe( 0 );
+		await expect( publishButton ).toBeEnabled();
 	} );
 
 	test( 'discards an interrupted upload when the user declines to resume', async ( {
@@ -992,13 +1001,22 @@ test.describe( 'Client-side media processing', () => {
 	} ) => {
 		await mediaProcessingUtils.interruptUpload( 'core/image' );
 
-		await page
-			.getByRole( 'button', { name: 'Discard', exact: true } )
-			.click();
+		const discardButton = page.getByRole( 'button', {
+			name: 'Discard',
+			exact: true,
+		} );
+		const publishButton = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Publish', exact: true } );
+		await expect( discardButton ).toBeVisible();
+		await expect( publishButton ).toBeDisabled();
+
+		await discardButton.click();
 
 		await expect
 			.poll( () => mediaProcessingUtils.countPersistedUploads() )
 			.toBe( 0 );
+		await expect( publishButton ).toBeEnabled();
 
 		// A second reload does not ask again.
 		await page.reload();
