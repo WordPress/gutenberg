@@ -6,8 +6,8 @@
  * is not a network cost.
  *
  * Runs from `tools/build-scripts/build.mjs` and `dev.mjs` after wp-build
- * populates `build/`. Exits 0 when emojibase-data is missing: the picker
- * degrades to offering the site's named reaction set.
+ * populates `build/`. Exits 0 when emojibase-data is missing: the build
+ * still works, but the picker shows an error instead of emoji.
  */
 
 import { mkdir, copyFile } from 'fs/promises';

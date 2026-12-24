@@ -48,6 +48,8 @@ export interface EmojibaseSkin {
 	label?: string;
 	// One Fitzpatrick tone, or an array for mixed-tone combinations.
 	tone?: number | number[];
+	// The Emoji version that introduced it, often later than the base's.
+	version?: number;
 }
 
 /**
