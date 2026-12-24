@@ -6,7 +6,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 An error message can be the only conversation a user has with the software when something breaks. A good one turns a dead end into a next step or an action item. These guidelines describe how to write error messages that explain what happened, why, and what the user can do about it.
 
-See also: [Copy guide](docs/contributors/documentation/copy-guide.md).
+See also: [Copy guide](https://developer.wordpress.org/block-editor/contributors/documentation/copy-guide/).
 
 ## Anatomy of a good error message
 
@@ -16,7 +16,7 @@ A strong message answers three questions in order:
 2. **Why?** The specific cause.
 3. **What now?** One or more next steps to try.
 
-> _\{Browser\} can't read \{format\} photos, so we couldn't convert this one. \{Supported option\} usually can, or \{fallback\} instead._
+> _\{Browser\} can't read \{format\} photos, so we couldn't convert this one. Try \{supported option\}, or \{fallback\} instead._
 
 Keep it to a sentence or two. If a message needs a paragraph, the underlying flow probably needs rethinking more than the copy does.
 
@@ -42,7 +42,7 @@ Vague subjects ("this browser", "the server", "something") force the user to gue
 
 ### Offer a way forward
 
-Every error should leave the user with at least one thing to try next: a supported alternative, a format that will work, a setting to change. When you name a constraint, name the escape from it also.
+Every error should leave the user with at least one thing to try next: a supported alternative, a format that will work, a setting to change. When you name a constraint, name the way to resolve it too.
 
 ### Fail gracefully
 
@@ -52,17 +52,21 @@ When something goes wrong, minimize harm or exposure. Preserve the user's work, 
 
 A message the user can't read or copy isn't actionable:
 
--   **Persist it.** Errors that require a decision should not auto-dismiss. Give the user time to read, understand, and act.
--   **Place it near the problem.** If possible, place the message where the failure happened.
+-   **Persist it.** Don't dismiss errors automatically. Give the user time to read, understand, and act.
+-   **Place it near the problem.** If possible, show the message where the failure happened. See [Displaying error messages](#displaying-error-messages).
 -   **Let people copy it.** Optionally offer a copy-to-clipboard affordance so users can paste messages into search, documentation, or an AI assistant.
 
 See [Notice with disclosed details](?path=/docs/design-system-components-notice-disclosure--docs) for an example using native details to reveal supplementary text, with a text button to copy the message and details.
 
 ## Displaying error messages
 
-1.  **Does the user have to make a decision?** If not, use a [`Snackbar`](https://wordpress.github.io/gutenberg/?path=/docs/components-snackbar--docs). It clears itself after after a short delay.
-2.  If yes, **Can you show where the failure happened?** Then do that: render a [`Notice`](https://wordpress.github.io/gutenberg/?path=/docs/components-notice--docs) with `status="error"` in the block, panel, or row that failed, rather than at the top of the screen. For invalid fields on save or submit, follow the [Save & Submit](https://wordpress.github.io/gutenberg/?path=/docs/design-system-patterns-save-submit--docs) pattern, which scrolls to the first field and shows the message there.
-3.  **Does it affect the whole screen?** Use a `Notice` at the top of the screen, below any toolbars. It persists until dismissed or resolved.
-4.  **Must it be resolved before the user can continue?** Use a `Modal`, not a `Notice`. See the [`Notice` guidelines](https://wordpress.github.io/gutenberg/?path=/docs/components-notice--docs).
+Don't use a `Snackbar` for errors. A snackbar dismisses itself on a timer and appears away from the cause, so it can disappear before the user reads it, or fall outside a magnified view. See [WCAG Guideline 2.2 Enough Time](https://www.w3.org/WAI/WCAG22/Understanding/enough-time.html).
 
-Note: if a Snackbar's position is right but its timer isn't, set `explicitDismiss` to keep it on screen until the user closes it.
+Choose how to show an error by how much of the task it affects:
+
+-   **A field.** For fields that fail validation on save or submit, follow [Save & Submit](?path=/docs/design-system-patterns-save-submit--docs), which shows each message below its field and moves focus to the first invalid one.
+-   **One part of the screen.** Show a [`Notice`](?path=/docs/design-system-components-notice--docs) with `intent="error"` next to the part that failed, so the connection is clear without explanation.
+-   **The whole screen.** Show the `Notice` where the screen shows its other screen-level messages, so errors appear in a consistent place.
+-   **The whole task.** If the user can't continue until they deal with the error, interrupt with a [`Modal`](?path=/docs/components-modal--docs) instead. Keep this for errors that block the task entirely, such as an expired session that needs the user to log in again.
+
+Keep a `Notice` on screen until the problem is resolved or the user dismisses it. When a notice appears in response to something the user did, such as clicking Save, render it in a `Notice.List` so that screen readers announce it. See [Notice announcements](?path=/docs/design-system-components-notice-announcements--docs).
