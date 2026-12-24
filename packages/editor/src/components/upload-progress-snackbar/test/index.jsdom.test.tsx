@@ -31,6 +31,7 @@ interface MockUploadItem {
 	sourceFile: { name: string };
 	status: string;
 	parentId?: string;
+	progress?: number;
 }
 
 interface MockWarning {
@@ -42,17 +43,19 @@ interface MockWarning {
 function mockQueue(
 	items: MockUploadItem[],
 	failureCount = 0,
-	warnings: MockWarning[] = []
+	warnings: MockWarning[] = [],
+	transcodingVideo?: MockUploadItem
 ) {
 	const storeSelect = {
 		getItems: () => items,
 		isUploading: () => items.length > 0,
 	};
-	// `getFailureCount` and `getWarnings` are private selectors, so the
-	// component reads them through `unlock`.
+	// These are private selectors, so the component reads them through
+	// `unlock`.
 	lock( storeSelect, {
 		getFailureCount: () => failureCount,
 		getWarnings: () => warnings,
+		getTranscodingVideo: () => transcodingVideo,
 	} );
 	( useSelect as Mock ).mockImplementation(
 		( mapSelect: ( s: () => unknown ) => unknown ) =>
@@ -319,6 +322,75 @@ describe( 'UploadProgressSnackbar', () => {
 			expect.any( String ),
 			expect.objectContaining( {
 				icon: expect.anything(),
+			} )
+		);
+	} );
+
+	it( 'shows and updates the progress of a video conversion', () => {
+		const items = [
+			makeItem( '1', 'photo.jpg' ),
+			makeItem( '2', 'clip.mov' ),
+		];
+		const video = makeItem( '2-mp4', 'clip.mov', { parentId: '2' } );
+
+		mockQueue( items, 0, [], video );
+		const { rerender } = render( <UploadProgressSnackbar /> );
+		expect( mockCreateNotice.mock.lastCall?.[ 1 ] ).toBe(
+			'Converting clip.mov (0%)'
+		);
+
+		mockQueue( items, 0, [], { ...video, progress: 42 } );
+		rerender( <UploadProgressSnackbar /> );
+		expect( mockCreateNotice.mock.lastCall?.[ 1 ] ).toBe(
+			'Converting clip.mov (42%)'
+		);
+		expect( mockCreateNotice.mock.lastCall?.[ 2 ] ).toMatchObject( {
+			id: 'upload-progress',
+			speak: false,
+		} );
+
+		// The percentage is not announced.
+		expect(
+			( speak as Mock ).mock.calls.filter(
+				( [ message ] ) => message === 'Converting video'
+			)
+		).toHaveLength( 1 );
+
+		mockQueue( items );
+		rerender( <UploadProgressSnackbar /> );
+		expect( mockCreateNotice.mock.lastCall?.[ 1 ] ).toBe(
+			'Uploading 1 of 2 — photo.jpg'
+		);
+	} );
+
+	it( 'counts videos that are too long apart from images', () => {
+		const makeWarning = ( id: string, code: string ) => ( {
+			id,
+			code,
+			message: `Message ${ id }`,
+		} );
+		mockQueue( [] );
+		const { rerender } = render( <UploadProgressSnackbar /> );
+
+		mockQueue( [], 0, [
+			makeWarning( '1', 'VIDEO_TRANSCODING_ERROR' ),
+			makeWarning( '2', 'GENERAL' ),
+			makeWarning( '3', 'VIDEO_TRANSCODING_ERROR' ),
+		] );
+		rerender( <UploadProgressSnackbar /> );
+
+		expect( mockCreateNotice ).toHaveBeenCalledTimes( 2 );
+		expect( mockCreateNotice ).toHaveBeenCalledWith(
+			'warning',
+			'Message 2',
+			expect.objectContaining( { id: 'upload-warning' } )
+		);
+		expect( mockCreateNotice ).toHaveBeenCalledWith(
+			'warning',
+			'2 videos were uploaded, but they are too long to convert. They may not play in every browser.',
+			expect.objectContaining( {
+				id: 'upload-video-warning',
+				explicitDismiss: true,
 			} )
 		);
 	} );
