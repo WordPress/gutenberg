@@ -86,9 +86,7 @@ describe( 'parseDropEvent', () => {
 		};
 		const event = {};
 
-		expect( parseDropEvent( event as unknown as DragEvent ) ).toEqual(
-			expected
-		);
+		expect( parseDropEvent( event as DragEvent ) ).toEqual( expected );
 	} );
 } );
 

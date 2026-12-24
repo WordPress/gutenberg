@@ -112,7 +112,11 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 							return rowAcc;
 						}, [] as TableRow[] );
 
-						sectionAcc[ sectionName ] = sectionAttributes;
+						// A table can have more than one `tbody`, so add to the rows found so far.
+						sectionAcc[ sectionName ] = [
+							...( sectionAcc[ sectionName ] ?? [] ),
+							...sectionAttributes,
+						];
 						return sectionAcc;
 					},
 					{} as Partial< Record< TableSectionName, TableRow[] > >
