@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Inline image: Set the width in any of the available units, and apply width and alternative text changes as they are made.
+-   Inline image: Set the width in any of the available units, and apply width and alternative text changes as they are made ([#89050](https://github.com/WordPress/gutenberg/pull/89050)).
 
 ## 6.4.0 (2026-12-16)
 
