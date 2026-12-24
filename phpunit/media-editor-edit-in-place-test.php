@@ -402,6 +402,24 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertFileExists( $old_file );
 	}
 
+	public function test_patch_edit_follows_the_path_the_image_editor_saved_to() {
+		$id = $this->make_attachment();
+		// A recorded type that disagrees with the `.jpg` file makes the image
+		// editor save under the type's own extension.
+		wp_update_post(
+			array(
+				'ID'             => $id,
+				'post_mime_type' => 'image/png',
+			)
+		);
+
+		$response = $this->edit_request( $id, 'PATCH' );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertStringEndsWith( '.png', get_attached_file( $id ) );
+		$this->assertFileExists( get_attached_file( $id ) );
+	}
+
 	public function test_patch_edit_rejects_an_unknown_src() {
 		$id       = $this->make_attachment();
 		$response = $this->edit_request( $id, 'PATCH', array( 'src' => 'https://example.com/elsewhere.jpg' ) );

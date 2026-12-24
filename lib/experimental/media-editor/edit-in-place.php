@@ -501,9 +501,8 @@ function gutenberg_media_editor_update_media_item( WP_REST_Request $request ) {
 
 	$new_path = gutenberg_media_editor_get_edit_file_path( $attachment_id );
 
-	// An in-place edit keeps the attachment's image type. A mapped output
-	// format would save the file under another extension than `$new_path`,
-	// and `wp_restore_image()` does not change the type back.
+	// An in-place edit keeps the attachment's image type: a mapped output
+	// format would change it, and `wp_restore_image()` does not change it back.
 	add_filter( 'image_editor_output_format', '__return_empty_array', 100 );
 
 	$saved = wp_save_image_file( $new_path, $editor, get_post_mime_type( $attachment_id ), $attachment_id );
@@ -514,6 +513,12 @@ function gutenberg_media_editor_update_media_item( WP_REST_Request $request ) {
 			__( 'Unable to save the image.', 'gutenberg' ),
 			array( 'status' => 500 )
 		);
+	}
+
+	// Use the path the file was saved to. The image editor can change the
+	// extension, so it may not be the path that was requested.
+	if ( is_array( $saved ) && ! empty( $saved['path'] ) ) {
+		$new_path = $saved['path'];
 	}
 
 	// The sub-sizes are written here, so the filter stays on until it is done.
