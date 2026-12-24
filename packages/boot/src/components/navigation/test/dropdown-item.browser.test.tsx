@@ -1,13 +1,5 @@
-import {
-	afterEach,
-	beforeAll,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from 'vitest';
-import { screen } from '@testing-library/react';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { SlotFillProvider } from '@wordpress/components';
@@ -16,17 +8,6 @@ import Router from '../../app/router';
 import Navigation from '..';
 import { store as bootStore } from '../../../store';
 
-const ROUTES = [
-	{
-		path: '/settings',
-		content_module: new URL(
-			'../../app/test/fixtures/settings.tsx',
-			import.meta.url
-		).href,
-	},
-];
-
-// The sidebar alone, so the page can't cover it and take the clicks.
 function NavigationRoot() {
 	return (
 		<SlotFillProvider>
@@ -52,26 +33,10 @@ describe( 'DropdownItem', () => {
 		} );
 	} );
 
-	beforeEach( () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(
-				async () =>
-					new Response( JSON.stringify( { name: 'Test site' } ), {
-						headers: { 'Content-Type': 'application/json' },
-					} )
-			)
-		);
-	} );
-
-	afterEach( () => {
-		vi.unstubAllGlobals();
-	} );
-
 	it( 'exposes whether it is expanded', async () => {
-		window.history.replaceState( null, '', '?p=/settings' );
+		window.history.replaceState( null, '', '?p=/' );
 		await render(
-			<Router routes={ ROUTES } rootComponent={ NavigationRoot } />
+			<Router routes={ [] } rootComponent={ NavigationRoot } />
 		);
 
 		const button = await screen.findByRole( 'button', { name: 'Design' } );
@@ -79,11 +44,12 @@ describe( 'DropdownItem', () => {
 
 		await userEvent.click( button );
 		expect( button ).toHaveAttribute( 'aria-expanded', 'true' );
-		expect(
-			await screen.findByRole( 'link', { name: 'Styles' } )
-		).toBeVisible();
+		// Unlike `toBeVisible`, this fails if the collapsed dropdown clips it.
+		const link = await screen.findByRole( 'link', { name: 'Styles' } );
+		await expect.element( link ).toBeInViewport( { ratio: 1 } );
 
 		await userEvent.click( button );
 		expect( button ).toHaveAttribute( 'aria-expanded', 'false' );
+		await waitFor( () => expect( link ).not.toBeInTheDocument() );
 	} );
 } );
