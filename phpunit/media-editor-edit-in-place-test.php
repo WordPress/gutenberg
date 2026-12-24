@@ -297,6 +297,21 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertSame( $post_id, get_post( $id )->post_parent );
 	}
 
+	public function test_patch_edit_leaves_the_image_alone_when_the_fields_cannot_be_saved() {
+		$id       = $this->make_attachment();
+		$old_file = get_attached_file( $id );
+		$old_meta = wp_get_attachment_metadata( $id );
+
+		// An attachment is not a valid parent.
+		$response = $this->edit_request( $id, 'PATCH', array( 'post' => $this->make_attachment() ) );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'rest_invalid_param', $response->as_error()->get_error_code() );
+		$this->assertSame( $old_file, get_attached_file( $id ) );
+		$this->assertSame( $old_meta, wp_get_attachment_metadata( $id ) );
+		$this->assertEmpty( get_post_meta( $id, '_wp_attachment_backup_sizes', true ) );
+	}
+
 	public function test_patch_edit_rejects_an_unknown_src() {
 		$id       = $this->make_attachment();
 		$response = $this->edit_request( $id, 'PATCH', array( 'src' => 'https://example.com/elsewhere.jpg' ) );

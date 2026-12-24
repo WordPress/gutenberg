@@ -378,10 +378,10 @@ function gutenberg_media_editor_restore_media_item( WP_REST_Request $request ) {
 }
 
 /**
- * Handles `PUT` and `PATCH /wp/v2/media/<id>/edit`: applies the modifiers to
- * the current full-size file and commits the result in place, then saves the
- * post fields `/edit` accepts (`title`, `caption`, `description`, `post`,
- * `alt_text`) on the attachment itself. `POST` stays core's handler, which
+ * Handles `PUT` and `PATCH /wp/v2/media/<id>/edit`: saves the post fields
+ * `/edit` accepts (`title`, `caption`, `description`, `post`, `alt_text`) on
+ * the attachment itself, then applies the modifiers to the current full-size
+ * file and commits the result in place. `POST` stays core's handler, which
  * creates a new attachment.
  *
  * @param WP_REST_Request $request The request.
@@ -421,6 +421,25 @@ function gutenberg_media_editor_update_media_item( WP_REST_Request $request ) {
 		);
 	}
 
+	// The post fields core's handler copies onto the new attachment go on
+	// this one instead, through its own update. They are saved before the
+	// image is touched, so a request that fails here can be sent again
+	// without applying the modifiers twice.
+	$update     = new WP_REST_Request( 'PUT', '/wp/v2/media/' . $attachment_id );
+	$has_fields = false;
+	foreach ( array( 'title', 'caption', 'description', 'post', 'alt_text' ) as $field ) {
+		if ( isset( $request[ $field ] ) ) {
+			$update->set_param( $field, $request[ $field ] );
+			$has_fields = true;
+		}
+	}
+	if ( $has_fields ) {
+		$updated = rest_do_request( $update );
+		if ( $updated->is_error() ) {
+			return $updated;
+		}
+	}
+
 	// The current full-size file, not the pre-scaling original: an in-place
 	// edit replaces what the attachment serves, as the classic screen does.
 	$editor = wp_get_image_editor( _load_image_to_edit_path( $attachment_id ) );
@@ -456,16 +475,9 @@ function gutenberg_media_editor_update_media_item( WP_REST_Request $request ) {
 		return $meta;
 	}
 
-	// The post fields core's handler copies onto the new attachment go on
-	// this one instead, through its own update, which responds with the
-	// attachment in the edit context.
-	$update = new WP_REST_Request( 'PUT', '/wp/v2/media/' . $attachment_id );
-	foreach ( array( 'title', 'caption', 'description', 'post', 'alt_text' ) as $field ) {
-		if ( isset( $request[ $field ] ) ) {
-			$update->set_param( $field, $request[ $field ] );
-		}
-	}
-	return rest_do_request( $update );
+	$get = new WP_REST_Request( 'GET', '/wp/v2/media/' . $attachment_id );
+	$get->set_param( 'context', 'edit' );
+	return rest_do_request( $get );
 }
 
 /**
