@@ -98,26 +98,46 @@ export function Note( {
 	// The same element, for the imperative reads and writes below.
 	const contentRef = useRef< HTMLDivElement | null >( null );
 	const rawContent = note?.content?.raw;
-	const [ prevContent, setPrevContent ] = useState( rawContent );
+	const metaStatus = note.meta?._wp_note_status;
+	const isResolutionNote =
+		metaStatus === 'resolved' || metaStatus === 'reopen';
+	const hasUserText =
+		typeof rawContent === 'string' && rawContent.trim() !== '';
+
+	let content = note?.content?.rendered;
+	if ( isResolutionNote ) {
+		const actionText =
+			metaStatus === 'resolved'
+				? __( 'Marked as resolved' )
+				: __( 'Reopened' );
+		content = hasUserText
+			? sprintf(
+					// translators: %1$s: action label ("Marked as resolved" or "Reopened"); %2$s: note text.
+					__( '%1$s: %2$s' ),
+					actionText,
+					rawContent
+				)
+			: actionText;
+	}
+
+	const [ prevContent, setPrevContent ] = useState( content );
 	const [ isExpanded, setIsExpanded ] = useState( false );
-	/*
-	 * `null` while the content still has to be measured, `false` once it is
-	 * known to fit, and the truncated markup once it is known not to.
-	 */
-	const [ collapsedContent, setCollapsedContent ] = useState<
-		string | false | null
-	>( null );
-	const isOverflowing = typeof collapsedContent === 'string';
+	// The truncated markup, or `null` when the whole note fits.
+	const [ collapsedContent, setCollapsedContent ] = useState< string | null >(
+		null
+	);
+	const [ needsMeasure, setNeedsMeasure ] = useState( true );
+	const isOverflowing = collapsedContent !== null;
 	const contentId = useInstanceId(
 		Note,
 		'editor-collab-sidebar-note-content'
 	);
 
 	// Collapse whenever the content changes so it can be re-measured.
-	if ( prevContent !== rawContent ) {
-		setPrevContent( rawContent );
+	if ( prevContent !== content ) {
+		setPrevContent( content );
 		setIsExpanded( false );
-		setCollapsedContent( null );
+		setNeedsMeasure( true );
 	}
 
 	/*
@@ -126,17 +146,19 @@ export function Note( {
 	 * the accessibility tree, so "Show more" hides what it says it hides.
 	 */
 	useLayoutEffect( () => {
-		if ( collapsedContent !== null || isExpanded || ! contentElement ) {
+		if ( ! needsMeasure || isExpanded || ! contentElement ) {
 			return;
 		}
 		// The element holds the full content on the render that lands here.
-		setCollapsedContent( truncateToFit( contentElement ) ?? false );
-	}, [ collapsedContent, isExpanded, contentElement ] );
+		setCollapsedContent( truncateToFit( contentElement ) );
+		setNeedsMeasure( false );
+	}, [ needsMeasure, isExpanded, contentElement ] );
 
 	/*
 	 * The cut depends on how the text wraps, so a narrower or wider sidebar
-	 * has to be measured again. Height changes are ignored, since truncating
-	 * changes the height itself.
+	 * has to be measured again. An expanded note is measured when it is next
+	 * collapsed. Height changes are ignored, since truncating changes the
+	 * height itself.
 	 */
 	const measuredWidthRef = useRef< number | null >( null );
 	const observeWidth = useResizeObserver( ( entries ) => {
@@ -145,7 +167,7 @@ export function Note( {
 			measuredWidthRef.current !== null &&
 			width !== measuredWidthRef.current
 		) {
-			setCollapsedContent( null );
+			setNeedsMeasure( true );
 		}
 		measuredWidthRef.current = width;
 	} );
@@ -153,6 +175,9 @@ export function Note( {
 		( node: HTMLDivElement | null ) => {
 			contentRef.current = node;
 			setContentElement( node );
+			if ( node ) {
+				setNeedsMeasure( true );
+			}
 			observeWidth( node );
 		},
 		[ observeWidth ]
@@ -184,11 +209,6 @@ export function Note( {
 	}, [ isExpanded, collapsedContent, contentElement ] );
 
 	const canResolve = note.parent === 0;
-	const metaStatus = note.meta?._wp_note_status;
-	const isResolutionNote =
-		metaStatus === 'resolved' || metaStatus === 'reopen';
-	const hasUserText =
-		typeof rawContent === 'string' && rawContent.trim() !== '';
 
 	const hasResolved = ( status: string ) =>
 		status === 'approved' || parentNote?.status === 'approved';
@@ -266,27 +286,7 @@ export function Note( {
 			/>
 		);
 	} else {
-		let content: string | undefined;
-		if ( isResolutionNote ) {
-			const actionText =
-				metaStatus === 'resolved'
-					? __( 'Marked as resolved' )
-					: __( 'Reopened' );
-			const raw = note?.content?.raw;
-			content =
-				raw && typeof raw === 'string' && raw.trim() !== ''
-					? sprintf(
-							// translators: %1$s: action label ("Marked as resolved" or "Reopened"); %2$s: note text.
-							__( '%1$s: %2$s' ),
-							actionText,
-							raw
-						)
-					: actionText;
-		} else {
-			content = note?.content?.rendered;
-		}
-
-		const collapsed = ! isExpanded && isOverflowing;
+		const isTruncated = ! isExpanded && ! needsMeasure && isOverflowing;
 		body = (
 			<div
 				ref={ setContentRef }
@@ -314,7 +314,7 @@ export function Note( {
 					}
 				} }
 				dangerouslySetInnerHTML={ {
-					__html: ( collapsed ? collapsedContent : content ) || '',
+					__html: ( isTruncated ? collapsedContent : content ) || '',
 				} }
 			/>
 		);
