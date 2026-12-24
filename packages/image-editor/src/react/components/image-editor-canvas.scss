@@ -14,7 +14,7 @@ $surface-color: var(--wp-image-editor-surface-color, var(--wpds-color-background
 $canvas-inset: var(--wp-image-editor-canvas-inset, var(--wpds-dimension-padding-2xl, 24px));
 // Matches the `outset-ring__focus` mixin in @wordpress/base-styles, which
 // this package does not depend on.
-$focus-ring-width: var(--wpds-border-width-focus, 2px);
+$focus-ring-width: var(--wpds-border-width-focus, var(--wp-admin-border-width-focus, 2px));
 // The default wash follows the neutral surface from light or dark token
 // scopes. The mix resolves to #e0e0e0 at 60% opacity in the default theme.
 $dimming-color: var(--wp-image-editor-dimming-color, color-mix(in srgb, color-mix(in srgb, var(--wpds-color-background-surface-neutral-weak, #f4f4f4) 90.65%, var(--wpds-color-foreground-content-neutral, #1e1e1e)) 60%, transparent));
