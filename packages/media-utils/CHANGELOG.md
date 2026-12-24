@@ -6,6 +6,12 @@
 
 -   Media upload modal: Apply media type restrictions to the file picker ([#86085](https://github.com/WordPress/gutenberg/pull/86085)).
 
+## 6.4.0 (2026-12-16)
+
+### Bug Fixes
+
+-   `MediaUpload`: Fix a `TypeError` when opening the image editor for an image in an existing gallery ([#81285](https://github.com/WordPress/gutenberg/pull/81285)).
+
 ## 6.3.0 (2026-12-02)
 
 ### Bug Fixes

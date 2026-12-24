@@ -206,7 +206,7 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		 * single-user block-notes spec.)
 		 */
 		const replyTextbox = page.getByRole( 'textbox', {
-			name: 'Reply to',
+			name: 'Reply or @ mention',
 		} );
 		await expect( replyTextbox ).toBeVisible();
 		await expect( replyTextbox ).not.toBeFocused();

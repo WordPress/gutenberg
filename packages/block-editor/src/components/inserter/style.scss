@@ -56,19 +56,21 @@ $block-inserter-tabs-height: 44px;
 	.components-popover__content {
 		border: none;
 		outline: none;
-		box-shadow: $elevation-x-small;
+		box-shadow: var(--wpds-shadow-outer-xs);
 
+		// The shadow token draws the edge. The borders are transparent, so they
+		// only show in forced-colors mode, which draws them in `CanvasText`.
 		.block-editor-inserter__quick-inserter > * {
-			border-left: $border-width solid var(--wpds-color-stroke-surface-neutral);
-			border-right: $border-width solid var(--wpds-color-stroke-surface-neutral);
+			border-inline-start: $border-width solid transparent;
+			border-inline-end: $border-width solid transparent;
 
 			&:first-child {
-				border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+				border-block-start: $border-width solid transparent;
 				border-radius: var(--wpds-border-radius-md) var(--wpds-border-radius-md) 0 0;
 			}
 
 			&:last-child {
-				border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
+				border-block-end: $border-width solid transparent;
 				border-radius: 0 0 var(--wpds-border-radius-md) var(--wpds-border-radius-md);
 			}
 		}
@@ -142,7 +144,7 @@ $block-inserter-tabs-height: 44px;
 	top: 0;
 	z-index: 2;
 	background-color: var(--wpds-color-background-surface-neutral-strong);
-	border-bottom: 1px solid transparent;
+	border-block-end: 1px solid transparent;
 	@media not ( prefers-reduced-motion ) {
 		transition: border-bottom-color 0.1s linear;
 	}
@@ -237,7 +239,7 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-inserter__insertable-blocks-at-selection:not(:empty) + .block-editor-inserter__all-blocks:not(:empty) {
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
 }
 
 .block-editor-inserter__block-patterns-tabs-container {
@@ -252,6 +254,19 @@ $block-inserter-tabs-height: 44px;
 	margin-bottom: $grid-unit-10;
 }
 
+.block-editor-inserter__category-panel-container {
+	@include break-medium {
+		left: $secondary-sidebar-width;
+		width: $sidebar-width;
+		position: absolute;
+		top: -$border-width;
+		height: calc(100% + #{$border-width});
+		// Clip the sliding panel at the inserter's edge. Unlike `hidden`,
+		// `clip` doesn't let the browser scroll the panel into view mid-slide.
+		overflow: clip;
+	}
+}
+
 .block-editor-inserter__category-panel {
 	outline: 1px solid transparent; // Shown for Windows 10 High Contrast mode.
 	display: flex;
@@ -259,15 +274,13 @@ $block-inserter-tabs-height: 44px;
 	padding: 0 $grid-unit-20;
 
 	@include break-medium {
-		border-left: $border-width solid var(--wpds-color-stroke-surface-neutral);
+		// Keep the outline inside the container, which clips the panel.
+		outline-offset: -$border-width;
+		border-inline-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
 		padding: 0;
-		left: $secondary-sidebar-width;
-		width: $sidebar-width;
-		position: absolute;
-		top: -$border-width;
-		height: calc(100% + #{$border-width});
+		height: 100%;
 		background: var(--wpds-color-background-surface-neutral-weak);
-		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+		border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
 
 		.block-editor-block-patterns-list {
 			padding: 0 $grid-unit-30 $grid-unit-20;
@@ -288,7 +301,7 @@ $block-inserter-tabs-height: 44px;
 
 .block-editor-inserter__patterns-filter-help {
 	padding: $grid-unit-20;
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	color: var(--wpds-color-foreground-content-neutral-weak);
 	min-width: 280px;
 }
@@ -314,7 +327,7 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-inserter__tips {
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	padding: $grid-unit-20;
 	flex-shrink: 0;
 	position: relative; // prevents overscroll when block library is open
@@ -355,7 +368,7 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-inserter__quick-inserter-separator {
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
 }
 
 .block-editor-inserter__popover.is-quick > .components-popover__content {
@@ -529,7 +542,7 @@ $media-grid-loading-min-height: 500px;
 		// Keeps the footer at its natural height rather than collapsing to make
 		// room for the scrolling grid above.
 		flex-shrink: 0;
-		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+		border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
 		// Even all round, so the button is clear by the same amount top and
 		// bottom whether or not the pager is above it. Matches the 16px the
 		// "Explore all patterns" button has in the Patterns tab.

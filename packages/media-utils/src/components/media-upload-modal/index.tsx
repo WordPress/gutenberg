@@ -13,7 +13,12 @@ import {
 	store as coreStore,
 } from '@wordpress/core-data';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
-import { Modal, DropZone, FormFileUpload, Button } from '@wordpress/components';
+import {
+	Modal,
+	DropZone,
+	FormFileUpload,
+	Button as WCButton,
+} from '@wordpress/components';
 import { upload as uploadIcon } from '@wordpress/icons';
 import { DataViewsPicker } from '@wordpress/dataviews';
 import type {
@@ -760,13 +765,13 @@ export function MediaUploadModal( {
 					multiple
 					onChange={ handleFileSelect }
 					render={ ( { openFileDialog } ) => (
-						<Button
+						<WCButton
 							onClick={ openFileDialog }
 							icon={ uploadIcon }
 							__next40pxDefaultSize
 						>
 							{ __( 'Upload media' ) }
-						</Button>
+						</WCButton>
 					) }
 				/>
 			}
@@ -866,5 +871,3 @@ export function MediaUploadModal( {
 		</Modal>
 	);
 }
-
-export default MediaUploadModal;
