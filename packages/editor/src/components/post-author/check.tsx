@@ -19,9 +19,7 @@ export default function PostAuthorCheck( {
 } ) {
 	const { hasAssignAuthorAction } = useSelect( ( select ) => {
 		const post = select( editorStore ).getCurrentPost();
-		const canAssignAuthor = post._links?.[ 'wp:action-assign-author' ]
-			? true
-			: false;
+		const canAssignAuthor = !! post._links?.[ 'wp:action-assign-author' ];
 		return {
 			hasAssignAuthorAction: canAssignAuthor,
 		};

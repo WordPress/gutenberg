@@ -77,7 +77,8 @@ export interface LinkRowProps
 	 * arrow at the end of the row and the accessible new-tab notice.
 	 *
 	 * When both `target` and `openInNewTab` are set, `target` determines the
-	 * browsing context, and whether the row shows the arrow and the notice.
+	 * browsing context. `"_self"`, `"_parent"`, and `"_top"` never open a new
+	 * tab, so they also remove the arrow and the notice.
 	 */
 	target?: ComponentProps< 'a' >[ 'target' ];
 
