@@ -40,7 +40,9 @@ export default function BlockInvalidWarning( {
 		},
 		[ clientId ]
 	);
-	const { replaceBlock } = useDispatch( blockEditorStore );
+	const { getBlockMode } = useSelect( blockEditorStore );
+	const { replaceBlock, toggleBlockMode, updateBlock } =
+		useDispatch( blockEditorStore );
 
 	const [ compare, setCompare ] = useState( false );
 	const onCompareClose = useCallback( () => setCompare( false ), [] );
@@ -61,15 +63,21 @@ export default function BlockInvalidWarning( {
 				return replaceBlock( block.clientId, newBlocks );
 			},
 			toRecoveredBlock() {
-				const recoveredBlock = createBlock(
-					block.name,
-					block.attributes,
-					block.innerBlocks
-				);
-				return replaceBlock( block.clientId, recoveredBlock );
+				// Show the recovered block visually, even if its HTML was
+				// being edited.
+				if ( getBlockMode( block.clientId ) === 'html' ) {
+					toggleBlockMode( block.clientId );
+				}
+				// Unlike replacing the block, this works when a template
+				// lock prevents insertion. Without its invalid source, the
+				// block keeps later edits if it becomes invalid again.
+				return updateBlock( block.clientId, {
+					isValid: true,
+					__unstableBlockSource: undefined,
+				} );
 			},
 		} ),
-		[ block, replaceBlock ]
+		[ block, getBlockMode, replaceBlock, toggleBlockMode, updateBlock ]
 	);
 
 	const secondaryActions = useMemo(
