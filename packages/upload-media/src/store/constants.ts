@@ -60,18 +60,16 @@ export const HEIC_MIME_TYPES: readonly string[] = [
  * Video MIME types eligible for client-side transcoding.
  *
  * Includes MP4 and WebM, which may still hold a codec that needs converting for
- * broad browser playback.
+ * broad browser playback. AVI, MPEG and Ogg are left out because mediabunny
+ * cannot read video from them.
  */
 export const TRANSCODABLE_VIDEO_MIME_TYPES: readonly string[] = [
 	'video/mp4',
 	'video/webm',
 	'video/quicktime',
 	'video/x-matroska',
-	'video/x-msvideo',
-	'video/mpeg',
 	'video/3gpp',
 	'video/x-m4v',
-	'video/ogg',
 ] as const;
 
 /**
