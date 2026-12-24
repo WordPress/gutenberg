@@ -489,6 +489,9 @@ export default function EmojiPicker( {
 					filter={ null }
 					// Enter picks the top hit once the user has typed.
 					autoHighlight
+					// The gaps between cells would otherwise clear the highlight,
+					// and the footer with it, at every step across the grid.
+					keepHighlight
 					// Every highlightable value is an `EmojiOption` cell.
 					onItemHighlighted={ ( option: unknown ) =>
 						highlightStore.set( option as EmojiOption | undefined )
