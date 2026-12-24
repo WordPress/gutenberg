@@ -15,7 +15,7 @@ import {
 	type VideoCodec,
 	type ConversionVideoOptions,
 } from 'mediabunny';
-import type { ItemId, VideoMetadata } from './types.ts';
+import type { ItemId } from './types.ts';
 
 /**
  * Tracks in-progress operations so they can be cancelled at async boundaries.
@@ -411,28 +411,22 @@ async function openVideo( source: ArrayBuffer | Blob ) {
 }
 
 /**
- * Reads the codec and dimensions of a video file's primary video track.
+ * Reads the codec of a video file's primary video track.
  *
  * Only the container headers are read, so this is cheap enough to run on every
  * upload to decide whether the video is already web-safe.
  *
  * @param source Video file as a Blob/File or ArrayBuffer.
- * @return The primary video track's metadata.
+ * @return The codec (e.g. 'avc', 'vp9'), or null if unknown.
  */
-export async function getVideoMetadata(
+export async function getVideoCodec(
 	source: ArrayBuffer | Blob
-): Promise< VideoMetadata > {
+): Promise< string | null > {
 	const { track } = await openVideo( source );
 	if ( ! track ) {
 		throw new Error( 'No video track found' );
 	}
-
-	const [ codec, width, height ] = await Promise.all( [
-		track.getCodec(),
-		track.getDisplayWidth(),
-		track.getDisplayHeight(),
-	] );
-	return { codec, width, height };
+	return track.getCodec();
 }
 
 /**

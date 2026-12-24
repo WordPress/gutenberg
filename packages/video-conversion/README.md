@@ -62,9 +62,9 @@ Default budget for total decoded pixels (width × height × frame count) beyond 
 
 Conversion cost is roughly proportional to the total number of decoded pixels. 300 megapixels approximates what a mid-range machine converts within the \~30s the caller is willing to wait (e.g. a 1920x1080 GIF at \~145 frames); anything larger would likely be abandoned anyway, so it is cheaper to not start. Pass `0` to disable the check.
 
-### getVideoMetadata
+### getVideoCodec
 
-Reads the codec and dimensions of a video file's primary video track.
+Reads the codec of a video file's primary video track.
 
 Only the container headers are read, so this is cheap enough to run on every upload to decide whether the video is already web-safe.
 
@@ -74,7 +74,7 @@ _Parameters_
 
 _Returns_
 
-- `Promise< VideoMetadata >`: The primary video track's metadata.
+- `Promise< string | null >`: The codec (e.g. 'avc', 'vp9'), or null if unknown.
 
 ### MAX_TRANSCODE_PIXELS
 

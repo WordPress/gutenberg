@@ -27,7 +27,7 @@ import {
 import {
 	convertGifToVideo,
 	transcodeVideo,
-	getVideoMetadata,
+	getVideoCodec,
 	terminateVideoConversionWorker,
 } from '../utils/video-conversion';
 import { canvasConvertToJpeg, HeicUnsupportedError } from '../../canvas-utils';
@@ -67,7 +67,7 @@ vi.mock( import( '../utils/video-conversion' ), async ( importOriginal ) => {
 	return {
 		convertGifToVideo: vi.fn(),
 		transcodeVideo: vi.fn(),
-		getVideoMetadata: vi.fn(),
+		getVideoCodec: vi.fn(),
 		cancelGifToVideoOperations: vi.fn(),
 		terminateVideoConversionWorker: vi.fn(),
 		isUnsupportedConversionError: actual.isUnsupportedConversionError,
@@ -1190,7 +1190,7 @@ describe( 'private actions', () => {
 
 		beforeEach( () => {
 			globals.VideoEncoder = function () {};
-			vi.mocked( getVideoMetadata ).mockReset();
+			vi.mocked( getVideoCodec ).mockReset();
 		} );
 
 		afterEach( () => {
@@ -1201,11 +1201,7 @@ describe( 'private actions', () => {
 			const file = new File( [ 'mov' ], 'clip.mov', {
 				type: 'video/quicktime',
 			} );
-			vi.mocked( getVideoMetadata ).mockResolvedValue( {
-				codec: 'hevc',
-				width: 1280,
-				height: 720,
-			} );
+			vi.mocked( getVideoCodec ).mockResolvedValue( 'hevc' );
 
 			const { operations, dispatch, item } = await runPrepareItem( {
 				file,
@@ -1224,15 +1220,11 @@ describe( 'private actions', () => {
 			);
 		} );
 
-		it( 'leaves an already web-safe, small video untouched', async () => {
+		it( 'leaves an already web-safe video untouched', async () => {
 			const file = new File( [ 'mp4' ], 'clip.mp4', {
 				type: 'video/mp4',
 			} );
-			vi.mocked( getVideoMetadata ).mockResolvedValue( {
-				codec: 'avc',
-				width: 1280,
-				height: 720,
-			} );
+			vi.mocked( getVideoCodec ).mockResolvedValue( 'avc' );
 
 			const { operations, dispatch } = await runPrepareItem( { file } );
 
@@ -1257,7 +1249,7 @@ describe( 'private actions', () => {
 				settings: { videoConvert: undefined },
 			} );
 
-			expect( getVideoMetadata ).not.toHaveBeenCalled();
+			expect( getVideoCodec ).not.toHaveBeenCalled();
 			expect( flattenOperations( operations ) ).toEqual( [
 				OperationType.Upload,
 			] );
@@ -1267,34 +1259,13 @@ describe( 'private actions', () => {
 			const file = new File( [ 'webm' ], 'clip.webm', {
 				type: 'video/webm',
 			} );
-			vi.mocked( getVideoMetadata ).mockResolvedValue( {
-				codec: 'vp9',
-				width: 1280,
-				height: 720,
-			} );
+			vi.mocked( getVideoCodec ).mockResolvedValue( 'vp9' );
 
 			const { operations } = await runPrepareItem( { file } );
 
 			expect( flattenOperations( operations ) ).toEqual( [
 				OperationType.Upload,
 			] );
-		} );
-
-		it( 'transcodes an oversized web-safe video', async () => {
-			const file = new File( [ 'mp4' ], 'clip.mp4', {
-				type: 'video/mp4',
-			} );
-			vi.mocked( getVideoMetadata ).mockResolvedValue( {
-				codec: 'avc',
-				width: 3840,
-				height: 2160,
-			} );
-
-			const { operations } = await runPrepareItem( { file } );
-
-			expect( flattenOperations( operations ) ).toContain(
-				OperationType.GenerateVideoCompanion
-			);
 		} );
 
 		it( 'falls through to a plain upload when WebCodecs is unavailable', async () => {
@@ -1305,17 +1276,17 @@ describe( 'private actions', () => {
 
 			const { operations } = await runPrepareItem( { file } );
 
-			expect( getVideoMetadata ).not.toHaveBeenCalled();
+			expect( getVideoCodec ).not.toHaveBeenCalled();
 			expect( flattenOperations( operations ) ).toEqual( [
 				OperationType.Upload,
 			] );
 		} );
 
-		it( 'falls through to a plain upload when metadata cannot be read', async () => {
+		it( 'falls through to a plain upload when the codec cannot be read', async () => {
 			const file = new File( [ 'mov' ], 'clip.mov', {
 				type: 'video/quicktime',
 			} );
-			vi.mocked( getVideoMetadata ).mockRejectedValue(
+			vi.mocked( getVideoCodec ).mockRejectedValue(
 				new Error( 'no track' )
 			);
 

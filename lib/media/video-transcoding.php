@@ -2,9 +2,9 @@
 /**
  * Video transcoding: clean up the web-safe companion of a transcoded video.
  *
- * When the `gutenberg-video-transcoding` experiment is enabled, an uploaded video that is not
- * already web-safe (non-MP4/WebM container, non-web-safe codec, or oversized)
- * is transcoded in the browser to a web-safe format.
+ * When the `gutenberg-video-transcoding` experiment is enabled, an uploaded
+ * video that is not already web-safe (non-MP4/WebM container or non-web-safe
+ * codec) is transcoded in the browser to a web-safe format.
  * The original upload is kept as the attachment - so it can be linked to or
  * used to regenerate a new version later, the same principle behind the
  * `-scaled` image original and the HEIC original. The transcoded, web-safe

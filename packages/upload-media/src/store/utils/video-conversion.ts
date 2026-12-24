@@ -230,20 +230,16 @@ export async function convertGifToVideo(
 }
 
 /**
- * Reads metadata from a video file's primary video track via the worker.
+ * Reads the codec of a video file's primary video track via the worker.
  *
  * Used to decide whether an uploaded video is already web-safe (and can skip
  * transcoding) or needs to be converted.
  *
  * @param file Video file object.
- * @return The primary video track's metadata.
+ * @return The codec (e.g. 'avc', 'vp9'), or null if unknown.
  */
-export async function getVideoMetadata( file: File ): Promise< {
-	codec: string | null;
-	width: number;
-	height: number;
-} > {
-	const { getVideoMetadata: read } = await loadVideoConversionModule();
+export async function getVideoCodec( file: File ): Promise< string | null > {
+	const { getVideoCodec: read } = await loadVideoConversionModule();
 	return read( file );
 }
 

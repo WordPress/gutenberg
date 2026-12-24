@@ -59,8 +59,8 @@ export const HEIC_MIME_TYPES: readonly string[] = [
 /**
  * Video MIME types eligible for client-side transcoding.
  *
- * Includes both already-web-safe formats (which may still need downscaling)
- * and formats that need converting for broad browser playback.
+ * Includes MP4 and WebM, which may still hold a codec that needs converting for
+ * broad browser playback.
  */
 export const TRANSCODABLE_VIDEO_MIME_TYPES: readonly string[] = [
 	'video/mp4',
@@ -77,8 +77,8 @@ export const TRANSCODABLE_VIDEO_MIME_TYPES: readonly string[] = [
 /**
  * Web-safe video MIME types.
  *
- * A video already in one of these containers, with a web-safe codec and within
- * `VIDEO_SIZE_THRESHOLD`, can skip transcoding.
+ * A video already in one of these containers, with a web-safe codec, skips
+ * transcoding.
  */
 export const WEB_SAFE_VIDEO_MIME_TYPES: readonly string[] = [
 	'video/mp4',
@@ -96,8 +96,9 @@ export const WEB_SAFE_VIDEO_CODECS: readonly string[] = [
 ] as const;
 
 /**
- * Maximum dimension (longest edge) in pixels for transcoded videos. Larger
- * videos are downscaled.
+ * Maximum dimension (longest edge) in pixels for transcoded videos. A
+ * larger video is downscaled when it is converted, but its size alone is no
+ * reason to convert it.
  */
 export const VIDEO_SIZE_THRESHOLD = 1920;
 

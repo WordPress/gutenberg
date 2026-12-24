@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	transcodeVideo,
 	cancelOperations,
-	getVideoMetadata,
+	getVideoCodec,
 	UNSUPPORTED_ERROR_PREFIX,
 } from '../index';
 
@@ -329,19 +329,14 @@ describe( 'transcodeVideo', () => {
 	} );
 } );
 
-describe( 'getVideoMetadata', () => {
-	it( 'reads the codec and dimensions from the primary track', async () => {
-		const metadata = await getVideoMetadata( VIDEO_BUFFER );
-		expect( metadata ).toEqual( {
-			codec: 'hevc',
-			width: 1280,
-			height: 720,
-		} );
+describe( 'getVideoCodec', () => {
+	it( 'reads the codec from the primary track', async () => {
+		expect( await getVideoCodec( VIDEO_BUFFER ) ).toBe( 'hevc' );
 	} );
 
 	it( 'throws when there is no video track', async () => {
 		mockTrack = null;
-		await expect( getVideoMetadata( VIDEO_BUFFER ) ).rejects.toThrow(
+		await expect( getVideoCodec( VIDEO_BUFFER ) ).rejects.toThrow(
 			/no video track/i
 		);
 	} );

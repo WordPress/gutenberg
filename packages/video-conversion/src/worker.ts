@@ -9,7 +9,7 @@ import { expose } from '@wordpress/worker-threads';
 import {
 	cancelOperations,
 	convertGifToVideo,
-	getVideoMetadata,
+	getVideoCodec,
 	transcodeVideo,
 } from './index.ts';
 
@@ -19,7 +19,7 @@ import {
 const api = {
 	cancelOperations,
 	convertGifToVideo,
-	getVideoMetadata,
+	getVideoCodec,
 	transcodeVideo,
 };
 

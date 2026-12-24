@@ -1,5 +1,5 @@
 import { wrap, terminate, type Remote } from '@wordpress/worker-threads';
-import type { ItemId, VideoMetadata } from './types.ts';
+import type { ItemId } from './types.ts';
 import type { WorkerAPI } from './worker.ts';
 import { workerCode } from './worker-code.ts';
 
@@ -71,16 +71,16 @@ export async function convertGifToVideo(
 }
 
 /**
- * Reads metadata from a video file's primary video track using the worker.
+ * Reads the codec of a video file's primary video track using the worker.
  *
  * @param source Video file as a Blob/File or ArrayBuffer.
- * @return The primary video track's metadata.
+ * @return The codec (e.g. 'avc', 'vp9'), or null if unknown.
  */
-export async function getVideoMetadata(
+export async function getVideoCodec(
 	source: ArrayBuffer | Blob
-): Promise< VideoMetadata > {
+): Promise< string | null > {
 	const api = getWorkerAPI();
-	return api.getVideoMetadata( source );
+	return api.getVideoCodec( source );
 }
 
 /**

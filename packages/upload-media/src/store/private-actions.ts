@@ -48,7 +48,7 @@ import {
 import {
 	convertGifToVideo,
 	transcodeVideo,
-	getVideoMetadata,
+	getVideoCodec,
 	isConversionTimeoutError,
 	isSizeLimitConversionError,
 	isUnsupportedConversionError,
@@ -786,29 +786,18 @@ export async function getTranscodeImageOperation(
 /**
  * Decides whether a video should be transcoded to a web-safe format.
  *
- * A video is left untouched when its container and codec play in all supported
- * browsers and it fits within `VIDEO_SIZE_THRESHOLD`.
+ * A video is left untouched, whatever its dimensions, when its container and
+ * codec play in all supported browsers.
  *
- * @param file            The uploaded video file.
- * @param metadata        Metadata read from the video's primary track.
- * @param metadata.codec  The video codec, or null if unknown.
- * @param metadata.width  Display width in pixels.
- * @param metadata.height Display height in pixels.
+ * @param file  The uploaded video file.
+ * @param codec Codec of the primary video track, or null if unknown.
  * @return Whether the video needs transcoding.
  */
-function needsVideoTranscode(
-	file: File,
-	{
-		codec,
-		width,
-		height,
-	}: { codec: string | null; width: number; height: number }
-): boolean {
+function needsVideoTranscode( file: File, codec: string | null ): boolean {
 	return (
 		! WEB_SAFE_VIDEO_MIME_TYPES.includes( file.type ) ||
 		! codec ||
-		! WEB_SAFE_VIDEO_CODECS.includes( codec ) ||
-		Math.max( width, height ) > VIDEO_SIZE_THRESHOLD
+		! WEB_SAFE_VIDEO_CODECS.includes( codec )
 	);
 }
 
@@ -930,11 +919,11 @@ export function prepareItem( id: QueueItemId ) {
 			try {
 				shouldTranscode = needsVideoTranscode(
 					file,
-					await getVideoMetadata( file )
+					await getVideoCodec( file )
 				);
 			} catch {
 				/*
-				 * If the video metadata can't be read, fall through to the
+				 * If the video codec can't be read, fall through to the
 				 * normal (server) upload path rather than failing the upload.
 				 */
 			}
