@@ -8,6 +8,7 @@
 -   Block List: Make Select All more responsive in long posts by deferring the rendering of off-screen selected blocks ([#88947](https://github.com/WordPress/gutenberg/pull/88947)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. When there isn't enough room before the block, the parent selector stays at the block's start ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
+-   Position: Add a "Stick to" top or bottom choice for Sticky blocks, and an optional Position offset control for them, on each viewport ([#79879](https://github.com/WordPress/gutenberg/pull/79879)).
 
 ### Bug Fixes
 
