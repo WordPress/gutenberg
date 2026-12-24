@@ -95,6 +95,10 @@
 			"type": "boolean",
 			"default": true
 		},
+		"gridImageCrop": {
+			"type": "boolean",
+			"default": false
+		},
 		"randomOrder": {
 			"type": "boolean",
 			"default": false
