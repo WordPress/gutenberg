@@ -10,11 +10,6 @@ interface WidgetSettingsToggle {
 	isOpen: boolean;
 
 	/**
-	 * Opens the settings surface for this instance.
-	 */
-	open: () => void;
-
-	/**
 	 * Closes the surface when this instance already owns it (discarding
 	 * staged edits), opens it otherwise.
 	 */
@@ -56,5 +51,5 @@ export function useWidgetSettingsToggle(
 		open();
 	}, [ isOpen, cancel, setSettingsWidgetUuid, open ] );
 
-	return { isOpen, open, toggle };
+	return { isOpen, toggle };
 }

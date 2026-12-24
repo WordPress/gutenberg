@@ -6,6 +6,7 @@ import type { DeletedNavigationWarningProps } from '../types';
 
 function DeletedNavigationWarning( {
 	onCreateNew,
+	canCreate = false,
 	isNotice = false,
 }: DeletedNavigationWarningProps ) {
 	const [ isButtonDisabled, setIsButtonDisabled ] = useState( false );
@@ -15,22 +16,24 @@ function DeletedNavigationWarning( {
 		onCreateNew();
 	};
 
-	const message = createInterpolateElement(
-		__(
-			'Navigation Menu has been deleted or is unavailable. <button>Create a new Menu?</button>'
-		),
-		{
-			button: (
-				<WCButton
-					__next40pxDefaultSize
-					onClick={ handleButtonClick }
-					variant="link"
-					disabled={ isButtonDisabled }
-					accessibleWhenDisabled
-				/>
-			),
-		}
-	);
+	const message = canCreate
+		? createInterpolateElement(
+				__(
+					'Navigation Menu has been deleted or is unavailable. <button>Create a new Menu?</button>'
+				),
+				{
+					button: (
+						<WCButton
+							__next40pxDefaultSize
+							onClick={ handleButtonClick }
+							variant="link"
+							disabled={ isButtonDisabled }
+							accessibleWhenDisabled
+						/>
+					),
+				}
+			)
+		: __( 'Navigation Menu has been deleted or is unavailable.' );
 
 	return isNotice ? (
 		<WCNotice status="warning" isDismissible={ false }>
