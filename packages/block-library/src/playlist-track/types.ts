@@ -2,6 +2,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 
 export interface PlaylistTrackAttributes extends Record< string, unknown > {
 	blob?: string;
+	uploadId?: string;
 	id?: number;
 	src?: string;
 	type: string;

@@ -27,6 +27,8 @@ import { createUpgradedEmbedBlock } from '../embed/util';
 import {
 	useTemporaryURL,
 	useUploadMediaFromBlobURL,
+	useResumeUploadFromMarker,
+	useUploadId,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
 import { Caption } from '../utils/caption';
@@ -67,6 +69,8 @@ function AudioEdit( {
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
+	const { setUploadId, setUploadIdFromPreview } =
+		useUploadId( setAttributes );
 	const blockEditingMode = useBlockEditingMode();
 	const hasNonContentControls = blockEditingMode === 'default';
 
@@ -75,7 +79,17 @@ function AudioEdit( {
 		allowedTypes: ALLOWED_MEDIA_TYPES,
 		onChange: onSelectAudio,
 		onError: onUploadError,
+		onUploadStart: setUploadId,
 	} );
+
+	const resumePreviewURL = useResumeUploadFromMarker( {
+		uploadId: attributes.uploadId,
+		onChange: onSelectAudio,
+		onError: onUploadError,
+	} );
+
+	// Show the recreated preview while a resumed upload is pending.
+	const previewURL = temporaryURL || resumePreviewURL;
 
 	function toggleAttribute( attribute: 'autoplay' | 'loop' ) {
 		return ( newValue: boolean ) => {
@@ -95,7 +109,12 @@ function AudioEdit( {
 				onReplace( embedBlock );
 				return;
 			}
-			setAttributes( { src: newSrc, id: undefined, blob: undefined } );
+			setAttributes( {
+				src: newSrc,
+				id: undefined,
+				blob: undefined,
+				uploadId: undefined,
+			} );
 			setTemporaryURL( undefined );
 		}
 	}
@@ -103,19 +122,22 @@ function AudioEdit( {
 	const { createErrorNotice } = useDispatch( noticesStore );
 	function onUploadError( message: string ) {
 		createErrorNotice( message, { type: 'snackbar' } );
+		setTemporaryURL( undefined );
+		setAttributes( { blob: undefined, uploadId: undefined } );
 	}
 
 	function onSelectAudio( media?: MediaAudio ) {
 		if ( ! media || ! media.url ) {
 			// The upload failed. Only clear the temporary blob URL, so a failed
 			// replacement leaves the current audio and its caption intact.
-			setAttributes( { blob: undefined } );
+			setAttributes( { blob: undefined, uploadId: undefined } );
 			setTemporaryURL( undefined );
 			return;
 		}
 
 		if ( isBlobURL( media.url ) ) {
 			setTemporaryURL( media.url );
+			setUploadIdFromPreview( media.url, attributes.uploadId );
 			return;
 		}
 
@@ -123,6 +145,7 @@ function AudioEdit( {
 		// selected media, then switches off the editing UI.
 		setAttributes( {
 			blob: undefined,
+			uploadId: undefined,
 			src: media.url,
 			id: media.id,
 			caption: media.caption,
@@ -136,12 +159,13 @@ function AudioEdit( {
 			id: undefined,
 			caption: undefined,
 			blob: undefined,
+			uploadId: undefined,
 		} );
 		setTemporaryURL( undefined );
 	}
 
 	const classes = clsx( className, {
-		'is-transient': !! temporaryURL,
+		'is-transient': !! previewURL,
 	} );
 
 	const blockProps = useBlockProps( {
@@ -193,7 +217,7 @@ function AudioEdit( {
 						onSelectURL={ onSelectURL }
 						onError={ onUploadError }
 						onReset={ onResetAudio }
-						isUploading={ !! temporaryURL }
+						isUploading={ !! previewURL }
 						emptyLabel={ __( 'Add audio' ) }
 					/>
 				</ToolsPanelItem>
@@ -201,7 +225,7 @@ function AudioEdit( {
 		</InspectorControls>
 	);
 
-	if ( ! src && ! temporaryURL ) {
+	if ( ! src && ! previewURL ) {
 		return (
 			<>
 				{ mediaToolbar }
@@ -312,9 +336,9 @@ function AudioEdit( {
 					// @ts-expect-error `controls` is typed boolean, but trunk passes `"controls"`.
 					controls="controls"
 					inert={ inertValue( ! isSingleSelected ) }
-					src={ src ?? temporaryURL }
+					src={ src ?? previewURL }
 				/>
-				{ !! temporaryURL && <WCSpinner /> }
+				{ !! previewURL && <WCSpinner /> }
 				<Caption
 					attributes={ attributes }
 					setAttributes={ setAttributes }

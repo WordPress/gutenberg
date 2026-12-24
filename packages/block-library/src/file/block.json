@@ -15,6 +15,9 @@
 			"type": "string",
 			"role": "local"
 		},
+		"uploadId": {
+			"type": "string"
+		},
 		"href": {
 			"type": "string",
 			"role": "content"

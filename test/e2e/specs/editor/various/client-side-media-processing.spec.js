@@ -213,12 +213,17 @@ class MediaProcessingUtils {
 	}
 
 	/**
-	 * Uploads an image to a new block, saves the draft, and reloads the page
+	 * Uploads a file to a new block, saves the draft, and reloads the page
 	 * while the server has not answered yet.
 	 *
-	 * @param {string} blockName Block to upload the image to.
+	 * @param {string}        blockName Block to upload the file to.
+	 * @param {string|Object} file      File name in the assets directory, or a
+	 *                                  file payload.
 	 */
-	async interruptUpload( blockName ) {
+	async interruptUpload(
+		blockName,
+		file = '10x10_e2e_test_image_z9T8jK.png'
+	) {
 		const isMediaRequest = /\/wp\/v2\/media(\?|$)/;
 		await this.page.route( isMediaRequest, async ( route ) => {
 			if ( route.request().method() !== 'POST' ) {
@@ -228,10 +233,14 @@ class MediaProcessingUtils {
 		} );
 
 		await this.editor.insertBlock( { name: blockName } );
-		await this.upload(
-			this.editor.canvas.getByTestId( 'form-file-upload-input' ),
-			'10x10_e2e_test_image_z9T8jK.png'
+		const input = this.editor.canvas.getByTestId(
+			'form-file-upload-input'
 		);
+		if ( typeof file === 'string' ) {
+			await this.upload( input, file );
+		} else {
+			await input.setInputFiles( file );
+		}
 		await expect
 			.poll( () => this.editor.getEditedPostContent() )
 			.toContain( 'uploadId' );
@@ -1047,6 +1056,63 @@ test.describe( 'Client-side media processing', () => {
 			timeout: 60_000,
 		} );
 	} );
+
+	for ( const { name, file, urlAttribute } of [
+		{
+			name: 'core/video',
+			// The header is enough for the server to accept it as a video.
+			file: {
+				name: 'e2e-test-video.mp4',
+				mimeType: 'video/mp4',
+				buffer: Buffer.from(
+					'00000018667479706d703432000000006d70343269736f6d',
+					'hex'
+				),
+			},
+			urlAttribute: 'src',
+		},
+		{
+			name: 'core/audio',
+			file: 'playlist-e2e-test.wav',
+			urlAttribute: 'src',
+		},
+		{
+			name: 'core/file',
+			file: 'e2e-test-document.pdf',
+			urlAttribute: 'href',
+		},
+		{
+			name: 'core/playlist',
+			file: 'playlist-e2e-test.wav',
+			urlAttribute: 'src',
+		},
+	] ) {
+		test( `resumes an interrupted ${ name } upload after a page reload`, async ( {
+			page,
+			editor,
+			mediaProcessingUtils,
+		} ) => {
+			await mediaProcessingUtils.interruptUpload( name, file );
+
+			await page
+				.getByRole( 'button', { name: 'Resume', exact: true } )
+				.click();
+
+			await expect
+				.poll(
+					async () => {
+						const [ block ] = await editor.getBlocks();
+						const { attributes } = block.innerBlocks[ 0 ] ?? block;
+						return attributes[ urlAttribute ];
+					},
+					{ timeout: 60_000 }
+				)
+				.toMatch( /^https?:\/\// );
+			await expect
+				.poll( () => editor.getEditedPostContent() )
+				.not.toContain( 'uploadId' );
+		} );
+	}
 
 	test( 'surfaces an error after exhausting upload retries', async ( {
 		page,

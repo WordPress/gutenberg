@@ -232,6 +232,54 @@ export function useToolsPanelDropdownMenuProps() {
 }
 
 /**
+ * Stores the ID of a block's upload in the block's attributes, so that the
+ * block can be reconnected to the upload after a reload.
+ *
+ * @param setAttributes Callback for updating block attributes.
+ * @return Functions to store the ID.
+ */
+export function useUploadId(
+	setAttributes: ( attributes: { uploadId: string } ) => void
+) {
+	const registry = useRegistry();
+
+	function setUploadId( uploadId: string ) {
+		/*
+		 * Storing the ID must not create its own undo level; otherwise
+		 * undoing a finished upload would restore the ID instead of the
+		 * pristine block.
+		 */
+		registry
+			.dispatch( blockEditorStore )
+			.__unstableMarkNextChangeAsNotPersistent();
+		setAttributes( { uploadId } );
+	}
+
+	/*
+	 * An upload started from a placeholder or a replace control bypasses
+	 * useUploadMediaFromBlobURL, so no ID was stored. Take it from the queue
+	 * item instead. Overwrites a stale ID (e.g. left behind by undoing a
+	 * previous upload) so the block always points at its current upload.
+	 */
+	function setUploadIdFromPreview(
+		previewURL: string,
+		currentUploadId: string | undefined
+	) {
+		const item = unlock(
+			registry.select( uploadStore )
+		).getItemByPreviewUrl( previewURL );
+		if ( item && item.id !== currentUploadId ) {
+			setUploadId( item.id );
+			unlock( registry.dispatch( uploadStore ) ).updateItem( item.id, {
+				isReconnectable: true,
+			} );
+		}
+	}
+
+	return { setUploadId, setUploadIdFromPreview };
+}
+
+/**
  * Reconnects a block to its upload that was interrupted in a previous session.
  *
  * @param options          Options.

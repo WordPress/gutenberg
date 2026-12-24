@@ -20,6 +20,7 @@ export interface VideoAttributes extends Record< string, unknown > {
 	poster?: string;
 	preload: string;
 	blob?: string;
+	uploadId?: string;
 	src?: string;
 	width?: number;
 	height?: number;

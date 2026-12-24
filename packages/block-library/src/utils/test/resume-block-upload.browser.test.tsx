@@ -1,0 +1,209 @@
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
+import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
+import apiFetch from '@wordpress/api-fetch';
+import { BlockEditorProvider, BlockList } from '@wordpress/block-editor';
+import {
+	createBlock,
+	getBlockTypes,
+	unregisterBlockType,
+} from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
+import { dispatch, select } from '@wordpress/data';
+import { useState } from '@wordpress/element';
+import { store as uploadStore } from '@wordpress/upload-media';
+import { registerCoreBlocks } from '@wordpress/block-library';
+import { unlock } from '../../lock-unlock';
+
+const UPLOAD_ID = 'upload-id';
+const UPLOADED = { id: 7, url: 'https://example.org/uploaded', title: 'New' };
+const FILE = new File( [ 'content' ], 'file.bin' );
+
+const BLOCKS = [
+	{ name: 'core/video', urlAttribute: 'src', type: 'video/mp4' },
+	{ name: 'core/audio', urlAttribute: 'src', type: 'audio/mpeg' },
+	{ name: 'core/file', urlAttribute: 'href', type: 'application/zip' },
+	{ name: 'core/playlist-track', urlAttribute: 'src', type: 'audio/mpeg' },
+];
+
+describe( 'Blocks with an interrupted upload', () => {
+	const uploads = unlock( dispatch( uploadStore ) );
+	const { getItem } = unlock( select( uploadStore ) );
+	const serverUpload = vi.fn();
+	let blocks: Block[];
+
+	beforeAll( () => {
+		// There is no server to ask for the media records.
+		apiFetch.setFetchHandler( () => new Promise( () => {} ) );
+		registerCoreBlocks();
+	} );
+
+	afterAll( () => {
+		getBlockTypes().forEach( ( { name } ) => unregisterBlockType( name ) );
+	} );
+
+	beforeEach( () => {
+		serverUpload.mockReset();
+		uploads.updateSettings( {
+			mediaUpload: serverUpload,
+			retry: undefined,
+		} );
+	} );
+
+	afterEach( async () => {
+		await uploads.discardInterruptedUploads();
+		for ( const { id } of select( uploadStore ).getItems() ) {
+			uploads.removeItem( id );
+		}
+	} );
+
+	function interruptUpload() {
+		uploads.setInterruptedItems( [
+			{
+				id: UPLOAD_ID,
+				file: FILE,
+				sourceFile: FILE,
+				attachment: { url: URL.createObjectURL( FILE ) },
+				additionalData: {},
+				operations: [ 'UPLOAD' ],
+			},
+		] );
+	}
+
+	async function renderBlock( block: Block, settings = {} ) {
+		blocks = [ block ];
+		function Editor() {
+			const [ value, setValue ] = useState( blocks );
+			const update = ( newBlocks: Block[] ) => {
+				blocks = newBlocks;
+				setValue( newBlocks );
+			};
+			return (
+				<BlockEditorProvider
+					value={ value }
+					onInput={ update }
+					onChange={ update }
+					settings={ settings }
+				>
+					<BlockList />
+				</BlockEditorProvider>
+			);
+		}
+		return render( <Editor /> );
+	}
+
+	async function resume() {
+		await uploads.resumeInterruptedUploads();
+		await expect.poll( () => serverUpload.mock.calls.length ).toBe( 1 );
+		return serverUpload.mock.calls[ 0 ][ 0 ];
+	}
+
+	describe.each( BLOCKS )( '$name', ( { name, urlAttribute, type } ) => {
+		it( 'receives the file once the upload is resumed', async () => {
+			interruptUpload();
+			await renderBlock( createBlock( name, { uploadId: UPLOAD_ID } ) );
+
+			const { onSuccess } = await resume();
+			onSuccess( [ UPLOADED ] );
+
+			await expect
+				.poll( () => blocks[ 0 ].attributes )
+				.toMatchObject( { [ urlAttribute ]: UPLOADED.url, id: 7 } );
+			expect( blocks[ 0 ].attributes.uploadId ).toBeUndefined();
+		} );
+
+		it( 'keeps its current file when the resumed upload fails', async () => {
+			interruptUpload();
+			await renderBlock(
+				createBlock( name, {
+					uploadId: UPLOAD_ID,
+					id: 1,
+					[ urlAttribute ]: 'https://example.org/current',
+				} )
+			);
+
+			const { onError } = await resume();
+			onError( new Error( 'The file is too large.' ) );
+
+			await expect
+				.poll( () => blocks[ 0 ]?.attributes.uploadId )
+				.toBeUndefined();
+			expect( blocks[ 0 ].attributes ).toMatchObject( {
+				id: 1,
+				[ urlAttribute ]: 'https://example.org/current',
+			} );
+		} );
+
+		it( 'keeps its current file when the upload is discarded', async () => {
+			interruptUpload();
+			await renderBlock(
+				createBlock( name, {
+					uploadId: UPLOAD_ID,
+					id: 1,
+					[ urlAttribute ]: 'https://example.org/current',
+				} )
+			);
+
+			await uploads.discardInterruptedUploads();
+
+			await expect
+				.poll( () => blocks[ 0 ].attributes.uploadId )
+				.toBeUndefined();
+			expect( blocks[ 0 ].attributes ).toMatchObject( {
+				id: 1,
+				[ urlAttribute ]: 'https://example.org/current',
+			} );
+		} );
+
+		it( 'stores the ID of an upload started from its placeholder', async () => {
+			await uploads.addItem( { file: FILE } );
+			const [ item ] = select( uploadStore ).getItems();
+			const { container } = await renderBlock( createBlock( name ), {
+				// The upload answers with a preview first.
+				mediaUpload: ( {
+					onFileChange,
+				}: {
+					onFileChange: ( media: unknown[] ) => void;
+				} ) => onFileChange( [ { url: item.attachment!.url } ] ),
+			} );
+			expect( getItem( item.id ).isReconnectable ).toBe( false );
+
+			await userEvent.upload(
+				container.querySelector< HTMLInputElement >(
+					'input[type="file"]'
+				)!,
+				new File( [ 'content' ], 'file', { type } )
+			);
+
+			await expect
+				.poll( () => blocks[ 0 ].attributes.uploadId )
+				.toBe( item.id );
+			expect( getItem( item.id ).isReconnectable ).toBe( true );
+		} );
+	} );
+
+	it( 'does not remove the only track of a playlist before it is resumed', async () => {
+		interruptUpload();
+		await renderBlock(
+			createBlock( 'core/playlist', {}, [
+				createBlock( 'core/playlist-track', { uploadId: UPLOAD_ID } ),
+			] )
+		);
+
+		const { onSuccess } = await resume();
+		onSuccess( [ UPLOADED ] );
+
+		await expect
+			.poll( () => blocks[ 0 ].innerBlocks[ 0 ]?.attributes.src )
+			.toBe( UPLOADED.url );
+	} );
+} );
