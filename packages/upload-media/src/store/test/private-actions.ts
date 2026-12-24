@@ -1376,7 +1376,7 @@ describe( 'private actions', () => {
 			);
 		} );
 
-		it( 'warns when the video is too long, and still cancels silently', async () => {
+		it( 'marks the parent before cancelling when the video is too long', async () => {
 			vi.mocked( transcodeVideo ).mockRejectedValue(
 				new Error(
 					'Unsupported: video exceeds maximum conversion size'
@@ -1390,14 +1390,10 @@ describe( 'private actions', () => {
 			} as unknown as ThunkArgs );
 
 			expect( dispatch ).toHaveBeenCalledExactlyOnceWith( {
-				type: 'ADD_WARNING',
-				warning: {
-					id: 'parent-1',
-					code: 'VIDEO_TRANSCODING_ERROR',
-					message:
-						'"clip.mov" was uploaded, but it is too long to convert. It may not play in every browser.',
-				},
+				type: Type.MarkVideoTooLong,
+				id: 'parent-1',
 			} );
+			expect( dispatch ).toHaveBeenCalledBefore( dispatch.cancelItem );
 			expect( dispatch.cancelItem ).toHaveBeenCalledWith(
 				'video-1',
 				expect.any( Error ),

@@ -68,6 +68,7 @@ import type {
 	BatchId,
 	CacheBlobUrlAction,
 	ImageFormat,
+	MarkVideoTooLongAction,
 	OnBatchSuccessHandler,
 	OnChangeHandler,
 	OnErrorHandler,
@@ -1714,7 +1715,8 @@ type TranscodeVideoItemArgs = OperationArgs[ OperationType.TranscodeVideo ];
  *
  * Runs as a sideload child of the video attachment. The original is already
  * uploaded, so on any failure the sideload is silently cancelled and the
- * original stays as is. Only a video over the size limit adds a warning.
+ * original stays as is. A video over the size limit is marked on the parent,
+ * which warns about it (see finalizeItem).
  *
  * @param id     Item ID.
  * @param [args] Transcode arguments including output format.
@@ -1755,14 +1757,14 @@ export function transcodeVideoItem(
 						error instanceof Error ? error.message : error
 					}`
 				);
-				if ( isVideoSizeLimitError( error ) ) {
-					dispatch< AddWarningAction >( {
-						type: Type.AddWarning,
-						warning: {
-							id: item.parentId ?? id,
-							code: ErrorCode.VIDEO_TRANSCODING_ERROR,
-							message: getVideoTooLongMessage( item.file.name ),
-						},
+				/*
+				 * The parent warns about this once it is finalized. Cancelling
+				 * the item below lets that start, so mark the parent first.
+				 */
+				if ( item.parentId && isVideoSizeLimitError( error ) ) {
+					dispatch< MarkVideoTooLongAction >( {
+						type: Type.MarkVideoTooLong,
+						id: item.parentId,
 					} );
 				}
 			} else {
@@ -2303,6 +2305,17 @@ export function finalizeItem( id: QueueItemId ) {
 						code,
 						( item.originalHeicFile ?? item.sourceFile ).name
 					),
+				},
+			} );
+		}
+
+		if ( item.isVideoTooLong ) {
+			dispatch< AddWarningAction >( {
+				type: Type.AddWarning,
+				warning: {
+					id,
+					code: ErrorCode.VIDEO_TRANSCODING_ERROR,
+					message: getVideoTooLongMessage( item.sourceFile.name ),
 				},
 			} );
 		}

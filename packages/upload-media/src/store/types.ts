@@ -65,6 +65,8 @@ export interface QueueItem {
 	// First error that kept one of this item's sub-sizes from being saved,
 	// or the first storage limit error if there is one.
 	subSizeError?: Error;
+	// Whether this item's video was too long to convert.
+	isVideoTooLong?: boolean;
 }
 
 /**
@@ -123,6 +125,7 @@ export enum Type {
 	UpdateProgress = 'UPDATE_PROGRESS',
 	AccumulateSubSize = 'ACCUMULATE_SUB_SIZE',
 	RecordSubSizeError = 'RECORD_SUB_SIZE_ERROR',
+	MarkVideoTooLong = 'MARK_VIDEO_TOO_LONG',
 	AddWarning = 'ADD_WARNING',
 	UpdateSettings = 'UPDATE_SETTINGS',
 }
@@ -192,6 +195,10 @@ export type AccumulateSubSizeAction = Action<
 export type RecordSubSizeErrorAction = Action<
 	Type.RecordSubSizeError,
 	{ id: QueueItemId; error: Error }
+>;
+export type MarkVideoTooLongAction = Action<
+	Type.MarkVideoTooLong,
+	{ id: QueueItemId }
 >;
 export type AddWarningAction = Action<
 	Type.AddWarning,
