@@ -37,15 +37,28 @@ afterAll( () => {
 } );
 
 describe( 'transformWidgetToBlock', () => {
+	const widgetDefaults = {
+		sidebar: 'sidebar-1',
+		rendered: '',
+		rendered_form: '',
+		_embedded: { about: [ { is_multi: true } ] },
+	};
+	const instanceDefaults = { encoded: '', hash: '' };
+
 	it.each( [ {}, { content: null }, { content: '' }, { content: ' \n' } ] )(
 		'preserves an empty widget as an editable paragraph: %j',
 		( raw ) => {
 			const widget = {
+				...widgetDefaults,
 				id: 'block-empty',
 				id_base: 'block',
-				instance: { raw },
+				instance: {
+					...instanceDefaults,
+					// The null case is outside the declared REST type.
+					raw: raw as Record< string, string >,
+				},
 			};
-			const block = transformWidgetToBlock( widget ) as Block;
+			const block = transformWidgetToBlock( widget );
 
 			expect( block.name ).toBe( 'core/paragraph' );
 			expect( String( block.attributes.content ) ).toBe( '' );
@@ -60,16 +73,18 @@ describe( 'transformWidgetToBlock', () => {
 
 	it( 'retains nonempty block content, inline formatting, and widget identity', () => {
 		const widget = {
+			...widgetDefaults,
 			id: 'block-valid',
 			id_base: 'block',
 			instance: {
+				...instanceDefaults,
 				raw: {
 					content:
 						'<!-- wp:paragraph --><p>Visible <strong>widget</strong></p><!-- /wp:paragraph -->',
 				},
 			},
 		};
-		const block = transformWidgetToBlock( widget ) as Block;
+		const block = transformWidgetToBlock( widget );
 
 		expect( block.name ).toBe( 'core/paragraph' );
 		expect( String( block.attributes.content ) ).toBe(
@@ -84,10 +99,16 @@ describe( 'transformWidgetToBlock', () => {
 			const widget = {
 				id: 'legacy-widget',
 				id_base: 'legacy',
-				instance: { raw: { title: 'Legacy widget' } },
+				instance: {
+					...instanceDefaults,
+					raw: { title: 'Legacy widget' },
+				},
 				_embedded: { about: [ { is_multi: isMulti } ] },
 			};
-			const block = transformWidgetToBlock( widget ) as Block;
+			const block = transformWidgetToBlock( {
+				...widgetDefaults,
+				...widget,
+			} );
 
 			expect( block.name ).toBe( 'core/legacy-widget' );
 			expect( getWidgetIdFromBlock( block ) ).toBe( widget.id );

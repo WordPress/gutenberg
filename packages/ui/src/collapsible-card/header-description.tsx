@@ -10,7 +10,8 @@ const DEFAULT_TAG = <div />;
 /**
  * Secondary content placed in the collapsible card header that describes
  * the trigger button via `aria-describedby`. Use it for a short status or
- * summary value, such as a badge or "3 items configured".
+ * summary value, such as a badge or "3 items configured", or for one line
+ * that says what the section is for.
  *
  * Must be rendered inside `CollapsibleCard.Header`.
  *
