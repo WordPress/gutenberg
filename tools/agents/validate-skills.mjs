@@ -1,9 +1,15 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { glob, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { load } from 'js-yaml';
 
-const SKILLS_DIRECTORY = '.agents/skills';
+// The SKILL.md frontmatter rules follow the Agent Skills specification:
+// https://agentskills.io/specification
+// The repository's conventions are stricter in places. See
+// docs/contributors/code/agents-and-skills.md.
+
+// The repository's own skill catalog, and the skills that packages ship.
+const SKILLS_GLOB = '{.agents/skills,packages/*/skills}/*';
 const SKILL_FILE = 'SKILL.md';
 const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const NAME_MAX_LENGTH = 64;
@@ -206,26 +212,28 @@ export function validateSkill( { directoryName, source } ) {
 }
 
 /**
- * Validates every skill in the repository's skill catalog.
+ * Validates every skill in the repository: the `.agents/skills` catalog, and
+ * the skills that packages ship in `packages/<package>/skills`.
  *
  * @param {Object} options                Validation options.
  * @param {string} options.repositoryRoot Repository root directory.
  * @return {Promise<Array<SkillError & {file: string}>>} The errors found, with the file each is in.
  */
 export async function validateSkills( { repositoryRoot } ) {
-	const skillsDirectory = path.join( repositoryRoot, SKILLS_DIRECTORY );
-	const entries = await readdir( skillsDirectory, { withFileTypes: true } );
 	const errors = [];
 
-	for ( const entry of entries ) {
-		if ( entry.name.startsWith( '.' ) ) {
-			continue;
-		}
-
-		const relativeDirectory = path.posix.join(
-			SKILLS_DIRECTORY,
-			entry.name
-		);
+	// The glob skips names that start with ".", so hidden files are ignored.
+	for await ( const entry of glob( SKILLS_GLOB, {
+		cwd: repositoryRoot,
+		withFileTypes: true,
+	} ) ) {
+		const relativeDirectory = path
+			.relative(
+				repositoryRoot,
+				path.join( entry.parentPath, entry.name )
+			)
+			.split( path.sep )
+			.join( path.posix.sep );
 
 		if ( ! entry.isDirectory() ) {
 			errors.push( {
@@ -263,6 +271,7 @@ export async function validateSkills( { repositoryRoot } ) {
 		}
 	}
 
+	// The glob returns entries in no set order.
 	return errors.sort(
 		( a, b ) => a.file.localeCompare( b.file ) || a.line - b.line
 	);
@@ -281,13 +290,13 @@ async function runValidateSkills() {
 			console.error( `${ file }:${ line }: ${ message }` );
 		}
 		console.error(
-			`\nFound ${ errors.length } problem(s) in ${ SKILLS_DIRECTORY }.`
+			`\nFound ${ errors.length } problem(s) in the skill directories.`
 		);
 		process.exitCode = 1;
 		return;
 	}
 
-	console.log( `All skills in ${ SKILLS_DIRECTORY } are valid.` );
+	console.log( 'All skills are valid.' );
 }
 
 if (
