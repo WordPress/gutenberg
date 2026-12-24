@@ -147,6 +147,30 @@ class Gutenberg_Media_Editor_Edit_In_Place_Test extends WP_UnitTestCase {
 		$this->assertFileExists( path_join( dirname( $new_path ), $meta['sizes']['thumbnail']['file'] ) );
 	}
 
+	public function test_commit_drops_the_sizes_the_new_image_is_too_small_for() {
+		$id       = $this->make_attachment();
+		$old_meta = wp_get_attachment_metadata( $id );
+		$this->assertArrayHasKey( 'medium', $old_meta['sizes'] );
+
+		// A full-size file smaller than the medium size.
+		$new_path = gutenberg_media_editor_get_edit_file_path( $id );
+		$editor   = wp_get_image_editor( get_attached_file( $id ) );
+		$editor->resize( 200, 200 );
+		$editor->save( $new_path );
+
+		$meta = gutenberg_media_editor_commit_image_file( $id, $new_path );
+
+		$this->assertNotWPError( $meta );
+		$this->assertArrayHasKey( 'thumbnail', $meta['sizes'] );
+		$this->assertArrayNotHasKey( 'medium', $meta['sizes'] );
+		$backup_sizes = get_post_meta( $id, '_wp_attachment_backup_sizes', true );
+		$this->assertSame( $old_meta['sizes']['medium'], $backup_sizes['medium-orig'] );
+
+		// Restoring brings the size back.
+		$this->restore_request( $id );
+		$this->assertSame( $old_meta['sizes']['medium'], wp_get_attachment_metadata( $id )['sizes']['medium'] );
+	}
+
 	public function test_second_commit_keeps_the_original_backup_and_adds_the_superseded_edit() {
 		$id       = $this->make_attachment();
 		$original = wp_basename( get_attached_file( $id ) );

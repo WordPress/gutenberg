@@ -206,8 +206,14 @@ function gutenberg_media_editor_commit_image_file( $attachment_id, $new_path ) {
 		);
 	}
 
-	// Sizes the new image is too small for keep their previous entry, as in core.
-	$meta['sizes'] = array_merge( $meta['sizes'], $editor->multi_resize( $resize_args ) );
+	// `wp_save_image()` keeps the previous entry for a size the new image is
+	// too small for, which leaves that size pointing at the image from before
+	// the edit. Here the entry is removed; it is in the backup, and
+	// `wp_restore_image()` puts it back.
+	$meta['sizes'] = array_merge(
+		array_diff_key( $meta['sizes'], $resize_args ),
+		$editor->multi_resize( $resize_args )
+	);
 
 	wp_update_attachment_metadata( $attachment_id, $meta );
 	update_post_meta( $attachment_id, '_wp_attachment_backup_sizes', $backup_sizes );
