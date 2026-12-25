@@ -1,15 +1,18 @@
 import { Popover as WCPopover } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
+import { isRTL } from '@wordpress/i18n';
 import BlockPreview from '../block-preview';
 import type { PreviewBlockPopoverProps } from './types';
 
 export default function PreviewBlockPopover( {
 	blocks,
-	placement = 'right-start',
+	placement,
 	offset = 16,
 	anchor,
 }: PreviewBlockPopoverProps ) {
 	const isMobile = useViewportMatch( 'medium', '<' );
+	const resolvedPlacement =
+		placement ?? ( isRTL() ? 'left-start' : 'right-start' );
 
 	if ( isMobile ) {
 		return null;
@@ -19,7 +22,7 @@ export default function PreviewBlockPopover( {
 		<div className="block-editor-block-switcher__popover-preview-container">
 			<WCPopover
 				className="block-editor-block-switcher__popover-preview"
-				placement={ placement }
+				placement={ resolvedPlacement }
 				focusOnMount={ false }
 				offset={ offset }
 				anchor={ anchor }
