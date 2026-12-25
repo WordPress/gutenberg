@@ -1,9 +1,11 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig.json",
-	"extends": "@wordpress/monorepo-tools/tsconfig/base.json",
+	"extends": "@wordpress/monorepo-tools/tsconfig/dev.base.json",
+	// Tests live beside lib, not under it.
 	"compilerOptions": {
-		"rootDir": "lib"
+		"rootDir": ".",
+		"types": [ "gutenberg-vitest-test-env", "node" ]
 	},
-	"files": [ "lib/get-leading-comments.js" ],
-	"include": []
+	"include": [ "test/**/*.ts" ],
+	"references": [ { "path": "./tsconfig.build.json" } ]
 }
