@@ -238,9 +238,8 @@ class Gutenberg_Seen_Objects_Test extends WP_Test_REST_TestCase {
 	}
 
 	public function test_unseen_object_post_ids_lists_the_post_of_an_unseen_revision(): void {
-		$revision_id = wp_save_post_revision( self::$post_id );
-		$this->assertIsInt( $revision_id );
-		$args = array(
+		$revision_id = self::id( _wp_put_post_revision( self::$post_id ) );
+		$args        = array(
 			'post_type'   => 'revision',
 			'post_status' => 'inherit',
 			'post_parent' => self::$post_id,
