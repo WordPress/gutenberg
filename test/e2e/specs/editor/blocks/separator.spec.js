@@ -171,6 +171,27 @@ test.describe( 'Separator gradients', () => {
 			attributes: { className: 'brand-gradient-background' },
 		} );
 
+		// A preset the theme has no CSS for, as after switching themes.
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: { gradient: 'missing-theme-preset' },
+		} );
+
+		// A theme preset that is almost transparent.
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: { gradient: 'translucent-theme-preset' },
+		} );
+
+		// The dots style draws no line.
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: {
+				className: 'is-style-dots',
+				gradient: 'vivid-cyan-blue-to-vivid-purple',
+			},
+		} );
+
 		const expectGradientLines = async ( separators ) => {
 			for ( const [ index, gradient ] of gradients.entries() ) {
 				const separator = separators.nth( index );
@@ -220,6 +241,24 @@ test.describe( 'Separator gradients', () => {
 		await expectGradientLines( frontEndSeparators );
 		await expect( frontEndSeparators.nth( 2 ) ).not.toHaveCSS(
 			'border-top-color',
+			'rgba(0, 0, 0, 0)'
+		);
+		// Missing and translucent presets fall back to a line in the text color.
+		await page.addStyleTag( {
+			content:
+				'.has-translucent-theme-preset-gradient-background { background: linear-gradient(rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.03)) !important; }',
+		} );
+		for ( const index of [ 3, 4 ] ) {
+			const separator = frontEndSeparators.nth( index );
+			await expect( separator ).toHaveCSS(
+				'background-color',
+				await separator.evaluate(
+					( el ) => window.getComputedStyle( el ).color
+				)
+			);
+		}
+		await expect( frontEndSeparators.nth( 5 ) ).toHaveCSS(
+			'background-color',
 			'rgba(0, 0, 0, 0)'
 		);
 	} );
