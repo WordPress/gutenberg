@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { Icon } from '@wordpress/icons';
 import type { ButtonAsButtonProps } from '../button/types';
 import type { DropdownProps } from '../dropdown/types';
 import type { WordPressComponentProps } from '../context';
@@ -107,14 +106,6 @@ export type OptionProps = Omit<
 	className?: string;
 	tooltipText?: string;
 	isSelected?: boolean;
-	/**
-	 * @deprecated The selected option is marked with a ring instead of a
-	 * checkmark icon, so this prop has no effect.
-	 */
-	selectedIconProps?: Omit<
-		React.ComponentProps< typeof Icon >,
-		'icon' | 'size'
-	>;
 };
 
 export type CircularOptionPickerContextProps = {

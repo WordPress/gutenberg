@@ -73,7 +73,6 @@ const OptionAsOption = forwardRef( UnforwardedOptionAsOption );
 export function Option( {
 	className,
 	isSelected,
-	selectedIconProps: _selectedIconProps,
 	tooltipText,
 	...additionalProps
 }: OptionProps ) {
