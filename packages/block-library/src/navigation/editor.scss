@@ -275,7 +275,7 @@ $color-control-label-height: 20px;
 	color: inherit;
 
 	.wp-block-navigation.is-selected & {
-		color: $gray-900;
+		color: var(--wpds-color-foreground-content-neutral);
 	}
 }
 
@@ -342,9 +342,9 @@ $color-control-label-height: 20px;
 }
 
 .wp-block-navigation-placeholder__controls {
-	border-radius: var(--wpds-border-radius-sm);
-	background-color: $white;
-	box-shadow: inset 0 0 0 $border-width $gray-900;
+	border-radius: var(--wpds-border-radius-md);
+	background-color: var(--wpds-color-background-surface-neutral-strong);
+	box-shadow: inset 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-surface-neutral);
 	display: none;
 	position: relative;
 	z-index: 1;
@@ -433,7 +433,7 @@ $color-control-label-height: 20px;
 		border: 0;
 		min-height: $border-width;
 		min-width: $border-width;
-		background-color: $gray-900;
+		background-color: var(--wpds-color-stroke-surface-neutral);
 		margin: auto 0;
 		height: 100%;
 		max-height: $grid-unit-20;
