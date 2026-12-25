@@ -179,6 +179,33 @@ describe( 'MediaUploadModal', () => {
 		/* eslint-enable testing-library/no-node-access */
 	} );
 
+	it( 'keeps the selected density when switching picker layouts', async () => {
+		const user = userEvent.setup();
+		const { registry } = renderModal();
+		await user.click(
+			screen.getByRole( 'button', { name: 'View options' } )
+		);
+		expect(
+			screen.getByRole( 'radio', { name: 'Compact' } )
+		).toBeChecked();
+		await user.click(
+			screen.getByRole( 'radio', { name: 'Comfortable' } )
+		);
+		await user.keyboard( '{Escape}' );
+		await user.click( screen.getByRole( 'button', { name: 'Layout' } ) );
+		await user.click(
+			await screen.findByRole( 'menuitemradio', { name: 'Table' } )
+		);
+		expect(
+			registry
+				.select( preferencesStore )
+				.get( 'core/views', preferenceKey )
+		).toMatchObject( {
+			type: 'pickerTable',
+			density: 'comfortable',
+		} );
+	} );
+
 	it( 'resets page and search when the modal is closed and reopened', async () => {
 		const user = userEvent.setup();
 		const { rerender } = renderModal();

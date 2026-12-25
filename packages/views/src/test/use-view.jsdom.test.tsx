@@ -590,6 +590,148 @@ describe( 'useView', () => {
 		} );
 	} );
 
+	describe( 'density', () => {
+		const props = {
+			...BASE_PROPS,
+			defaultView: { type: 'table', density: 'balanced' },
+			defaultLayouts: { table: true, grid: { density: 'compact' } },
+		} as const;
+
+		it( 'uses the destination default without saving an inherited density', () => {
+			const registry = createTestRegistry();
+			const { result } = renderUseView( registry, props );
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					type: 'grid',
+				} );
+			} );
+			expect( result.current.view.density ).toBe( 'compact' );
+			expect( getPreference( registry ) ).toEqual( { type: 'grid' } );
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					type: 'table',
+				} );
+			} );
+			expect( result.current.view.density ).toBe( 'balanced' );
+			expect( result.current.isModified ).toBe( false );
+		} );
+
+		it.each( [ 'compact', 'comfortable' ] as const )(
+			'saves an explicit change to %s in the same update as a layout switch',
+			( density ) => {
+				const registry = createTestRegistry();
+				const { result } = renderUseView( registry, props );
+				act( () => {
+					result.current.updateView( {
+						...result.current.view,
+						type: 'grid',
+						density,
+					} );
+				} );
+				expect( getPreference( registry ) ).toEqual( {
+					type: 'grid',
+					density,
+				} );
+				act( () => {
+					result.current.updateView( {
+						...result.current.view,
+						type: 'table',
+					} );
+				} );
+				expect( result.current.view.density ).toBe( density );
+			}
+		);
+
+		it( 'keeps the saved density when the next view omits it', () => {
+			const registry = createTestRegistry();
+			setPreference( registry, { density: 'comfortable' } );
+			const { result } = renderUseView( registry, props );
+			act( () => result.current.updateView( { type: 'grid' } ) );
+			expect( getPreference( registry ) ).toEqual( {
+				type: 'grid',
+				density: 'comfortable',
+			} );
+		} );
+
+		it( 'keeps a saved choice when switching to a layout with the same default', () => {
+			const registry = createTestRegistry();
+			setPreference( registry, { layout: { density: 'compact' } } );
+			const { result } = renderUseView( registry, {
+				...props,
+				activeViewOverrides: { layout: { density: 'comfortable' } },
+			} );
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					type: 'grid',
+				} );
+			} );
+			expect( getPreference( registry ) ).toEqual( {
+				type: 'grid',
+				density: 'compact',
+			} );
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					type: 'table',
+				} );
+			} );
+			expect( result.current.view.density ).toBe( 'compact' );
+			act( () => result.current.resetToDefault() );
+			expect( result.current.view.density ).toBe( 'comfortable' );
+		} );
+
+		it( 'keeps a deliberate choice equal to the default until reset', () => {
+			const registry = createTestRegistry();
+			const { result } = renderUseView( registry, props );
+			for ( const density of [ 'comfortable', 'balanced' ] as const ) {
+				act( () => {
+					result.current.updateView( {
+						...result.current.view,
+						density,
+					} );
+				} );
+			}
+			expect( getPreference( registry ) ).toEqual( {
+				density: 'balanced',
+			} );
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					type: 'grid',
+				} );
+			} );
+			expect( result.current.view.density ).toBe( 'balanced' );
+			act( () => result.current.resetToDefault() );
+			expect( getPreference( registry ) ).toBeUndefined();
+			expect( result.current.isModified ).toBe( false );
+		} );
+
+		it( 'reads legacy preferences before merging defaults and writes the new shape on update', () => {
+			const registry = createTestRegistry();
+			const styles = { title: { width: 200 } };
+			setPreference( registry, {
+				layout: { density: 'comfortable', styles },
+			} );
+			const { result } = renderUseView( registry, props );
+			expect( result.current.view.density ).toBe( 'comfortable' );
+			expect( result.current.view.layout ).toEqual( { styles } );
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					perPage: 50,
+				} );
+			} );
+			expect( getPreference( registry ) ).toEqual( {
+				density: 'comfortable',
+				layout: { styles },
+				perPage: 50,
+			} );
+		} );
+	} );
+
 	describe( 'persistence', () => {
 		it( 'should persist only the properties the user actually changed', () => {
 			const registry = createTestRegistry();

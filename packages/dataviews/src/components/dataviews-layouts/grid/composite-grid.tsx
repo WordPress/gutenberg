@@ -20,6 +20,7 @@ import { MEDIA_ASPECT_RATIOS } from '../../../constants';
 import ItemActions from '../../dataviews-item-actions';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
 import DataViewsContext from '../../dataviews-context';
+import { useDensityClassName } from '../../../hooks/use-view-density';
 import {
 	useHasAPossibleBulkAction,
 	useSomeItemHasAPossibleBulkAction,
@@ -357,6 +358,7 @@ export default function CompositeGrid< Item >( {
 	actions,
 	getSelectionProps,
 }: CompositeGridProps< Item > ) {
+	const densityClassName = useDensityClassName();
 	const { paginationInfo, resizeObserverRef } =
 		useContext( DataViewsContext );
 	const gridColumns = useGridColumns();
@@ -435,13 +437,8 @@ export default function CompositeGrid< Item >( {
 								className={ clsx(
 									'dataviews-view-grid-infinite-scroll',
 									className,
+									densityClassName,
 									{
-										[ `has-${ view.layout?.density }-density` ]:
-											view.layout?.density &&
-											[
-												'compact',
-												'comfortable',
-											].includes( view.layout.density ),
 										'has-media-fit-contain': isMediaContain,
 									}
 								) }
@@ -538,14 +535,14 @@ export default function CompositeGrid< Item >( {
 					<Composite
 						role="grid"
 						style={ gridStyle }
-						className={ clsx( 'dataviews-view-grid', className, {
-							[ `has-${ view.layout?.density }-density` ]:
-								view.layout?.density &&
-								[ 'compact', 'comfortable' ].includes(
-									view.layout.density
-								),
-							'has-media-fit-contain': isMediaContain,
-						} ) }
+						className={ clsx(
+							'dataviews-view-grid',
+							className,
+							densityClassName,
+							{
+								'has-media-fit-contain': isMediaContain,
+							}
+						) }
 						focusWrap
 						aria-busy={ isLoading }
 						aria-rowcount={ totalRows }

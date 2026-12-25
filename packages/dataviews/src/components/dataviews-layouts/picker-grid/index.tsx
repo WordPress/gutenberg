@@ -12,6 +12,7 @@ import { useContext, useRef } from '@wordpress/element';
 import { Badge, Stack } from '@wordpress/ui';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
 import DataViewsContext from '../../dataviews-context';
+import { useDensityClassName } from '../../../hooks/use-view-density';
 import { useIsMultiselectPicker } from '../../dataviews-picker-footer';
 import type {
 	NormalizedField,
@@ -265,6 +266,7 @@ function ViewPickerGrid< Item >( {
 	className,
 	empty,
 }: ViewPickerGridProps< Item > ) {
+	const densityClassName = useDensityClassName();
 	const { resizeObserverRef, paginationInfo, itemListLabel } =
 		useContext( DataViewsContext );
 	const titleField = fields.find(
@@ -360,12 +362,8 @@ function ViewPickerGrid< Item >( {
 						className={ clsx(
 							'dataviews-view-picker-grid',
 							className,
+							densityClassName,
 							{
-								[ `has-${ view.layout?.density }-density` ]:
-									view.layout?.density &&
-									[ 'compact', 'comfortable' ].includes(
-										view.layout.density
-									),
 								'has-media-fit-contain': isMediaContain,
 							}
 						) }
@@ -450,13 +448,8 @@ function ViewPickerGrid< Item >( {
 								className={ clsx(
 									'dataviews-view-picker-grid',
 									className,
+									densityClassName,
 									{
-										[ `has-${ view.layout?.density }-density` ]:
-											view.layout?.density &&
-											[
-												'compact',
-												'comfortable',
-											].includes( view.layout.density ),
 										'has-media-fit-contain': isMediaContain,
 									}
 								) }

@@ -6,6 +6,7 @@ import { useInstanceId } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack, VisuallyHidden } from '@wordpress/ui';
 import DataViewsContext from '../../dataviews-context';
+import { useViewDensity } from '../../../hooks/use-view-density';
 import { useIsMultiselectPicker } from '../../dataviews-picker-footer';
 import getDataByGroup from '../utils/get-data-by-group';
 import useSelectionProps from '../utils/use-selection-props';
@@ -53,7 +54,7 @@ function PickerActivityItem< Item >( {
 	const { showTitle = true, showMedia = true, showDescription = true } = view;
 	const id = getItemId( item );
 	const isSelected = selection.includes( id );
-	const density = view.layout?.density ?? 'balanced';
+	const density = useViewDensity();
 
 	const mediaContent =
 		showMedia && density !== 'compact' && mediaField?.render ? (

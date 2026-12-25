@@ -19,7 +19,7 @@ const DEFAULT_VIEW: View = {
 	type: 'pickerActivity',
 	titleField: 'date',
 	descriptionField: 'details',
-	layout: { density: 'compact' },
+	density: 'compact',
 	page: 1,
 	perPage: PAGE_SIZE,
 };

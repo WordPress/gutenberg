@@ -183,6 +183,104 @@ vi.mock( import( '@wordpress/compose' ), async ( importOriginal ) => {
 } );
 
 describe( 'DataViews component', () => {
+	it( 'keeps the selected density when switching layouts', async () => {
+		const user = userEvent.setup();
+		render(
+			<DataViewWrapper
+				defaultLayouts={ {
+					table: true,
+					grid: { density: 'comfortable' },
+				} }
+			/>
+		);
+		await user.click(
+			screen.getByRole( 'button', { name: 'View options' } )
+		);
+		await user.click( screen.getByRole( 'radio', { name: 'Compact' } ) );
+		await user.keyboard( '{Escape}' );
+
+		for ( const name of [ 'Grid', 'Table' ] ) {
+			await user.click(
+				screen.getByRole( 'button', { name: 'Layout' } )
+			);
+			await user.click(
+				await screen.findByRole( 'menuitemradio', { name } )
+			);
+			expect( await screen.findByRole( name.toLowerCase() ) ).toHaveClass(
+				'has-compact-density'
+			);
+		}
+	} );
+
+	it( 'does not carry an inherited layout density into the next layout', async () => {
+		const user = userEvent.setup();
+		render(
+			<DataViewWrapper
+				defaultLayouts={ {
+					table: { layout: { density: 'compact' } },
+					grid: { density: 'comfortable' },
+				} }
+			/>
+		);
+		expect( screen.getByRole( 'table' ) ).toHaveClass(
+			'has-compact-density'
+		);
+		await user.click( screen.getByRole( 'button', { name: 'Layout' } ) );
+		await user.click(
+			await screen.findByRole( 'menuitemradio', { name: 'Grid' } )
+		);
+		expect( await screen.findByRole( 'grid' ) ).toHaveClass(
+			'has-comfortable-density'
+		);
+	} );
+
+	it( 'displays the layout density without copying it into pagination changes', async () => {
+		const user = userEvent.setup();
+		const onChangeView = vi.fn();
+		render(
+			<DataViewWrapper
+				view={ { type: 'table', perPage: 1 } }
+				defaultLayouts={ { table: { density: 'compact' } } }
+				onChangeView={ onChangeView }
+			/>
+		);
+		await user.click(
+			screen.getByRole( 'button', { name: 'View options' } )
+		);
+		expect(
+			screen.getByRole( 'radio', { name: 'Compact' } )
+		).toBeChecked();
+		await user.keyboard( '{Escape}' );
+		await user.click( screen.getByRole( 'button', { name: 'Next page' } ) );
+		const [ nextView ] = onChangeView.mock.lastCall!;
+		expect( nextView.page ).toBe( 2 );
+		expect( nextView ).not.toHaveProperty( 'density' );
+	} );
+
+	it( 'keeps a legacy density but discards the previous layout options', async () => {
+		const user = userEvent.setup();
+		const onChangeView = vi.fn();
+		render(
+			<DataViewWrapper
+				view={ {
+					type: 'grid',
+					layout: { density: 'compact', previewSize: 170 },
+				} }
+				onChangeView={ onChangeView }
+			/>
+		);
+		await user.click( screen.getByRole( 'button', { name: 'Layout' } ) );
+		await user.click(
+			await screen.findByRole( 'menuitemradio', { name: 'Table' } )
+		);
+		const [ nextView ] = onChangeView.mock.lastCall!;
+		expect( nextView ).toMatchObject( {
+			type: 'table',
+			density: 'compact',
+		} );
+		expect( nextView ).not.toHaveProperty( 'layout' );
+	} );
+
 	it.each( [ 'Delete', 'Delete……' ] )(
 		'uses button and item-menu labels for modal action "%s"',
 		async ( label ) => {
@@ -1822,7 +1920,7 @@ describe( 'DataViews component', () => {
 			const view: View = {
 				type: 'list',
 				groupBy,
-				layout: { density: 'compact' },
+				density: 'compact',
 			};
 
 			it( 'should apply the configured density', async () => {

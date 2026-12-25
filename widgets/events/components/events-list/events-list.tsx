@@ -48,7 +48,7 @@ const INITIAL_VIEW: View = {
 	descriptionField: 'description',
 	mediaField: 'icon',
 	showMedia: true,
-	layout: { density: 'compact' },
+	density: 'compact',
 };
 
 function formatEventType( type: string ): string {
