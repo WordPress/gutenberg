@@ -293,6 +293,35 @@ function block_core_image_get_lightbox_settings( $block ) {
 }
 
 /**
+ * Checks that the rendered image still comes from the attachment's current file.
+ *
+ * Editing an image in the Media Library saves a new `-e<timestamp>` file and
+ * points the attachment to it, while the saved post keeps the old file. When
+ * the two differ, the lightbox must keep the image the post shows.
+ *
+ * @since 7.3.0
+ *
+ * @param string|null $img_src       The `src` of the rendered image.
+ * @param int         $attachment_id The attachment ID.
+ *
+ * @return bool True when the image can be replaced with the attachment's current file.
+ */
+function block_core_image_is_current_attachment_src( $img_src, $attachment_id ) {
+	$attachment_url = wp_get_attachment_url( $attachment_id );
+
+	if ( ! $img_src || ! $attachment_url ) {
+		return true;
+	}
+
+	$get_edit_suffix = static function ( $url ) {
+		$path = wp_parse_url( $url, PHP_URL_PATH );
+		return is_string( $path ) && preg_match( '/-e(\d{13})(?:-\d+x\d+)?\.[^.]+$/', wp_basename( $path ), $matches ) ? $matches[1] : null;
+	};
+
+	return $get_edit_suffix( $img_src ) === $get_edit_suffix( $attachment_url );
+}
+
+/**
  * Adds the directives and layout needed for the lightbox behavior.
  *
  * @since 6.4.0
@@ -381,7 +410,10 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 	}
 
 	// Read the id from the block instance, which has the values from block bindings.
-	if ( ! empty( $block_instance->attributes['id'] ) ) {
+	if (
+		! empty( $block_instance->attributes['id'] ) &&
+		block_core_image_is_current_attachment_src( $img_uploaded_src, $block_instance->attributes['id'] )
+	) {
 		$img_uploaded_src = wp_get_attachment_url( $block_instance->attributes['id'] );
 		$img_metadata     = wp_get_attachment_metadata( $block_instance->attributes['id'] );
 		$has_dimensions   = ( $img_metadata['width'] ?? '' ) && ( $img_metadata['height'] ?? '' );
