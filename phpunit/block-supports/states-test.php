@@ -2966,4 +2966,26 @@ class WP_Block_Supports_States_Test extends WP_UnitTestCase {
 			$actual_stylesheet
 		);
 	}
+
+	/**
+	 * Tests that a submenu instance's pseudo-state styles the item holding the
+	 * parent link or toggle, ignoring the block's feature selectors.
+	 *
+	 * @covers ::gutenberg_get_block_state_style_rules
+	 */
+	public function test_navigation_submenu_state_skips_feature_selectors() {
+		$block_type            = new WP_Block_Type( 'core/navigation-submenu' );
+		$block_type->selectors = array(
+			'color' => '.wp-block-navigation-submenu > .wp-block-navigation__submenu-container',
+		);
+
+		$rules = gutenberg_get_block_state_style_rules(
+			array( ':hover' => array( 'color' => array( 'text' => '#00c62e' ) ) ),
+			$block_type
+		);
+
+		$this->assertCount( 1, $rules );
+		$this->assertNull( $rules[0]['selector'] );
+		$this->assertSame( ':not(.wp-block-navigation__submenu-container):has(> :not(.wp-block-navigation__submenu-container):hover) > :not(.wp-block-navigation__submenu-container):not(.wp-block-navigation__submenu-container):not(ul)', $rules[0]['state'] );
+	}
 }

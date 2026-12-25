@@ -10570,6 +10570,70 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that navigation submenu pseudo-states style the item holding the
+	 * parent link or toggle, while its default colors stay on the dropdown.
+	 */
+	public function test_navigation_submenu_pseudo_selectors() {
+		// Register before the theme.json is read, which drops unknown variations.
+		register_block_style( 'core/navigation-submenu', array( 'name' => 'foo' ) );
+		$this->reset_blocks_metadata();
+
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/navigation-submenu' => array(
+							'color'      => array(
+								'text' => '#656565',
+							),
+							':hover'     => array(
+								'color' => array(
+									'text' => '#00c62e',
+								),
+							),
+							':focus'     => array(
+								'color' => array(
+									'text' => '#ff0000',
+								),
+							),
+							'variations' => array(
+								'foo' => array(
+									'color'  => array(
+										'text' => '#0000ff',
+									),
+									':hover' => array(
+										'color' => array(
+											'text' => '#0000aa',
+										),
+									),
+								),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$stylesheet = $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) );
+		unregister_block_style( 'core/navigation-submenu', 'foo' );
+		$this->reset_blocks_metadata();
+
+		$target = ' > :not(.wp-block-navigation__submenu-container):not(.wp-block-navigation__submenu-container):not(ul)';
+		$item   = '.wp-block-navigation-submenu:not(.wp-block-navigation__submenu-container):has(> :not(.wp-block-navigation__submenu-container)';
+
+		$this->assertStringContainsString( ':root :where(.wp-block-navigation-submenu > .wp-block-navigation__submenu-container){color: #656565;}', $stylesheet );
+		$this->assertStringContainsString( ":root :where($item:hover))$target{color: #00c62e;}", $stylesheet );
+		$this->assertStringContainsString( ":root :where($item:focus-within))$target{color: #ff0000;}", $stylesheet );
+		$this->assertStringNotContainsString( 'submenu-container:hover', $stylesheet );
+		$this->assertStringContainsString( '#0000ff', $stylesheet );
+		// A variation's resting color must not be repeated on the state's selector.
+		$this->assertDoesNotMatchRegularExpression( '/:(hover|focus-within)\)\)[^{}]*\{color: #0000ff/', $stylesheet );
+		// A variation's state is output after the block's state, so it wins.
+		$this->assertGreaterThan( strpos( $stylesheet, '#00c62e' ), strrpos( $stylesheet, '#0000aa' ) );
+	}
+
+	/**
 	 * Resets the cached block metadata so a change to a registered block type's
 	 * selectors is picked up. `get_blocks_metadata` only builds metadata for
 	 * blocks it has not seen before, so an already-cached block keeps its old

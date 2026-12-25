@@ -675,9 +675,89 @@ class WP_Theme_JSON_Gutenberg {
 	 * @var array
 	 */
 	const VALID_BLOCK_PSEUDO_SELECTORS = array(
-		'core/button'          => array( ':hover', ':focus', ':focus-visible', ':active' ),
-		'core/navigation-link' => array( ':hover', ':focus', ':focus-visible', ':active' ),
+		'core/button'             => array( ':hover', ':focus', ':focus-visible', ':active' ),
+		'core/navigation-link'    => array( ':hover', ':focus', ':focus-visible', ':active' ),
+		'core/navigation-submenu' => array( ':hover', ':focus', ':focus-visible', ':active' ),
 	);
+
+	/**
+	 * Blocks whose pseudo-states belong to a part of the block rather than to
+	 * the whole of it, keyed by block name.
+	 *
+	 * - `state` replaces the pseudo-selector, `%s`, on the block selector.
+	 * - `target` follows the block selector and names the elements to style.
+	 *
+	 * A submenu's list item also wraps its dropdown, which shares the block's
+	 * class. Its states apply while something other than the dropdown is in the
+	 * state, and style the parent link, toggle and icon, so nothing is inherited
+	 * by the dropdown. The repeated class in `target` outranks the navigation
+	 * styles which make a link inherit its color.
+	 *
+	 * @since 7.3.0
+	 * @var array
+	 */
+	const BLOCK_PSEUDO_SELECTOR_PARTS = array(
+		'core/navigation-submenu' => array(
+			'state'  => ':not(.wp-block-navigation__submenu-container):has(> :not(.wp-block-navigation__submenu-container)%s)',
+			'target' => ' > :not(.wp-block-navigation__submenu-container):not(.wp-block-navigation__submenu-container):not(ul)',
+		),
+	);
+
+	/**
+	 * Returns the selector suffix which detects a block's pseudo-state.
+	 *
+	 * Such a state replaces the block's feature selectors, so callers must not
+	 * apply those when the suffix differs from the pseudo-selector.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string $block_name      Block name.
+	 * @param string $pseudo_selector Pseudo-selector, e.g. ':hover'.
+	 * @return string Suffix to append to the block selector.
+	 */
+	public static function get_block_pseudo_selector_suffix( $block_name, $pseudo_selector ) {
+		if ( ! isset( static::BLOCK_PSEUDO_SELECTOR_PARTS[ $block_name ] ) ) {
+			return $pseudo_selector;
+		}
+
+		// The editable label in the editor is a descendant of the link.
+		return sprintf(
+			static::BLOCK_PSEUDO_SELECTOR_PARTS[ $block_name ]['state'],
+			':focus' === $pseudo_selector ? ':focus-within' : $pseudo_selector
+		);
+	}
+
+	/**
+	 * Returns what follows a block selector to reach the elements a pseudo-state styles.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string $block_name Block name.
+	 * @return string Selector tail, empty when the state styles the block itself.
+	 */
+	public static function get_block_pseudo_selector_target( $block_name ) {
+		return static::BLOCK_PSEUDO_SELECTOR_PARTS[ $block_name ]['target'] ?? '';
+	}
+
+	/**
+	 * Wraps a block node's selector in `:root :where()` to keep specificity low.
+	 *
+	 * A state which styles part of a block adds that part after the wrapper.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string $selector Block, variation or state selector.
+	 * @return string Rule selector.
+	 */
+	protected static function get_block_rule_selector( $selector ) {
+		$rule_selector = ':root :where(' . $selector . ')';
+		foreach ( static::BLOCK_PSEUDO_SELECTOR_PARTS as $parts ) {
+			if ( str_contains( $selector, strstr( $parts['state'], '%s', true ) ) ) {
+				return $rule_selector . $parts['target'];
+			}
+		}
+		return $rule_selector;
+	}
 
 	/**
 	 * Default viewport breakpoint sizes.
@@ -879,8 +959,10 @@ class WP_Theme_JSON_Gutenberg {
 			if ( isset( $node[ $pseudo_selector ] ) ) {
 				$pseudo_node          = $node[ $pseudo_selector ];
 				$feature_declarations = array();
+				$selector_suffix      = static::get_block_pseudo_selector_suffix( $block_name, $pseudo_selector );
+				$uses_features        = $selector_suffix === $pseudo_selector;
 
-				if ( is_array( $block_metadata ) ) {
+				if ( $uses_features && is_array( $block_metadata ) ) {
 					$feature_declarations = $this->get_feature_declarations_for_node( $block_metadata, $pseudo_node );
 					$feature_declarations = self::update_paragraph_text_indent_selector( $feature_declarations, $settings, $block_name );
 					$feature_declarations = self::update_button_width_declarations( $feature_declarations, $settings );
@@ -897,7 +979,7 @@ class WP_Theme_JSON_Gutenberg {
 					$declarations,
 					$node[ $pseudo_selector ],
 					$pseudo_base,
-					$block_metadata['selectors'] ?? array(),
+					$uses_features ? ( $block_metadata['selectors'] ?? array() ) : array(),
 					$feature_declarations
 				);
 
@@ -905,12 +987,12 @@ class WP_Theme_JSON_Gutenberg {
 					$target_selector   = is_array( $style_variation )
 						? static::get_block_style_variation_feature_selector( $style_variation, $feature_selector )
 						: $feature_selector;
-					$combined_selector = static::append_to_selector( $target_selector, $pseudo_selector );
+					$combined_selector = static::append_to_selector( $target_selector, $selector_suffix );
 
 					$add_declarations( $combined_selector, $individual_feature_declarations );
 				}
 
-				$combined_selector = static::append_to_selector( $base_selector, $pseudo_selector );
+				$combined_selector = static::append_to_selector( $base_selector, $selector_suffix );
 				$add_declarations( $combined_selector, $declarations );
 			}
 		}
@@ -3592,6 +3674,9 @@ class WP_Theme_JSON_Gutenberg {
 							continue;
 						}
 
+						$selector_suffix = static::get_block_pseudo_selector_suffix( $name, $pseudo_selector );
+						$uses_features   = $selector_suffix === $pseudo_selector;
+
 						/*
 						 * Append the pseudo-selector to each feature selector so that
 						 * get_feature_declarations_for_node generates CSS scoped to the
@@ -3599,7 +3684,7 @@ class WP_Theme_JSON_Gutenberg {
 						 * default state (e.g. '.wp-block-button').
 						 */
 						$pseudo_feature_selectors = array();
-						foreach ( $feature_selectors ?? array() as $feature => $feature_selector ) {
+						foreach ( $uses_features ? ( $feature_selectors ?? array() ) : array() as $feature => $feature_selector ) {
 							if ( is_array( $feature_selector ) ) {
 								$pseudo_feature_selectors[ $feature ] = array();
 								foreach ( $feature_selector as $subfeature => $subfeature_selector ) {
@@ -3612,14 +3697,16 @@ class WP_Theme_JSON_Gutenberg {
 
 						if ( $has_pseudo ) {
 							$nodes[] = array(
-								'name'       => $name,
-								'path'       => array( 'styles', 'blocks', $name, $pseudo_selector ),
-								'selector'   => static::append_to_selector( $selector, $pseudo_selector ),
-								'selectors'  => $pseudo_feature_selectors,
-								'elements'   => $selectors[ $name ]['elements'] ?? array(),
-								'duotone'    => $duotone_selector,
-								'variations' => $variation_selectors,
-								'css'        => static::append_to_selector( $selector, $pseudo_selector ),
+								'name'                  => $name,
+								'path'                  => array( 'styles', 'blocks', $name, $pseudo_selector ),
+								'selector'              => static::append_to_selector( $selector, $selector_suffix ),
+								'selectors'             => $pseudo_feature_selectors,
+								'elements'              => $selectors[ $name ]['elements'] ?? array(),
+								'duotone'               => $duotone_selector,
+								'variations'            => $variation_selectors,
+								// Without feature selectors, a variation's resting styles would land on this state's selector.
+								'variation_states_only' => ! $uses_features,
+								'css'                   => static::append_to_selector( $selector, $selector_suffix ),
 							);
 						}
 
@@ -3632,11 +3719,12 @@ class WP_Theme_JSON_Gutenberg {
 									'name'        => $name,
 									'path'        => array( 'styles', 'blocks', $name, $breakpoint, $pseudo_selector ),
 									'media_query' => $responsive_media_queries[ $breakpoint ],
-									'selector'    => static::append_to_selector( $selector, $pseudo_selector ),
+									'selector'    => static::append_to_selector( $selector, $selector_suffix ),
 									'selectors'   => $pseudo_feature_selectors,
 									'elements'    => $selectors[ $name ]['elements'] ?? array(),
 									'variations'  => $variation_selectors,
-									'css'         => static::append_to_selector( $selector, $pseudo_selector ),
+									'variation_states_only' => ! $uses_features,
+									'css'         => static::append_to_selector( $selector, $selector_suffix ),
 								);
 							}
 						}
@@ -4004,6 +4092,15 @@ class WP_Theme_JSON_Gutenberg {
 				$style_variation_node   = _wp_array_get( $this->theme_json, $style_variation['path'], array() );
 				$style_variation_source = $style_variation_node;
 
+				// A variation's states are output again so they stay ahead of the block's state.
+				if ( ! empty( $block_metadata['variation_states_only'] ) ) {
+					$style_variation_declarations = array_merge(
+						$style_variation_declarations,
+						$this->process_pseudo_selectors( $style_variation_source, $style_variation['selector'], $settings, $block_name, $block_metadata, $style_variation )
+					);
+					continue;
+				}
+
 				// Generate any feature/subfeature style declarations for the current style variation.
 				$variation_declarations = static::get_feature_declarations_for_node( $block_metadata, $style_variation_node );
 
@@ -4125,7 +4222,7 @@ class WP_Theme_JSON_Gutenberg {
 						if ( empty( $pseudo_declarations ) ) {
 							continue;
 						}
-						$pseudo_ruleset                   = static::to_ruleset( ':root :where(' . $pseudo_selector . ')', $pseudo_declarations );
+						$pseudo_ruleset                   = static::to_ruleset( static::get_block_rule_selector( $pseudo_selector ), $pseudo_declarations );
 						$variation_responsive_pseudo_css .= $breakpoint_media . '{' . $pseudo_ruleset . '}';
 					}
 
@@ -4352,7 +4449,7 @@ class WP_Theme_JSON_Gutenberg {
 			// The node selector already carries the pseudo-element on each part, so strip it to get the base selector.
 			$general_selector = static::get_pseudo_rule_selector( str_replace( $pseudo_selector, '', $selector ), $pseudo_selector );
 		} else {
-			$general_selector = $element_only_selector ? $selector : ":root :where($selector)";
+			$general_selector = $element_only_selector ? $selector : static::get_block_rule_selector( $selector );
 		}
 		$block_rules .= static::to_ruleset( $general_selector, $declarations );
 
@@ -4391,7 +4488,7 @@ class WP_Theme_JSON_Gutenberg {
 
 		// 6. Generate and append the style variation rulesets.
 		foreach ( $style_variation_declarations as $style_variation_selector => $individual_style_variation_declarations ) {
-			$block_rules .= static::to_ruleset( ":root :where($style_variation_selector)", $individual_style_variation_declarations );
+			$block_rules .= static::to_ruleset( static::get_block_rule_selector( $style_variation_selector ), $individual_style_variation_declarations );
 			if ( isset( $style_variation_fit_content_rules[ $style_variation_selector ] ) ) {
 				$block_rules .= $style_variation_fit_content_rules[ $style_variation_selector ];
 			}

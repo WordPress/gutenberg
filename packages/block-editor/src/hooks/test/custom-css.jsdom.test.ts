@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { processCustomCSSStateEntries } from '../custom-css';
 
 describe( 'processCustomCSSStateEntries', () => {
+	it( 'applies a navigation submenu pseudo-state to the item rather than the dropdown', () => {
+		expect(
+			processCustomCSSStateEntries(
+				[ { css: 'color: red;', pseudoState: ':hover' } ],
+				'.item',
+				'core/navigation-submenu'
+			)
+		).toContain(
+			'.item:not(.wp-block-navigation__submenu-container):has(> :not(.wp-block-navigation__submenu-container):hover)'
+		);
+	} );
+
 	it( 'renders valid entries when another state contains HTML markup', () => {
 		const generatedCSS = processCustomCSSStateEntries(
 			[
