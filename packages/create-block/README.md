@@ -116,6 +116,16 @@ With this argument, the `create-block` package runs in _No plugin mode_ which on
 $ npx @wordpress/create-block@latest --no-plugin
 ```
 
+#### `--target-dir`
+
+Use this option to choose the output directory when it should differ from the block slug. By default, Create Block uses the slug as the directory name.
+
+```bash
+$ npx @wordpress/create-block@latest todo-list --target-dir todo-list-plugin
+```
+
+This writes the generated plugin to `todo-list-plugin` in the current directory and uses `todo-list` as the block slug.
+
 #### `--wp-env`
 
 With this argument, the `create-block` package will add to the generated plugin the configuration and the script to run [`wp-env` package](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-env/) within the plugin. This will allow you to easily set up a local WordPress environment (via Docker) for building and testing the generated plugin.
