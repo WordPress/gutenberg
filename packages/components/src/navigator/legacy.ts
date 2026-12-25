@@ -3,7 +3,6 @@ import { NavigatorScreen as InternalNavigatorScreen } from './navigator-screen/c
 import { NavigatorButton as InternalNavigatorButton } from './navigator-button/component';
 import { NavigatorBackButton as InternalNavigatorBackButton } from './navigator-back-button/component';
 import { NavigatorToParentButton as InternalNavigatorToParentButton } from './navigator-to-parent-button/component';
-export { useNavigator } from './use-navigator';
 
 /**
  * The `NavigatorProvider` component allows rendering nested views/panels/menus
