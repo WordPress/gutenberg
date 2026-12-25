@@ -443,7 +443,7 @@ export const usePatterns = (
 			return getPatternsByBlockTypes(
 				name,
 				rootClientId
-			) as unknown as QueryBlockPattern[];
+			) as QueryBlockPattern[];
 		},
 		[ name, clientId ]
 	);

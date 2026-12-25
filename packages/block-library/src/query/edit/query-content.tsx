@@ -53,6 +53,11 @@ export default function QueryContent( {
 	const instanceId = useInstanceId( QueryContent );
 	const blockProps = useBlockProps();
 	const innerBlocksProps = useInnerBlocksProps( blockProps );
+	const isSectionBlock = useSelect(
+		( select ) =>
+			unlock( select( blockEditorStore ) ).isSectionBlock( clientId ),
+		[ clientId ]
+	);
 	const { postsPerPage } = useSelect( ( select ) => {
 		const { getSettings } = select( blockEditorStore );
 		const { getEntityRecord, getEntityRecordEdits, canUser } =
@@ -191,7 +196,7 @@ export default function QueryContent( {
 					hasInnerBlocks
 				/>
 			) }
-			<InspectorControls>
+			<InspectorControls group={ isSectionBlock ? 'content' : 'default' }>
 				<QueryInspectorControls
 					name={ name }
 					attributes={ attributes }

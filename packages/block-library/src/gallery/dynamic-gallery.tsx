@@ -1,7 +1,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useMemo, useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	Notice as WCNotice,
 	PanelBody,
 	Placeholder,
@@ -110,7 +110,7 @@ export function GallerySourcePanel( {
 							{ sourceDescriptor?.description ??
 								__( 'Dynamic images.' ) }
 						</p>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							onClick={ () => setIsConfirmingDetach( true ) }
@@ -121,7 +121,7 @@ export function GallerySourcePanel( {
 							accessibleWhenDisabled
 						>
 							{ __( 'Detach Gallery' ) }
-						</Button>
+						</WCButton>
 					</div>
 					{ hasMoreImagesThanCap && (
 						<WCNotice
@@ -175,13 +175,13 @@ export function GallerySourcePanel( {
 					<p className="wp-block-gallery__source-description">
 						{ __( 'Images added to the gallery.' ) }
 					</p>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ requestEnableDynamicMode }
 					>
 						{ __( 'Use attached images' ) }
-					</Button>
+					</WCButton>
 				</div>
 			</PanelBody>
 			{ isConfirming && (
