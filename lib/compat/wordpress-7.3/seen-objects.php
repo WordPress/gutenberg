@@ -79,6 +79,109 @@ function gutenberg_is_object_seen( string $object_type, int $object_id, int $use
 }
 
 /**
+ * Queries objects along with the post each one belongs to.
+ *
+ * @access private
+ *
+ * @param string               $object_type Object type: 'post', 'comment' or 'term'.
+ * @param array<string, mixed> $query_args  Query arguments.
+ * @return array<int, array{int, int}> Pairs of object ID and post ID.
+ */
+function gutenberg_query_seen_objects_with_posts( string $object_type, array $query_args ): array {
+	$pairs = array();
+
+	// Prime the meta caches to avoid a query per object.
+	switch ( $object_type ) {
+		case 'post':
+			$forced_args = array(
+				'fields'                 => '',
+				'no_found_rows'          => true,
+				'ignore_sticky_posts'    => true,
+				'update_post_meta_cache' => true,
+				'update_post_term_cache' => false,
+			);
+			$query       = new WP_Query();
+			foreach ( $query->query( array_merge( array( 'posts_per_page' => -1 ), $query_args, $forced_args ) ) as $post ) {
+				if ( $post instanceof WP_Post ) {
+					$pairs[] = array( $post->ID, 'revision' === $post->post_type ? $post->post_parent : $post->ID );
+				}
+			}
+			break;
+
+		case 'comment':
+			$forced_args = array(
+				'count'                     => false,
+				'fields'                    => '',
+				'hierarchical'              => false,
+				'no_found_rows'             => true,
+				'update_comment_meta_cache' => true,
+				'update_comment_post_cache' => false,
+			);
+			$query       = new WP_Comment_Query();
+			$comments    = $query->query( array_merge( $query_args, $forced_args ) );
+			foreach ( is_array( $comments ) ? $comments : array() as $comment ) {
+				if ( $comment instanceof WP_Comment ) {
+					$pairs[] = array( (int) $comment->comment_ID, (int) $comment->comment_post_ID );
+				}
+			}
+			break;
+
+		case 'term':
+			// Terms are only paired with posts when `object_ids` is set.
+			if ( empty( $query_args['object_ids'] ) ) {
+				break;
+			}
+
+			$forced_args = array(
+				'fields'                 => 'all_with_object_id',
+				'update_term_meta_cache' => true,
+			);
+			$query       = new WP_Term_Query();
+			// Terms used only by drafts count as empty.
+			$terms = $query->query( array_merge( array( 'hide_empty' => false ), $query_args, $forced_args ) );
+			foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+				if ( $term instanceof WP_Term && isset( $term->object_id ) && is_numeric( $term->object_id ) ) {
+					$pairs[] = array( $term->term_id, (int) $term->object_id );
+				}
+			}
+			break;
+	}
+
+	return $pairs;
+}
+
+/**
+ * Returns the IDs of the posts that have objects a user has not seen.
+ *
+ * Comments map to their post, posts to themselves, revisions to their parent
+ * and terms to the posts in the required `object_ids` query argument.
+ *
+ * Callers must check permissions, eg. `edit_post` on each post for notes.
+ *
+ * @access private
+ *
+ * @param string               $object_type Object type: 'post', 'comment' or 'term'.
+ * @param array<string, mixed> $query_args  Optional. Arguments for `WP_Query`, `WP_Comment_Query` or `WP_Term_Query`. Default empty array.
+ * @param int                  $user_id     Optional. User ID. Default is the current user.
+ * @return int[] Post IDs.
+ */
+function gutenberg_get_unseen_object_post_ids( string $object_type, array $query_args = array(), int $user_id = 0 ): array {
+	$user_id = $user_id > 0 ? $user_id : get_current_user_id();
+	if ( $user_id <= 0 ) {
+		return array();
+	}
+
+	$post_ids = array();
+	foreach ( gutenberg_query_seen_objects_with_posts( $object_type, $query_args ) as list( $object_id, $post_id ) ) {
+		if ( $post_id > 0 && ! isset( $post_ids[ $post_id ] ) && ! gutenberg_is_object_seen( $object_type, $object_id, $user_id ) ) {
+			$post_ids[ $post_id ] = $post_id;
+		}
+	}
+
+	return array_values( $post_ids );
+}
+
+/**
  * Records that a user has seen an object.
  *
  * @access private

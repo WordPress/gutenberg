@@ -192,6 +192,149 @@ class Gutenberg_Seen_Objects_Test extends WP_Test_REST_TestCase {
 		$this->assertFalse( gutenberg_is_object_seen( 'comment', self::$note_id ) );
 	}
 
+	public function test_unseen_object_post_ids_lists_each_post_with_unseen_comments_once(): void {
+		$seen_post_id   = self::id( self::factory()->post->create() );
+		$unseen_post_id = self::id( self::factory()->post->create() );
+		$seen_id        = self::id( self::factory()->comment->create( array( 'comment_post_ID' => $seen_post_id ) ) );
+		$partly_seen_id = self::id( self::factory()->comment->create( array( 'comment_post_ID' => $unseen_post_id ) ) );
+		self::factory()->comment->create_many( 2, array( 'comment_post_ID' => $unseen_post_id ) );
+		gutenberg_mark_object_seen( 'comment', $seen_id, self::$editor_id );
+		gutenberg_mark_object_seen( 'comment', $partly_seen_id, self::$editor_id );
+
+		$args = array( 'post__in' => array( $seen_post_id, $unseen_post_id ) );
+
+		$this->assertSame( array( $unseen_post_id ), gutenberg_get_unseen_object_post_ids( 'comment', $args ), 'The user should default to the current user.' );
+		$this->assertEqualSets(
+			array( $seen_post_id, $unseen_post_id ),
+			gutenberg_get_unseen_object_post_ids( 'comment', $args, self::$other_editor_id ),
+			'Comments seen by someone else should still be unseen.'
+		);
+	}
+
+	public function test_unseen_object_post_ids_only_checks_comments_matching_the_query(): void {
+		$comment_post_id = self::id( self::factory()->post->create() );
+		self::factory()->comment->create( array( 'comment_post_ID' => $comment_post_id ) );
+
+		$this->assertSame( array( self::$post_id ), gutenberg_get_unseen_object_post_ids( 'comment', array( 'type' => 'note' ) ) );
+		$this->assertSame(
+			array(),
+			gutenberg_get_unseen_object_post_ids(
+				'comment',
+				array(
+					'type'           => 'note',
+					'author__not_in' => array( self::$other_editor_id ),
+				)
+			)
+		);
+	}
+
+	public function test_unseen_object_post_ids_ignores_arguments_that_change_the_result_format(): void {
+		foreach ( array( array( 'count' => true ), array( 'fields' => 'ids' ), array( 'hierarchical' => 'threaded' ) ) as $args ) {
+			$this->assertSame( array( self::$post_id ), gutenberg_get_unseen_object_post_ids( 'comment', array_merge( array( 'type' => 'note' ), $args ) ) );
+		}
+	}
+
+	public function test_unseen_object_post_ids_lists_unseen_posts(): void {
+		$seen_id   = self::id( self::factory()->post->create() );
+		$unseen_id = self::id( self::factory()->post->create() );
+		gutenberg_mark_object_seen( 'post', $seen_id, self::$editor_id );
+
+		$this->assertSame( array( $unseen_id ), gutenberg_get_unseen_object_post_ids( 'post', array( 'post__in' => array( $seen_id, $unseen_id ) ) ) );
+	}
+
+	public function test_unseen_object_post_ids_does_not_limit_the_number_of_posts(): void {
+		update_option( 'posts_per_page', 2 );
+		$post_ids = self::factory()->post->create_many( 3 );
+
+		$this->assertEqualSets( $post_ids, gutenberg_get_unseen_object_post_ids( 'post', array( 'post__in' => $post_ids ) ) );
+	}
+
+	public function test_unseen_object_post_ids_lists_the_post_of_an_unseen_revision(): void {
+		$revision_id = wp_save_post_revision( self::$post_id );
+		$this->assertIsInt( $revision_id );
+		$args = array(
+			'post_type'   => 'revision',
+			'post_status' => 'inherit',
+			'post_parent' => self::$post_id,
+		);
+
+		$this->assertSame( array( self::$post_id ), gutenberg_get_unseen_object_post_ids( 'post', $args ) );
+
+		gutenberg_mark_object_seen( 'post', $revision_id, self::$editor_id );
+		$this->assertSame( array(), gutenberg_get_unseen_object_post_ids( 'post', $args ) );
+	}
+
+	public function test_unseen_object_post_ids_lists_the_requested_posts_of_an_unseen_term(): void {
+		$seen_term_id   = self::id( self::factory()->term->create( array( 'taxonomy' => 'post_tag' ) ) );
+		$unseen_term_id = self::id( self::factory()->term->create( array( 'taxonomy' => 'post_tag' ) ) );
+		$seen_post_id   = self::id( self::factory()->post->create() );
+		$draft_ids      = self::factory()->post->create_many( 3, array( 'post_status' => 'draft' ) );
+		wp_set_object_terms( $seen_post_id, $seen_term_id, 'post_tag' );
+		foreach ( $draft_ids as $draft_id ) {
+			wp_set_object_terms( self::id( $draft_id ), array( $seen_term_id, $unseen_term_id ), 'post_tag' );
+		}
+		gutenberg_mark_object_seen( 'term', $seen_term_id, self::$editor_id );
+
+		$this->assertEqualSets(
+			array( $draft_ids[0], $draft_ids[1] ),
+			gutenberg_get_unseen_object_post_ids(
+				'term',
+				array(
+					'taxonomy'   => 'post_tag',
+					'object_ids' => array( $seen_post_id, $draft_ids[0], $draft_ids[1] ),
+				)
+			)
+		);
+	}
+
+	public function test_unseen_object_post_ids_needs_posts_to_check_terms(): void {
+		wp_set_object_terms( self::$post_id, self::id( self::factory()->term->create( array( 'taxonomy' => 'post_tag' ) ) ), 'post_tag' );
+
+		$this->assertSame( array(), gutenberg_get_unseen_object_post_ids( 'term', array( 'taxonomy' => 'post_tag' ) ) );
+	}
+
+	/**
+	 * @dataProvider data_object_types
+	 *
+	 * @param string $object_type Object type.
+	 */
+	public function test_unseen_object_post_ids_does_not_query_meta_per_object( string $object_type ): void {
+		$post_ids = self::factory()->post->create_many( 5 );
+		foreach ( $post_ids as $post_id ) {
+			self::factory()->comment->create( array( 'comment_post_ID' => $post_id ) );
+			wp_set_object_terms( self::id( $post_id ), "tag-$post_id", 'post_tag' );
+		}
+		$args = array(
+			'post'    => array( 'post__in' => $post_ids ),
+			'comment' => array( 'post__in' => $post_ids ),
+			'term'    => array(
+				'taxonomy'   => 'post_tag',
+				'object_ids' => $post_ids,
+			),
+		);
+		wp_cache_flush();
+
+		$meta_table   = _get_meta_table( $object_type );
+		$meta_queries = 0;
+		$count_query  = static function ( string $query ) use ( &$meta_queries, $meta_table ): string {
+			$meta_queries += is_string( $meta_table ) && str_contains( $query, $meta_table ) ? 1 : 0;
+			return $query;
+		};
+		add_filter( 'query', $count_query );
+		$unseen = gutenberg_get_unseen_object_post_ids( $object_type, $args[ $object_type ] );
+		remove_filter( 'query', $count_query );
+
+		$this->assertEqualSets( $post_ids, $unseen );
+		$this->assertSame( 1, $meta_queries );
+	}
+
+	public function test_unseen_object_post_ids_is_empty_for_unknown_types_and_no_user(): void {
+		$this->assertSame( array(), gutenberg_get_unseen_object_post_ids( 'user' ) );
+
+		wp_set_current_user( 0 );
+		$this->assertSame( array(), gutenberg_get_unseen_object_post_ids( 'comment', array( 'type' => 'note' ) ) );
+	}
+
 	public function test_deleting_a_user_removes_their_rows(): void {
 		$user_id = self::id( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$term_id = self::id( self::factory()->term->create() );
