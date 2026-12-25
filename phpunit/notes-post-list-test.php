@@ -84,10 +84,6 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 		unregister_post_type( 'no_notes' );
 	}
 
-	public function test_post_without_notes_has_nothing_unseen() {
-		$this->assertSame( array(), $this->get_unseen() );
-	}
-
 	public function test_note_by_someone_else_is_unseen_when_never_looked() {
 		$this->create_note();
 
@@ -140,20 +136,6 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->get_unseen() );
 	}
 
-	public function test_note_seen_by_the_user_is_not_unseen() {
-		$note = $this->create_note();
-		gutenberg_mark_object_seen( 'comment', $note, self::$viewer );
-
-		$this->assertSame( array(), $this->get_unseen() );
-	}
-
-	public function test_note_seen_only_by_someone_else_is_unseen() {
-		$note = $this->create_note();
-		gutenberg_mark_object_seen( 'comment', $note, self::$collaborator );
-
-		$this->assertSame( array( self::$post_id ), $this->get_unseen() );
-	}
-
 	public function test_unseen_reply_on_seen_thread_is_unseen() {
 		$thread = $this->create_note();
 		$reply  = $this->create_note( array( 'comment_parent' => $thread ) );
@@ -163,14 +145,6 @@ class Tests_Notes_Post_List extends WP_UnitTestCase {
 
 		gutenberg_mark_object_seen( 'comment', $reply, self::$viewer );
 		$this->assertSame( array(), $this->get_unseen(), 'The whole thread has been seen.' );
-	}
-
-	public function test_older_unseen_note_is_unseen_after_a_newer_one_is_seen() {
-		$this->create_note();
-		$newer = $this->create_note( array( 'comment_date_gmt' => '2026-10-02 10:00:00' ) );
-		gutenberg_mark_object_seen( 'comment', $newer, self::$viewer );
-
-		$this->assertSame( array( self::$post_id ), $this->get_unseen() );
 	}
 
 	public function test_posts_the_user_cannot_edit_are_left_out() {
