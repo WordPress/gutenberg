@@ -413,7 +413,7 @@ test.describe( 'Post Content root container classes', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
-	test( 'applies custom classes, style variations, and entry-content from template post-content block', async ( {
+	test( 'applies custom classes and style variations from template post content block', async ( {
 		admin,
 		editor,
 		requestUtils,
@@ -429,7 +429,7 @@ test.describe( 'Post Content root container classes', () => {
 
 		const rootContainer = editor.canvas.locator( '.is-root-container' );
 		await expect( rootContainer ).toHaveClass(
-			/(?=.*wp-block-post-content)(?=.*entry-content)(?=.*custom-template-editorial)(?=.*is-style-wide-content)/
+			/(?=.*wp-block-post-content)(?=.*custom-template-editorial)(?=.*is-style-wide-content)/
 		);
 	} );
 } );

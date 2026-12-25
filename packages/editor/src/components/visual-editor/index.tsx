@@ -613,7 +613,6 @@ function VisualEditor( {
 									: clsx(
 											blockListLayoutClass,
 											'wp-block-post-content',
-											'entry-content',
 											postContentCustomClassName
 										), // Ensure root level blocks receive default/flow blockGap styling rules.
 								{
