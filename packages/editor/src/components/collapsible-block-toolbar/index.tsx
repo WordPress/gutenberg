@@ -9,7 +9,7 @@ import {
 	Button as WCButton,
 	Popover as WCPopover,
 } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { __, isRTL } from '@wordpress/i18n';
 import { next, previous } from '@wordpress/icons';
 import { useSelect } from '@wordpress/data';
 import { unlock } from '../../lock-unlock';
@@ -32,6 +32,8 @@ export default function CollapsibleBlockToolbar( {
 	const hasBlockToolbar = useHasBlockToolbar();
 
 	const hasBlockSelection = !! blockSelectionStart;
+	const collapseIcon = isRTL() ? next : previous;
+	const expandIcon = isRTL() ? previous : next;
 
 	useEffect( () => {
 		// If we have a new block selection, show the block tools
@@ -57,7 +59,7 @@ export default function CollapsibleBlockToolbar( {
 
 			<WCButton
 				className="editor-collapsible-block-toolbar__toggle"
-				icon={ isCollapsed ? next : previous }
+				icon={ isCollapsed ? expandIcon : collapseIcon }
 				onClick={ () => {
 					onToggle( ! isCollapsed );
 				} }
