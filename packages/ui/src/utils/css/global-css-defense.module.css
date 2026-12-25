@@ -129,7 +129,7 @@ p.p {
 
 /* Narrowed down to h[1-6] elements only, to support element multiplicity of Text component. */
 :is(h1, h2, h3, h4, h5, h6).heading {
-	color: var(--_gcd-heading-color, var(--wpds-color-foreground-content-neutral));
+	color: var(--_gcd-heading-color, var(--wpds-color-foreground-content-neutral-strong));
 	font-size: var(--_gcd-heading-font-size, inherit);
 	font-weight: var(--_gcd-heading-font-weight, var(--wpds-typography-font-weight-emphasis));
 	margin: var(--_gcd-heading-margin, 0);

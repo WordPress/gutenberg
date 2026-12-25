@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
+-   Block List: Make Select All more responsive in long posts by deferring the rendering of off-screen selected blocks ([#88947](https://github.com/WordPress/gutenberg/pull/88947)).
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. When there isn't enough room before the block, the parent selector stays at the block's start ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
+-   Position: Add a "Stick to" top or bottom choice for Sticky blocks, and an optional Position offset control for them, on each viewport ([#79879](https://github.com/WordPress/gutenberg/pull/79879)).
+
+### Bug Fixes
+
+-   Convert to blocks: Change blocks that are not allowed into allowed ones, such as a link in a Paragraph instead of an Embed, so converting Custom HTML or an invalid block no longer does nothing ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
+-   Writing flow: Pasting a single line of text over a selection that spans blocks now replaces the selection ([#79878](https://github.com/WordPress/gutenberg/pull/79878)).
+-   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
+-   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
+-   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).
+-   Fit text: Hide the Fit text control and its small font size warning for blocks that aren't in the `default` editing mode, so a content-only block, such as the template's Title in the page editor, no longer gets a Typography panel holding only that control ([#88743](https://github.com/WordPress/gutenberg/pull/88743)).
+-   `updateBlock`: Ignore `innerBlocks` updates instead of leaking them into block state, and log a development warning directing callers to `replaceInnerBlocks` ([#87953](https://github.com/WordPress/gutenberg/pull/87953)).
+-   Block visibility: Keep each selected block's own setting for a checkbox left indeterminate in the "Hide blocks" modal, instead of overwriting it for every selected block ([#87276](https://github.com/WordPress/gutenberg/pull/87276)).
+-   Hide the Remove button in the "This block can only be used once" warning when the block can't be removed, instead of throwing an error on click ([#86714](https://github.com/WordPress/gutenberg/pull/86714)).
+-   Cutting with the keyboard no longer overwrites the clipboard, or removes locked blocks inside a partial selection, when the selection includes a block that can't be removed ([#88796](https://github.com/WordPress/gutenberg/pull/88796)).
+-   `resetBlocks`: Stop unchanged controlled inner blocks, such as those of a Template Part, from being reported as an edit to their entity ([#89006](https://github.com/WordPress/gutenberg/pull/89006)).
+-   Keep the selection inside controlled inner blocks when the root blocks are reset ([#89011](https://github.com/WordPress/gutenberg/pull/89011)).
+-   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
+-   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
+
+### Internal
+
+-   Block editor store: Support selecting an explicit list of blocks across different parents ([#88405](https://github.com/WordPress/gutenberg/pull/88405)).
+
+## 20.3.0 (2026-12-16)
+
 ### New Features
 
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
@@ -15,6 +46,7 @@
 
 ### Bug Fixes
 
+-   `mergeBlocks`: Pressing Delete at the end of the text inside a Group, Cover or Media & Text block no longer deletes the following List, Table, Quote, Columns, Buttons, Cover or Custom HTML block. Only an empty text block is removed when the previous block can't be merged into ([#88515](https://github.com/WordPress/gutenberg/pull/88515)).
 -   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
 -   Inserter: Pass `undefined` instead of an empty array to `onSelectOrClose` when `QuickInserter` selects no blocks ([#88299](https://github.com/WordPress/gutenberg/pull/88299)).
