@@ -2,10 +2,9 @@
 /**
  * Entity view configuration API.
  *
- * Builds the default view configuration for an entity and exposes it through
- * the dynamic `get_entity_view_config_{$kind}_{$name}` filter so core and third
- * parties can provide the configuration for a specific entity. The dynamic
- * portions of the hook name are lowercased, e.g.
+ * Provides the base view configuration of the core post types through the
+ * dynamic `get_entity_view_config_{$kind}_{$name}` filter, replacing the core
+ * definitions. The dynamic portions of the hook name are lowercased, e.g.
  * `get_entity_view_config_posttype_page` for the `page` post type.
  *
  * @package gutenberg
@@ -29,154 +28,10 @@ function gutenberg_get_entity_view_config_hook_name( $kind, $name ) {
 }
 
 /**
- * Builds the default `form` configuration for post types that don't provide their own.
- *
- * It is a sensible default for `post`, `page`, and custom post types alike rather
- * than being tailored per type. Post types that need a different shape can replace
- * it entirely with a dedicated `form` through their own filter callback.
- *
- * It is intentionally NOT gated by `supports`. The registered fields are the
- * single source of truth for what applies: each field is registered for a post
- * type based on its `supports` (and related flags such as `theme_supports`), and
- * the editor drops any form field whose definition is absent or whose `isVisible`
- * returns `false`.
- *
- * @return array The default form configuration.
- */
-function _gutenberg_get_default_posttype_form() {
-	return array(
-		'layout' => array( 'type' => 'panel' ),
-		'fields' => array(
-			array(
-				'id'     => 'featured_media',
-				'layout' => array(
-					'type'          => 'regular',
-					'labelPosition' => 'none',
-				),
-			),
-			array(
-				'id'     => 'post-content-info',
-				'layout' => array(
-					'type'          => 'regular',
-					'labelPosition' => 'none',
-				),
-			),
-			array(
-				'id'     => 'excerpt',
-				'layout' => array(
-					'type'          => 'panel',
-					'labelPosition' => 'top',
-				),
-			),
-			array(
-				'id'       => 'status',
-				'label'    => __( 'Status', 'gutenberg' ),
-				'children' => array(
-					array(
-						'id'     => 'status',
-						'layout' => array(
-							'type'          => 'regular',
-							'labelPosition' => 'none',
-						),
-					),
-					'scheduled_date',
-					'password',
-					'sticky',
-				),
-			),
-			'date',
-			'slug',
-			'author',
-			'template',
-			array(
-				'id'       => 'discussion',
-				'label'    => __( 'Discussion', 'gutenberg' ),
-				'children' => array(
-					array(
-						'id'     => 'comment_status',
-						'layout' => array(
-							'type'          => 'regular',
-							'labelPosition' => 'none',
-						),
-					),
-					'ping_status',
-				),
-			),
-			'parent',
-			'format',
-			'revisions',
-		),
-	);
-}
-
-/**
- * Returns the view configuration for the given entity.
- *
- * Builds the default configuration shared by all entities and then exposes it
- * through the dynamic `get_entity_view_config_{$kind}_{$name}` filter — with the
- * dynamic portions lowercased, see gutenberg_get_entity_view_config_hook_name()
- * — so that core and third parties can provide the configuration for a
- * specific entity.
- *
- * @param string $kind The entity kind (e.g. `postType`).
- * @param string $name The entity name (e.g. `page`).
- * @return array {
- *     The view configuration for the entity.
- *
- *     @type array $default_view    Default view configuration.
- *     @type array $default_layouts Default layouts configuration.
- *     @type array $view_list       List of available views.
- *     @type array $form            Form configuration.
- * }
- */
-function gutenberg_get_entity_view_config( $kind, $name ) {
-	$default_view    = array(
-		'type'       => 'table',
-		'filters'    => array(),
-		'sort'       => array(
-			'field'     => 'title',
-			'direction' => 'asc',
-		),
-		'perPage'    => 20,
-		'fields'     => array( 'author', 'status' ),
-		'titleField' => 'title',
-	);
-	$default_layouts = array(
-		'table' => array(),
-		'grid'  => array(),
-		'list'  => array(),
-	);
-	$all_items_title = __( 'All items', 'gutenberg' );
-	if ( 'postType' === $kind ) {
-		$post_type_object = get_post_type_object( $name );
-		if ( $post_type_object && ! empty( $post_type_object->labels->all_items ) ) {
-			$all_items_title = $post_type_object->labels->all_items;
-		}
-	}
-	$view_list = array(
-		array(
-			'title' => $all_items_title,
-			'slug'  => 'all',
-		),
-	);
-
-	$config = array(
-		'default_view'    => $default_view,
-		'default_layouts' => $default_layouts,
-		'view_list'       => $view_list,
-		'form'            => 'postType' === $kind ? _gutenberg_get_default_posttype_form() : array(),
-	);
-
-	$data = new Gutenberg_View_Config_Data( $config );
-
-	return $data->apply_filters( $kind, $name );
-}
-
-/**
  * Provides the view configuration for the `page` post type.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_get_entity_view_config_posttype_page( $data ) {
 	$default_layouts = array(
@@ -313,8 +168,8 @@ function _gutenberg_get_entity_view_config_posttype_page( $data ) {
 /**
  * Provides the view configuration for the `wp_block` post type.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_get_entity_view_config_posttype_wp_block( $data ) {
 	$default_layouts = array(
@@ -429,8 +284,8 @@ function _gutenberg_get_entity_view_config_posttype_wp_block( $data ) {
 /**
  * Provides the view configuration for the `wp_template_part` post type.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_get_entity_view_config_posttype_wp_template_part( $data ) {
 	$default_layouts = array(
@@ -529,8 +384,8 @@ function _gutenberg_get_entity_view_config_posttype_wp_template_part( $data ) {
 /**
  * Provides the view configuration for the `wp_template` post type.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_get_entity_view_config_posttype_wp_template( $data ) {
 	$default_view = array(
@@ -751,7 +606,7 @@ function _gutenberg_get_entity_view_config_posttype_wp_template( $data ) {
  *
  * Post types without a dedicated `_gutenberg_*` callback (e.g. `post`) still have
  * the core callback removed so they fall back to the default configuration
- * built in gutenberg_get_entity_view_config().
+ * built in wp_get_entity_view_config().
  *
  * This runs on `init` rather than at file include time so that the core
  * defaults are guaranteed to be registered first, regardless of whether core
