@@ -1170,7 +1170,7 @@
 		"parent": "core-blocks-widgets"
 	},
 	{
-		"title": "Template Part",
+		"title": "Template part",
 		"slug": "core-block-template-part",
 		"markdown_source": "../packages/block-library/src/template-part/README.md",
 		"parent": "core-blocks-theme"
