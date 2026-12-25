@@ -496,6 +496,38 @@ describe( 'Blocks raw handling', () => {
 		expect( console ).toHaveLogged();
 	} );
 
+	it( 'should convert pasted audio and keep its caption', () => {
+		const blocks = pasteHandler( {
+			HTML: '<figure class="wp-block-audio"><audio controls src="https://example.com/audio.mp3"></audio><figcaption class="wp-element-caption">Audio <em>caption</em></figcaption></figure>',
+			plainText: 'Audio caption',
+		} );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/audio' );
+		expect( blocks[ 0 ].attributes.src ).toBe(
+			'https://example.com/audio.mp3'
+		);
+		expect( blocks[ 0 ].attributes.caption.toHTMLString() ).toBe(
+			'Audio <em>caption</em>'
+		);
+		expect( console ).toHaveLogged();
+	} );
+
+	it( 'should convert pasted audio that has no figure or caption', () => {
+		const blocks = pasteHandler( {
+			HTML: '<audio controls src="https://example.com/audio.mp3"></audio>',
+			plainText: '',
+			mode: 'BLOCKS',
+		} );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/audio' );
+		expect( blocks[ 0 ].attributes.src ).toBe(
+			'https://example.com/audio.mp3'
+		);
+		expect( console ).toHaveLogged();
+	} );
+
 	it( 'should convert a description list', () => {
 		const transformed = serialize(
 			pasteHandler( {
