@@ -1,13 +1,32 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import type { BlockEditProps } from '@wordpress/blocks';
+import {
+	createBlock,
+	parse,
+	registerBlockType,
+	serialize,
+	type BlockEditProps,
+} from '@wordpress/blocks';
 import { dispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import * as heading from '..';
 import HeadingEdit from '../edit';
 import { generateAnchor } from '../autogenerate-anchors';
 import type { HeadingAttributes } from '../types';
 
 vi.mock( import( '../autogenerate-anchors' ), { spy: true } );
+
+let richTextOnChange: ( value: string ) => void;
+vi.mock( import( '@wordpress/block-editor' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
+	return {
+		...actual,
+		RichText: ( ( props: { onChange: ( value: string ) => void } ) => {
+			richTextOnChange = props.onChange;
+			return null;
+		} ) as unknown as typeof actual.RichText,
+	};
+} );
 
 const setAttributes = vi.fn();
 
@@ -24,6 +43,10 @@ const getProps = ( attributes: Partial< HeadingAttributes > ) =>
 
 describe( 'Heading block edit', () => {
 	beforeAll( () => {
+		registerBlockType(
+			{ name: heading.name, ...heading.metadata },
+			heading.settings
+		);
 		dispatch( blockEditorStore ).updateSettings( {
 			generateAnchors: true,
 		} );
@@ -44,19 +67,36 @@ describe( 'Heading block edit', () => {
 		unmount();
 	} );
 
-	test( 'should not generate the anchor again after it is cleared', () => {
-		const { rerender, unmount } = render(
+	test( 'should not generate an anchor for a heading whose anchor was cleared', () => {
+		const { unmount } = render(
 			<HeadingEdit
-				{ ...getProps( {
-					content: 'Hello world',
-					anchor: 'hello-world',
-				} ) }
+				{ ...getProps( { content: 'Hello world', anchor: '' } ) }
 			/>
-		);
-		rerender(
-			<HeadingEdit { ...getProps( { content: 'Hello world' } ) } />
 		);
 		expect( setAttributes ).not.toHaveBeenCalled();
 		unmount();
+	} );
+
+	test( 'should not generate an anchor when typing after it was cleared', () => {
+		const { unmount } = render(
+			<HeadingEdit
+				{ ...getProps( { content: 'Hello world', anchor: '' } ) }
+			/>
+		);
+		richTextOnChange( 'Hello world again' );
+		expect( setAttributes ).toHaveBeenCalledWith( {
+			content: 'Hello world again',
+		} );
+		unmount();
+	} );
+
+	test( 'should keep a cleared anchor after a save and reload', () => {
+		const html = serialize(
+			createBlock( 'core/heading', { content: 'Hello', anchor: '' } )
+		);
+		expect( html ).not.toContain( 'id=' );
+		const [ block ] = parse( html );
+		expect( block.isValid ).toBe( true );
+		expect( block.attributes.anchor ).toBe( '' );
 	} );
 } );

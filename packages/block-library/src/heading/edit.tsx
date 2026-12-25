@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	RichText,
@@ -43,23 +43,22 @@ function HeadingEdit( props: HeadingEditProps ) {
 
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
-	const hasCheckedAnchorRef = useRef( false );
 
 	// Initially set anchor for headings that have content but no anchor set.
 	// This is used when transforming a block to heading, or for legacy anchors.
+	// A cleared anchor is an empty string and is left as it is.
 	useEffect( () => {
 		if ( ! canGenerateAnchors ) {
 			return;
 		}
 
-		if ( ! hasCheckedAnchorRef.current && ! anchor && content ) {
+		if ( ! anchor && anchor !== '' && content ) {
 			// This side-effect should not create an undo level.
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( {
 				anchor: generateAnchor( clientId, content as string ),
 			} );
 		}
-		hasCheckedAnchorRef.current = true;
 		setAnchor( clientId, anchor );
 
 		// Remove anchor map when block unmounts.
@@ -77,6 +76,7 @@ function HeadingEdit( props: HeadingEditProps ) {
 		const newAttrs: Partial< HeadingAttributes > = { content: value };
 		if (
 			canGenerateAnchors &&
+			anchor !== '' &&
 			( ! anchor ||
 				! value ||
 				generateAnchor( clientId, content as string ) === anchor )
