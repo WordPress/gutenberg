@@ -496,6 +496,35 @@ describe( 'Blocks raw handling', () => {
 		expect( console ).toHaveLogged();
 	} );
 
+	it( 'should keep the caption of a pasted video', () => {
+		const blocks = pasteHandler( {
+			HTML: '<figure class="wp-block-video"><video controls src="https://example.com/video.mp4"></video><figcaption class="wp-element-caption">Video <em>caption</em></figcaption></figure>',
+			plainText: 'Video caption',
+		} );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/video' );
+		expect( blocks[ 0 ].attributes.src ).toBe(
+			'https://example.com/video.mp4'
+		);
+		expect( blocks[ 0 ].attributes.caption.toHTMLString() ).toBe(
+			'Video <em>caption</em>'
+		);
+		expect( console ).toHaveLogged();
+	} );
+
+	it( 'should convert a pasted video without a caption', () => {
+		const blocks = pasteHandler( {
+			HTML: '<figure><video src="https://example.com/video.mp4"></video></figure>',
+			plainText: '',
+		} );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/video' );
+		expect( blocks[ 0 ].attributes.caption.toHTMLString() ).toBe( '' );
+		expect( console ).toHaveLogged();
+	} );
+
 	it( 'should convert a description list', () => {
 		const transformed = serialize(
 			pasteHandler( {

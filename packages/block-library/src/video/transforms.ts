@@ -1,7 +1,34 @@
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
-import { createBlock } from '@wordpress/blocks';
+import { createBlock, getBlockAttributes } from '@wordpress/blocks';
 import type { BlockConfiguration } from '@wordpress/blocks';
 import type { VideoAttributes } from './types';
+
+const schema = ( {
+	phrasingContentSchema,
+}: {
+	phrasingContentSchema: Record< string, unknown >;
+} ) => ( {
+	figure: {
+		require: [ 'video' ],
+		children: {
+			video: {
+				attributes: [
+					'src',
+					'poster',
+					'controls',
+					'autoplay',
+					'loop',
+					'muted',
+					'preload',
+					'playsinline',
+				],
+			},
+			figcaption: {
+				children: phrasingContentSchema,
+			},
+		},
+	},
+} );
 
 const transforms: BlockConfiguration< VideoAttributes >[ 'transforms' ] = {
 	from: [
@@ -61,6 +88,22 @@ const transforms: BlockConfiguration< VideoAttributes >[ 'transforms' ] = {
 					},
 				},
 			},
+		},
+		{
+			// A figure keeps its caption, which the bare video below has none of.
+			type: 'raw',
+			isMatch: ( node ) =>
+				node.nodeName === 'FIGURE' &&
+				!! ( node as HTMLElement ).querySelector( 'video' ),
+			schema,
+			transform: ( node ) =>
+				createBlock(
+					'core/video',
+					getBlockAttributes(
+						'core/video',
+						( node as HTMLElement ).outerHTML
+					)
+				),
 		},
 		{
 			type: 'raw',
