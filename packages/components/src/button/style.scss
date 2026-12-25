@@ -423,15 +423,11 @@
 	}
 
 	// Forced colors discard the hover foreground, and Firefox then uses its own
-	// button hover text color, which is meant for its hover fill. These variants
-	// have no hover background, so that color would sit on the page background.
-	// Use `ButtonText`, a system color that forced colors keep. Links keep
-	// `LinkText`. Consumers that add a hover background should restore the
-	// browser's hover colors with `color: revert` in forced colors.
+	// button hover text color, which is meant for its hover fill. Restore that
+	// fill too, so the text doesn't end up on the page background.
 	@media ( forced-colors: active ) {
-		&:not(a, .is-primary, .is-secondary, .is-tertiary):hover:not(:active, :disabled, .is-pressed) {
-			--_wp-components-button-foreground: ButtonText;
-			--_wp-components-button-foreground-active: ButtonText;
+		&:hover:not(:disabled) {
+			background-color: revert;
 		}
 	}
 

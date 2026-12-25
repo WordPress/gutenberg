@@ -158,14 +158,6 @@ $footer-height: 90px;
 		background-color: colors.$gray-100;
 	}
 
-	// Forced colors turn the hover background into the browser's hover fill, so
-	// keep the browser's matching hover text instead of the Button hover color.
-	@media (forced-colors: active) {
-		&.components-button:hover:not(:disabled) {
-			color: revert;
-		}
-	}
-
 	&:focus {
 		position: relative;
 	}

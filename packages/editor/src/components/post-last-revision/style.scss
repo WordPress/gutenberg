@@ -14,12 +14,6 @@
 	&:active {
 		// Override the default button hover style
 		background: $gray-100;
-
-		// Forced colors turn this background into the browser's hover fill, so
-		// keep the browser's matching text instead of the Button hover color.
-		@media (forced-colors: active) {
-			color: revert;
-		}
 	}
 
 	&:focus {
