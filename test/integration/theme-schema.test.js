@@ -128,7 +128,7 @@ describe( 'theme.json schema', () => {
 	)( 'rejects a unitless %s %s', ( property, side ) => {
 		const theme = {
 			version: 3,
-			styles: { spacing: { [ property ]: { [ side ]: '0' } } },
+			styles: { spacing: { [ property ]: { [ side ]: '12' } } },
 		};
 
 		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
@@ -149,7 +149,7 @@ describe( 'theme.json schema', () => {
 	} );
 
 	test.each( [
-		[ 'root styles', { spacing: { blockGap: '0' } } ],
+		[ 'root styles', { spacing: { blockGap: '8' } } ],
 		[
 			'block styles',
 			{ blocks: { 'core/group': { spacing: { blockGap: '12' } } } },
@@ -159,7 +159,7 @@ describe( 'theme.json schema', () => {
 			{
 				blocks: {
 					'core/group': {
-						spacing: { blockGap: { top: '0', left: '1em' } },
+						spacing: { blockGap: { top: '8', left: '1em' } },
 					},
 				},
 			},
@@ -169,14 +169,14 @@ describe( 'theme.json schema', () => {
 			{
 				blocks: {
 					'core/group': {
-						spacing: { blockGap: { top: '1em', left: '0' } },
+						spacing: { blockGap: { top: '1em', left: '8' } },
 					},
 				},
 			},
 		],
 		[
 			'element styles',
-			{ elements: { button: { spacing: { blockGap: '0' } } } },
+			{ elements: { button: { spacing: { blockGap: '8' } } } },
 		],
 	] )( 'rejects a unitless block gap in %s', ( _, styles ) => {
 		expect( ajv.validate( themeSchema, { version: 3, styles } ) ).toBe(
@@ -260,6 +260,32 @@ describe( 'theme.json schema', () => {
 								left: '1.5rem',
 							},
 						},
+					},
+				},
+			},
+		};
+
+		expect( ajv.validate( themeSchema, theme ) ).toBe( true );
+	} );
+
+	test( 'accepts unitless zero for spacing, block gap and font size', () => {
+		const theme = {
+			version: 3,
+			settings: {
+				typography: {
+					fontSizes: [ { name: 'None', slug: 'none', size: '0' } ],
+				},
+			},
+			styles: {
+				spacing: {
+					padding: { top: '0', right: '0', bottom: '0', left: '0' },
+					margin: { top: '0' },
+					blockGap: '0',
+				},
+				typography: { fontSize: '0' },
+				blocks: {
+					'core/group': {
+						spacing: { blockGap: { top: '0', left: '0.0' } },
 					},
 				},
 			},

@@ -18,10 +18,10 @@
 			"additionalProperties": false
 		},
 		"lengthString": {
-			"description": "A CSS length value with a unit, such as \"10px\" or \"1.5rem\". Unitless numbers (for example, \"0\" or \"9\") are not allowed.",
+			"description": "A CSS length value with a unit, such as \"10px\" or \"1.5rem\". Unitless numbers other than zero (for example, \"9\") are not allowed.",
 			"type": "string",
 			"not": {
-				"pattern": "^\\s*[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?\\s*$"
+				"pattern": "^\\s*[+-]?(?=[\\d.]*[1-9])(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?\\s*$"
 			}
 		},
 		"lengthValue": {
