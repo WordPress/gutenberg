@@ -6,12 +6,8 @@ import {
 	RichText,
 } from '@wordpress/block-editor';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
-import {
-	PanelBody,
-	Spinner as WCSpinner,
-	TextControl,
-	ToggleControl,
-} from '@wordpress/components';
+import { PanelBody } from '@wordpress/components';
+import { InputControl, Spinner, SwitchControl } from '@wordpress/ui';
 import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
@@ -76,8 +72,7 @@ export default function PostTermsEdit( {
 			{ isPubliclyQueryable && (
 				<InspectorControls>
 					<PanelBody title={ __( 'Settings' ) }>
-						<ToggleControl
-							__nextHasNoMarginBottom
+						<SwitchControl
 							label={ __( 'Make terms a link' ) }
 							onChange={ () =>
 								setAttributes( { isLink: ! isLink } )
@@ -88,7 +83,7 @@ export default function PostTermsEdit( {
 				</InspectorControls>
 			) }
 			<InspectorControls group="advanced">
-				<TextControl
+				<InputControl
 					autoComplete="off"
 					label={ __( 'Separator' ) }
 					value={ separator || '' }
@@ -99,7 +94,7 @@ export default function PostTermsEdit( {
 				/>
 			</InspectorControls>
 			<div { ...blockProps }>
-				{ isLoading && hasPost && <WCSpinner /> }
+				{ isLoading && hasPost && <Spinner /> }
 				{ ! isLoading && ( isSelected || prefix ) && (
 					<RichText
 						identifier="prefix"
