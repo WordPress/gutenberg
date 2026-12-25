@@ -326,6 +326,7 @@ function VisualEditor( {
 	const {
 		layout = {},
 		align = '',
+		className: postContentCustomClassName = '',
 	}: {
 		layout?: {
 			type?: string;
@@ -334,6 +335,7 @@ function VisualEditor( {
 			wideSize?: string;
 		};
 		align?: string;
+		className?: string;
 	} = newestPostContentAttributes || {};
 
 	const postContentLayoutClasses = useLayoutClasses(
@@ -608,7 +610,11 @@ function VisualEditor( {
 								renderingMode !== 'post-only' ||
 									isDesignPostType
 									? 'wp-site-blocks'
-									: `${ blockListLayoutClass } wp-block-post-content`, // Ensure root level blocks receive default/flow blockGap styling rules.
+									: clsx(
+											blockListLayoutClass,
+											'wp-block-post-content',
+											postContentCustomClassName
+										), // Ensure root level blocks receive default/flow blockGap styling rules.
 								{
 									'has-global-padding':
 										renderingMode === 'post-only' &&
