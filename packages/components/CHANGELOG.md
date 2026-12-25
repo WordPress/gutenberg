@@ -5,7 +5,7 @@
 ### Enhancements
 
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
--   `Placeholder`: Use the same surface as `Toolbar` instead of a dark gray border ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
+-   `Placeholder`: Use a lighter border and a larger corner radius ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
 
 ### Internal
 
