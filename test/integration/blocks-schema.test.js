@@ -53,13 +53,9 @@ describe( 'block.json schema', () => {
 
 	// Block titles use title case, see
 	// https://developer.wordpress.org/block-editor/explanations/user-interface/block-design/#block-identification
-	const coreBlockFiles = glob.sync(
-		[ 'packages/{block-library,edit-widgets,widgets}/src/**/block.json' ],
-		{ onlyFiles: true, ignore: [ '**/node_modules/**' ] }
-	);
 	const minorWords = [ 'a', 'an', 'and', 'of', 'or', 'the', 'to' ];
 
-	test.each( coreBlockFiles )( 'uses title case for `%s`', ( filepath ) => {
+	test.each( jsonFiles )( 'uses title case for `%s`', ( filepath ) => {
 		const { title } = JSON.parse( readFileSync( filepath, 'utf8' ) );
 		// Ignore a trailing note such as "(deprecated)".
 		const words = title.replace( /\s*\(.*\)$/, '' ).split( /\s+/ );
