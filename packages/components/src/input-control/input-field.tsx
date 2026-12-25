@@ -46,6 +46,7 @@ function InputField(
 	}: WordPressComponentProps< InputFieldProps, 'input', false >,
 	ref: ForwardedRef< HTMLInputElement >
 ) {
+	isDragEnabled &&= ! disabled;
 	const {
 		// State.
 		state,
@@ -135,12 +136,13 @@ function InputField(
 
 	const dragGestureProps = useDrag< PointerEvent< HTMLInputElement > >(
 		( dragProps ) => {
-			const { distance, dragging, event, target } = dragProps;
+			const { cancel, distance, dragging, event, target } = dragProps;
 
-			// The drag gesture is not offered for touch input, where there is
-			// no cursor affordance for it, and where it's easy to accidentally
-			// change the value when only meaning to tap or move the caret.
 			if (
+				dragProps.canceled ||
+				// The drag gesture is not offered for touch input, where there is
+				// no cursor affordance for it, and where it's easy to accidentally
+				// change the value when only meaning to tap or move the caret.
 				event.pointerType === 'touch' ||
 				event.type.startsWith( 'touch' )
 			) {
@@ -157,6 +159,21 @@ function InputField(
 				...dragProps.event,
 				target,
 			};
+
+			// Ensure the completion of the drag if the consumer calls `cancel`.
+			dragProps.cancel = () => {
+				cancel();
+				if ( isDragging ) {
+					onDragEnd( dragProps );
+					dragEnd( dragProps );
+				}
+			};
+
+			// Ends gesture if the element is disabled.
+			if ( ( target as HTMLInputElement ).matches( ':disabled' ) ) {
+				dragProps.cancel();
+				return;
+			}
 
 			if ( ! distance ) {
 				return;
@@ -189,13 +206,11 @@ function InputField(
 		}
 	);
 
-	const dragProps = isDragEnabled ? dragGestureProps() : {};
-
 	return (
 		<PolymorphicElement
 			as="input"
 			{ ...props }
-			{ ...dragProps }
+			{ ...dragGestureProps() }
 			className={ clsx( 'components-input-control__input', styles.input, {
 				[ styles[ 'is-small' ] ]: size === 'small',
 				[ styles[ 'is-compact' ] ]: size === 'compact',

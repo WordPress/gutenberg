@@ -12,6 +12,10 @@
 
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 
+### Bug Fixes
+
+-   `InputControl`: Fix dragging allowed while disabled ([#87171](https://github.com/WordPress/gutenberg/pull/87171)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
@@ -48,6 +52,7 @@
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
 -   `AnglePickerControl`: Improve the indicator contrast on colored backgrounds and in forced colors mode ([#88045](https://github.com/WordPress/gutenberg/pull/88045)).
 -   `CircularOptionPicker`, `ColorPalette`, `GradientPicker`, `DuotonePicker`: Show the swatch colors in forced colors mode instead of empty circles ([#88043](https://github.com/WordPress/gutenberg/pull/88043)).
+-   `InputControl`: Fix dragging allowed while disabled ([#87171](https://github.com/WordPress/gutenberg/pull/87171)).
 
 ### Internal
 
