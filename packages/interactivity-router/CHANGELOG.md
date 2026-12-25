@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+
+## 3.4.0 (2026-12-16)
+
 ### Bug Fixes
 
 -   Fix router regions with `attachTo` pointing to the same parent no longer rendering after client-side navigation between pages that include different regions, and attach a region that was nested in another one once a page prints it on its own ([#87330](https://github.com/WordPress/gutenberg/pull/87330)).
+
 
 ## 3.2.0 (2026-11-18)
 
@@ -132,7 +136,7 @@
 
 ### Bug Fixes
 
--   Preserve `media` attribute on intial style sheets after client-side navigation. ([70668](https://github.com/WordPress/gutenberg/pull/70668))
+-   Preserve `media` attribute on initial style sheets after client-side navigation. ([70668](https://github.com/WordPress/gutenberg/pull/70668))
 
 -   Ignores `<noscript>` elements while preparing DOM. ([70905](https://github.com/WordPress/gutenberg/pull/70905))
 

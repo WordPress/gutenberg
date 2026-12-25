@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `--wpds-color-foreground-content-neutral-strong` for headings and other high-emphasis text. It currently matches `--wpds-color-foreground-content-neutral`, which is also its build-time fallback and its value inside a `ThemeProvider` from an older version of the package. If you bundle this package, update `@wordpress/ui` too: inside a `ThemeProvider` from this version, popups from `@wordpress/ui` versions before 0.22 can show headings in an unreadable color ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Internal
+
+-   Remove `checkAccessibleCombinations` and its contrast table, which nothing called. Ramp generation already checks the contrast targets ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
+## 5.2.0 (2026-12-16)
+
+### New Features
+
+-   Add `DEFAULT_THEME_SETTINGS`, the values that `ThemeProvider` uses for the settings that are neither set nor inherited. Pass a value from it to reset that setting in a nested provider ([#87915](https://github.com/WordPress/gutenberg/pull/87915)).
+
+### Enhancements
+
+-   The `--wpds-shadow-outer-*` tokens now draw the edge of a raised surface: a 1px ring, black on light backgrounds and white on dark ones, and a 1px contact shadow. A surface that uses a token no longer needs a stroke, and one that keeps its stroke shows a double edge. This includes components from a plugin that bundles an older `@wordpress/ui`, until the plugin updates ([#88013](https://github.com/WordPress/gutenberg/pull/88013)).
+
+## 5.1.0 (2026-12-02)
+
+### New Features
+
+-   Add `--wpds-shadow-outer-xs`, `--wpds-shadow-outer-sm`, `--wpds-shadow-outer-md`, and `--wpds-shadow-outer-lg` tokens. With the default background seed they match the `$elevation-*` shadows in `@wordpress/base-styles`. `ThemeProvider` strengthens them as its neutral surface color gets darker, up to 5× for the darkest colors ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
+
+### Enhancements
+
+-   Swap the values of `--wpds-color-background-interactive-neutral-strong` and `--wpds-color-background-interactive-neutral-strong-active`, so solid neutral controls have a stronger resting fill and a softer fill wherever the active token is used ([#87429](https://github.com/WordPress/gutenberg/pull/87429)).
+-   Adjust brand colors to meet focus, strong-fill, and text contrast targets against neutral and brand surfaces ([#86614](https://github.com/WordPress/gutenberg/pull/86614)).
+-   Preserve saturated background colors in neighboring surfaces and neutral strokes, including page and menu dividers ([#87175](https://github.com/WordPress/gutenberg/pull/87175)).
+
+### Bug Fixes
+
+-   Use the WCAG sRGB luminance coefficients when checking generated colors against contrast thresholds ([#87174](https://github.com/WordPress/gutenberg/pull/87174)).
+
 ### Internal
 
 -   Update `@types/node` development dependency to 24.19.2 ([#87251](https://github.com/WordPress/gutenberg/pull/87251)).

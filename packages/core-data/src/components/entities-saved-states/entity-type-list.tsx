@@ -3,8 +3,7 @@ import { useSelect } from '@wordpress/data';
 import { PanelBody, PanelRow } from '@wordpress/components';
 import { getGlobalStylesChanges } from '@wordpress/global-styles-engine';
 import EntityRecordItem from './entity-record-item';
-import { STORE_NAME } from '../../name';
-import type { store as coreStore } from '../../';
+import { store as coreStore } from '../../';
 import type { EntitySavedStatesRecord, EntityTypeListProps } from './types';
 
 function getEntityDescription(
@@ -34,8 +33,7 @@ function GlobalStylesDescription( {
 	const { editedRecord, savedRecord } = useSelect(
 		( select ) => {
 			const { getEditedEntityRecord, getEntityRecord } =
-				// The store is selected by name, which carries no store types.
-				select( STORE_NAME as unknown as typeof coreStore );
+				select( coreStore );
 			return {
 				editedRecord: getEditedEntityRecord(
 					record.kind,
@@ -91,8 +89,7 @@ export default function EntityTypeList( {
 	const firstRecord = list[ 0 ];
 	const entityConfig = useSelect(
 		( select ) =>
-			// The store is selected by name, which carries no store types.
-			select( STORE_NAME as unknown as typeof coreStore ).getEntityConfig(
+			select( coreStore ).getEntityConfig(
 				firstRecord.kind,
 				firstRecord.name
 			),
@@ -102,7 +99,7 @@ export default function EntityTypeList( {
 	let entityLabel = entityConfig.label;
 	if ( firstRecord?.name === 'wp_template_part' ) {
 		entityLabel =
-			1 === count ? __( 'Template Part' ) : __( 'Template Parts' );
+			1 === count ? __( 'Template part' ) : __( 'Template parts' );
 	}
 
 	return (

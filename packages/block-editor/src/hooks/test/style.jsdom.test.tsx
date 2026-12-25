@@ -620,6 +620,7 @@ describe( 'getResponsiveStateCSSRules', () => {
 							transform: {
 								rotate: '10deg',
 								translate: { x: '10px' },
+								scale: 2,
 							},
 							':hover': { transform: { rotate: '20deg' } },
 						},
@@ -635,6 +636,7 @@ describe( 'getResponsiveStateCSSRules', () => {
 		expect( rules.join( '' ) ).toContain( 'color: red' );
 		expect( rules.join( '' ) ).not.toContain( 'rotate' );
 		expect( rules.join( '' ) ).not.toContain( 'translate' );
+		expect( rules.join( '' ) ).not.toContain( 'scale' );
 	} );
 
 	it( 'routes a viewport rotation through the transform feature selector', () => {
@@ -684,6 +686,39 @@ describe( 'getResponsiveStateCSSRules', () => {
 
 		expect( rules ).toEqual( [
 			'@media (width <= 480px){.wp-elements-1 img { rotate: 5deg !important; --wp--style--translate-x: 10% !important; translate: var(--wp--style--translate-x, 0) var(--wp--style--translate-y, 0) !important; }}',
+		] );
+	} );
+
+	it( 'outputs a viewport scale as the individual scale property', () => {
+		registerBlockType( 'test/state-scale', {
+			apiVersion: 3,
+			title: 'State Scale',
+			category: 'design',
+			attributes: {},
+			supports: { transform: { scale: true } },
+			edit: () => null,
+			save: () => null,
+		} );
+
+		const rules = getResponsiveStateCSSRules(
+			{
+				'@mobile': {
+					transform: { rotate: '5deg', scale: '120%' },
+					elements: {
+						link: {
+							transform: { scale: 2 },
+							':hover': { transform: { scale: 2 } },
+						},
+					},
+				},
+			},
+			'test/state-scale',
+			'.wp-elements-1'
+		);
+		unregisterBlockType( 'test/state-scale' );
+
+		expect( rules ).toEqual( [
+			'@media (width <= 480px){.wp-elements-1 { rotate: 5deg !important; scale: 120% !important; }}',
 		] );
 	} );
 
@@ -856,7 +891,7 @@ describe( 'getResponsiveStateCSSRules', () => {
 					backgroundClip: 'border-box',
 				},
 			},
-		} as unknown as Parameters< typeof getGlobalBlockBaseStyle >[ 0 ];
+		};
 
 		const rules = getResponsiveStateCSSRules(
 			{ '@mobile': { background: { backgroundClip: 'border-box' } } },
@@ -901,7 +936,7 @@ describe( 'getResponsiveStateCSSRules', () => {
 					},
 				},
 			},
-		} as unknown as Parameters< typeof getGlobalBlockBaseStyle >[ 0 ];
+		};
 
 		const rules = getResponsiveStateCSSRules(
 			{
@@ -963,9 +998,7 @@ describe( 'getGlobalBlockBaseStyle', () => {
 							':hover': { color: { text: 'green' } },
 						},
 					},
-				} as unknown as Parameters<
-					typeof getGlobalBlockBaseStyle
-				>[ 0 ],
+				},
 				'wp-block-paragraph is-style-empty is-style-flashy',
 				[ ':hover', '@mobile' ]
 			)
@@ -986,7 +1019,7 @@ describe( 'getGlobalBlockBaseStyle', () => {
 				color: { text: 'blue' },
 				':hover': { color: { text: 'purple' } },
 			},
-		} as unknown as Parameters< typeof getGlobalBlockBaseStyle >[ 0 ];
+		};
 		const stateKeys = [ ':hover', '@mobile' ];
 
 		expect(

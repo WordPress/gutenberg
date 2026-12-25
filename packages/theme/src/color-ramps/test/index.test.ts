@@ -35,11 +35,31 @@ const primaryColorGroups = [
 		colors: [
 			'#437aa8', // WP Admin "blue" theme accent
 			'#916745', // WP Admin "coffee" theme accent
-			'#646c3e', // WP Admin "ectoplasm" theme accent
+			'#646c3e', // Former WP Admin "ectoplasm" theme accent
 			'#ad631e', // WP Admin "sunrise" theme accent
 		],
 	},
 ];
+
+/**
+ * Print the ramp on one line, so that regenerating the snapshots changes one
+ * line per ramp instead of one line per color.
+ *
+ * @param result      Generated ramp and its metadata.
+ * @param result.ramp Colors by step name.
+ */
+function toSnapshotOutput( {
+	ramp,
+	...metadata
+}: ReturnType< typeof buildRamp > ) {
+	return {
+		...metadata,
+		ramp: Object.entries( ramp )
+			.map( ( [ step, color ] ) => `${ step }: ${ color }` )
+			.sort()
+			.join( ', ' ),
+	};
+}
 
 function expectAccessibleFillStates( ramp: ReturnType< typeof buildRamp > ) {
 	const restingLuminance = getLuminance( ramp.ramp.bgFill1 );
@@ -68,7 +88,7 @@ describe( 'buildRamps', () => {
 	} );
 
 	it.each( [
-		{ scheme: 'Blue', background: '#3876a8' },
+		{ scheme: 'former Blue', background: '#3876a8' },
 		{ scheme: 'Ocean', background: '#5f787f' },
 	] )(
 		'keeps weak neutral text at 4.5:1 or higher in the $scheme scheme',
@@ -135,8 +155,8 @@ describe( 'buildRamps', () => {
 		const weakBackgrounds = Object.fromEntries(
 			intentColors.map( ( intent ) => [
 				intent,
-				buildAccentRamp( DEFAULT_SEED_COLORS[ intent ], bgRamp ).ramp
-					.surface2,
+				buildAccentRamp( intent, DEFAULT_SEED_COLORS[ intent ], bgRamp )
+					.ramp.surface2,
 			] )
 		);
 
@@ -183,7 +203,7 @@ describe( 'buildRamps', () => {
 							seedComputed,
 							seedUnchanged: seedOriginal === seedComputed,
 						},
-						output: ramp,
+						output: toSnapshotOutput( ramp ),
 					};
 				} )
 			).toMatchSnapshot();
@@ -253,7 +273,7 @@ describe( 'buildRamps', () => {
 								seedUnchanged: seedOriginal === seedComputed,
 								bgInfo: o,
 							},
-							output: ramp,
+							output: toSnapshotOutput( ramp ),
 						};
 					} )
 				)
@@ -262,7 +282,7 @@ describe( 'buildRamps', () => {
 	);
 
 	it.each( [
-		// The "Modern" and "Light" admin backgrounds.
+		// The former "Modern" and the "Light" admin backgrounds.
 		'#222524',
 		'#eaeeed',
 		// Near-white seeds whose tint is barely perceptible.
@@ -317,7 +337,7 @@ describe( 'buildRamps', () => {
 
 	it( 'keeps tapered accent surfaces gray for a near-gray primary', () => {
 		const background = buildBgRamp( '#fcfcfc' );
-		const { ramp } = buildAccentRamp( '#222524', background );
+		const { ramp } = buildAccentRamp( 'primary', '#222524', background );
 
 		expect( ramp.surface2 ).toBe( '#f8f8f8' );
 		expect( ramp.surface6 ).toBe( '#d1d1d1' );
@@ -349,7 +369,7 @@ describe( 'buildRamps', () => {
 		'moves active fills in the $direction ramp direction and keeps both foreground pairs accessible',
 		( { background, primary, direction } ) => {
 			const bgRamp = buildBgRamp( background );
-			const accentRamp = buildAccentRamp( primary, bgRamp );
+			const accentRamp = buildAccentRamp( 'primary', primary, bgRamp );
 			const restingLuminance = getLuminance( accentRamp.ramp.bgFill1 );
 			const activeLuminance = getLuminance( accentRamp.ramp.bgFill2 );
 
@@ -369,6 +389,7 @@ describe( 'buildRamps', () => {
 	it( 'retains the high-contrast foreground anchor when it satisfies both fill states', () => {
 		const bgRamp = buildBgRamp( DEFAULT_SEED_COLORS.background );
 		const accentRamp = buildAccentRamp(
+			'primary',
 			DEFAULT_SEED_COLORS.primary,
 			bgRamp
 		);
@@ -424,6 +445,7 @@ describe( 'buildRamps', () => {
 	it( 'rescales a seed using every contrast reference', () => {
 		const seed = '#85767a';
 		const ramp = buildAccentRamp(
+			'primary',
 			seed,
 			buildBgRamp( DEFAULT_SEED_COLORS.background )
 		);

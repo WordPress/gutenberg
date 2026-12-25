@@ -4,6 +4,26 @@
 
 ### Internal
 
+-   Remove unused internal re-exports ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
+## 0.3.0 (2026-12-16)
+
+### New Features
+
+-   Add `allowRotation`, `allowFlip` and `minCropSize` options to `useImageEditor`, for an editor that only crops ([#88327](https://github.com/WordPress/gutenberg/pull/88327)).
+
+## 0.2.0 (2026-12-02)
+
+### New Features
+
+-   Add `applyImageEdit( state, edit, options? )`, which turns an `ImageEdit` into an editor state, fitting the crop to the image as the editor does unless `strict` is set ([#86665](https://github.com/WordPress/gutenberg/pull/86665)).
+
+### Bug Fixes
+
+-   `getImageEdit` and `getOutputSize` return a value within a millionth of a whole number as that number, instead of floating-point noise such as `1439.9999999999998` ([#87376](https://github.com/WordPress/gutenberg/pull/87376)).
+
+### Internal
+
 -   Update Storybook development dependencies to 10.6.8 ([#87255](https://github.com/WordPress/gutenberg/pull/87255)).
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
 
