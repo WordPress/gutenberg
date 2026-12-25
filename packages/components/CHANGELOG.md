@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   `FormTokenField`: Fix the left and right arrow keys moving the cursor the wrong way in RTL languages ([#89082](https://github.com/WordPress/gutenberg/pull/89082)).
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 
 ### Internal
