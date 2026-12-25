@@ -611,11 +611,15 @@ function CoverEdit( {
 
 	// Shared by the toolbar and the inspector, which both offer the embed.
 	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
+	const [ embedUrlAnchor, setEmbedUrlAnchor ] = useState< any >( null );
 	const filteredVideoProviders = getAllowedVideoProviders(
 		allowedVideoProviders
 	);
 	const openEmbedUrlInput = filteredVideoProviders.length
-		? () => setIsEmbedUrlInputOpen( true )
+		? ( anchor?: any ) => {
+				setEmbedUrlAnchor( anchor ?? null );
+				setIsEmbedUrlInputOpen( true );
+		  }
 		: undefined;
 
 	const isUploadingMedia = isTemporaryMedia( id, url );
@@ -909,7 +913,11 @@ function CoverEdit( {
 	const embedVideoUrlInput = isEmbedUrlInputOpen && (
 		<EmbedVideoUrlInput
 			onSubmit={ onSelectEmbedUrl }
-			onClose={ () => setIsEmbedUrlInputOpen( false ) }
+			onClose={ () => {
+				setIsEmbedUrlInputOpen( false );
+				embedUrlAnchor?.focus?.();
+			} }
+			anchor={ embedUrlAnchor }
 			initialUrl={ isEmbedVideoBackground ? url : '' }
 			allowedVideoProviders={ filteredVideoProviders }
 		/>

@@ -120,7 +120,9 @@ export default function CoverBlockControls( {
 							<MenuItem
 								icon={ link }
 								onClick={ () => {
-									onOpenEmbedUrlInput();
+									onOpenEmbedUrlInput(
+										( document.activeElement?.ownerDocument ?? document ).querySelector( '.block-editor-block-toolbar button[aria-expanded="true"]' ) as any
+									);
 									onClose();
 								} }
 							>

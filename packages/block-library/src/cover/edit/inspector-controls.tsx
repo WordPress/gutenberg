@@ -208,7 +208,9 @@ export default function CoverInspectorControls( {
 								<MenuItem
 									icon={ link }
 									onClick={ () => {
-										onOpenEmbedUrlInput();
+										onOpenEmbedUrlInput(
+										( document.activeElement?.ownerDocument ?? document ).querySelector( '.block-editor-block-inspector button[aria-expanded="true"]' ) as any
+									);
 										onClose();
 									} }
 								>
