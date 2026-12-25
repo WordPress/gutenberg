@@ -81,7 +81,7 @@ export function useNotifyCutBlocked() {
 							getBlockType( getBlockName( clientId )! )?.title!
 						)
 					: __(
-							'The selection includes a block that can’t be removed, so nothing was cut.'
+							'Not all selected blocks can be removed, so nothing was cut.'
 						);
 
 			createWarningNotice( notice, { type: 'snackbar' } );

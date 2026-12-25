@@ -1606,7 +1606,7 @@ Paragra‸</code></pre>
 			.toBe( 3 );
 		await pageUtils.pressKeys( 'primary+x' );
 		await expect( page.getByTestId( 'snackbar' ) ).toHaveText(
-			'The selection includes a block that can’t be removed, so nothing was cut.'
+			'Not all selected blocks can be removed, so nothing was cut.'
 		);
 
 		await expect
