@@ -10,15 +10,16 @@ import {
 } from '@wordpress/block-editor';
 import {
 	ToggleControl,
-	RangeControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
+import { InputControl } from '@wordpress/ui';
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 import {
+	useBoundedIntegerInput,
 	useCanEditEntity,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
@@ -26,6 +27,8 @@ import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
 import type { PostExcerptAttributes, PostExcerptContext } from './types';
 
 const ELLIPSIS = '…';
+const MIN_EXCERPT_LENGTH = 10;
+const MAX_EXCERPT_LENGTH = 100;
 
 /*
  * One more than the highest length the block offers, matching
@@ -192,6 +195,12 @@ export default function PostExcerptEditor(
 	const isProtected = fullExcerpt?.protected;
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const excerptLengthInputProps = useBoundedIntegerInput( {
+		value: excerptLength,
+		min: MIN_EXCERPT_LENGTH,
+		max: MAX_EXCERPT_LENGTH,
+		onChange: ( value ) => setAttributes( { excerptLength: value } ),
+	} );
 
 	/**
 	 * Check if the post type supports excerpts.
@@ -390,14 +399,12 @@ export default function PostExcerptEditor(
 						}
 						isShownByDefault
 					>
-						<RangeControl
+						<InputControl
+							type="number"
 							label={ __( 'Max number of words' ) }
-							value={ excerptLength }
-							onChange={ ( value ) => {
-								setAttributes( { excerptLength: value } );
-							} }
-							min={ 10 }
-							max={ 100 }
+							min={ MIN_EXCERPT_LENGTH }
+							max={ MAX_EXCERPT_LENGTH }
+							{ ...excerptLengthInputProps }
 						/>
 					</ToolsPanelItem>
 				</ToolsPanel>

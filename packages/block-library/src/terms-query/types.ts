@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import type { BlockEditProps, BlockSaveProps } from '@wordpress/blocks';
-import type { FormTokenField, RangeControl } from '@wordpress/components';
+import type { FormTokenField } from '@wordpress/components';
+import type { InputControl } from '@wordpress/ui';
 
 export interface TermQuery {
 	perPage: number;
@@ -63,8 +64,8 @@ export interface InheritControlProps {
 }
 
 export interface MaxTermsControlProps extends Omit<
-	ComponentProps< typeof RangeControl >,
-	'value' | 'onChange'
+	ComponentProps< typeof InputControl >,
+	'value' | 'onChange' | 'onValueChange' | 'type'
 > {
 	value: number;
 	onChange: ( value?: number ) => void;

@@ -24,13 +24,19 @@ import { __, _x, sprintf } from '@wordpress/i18n';
 import { prependHTTPS } from '@wordpress/url';
 import { useServerSideRender } from '@wordpress/server-side-render';
 import { useDisabled } from '@wordpress/compose';
+import { InputControl } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import {
+	useBoundedIntegerInput,
+	useToolsPanelDropdownMenuProps,
+} from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import type { RSSAttributes } from './types';
 
 const DEFAULT_MIN_ITEMS = 1;
 const DEFAULT_MAX_ITEMS = 20;
+const DEFAULT_MIN_EXCERPT_LENGTH = 10;
+const DEFAULT_MAX_EXCERPT_LENGTH = 100;
 
 export default function RSSEdit( {
 	attributes,
@@ -63,6 +69,18 @@ export default function RSSEdit( {
 	}
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const itemsToShowInputProps = useBoundedIntegerInput( {
+		value: itemsToShow,
+		min: DEFAULT_MIN_ITEMS,
+		max: DEFAULT_MAX_ITEMS,
+		onChange: ( value ) => setAttributes( { itemsToShow: value } ),
+	} );
+	const excerptLengthInputProps = useBoundedIntegerInput( {
+		value: excerptLength,
+		min: DEFAULT_MIN_EXCERPT_LENGTH,
+		max: DEFAULT_MAX_EXCERPT_LENGTH,
+		onChange: ( value ) => setAttributes( { excerptLength: value } ),
+	} );
 
 	function toggleAttribute(
 		propName: 'displayAuthor' | 'displayDate' | 'displayExcerpt'
@@ -192,15 +210,13 @@ export default function RSSEdit( {
 						onDeselect={ () => setAttributes( { itemsToShow: 5 } ) }
 						isShownByDefault
 					>
-						<RangeControl
+						<InputControl
+							type="number"
 							label={ __( 'Number of items' ) }
-							value={ itemsToShow }
-							onChange={ ( value ) =>
-								setAttributes( { itemsToShow: value } )
-							}
 							min={ DEFAULT_MIN_ITEMS }
 							max={ DEFAULT_MAX_ITEMS }
 							required
+							{ ...itemsToShowInputProps }
 						/>
 					</ToolsPanelItem>
 
@@ -258,15 +274,13 @@ export default function RSSEdit( {
 							}
 							isShownByDefault
 						>
-							<RangeControl
+							<InputControl
+								type="number"
 								label={ __( 'Max number of words in excerpt' ) }
-								value={ excerptLength }
-								onChange={ ( value ) =>
-									setAttributes( { excerptLength: value } )
-								}
-								min={ 10 }
-								max={ 100 }
+								min={ DEFAULT_MIN_EXCERPT_LENGTH }
+								max={ DEFAULT_MAX_EXCERPT_LENGTH }
 								required
+								{ ...excerptLengthInputProps }
 							/>
 						</ToolsPanelItem>
 					) }

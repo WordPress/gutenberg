@@ -5,7 +5,6 @@ import {
 	Placeholder,
 	QueryControls,
 	RadioControl,
-	RangeControl,
 	Spinner as WCSpinner,
 	ToggleControl,
 	ToolbarGroup,
@@ -37,12 +36,16 @@ import { store as coreStore } from '@wordpress/core-data';
 import { store as noticeStore } from '@wordpress/notices';
 import { useInstanceId } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
+import { InputControl } from '@wordpress/ui';
 import {
 	MIN_EXCERPT_LENGTH,
 	MAX_EXCERPT_LENGTH,
 	DEFAULT_EXCERPT_LENGTH,
 } from './constants';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import {
+	useBoundedIntegerInput,
+	useToolsPanelDropdownMenuProps,
+} from '../utils/hooks';
 import type {
 	LatestPostRecord,
 	LatestPostsAttributes,
@@ -134,6 +137,12 @@ function Controls( {
 		featuredImageSizeHeight,
 		addLinkToFeaturedImage,
 	} = attributes;
+	const excerptLengthInputProps = useBoundedIntegerInput( {
+		value: excerptLength,
+		min: MIN_EXCERPT_LENGTH,
+		max: MAX_EXCERPT_LENGTH,
+		onChange: ( value ) => setAttributes( { excerptLength: value } ),
+	} );
 	const {
 		imageSizes,
 		defaultImageWidth,
@@ -279,14 +288,12 @@ function Controls( {
 							}
 							isShownByDefault
 						>
-							<RangeControl
+							<InputControl
+								type="number"
 								label={ __( 'Max number of words' ) }
-								value={ excerptLength }
-								onChange={ ( value ) =>
-									setAttributes( { excerptLength: value } )
-								}
 								min={ MIN_EXCERPT_LENGTH }
 								max={ MAX_EXCERPT_LENGTH }
+								{ ...excerptLengthInputProps }
 							/>
 						</ToolsPanelItem>
 					) }

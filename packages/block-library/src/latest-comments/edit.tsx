@@ -1,6 +1,5 @@
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import {
-	RangeControl,
 	Spinner as WCSpinner,
 	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
@@ -9,9 +8,12 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { useServerSideRender } from '@wordpress/server-side-render';
 import { useDisabled } from '@wordpress/compose';
-import { SelectControl } from '@wordpress/ui';
+import { InputControl, SelectControl } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import {
+	useBoundedIntegerInput,
+	useToolsPanelDropdownMenuProps,
+} from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import type { LatestCommentsAttributes } from './types';
 
@@ -42,6 +44,12 @@ export default function LatestComments( {
 		attributes;
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const commentsToShowInputProps = useBoundedIntegerInput( {
+		value: commentsToShow,
+		min: MIN_COMMENTS,
+		max: MAX_COMMENTS,
+		onChange: ( value ) => setAttributes( { commentsToShow: value } ),
+	} );
 
 	const { content, status, error } = useServerSideRender( {
 		attributes,
@@ -143,15 +151,13 @@ export default function LatestComments( {
 						}
 						isShownByDefault
 					>
-						<RangeControl
+						<InputControl
+							type="number"
 							label={ __( 'Number of comments' ) }
-							value={ commentsToShow }
-							onChange={ ( value ) =>
-								setAttributes( { commentsToShow: value } )
-							}
 							min={ MIN_COMMENTS }
 							max={ MAX_COMMENTS }
 							required
+							{ ...commentsToShowInputProps }
 						/>
 					</ToolsPanelItem>
 				</ToolsPanel>
