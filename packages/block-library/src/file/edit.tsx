@@ -4,11 +4,14 @@ import {
 	__unstableGetAnimateClassName as getAnimateClassName,
 	ResizableBox,
 	ToolbarButton,
+	__experimentalToolsPanel as ToolsPanel,
+	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
 	BlockControls,
 	BlockIcon,
+	InspectorControls,
 	MediaPlaceholder,
 	MediaReplaceFlow,
 	RichText,
@@ -16,7 +19,6 @@ import {
 	store as blockEditorStore,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
-import { useState } from '@wordpress/element';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { file as icon } from '@wordpress/icons';
@@ -27,12 +29,17 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import FileBlockInspector from './inspector';
 import { browserSupportsPdfs } from './utils';
 import removeAnchorTag from '../utils/remove-anchor-tag';
-import { useUploadMediaFromBlobURL } from '../utils/hooks';
+import {
+	useTemporaryURL,
+	useUploadMediaFromBlobURL,
+	useToolsPanelDropdownMenuProps,
+} from '../utils/hooks';
 import type {
 	ClipboardToolbarButtonProps,
 	FileAttributes,
 	MediaFile,
 } from './types';
+import { MediaControl } from '../utils/media-control';
 
 export const MIN_PREVIEW_HEIGHT = 200;
 export const MAX_PREVIEW_HEIGHT = 2000;
@@ -77,7 +84,7 @@ function FileEdit( {
 		displayPreview,
 		previewHeight,
 	} = attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
 	const { media } = useSelect(
@@ -96,6 +103,7 @@ function FileEdit( {
 
 	const { createErrorNotice } = useDispatch( noticesStore );
 	const { toggleSelection } = useDispatch( blockEditorStore );
+	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	useUploadMediaFromBlobURL( {
 		url: temporaryURL,
@@ -114,6 +122,7 @@ function FileEdit( {
 				fileId: undefined,
 				displayPreview: undefined,
 				previewHeight: undefined,
+				blob: undefined,
 			} );
 			setTemporaryURL( undefined );
 			return;
@@ -211,22 +220,80 @@ function FileEdit( {
 
 	const displayPreviewInEditor = browserSupportsPdfs() && displayPreview;
 
+	/*
+	 * Rendered whether or not a file has been set, so that a file block in its
+	 * setup state can be given media from the toolbar and the inspector as well
+	 * as from the placeholder. The settings in `FileBlockInspector` stay behind
+	 * their own condition, having nothing to configure until there is a file.
+	 *
+	 * Keyed, so that the placeholder and the filled block share one toolbar and
+	 * one panel. Without a key, React matches them by position, which differs
+	 * between the two, and remounts them, losing focus when media is added or
+	 * reset.
+	 */
+	const mediaToolbar = (
+		<BlockControls key="media-toolbar" group="other">
+			<MediaReplaceFlow
+				mediaId={ id }
+				mediaURL={ href }
+				accept="*"
+				onSelect={ onSelectFile }
+				onError={ onUploadError }
+				onReset={ () => onSelectFile( undefined ) }
+				name={ href ? __( 'Replace' ) : __( 'Add file' ) }
+			/>
+		</BlockControls>
+	);
+
+	const mediaInspectorPanel = isSelected && (
+		<InspectorControls key="media-inspector-panel" group="content">
+			<ToolsPanel
+				label={ __( 'File' ) }
+				resetAll={ () => onSelectFile( undefined ) }
+				dropdownMenuProps={ dropdownMenuProps }
+			>
+				<ToolsPanelItem
+					label={ __( 'File' ) }
+					hasValue={ () => !! href }
+					onDeselect={ () => onSelectFile( undefined ) }
+					isShownByDefault
+				>
+					<MediaControl
+						mediaId={ id }
+						mediaUrl={ href }
+						mediaType="file"
+						filename={ getFilename( href ) }
+						onSelect={ onSelectFile }
+						onError={ onUploadError }
+						onReset={ () => onSelectFile( undefined ) }
+						isUploading={ !! temporaryURL }
+						emptyLabel={ __( 'Add file' ) }
+					/>
+				</ToolsPanelItem>
+			</ToolsPanel>
+		</InspectorControls>
+	);
+
 	if ( ! href && ! temporaryURL ) {
 		return (
-			<div { ...blockProps }>
-				<MediaPlaceholder
-					icon={ <BlockIcon icon={ icon } /> }
-					labels={ {
-						title: __( 'File' ),
-						instructions: __(
-							'Drag and drop a file, upload, or choose from your library.'
-						),
-					} }
-					onSelect={ onSelectFile }
-					onError={ onUploadError }
-					accept="*"
-				/>
-			</div>
+			<>
+				{ mediaToolbar }
+				{ mediaInspectorPanel }
+				<div { ...blockProps }>
+					<MediaPlaceholder
+						icon={ <BlockIcon icon={ icon } /> }
+						labels={ {
+							title: __( 'File' ),
+							instructions: __(
+								'Drag and drop a file, upload, or choose from your library.'
+							),
+						} }
+						onSelect={ onSelectFile }
+						onError={ onUploadError }
+						accept="*"
+					/>
+				</div>
+			</>
 		);
 	}
 
@@ -250,15 +317,9 @@ function FileEdit( {
 					changePreviewHeight,
 				} }
 			/>
+			{ mediaToolbar }
+			{ mediaInspectorPanel }
 			<BlockControls group="other">
-				<MediaReplaceFlow
-					mediaId={ id }
-					mediaURL={ href }
-					accept="*"
-					onSelect={ onSelectFile }
-					onError={ onUploadError }
-					onReset={ () => onSelectFile( undefined ) }
-				/>
 				<ClipboardToolbarButton
 					text={ href! }
 					disabled={ isBlobURL( href ) }

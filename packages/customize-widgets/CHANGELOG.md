@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for the inserter panel heading and the error screen titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+## 6.4.0 (2026-12-16)
+
+### Enhancements
+
+-   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
+-   Add TypeScript type declarations (`build-types`) to package exports ([#88184](https://github.com/WordPress/gutenberg/pull/88184)).
+
+### Bug Fixes
+
+-   Allow clicking block toolbar buttons that overlap the right edge of the Customizer sidebar ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+
+## 6.3.0 (2026-12-02)
+
+### Enhancements
+
+-   Use theme colors for the widget inserter panel ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
+
 ### Bug Fixes
 
 -   Polish the header: move the Options menu out of the document tools toolbar so its popover matches the other editors, and remove the side gaps around the fixed block toolbar ([#87504](https://github.com/WordPress/gutenberg/pull/87504)).

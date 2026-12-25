@@ -21,6 +21,9 @@ import type { RichTextEventListener } from '../types';
 
 const { subscribeOwnedListener } = unlock( richTextPrivateApis );
 
+// Text typed in these elements is literal, so no input rules apply.
+const LITERAL_TEXT_TAGS = [ 'code', 'kbd' ];
+
 export function findSelection(
 	blocks: Block[]
 ): [ string, string, number, number ] | [] {
@@ -127,11 +130,26 @@ const inputRules: RichTextEventListener = ( props ) => ( element ) => {
 			return;
 		}
 
-		if ( __unstableAllowPrefixTransformations && inputRule() ) {
+		const value = getValue();
+
+		// Check the field and the formats at the caret, such as inline code
+		// in a paragraph.
+		if (
+			element.closest( LITERAL_TEXT_TAGS.join() ) ||
+			value.activeFormats?.some( ( format ) =>
+				formatTypes.some(
+					( { name, tagName } ) =>
+						name === format.type &&
+						LITERAL_TEXT_TAGS.includes( tagName )
+				)
+			)
+		) {
 			return;
 		}
 
-		const value = getValue();
+		if ( __unstableAllowPrefixTransformations && inputRule() ) {
+			return;
+		}
 
 		if ( onReplace ) {
 			const transforms = getBlockTransforms( 'from' ).filter(

@@ -4,7 +4,31 @@
 
 ### Enhancements
 
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for the dates in the revisions list ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Bug Fixes
+
+-   Use the `custom-` prefix for new shadows and text shadows and skip theme slugs when adding custom shadows, text shadows or font sizes ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
+
+## 2.4.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
+-   Show the color dots of the style previews in forced colors mode, so each style variation can be told apart ([#88130](https://github.com/WordPress/gutenberg/pull/88130)).
+-   Style variation cards can be chosen with Space as well as Enter ([#88595](https://github.com/WordPress/gutenberg/pull/88595)).
+
+## 2.3.0 (2026-12-02)
+
+### Enhancements
+
 -   Show the Transform panel on block screens for blocks that support a rotation ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
+-   Additional CSS: Add a Reset action to the Additional CSS screen and to the Advanced panel of each block screen, restoring the theme's default CSS ([#77670](https://github.com/WordPress/gutenberg/pull/77670)).
+
+### Bug Fixes
+
+-   Font Library: Read the true weight of an uploaded Thin or ExtraLight face whose `usWeightClass` is clamped to 250 or 275, so that the two no longer install as duplicates of one another ([#86814](https://github.com/WordPress/gutenberg/pull/86814)).
+-   Font Library: Keep sticky tabs and font rows from covering the scroll-area focus outline ([#87327](https://github.com/WordPress/gutenberg/pull/87327)).
 
 ### Bug Fixes
 
