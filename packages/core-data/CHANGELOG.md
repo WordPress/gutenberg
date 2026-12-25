@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the public `getViewConfig( kind, name, options )` selector, which returns the view configuration of an entity. It was a private selector before ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
+
+### Enhancements
+
+-   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ### Bug Fixes
 
 -   Save records one request at a time when the server blocks the `/batch/v1` route, so widgets can still be saved ([#88873](https://github.com/WordPress/gutenberg/pull/88873)).
