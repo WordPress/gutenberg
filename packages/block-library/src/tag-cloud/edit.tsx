@@ -103,7 +103,6 @@ function TagCloudEdit( {
 		fontSizeLabel: 'smallestFontSize' | 'largestFontSize',
 		newValue?: string
 	) => {
-		// eslint-disable-next-line @wordpress/no-unused-vars-before-return
 		const [ quantity, newUnit ] =
 			parseQuantityAndUnitFromRawValue( newValue );
 		if ( ! Number.isFinite( quantity ) ) {

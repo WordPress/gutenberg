@@ -2,7 +2,6 @@
 
 ## Unreleased
 
-
 ### Enhancements
 
 -   `no-unused-vars-before-return`: Allow partial use of destructured arrays, as is already the case for destructured objects ([#77496](https://github.com/WordPress/gutenberg/pull/77496)).
