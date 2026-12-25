@@ -1,6 +1,5 @@
-import { useSelect } from '@wordpress/data';
 import { count as characterCount } from '@wordpress/wordcount';
-import { store as editorStore } from '../../store';
+import usePostContentForStats from '../../hooks/use-post-content-for-stats';
 
 /**
  * Renders the character count of the post content.
@@ -8,11 +7,7 @@ import { store as editorStore } from '../../store';
  * @return The character count.
  */
 export default function CharacterCount(): number {
-	const content = useSelect(
-		( select ) =>
-			select( editorStore ).getEditedPostAttribute( 'content' ) as string,
-		[]
-	);
+	const content = usePostContentForStats();
 
 	return characterCount( content, 'characters_including_spaces' );
 }
