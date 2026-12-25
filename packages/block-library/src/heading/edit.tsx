@@ -46,12 +46,13 @@ function HeadingEdit( props: HeadingEditProps ) {
 
 	// Initially set anchor for headings that have content but no anchor set.
 	// This is used when transforming a block to heading, or for legacy anchors.
+	// A cleared anchor is an empty string and is left as it is.
 	useEffect( () => {
 		if ( ! canGenerateAnchors ) {
 			return;
 		}
 
-		if ( ! anchor && content ) {
+		if ( ! anchor && anchor !== '' && content ) {
 			// This side-effect should not create an undo level.
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( {
@@ -75,6 +76,7 @@ function HeadingEdit( props: HeadingEditProps ) {
 		const newAttrs: Partial< HeadingAttributes > = { content: value };
 		if (
 			canGenerateAnchors &&
+			anchor !== '' &&
 			( ! anchor ||
 				! value ||
 				generateAnchor( clientId, content as string ) === anchor )
