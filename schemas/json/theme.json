@@ -17,6 +17,20 @@
 			},
 			"additionalProperties": false
 		},
+		"lengthString": {
+			"description": "A CSS length value with a unit, such as \"10px\" or \"1.5rem\". Unitless numbers other than zero (for example, \"9\") are not allowed.",
+			"type": "string",
+			"not": {
+				"pattern": "^\\s*[+-]?(?=[\\d.]*[1-9])(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?\\s*$"
+			}
+		},
+		"lengthValue": {
+			"description": "A CSS length value with a unit, or a reference to another value.",
+			"oneOf": [
+				{ "$ref": "#/definitions/lengthString" },
+				{ "$ref": "#/definitions/refComplete" }
+			]
+		},
 		"settingsAppearanceToolsProperties": {
 			"type": "object",
 			"properties": {
@@ -809,7 +823,7 @@
 									},
 									"size": {
 										"description": "CSS font-size value, including units.",
-										"type": "string"
+										"$ref": "#/definitions/lengthString"
 									},
 									"fluid": {
 										"description": "Specifies the minimum and maximum font size value of a fluid font size. Set to `false` to bypass fluid calculations and use the static `size` value.",
@@ -1848,28 +1862,18 @@
 						"blockGap": {
 							"description": "Sets the `--wp--style--block-gap` CSS custom property when settings.spacing.blockGap is true. Block styles also accept an object with `top` and `left` to set the row and column gaps separately. Root styles only support a single value for now.",
 							"oneOf": [
-								{ "type": "string" },
+								{ "$ref": "#/definitions/lengthString" },
 								{ "$ref": "#/definitions/refComplete" },
 								{
 									"type": "object",
 									"properties": {
 										"top": {
 											"description": "Sets the row gap.",
-											"oneOf": [
-												{ "type": "string" },
-												{
-													"$ref": "#/definitions/refComplete"
-												}
-											]
+											"$ref": "#/definitions/lengthValue"
 										},
 										"left": {
 											"description": "Sets the column gap.",
-											"oneOf": [
-												{ "type": "string" },
-												{
-													"$ref": "#/definitions/refComplete"
-												}
-											]
+											"$ref": "#/definitions/lengthValue"
 										}
 									},
 									"additionalProperties": false
@@ -1882,31 +1886,19 @@
 							"properties": {
 								"top": {
 									"description": "Sets the `margin-top` CSS property.",
-									"oneOf": [
-										{ "type": "string" },
-										{ "$ref": "#/definitions/refComplete" }
-									]
+									"$ref": "#/definitions/lengthValue"
 								},
 								"right": {
 									"description": "Sets the `margin-right` CSS property.",
-									"oneOf": [
-										{ "type": "string" },
-										{ "$ref": "#/definitions/refComplete" }
-									]
+									"$ref": "#/definitions/lengthValue"
 								},
 								"bottom": {
 									"description": "Sets the `margin-bottom` CSS property.",
-									"oneOf": [
-										{ "type": "string" },
-										{ "$ref": "#/definitions/refComplete" }
-									]
+									"$ref": "#/definitions/lengthValue"
 								},
 								"left": {
 									"description": "Sets the `margin-left` CSS property.",
-									"oneOf": [
-										{ "type": "string" },
-										{ "$ref": "#/definitions/refComplete" }
-									]
+									"$ref": "#/definitions/lengthValue"
 								}
 							},
 							"additionalProperties": false
@@ -1917,31 +1909,19 @@
 							"properties": {
 								"top": {
 									"description": "Sets the `padding-top` CSS property.",
-									"oneOf": [
-										{ "type": "string" },
-										{ "$ref": "#/definitions/refComplete" }
-									]
+									"$ref": "#/definitions/lengthValue"
 								},
 								"right": {
 									"description": "Sets the `padding-right` CSS property.",
-									"oneOf": [
-										{ "type": "string" },
-										{ "$ref": "#/definitions/refComplete" }
-									]
+									"$ref": "#/definitions/lengthValue"
 								},
 								"bottom": {
 									"description": "Sets the `padding-bottom` CSS property.",
-									"oneOf": [
-										{ "type": "string" },
-										{ "$ref": "#/definitions/refComplete" }
-									]
+									"$ref": "#/definitions/lengthValue"
 								},
 								"left": {
 									"description": "Sets the `padding-left` CSS property.",
-									"oneOf": [
-										{ "type": "string" },
-										{ "$ref": "#/definitions/refComplete" }
-									]
+									"$ref": "#/definitions/lengthValue"
 								}
 							},
 							"additionalProperties": false
@@ -2002,7 +1982,7 @@
 						"fontSize": {
 							"description": "Sets the `font-size` CSS property.",
 							"oneOf": [
-								{ "type": "string" },
+								{ "$ref": "#/definitions/lengthString" },
 								{ "$ref": "#/definitions/refComplete" }
 							]
 						},
@@ -2813,12 +2793,7 @@
 								"properties": {
 									"blockGap": {
 										"description": "Elements only support a single block gap value.",
-										"oneOf": [
-											{ "type": "string" },
-											{
-												"$ref": "#/definitions/refComplete"
-											}
-										]
+										"$ref": "#/definitions/lengthValue"
 									}
 								}
 							}
@@ -4056,10 +4031,7 @@
 						"properties": {
 							"blockGap": {
 								"description": "Root styles only support a single block gap value for now.",
-								"oneOf": [
-									{ "type": "string" },
-									{ "$ref": "#/definitions/refComplete" }
-								]
+								"$ref": "#/definitions/lengthValue"
 							}
 						}
 					}
