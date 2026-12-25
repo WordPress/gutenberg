@@ -1054,7 +1054,7 @@ A cloud of popular keywords, each sized by how often it appears.
 -	**Supports:** align, anchor, background (backgroundImage, backgroundSize, gradient), color (background, link, ~~text~~), interactivity (clientNavigation), shadow, spacing (margin, padding), typography (lineHeight), ~~html~~
 -	**Attributes:** largestFontSize, numberOfTags, showTagCounts, smallestFontSize, taxonomy
 
-## Template Part
+## Template part
 
 Edit the different global regions of your site, like the header, footer, sidebar, or create your own.
 
