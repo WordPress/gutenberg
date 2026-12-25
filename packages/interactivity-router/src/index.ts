@@ -10,6 +10,7 @@ import {
 
 const {
 	getRegionRootFragment,
+	cloneElement,
 	initialVdomPromise,
 	toVdom,
 	parseDirectiveValue,
@@ -211,11 +212,14 @@ const cloneRouterRegionContent = ( vdom: any ) => {
 const regionsToAttachByParent = new WeakMap< Element, string[] >();
 
 /**
- * Root fragments of the attached router regions, by parent element and region
- * id. Each region renders in a root element of its own, so regions sharing a
- * parent never share a render tree.
+ * Root fragment of the attached router regions of each parent, and the vDOMs it
+ * renders, by region id. Regions sharing a parent render in one commit, keyed by
+ * their id, so none of them is ever diffed into another.
  */
-const rootFragmentsByParent = new WeakMap< Element, Map< string, any > >();
+const rootFragmentsByParent = new WeakMap<
+	Element,
+	{ fragment?: any; vdoms: Map< string, any > }
+>();
 
 /**
  * Set of router regions using the `attachTo` property that are present in the
@@ -430,6 +434,10 @@ const renderPage = ( page: Page ) => {
 				delete regions[ id ];
 				continue;
 			}
+			// A nested region renders as part of its ancestor.
+			if ( ! regions[ id ] ) {
+				continue;
+			}
 			if ( ! regionsToAttachByParent.has( parent ) ) {
 				regionsToAttachByParent.set( parent, [] );
 			}
@@ -449,33 +457,35 @@ const renderPage = ( page: Page ) => {
 			}
 		}
 
-		// Renders the regions attached to each parent, every one in its own root.
+		// Renders the regions attached to each parent in one commit.
 		parentsToUpdate.forEach( ( parent ) => {
 			if ( ! rootFragmentsByParent.has( parent ) ) {
-				rootFragmentsByParent.set( parent, new Map() );
+				rootFragmentsByParent.set( parent, { vdoms: new Map() } );
 			}
-			const fragments = rootFragmentsByParent.get( parent );
+			const attached = rootFragmentsByParent.get( parent );
+			// A region missing from this page keeps its last vDOM, so its cleared
+			// signal empties it. Leaving it out would unmount it for good, as
+			// returning to a page that has it doesn't render the parent again.
 			for ( const id of regionsToAttachByParent.get( parent ) ) {
-				const vdom = regions[ id ];
-				// Regions missing from the destination page render nothing
-				// through their cleared signal.
-				if ( ! vdom ) {
-					continue;
+				if ( regions[ id ] ) {
+					attached.vdoms.set(
+						id,
+						cloneElement( regions[ id ], { key: id } )
+					);
 				}
-				if ( ! fragments.has( id ) ) {
-					const { props, type } = vdom;
-					const elementType =
-						typeof type === 'function' ? props.type : type;
-
-					// Creates an element with the obtained type where the
-					// region will be rendered. The type should match the one of
-					// the root vnode.
-					const root = document.createElement( elementType );
-					parent.appendChild( root );
-					fragments.set( id, getRegionRootFragment( root ) );
-				}
-				runWithoutScope( () => render( vdom, fragments.get( id ) ) );
 			}
+			const vdoms = [ ...attached.vdoms.values() ];
+			if ( ! attached.fragment ) {
+				const roots = vdoms.map( ( { props, type } ) => {
+					const root = document.createElement(
+						typeof type === 'function' ? props.type : type
+					);
+					parent.appendChild( root );
+					return root;
+				} );
+				attached.fragment = getRegionRootFragment( roots );
+			}
+			runWithoutScope( () => render( vdoms, attached.fragment ) );
 		} );
 	} );
 

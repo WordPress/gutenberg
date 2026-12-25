@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Fix router regions with `attachTo` pointing to the same parent no longer rendering after client-side navigation between pages that include different regions; each attached region now renders into its own root element.
+-   Fix router regions with `attachTo` pointing to the same parent no longer rendering after client-side navigation between pages that include different regions, and attach a region that was nested in another one once a page prints it on its own ([#87330](https://github.com/WordPress/gutenberg/pull/87330)).
 
 ## 3.2.0 (2026-11-18)
 
