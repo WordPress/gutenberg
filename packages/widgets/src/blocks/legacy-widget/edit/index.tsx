@@ -15,7 +15,7 @@ import { brush as brushIcon } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import { useState, useCallback } from '@wordpress/element';
 import { useEntityRecord } from '@wordpress/core-data';
-import { Spinner, Stack, Text } from '@wordpress/ui';
+import { Notice, Spinner, Stack, Text } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
 import type { LegacyWidgetAttributes } from '../types';
 import WidgetTypeSelector from './widget-type-selector';
@@ -125,12 +125,12 @@ function NotEmpty( {
 
 	if ( ! widgetType && hasResolvedWidgetType ) {
 		return (
-			<Placeholder
-				icon={ <BlockIcon icon={ brushIcon } /> }
-				label={ __( 'Legacy Widget' ) }
-			>
-				{ __( 'Widget is missing.' ) }
-			</Placeholder>
+			<Notice.Root intent="warning" icon={ brushIcon }>
+				<Notice.Title>{ __( 'Legacy Widget' ) }</Notice.Title>
+				<Notice.Description>
+					{ __( 'Widget is missing.' ) }
+				</Notice.Description>
+			</Notice.Root>
 		);
 	}
 

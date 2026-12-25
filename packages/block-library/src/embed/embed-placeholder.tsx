@@ -5,7 +5,7 @@ import {
 	__experimentalInputControl as WCInputControl,
 } from '@wordpress/components';
 import { BlockIcon } from '@wordpress/block-editor';
-import { Link, Stack } from '@wordpress/ui';
+import { Link, Notice } from '@wordpress/ui';
 import type { EmbedPlaceholderProps } from './types';
 
 export default function EmbedPlaceholder( {
@@ -52,33 +52,30 @@ export default function EmbedPlaceholder( {
 				</Link>
 			</div>
 			{ cannotEmbed && (
-				<Stack
-					direction="column"
-					gap="md"
-					className="components-placeholder__error"
+				<Notice.Root
+					intent="error"
+					className="wp-block-embed__placeholder-notice"
 				>
-					<div className="components-placeholder__instructions">
+					<Notice.Description>
 						{ __( 'Sorry, this content could not be embedded.' ) }
-					</div>
-					<Stack direction="row" gap="md" justify="flex-start">
-						<WCButton
-							__next40pxDefaultSize
-							variant="secondary"
+					</Notice.Description>
+					<Notice.Actions>
+						<Notice.ActionButton
+							variant="outline"
 							onClick={ tryAgain }
 						>
 							{ _x( 'Try again', 'button label' ) }
-						</WCButton>
+						</Notice.ActionButton>
 						{ fallback && (
-							<WCButton
-								__next40pxDefaultSize
-								variant="secondary"
+							<Notice.ActionButton
+								variant="outline"
 								onClick={ fallback }
 							>
 								{ _x( 'Convert to link', 'button label' ) }
-							</WCButton>
+							</Notice.ActionButton>
 						) }
-					</Stack>
-				</Stack>
+					</Notice.Actions>
+				</Notice.Root>
 			) }
 		</Placeholder>
 	);

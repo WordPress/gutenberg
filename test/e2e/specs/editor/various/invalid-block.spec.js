@@ -27,15 +27,9 @@ test.describe( 'Invalid blocks', () => {
 		// Takes the focus away from the block so the invalid warning is triggered.
 		await editor.saveDraft();
 
-		// Click on the 'three-dots' menu toggle.
 		await editor.canvas
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
-			.getByRole( 'button', { name: 'More options' } )
-			.click();
-
-		await page
-			.getByRole( 'menu', { name: 'More options' } )
-			.getByRole( 'menuitem', { name: 'Resolve' } )
+			.getByRole( 'button', { name: 'Resolve' } )
 			.click();
 
 		// Check we get the resolve modal with the appropriate contents.

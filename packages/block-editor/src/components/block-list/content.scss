@@ -166,7 +166,8 @@
 		}
 
 		// Allow the warning action buttons to be manipulable.
-		.block-editor-warning {
+		.block-editor-warning,
+		.block-editor-block-invalid-warning {
 			pointer-events: all;
 		}
 	}

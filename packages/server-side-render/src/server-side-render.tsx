@@ -1,4 +1,5 @@
 import {
+	isValidElement,
 	RawHTML,
 	useEffect,
 	useState,
@@ -6,8 +7,12 @@ import {
 	useRef,
 } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Placeholder, Spinner as WCSpinner } from '@wordpress/components';
+import { Placeholder, SVG, Spinner as WCSpinner } from '@wordpress/components';
+import { getBlockType } from '@wordpress/blocks';
+import type { BlockTypeIcon } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
+import { Notice } from '@wordpress/ui';
+import type { ComponentProps, ReactElement } from 'react';
 import { useServerSideRender } from './hook';
 import type {
 	PlaceholderProps,
@@ -27,16 +32,50 @@ function DefaultEmptyResponsePlaceholder( { className }: PlaceholderProps ) {
 	);
 }
 
+/**
+ * Returns a block icon as an SVG element, or `undefined` when the icon can't
+ * be rendered as one (a Dashicon slug, a component, or another element).
+ *
+ * @param icon Block type icon.
+ * @return The SVG element, or `undefined`.
+ */
+function getBlockIconElement(
+	icon: BlockTypeIcon | undefined
+): ReactElement< ComponentProps< 'svg' > > | undefined {
+	const src =
+		icon && typeof icon === 'object' && 'src' in icon ? icon.src : icon;
+
+	if ( isValidElement( src ) && ( src.type === 'svg' || src.type === SVG ) ) {
+		return src as ReactElement< ComponentProps< 'svg' > >;
+	}
+
+	return undefined;
+}
+
 function DefaultErrorResponsePlaceholder( {
 	message,
 	className,
-}: ErrorPlaceholderProps ) {
+	block,
+}: ErrorPlaceholderProps & { block?: string } ) {
 	const errorMessage = sprintf(
 		// translators: %s: error message describing the problem
 		__( 'Error loading block: %s' ),
 		message || __( 'Unknown error' )
 	);
-	return <Placeholder className={ className }>{ errorMessage }</Placeholder>;
+	const blockType = block ? getBlockType( block ) : undefined;
+
+	return (
+		<Notice.Root
+			intent="error"
+			icon={ getBlockIconElement( blockType?.icon ) }
+			className={ className }
+		>
+			{ blockType?.title && (
+				<Notice.Title>{ blockType.title }</Notice.Title>
+			) }
+			<Notice.Description>{ errorMessage }</Notice.Description>
+		</Notice.Root>
+	);
 }
 
 function DefaultLoadingResponsePlaceholder( {

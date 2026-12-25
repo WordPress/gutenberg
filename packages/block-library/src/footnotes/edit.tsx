@@ -3,6 +3,7 @@ import { BlockIcon, RichText, useBlockProps } from '@wordpress/block-editor';
 import { useEntityProp } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
 import { Placeholder } from '@wordpress/components';
+import { Notice } from '@wordpress/ui';
 import { formatListNumbered as icon } from '@wordpress/icons';
 import type { FootnoteItem, FootnotesContext } from './types';
 
@@ -38,13 +39,14 @@ export default function FootnotesEdit( {
 	if ( ! footnotesSupported ) {
 		return (
 			<div { ...blockProps }>
-				<Placeholder
-					icon={ <BlockIcon icon={ icon } /> }
-					label={ __( 'Footnotes' ) }
-					instructions={ __(
-						'Footnotes are not supported here. Add this block to post or page content.'
-					) }
-				/>
+				<Notice.Root intent="warning" icon={ icon }>
+					<Notice.Title>{ __( 'Footnotes' ) }</Notice.Title>
+					<Notice.Description>
+						{ __(
+							'Footnotes are not supported here. Add this block to post or page content.'
+						) }
+					</Notice.Description>
+				</Notice.Root>
 			</div>
 		);
 	}

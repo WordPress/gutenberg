@@ -18,10 +18,15 @@
 		flex: 1 1 auto;
 	}
 
-	// Stops long URLs from breaking out of the no preview available screen
-	.components-placeholder__error {
-		word-break: normal;
-		overflow-wrap: break-word;
+	.wp-block-embed__placeholder-notice {
+		width: 100%;
+	}
+
+	// Stops long URLs from breaking out of the no preview available notice.
+	.wp-block-embed__preview-notice a {
+		min-width: 0;
+		flex-shrink: 1;
+		overflow-wrap: anywhere;
 	}
 }
 

@@ -1,19 +1,20 @@
 import { __, _x } from '@wordpress/i18n';
-import { Button as WCButton, Modal } from '@wordpress/components';
+import { Modal } from '@wordpress/components';
 import { useState, useCallback, useMemo } from '@wordpress/element';
 import {
 	createBlock,
+	getBlockType,
 	rawHandler,
 	privateApis as blocksPrivateApis,
 } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { useDispatch, useSelect } from '@wordpress/data';
-import Warning from '../warning';
+import { Notice } from '@wordpress/ui';
 import BlockCompare from '../block-compare';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import type { InvalidBlock } from '../block-compare/types';
-import type { WarningSecondaryAction } from '../warning/types';
+import { getBlockIconElement } from '../../utils/get-block-icon-element';
 
 const { getInsertableBlocks } = unlock( blocksPrivateApis );
 
@@ -96,40 +97,44 @@ export default function BlockInvalidWarning( {
 		]
 	);
 
-	const secondaryActions = useMemo(
-		() =>
-			// `filter` drops the `false` entries.
-			[
-				{
-					// translators: Button to fix block content
-					title: _x( 'Resolve', 'imperative verb' ),
-					onClick: () => setCompare( true ),
-				},
-				canInsertHTMLBlock && {
-					title: __( 'Convert to HTML' ),
-					onClick: convert.toHTML,
-				},
-			].filter( Boolean ) as WarningSecondaryAction[],
-		[ canInsertHTMLBlock, convert ]
-	);
+	const blockType = getBlockType( block.name );
 
 	return (
 		<>
-			<Warning
-				actions={ [
-					<WCButton
-						__next40pxDefaultSize
-						key="recover"
-						onClick={ convert.toRecoveredBlock }
-						variant="primary"
-					>
-						{ __( 'Attempt recovery' ) }
-					</WCButton>,
-				] }
-				secondaryActions={ secondaryActions }
+			<Notice.Root
+				intent="warning"
+				icon={ getBlockIconElement( blockType?.icon ) }
+				className="block-editor-block-invalid-warning"
 			>
-				{ __( 'Block contains unexpected or invalid content.' ) }
-			</Warning>
+				{ blockType?.title && (
+					<Notice.Title>{ blockType.title }</Notice.Title>
+				) }
+				<Notice.Description>
+					{ __( 'Block contains unexpected or invalid content.' ) }
+				</Notice.Description>
+				<Notice.Actions>
+					<Notice.ActionButton onClick={ convert.toRecoveredBlock }>
+						{ __( 'Attempt recovery' ) }
+					</Notice.ActionButton>
+					<Notice.ActionButton
+						variant="outline"
+						onClick={ () => setCompare( true ) }
+					>
+						{
+							// translators: Button to fix block content
+							_x( 'Resolve', 'imperative verb' )
+						}
+					</Notice.ActionButton>
+					{ canInsertHTMLBlock && (
+						<Notice.ActionButton
+							variant="outline"
+							onClick={ convert.toHTML }
+						>
+							{ __( 'Convert to HTML' ) }
+						</Notice.ActionButton>
+					) }
+				</Notice.Actions>
+			</Notice.Root>
 			{ compare && (
 				<Modal
 					title={
