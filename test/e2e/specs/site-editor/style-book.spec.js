@@ -44,19 +44,22 @@ test.describe( 'Style Book', () => {
 		).toBeVisible();
 		await expect( page.locator( 'role=tab[name="Theme"i]' ) ).toBeVisible();
 
-		// Buttons to select block examples are rendered within the Style Book iframe.
-		const styleBookIframe = page.frameLocator(
-			'[name="style-book-canvas"]'
-		);
+		// Each tab panel has its own Style Book iframe, so look it up within the selected panel.
+		const getStyleBookIframe = ( tabName ) =>
+			page
+				.getByRole( 'tabpanel', { name: tabName } )
+				.frameLocator( '[name="style-book-canvas"]' );
 
 		// In the Overview tab, expect a button for the main typography section.
 		await expect(
-			styleBookIframe.getByRole( 'button', {
+			getStyleBookIframe( 'Overview' ).getByRole( 'button', {
 				name: 'Open Typography styles in Styles panel',
 			} )
 		).toBeVisible();
 
 		await page.getByRole( 'tab', { name: 'Media' } ).click();
+
+		const styleBookIframe = getStyleBookIframe( 'Media' );
 
 		await expect(
 			styleBookIframe.getByRole( 'button', {
