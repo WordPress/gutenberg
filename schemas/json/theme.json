@@ -2473,43 +2473,6 @@
 				}
 			]
 		},
-		"stylesVariationProperties": {
-			"allOf": [
-				{
-					"$ref": "#/definitions/stylesProperties"
-				},
-				{
-					"$ref": "#/definitions/stylesBlocksResponsiveSelectorsProperties"
-				},
-				{
-					"type": "object",
-					"properties": {
-						"elements": {
-							"$ref": "#/definitions/stylesElementsPropertiesComplete"
-						},
-						"blocks": {
-							"$ref": "#/definitions/stylesVariationBlocksPropertiesComplete"
-						}
-					}
-				},
-				{
-					"type": "object",
-					"propertyNames": {
-						"anyOf": [
-							{
-								"$ref": "#/definitions/stylesPropertyNames"
-							},
-							{
-								"$ref": "#/definitions/stylesBlocksResponsiveSelectorsPropertyNames"
-							},
-							{
-								"enum": [ "elements", "blocks" ]
-							}
-						]
-					}
-				}
-			]
-		},
 		"stylesVariationsPropertiesComplete": {
 			"type": "object",
 			"patternProperties": {
