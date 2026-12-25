@@ -645,6 +645,25 @@ supports: {
 }
 ```
 
+## customCSS
+
+_**Note:** Since WordPress 7.0._
+
+-   Type: `boolean`
+-   Default value: `true`
+
+Adds an **Additional CSS** field under the **Advanced** panel in the block inspector for users with the `edit_css` capability. Unlike Global Styles custom CSS, which applies site-wide or at the block-type level, `customCSS` stores and scopes custom CSS rules to an individual block instance via the `style.css` attribute.
+
+By default, blocks inherit `customCSS` support (`true`). Setting `customCSS` to `false` in `block.json` hides the **Additional CSS** control in the editor and prevents per-block custom CSS from rendering on the front end.
+
+```json
+{
+	"supports": {
+		"customCSS": false
+	}
+}
+```
+
 ## dimensions
 
 _**Note:** Since WordPress 6.2._
