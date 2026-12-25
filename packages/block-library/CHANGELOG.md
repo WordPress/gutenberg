@@ -6,6 +6,10 @@
 
 -   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
 
+### Enhancements
+
+-   Navigation and Custom HTML: Match the lighter border and larger corner radius of the `Placeholder` component in the selected Navigation placeholder and the Custom HTML marker ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
