@@ -345,4 +345,80 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		expect( reverseTransformed[ 4 ] ).toBe( '' );
 		expect( reverseTransformed ).toHaveLength( 5 );
 	} );
+
+	it( 'should convert a shortcode after an inline shortcode of another type', () => {
+		const original = `<p>Look at [my-gallery ids="1,2"] here.</p>
+<p>[my-broccoli id="42"]</p>`;
+
+		const transformed = segmentHTMLToShortcodeBlock( original, 0 );
+
+		expect( transformed[ 0 ] ).toBe(
+			`<p>Look at [my-gallery ids="1,2"] here.</p>\n`
+		);
+		const expectedBlock = createBlock( 'test/broccoli', { id: 42 } );
+		// clientId will always be random.
+		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[my-broccoli id="42"]';
+		expect( transformed[ 1 ] ).toEqual( expectedBlock );
+		expect( transformed[ 2 ] ).toBe( '' );
+		expect( transformed ).toHaveLength( 3 );
+	} );
+
+	it( 'should convert a shortcode after an escaped shortcode of another type', () => {
+		const original = `<p>[[my-gallery ids="1,2"]]</p>
+<p>[my-broccoli id="42"]</p>`;
+
+		const transformed = segmentHTMLToShortcodeBlock( original, 0 );
+
+		expect( transformed[ 0 ] ).toBe( `<p>[[my-gallery ids="1,2"]]</p>\n` );
+		const expectedBlock = createBlock( 'test/broccoli', { id: 42 } );
+		// clientId will always be random.
+		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[my-broccoli id="42"]';
+		expect( transformed[ 1 ] ).toEqual( expectedBlock );
+		expect( transformed[ 2 ] ).toBe( '' );
+		expect( transformed ).toHaveLength( 3 );
+	} );
+
+	it.each( [
+		[
+			'an inline shortcode of another type',
+			'<p>Look at [my-gallery ids="1,2"] here.</p>',
+		],
+		[
+			'a shortcode of another type at the start of text',
+			'<p>[my-gallery ids="1,2"] is my gallery.</p>',
+		],
+	] )( 'should convert a shortcode before %s', ( _type, text ) => {
+		const transformed = segmentHTMLToShortcodeBlock(
+			`<p>[my-broccoli id="42"]</p>\n${ text }`
+		);
+
+		expect( transformed[ 0 ] ).toBe( '' );
+		const expectedBlock = createBlock( 'test/broccoli', { id: 42 } );
+		// clientId will always be random.
+		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[my-broccoli id="42"]';
+		expect( transformed[ 1 ] ).toEqual( expectedBlock );
+		expect( transformed[ 2 ] ).toBe( `\n${ text }` );
+		expect( transformed ).toHaveLength( 3 );
+	} );
+
+	it( 'should convert a shortcode before an inline shortcode with another tag of the same block', () => {
+		const transformed = segmentHTMLToShortcodeBlock(
+			`<p>[my-bunch-of-images ids="3,4"]</p>
+<p>Look at [my-gallery ids="1,2"] here.</p>`
+		);
+
+		expect( transformed[ 0 ] ).toBe( '' );
+		const expectedBlock = createBlock( 'test/gallery', { ids: [ 3, 4 ] } );
+		// clientId will always be random.
+		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[my-bunch-of-images ids="3,4"]';
+		expect( transformed[ 1 ] ).toEqual( expectedBlock );
+		expect( transformed[ 2 ] ).toBe(
+			`\n<p>Look at [my-gallery ids="1,2"] here.</p>`
+		);
+		expect( transformed ).toHaveLength( 3 );
+	} );
 } );
