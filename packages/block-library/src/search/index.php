@@ -400,9 +400,19 @@ function block_core_search_get_width( $attributes ) {
 		return '0' === $width ? null : $width;
 	}
 
-	// Fall back to the pre-block-support attributes.
-	if ( ! empty( $attributes['width'] ) && ! empty( $attributes['widthUnit'] ) ) {
-		return sprintf( '%d%s', $attributes['width'], $attributes['widthUnit'] );
+	/*
+	 * Fall back to the pre-block-support attributes. They are no longer
+	 * registered, so they reach the render callback without schema
+	 * validation and their types are checked here.
+	 */
+	$legacy_width      = $attributes['width'] ?? null;
+	$legacy_width_unit = $attributes['widthUnit'] ?? null;
+
+	if (
+		is_numeric( $legacy_width ) && ! empty( $legacy_width ) &&
+		is_string( $legacy_width_unit ) && '' !== $legacy_width_unit
+	) {
+		return sprintf( '%d%s', $legacy_width, $legacy_width_unit );
 	}
 
 	return null;
