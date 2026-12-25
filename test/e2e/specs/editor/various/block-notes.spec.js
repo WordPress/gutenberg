@@ -1113,6 +1113,15 @@ test.describe( 'Block Notes', () => {
 			const reactionsRow = page.locator(
 				'.editor-collab-sidebar-panel__reactions'
 			);
+			const menu = page.getByRole( 'menu', { name: 'Add reaction' } );
+			const pickFirstEmoji = async () => {
+				await page.keyboard.press( 'Enter' );
+				await expect( menu ).toBeVisible();
+				await expect(
+					menu.getByRole( 'menuitemcheckbox' ).first()
+				).toBeFocused();
+				await page.keyboard.press( 'Enter' );
+			};
 
 			// A screen reader's reading cursor can land on it without moving
 			// focus, so it must never be hidden while it is reachable.
@@ -1127,8 +1136,7 @@ test.describe( 'Block Notes', () => {
 			// Picking the first reaction moves the trigger after the pills,
 			// and focus goes with it.
 			await trigger.focus();
-			await page.keyboard.press( 'Enter' );
-			await page.keyboard.press( 'Enter' );
+			await pickFirstEmoji();
 			await expect(
 				reactionsRow.getByRole( 'button', { name: 'Add reaction' } )
 			).toBeFocused();
@@ -1137,8 +1145,7 @@ test.describe( 'Block Notes', () => {
 			).toHaveCount( 0 );
 
 			// Removing the last reaction moves it back to the header.
-			await page.keyboard.press( 'Enter' );
-			await page.keyboard.press( 'Enter' );
+			await pickFirstEmoji();
 			await expect(
 				header.getByRole( 'button', { name: 'Add reaction' } )
 			).toBeFocused();
