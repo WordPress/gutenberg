@@ -101,22 +101,23 @@ function gutenberg_get_unseen_notes_indicator_html( $post ) {
  *
  * Looks up the whole screen's posts on the first row to avoid a query per row.
  *
- * @param string  $post_states_html HTML of the post states.
- * @param array   $post_states      Post state labels, keyed by slug.
- * @param WP_Post $post             Post the states belong to.
+ * @param string   $post_states_html HTML of the post states.
+ * @param string[] $post_states      Post state labels, keyed by slug.
+ * @param WP_Post  $post             Post the states belong to.
  * @return string HTML of the post states, followed by the indicator when the post has unseen notes.
  */
 function gutenberg_add_unseen_notes_indicator_to_post_states( $post_states_html, $post_states, $post ) {
 	global $wp_query;
 	static $cache_key = null;
-	static $unseen    = array();
+	/** @var array<int, int> $unseen */
+	static $unseen = array();
 
 	if ( ! $post instanceof WP_Post || 'trash' === $post->post_status ) {
 		return $post_states_html;
 	}
 
 	// Hierarchical post types query partial posts, so only rely on the IDs.
-	$post_ids = $wp_query instanceof WP_Query && $wp_query->posts ? array_map( 'intval', wp_list_pluck( $wp_query->posts, 'ID' ) ) : array();
+	$post_ids = $wp_query instanceof WP_Query && $wp_query->posts ? wp_parse_id_list( wp_list_pluck( $wp_query->posts, 'ID' ) ) : array();
 	if ( ! in_array( $post->ID, $post_ids, true ) ) {
 		$post_ids[] = $post->ID;
 	}
@@ -137,7 +138,7 @@ function gutenberg_add_unseen_notes_indicator_to_post_states( $post_states_html,
 /**
  * Adds the styles of the unseen notes indicator to the list table styles.
  */
-function gutenberg_add_unseen_notes_indicator_styles() {
+function gutenberg_add_unseen_notes_indicator_styles(): void {
 	wp_add_inline_style(
 		'list-tables',
 		'.wp-note-unseen-indicator {
@@ -173,7 +174,7 @@ function gutenberg_add_unseen_notes_indicator_styles() {
  * Mirrors `WP_REST_Comments_Controller::check_post_type_supports_notes()`, as
  * `post_type_supports()` cannot check `editor` support arguments.
  */
-function gutenberg_setup_unseen_notes_indicator() {
+function gutenberg_setup_unseen_notes_indicator(): void {
 	$screen   = get_current_screen();
 	$supports = $screen && $screen->post_type ? get_all_post_type_supports( $screen->post_type ) : array();
 	if ( ! isset( $supports['editor'] ) || ! is_array( $supports['editor'] ) ) {
