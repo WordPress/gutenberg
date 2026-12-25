@@ -1862,7 +1862,8 @@
 						"blockGap": {
 							"description": "Sets the `--wp--style--block-gap` CSS custom property when settings.spacing.blockGap is true. Block styles also accept an object with `top` and `left` to set the row and column gaps separately. Root styles only support a single value for now.",
 							"oneOf": [
-								{ "$ref": "#/definitions/lengthValue" },
+								{ "$ref": "#/definitions/lengthString" },
+								{ "$ref": "#/definitions/refComplete" },
 								{
 									"type": "object",
 									"properties": {
@@ -1980,7 +1981,10 @@
 						},
 						"fontSize": {
 							"description": "Sets the `font-size` CSS property.",
-							"$ref": "#/definitions/lengthValue"
+							"oneOf": [
+								{ "$ref": "#/definitions/lengthString" },
+								{ "$ref": "#/definitions/refComplete" }
+							]
 						},
 						"fontStyle": {
 							"description": "Sets the `font-style` CSS property.",
