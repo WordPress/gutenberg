@@ -147,9 +147,11 @@ const vitestTests = new Set(
 // Retain only the public Jest adapter, legacy E2E/reporting packages, and the
 // runner-neutral jest-dom rules and Jest lint rules for legacy consumers.
 const retainedJestInfrastructure = [
-	'dependency:packages/eslint-plugin/package.json:dependencies.eslint-plugin-jest',
+	'dependency:packages/eslint-plugin/package.json:devDependencies.eslint-plugin-jest',
+	'dependency:packages/eslint-plugin/package.json:peerDependencies.eslint-plugin-jest',
 	'dependency:packages/report-flaky-tests/package.json:dependencies.@jest/test-result',
 	'dependency:packages/report-flaky-tests/package.json:dependencies.jest-message-util',
+	'dependency:packages/scripts/package.json:dependencies.eslint-plugin-jest',
 	'dependency:packages/scripts/package.json:peerDependencies.jest',
 	'dependency:tools/eslint/package.json:dependencies.eslint-plugin-jest-dom',
 ];

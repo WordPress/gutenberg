@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   Move ESLint plugins from `dependencies` to `peerDependencies` ([#89033](https://github.com/WordPress/gutenberg/pull/89033)).
+
 ## 30.0.0 (2026-12-16)
 
 ### Breaking Changes

@@ -37,6 +37,7 @@
 		"@babel/core": "^7.25.7",
 		"@pmmmwh/react-refresh-webpack-plugin": "^0.6.3",
 		"@svgr/webpack": "^8.0.1",
+		"@vitest/eslint-plugin": "^1.6.27",
 		"@wordpress/babel-preset-default": "file:../babel-preset-default",
 		"@wordpress/browserslist-config": "file:../browserslist-config",
 		"@wordpress/dependency-extraction-webpack-plugin": "file:../dependency-extraction-webpack-plugin",
@@ -57,6 +58,13 @@
 		"cssnano": "^6.0.1",
 		"dir-glob": "^3.0.1",
 		"eslint": "^10.0.0",
+		"eslint-config-prettier": "^10.0.0",
+		"eslint-import-resolver-typescript": "^4.4.4",
+		"eslint-plugin-jest": "^29.16.5",
+		"eslint-plugin-jsdoc": "^64.0.0",
+		"eslint-plugin-playwright": "^2.1.0",
+		"eslint-plugin-prettier": "^5.5.5",
+		"eslint-plugin-react-hooks": "^7.1.1",
 		"fast-glob": "^3.2.7",
 		"json2php": "^0.0.9",
 		"markdownlint-cli": "^0.49.1",
@@ -78,6 +86,7 @@
 		"stylelint": "^18.1.0",
 		"stylelint-scss": "^7.5.0",
 		"terser-webpack-plugin": "^5.3.10",
+		"typescript-eslint": "^8.70.1",
 		"url-loader": "^4.1.1",
 		"webpack": "^5.111.0",
 		"webpack-bundle-analyzer": "^4.9.1",
@@ -93,6 +102,7 @@
 		"jest": "^30",
 		"react": "^18 || ^19",
 		"react-dom": "^18 || ^19",
+		"typescript": ">=5",
 		"vite": "^7 || ^8",
 		"vitest": "^5"
 	},
@@ -104,6 +114,9 @@
 			"optional": true
 		},
 		"jest": {
+			"optional": true
+		},
+		"typescript": {
 			"optional": true
 		},
 		"vite": {
