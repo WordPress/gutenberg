@@ -10,9 +10,9 @@
  *
  * An instance of this class is what `get_entity_view_config_{$kind}_{$name}`
  * filter callbacks receive: a callback changes the configuration by calling
- * methods on the instance and returning it. The configuration has four
- * top-level keys — `default_view`, `default_layouts`, `view_list`, and
- * `form` — and there are three ways to contribute. They form a gradient of how
+ * methods on the instance and returning it. The configuration has five
+ * top-level keys — `default_view`, `default_layouts`, `view_list`, `form`,
+ * and `quick_edit_form` — and there are three ways to contribute. They form a gradient of how
  * deep the replacement reaches:
  *
  * - The `merge()` method merges partial changes (patches) into what is already
@@ -68,15 +68,16 @@ class Gutenberg_View_Config_Data {
 	 * The documented top-level configuration keys.
 	 *
 	 * @since 7.1.0
+	 * @since 7.3.0 Added `quick_edit_form`.
 	 * @var string[]
 	 */
-	const CONFIG_KEYS = array( 'default_view', 'default_layouts', 'view_list', 'form' );
+	const CONFIG_KEYS = array( 'default_view', 'default_layouts', 'view_list', 'form', 'quick_edit_form' );
 
 	/**
 	 * The configuration being contributed to.
 	 *
 	 * @since 7.1.0
-	 * @var array
+	 * @var array<string, mixed>
 	 */
 	private $config;
 
@@ -84,7 +85,7 @@ class Gutenberg_View_Config_Data {
 	 * The default configuration.
 	 *
 	 * @since 7.1.0
-	 * @var array
+	 * @var array<string, mixed>
 	 */
 	private $defaults;
 
@@ -93,7 +94,7 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @param array $config The base configuration to contribute to.
+	 * @param array<string, mixed> $config The base configuration to contribute to.
 	 */
 	public function __construct( array $config ) {
 		$this->config   = $config;
@@ -110,7 +111,7 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @return array The configuration.
+	 * @return array<string, mixed> The configuration.
 	 */
 	private function get_data() {
 		return $this->config;
@@ -126,10 +127,11 @@ class Gutenberg_View_Config_Data {
 	 * limited to the documented configuration keys.
 	 *
 	 * @since 7.1.0
+	 * @since 7.3.0 Always includes `quick_edit_form`, empty by default.
 	 *
 	 * @param string $kind The entity kind (e.g. `postType`).
 	 * @param string $name The entity name (e.g. `page`).
-	 * @return array The filtered configuration, limited to the documented keys.
+	 * @return array<string, mixed> The filtered configuration, limited to the documented keys.
 	 */
 	public function apply_filters( $kind, $name ) {
 		/**
@@ -191,8 +193,12 @@ class Gutenberg_View_Config_Data {
 		);
 
 		// Discard any keys the filter introduced that are not part of the
-		// documented configuration shape.
-		return array_intersect_key( $this->get_data(), array_flip( self::CONFIG_KEYS ) );
+		// documented configuration shape. A quick edit form nobody provided is
+		// empty, so the drawer falls back to the form.
+		return array_intersect_key(
+			$this->get_data() + array( 'quick_edit_form' => array() ),
+			array_flip( self::CONFIG_KEYS )
+		);
 	}
 
 	/**
@@ -215,8 +221,8 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @param array $patch   The partial configuration whose named keys to replace.
-	 * @param int   $version The schema version the patch was authored against.
+	 * @param array<string, mixed> $patch   The partial configuration whose named keys to replace.
+	 * @param int                  $version The schema version the patch was authored against.
 	 * @return Gutenberg_View_Config_Data The instance, for chaining.
 	 */
 	public function set( array $patch, int $version ) {
@@ -251,8 +257,8 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @param array $spec    The names to remove, keyed to match the configuration shape.
-	 * @param int   $version The schema version the spec was authored against.
+	 * @param array<mixed> $spec    The names to remove, keyed to match the configuration shape.
+	 * @param int          $version The schema version the spec was authored against.
 	 * @return Gutenberg_View_Config_Data The instance, for chaining.
 	 */
 	public function remove( array $spec, int $version ) {
@@ -278,7 +284,8 @@ class Gutenberg_View_Config_Data {
 					sprintf(
 						/* translators: %s: the configuration key. */
 						esc_html__( '"%s" is not a documented view configuration key.', 'gutenberg' ),
-						esc_html( $key )
+						// A key that is not a scalar has no name to show, so show its type.
+						esc_html( is_scalar( $key ) ? (string) $key : gettype( $key ) )
 					),
 					'7.1.0'
 				);
@@ -321,8 +328,8 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @param array $patch   The partial configuration to apply.
-	 * @param int   $version The schema version the patch was authored against.
+	 * @param array<string, mixed> $patch   The partial configuration to apply.
+	 * @param int                  $version The schema version the patch was authored against.
 	 * @return Gutenberg_View_Config_Data The instance, for chaining.
 	 */
 	public function replace( array $patch, int $version ) {
@@ -374,8 +381,8 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @param array $patch   The partial configuration to merge.
-	 * @param int   $version The schema version the patch was authored against.
+	 * @param array<string, mixed> $patch   The partial configuration to merge.
+	 * @param int                  $version The schema version the patch was authored against.
 	 * @return Gutenberg_View_Config_Data The instance, for chaining.
 	 */
 	public function merge( array $patch, int $version ) {
@@ -398,10 +405,10 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @param array  $patch   The partial configuration to apply.
-	 * @param int    $version The schema version the patch was authored against.
-	 * @param string $method  The public method the patch was passed to, for misuse reporting.
-	 * @param string $mode    How to apply each named key's value: `merge`, `replace`, or `set`.
+	 * @param array<string, mixed> $patch   The partial configuration to apply.
+	 * @param int                  $version The schema version the patch was authored against.
+	 * @param string               $method  The public method the patch was passed to, for misuse reporting.
+	 * @param string               $mode    How to apply each named key's value: `merge`, `replace`, or `set`.
 	 * @return Gutenberg_View_Config_Data The instance, for chaining.
 	 */
 	private function apply( array $patch, int $version, $method, $mode ) {
@@ -603,6 +610,12 @@ class Gutenberg_View_Config_Data {
 		if ( array_is_list( $spec ) ) {
 			// Each entry names something to delete from the current value.
 			foreach ( $spec as $name ) {
+				// Only a scalar names an entry: a key, or the identity of a list member.
+				if ( ! is_scalar( $name ) ) {
+					continue;
+				}
+				$name = (string) $name;
+
 				if ( $current_is_list ) {
 					$current = $this->remove_list_member( $current, $name );
 				} else {
@@ -634,13 +647,13 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @param array $members  The current list.
-	 * @param mixed $identity The identity of the member to remove.
-	 * @return array The list with the matching member removed, if any.
+	 * @param array<mixed> $members  The current list.
+	 * @param string       $identity The identity of the member to remove.
+	 * @return array<mixed> The list with the matching member removed, if any.
 	 */
 	private function remove_list_member( array $members, $identity ) {
 		foreach ( $members as $index => $member ) {
-			if ( $this->list_item_identity( $member ) === (string) $identity ) {
+			if ( $this->list_item_identity( $member ) === $identity ) {
 				unset( $members[ $index ] );
 				break;
 			}
@@ -666,9 +679,9 @@ class Gutenberg_View_Config_Data {
 	 *
 	 * @since 7.1.0
 	 *
-	 * @param array $current  The current list.
-	 * @param array $incoming The incoming list.
-	 * @return array The merged list.
+	 * @param array<mixed> $current  The current list.
+	 * @param array<mixed> $incoming The incoming list.
+	 * @return array<mixed> The merged list.
 	 */
 	private function merge_list_by_identity( array $current, array $incoming ) {
 		$result = $current;

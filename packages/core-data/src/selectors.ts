@@ -1731,6 +1731,7 @@ const EMPTY_VIEW_CONFIG: Record< string, any > = {
 	default_layouts: undefined,
 	view_list: undefined,
 	form: undefined,
+	quick_edit_form: undefined,
 };
 
 /**

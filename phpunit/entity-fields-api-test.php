@@ -29,7 +29,7 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 	 *
 	 * @var string[]
 	 */
-	const EVERY_POST_TYPE_FIELDS = array( 'date', 'last_edited_date', 'password', 'publish_date', 'scheduled_date', 'status', 'template' );
+	const EVERY_POST_TYPE_FIELDS = array( 'date', 'last_edited_date', 'password', 'publish_date', 'scheduled_date', 'status', 'status_compact', 'template' );
 
 	/**
 	 * The ids of the default fields the design post types exclude: those
@@ -566,6 +566,7 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 			'publish_date'     => array( 'publish_date', true ),
 			'scheduled_date'   => array( 'scheduled_date', true ),
 			'status'           => array( 'status', true ),
+			'status_compact'   => array( 'status_compact', true ),
 			'template'         => array( 'template', true ),
 		);
 	}

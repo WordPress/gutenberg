@@ -10,18 +10,24 @@ import type { PostWithStatus } from './types';
  */
 const STATUSES_NOT_EDITABLE = [ 'trash' ];
 
+export type StatusItem = {
+	value: string;
+	label: string;
+	description?: string;
+};
+
 /*
- * The status control: a radio group of the field's elements, without the
- * statuses that can't be picked.
+ * The state both status controls share: the statuses that can be picked, the
+ * current one, whether the user can change it, and the change handler, which
+ * goes through the field's `setValue`.
  */
-export default function StatusEdit( {
+export function useStatusControl( {
 	data,
 	field,
 	onChange,
-	hideLabelFromVision,
 }: DataFormControlProps< PostWithStatus > ) {
-	const { label, description, elements, getValue, setValue } = field;
-	const items = useMemo(
+	const { elements, getValue, setValue } = field;
+	const items: StatusItem[] = useMemo(
 		() =>
 			( elements ?? [] )
 				.filter(
@@ -37,6 +43,27 @@ export default function StatusEdit( {
 				} ) ),
 		[ elements ]
 	);
+	return {
+		items,
+		value: getValue( { item: data } ),
+		disabled: field.isDisabled( { item: data, field } ),
+		onValueChange: ( newValue: string ) =>
+			onChange( setValue( { item: data, value: newValue } ) ),
+	};
+}
+
+/*
+ * The status control: a radio group with the description of each status,
+ * leaving out the statuses that can't be picked. The `status_compact` field
+ * offers the same choice in a select, for narrow screens.
+ */
+export default function StatusEdit(
+	props: DataFormControlProps< PostWithStatus >
+) {
+	const { field, hideLabelFromVision } = props;
+	const { label, description } = field;
+	const { items, value, disabled, onValueChange } = useStatusControl( props );
+
 	return (
 		<RadioGroupControl
 			label={ label }
@@ -46,11 +73,9 @@ export default function StatusEdit( {
 			}
 			hideLabelFromVision={ hideLabelFromVision }
 			items={ items }
-			value={ getValue( { item: data } ) ?? '' }
-			onValueChange={ ( value ) =>
-				onChange( setValue( { item: data, value } ) )
-			}
-			disabled={ field.isDisabled( { item: data, field } ) }
+			value={ value ?? '' }
+			onValueChange={ onValueChange }
+			disabled={ disabled }
 		/>
 	);
 }
