@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `CircularOptionPicker`, `ColorPalette`, `GradientPicker`, and `DuotonePicker`: Mark the selected swatch with a ring and an inner gap, instead of a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).
+-   `ColorPalette`, `GradientPicker`, and `DuotonePicker`: Mark the selected swatch with a ring and an inner gap, instead of a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Internal
@@ -27,7 +27,6 @@
 
 ### Deprecations
 
--   `CircularOptionPicker.Option`: Deprecate the `selectedIconProps` prop. It has no effect, since the selected option no longer shows a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).
 -   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop. It is now a no-op, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, use the default surface instead. The already deprecated `isAlternate` prop is now a no-op too. The popover no longer adds the `is-alternate` class, and its high-contrast styles are removed ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
 ### Bug Fixes
