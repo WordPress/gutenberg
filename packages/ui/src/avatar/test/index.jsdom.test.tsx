@@ -24,6 +24,21 @@ it( 'uses the action label when rendered as a link', () => {
 	).toBeInTheDocument();
 } );
 
+it( 'passes the loading behavior to the image only', () => {
+	const { rerender } = render(
+		<Avatar name="Alex Morgan" src="/portrait.png" />
+	);
+	expect( screen.getByAltText( '' ) ).not.toHaveAttribute( 'loading' );
+
+	rerender(
+		<Avatar name="Alex Morgan" src="/portrait.png" loading="lazy" />
+	);
+	expect( screen.getByAltText( '' ) ).toHaveAttribute( 'loading', 'lazy' );
+	expect(
+		screen.getByRole( 'img', { name: 'Alex Morgan' } )
+	).not.toHaveAttribute( 'loading' );
+} );
+
 describe( 'Avatar fallback', () => {
 	it.each( [ undefined, '' ] )(
 		'shows the fallback immediately with src=%s despite the internal delay',

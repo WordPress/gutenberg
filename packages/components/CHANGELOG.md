@@ -4,7 +4,13 @@
 
 ### Enhancements
 
+-   `FocalPointPicker`: Use standard vertical dragging for both position inputs ([#89002](https://github.com/WordPress/gutenberg/pull/89002)).
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   `Placeholder`: Use a lighter border and a larger corner radius ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
+
+### Bug Fixes
+
+-   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 
 ### Internal
 

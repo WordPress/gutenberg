@@ -8,12 +8,16 @@
 
 ### Enhancements
 
+-   Navigation and Custom HTML: Match the lighter border and larger corner radius of the `Placeholder` component in the selected Navigation placeholder and the Custom HTML marker ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
 -   Image: Show a spinner in the lightbox while the next image loads after a swipe ([#88793](https://github.com/WordPress/gutenberg/pull/88793)).
 -   Search: Move the block's own Width setting to the `dimensions.width` block support, so width is set from the Dimensions panel and can be set in Global Styles. Existing `width` and `widthUnit` attributes keep rendering and migrate when a post is re-saved ([#82224](https://github.com/WordPress/gutenberg/pull/82224)).
+-   Search: Stop registering the legacy `width` and `widthUnit` attributes ([#89074](https://github.com/WordPress/gutenberg/pull/89074)).
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 
 ### Bug Fixes
 
+-   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
+-   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
 -   Navigation Submenu: Wrap a Login/out block in a list item, so the submenu stays a valid list. Submenus now use the Navigation block's `block_core_navigation_listable_blocks` list, so a third-party block is wrapped only when a plugin adds it to that filter ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
 -   Navigation: Wrap Login/out in a list item, like Site Title and Site Logo, so it stays inside the menu list instead of splitting it. A wrapped block hidden on a viewport now hides its list item too, instead of leaving an empty one ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
@@ -21,15 +25,20 @@
 -   Cover: Stop the featured image effect re-running after its own writes, and skip it in previews, which made a Cover in a template part inside a Query Loop re-render in an endless loop ([#76521](https://github.com/WordPress/gutenberg/pull/76521)).
 -   Template Part: Show the description of a template part's area when the part has none of its own, instead of a blank line ([#88737](https://github.com/WordPress/gutenberg/pull/88737)).
 -   Query Total, Post Template, Query No Results and the Query Pagination blocks: Use page 1 when the page number in the URL is 0, negative or not a number. Query Total no longer shows a negative range, and the Post Template no longer lists no posts or the posts of another page ([#88734](https://github.com/WordPress/gutenberg/pull/88734)).
+-   Classic: "Convert to blocks" changes blocks that are not allowed into allowed ones, such as a link in a Paragraph instead of an Embed, so the conversion no longer does nothing ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
 -   Media & Text: Ignore an unsupported file dropped on the placeholder, instead of showing a loading spinner that never finishes ([#88911](https://github.com/WordPress/gutenberg/pull/88911)).
 -   Table: Keep the rows of every `tbody` when converting pasted HTML ([#88946](https://github.com/WordPress/gutenberg/pull/88946)).
 -   Image: Reserve less vertical space around the enlarged lightbox image on small landscape screens, such as a rotated phone, and keep the lightbox within the visible area when browser toolbars are showing ([#82825](https://github.com/WordPress/gutenberg/pull/82825)).
+-   Navigation: Don't add a published page created from the link UI as a Navigation Link when the Navigation block has a Page List, which already lists it ([#87381](https://github.com/WordPress/gutenberg/pull/87381)).
+-   Navigation: Lower the specificity of the click-to-open submenu toggle's reset styles, so custom CSS can change its background, border and font styles ([#88393](https://github.com/WordPress/gutenberg/pull/88393)).
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
+-   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
 
 ## 12.4.0 (2026-12-16)
 
 ### Enhancements
 
+-   Navigation Submenu: Target `.wp-block-navigation-submenu > .wp-block-navigation__submenu-container` for `border`, `color`, and `spacing.padding` selectors in `block.json` so `theme.json` and Global Styles apply to the dropdown container instead of the parent list item ([#85278](https://github.com/WordPress/gutenberg/pull/85278)).
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).

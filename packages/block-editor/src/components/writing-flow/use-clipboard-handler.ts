@@ -1,4 +1,8 @@
-import { pasteHandler, hasBlockSupport } from '@wordpress/blocks';
+import {
+	pasteHandler,
+	hasBlockSupport,
+	privateApis as blocksPrivateApis,
+} from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import {
 	documentHasSelection,
@@ -14,14 +18,16 @@ import {
 } from '../../utils/use-notify-copy';
 import {
 	getBlocksFromFiles,
-	getInsertableBlocks,
 	setClipboardBlocks,
 	setContentEditableWrapper,
 } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
 import { getBlockClientId } from '../../utils/dom';
 import { getTextDropPoint } from '../rich-text/event-listeners/drag-and-drop';
+import { unlock } from '../../lock-unlock';
 import type { WritingFlowClipboardEvent } from './types';
+
+const { getInsertableBlocks } = unlock( blocksPrivateApis );
 
 type PasteResult =
 	// Rich text or the browser pastes.
@@ -208,7 +214,8 @@ export default function useClipboardHandler() {
 				! isMultiSelection &&
 				isBlockEntirelySelected( ownerDocument, clientId );
 			const isFullySelected = __unstableIsFullySelected();
-			const mode = isFullySelected ? 'BLOCKS' : 'AUTO';
+			const mode =
+				isFullySelected || isMultiSelection ? 'BLOCKS' : 'AUTO';
 
 			// Paste and drop events carry readable data.
 			const clipboardData = (
@@ -217,7 +224,7 @@ export default function useClipboardHandler() {
 					: event.clipboardData
 			)!;
 			const isInternal = clipboardData.getData( 'rich-text' ) === 'true';
-			if ( isInternal ) {
+			if ( isInternal && ! isMultiSelection ) {
 				return { type: 'native' };
 			}
 			const { plainText, html, files } = getPasteEventData( {
@@ -242,7 +249,7 @@ export default function useClipboardHandler() {
 			const newBlocks = getInsertableBlocks(
 				blocks,
 				rootBlockName,
-				( { name } ) => canInsertBlockType( name, rootClientId )
+				( { name }: Block ) => canInsertBlockType( name, rootClientId )
 			);
 
 			if ( isFullySelected ) {
