@@ -18,8 +18,9 @@ interface MockMediaReplaceFlowProps {
 }
 
 let mockMediaReplaceFlowProps: MockMediaReplaceFlowProps | undefined;
-// The sidebar's track image control is a `MediaReplaceFlow` too, which
-// `MediaControl` renders with a class name of its own.
+// The sidebar's audio and track image controls are `MediaReplaceFlow`s too,
+// which `MediaControl` renders with a class name of its own.
+let mockTrackAudioMediaReplaceFlowProps: MockMediaReplaceFlowProps | undefined;
 let mockTrackImageMediaReplaceFlowProps: MockMediaReplaceFlowProps | undefined;
 
 vi.mock( import( '@wordpress/block-editor' ), ( async () => {
@@ -41,10 +42,16 @@ vi.mock( import( '@wordpress/block-editor' ), ( async () => {
 		} ) => <div data-testid={ `inspector-${ group }` }>{ children }</div>,
 		MediaPlaceholder: () => <div />,
 		MediaReplaceFlow: ( props: MockMediaReplaceFlowProps ) => {
-			if ( props.className ) {
+			if ( ! props.className ) {
+				mockMediaReplaceFlowProps = props;
+			} else if (
+				( props.allowedTypes as string[] | undefined )?.includes(
+					'image'
+				)
+			) {
 				mockTrackImageMediaReplaceFlowProps = props;
 			} else {
-				mockMediaReplaceFlowProps = props;
+				mockTrackAudioMediaReplaceFlowProps = props;
 			}
 			const { name, onSelect } = props;
 			return <button onClick={ () => onSelect( {} ) }>{ name }</button>;
@@ -170,6 +177,7 @@ function renderEdit(
 describe( 'PlaylistTrackEdit', () => {
 	beforeEach( () => {
 		mockMediaReplaceFlowProps = undefined;
+		mockTrackAudioMediaReplaceFlowProps = undefined;
 		mockTrackImageMediaReplaceFlowProps = undefined;
 		( useDispatch as Mock ).mockReturnValue( {
 			createErrorNotice: vi.fn(),
@@ -217,7 +225,13 @@ describe( 'PlaylistTrackEdit', () => {
 	it( 'shows the track details in the content tab', () => {
 		renderEdit( { isSelected: true } );
 
-		const contentTab = screen.getByTestId( 'inspector-content' );
+		// The Media panel fills the content tab too, so find the content
+		// slot that holds the track details.
+		const contentTab = screen
+			.getAllByTestId( 'inspector-content' )
+			.find( ( slot ) =>
+				within( slot ).queryByRole( 'textbox', { name: 'Title' } )
+			)!;
 		for ( const name of [ 'Title', 'Artist', 'Album' ] ) {
 			expect(
 				within( contentTab ).getByRole( 'textbox', { name } )
@@ -265,6 +279,63 @@ describe( 'PlaylistTrackEdit', () => {
 			album: undefined,
 			image: undefined,
 			imageAlt: undefined,
+		} );
+	} );
+
+	it( 'offers to add audio from the toolbar and the sidebar before a track has audio', () => {
+		renderEdit( {
+			attributes: { blob: undefined, id: undefined, src: undefined },
+			isSelected: true,
+		} );
+
+		expect( mockMediaReplaceFlowProps ).toEqual(
+			expect.objectContaining( { name: 'Add audio' } )
+		);
+		expect( mockTrackAudioMediaReplaceFlowProps ).toEqual(
+			expect.objectContaining( {
+				allowedTypes: [ 'audio' ],
+				mediaURL: undefined,
+			} )
+		);
+		expect(
+			screen.getByRole( 'heading', { name: 'Media' } )
+		).toBeInTheDocument();
+	} );
+
+	it( 'shows the track audio as a media control in the sidebar', () => {
+		renderEdit( { isSelected: true } );
+
+		expect( mockMediaReplaceFlowProps ).toEqual(
+			expect.objectContaining( { name: 'Replace' } )
+		);
+		expect( mockTrackAudioMediaReplaceFlowProps ).toEqual(
+			expect.objectContaining( {
+				mediaId: 1,
+				mediaURL: 'https://example.com/song.mp3',
+			} )
+		);
+		expect(
+			screen.getByRole( 'button', { name: /song\.mp3/ } )
+		).toBeInTheDocument();
+	} );
+
+	it( 'resets the track and the details that came with its audio', () => {
+		const { setAttributes } = renderEdit( { isSelected: true } );
+
+		act( () => {
+			mockTrackAudioMediaReplaceFlowProps!.onReset!();
+		} );
+
+		expect( setAttributes ).toHaveBeenCalledWith( {
+			blob: undefined,
+			id: undefined,
+			src: undefined,
+			album: undefined,
+			artist: undefined,
+			image: undefined,
+			imageAlt: undefined,
+			length: undefined,
+			title: undefined,
 		} );
 	} );
 

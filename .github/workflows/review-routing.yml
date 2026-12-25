@@ -48,7 +48,7 @@ jobs:
             # The npm that comes with this Node.js meets the `devEngines` floor
             # in package.json, so the job does not install another npm.
             - name: Use desired version of Node.js
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version-file: '.nvmrc'
                   check-latest: true
@@ -92,7 +92,7 @@ jobs:
             # `GITHUB_TOKEN` cannot see the organization's teams, so an app token
             # requests the reviews.
             - name: Generate application token
-              uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
               id: app-token
               with:
                   client-id: ${{ vars.REVIEW_ROUTING_APP_ID }}
