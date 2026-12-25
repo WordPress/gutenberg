@@ -175,6 +175,77 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The legacy attributes are not registered, so they reach the render
+	 * callback from post content without schema validation.
+	 *
+	 * @covers ::gutenberg_render_block_core_search
+	 */
+	public function test_unregistered_legacy_width_attributes_render_from_content() {
+		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'core/search' );
+		$this->assertArrayNotHasKey( 'width', $block_type->attributes );
+		$this->assertArrayNotHasKey( 'widthUnit', $block_type->attributes );
+
+		$output = do_blocks( '<!-- wp:search {"label":"Search","width":50,"widthUnit":"%","buttonText":"Search"} /-->' );
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
+		$this->assertMatchesRegularExpression( '/(^|;)\s*width:\s*50%/', $processor->get_attribute( 'style' ) );
+	}
+
+	/**
+	 * Legacy values of the wrong type are ignored rather than rendered.
+	 *
+	 * @dataProvider data_legacy_width_attributes_of_the_wrong_type
+	 *
+	 * @covers ::gutenberg_styles_for_block_core_search
+	 *
+	 * @param array $attributes The block attributes.
+	 */
+	public function test_legacy_width_attributes_of_the_wrong_type_are_ignored( $attributes ) {
+		$this->assertNull( $this->get_wrapper_width( $attributes ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_legacy_width_attributes_of_the_wrong_type() {
+		return array(
+			'width is an array'       => array(
+				array(
+					'width'     => array( 50 ),
+					'widthUnit' => '%',
+				),
+			),
+			'width is not numeric'    => array(
+				array(
+					'width'     => 'wide',
+					'widthUnit' => '%',
+				),
+			),
+			'unit is an array'        => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => array( '%' ),
+				),
+			),
+			'unit is a number'        => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => 1,
+				),
+			),
+			'unit is an empty string' => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => '',
+				),
+			),
+		);
+	}
+
+	/**
 	 * @covers ::gutenberg_styles_for_block_core_search
 	 */
 	public function test_legacy_width_attribute_without_a_unit_is_ignored() {
