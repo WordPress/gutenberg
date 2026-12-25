@@ -468,7 +468,6 @@ export const ValidateOnPopoverClose: StoryObj< typeof ValidatedInputControl > =
 						Open in popover
 					</Popover.Trigger>
 					<Popover.Popup>
-						<Popover.Arrow />
 						<form
 							ref={ formRef }
 							style={ { width: 200 } }

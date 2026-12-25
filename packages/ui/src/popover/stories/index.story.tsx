@@ -17,7 +17,6 @@ const meta: Meta< typeof Popover.Root > = {
 		'Popover.Portal': Popover.Portal,
 		'Popover.Positioner': Popover.Positioner,
 		'Popover.Popup': Popover.Popup,
-		'Popover.Arrow': Popover.Arrow,
 		'Popover.Title': Popover.Title,
 		'Popover.Description': Popover.Description,
 		'Popover.Close': Popover.Close,
@@ -41,29 +40,6 @@ export const Default: Story = {
 	argTypes: {
 		children: { control: { type: 'text' } },
 	},
-	args: {
-		children: [
-			<Popover.Trigger key="trigger">Open Popover</Popover.Trigger>,
-			<Popover.Popup key="popup">
-				<Popover.Arrow />
-				<Popover.Title
-					style={ {
-						marginBottom: 'var(--wpds-dimension-gap-xs)',
-					} }
-				>
-					Popover title
-				</Popover.Title>
-				<Popover.Description>Popover description</Popover.Description>
-			</Popover.Popup>,
-		],
-	},
-};
-
-/**
- * A popover without the arrow sub-component. Omit `Popover.Arrow`
- * from the popup content when an arrow indicator is not desired.
- */
-export const NoArrow: Story = {
 	args: {
 		children: [
 			<Popover.Trigger key="trigger">Open Popover</Popover.Trigger>,
@@ -94,7 +70,6 @@ export const WithVisuallyHiddenTitle: Story = {
 		children: [
 			<Popover.Trigger key="trigger">Open Popover</Popover.Trigger>,
 			<Popover.Popup key="popup">
-				<Popover.Arrow />
 				<VisuallyHidden render={ <Popover.Title /> }>
 					Popover title
 				</VisuallyHidden>
@@ -147,7 +122,6 @@ export const Positioning: Story = {
 								<VisuallyHidden render={ <Popover.Title /> }>
 									{ side } / { align }
 								</VisuallyHidden>
-								<Popover.Arrow />
 								<Popover.Description>
 									{ side } side / { align } align
 								</Popover.Description>
@@ -171,7 +145,6 @@ export const WithCloseButton: Story = {
 		children: [
 			<Popover.Trigger key="trigger">Settings</Popover.Trigger>,
 			<Popover.Popup key="popup">
-				<Popover.Arrow />
 				<div
 					style={ {
 						display: 'flex',
@@ -220,7 +193,6 @@ export const Controlled: Story = {
 		children: [
 			<Popover.Trigger key="trigger">Toggle Popover</Popover.Trigger>,
 			<Popover.Popup key="popup">
-				<Popover.Arrow />
 				<Popover.Title
 					style={ {
 						marginBottom: 'var(--wpds-dimension-gap-xs)',
@@ -306,7 +278,6 @@ export const Modal: Story = {
 		children: [
 			<Popover.Trigger key="trigger">Edit Settings</Popover.Trigger>,
 			<Popover.Popup backdrop key="popup">
-				<Popover.Arrow />
 				<Popover.Title
 					style={ {
 						marginBottom: 'var(--wpds-dimension-gap-xs)',
@@ -494,7 +465,6 @@ export const Inline: Story = {
 							<Popover.Portal container={ inlineContainerRef } />
 						}
 					>
-						<Popover.Arrow />
 						<Popover.Title
 							style={ {
 								marginBottom: 'var(--wpds-dimension-gap-xs)',
@@ -679,7 +649,6 @@ export const CrossIframe: Story = {
 										/>
 									}
 								>
-									<Popover.Arrow />
 									<Popover.Title
 										style={ {
 											marginBottom:
@@ -733,7 +702,6 @@ export const WithCustomZIndex: Story = {
 				}
 				key="popup"
 			>
-				<Popover.Arrow />
 				<Popover.Title
 					style={ {
 						marginBottom: 'var(--wpds-dimension-gap-xs)',
@@ -821,7 +789,6 @@ export const Anchor: Story = {
 							<VisuallyHidden render={ <Popover.Title /> }>
 								Element anchor
 							</VisuallyHidden>
-							<Popover.Arrow />
 							<Popover.Description>
 								Anchored to a DOM element
 							</Popover.Description>
@@ -846,7 +813,6 @@ export const Anchor: Story = {
 							<VisuallyHidden render={ <Popover.Title /> }>
 								Virtual anchor
 							</VisuallyHidden>
-							<Popover.Arrow />
 							<Popover.Description>
 								Anchored to a virtual element
 							</Popover.Description>
@@ -871,7 +837,6 @@ export const Anchor: Story = {
 							<VisuallyHidden render={ <Popover.Title /> }>
 								Ref anchor
 							</VisuallyHidden>
-							<Popover.Arrow />
 							<Popover.Description>
 								Anchored via useRef
 							</Popover.Description>
@@ -896,7 +861,6 @@ export const Anchor: Story = {
 							<VisuallyHidden render={ <Popover.Title /> }>
 								Callback anchor
 							</VisuallyHidden>
-							<Popover.Arrow />
 							<Popover.Description>
 								Anchored via callback function
 							</Popover.Description>
@@ -1001,7 +965,6 @@ export const OnOpenChangeDetails: Story = {
 				>
 					<Popover.Trigger>Toggle</Popover.Trigger>
 					<Popover.Popup>
-						<Popover.Arrow />
 						<Popover.Title
 							style={ {
 								marginBottom: 'var(--wpds-dimension-gap-xs)',
@@ -1056,7 +1019,6 @@ export const InitialFocus: Story = {
 			<Popover.Root>
 				<Popover.Trigger>Open Form</Popover.Trigger>
 				<Popover.Popup initialFocus={ emailRef }>
-					<Popover.Arrow />
 					<Popover.Title
 						style={ {
 							marginBottom: 'var(--wpds-dimension-gap-xs)',
@@ -1139,7 +1101,6 @@ export const TrapFocus: Story = {
 				<Popover.Root { ...args }>
 					<Popover.Trigger>Open</Popover.Trigger>
 					<Popover.Popup>
-						<Popover.Arrow />
 						<Popover.Title
 							style={ {
 								marginBottom: 'var(--wpds-dimension-gap-xs)',
@@ -1195,7 +1156,6 @@ export const HoverTrigger: Story = {
 					Hover me
 				</Popover.Trigger>
 				<Popover.Popup>
-					<Popover.Arrow />
 					<Popover.Title
 						style={ {
 							marginBottom: 'var(--wpds-dimension-gap-xs)',
@@ -1255,7 +1215,6 @@ export const Infotip: Story = {
 						<Icon icon={ help } size={ 20 } />
 					</Popover.Trigger>
 					<Popover.Popup>
-						<Popover.Arrow />
 						<VisuallyHidden render={ <Popover.Title /> }>
 							More information
 						</VisuallyHidden>
@@ -1311,7 +1270,6 @@ export const InfotipWithLink: Story = {
 						<Icon icon={ help } size={ 20 } />
 					</Popover.Trigger>
 					<Popover.Popup>
-						<Popover.Arrow />
 						<VisuallyHidden render={ <Popover.Title /> }>
 							More information
 						</VisuallyHidden>

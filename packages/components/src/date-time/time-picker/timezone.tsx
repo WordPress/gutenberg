@@ -70,7 +70,6 @@ const TimeZone = () => {
 				{ zoneAbbr }
 			</Popover.Trigger>
 			<Popover.Popup positioner={ <Popover.Positioner side="top" /> }>
-				<Popover.Arrow />
 				<VisuallyHidden render={ <Popover.Title /> }>
 					{ __( 'Timezone' ) }
 				</VisuallyHidden>

@@ -90,7 +90,6 @@ export const InfotipWithPopover: Story = {
 					<Icon icon={ help } size={ 20 } />
 				</Popover.Trigger>
 				<Popover.Popup>
-					<Popover.Arrow />
 					<VisuallyHidden render={ <Popover.Title /> }>
 						More information
 					</VisuallyHidden>

@@ -19,7 +19,6 @@ import { useCloseOnFrameFocus } from '../utils/use-close-on-frame-focus';
  *   `positioner={ <Popover.Positioner /> }`.
  * - `Popover.Positioner` — controls placement, alignment, offset, collision
  *   behavior, and anchor for the floating content.
- * - `Popover.Arrow` — an optional arrow pointing toward the anchor.
  * - `Popover.Title` — **required** heading that labels the popover for
  *   accessibility (can be visually hidden).
  * - `Popover.Description` — optional paragraph linked via `aria-describedby`.

@@ -79,13 +79,6 @@ export interface PopupProps
 	variant?: 'default' | 'unstyled';
 }
 
-export interface ArrowProps extends ComponentProps< 'div' > {
-	/**
-	 * Custom arrow visuals to render inside the positioned container.
-	 */
-	children?: ReactNode;
-}
-
 export interface TitleProps extends ComponentProps< 'h2' > {
 	/**
 	 * The title content to be rendered.

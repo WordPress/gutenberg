@@ -29,27 +29,6 @@ describe( 'Popover', () => {
 			} );
 		} );
 
-		it( 'should forward ref on Arrow', async () => {
-			const user = userEvent;
-			const ref = createRef< HTMLDivElement >();
-
-			await render(
-				<Popover.Root>
-					<Popover.Trigger>Open</Popover.Trigger>
-					<Popover.Popup>
-						<Popover.Title>Title</Popover.Title>
-						<Popover.Arrow ref={ ref } />
-					</Popover.Popup>
-				</Popover.Root>
-			);
-
-			await user.click( screen.getByRole( 'button', { name: 'Open' } ) );
-
-			await waitFor( () => {
-				expect( ref.current ).toBeInstanceOf( HTMLDivElement );
-			} );
-		} );
-
 		it( 'should forward ref on Title', async () => {
 			const user = userEvent;
 			const ref = createRef< HTMLHeadingElement >();

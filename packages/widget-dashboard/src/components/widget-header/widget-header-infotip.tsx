@@ -64,7 +64,6 @@ export const WidgetInfotip = forwardRef<
 				className={ styles[ 'popover-popup' ] }
 				positioner={ <Popover.Positioner side="top" align="start" /> }
 			>
-				<Popover.Arrow />
 				{ ! showTitle && (
 					<VisuallyHidden render={ <Popover.Title /> }>
 						{ title }
