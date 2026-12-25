@@ -144,6 +144,44 @@ describe( 'URLInput', () => {
 			// `{ event }` object `InputControl` passes must not reach callers.
 			expect( onChange ).toHaveBeenLastCalledWith( 'abc', undefined );
 		} );
+
+		it( 'should add `has-suggestions` class only when suggestions are enabled and a fetcher is available', () => {
+			const renderControl = ( { className }: { className: string } ) => (
+				<div data-testid="url-input-control" className={ className } />
+			);
+
+			const { rerender } = render(
+				<URLInput
+					value=""
+					onChange={ () => {} }
+					__experimentalFetchLinkSuggestions={ fetchLinkSuggestions }
+					__experimentalRenderControl={ renderControl }
+				/>
+			);
+
+			const wrapper = screen.getByTestId( 'url-input-control' );
+			expect( wrapper ).toHaveClass( 'has-suggestions' );
+
+			rerender(
+				<URLInput
+					value=""
+					onChange={ () => {} }
+					__experimentalFetchLinkSuggestions={ fetchLinkSuggestions }
+					__experimentalRenderControl={ renderControl }
+					disableSuggestions
+				/>
+			);
+			expect( wrapper ).not.toHaveClass( 'has-suggestions' );
+
+			rerender(
+				<URLInput
+					value=""
+					onChange={ () => {} }
+					__experimentalRenderControl={ renderControl }
+				/>
+			);
+			expect( wrapper ).not.toHaveClass( 'has-suggestions' );
+		} );
 	} );
 
 	describe( 'fetching suggestions', () => {
