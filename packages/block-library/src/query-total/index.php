@@ -45,16 +45,16 @@ function render_block_core_query_total( $attributes, $content, $block ) {
 				$output = sprintf(
 					/* translators: 1: Start index of posts, 2: Total number of posts */
 					__( 'Displaying %1$s of %2$s' ),
-					$start,
-					$max_rows
+					number_format_i18n( $start ),
+					number_format_i18n( $max_rows )
 				);
 			} else {
 				$output = sprintf(
 					/* translators: 1: Start index of posts, 2: End index of posts, 3: Total number of posts */
 					__( 'Displaying %1$s – %2$s of %3$s' ),
-					$start,
-					$end,
-					$max_rows
+					number_format_i18n( $start ),
+					number_format_i18n( $end ),
+					number_format_i18n( $max_rows )
 				);
 			}
 
@@ -62,8 +62,8 @@ function render_block_core_query_total( $attributes, $content, $block ) {
 
 		case 'total-results':
 		default:
-			// translators: %d: number of results.
-			$output = sprintf( _n( '%d result found', '%d results found', $max_rows ), $max_rows );
+			// translators: %s: number of results.
+			$output = sprintf( _n( '%s result found', '%s results found', $max_rows ), number_format_i18n( $max_rows ) );
 			break;
 	}
 
