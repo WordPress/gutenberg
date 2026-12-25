@@ -17,6 +17,128 @@
 			},
 			"additionalProperties": false
 		},
+		"coreBlockNames": {
+			"type": "object",
+			"properties": {
+				"core/accordion": {},
+				"core/accordion-heading": {},
+				"core/accordion-item": {},
+				"core/accordion-panel": {},
+				"core/archives": {},
+				"core/audio": {},
+				"core/avatar": {},
+				"core/block": {},
+				"core/breadcrumbs": {},
+				"core/button": {},
+				"core/buttons": {},
+				"core/calendar": {},
+				"core/categories": {},
+				"core/code": {},
+				"core/column": {},
+				"core/columns": {},
+				"core/comment-author-avatar": {},
+				"core/comment-author-name": {},
+				"core/comment-content": {},
+				"core/comment-date": {},
+				"core/comment-edit-link": {},
+				"core/comment-reply-link": {},
+				"core/comments": {},
+				"core/comments-pagination": {},
+				"core/comments-pagination-next": {},
+				"core/comments-pagination-numbers": {},
+				"core/comments-pagination-previous": {},
+				"core/comments-title": {},
+				"core/comment-template": {},
+				"core/cover": {},
+				"core/details": {},
+				"core/embed": {},
+				"core/file": {},
+				"core/footnotes": {},
+				"core/freeform": {},
+				"core/gallery": {},
+				"core/group": {},
+				"core/heading": {},
+				"core/home-link": {},
+				"core/html": {},
+				"core/icon": {},
+				"core/image": {},
+				"core/latest-comments": {},
+				"core/latest-posts": {},
+				"core/list": {},
+				"core/list-item": {},
+				"core/loginout": {},
+				"core/math": {},
+				"core/media-text": {},
+				"core/missing": {},
+				"core/more": {},
+				"core/navigation": {},
+				"core/navigation-link": {},
+				"core/navigation-overlay-close": {},
+				"core/navigation-submenu": {},
+				"core/nextpage": {},
+				"core/page-list": {},
+				"core/page-list-item": {},
+				"core/paragraph": {},
+				"core/playlist": {},
+				"core/playlist-track": {},
+				"core/post-author": {},
+				"core/post-author-biography": {},
+				"core/post-author-name": {},
+				"core/post-comment": {},
+				"core/post-comments-count": {},
+				"core/post-comments-form": {},
+				"core/post-comments-link": {},
+				"core/post-content": {},
+				"core/post-date": {},
+				"core/post-excerpt": {},
+				"core/post-featured-image": {},
+				"core/post-navigation-link": {},
+				"core/post-template": {},
+				"core/post-terms": {},
+				"core/post-time-to-read": {},
+				"core/post-title": {},
+				"core/preformatted": {},
+				"core/pullquote": {},
+				"core/query": {},
+				"core/query-no-results": {},
+				"core/query-pagination": {},
+				"core/query-pagination-next": {},
+				"core/query-pagination-numbers": {},
+				"core/query-pagination-previous": {},
+				"core/query-title": {},
+				"core/query-total": {},
+				"core/quote": {},
+				"core/read-more": {},
+				"core/rss": {},
+				"core/search": {},
+				"core/separator": {},
+				"core/shortcode": {},
+				"core/site-logo": {},
+				"core/site-tagline": {},
+				"core/site-title": {},
+				"core/social-link": {},
+				"core/social-links": {},
+				"core/spacer": {},
+				"core/tab-list": {},
+				"core/tab-panel": {},
+				"core/tab-panels": {},
+				"core/table": {},
+				"core/tabs": {},
+				"core/tag-cloud": {},
+				"core/template-part": {},
+				"core/term-count": {},
+				"core/term-description": {},
+				"core/term-name": {},
+				"core/term-template": {},
+				"core/terms-query": {},
+				"core/text-columns": {},
+				"core/verse": {},
+				"core/video": {},
+				"core/widget-area": {},
+				"core/legacy-widget": {},
+				"core/widget-group": {}
+			}
+		},
 		"settingsAppearanceToolsProperties": {
 			"type": "object",
 			"properties": {
@@ -536,9 +658,7 @@
 						"units": {
 							"description": "List of units the user can use for spacing values.",
 							"type": "array",
-							"items": {
-								"type": "string"
-							},
+							"items": { "type": "string" },
 							"minItems": 1,
 							"default": [ "px", "em", "rem", "vh", "vw", "%" ]
 						},
@@ -700,9 +820,7 @@
 									},
 									"additionalProperties": false
 								},
-								{
-									"type": "boolean"
-								}
+								{ "type": "boolean" }
 							],
 							"default": false
 						},
@@ -828,9 +946,7 @@
 												},
 												"additionalProperties": false
 											},
-											{
-												"type": "boolean"
-											}
+											{ "type": "boolean" }
 										]
 									}
 								},
@@ -875,9 +991,7 @@
 												"fontWeight": {
 													"description": "List of available font weights, separated by a space.",
 													"oneOf": [
-														{
-															"type": "string"
-														},
+														{ "type": "string" },
 														{
 															"type": "integer"
 														}
@@ -899,9 +1013,7 @@
 												"src": {
 													"description": "Paths or URLs to the font files.",
 													"oneOf": [
-														{
-															"type": "string"
-														},
+														{ "type": "string" },
 														{
 															"type": "array",
 															"items": {
@@ -1077,359 +1189,11 @@
 		"settingsBlocksPropertiesComplete": {
 			"description": "Settings defined on a per-block basis.",
 			"type": "object",
-			"properties": {
-				"core/accordion": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/accordion-heading": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/accordion-item": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/accordion-panel": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/archives": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/audio": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/avatar": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/block": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/breadcrumbs": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/button": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/buttons": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/calendar": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/categories": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/code": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/column": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/columns": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comment-author-avatar": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comment-author-name": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comment-content": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comment-date": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comment-edit-link": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comment-reply-link": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comments": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comments-pagination": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comments-pagination-next": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comments-pagination-numbers": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comments-pagination-previous": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comments-title": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/comment-template": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/cover": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/details": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/embed": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/file": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/footnotes": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/freeform": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/gallery": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/group": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/heading": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/home-link": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/html": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/icon": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/image": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/latest-comments": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/latest-posts": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/list": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/list-item": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/loginout": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/math": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/media-text": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/missing": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/more": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/navigation": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/navigation-link": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/navigation-overlay-close": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/navigation-submenu": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/nextpage": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/page-list": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/page-list-item": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/paragraph": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/playlist": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/playlist-track": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-author": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-author-biography": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-author-name": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-comment": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-comments-count": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-comments-form": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-comments-link": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-content": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-date": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-excerpt": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-featured-image": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-navigation-link": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-template": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-terms": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-time-to-read": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/post-title": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/preformatted": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/pullquote": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/query": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/query-no-results": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/query-pagination": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/query-pagination-next": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/query-pagination-numbers": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/query-pagination-previous": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/query-title": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/query-total": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/quote": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/read-more": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/rss": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/search": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/separator": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/shortcode": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/site-logo": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/site-tagline": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/site-title": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/social-link": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/social-links": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/spacer": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/tab-list": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/tab-panel": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/tab-panels": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/table": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/tabs": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/tag-cloud": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/template-part": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/term-count": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/term-description": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/term-name": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/term-template": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/terms-query": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/text-columns": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/verse": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/video": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/widget-area": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/legacy-widget": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
-				},
-				"core/widget-group": {
-					"$ref": "#/definitions/settingsBlockPropertiesComplete"
+			"allOf": [
+				{
+					"$ref": "#/definitions/coreBlockNames"
 				}
-			},
+			],
 			"patternProperties": {
 				"^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$": {
 					"$ref": "#/definitions/settingsBlockPropertiesComplete"
@@ -1442,9 +1206,7 @@
 			"type": "object",
 			"additionalProperties": {
 				"oneOf": [
-					{
-						"type": "string"
-					},
+					{ "type": "string" },
 					{
 						"type": "number"
 					},
@@ -2123,21 +1885,24 @@
 				}
 			]
 		},
+		"stylesElementsStatePropertiesComplete": {
+			"allOf": [
+				{ "$ref": "#/definitions/stylesPropertiesComplete" },
+				{
+					"type": "object",
+					"properties": { "transform": false }
+				}
+			]
+		},
 		"stylesBlocksPseudoSelectorsProperties": {
 			"type": "object",
 			"properties": {
-				":hover": {
-					"$ref": "#/definitions/stylesPropertiesComplete"
-				},
-				":focus": {
-					"$ref": "#/definitions/stylesPropertiesComplete"
-				},
+				":hover": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				":focus": { "$ref": "#/definitions/stylesPropertiesComplete" },
 				":focus-visible": {
 					"$ref": "#/definitions/stylesPropertiesComplete"
 				},
-				":active": {
-					"$ref": "#/definitions/stylesPropertiesComplete"
-				}
+				":active": { "$ref": "#/definitions/stylesPropertiesComplete" }
 			}
 		},
 		"stylesBlocksPseudoSelectorsPropertyNames": {
@@ -2342,67 +2107,25 @@
 			"type": "object",
 			"properties": {
 				":active": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":any-link": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":focus": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":focus-visible": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":hover": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":link": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":visited": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				}
 			}
 		},
@@ -2434,44 +2157,43 @@
 				":visited"
 			]
 		},
+		"stylesElementsWithPseudoPropertiesComplete": {
+			"allOf": [
+				{
+					"$ref": "#/definitions/stylesProperties"
+				},
+				{
+					"$ref": "#/definitions/stylesElementsPseudoSelectorsProperties"
+				},
+				{
+					"type": "object",
+					"propertyNames": {
+						"anyOf": [
+							{
+								"$ref": "#/definitions/stylesPropertyNames"
+							},
+							{
+								"$ref": "#/definitions/stylesElementsPseudoSelectorsPropertyNames"
+							}
+						]
+					}
+				}
+			]
+		},
 		"stylesSelectPseudoSelectorsProperties": {
 			"type": "object",
 			"properties": {
 				":active": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":focus": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":focus-visible": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":hover": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				}
 			}
 		},
@@ -2482,58 +2204,22 @@
 			"type": "object",
 			"properties": {
 				":focus": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":focus-visible": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":required": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":user-valid": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				":user-invalid": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				},
 				"::placeholder": {
-					"allOf": [
-						{ "$ref": "#/definitions/stylesPropertiesComplete" },
-						{
-							"type": "object",
-							"properties": { "transform": false }
-						}
-					]
+					"$ref": "#/definitions/stylesElementsStatePropertiesComplete"
 				}
 			}
 		},
@@ -2552,207 +2238,21 @@
 			"type": "object",
 			"properties": {
 				"button": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"$ref": "#/definitions/stylesElementsPseudoSelectorsProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									},
-									{
-										"$ref": "#/definitions/stylesElementsPseudoSelectorsPropertyNames"
-									}
-								]
-							}
-						}
-					]
+					"$ref": "#/definitions/stylesElementsWithPseudoPropertiesComplete"
 				},
 				"link": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"$ref": "#/definitions/stylesElementsPseudoSelectorsProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									},
-									{
-										"$ref": "#/definitions/stylesElementsPseudoSelectorsPropertyNames"
-									}
-								]
-							}
-						}
-					]
+					"$ref": "#/definitions/stylesElementsWithPseudoPropertiesComplete"
 				},
-				"heading": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"h1": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"h2": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"h3": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"h4": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"h5": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"h6": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"caption": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"cite": {
-					"allOf": [
-						{
-							"$ref": "#/definitions/stylesProperties"
-						},
-						{
-							"type": "object",
-							"propertyNames": {
-								"anyOf": [
-									{
-										"$ref": "#/definitions/stylesPropertyNames"
-									}
-								]
-							}
-						}
-					]
-				},
-				"label": {
-					"$ref": "#/definitions/stylesPropertiesComplete"
-				},
+				"heading": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"h1": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"h2": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"h3": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"h4": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"h5": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"h6": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"caption": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"cite": { "$ref": "#/definitions/stylesPropertiesComplete" },
+				"label": { "$ref": "#/definitions/stylesPropertiesComplete" },
 				"select": {
 					"allOf": [
 						{
@@ -2830,34 +2330,12 @@
 		"stylesBlocksPropertiesComplete": {
 			"description": "Styles defined on a per-block basis using the block's selector.",
 			"type": "object",
+			"allOf": [
+				{
+					"$ref": "#/definitions/coreBlockNames"
+				}
+			],
 			"properties": {
-				"core/accordion": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/accordion-heading": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/accordion-item": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/accordion-panel": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/archives": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/audio": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/avatar": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/block": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/breadcrumbs": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
 				"core/button": {
 					"allOf": [
 						{
@@ -2900,132 +2378,6 @@
 							}
 						}
 					]
-				},
-				"core/buttons": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/calendar": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/categories": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/code": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/column": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/columns": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comment-author-avatar": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comment-author-name": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comment-content": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comment-date": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comment-edit-link": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comment-reply-link": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comments": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comments-pagination": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comments-pagination-next": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comments-pagination-numbers": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comments-pagination-previous": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comments-title": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/comment-template": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/cover": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/details": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/embed": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/file": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/footnotes": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/freeform": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/gallery": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/group": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/heading": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/home-link": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/html": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/icon": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/image": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/latest-comments": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/latest-posts": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/list": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/list-item": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/loginout": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/math": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/media-text": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/missing": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/more": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/navigation": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
 				},
 				"core/navigation-link": {
 					"allOf": [
@@ -3075,198 +2427,6 @@
 							}
 						}
 					]
-				},
-				"core/navigation-overlay-close": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/navigation-submenu": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/nextpage": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/page-list": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/page-list-item": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/paragraph": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/playlist": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/playlist-track": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-author": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-author-biography": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-author-name": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-comment": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-comments-count": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-comments-form": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-comments-link": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-content": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-date": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-excerpt": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-featured-image": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-navigation-link": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-template": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-terms": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-time-to-read": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/post-title": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/preformatted": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/pullquote": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/query": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/query-no-results": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/query-pagination": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/query-pagination-next": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/query-pagination-numbers": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/query-pagination-previous": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/query-title": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/query-total": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/quote": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/read-more": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/rss": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/search": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/separator": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/shortcode": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/site-logo": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/site-tagline": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/site-title": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/social-link": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/social-links": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/spacer": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/tab-list": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/tab-panel": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/tab-panels": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/table": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/tabs": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/tag-cloud": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/template-part": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/term-count": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/term-description": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/term-name": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/term-template": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/terms-query": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/text-columns": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/verse": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/video": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/widget-area": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/legacy-widget": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/widget-group": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
 				}
 			},
 			"propertyNames": {
@@ -3312,14 +2472,6 @@
 					}
 				}
 			]
-		},
-		"stylesVariationsProperties": {
-			"type": "object",
-			"patternProperties": {
-				"^[a-z][a-z0-9-]*$": {
-					"$ref": "#/definitions/stylesVariationProperties"
-				}
-			}
 		},
 		"stylesVariationProperties": {
 			"allOf": [
@@ -3405,34 +2557,12 @@
 		},
 		"stylesVariationBlocksPropertiesComplete": {
 			"type": "object",
+			"allOf": [
+				{
+					"$ref": "#/definitions/coreBlockNames"
+				}
+			],
 			"properties": {
-				"core/accordion": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/accordion-heading": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/accordion-item": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/accordion-panel": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/archives": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/audio": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/avatar": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/block": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/breadcrumbs": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
 				"core/button": {
 					"allOf": [
 						{
@@ -3472,132 +2602,6 @@
 							}
 						}
 					]
-				},
-				"core/buttons": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/calendar": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/categories": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/code": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/column": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/columns": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comment-author-avatar": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comment-author-name": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comment-content": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comment-date": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comment-edit-link": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comment-reply-link": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comments": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comments-pagination": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comments-pagination-next": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comments-pagination-numbers": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comments-pagination-previous": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comments-title": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/comment-template": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/cover": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/details": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/embed": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/file": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/footnotes": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/freeform": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/gallery": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/group": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/heading": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/home-link": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/html": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/icon": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/image": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/latest-comments": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/latest-posts": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/list": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/list-item": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/loginout": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/math": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/media-text": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/missing": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/more": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/navigation": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
 				},
 				"core/navigation-link": {
 					"allOf": [
@@ -3645,197 +2649,8 @@
 						}
 					]
 				},
-				"core/navigation-overlay-close": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/navigation-submenu": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/nextpage": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/page-list": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/page-list-item": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/paragraph": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/playlist": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/playlist-track": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-author": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-author-biography": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-author-name": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-comment": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-comments-count": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-comments-form": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-comments-link": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-content": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-date": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-excerpt": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-featured-image": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-navigation-link": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-template": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-terms": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-time-to-read": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/post-title": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/preformatted": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/pullquote": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/query": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/query-no-results": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/query-pagination": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/query-pagination-next": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/query-pagination-numbers": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/query-pagination-previous": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/query-title": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
 				"core/query-total": {
 					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
-				},
-				"core/quote": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/read-more": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/rss": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/search": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/separator": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/shortcode": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/site-logo": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/site-tagline": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/site-title": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/social-link": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/social-links": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/spacer": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/tab-list": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/tab-panel": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/tab-panels": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/table": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/tabs": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/tag-cloud": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/template-part": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/term-count": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/term-description": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/term-name": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/term-template": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/terms-query": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/text-columns": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/verse": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/video": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/widget-area": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/legacy-widget": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
-				},
-				"core/widget-group": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
 				}
 			},
 			"propertyNames": {
@@ -3906,9 +2721,7 @@
 		"blockTypes": {
 			"description": "List of block types that can use the block style variation this theme.json file represents.",
 			"type": "array",
-			"items": {
-				"type": "string"
-			}
+			"items": { "type": "string" }
 		},
 		"settings": {
 			"description": "Settings for the block editor and individual blocks. These include things like:\n- Which customization options should be available to the user. \n- The default colors, font sizes... available to the user. \n- CSS custom properties and class names used in styles.\n- And the default layout of the editor (widths and available alignments).",
@@ -3963,7 +2776,7 @@
 							"$ref": "#/definitions/stylesBlocksPropertiesComplete"
 						},
 						"variations": {
-							"$ref": "#/definitions/stylesVariationsProperties"
+							"$ref": "#/definitions/stylesVariationsPropertiesComplete"
 						}
 					}
 				}
@@ -3986,9 +2799,7 @@
 					"postTypes": {
 						"description": "List of post types that can use this custom template.",
 						"type": "array",
-						"items": {
-							"type": "string"
-						},
+						"items": { "type": "string" },
 						"default": [ "page" ]
 					}
 				},
@@ -4023,9 +2834,7 @@
 		"patterns": {
 			"description": "An array of pattern slugs to be registered from the Pattern Directory.",
 			"type": "array",
-			"items": {
-				"type": "string"
-			}
+			"items": { "type": "string" }
 		}
 	},
 	"if": {
