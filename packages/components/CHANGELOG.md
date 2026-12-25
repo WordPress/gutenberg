@@ -10,6 +10,7 @@
 ### Bug Fixes
 
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
+-   `Guide`: Fix the left and right arrow keys changing pages the wrong way in RTL languages ([#89081](https://github.com/WordPress/gutenberg/pull/89081)).
 
 ### Internal
 
