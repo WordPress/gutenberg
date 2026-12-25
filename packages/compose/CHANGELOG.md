@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `useDisabled`: Fix children not receiving focus when they are re-enabled ([#89057](https://github.com/WordPress/gutenberg/pull/89057)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Bug Fixes
