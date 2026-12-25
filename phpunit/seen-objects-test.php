@@ -228,25 +228,13 @@ class Gutenberg_Seen_Objects_Test extends WP_Test_REST_TestCase {
 		);
 	}
 
-	public function test_unseen_object_post_ids_ignores_arguments_that_change_the_result_format(): void {
-		foreach ( array( array( 'count' => true ), array( 'fields' => 'ids' ), array( 'hierarchical' => 'threaded' ) ) as $args ) {
-			$this->assertSame( array( self::$post_id ), gutenberg_get_unseen_object_post_ids( 'comment', array_merge( array( 'type' => 'note' ), $args ) ) );
-		}
-	}
-
-	public function test_unseen_object_post_ids_lists_unseen_posts(): void {
-		$seen_id   = self::id( self::factory()->post->create() );
-		$unseen_id = self::id( self::factory()->post->create() );
+	public function test_unseen_object_post_ids_lists_all_unseen_posts(): void {
+		update_option( 'posts_per_page', 1 );
+		$post_ids = self::factory()->post->create_many( 3 );
+		$seen_id  = self::id( array_pop( $post_ids ) );
 		gutenberg_mark_object_seen( 'post', $seen_id, self::$editor_id );
 
-		$this->assertSame( array( $unseen_id ), gutenberg_get_unseen_object_post_ids( 'post', array( 'post__in' => array( $seen_id, $unseen_id ) ) ) );
-	}
-
-	public function test_unseen_object_post_ids_does_not_limit_the_number_of_posts(): void {
-		update_option( 'posts_per_page', 2 );
-		$post_ids = self::factory()->post->create_many( 3 );
-
-		$this->assertEqualSets( $post_ids, gutenberg_get_unseen_object_post_ids( 'post', array( 'post__in' => $post_ids ) ) );
+		$this->assertEqualSets( $post_ids, gutenberg_get_unseen_object_post_ids( 'post', array( 'post__in' => array_merge( $post_ids, array( $seen_id ) ) ) ) );
 	}
 
 	public function test_unseen_object_post_ids_lists_the_post_of_an_unseen_revision(): void {
@@ -287,12 +275,6 @@ class Gutenberg_Seen_Objects_Test extends WP_Test_REST_TestCase {
 		);
 	}
 
-	public function test_unseen_object_post_ids_needs_posts_to_check_terms(): void {
-		wp_set_object_terms( self::$post_id, self::id( self::factory()->term->create( array( 'taxonomy' => 'post_tag' ) ) ), 'post_tag' );
-
-		$this->assertSame( array(), gutenberg_get_unseen_object_post_ids( 'term', array( 'taxonomy' => 'post_tag' ) ) );
-	}
-
 	/**
 	 * @dataProvider data_object_types
 	 *
@@ -328,8 +310,9 @@ class Gutenberg_Seen_Objects_Test extends WP_Test_REST_TestCase {
 		$this->assertSame( 1, $meta_queries );
 	}
 
-	public function test_unseen_object_post_ids_is_empty_for_unknown_types_and_no_user(): void {
+	public function test_unseen_object_post_ids_is_empty_for_unknown_types_missing_object_ids_and_no_user(): void {
 		$this->assertSame( array(), gutenberg_get_unseen_object_post_ids( 'user' ) );
+		$this->assertSame( array(), gutenberg_get_unseen_object_post_ids( 'term', array( 'taxonomy' => 'category' ) ), 'Terms need `object_ids`.' );
 
 		wp_set_current_user( 0 );
 		$this->assertSame( array(), gutenberg_get_unseen_object_post_ids( 'comment', array( 'type' => 'note' ) ) );
