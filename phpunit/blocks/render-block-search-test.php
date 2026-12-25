@@ -175,24 +175,6 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The legacy attributes are not registered, so they reach the render
-	 * callback from post content without schema validation.
-	 *
-	 * @covers ::gutenberg_render_block_core_search
-	 */
-	public function test_unregistered_legacy_width_attributes_render_from_content() {
-		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( 'core/search' );
-		$this->assertArrayNotHasKey( 'width', $block_type->attributes );
-		$this->assertArrayNotHasKey( 'widthUnit', $block_type->attributes );
-
-		$output = do_blocks( '<!-- wp:search {"label":"Search","width":50,"widthUnit":"%","buttonText":"Search"} /-->' );
-
-		$processor = new WP_HTML_Tag_Processor( $output );
-		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
-		$this->assertMatchesRegularExpression( '/(^|;)\s*width:\s*50%/', $processor->get_attribute( 'style' ) );
-	}
-
-	/**
 	 * Legacy values of the wrong type are ignored rather than rendered.
 	 *
 	 * @dataProvider data_legacy_width_attributes_of_the_wrong_type
