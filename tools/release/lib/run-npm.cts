@@ -9,17 +9,29 @@ module.exports = async function runNpm(
 		cwd,
 		stdio = 'pipe',
 		env,
-	}: { cwd: string; stdio?: 'pipe' | 'inherit'; env?: NodeJS.ProcessEnv }
+		signal: abortSignal,
+	}: {
+		cwd: string;
+		stdio?: 'pipe' | 'inherit';
+		env?: NodeJS.ProcessEnv;
+		signal?: AbortSignal;
+	}
 ) {
+	abortSignal?.throwIfAborted();
 	const child = spawn( 'npm', args, { cwd, stdio, env, windowsHide: true } );
-	const removeExitListener = onExit( () => {
-		child.kill();
-	} );
+	const stop = () => child.kill();
+	const removeExitListener = onExit( stop );
+	// Wait for npm to close before the caller restores the lockfile.
+	abortSignal?.addEventListener( 'abort', stop );
 	const [ [ exitCode, signal ], stdout, stderr ] = await Promise.all( [
 		once( child, 'close' ),
 		child.stdout ? text( child.stdout ) : '',
 		child.stderr ? text( child.stderr ) : '',
-	] ).finally( removeExitListener );
+	] ).finally( () => {
+		removeExitListener();
+		abortSignal?.removeEventListener( 'abort', stop );
+	} );
+	abortSignal?.throwIfAborted();
 	if ( exitCode !== 0 ) {
 		const result = signal
 			? `signal ${ signal }`
