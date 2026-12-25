@@ -333,7 +333,13 @@ test.describe( 'Block Notes: floating notes', () => {
 			const bravo = getParagraph( editor, 'Bravo' );
 			await expect( alphaThread ).toHaveClass( /is-floating/ );
 			await expect( bravoThread ).toHaveClass( /is-floating/ );
-			await editor.selectBlocks( bravo );
+			// Collapse the note: a selected thread stays aligned and pushes
+			// the others away.
+			await page.keyboard.press( 'Escape' );
+			await expect( bravoThread ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
 
 			// The top thread aligns with its block; the other stacks below.
 			await editor.clickBlockToolbarButton( 'Move up' );

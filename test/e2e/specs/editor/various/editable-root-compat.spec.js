@@ -1,6 +1,9 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Editable root block event handler compatibility', () => {
+	// The canvas hosts editing only when the primary input is touch.
+	test.use( { hasTouch: true } );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );

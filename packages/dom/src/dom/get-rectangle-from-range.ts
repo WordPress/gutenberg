@@ -80,28 +80,65 @@ export default function getRectangleFromRange( range: Range ): DOMRect | null {
 		return getRectangleFromRange( range );
 	}
 
+	// A position in an empty text node has no reliable rectangle: Chromium
+	// and WebKit give none, Firefox gives one with no height on the wrong
+	// line. Measure it as the position before that text node.
+	if (
+		startContainer.nodeType === startContainer.TEXT_NODE &&
+		! ( startContainer as Text ).length &&
+		startContainer.parentNode
+	) {
+		range = ownerDocument.createRange();
+		range.setStartBefore( startContainer );
+		range.collapse( true );
+		return getRectangleFromRange( range );
+	}
+
 	// A collapsed range at an element offset has no rectangle. Translate it
 	// to the text offset next to it: the end of the text before or the start
 	// of the text after. When those sit on different lines the caret could
-	// be on either, so return null.
+	// be on either, so return null. Empty text nodes have no rectangle
+	// either, so look past them.
 	if ( startContainer.nodeType !== startContainer.TEXT_NODE ) {
-		let before = startContainer.childNodes[ startOffset - 1 ];
+		const isEmptyText = ( node: Node | null ) =>
+			!! node &&
+			node.nodeType === node.TEXT_NODE &&
+			! ( node as Text ).length;
+		let previous: Node | null =
+			startContainer.childNodes[ startOffset - 1 ] ?? null;
+		while ( isEmptyText( previous ) ) {
+			previous = previous!.previousSibling;
+		}
+		let next: Node | null =
+			startContainer.childNodes[ startOffset ] ?? null;
+		while ( isEmptyText( next ) ) {
+			next = next!.nextSibling;
+		}
+		let before = previous;
 		while ( before?.lastChild ) {
 			before = before.lastChild;
 		}
-		let after = startContainer.childNodes[ startOffset ];
+		let after = next;
 		while ( after?.firstChild ) {
 			after = after.firstChild;
 		}
 
 		let beforeRange;
-		if ( before && before.nodeType === before.TEXT_NODE ) {
+		if (
+			before &&
+			before.nodeType === before.TEXT_NODE &&
+			( before as Text ).length
+		) {
 			beforeRange = ownerDocument.createRange();
 			beforeRange.setStart( before, ( before as Text ).length );
 			beforeRange.collapse( true );
 		}
 		let afterRange;
-		if ( after && after.nodeType === after.TEXT_NODE ) {
+		if (
+			after &&
+			after.nodeType === after.TEXT_NODE &&
+			( after as Text ).length
+		) {
 			afterRange = ownerDocument.createRange();
 			afterRange.setStart( after, 0 );
 			afterRange.collapse( true );
@@ -124,7 +161,23 @@ export default function getRectangleFromRange( range: Range ): DOMRect | null {
 		} else if ( beforeRange ) {
 			range = beforeRange;
 		} else {
-			return null;
+			// With no text on either side, a position just before a line
+			// break is on the line the break ends, such as an empty first
+			// line. The break itself measures that line.
+			if ( ! next || next.nodeName !== 'BR' ) {
+				return null;
+			}
+			const breakRange = ownerDocument.createRange();
+			breakRange.selectNode( next );
+			const breakRect = breakRange.getClientRects()[ 0 ];
+			return breakRect
+				? new window.DOMRect(
+						breakRect.left,
+						breakRect.top,
+						0,
+						breakRect.height
+					)
+				: null;
 		}
 	}
 
