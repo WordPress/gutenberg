@@ -5,13 +5,13 @@ import {
 	store as blocksStore,
 } from '@wordpress/blocks';
 import {
-	__experimentalItem as Item,
+	__experimentalItem as WCItem,
 	__experimentalText as WCText,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { useContext } from '@wordpress/element';
+import { useContext, useRef } from '@wordpress/element';
 import { useViewportMatch } from '@wordpress/compose';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
@@ -46,6 +46,9 @@ export default function BlockBindingsAttributeControl( {
 	const isMobile = useViewportMatch( 'medium', '<' );
 
 	const blockContext = useContext( BlockContext );
+	const previousCompatibleFieldsRef = useRef<
+		Record< string, BlockBindingsField[] >
+	>( {} );
 	const compatibleFields = useSelect(
 		( select ) => {
 			const {
@@ -74,15 +77,38 @@ export default function BlockBindingsAttributeControl( {
 					if ( ! fieldsList?.length ) {
 						return;
 					}
-					const compatibleFieldsList = fieldsList.filter(
-						( field: BlockBindingsField ) =>
-							field.type === attributeType
-					);
+					const compatibleFieldsList = fieldsList
+						.filter(
+							( field: BlockBindingsField ) =>
+								field.type === attributeType
+						)
+						.map(
+							( {
+								label,
+								type,
+								key,
+								args,
+							}: BlockBindingsField ) => ( {
+								label,
+								type,
+								key,
+								args,
+							} )
+						);
 					if ( compatibleFieldsList.length ) {
 						sourceFields[ sourceName ] = compatibleFieldsList;
 					}
 				}
 			);
+			if (
+				fastDeepEqual(
+					sourceFields,
+					previousCompatibleFieldsRef.current
+				)
+			) {
+				return previousCompatibleFieldsRef.current;
+			}
+			previousCompatibleFieldsRef.current = sourceFields;
 			return sourceFields;
 		},
 		[ attribute, blockName, blockContext ]
@@ -145,7 +171,7 @@ export default function BlockBindingsAttributeControl( {
 				<Menu.Trigger
 					disabled={ ! hasCompatibleFields }
 					// @ts-expect-error The trigger passes its children to the item.
-					render={ <Item /> }
+					render={ <WCItem /> }
 				>
 					<VStack
 						className="block-editor-bindings__item"

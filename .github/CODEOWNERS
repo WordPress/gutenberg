@@ -1,5 +1,5 @@
 # Documentation
-/docs                                           @juanmaguitar @fabiankaegy
+/docs                                           @juanmaguitar
 /packages/interactivity/docs                    @juanmaguitar
 
 # Data
@@ -8,7 +8,7 @@
 /packages/data                                  @Mamaduka
 
 # Blocks
-/packages/block-library                         @fabiankaegy
+/packages/block-library
 
 # Editor
 /packages/block-editor                          @ellatrix
@@ -39,6 +39,8 @@
 /packages/design-system-mcp                     @WordPress/gutenberg-components
 /packages/nux                                   @peterwilsoncc
 /packages/dataviews                             @oandregal @gigitux @ntsekouras
+/packages/core-fields							@oandregal
+/packages/core-actions							@oandregal
 /packages/theme                                 @WordPress/gutenberg-components
 /packages/theme-build-tools                     @WordPress/gutenberg-components
 /packages/ui                                    @WordPress/gutenberg-components

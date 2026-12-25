@@ -1175,11 +1175,11 @@
 					"$description": "Solid background color for neutral interactive controls in their disabled state."
 				},
 				"neutral-strong": {
-					"$value": "{wpds-color.primitive.bg.bgFillInverted1}",
+					"$value": "{wpds-color.primitive.bg.bgFillInverted2}",
 					"$description": "Background color for interactive elements with neutral tone and strong emphasis."
 				},
 				"neutral-strong-active": {
-					"$value": "{wpds-color.primitive.bg.bgFillInverted2}",
+					"$value": "{wpds-color.primitive.bg.bgFillInverted1}",
 					"$description": "Background color for interactive elements with neutral tone and strong emphasis that are hovered, focused, or active."
 				},
 				"neutral-strong-disabled": {
@@ -1342,6 +1342,10 @@
 				"neutral": {
 					"$value": "{wpds-color.primitive.bg.fgSurface4}",
 					"$description": "Foreground color for content like text with normal emphasis."
+				},
+				"neutral-strong": {
+					"$value": "{wpds-color.primitive.bg.fgSurface4}",
+					"$description": "Foreground color for content like headings with strong emphasis."
 				},
 				"neutral-weak": {
 					"$value": "{wpds-color.primitive.bg.fgSurface3}",

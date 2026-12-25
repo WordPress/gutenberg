@@ -3,15 +3,15 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
-import type { Field, Form } from '@wordpress/dataviews';
+import type { Form } from '@wordpress/dataviews';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	Popover as WCPopover,
-	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
+import { Stack } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
@@ -40,7 +40,7 @@ export function QuickEditModal( {
 		null
 	);
 	const [ localEdits, setLocalEdits ] = useState< Partial< Post > >( {} );
-	const { record, hasFinishedResolution, canSwitchTemplate } = useSelect(
+	const { record, hasFinishedResolution } = useSelect(
 		( select ) => {
 			const {
 				getEditedEntityRecord,
@@ -60,24 +60,12 @@ export function QuickEditModal( {
 				postId[ 0 ],
 			];
 
-			const { getHomePage, getPostsPageId } = unlock(
-				select( coreDataStore )
-			);
-			const singlePostId = String( postId[ 0 ] );
-			const isPostsPage =
-				singlePostId !== undefined && getPostsPageId() === singlePostId;
-			const isFrontPage =
-				singlePostId !== undefined &&
-				postType === 'page' &&
-				getHomePage()?.postId === singlePostId;
-
 			return {
 				record: getEditedEntityRecord( ...args ),
 				hasFinishedResolution: hasFinished(
 					'getEditedEntityRecord',
 					args
 				),
-				canSwitchTemplate: ! isPostsPage && ! isFrontPage,
 			};
 		},
 		[ postType, postId, isBulk ]
@@ -85,30 +73,7 @@ export function QuickEditModal( {
 	const { editEntityRecord, saveEditedEntityRecord } =
 		useDispatch( coreDataStore );
 
-	const _fields = usePostFields( { postType } );
-	const fields = useMemo(
-		() =>
-			_fields?.map( ( field: Field< Post > ) => {
-				if ( field.id === 'status' ) {
-					return {
-						...field,
-						elements: field.elements?.filter(
-							( element ) => element.value !== 'trash'
-						),
-					};
-				}
-
-				if ( field.id === 'template' ) {
-					return {
-						...field,
-						readOnly: ! canSwitchTemplate,
-					};
-				}
-
-				return field;
-			} ),
-		[ _fields, canSwitchTemplate ]
-	);
+	const fields = usePostFields( { postType } );
 
 	const form = useMemo( (): Form => {
 		if ( ! quickEditForm ) {
@@ -128,24 +93,6 @@ export function QuickEditModal( {
 	}, [ isBulk, quickEditForm ] );
 
 	const onChange = ( edits: Record< string, any > ) => {
-		const currentData = { ...record, ...localEdits };
-
-		if (
-			edits.status &&
-			edits.status !== 'future' &&
-			currentData?.status === 'future' &&
-			new Date( currentData.date as string ) > new Date()
-		) {
-			edits.date = null;
-		}
-		if (
-			edits.status &&
-			edits.status === 'private' &&
-			currentData?.password
-		) {
-			edits.password = '';
-		}
-
 		setLocalEdits( ( prev ) => ( { ...prev, ...edits } ) );
 	};
 	useEffect( () => {
@@ -196,22 +143,27 @@ export function QuickEditModal( {
 					/>
 				) }
 			</div>
-			<HStack className="dataviews-action-modal__quick-edit-footer">
-				<Button
+			<Stack
+				direction="row"
+				align="center"
+				gap="sm"
+				className="dataviews-action-modal__quick-edit-footer"
+			>
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ closeModal }
 				>
 					{ __( 'Cancel' ) }
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					__next40pxDefaultSize
 					variant="primary"
 					onClick={ onSave }
 				>
 					{ __( 'Done' ) }
-				</Button>
-			</HStack>
+				</WCButton>
+			</Stack>
 			{ modalElement &&
 				// Keep popovers inside modal isolation but outside the clipped frame.
 				createPortal( <WCPopover.Slot />, modalElement ) }
