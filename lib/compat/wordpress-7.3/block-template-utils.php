@@ -20,14 +20,13 @@
  * reserved, so they are no longer mistaken for generic custom templates. This
  * mirrors core's dynamic handling of post-format templates in
  * `get_default_block_template_types()`, extending it to custom post types and
- * taxonomies. Because the filter runs for both core's `get_block_templates()`
- * and Gutenberg's `gutenberg_get_block_templates()`, it fixes both code paths.
+ * taxonomies.
  *
  * @see https://github.com/WordPress/gutenberg/issues/79696
  *
- * @param array $default_template_types The default template types.
- * @return array The default template types, extended with post-type- and
- *               taxonomy-specific entries.
+ * @param array<string, array{title: string, description: string}> $default_template_types The default template types.
+ * @return array<string, array{title: string, description: string}> The default template types, extended with
+ *                                                                  post-type- and taxonomy-specific entries.
  */
 function gutenberg_extend_default_template_types_with_registered_types( $default_template_types ) {
 	if ( ! is_array( $default_template_types ) ) {
@@ -39,11 +38,13 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 			continue;
 		}
 
-		$singular_name = ! empty( $post_type->labels->singular_name ) ? $post_type->labels->singular_name : $post_type->name;
+		$singular_name_label = $post_type->labels->singular_name ?? null;
+		$singular_name       = is_string( $singular_name_label ) && '' !== $singular_name_label ? $singular_name_label : $post_type->name;
+		$template_name_label = $post_type->labels->template_name ?? null;
 
 		$default_template_types[ 'single-' . $post_type->name ] = array(
-			'title'       => ! empty( $post_type->labels->template_name )
-				? $post_type->labels->template_name
+			'title'       => is_string( $template_name_label ) && '' !== $template_name_label
+				? $template_name_label
 				: sprintf(
 					/* translators: %s: Post type singular name. */
 					_x( 'Single item: %s', 'Template name', 'gutenberg' ),
@@ -77,11 +78,13 @@ function gutenberg_extend_default_template_types_with_registered_types( $default
 			continue;
 		}
 
-		$singular_name = ! empty( $taxonomy->labels->singular_name ) ? $taxonomy->labels->singular_name : $taxonomy->name;
+		$singular_name_label = $taxonomy->labels->singular_name ?? null;
+		$singular_name       = is_string( $singular_name_label ) && '' !== $singular_name_label ? $singular_name_label : $taxonomy->name;
+		$template_name_label = $taxonomy->labels->template_name ?? null;
 
 		$default_template_types[ 'taxonomy-' . $taxonomy->name ] = array(
-			'title'       => ! empty( $taxonomy->labels->template_name )
-				? $taxonomy->labels->template_name
+			'title'       => is_string( $template_name_label ) && '' !== $template_name_label
+				? $template_name_label
 				: sprintf(
 					/* translators: %s: Taxonomy singular name. */
 					_x( 'Taxonomy: %s', 'Template name', 'gutenberg' ),
