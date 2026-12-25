@@ -1,7 +1,4 @@
 import type { ForwardedRef } from 'react';
-import { extend } from 'colord';
-import namesPlugin from 'colord/plugins/names';
-import a11yPlugin from 'colord/plugins/a11y';
 import clsx from 'clsx';
 import { useInstanceId } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
@@ -33,8 +30,6 @@ import {
 	isMultiplePaletteArray,
 	normalizeColorValue,
 } from './utils';
-
-extend( [ namesPlugin, a11yPlugin ] );
 
 function SinglePalette( {
 	className,
