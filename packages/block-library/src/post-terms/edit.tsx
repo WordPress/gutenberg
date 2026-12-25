@@ -74,7 +74,7 @@ export default function PostTermsEdit( {
 					<PanelBody title={ __( 'Settings' ) }>
 						<SwitchControl
 							label={ __( 'Make terms a link' ) }
-							onChange={ () =>
+							onCheckedChange={ () =>
 								setAttributes( { isLink: ! isLink } )
 							}
 							checked={ isLink }
@@ -87,10 +87,12 @@ export default function PostTermsEdit( {
 					autoComplete="off"
 					label={ __( 'Separator' ) }
 					value={ separator || '' }
-					onChange={ ( nextValue ) => {
-						setAttributes( { separator: nextValue } );
+					onChange={ ( event ) => {
+						setAttributes( { separator: event.target.value } );
 					} }
-					help={ __( 'Enter character(s) used to separate terms.' ) }
+					description={ __(
+						'Enter character(s) used to separate terms.'
+					) }
 				/>
 			</InspectorControls>
 			<div { ...blockProps }>
