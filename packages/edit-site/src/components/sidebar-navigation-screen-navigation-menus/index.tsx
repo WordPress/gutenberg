@@ -1,13 +1,13 @@
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
 import type { Navigation } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { decodeEntities } from '@wordpress/html-entities';
 import {
 	__experimentalItemGroup as ItemGroup,
 	Spinner as WCSpinner,
 } from '@wordpress/components';
 import { navigation } from '@wordpress/icons';
+import { privateApis as blockLibraryPrivateApis } from '@wordpress/block-library';
 import SidebarNavigationScreen from '../sidebar-navigation-screen';
 import SidebarNavigationItem from '../sidebar-navigation-item';
 import { PRELOADED_NAVIGATION_MENUS_QUERY } from './constants';
@@ -21,24 +21,7 @@ import type {
 	SidebarNavigationScreenWrapperProps,
 } from './types';
 
-// Copied from packages/block-library/src/navigation/edit/navigation-menu-selector.jsx.
-function buildMenuLabel( title: string, id: number, status: string ) {
-	if ( ! title ) {
-		/* translators: %s: the index of the menu in the list of menus. */
-		return sprintf( __( '(no title %s)' ), String( id ) );
-	}
-
-	if ( status === 'publish' ) {
-		return decodeEntities( title );
-	}
-
-	return sprintf(
-		// translators: 1: title of the menu. 2: status of the menu (draft, pending, etc.).
-		_x( '%1$s (%2$s)', 'menu label' ),
-		decodeEntities( title ),
-		status
-	);
-}
+const { buildMenuLabel } = unlock( blockLibraryPrivateApis );
 
 export default function SidebarNavigationScreenNavigationMenus( {
 	backPath,

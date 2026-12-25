@@ -11,29 +11,8 @@ import { useMemo, useState } from '@wordpress/element';
 import type { ComponentProps } from 'react';
 import { useEntityRecords } from '@wordpress/core-data';
 import useNavigationMenu from '../use-navigation-menu';
+import buildMenuLabel from '../build-menu-label';
 import type { ClassicMenuRecord, NavigationMenuSelectorProps } from '../types';
-
-function buildMenuLabel(
-	title: string | undefined,
-	id: number,
-	status: string
-) {
-	if ( ! title ) {
-		/* translators: %s: the index of the menu in the list of menus. */
-		return sprintf( __( '(no title %s)' ), String( id ) );
-	}
-
-	if ( status === 'publish' ) {
-		return decodeEntities( title );
-	}
-
-	return sprintf(
-		// translators: 1: title of the menu. 2: status of the menu (draft, pending, etc.).
-		__( '%1$s (%2$s)' ),
-		decodeEntities( title ),
-		status
-	);
-}
 
 function NavigationMenuSelector( {
 	currentMenuId,
