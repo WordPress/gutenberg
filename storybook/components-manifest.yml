@@ -498,6 +498,7 @@
       - cancelButtonText
       - children
       - confirmButtonText
+      - focusOnMount
       - isBusy
       - isOpen
       - onCancel

@@ -12,6 +12,13 @@ export type ConfirmDialogProps = {
 	 */
 	children: ReactNode;
 	/**
+	 * Determines focus behavior when the dialog mounts. See `Modal`'s
+	 * `focusOnMount` prop.
+	 *
+	 * @default true
+	 */
+	focusOnMount?: ModalProps[ 'focusOnMount' ];
+	/**
 	 * Size of the underlying Modal. See `Modal`'s `size` prop.
 	 */
 	size?: ModalProps[ 'size' ];
