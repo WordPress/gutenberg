@@ -1,8 +1,13 @@
-import { __ } from '@wordpress/i18n';
+import { __, isRTL } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import { useInstanceId, useViewportMatch } from '@wordpress/compose';
-import { chevronRight } from '@wordpress/icons';
-import { Composite, MenuGroup, MenuItem, Popover } from '@wordpress/components';
+import { chevronLeft, chevronRight } from '@wordpress/icons';
+import {
+	Composite,
+	MenuGroup,
+	MenuItem,
+	Popover as WCPopover,
+} from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import BlockPreview from '../block-preview';
 import useTransformedPatterns from './use-transformed-patterns';
@@ -37,7 +42,7 @@ function PatternTransformationsMenu( {
 					event.preventDefault();
 					setShowTransforms( ! showTransforms );
 				} }
-				icon={ chevronRight }
+				icon={ isRTL() ? chevronLeft : chevronRight }
 			>
 				{ __( 'Patterns' ) }
 			</MenuItem>
@@ -53,7 +58,7 @@ function PreviewPatternsPopover( {
 
 	return (
 		<div className="block-editor-block-switcher__popover-preview-container">
-			<Popover
+			<WCPopover
 				className="block-editor-block-switcher__popover-preview"
 				placement={ isMobile ? 'bottom' : 'right-start' }
 				offset={ 16 }
@@ -64,7 +69,7 @@ function PreviewPatternsPopover( {
 						onSelect={ onSelect }
 					/>
 				</div>
-			</Popover>
+			</WCPopover>
 		</div>
 	);
 }

@@ -10,12 +10,14 @@ import {
 	__experimentalParseQuantityAndUnitFromRawValue as parseQuantityAndUnitFromRawValue,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
+import { Stack, Text } from '@wordpress/ui';
 import { appendSelectors, getBlockGapCSS } from './utils';
 import { getGapCSSValue, getGapBoxControlValueFromStyle } from '../hooks/gap';
 import { getSpacingPresetCssVar } from '../components/spacing-sizes-control/utils';
 import { cleanEmptyObject, shouldSkipSerialization } from '../hooks/utils';
 import { LAYOUT_DEFINITIONS } from './definitions';
 import type {
+	Layout,
 	LayoutAlignment,
 	LayoutControlProps,
 	LayoutInspectorControlsProps,
@@ -51,6 +53,12 @@ const RANGE_CONTROL_MAX_VALUES: Record< string, number > = {
 	svmax: 100,
 	lvmax: 100,
 	dvmax: 100,
+	cqw: 100,
+	cqh: 100,
+	cqi: 100,
+	cqb: 100,
+	cqmin: 100,
+	cqmax: 100,
 };
 
 const units = [
@@ -305,8 +313,11 @@ export default {
 		}
 
 		if ( shouldOutputGridRows ) {
+			// The aspect ratio gives empty rows a height, so cells are roughly
+			// square. Rows still grow if their content is taller.
 			rules.push(
-				`grid-template-rows: repeat(${ rowCount }, minmax(1rem, auto))`
+				`grid-template-rows: repeat(${ rowCount }, minmax(1rem, 1fr))`,
+				`aspect-ratio: ${ columnCount } / ${ rowCount }`
 			);
 		}
 
@@ -329,6 +340,13 @@ export default {
 	},
 	getOrientation(): string {
 		return 'horizontal';
+	},
+	// Blocks in a manual grid can overlap, so their toolbars show over the grid.
+	capturesToolbars( layout?: Layout ): boolean {
+		return (
+			!! layout?.isManualPlacement &&
+			!! window.__experimentalEnableGridInteractivity
+		);
 	},
 	getAlignments(): LayoutAlignment[] {
 		return [];
@@ -381,42 +399,47 @@ function GridLayoutMinimumWidthControl( {
 			<BaseControl.VisualLabel as="legend">
 				{ __( 'Min. column width' ) }
 			</BaseControl.VisualLabel>
-			<Flex gap={ 4 }>
-				<FlexItem isBlock>
-					<UnitControl
-						onChange={ ( newValue ) => {
-							onChange( {
-								...layout,
-								minimumColumnWidth:
-									newValue === '' ? undefined : newValue,
-							} );
-						} }
-						onUnitChange={ handleUnitChange }
-						// A `null` value shows an empty field.
-						value={ value as string | undefined }
-						units={ units }
-						min={ 0 }
-						label={ __( 'Minimum column width' ) }
-						hideLabelFromVision
-					/>
-				</FlexItem>
-				<FlexItem isBlock>
-					<RangeControl
-						onChange={ handleSliderChange }
-						value={ quantity || 0 }
-						min={ 0 }
-						max={ RANGE_CONTROL_MAX_VALUES[ unit ] || 600 }
-						withInputField={ false }
-						label={ __( 'Minimum column width' ) }
-						hideLabelFromVision
-					/>
-				</FlexItem>
-			</Flex>
-			<p className="components-base-control__help">
-				{ __(
-					'Columns will wrap to fewer per row when they can no longer maintain the minimum width.'
-				) }
-			</p>
+			<Stack direction="column" gap="md">
+				<Flex gap={ 4 }>
+					<FlexItem isBlock>
+						<UnitControl
+							onChange={ ( newValue ) => {
+								onChange( {
+									...layout,
+									minimumColumnWidth:
+										newValue === '' ? undefined : newValue,
+								} );
+							} }
+							onUnitChange={ handleUnitChange }
+							// A `null` value shows an empty field.
+							value={ value as string | undefined }
+							units={ units }
+							min={ 0 }
+							label={ __( 'Minimum column width' ) }
+							hideLabelFromVision
+						/>
+					</FlexItem>
+					<FlexItem isBlock>
+						<RangeControl
+							onChange={ handleSliderChange }
+							value={ quantity || 0 }
+							min={ 0 }
+							max={ RANGE_CONTROL_MAX_VALUES[ unit ] || 600 }
+							withInputField={ false }
+							label={ __( 'Minimum column width' ) }
+							hideLabelFromVision
+						/>
+					</FlexItem>
+				</Flex>
+				<Text
+					render={ <p /> }
+					className="components-base-control__help"
+				>
+					{ __(
+						'Columns will wrap to fewer per row when they can no longer maintain the minimum width.'
+					) }
+				</Text>
+			</Stack>
 		</fieldset>
 	);
 }

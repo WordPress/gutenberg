@@ -53,7 +53,6 @@ export interface PrivateBlockContextValue {
 	isEditingDisabled?: boolean;
 	hasEditableOutline?: boolean;
 	isEditingContentOnlySection?: boolean;
-	defaultClassName?: string;
 	mayDisplayControls?: boolean;
 	mayDisplayParentControls?: boolean;
 	/**
@@ -81,8 +80,8 @@ export interface PrivateBlockContextValue {
 }
 
 export interface BlockCrashBoundaryProps {
-	/** Rendered in place of the children once they throw. */
-	fallback: ReactNode;
+	/** Rendered in place of the children once they throw, given the error. */
+	fallback: ( error: Error ) => ReactNode;
 	children?: ReactNode;
 }
 
@@ -172,7 +171,7 @@ export interface BlockListBlockProps {
 	setAttributes: BlockSetAttributes;
 	onReplace: BlockListBlockOnReplace;
 	onRemove: () => void;
-	onInsertBlocksAfter: ( blocks: Block[] ) => void;
+	onInsertBlocksAfter: ( blocks: Block | Block[] ) => void;
 	onMerge: ( forward?: boolean ) => void;
 	toggleSelection: ( isSelectionEnabled?: boolean ) => void;
 }
@@ -206,6 +205,8 @@ export interface BlockListBlockProviderProps {
 	rootClientId?: string | null;
 	/** The default block shown before the user inserts it. */
 	ghostBlock?: Block;
+	/** The attributes the ghost block renders with. */
+	ghostAttributes?: Block[ 'attributes' ];
 }
 
 /**
