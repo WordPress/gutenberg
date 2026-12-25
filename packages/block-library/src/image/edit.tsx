@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { isBlobURL, createBlobURL } from '@wordpress/blob';
 import { createBlock, getBlockBindingsSource } from '@wordpress/blocks';
 import { Placeholder } from '@wordpress/components';
-import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	BlockIcon,
 	useBlockProps,
@@ -30,8 +30,8 @@ import {
 	useTemporaryURL,
 	useUploadMediaFromBlobURL,
 	useResumeUploadFromMarker,
+	useUploadId,
 } from '../utils/hooks';
-import { unlock } from '../lock-unlock';
 import {
 	getImageCaptionPositionStyles,
 	getImageCaptionViewportCSS,
@@ -162,20 +162,9 @@ export function ImageEdit( {
 	} = useSelect( blockEditorStore );
 	const blockEditingMode = useBlockEditingMode();
 
-	const registry = useRegistry();
 	const { createErrorNotice } = useDispatch( noticesStore );
-
-	function setUploadIdAttribute( uploadId: string ) {
-		/*
-		 * The marker write must not create its own undo level; otherwise
-		 * undoing a finished upload would restore the marker instead of the
-		 * pristine block.
-		 */
-		registry
-			.dispatch( blockEditorStore )
-			.__unstableMarkNextChangeAsNotPersistent();
-		setAttributes( { uploadId } );
-	}
+	const { setUploadId, setUploadIdFromPreview } =
+		useUploadId( setAttributes );
 
 	function onUploadError( message: string ) {
 		/*
@@ -255,25 +244,7 @@ export function ImageEdit( {
 
 		if ( isBlobURL( singleMedia.url ) ) {
 			setTemporaryURL( singleMedia.url );
-
-			/*
-			 * A placeholder-initiated upload bypasses
-			 * useUploadMediaFromBlobURL, so no durable marker was written.
-			 * Adopt the queue item's marker so the upload can be reconnected
-			 * to this block after a reload. Overwrites a stale marker (e.g.
-			 * left behind by undoing a previous upload) so the block always
-			 * points at its current upload.
-			 */
-			const item = unlock(
-				registry.select( uploadStore )
-			).getItemByPreviewUrl( singleMedia.url );
-			if ( item && item.id !== attributes.uploadId ) {
-				setUploadIdAttribute( item.id );
-				unlock( registry.dispatch( uploadStore ) ).updateItem(
-					item.id,
-					{ isReconnectable: true }
-				);
-			}
+			setUploadIdFromPreview( singleMedia.url, attributes.uploadId );
 			return;
 		}
 
@@ -377,7 +348,7 @@ export function ImageEdit( {
 		allowedTypes: ALLOWED_MEDIA_TYPES,
 		onChange: onSelectImage,
 		onError: onUploadError,
-		onUploadStart: setUploadIdAttribute,
+		onUploadStart: setUploadId,
 	} );
 
 	const resumePreviewURL = useResumeUploadFromMarker( {

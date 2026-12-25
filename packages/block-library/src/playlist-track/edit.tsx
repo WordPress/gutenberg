@@ -31,6 +31,8 @@ import {
 	useTemporaryURL,
 	useToolsPanelDropdownMenuProps,
 	useUploadMediaFromBlobURL,
+	useResumeUploadFromMarker,
+	useUploadId,
 } from '../utils/hooks';
 import { MediaControl } from '../utils/media-control';
 import type { MediaTrack, MediaTrackImage } from '../playlist/types';
@@ -51,6 +53,8 @@ const PlaylistTrackEdit = ( {
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
+	const { setUploadId, setUploadIdFromPreview } =
+		useUploadId( setAttributes );
 	// Temporary object URL while a track image upload is in progress. Matches
 	// the Image block: never persist blob: URLs into attributes (they get
 	// revoked). MediaControl receives the persisted image URL only; this flag
@@ -86,8 +90,19 @@ const PlaylistTrackEdit = ( {
 
 		// Set temporaryURL back to default state
 		setTemporaryURL( undefined );
+		setAttributes( { blob: undefined, uploadId: undefined } );
 	}
-	const hasTrackSource = !! src || !! temporaryURL;
+
+	// A track whose resumed upload fails stays, so its file can be chosen again.
+	const resumePreviewURL = useResumeUploadFromMarker( {
+		uploadId: attributes.uploadId,
+		onChange: onSelectTrack,
+		onError: onUploadError,
+	} );
+
+	// Show the recreated preview while a resumed upload is pending.
+	const previewURL = temporaryURL || resumePreviewURL;
+	const hasTrackSource = !! src || !! previewURL;
 
 	useEffect( () => {
 		if (
@@ -113,6 +128,7 @@ const PlaylistTrackEdit = ( {
 		onError: ( message ) => {
 			onUploadError( message, { removeTrackOnError: true } );
 		},
+		onUploadStart: setUploadId,
 	} );
 
 	function onSelectTrack( media?: MediaTrack ) {
@@ -121,18 +137,20 @@ const PlaylistTrackEdit = ( {
 		if ( ! media || ! mediaUrl ) {
 			// The upload failed. Only clear the temporary blob URL, so a failed
 			// replacement leaves the current track and its details intact.
-			setAttributes( { blob: undefined } );
+			setAttributes( { blob: undefined, uploadId: undefined } );
 			setTemporaryURL( undefined );
 			return;
 		}
 
 		if ( isBlobURL( mediaUrl ) ) {
 			setTemporaryURL( mediaUrl );
+			setUploadIdFromPreview( mediaUrl, attributes.uploadId );
 			return;
 		}
 
 		setAttributes( {
 			blob: undefined,
+			uploadId: undefined,
 			...getTrackAttributes( media ),
 		} );
 		setTemporaryURL( undefined );
@@ -143,6 +161,7 @@ const PlaylistTrackEdit = ( {
 		// the track returns to its placeholder.
 		setAttributes( {
 			blob: undefined,
+			uploadId: undefined,
 			id: undefined,
 			src: undefined,
 			album: undefined,
@@ -248,7 +267,7 @@ const PlaylistTrackEdit = ( {
 						onSelect={ onSelectTrack }
 						onError={ onUploadError }
 						onReset={ onResetTrack }
-						isUploading={ !! temporaryURL }
+						isUploading={ !! previewURL }
 						emptyLabel={ __( 'Add audio' ) }
 					/>
 				</ToolsPanelItem>
@@ -456,7 +475,7 @@ const PlaylistTrackEdit = ( {
 							</span>
 						) }
 						{ length }
-						{ !! temporaryURL && (
+						{ !! previewURL && (
 							<WCSpinner className="wp-block-playlist-track__spinner" />
 						) }
 					</span>

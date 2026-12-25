@@ -145,13 +145,13 @@ test.describe( 'Upload save lock', () => {
 			await route.continue();
 		} );
 
-		// Insert an audio block and start uploading.
-		await editor.insertBlock( { name: 'core/audio' } );
-		const audioBlock = editor.canvas.locator(
-			'role=document[name="Block: Audio"i]'
+		// A Cover block can't be reconnected to its upload.
+		await editor.insertBlock( { name: 'core/cover' } );
+		const coverBlock = editor.canvas.locator(
+			'role=document[name="Block: Cover"i]'
 		);
-		const tmpFile = await createTempFile( AUDIO_FILE );
-		await audioBlock
+		const tmpFile = await createTempFile( IMAGE_FILE );
+		await coverBlock
 			.locator( 'data-testid=form-file-upload-input' )
 			.setInputFiles( tmpFile );
 
@@ -175,8 +175,8 @@ test.describe( 'Upload save lock', () => {
 		resolveUpload();
 
 		// Wait for the file to finish uploading.
-		const audio = audioBlock.locator( 'audio' );
-		await expect( audio ).toHaveAttribute( 'src', /^https?:\/\//, {
+		const image = coverBlock.locator( 'img' );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
 			timeout: 30_000,
 		} );
 
@@ -269,12 +269,12 @@ test.describe( 'Upload save lock', () => {
 			await route.continue();
 		} );
 
-		await editor.insertBlock( { name: 'core/audio' } );
-		const audioBlock = editor.canvas.locator(
-			'role=document[name="Block: Audio"i]'
+		await editor.insertBlock( { name: 'core/cover' } );
+		const coverBlock = editor.canvas.locator(
+			'role=document[name="Block: Cover"i]'
 		);
-		const tmpFile = await createTempFile( AUDIO_FILE );
-		await audioBlock
+		const tmpFile = await createTempFile( IMAGE_FILE );
+		await coverBlock
 			.locator( 'data-testid=form-file-upload-input' )
 			.setInputFiles( tmpFile );
 
@@ -303,8 +303,8 @@ test.describe( 'Upload save lock', () => {
 		// Clean up: let the upload complete.
 		resolveUpload();
 
-		const audio = audioBlock.locator( 'audio' );
-		await expect( audio ).toHaveAttribute( 'src', /^https?:\/\//, {
+		const image = coverBlock.locator( 'img' );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
 			timeout: 30_000,
 		} );
 	} );

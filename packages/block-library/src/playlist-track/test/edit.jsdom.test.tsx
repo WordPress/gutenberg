@@ -570,8 +570,12 @@ describe( 'PlaylistTrackEdit', () => {
 
 		expect( createErrorNotice ).toHaveBeenCalled();
 		expect( removeBlock ).not.toHaveBeenCalled();
-		// The original track is left untouched, so its source still plays.
-		expect( setAttributes ).not.toHaveBeenCalled();
+		// Only the upload is cleared, so the original source still plays.
+		expect( setAttributes ).toHaveBeenCalledTimes( 1 );
+		expect( setAttributes.mock.calls[ 0 ][ 0 ] ).toStrictEqual( {
+			blob: undefined,
+			uploadId: undefined,
+		} );
 		expect(
 			screen.getByRole( 'button', { name: /Song One/ } )
 		).toBeInTheDocument();
@@ -587,6 +591,7 @@ describe( 'PlaylistTrackEdit', () => {
 		// details, also fail the assertion.
 		expect( setAttributes.mock.calls[ 0 ][ 0 ] ).toStrictEqual( {
 			blob: undefined,
+			uploadId: undefined,
 		} );
 	} );
 
