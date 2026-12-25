@@ -26,6 +26,7 @@
 -   Keep the selection inside controlled inner blocks when the root blocks are reset ([#89011](https://github.com/WordPress/gutenberg/pull/89011)).
 -   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
 -   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
+-   Navigation Submenu: Show the Hover, Focus, Focus-visible, and Active states for the block ([#87761](https://github.com/WordPress/gutenberg/pull/87761)).
 
 ### Internal
 
@@ -118,7 +119,6 @@
 -   Inspector: Show the Styles tab for blocks whose only style controls are in the `background`, `filter` or `elements` groups ([#87403](https://github.com/WordPress/gutenberg/pull/87403)).
 -   RichText: Hide the slash inserter in a block that cannot be removed, instead of throwing when an item is picked ([#87152](https://github.com/WordPress/gutenberg/pull/87152)).
 -   Block toolbar: Return focus to the block with Tab or Escape after a toolbar action replaces the block's element, such as changing a heading's level ([#87360](https://github.com/WordPress/gutenberg/pull/87360)).
--   Navigation Submenu: Show the Hover, Focus, Focus-visible, and Active states for the block ([#87761](https://github.com/WordPress/gutenberg/pull/87761)).
 -   RichText: Pasting formatted text into text with the same kind of format, such as bold into bold or one text color into another, no longer nests the tags ([#73912](https://github.com/WordPress/gutenberg/pull/73912)).
 -   Restore drops into specific Canvas cells and support dragging multiple selected blocks into or within a Canvas ([#86998](https://github.com/WordPress/gutenberg/pull/86998)).
 

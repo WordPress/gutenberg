@@ -210,6 +210,36 @@ const VALID_BLOCK_PSEUDO_SELECTORS: Record< string, string[] > = {
 	],
 };
 
+// Blocks whose pseudo-states belong to a part of the block. `state` replaces
+// the pseudo-selector, `%s`, and `target` names the elements to style. Keep in
+// sync with WP_Theme_JSON_Gutenberg::BLOCK_PSEUDO_SELECTOR_PARTS.
+const BLOCK_PSEUDO_SELECTOR_PARTS: Record<
+	string,
+	{ state: string; target: string }
+> = {
+	'core/navigation-submenu': {
+		state: ':not(.wp-block-navigation__submenu-container):has(> :not(.wp-block-navigation__submenu-container)%s)',
+		target: ' > :not(.wp-block-navigation__submenu-container):not(.wp-block-navigation__submenu-container):not(ul)',
+	},
+};
+
+// Mirror of the PHP `get_block_pseudo_selector_suffix()`.
+function getBlockPseudoSelectorSuffix(
+	blockName: string | undefined,
+	pseudoSelector: string
+): string {
+	const parts = BLOCK_PSEUDO_SELECTOR_PARTS[ blockName ?? '' ];
+	if ( ! parts ) {
+		return pseudoSelector;
+	}
+
+	// The editable label in the editor is a descendant of the link.
+	return parts.state.replace(
+		'%s',
+		pseudoSelector === ':focus' ? ':focus-within' : pseudoSelector
+	);
+}
+
 // The valid pseudo-selectors that can be used for elements.
 // Keep in sync with WP_Theme_JSON_Gutenberg::VALID_ELEMENT_PSEUDO_SELECTORS.
 const VALID_ELEMENT_PSEUDO_SELECTORS: Record< string, string[] > = {
@@ -1093,6 +1123,13 @@ function getPseudoStyleNodes( node: StylesNode ): StylesNode[] {
 		const defaultPseudoStyles =
 			name && mediaQuery ? baseStyles?.[ 0 ]?.[ pseudoSelector ] : null;
 
+		const selectorSuffix = getBlockPseudoSelectorSuffix(
+			name,
+			pseudoSelector
+		);
+		// A retargeted state styles the block itself, so it has no feature selectors.
+		const usesFeatureSelectors = selectorSuffix === pseudoSelector;
+
 		return [
 			{
 				styles: JSON.parse( JSON.stringify( pseudoStyles ) ),
@@ -1103,10 +1140,12 @@ function getPseudoStyleNodes( node: StylesNode ): StylesNode[] {
 				],
 				sourceStyles: sourceStyles?.[ pseudoSelector ],
 				selector,
-				selectorSuffix: pseudoSelector,
+				selectorSuffix,
 				mediaQuery,
 				featureSelectors:
-					featureSelectors && typeof featureSelectors !== 'string'
+					usesFeatureSelectors &&
+					featureSelectors &&
+					typeof featureSelectors !== 'string'
 						? featureSelectors
 						: undefined,
 				name,
@@ -1141,10 +1180,15 @@ function getPseudoRuleSelector(
 	if ( isPseudoElementSelector( pseudoSelector ) ) {
 		return `:root :where(${ baseSelector })${ pseudoSelector }`;
 	}
-	return `:root :where(${ appendToSelector(
+	const ruleSelector = `:root :where(${ appendToSelector(
 		baseSelector,
 		pseudoSelector
 	) })`;
+	// A state which styles part of a block adds that part after the wrapper.
+	const parts = Object.values( BLOCK_PSEUDO_SELECTOR_PARTS ).find(
+		( { state } ) => pseudoSelector.startsWith( state.split( '%s' )[ 0 ] )
+	);
+	return `${ ruleSelector }${ parts?.target ?? '' }`;
 }
 
 /**

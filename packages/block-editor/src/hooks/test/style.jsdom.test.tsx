@@ -417,6 +417,64 @@ describe( 'getBlockStateStylesCSS', () => {
 	} );
 } );
 
+describe( 'getBlockStateStylesCSS for a navigation submenu', () => {
+	const name = 'core/navigation-submenu';
+	const container =
+		'.wp-block-navigation-submenu > .wp-block-navigation__submenu-container';
+	const styles = { color: { text: '#00c62e' } };
+
+	beforeEach( () => {
+		registerBlockType( name, {
+			apiVersion: 3,
+			title: 'Submenu',
+			category: 'design',
+			attributes: {},
+			selectors: { color: container },
+			save: () => null,
+		} );
+	} );
+
+	afterEach( () => {
+		unregisterBlockType( name );
+	} );
+
+	it( 'applies a pseudo-state to the link and toggle rather than the dropdown', () => {
+		const css = getBlockStateStylesCSS( styles, {
+			name,
+			baseSelector: '.item',
+			state: ':hover',
+		} );
+
+		expect( css ).toContain(
+			'.item:not(.wp-block-navigation__submenu-container):has(> :not(.wp-block-navigation__submenu-container):hover) > :not(.wp-block-navigation__submenu-container):not(.wp-block-navigation__submenu-container):not(ul)'
+		);
+		expect( css ).not.toContain( 'submenu-container:hover' );
+	} );
+
+	it( 'previews a pseudo-state on the link and toggle', () => {
+		const css = getBlockStateStylesCSS( styles, {
+			name,
+			baseSelector: '.item',
+			previewState: ':hover',
+		} );
+
+		expect( css ).toContain(
+			'.item > :not(.wp-block-navigation__submenu-container):not(.wp-block-navigation__submenu-container):not(ul) {'
+		);
+	} );
+
+	it( 'keeps resting colors on the dropdown', () => {
+		const css = getBlockStateStylesCSS( styles, {
+			name,
+			baseSelector: '.item',
+		} );
+
+		expect( css ).toContain(
+			'.item > .wp-block-navigation__submenu-container'
+		);
+	} );
+} );
+
 describe( 'getStateStylesCSS under a text clip', () => {
 	const textClipBase = { background: { backgroundClip: 'text' } };
 

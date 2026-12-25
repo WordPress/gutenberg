@@ -424,6 +424,52 @@ describe( 'global styles renderer', () => {
 	} );
 
 	describe( 'transformToStyles', () => {
+		it( 'applies navigation submenu pseudo-states to the link and toggle rather than the dropdown', () => {
+			const css = transformToStyles(
+				{
+					styles: {
+						blocks: {
+							'core/navigation-submenu': {
+								color: { text: '#656565' },
+								':hover': { color: { text: '#00c62e' } },
+								':focus': { color: { text: '#ff0000' } },
+							},
+						},
+					},
+					// The `blocks` type only declares `:hover`.
+				} as Parameters< typeof transformToStyles >[ 0 ],
+				{
+					'core/navigation-submenu': {
+						name: 'core/navigation-submenu',
+						selector: '.wp-block-navigation-submenu',
+						featureSelectors: {
+							color: '.wp-block-navigation-submenu > .wp-block-navigation__submenu-container',
+						},
+					},
+				},
+				false,
+				false,
+				true,
+				true,
+				{ variationStyles: false, marginReset: false }
+			);
+			const target =
+				' > :not(.wp-block-navigation__submenu-container):not(.wp-block-navigation__submenu-container):not(ul)';
+			const item =
+				'.wp-block-navigation-submenu:not(.wp-block-navigation__submenu-container):has(> :not(.wp-block-navigation__submenu-container)';
+
+			expect( css ).toContain(
+				':root :where(.wp-block-navigation-submenu > .wp-block-navigation__submenu-container){color: #656565;}'
+			);
+			expect( css ).toContain(
+				`:root :where(${ item }:hover))${ target }{color: #00c62e;}`
+			);
+			expect( css ).toContain(
+				`:root :where(${ item }:focus-within))${ target }{color: #ff0000;}`
+			);
+			expect( css ).not.toContain( 'submenu-container:hover' );
+		} );
+
 		const minimalStyleOptions = {
 			blockGap: false,
 			blockStyles: true,

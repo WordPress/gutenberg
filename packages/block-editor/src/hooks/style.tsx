@@ -53,7 +53,10 @@ import {
 } from './block-style-state';
 import { getVariationMatches } from './block-style-variation';
 import { VALID_BLOCK_PSEUDO_STATES } from './states';
-import { buildScopedBlockSelector } from './state-utils';
+import {
+	buildScopedBlockSelector,
+	getBlockPseudoSelectorSuffix,
+} from './state-utils';
 import { scopeSelector } from '../components/global-styles/utils';
 import { useBlockEditingMode } from '../components/block-editing-mode';
 import { useSettings } from '../components/use-settings';
@@ -481,10 +484,11 @@ function addStyleGroup(
 
 function getStateStyleGroups(
 	stateStyles: PanelStyle | undefined,
-	name: string
+	name: string,
+	useFeatureSelectors: boolean
 ) {
 	const blockSelectors: NonNullable< BlockType[ 'selectors' ] > =
-		getBlockType( name )?.selectors || {};
+		( useFeatureSelectors && getBlockType( name )?.selectors ) || {};
 	const groups = new Map< string, StyleGroup >();
 
 	Object.entries( stateStyles || {} ).forEach(
@@ -562,7 +566,12 @@ export function getBlockStateStylesCSS(
 	stateStyles: PanelStyle | undefined,
 	options: StateStylesCSSOptions
 ) {
-	const { name, baseSelector, state = '' } = options;
+	const { name, baseSelector, state = '', previewState = '' } = options;
+	const { suffix } = getBlockPseudoSelectorSuffix( name, state );
+	const { target, replacesFeatureSelectors } = getBlockPseudoSelectorSuffix(
+		name,
+		state || previewState
+	);
 	// Mirror of the PHP gate: only a block that supports the clip can sit
 	// under a text clip to escape.
 	const baseStyle = hasBlockSupport( name, [
@@ -571,7 +580,11 @@ export function getBlockStateStylesCSS(
 	] )
 		? ( options.baseStyle ?? {} )
 		: undefined;
-	const rules = getStateStyleGroups( stateStyles, name )
+	const rules = getStateStyleGroups(
+		stateStyles,
+		name,
+		! replacesFeatureSelectors
+	)
 		.map( ( { selector: blockSelector, style } ) =>
 			getStateStylesCSS(
 				// Grouping keeps the shape of the state styles.
@@ -579,7 +592,7 @@ export function getBlockStateStylesCSS(
 				buildScopedBlockSelector(
 					baseSelector,
 					blockSelector,
-					state,
+					`${ suffix }${ target }`,
 					name
 				),
 				baseStyle
@@ -1230,6 +1243,7 @@ function BlockStyleControls( {
 		return getBlockStateStylesCSS( stateValue, {
 			name,
 			baseSelector: `[data-block="${ clientId }"]`,
+			previewState: selectedState?.pseudo,
 			baseStyle: mergeStyleObjects(
 				getGlobalBlockBaseStyle( globalBlockStyles, className, [
 					...pseudoStates,
