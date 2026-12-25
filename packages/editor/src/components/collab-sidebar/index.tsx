@@ -1,10 +1,13 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useRef, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { useViewportMatch } from '@wordpress/compose';
 import { __experimentalUseSlot as useSlot } from '@wordpress/components';
-import { useShortcut } from '@wordpress/keyboard-shortcuts';
+import {
+	useShortcut,
+	store as keyboardShortcutsStore,
+} from '@wordpress/keyboard-shortcuts';
 import { comment as commentIcon } from '@wordpress/icons';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as interfaceStore } from '@wordpress/interface';
@@ -84,6 +87,9 @@ function NotesSidebar( {
 
 	const { enableComplementaryArea } = useDispatch( interfaceStore );
 	const { set: setPreference } = useDispatch( preferencesStore );
+	const { registerShortcut, unregisterShortcut } = useDispatch(
+		keyboardShortcutsStore
+	);
 	const pickNote = usePickNote( { drafts, onDiscard } );
 
 	const areNotesHidden = notesDisplayMode === 'hidden';
@@ -148,6 +154,21 @@ function NotesSidebar( {
 			isApproved: false,
 		} );
 	}
+
+	useEffect( () => {
+		registerShortcut( {
+			name: 'core/editor/new-note',
+			category: 'block',
+			description: __( 'Add a new note.' ),
+			keyCombination: {
+				modifier: 'primaryAlt',
+				character: 'm',
+			},
+		} );
+		return () => {
+			unregisterShortcut( 'core/editor/new-note' );
+		};
+	}, [ registerShortcut, unregisterShortcut ] );
 
 	useShortcut(
 		'core/editor/new-note',

@@ -900,6 +900,18 @@ test.describe( 'Block Notes', () => {
 			await expect( thread ).toBeVisible();
 			await expect( thread ).toBeFocused();
 		} );
+
+		test( 'lists the add note shortcut in the Keyboard Shortcuts modal', async ( {
+			page,
+			pageUtils,
+		} ) => {
+			await pageUtils.pressKeys( 'access+h' );
+			const dialog = page.getByRole( 'dialog', {
+				name: 'Keyboard shortcuts',
+			} );
+			await expect( dialog ).toBeVisible();
+			await expect( dialog.getByText( 'Add a new note.' ) ).toBeVisible();
+		} );
 	} );
 
 	test.describe( 'Emoji Reactions', () => {
@@ -3255,5 +3267,68 @@ test.describe( 'Block Notes', () => {
 				editor.canvas.getByRole( 'document', { name: 'Block: Embed' } )
 			).toHaveCSS( 'background-color', tint, { pseudo: 'after' } );
 		} );
+	} );
+} );
+
+test.describe( 'Block Notes keyboard shortcut on unsupported post types', () => {
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllBlocks();
+	} );
+
+	test( 'does not register or trigger the add note shortcut when editor.notes is unsupported', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		requestUtils,
+	} ) => {
+		const pattern = await requestUtils.createBlock( {
+			title: 'Pattern without notes support',
+			content:
+				'<!-- wp:paragraph --><p>Pattern content</p><!-- /wp:paragraph -->',
+			status: 'publish',
+		} );
+
+		await admin.editPost( pattern.id );
+
+		const notesSupport = await page.evaluate( async () => {
+			const postType = await window.wp.data
+				.resolveSelect( 'core' )
+				.getPostType( 'wp_block' );
+			const supports = postType?.supports;
+			if ( supports?.[ 'editor.notes' ] !== undefined ) {
+				return !! supports[ 'editor.notes' ];
+			}
+			const [ subProperties ] = Array.isArray( supports?.editor )
+				? supports.editor
+				: [];
+			return Array.isArray( subProperties )
+				? subProperties.includes( 'notes' )
+				: !! subProperties?.notes;
+		} );
+		expect( notesSupport ).toBe( false );
+
+		await pageUtils.pressKeys( 'access+h' );
+		const dialog = page.getByRole( 'dialog', {
+			name: 'Keyboard shortcuts',
+		} );
+		await expect( dialog ).toBeVisible();
+		await expect( dialog.getByText( 'Add a new note.' ) ).toBeHidden();
+		await pageUtils.pressKeys( 'access+h' );
+		await expect( dialog ).toBeHidden();
+
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		);
+		await pageUtils.pressKeys( 'primaryAlt+m' );
+
+		await expect(
+			page.getByRole( 'textbox', { name: 'New note', exact: true } )
+		).toBeHidden();
+		await expect(
+			page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'heading', { name: 'All notes', exact: true } )
+		).toBeHidden();
 	} );
 } );
