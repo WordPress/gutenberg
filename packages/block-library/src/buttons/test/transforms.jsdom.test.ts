@@ -5,9 +5,9 @@ import {
 	switchToBlockType,
 } from '@wordpress/blocks';
 import type { BlockConfiguration } from '@wordpress/blocks';
+import { metadata, settings } from '../index';
 import buttonMetadata from '../../button/block.json';
 import paragraphMetadata from '../../paragraph/block.json';
-import buttonsMetadata from '../block.json';
 import transforms from '../transforms';
 
 const isMatch = transforms!
@@ -31,10 +31,10 @@ describe( 'Paragraph to Buttons transform', () => {
 		registerBlockType( buttonMetadata as BlockConfiguration, {
 			edit: () => null,
 		} );
-		registerBlockType( buttonsMetadata as BlockConfiguration, {
-			edit: () => null,
-			transforms,
-		} );
+		registerBlockType(
+			metadata as BlockConfiguration,
+			settings as Partial< BlockConfiguration >
+		);
 
 		const paragraph = createBlock( 'core/paragraph', {
 			content:
