@@ -193,9 +193,17 @@ function ComboboxControl( props: ComboboxControlProps ) {
 
 			switch ( event.code ) {
 				case 'Enter':
-					if ( selectedSuggestion ) {
-						onSuggestionSelected( selectedSuggestion );
+					if ( isExpanded ) {
+						// Do not submit a parent form while the list is open.
 						preventDefault = true;
+						// Only select an option that the list shows.
+						if (
+							! isLoading &&
+							selectedSuggestion &&
+							matchingSuggestions.includes( selectedSuggestion )
+						) {
+							onSuggestionSelected( selectedSuggestion );
+						}
 					}
 					break;
 				case 'ArrowUp':

@@ -12,6 +12,10 @@
 
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 
+### Bug Fixes
+
+-   `ComboboxControl`: Enter selects an option only while the suggestions list shows it. Before, Enter could select an option the user could not see: one highlighted for earlier input when no option matched, or one picked while the list was closed or loading ([#88059](https://github.com/WordPress/gutenberg/pull/88059)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
