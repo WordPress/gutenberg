@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   The default error placeholder now shows a `Notice` from `@wordpress/ui` with the block icon and title.
+-   The default error placeholder now shows a `Notice` from `@wordpress/ui` with the block icon and title ([#89086](https://github.com/WordPress/gutenberg/pull/89086)).
 
 ## 7.4.0 (2026-12-16)
 
