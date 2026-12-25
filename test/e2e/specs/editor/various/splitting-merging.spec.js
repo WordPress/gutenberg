@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
@@ -242,6 +239,307 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 		);
 	} );
 
+	test( 'should forward delete an empty heading without transforming the next block', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/heading' } );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'My paragraph' );
+		await page.keyboard.press( 'ArrowUp' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/heading', attributes: { content: '' } },
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'My paragraph' },
+			},
+		] );
+
+		await page.keyboard.press( 'Delete' );
+		// The caret lands at the start of the surviving paragraph.
+		await page.keyboard.type( '‸' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: '‸My paragraph' },
+			},
+		] );
+	} );
+
+	test( 'should forward delete an empty heading before an empty paragraph', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/heading' } );
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Heading' } )
+			.click();
+
+		await page.keyboard.press( 'Delete' );
+		// Typing proves the surviving block: the empty heading is removed
+		// and the caret sits in the empty default paragraph.
+		await page.keyboard.type( '2' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: '2' } },
+			] );
+	} );
+
+	test( 'should forward delete an empty block before a block locked against removal', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/heading' } );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Heading' } )
+			.click();
+
+		await page.keyboard.press( 'Delete' );
+		// The caret lands at the start of the locked paragraph.
+		await page.keyboard.type( '‸' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: '‸Locked', lock: { remove: true } },
+			},
+		] );
+	} );
+
+	test( 'should not merge a block locked against removal into the previous block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.filter( { hasText: 'Locked' } )
+			.click();
+
+		// Typing after each deletion attempt proves that both blocks are
+		// still there and that the caret did not move.
+		await pageUtils.pressKeys( 'primary+ArrowLeft' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.type( '2' );
+
+		// Move to the end of the first paragraph.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 2 } );
+		await page.keyboard.press( 'Delete' );
+		await page.keyboard.type( '1' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'First1' } },
+			{
+				name: 'core/paragraph',
+				attributes: { content: '2Locked', lock: { remove: true } },
+			},
+		] );
+	} );
+
+	test( 'should place the caret in the next block on forward delete from an empty paragraph', async ( {
+		editor,
+		page,
+	} ) => {
+		for ( const content of [ 'first', '', '', 'last' ] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Empty block' } )
+			.first()
+			.click();
+
+		// Forward delete removes the empty block; the caret must move to
+		// the start of the next block, not the end of the previous one,
+		// so repeated presses keep deleting forward.
+		await page.keyboard.press( 'Delete' );
+		await page.keyboard.press( 'Delete' );
+		await page.keyboard.type( '|' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'first' },
+			},
+			{
+				name: 'core/paragraph',
+				attributes: { content: '|last' },
+			},
+		] );
+	} );
+
+	test( 'should forward delete an empty paragraph without breaking apart the next block', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await editor.insertBlock( {
+			name: 'core/list',
+			innerBlocks: [
+				{ name: 'core/list-item', attributes: { content: 'one' } },
+				{ name: 'core/list-item', attributes: { content: 'two' } },
+			],
+		} );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Empty block' } )
+			.focus();
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: '' } },
+			{
+				name: 'core/list',
+				innerBlocks: [
+					{
+						name: 'core/list-item',
+						attributes: { content: 'one' },
+					},
+					{
+						name: 'core/list-item',
+						attributes: { content: 'two' },
+					},
+				],
+			},
+		] );
+
+		await page.keyboard.press( 'Delete' );
+		await page.keyboard.type( '|' );
+
+		// The empty paragraph is removed and the list is left intact, with
+		// the caret at the start of its first item.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/list',
+				innerBlocks: [
+					{
+						name: 'core/list-item',
+						attributes: { content: '|one' },
+					},
+					{
+						name: 'core/list-item',
+						attributes: { content: 'two' },
+					},
+				],
+			},
+		] );
+	} );
+
+	test( 'should not remove a table on forward delete at the end of a group', async ( {
+		editor,
+		page,
+	} ) => {
+		const blocks = [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Group' },
+					},
+				],
+			},
+			{
+				name: 'core/table',
+				attributes: {
+					body: [
+						{
+							cells: [
+								{ content: 'Monday', tag: 'td' },
+								{ content: '9-17', tag: 'td' },
+							],
+						},
+					],
+				},
+			},
+		];
+
+		for ( const block of blocks ) {
+			await editor.insertBlock( block );
+		}
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.focus();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.press( 'Delete' );
+
+		// The table keeps its content in its rows, not in content
+		// attributes, so it must not be treated as an empty block.
+		await expect.poll( editor.getBlocks ).toMatchObject( blocks );
+	} );
+
+	test( 'should merge paragraphs in a group on forward delete when a block follows the group', async ( {
+		editor,
+		page,
+	} ) => {
+		const paragraphAfter = {
+			name: 'core/paragraph',
+			attributes: { content: 'after' },
+		};
+		const blocks = [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'one' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'two' },
+					},
+				],
+			},
+			paragraphAfter,
+		];
+
+		for ( const block of blocks ) {
+			await editor.insertBlock( block );
+		}
+		await expect.poll( editor.getBlocks ).toMatchObject( blocks );
+
+		// Move the caret from the paragraph after the group to the end of "one".
+		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'End' );
+		await page.keyboard.press( 'Delete' );
+		// Typing shows that the caret stays where the paragraphs were merged.
+		await page.keyboard.type( '|' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'one|two' },
+					},
+				],
+			},
+			paragraphAfter,
+		] );
+	} );
+
 	test( 'should remove empty paragraph block on backspace', async ( {
 		editor,
 		page,
@@ -353,7 +651,7 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 		] );
 	} );
 
-	test( 'should not split with line break in front (-firefox)', async ( {
+	test( 'should not split with line break in front', async ( {
 		editor,
 		page,
 		pageUtils,
@@ -674,6 +972,102 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 					},
 				],
 			},
+		] );
+	} );
+
+	// Do NOT alter unless re-testing iOS auto-capitalization.
+	test( 'should split on beforeinput, moving focus after the key is handled', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await page.keyboard.type( 'First' );
+
+		// Record the order of the events involved in handling Enter. The iOS
+		// keyboard reads the caret when the key has been handled: cancelling
+		// Enter on keydown and moving focus to the new block in that same
+		// handler leaves its auto-capitalization stale. Handled on
+		// beforeinput, the next word is capitalized.
+		await editor.canvas.locator( ':root' ).evaluate( () => {
+			const events = [];
+			window.__enterEvents = events;
+			// Capture phase on the window: before every handler.
+			window.addEventListener(
+				'keydown',
+				( event ) => {
+					if ( event.key === 'Enter' ) {
+						events.push( 'keydown' );
+					}
+				},
+				true
+			);
+			window.addEventListener(
+				'beforeinput',
+				( event ) => events.push( `beforeinput:${ event.inputType }` ),
+				true
+			);
+			// Bubble phase on the window: after every handler that may
+			// cancel the event.
+			window.addEventListener( 'beforeinput', ( event ) => {
+				window.__enterCancelled = event.defaultPrevented;
+			} );
+			document.addEventListener(
+				'focusin',
+				() => events.push( 'focusin' ),
+				true
+			);
+		} );
+
+		await page.keyboard.press( 'Enter' );
+
+		const { events, cancelled } = await editor.canvas
+			.locator( ':root' )
+			.evaluate( () => ( {
+				events: window.__enterEvents,
+				cancelled: window.__enterCancelled,
+			} ) );
+		// Nothing happens on keydown: the beforeinput fires, is cancelled,
+		// and focus only moves while it is being handled. Focus moves into
+		// the new field, then to the editing host that engages once the
+		// block has a sibling.
+		expect( events ).toEqual( [
+			'keydown',
+			'beforeinput:insertParagraph',
+			'focusin',
+			'focusin',
+		] );
+		expect( cancelled ).toBe( true );
+
+		// The caret is at the very start of the new field: not after the
+		// padding character and not in the placeholder, which the keyboard
+		// would read as a character before the caret.
+		const caret = await editor.canvas.locator( ':root' ).evaluate( () => {
+			const { anchorNode, anchorOffset } = window.getSelection();
+			const element =
+				anchorNode.nodeType === anchorNode.ELEMENT_NODE
+					? anchorNode
+					: anchorNode.parentElement;
+			const field = element.closest(
+				'.block-editor-rich-text__editable'
+			);
+			// A range only to read what precedes the caret; the selection
+			// is left as Enter placed it.
+			const beforeCaret = document.createRange();
+			beforeCaret.setStart( field, 0 );
+			beforeCaret.setEnd( anchorNode, anchorOffset );
+			return {
+				textBefore: beforeCaret.toString(),
+				inPlaceholder: !! element.closest(
+					'[data-rich-text-placeholder]'
+				),
+			};
+		} );
+		expect( caret ).toEqual( { textBefore: '', inPlaceholder: false } );
+
+		await page.keyboard.type( '‸' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'First' } },
+			{ name: 'core/paragraph', attributes: { content: '‸' } },
 		] );
 	} );
 } );

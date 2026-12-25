@@ -1,13 +1,6 @@
 'use strict';
-/**
- * External dependencies
- */
 const path = require( 'path' );
 const { existsSync, promises: fsPromises } = require( 'fs' );
-
-/**
- * Internal dependencies
- */
 const getCacheDirectory = require( './get-cache-directory' );
 const md5 = require( '../md5' );
 const { parseConfig, getConfigFilePath } = require( './parse-config' );
@@ -30,6 +23,7 @@ const { createPortResolver } = require( '../resolve-available-ports' );
  * @property {string}                               dockerComposeConfigPath Path to the docker-compose.yml file.
  * @property {boolean}                              detectedLocalConfig     If true, wp-env detected local config and used it.
  * @property {Object.<string, string>}              lifecycleScripts        Any lifecycle scripts that we might need to execute.
+ * @property {string}                               [runtime]               The runtime set in .wp-env.json ("docker", "playground" or "php"), if any.
  * @property {Object.<string, WPEnvironmentConfig>} env                     Specific config for different environments.
  * @property {boolean}                              debug                   True if debug mode is enabled.
  */
@@ -132,6 +126,7 @@ module.exports = async function loadConfig(
 			),
 		] ),
 		lifecycleScripts: config.lifecycleScripts,
+		...( config.runtime !== undefined && { runtime: config.runtime } ),
 		env: config.env,
 	};
 };

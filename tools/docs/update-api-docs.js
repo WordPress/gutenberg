@@ -1,11 +1,11 @@
-/**
- * External dependencies
- */
-const { join, relative, resolve, sep, dirname } = require( 'path' );
+const { once } = require( 'node:events' );
+const { text } = require( 'node:stream/consumers' );
+const { relative, resolve, sep, dirname } = require( 'path' );
 const { Transform } = require( 'stream' );
 const { readFile } = require( 'fs' ).promises;
+const spawn = require( 'cross-spawn' );
+const onExit = require( 'signal-exit' );
 const glob = require( 'fast-glob' );
-const execa = require( 'execa' );
 
 /**
  * README file tokens, defined as a tuple of token identifier, source path.
@@ -20,11 +20,61 @@ const execa = require( 'execa' );
  */
 
 /**
+ * Absolute path to the `docgen` bin. Resolved via module resolution rather than
+ * a `node_modules/.bin` path, whose location depends on the install layout.
+ *
+ * @type {string}
+ */
+const DOCGEN_BIN = ( () => {
+	const packageJsonPath = require.resolve( '@wordpress/docgen/package.json' );
+	return resolve(
+		dirname( packageJsonPath ),
+		require( packageJsonPath ).bin.docgen
+	);
+} )();
+
+/**
  * Path to root project directory.
  *
  * @type {string}
  */
 const ROOT_DIR = resolve( __dirname, '../..' ).replace( /\\/g, '/' );
+
+/**
+ * Run a documentation command and report its output if it fails.
+ *
+ * @param {string}   command Program to execute.
+ * @param {string[]} args    Program arguments.
+ */
+async function runCommand( command, args ) {
+	const child = spawn( command, args, { cwd: ROOT_DIR, windowsHide: true } );
+	const removeExitListener = onExit( () => {
+		child.kill();
+	} );
+	try {
+		const [ [ exitCode, signal ], stdout, stderr ] = await Promise.all( [
+			once( child, 'close' ),
+			text( child.stdout ),
+			text( child.stderr ),
+		] );
+		if ( exitCode !== 0 ) {
+			const result = signal
+				? `signal ${ signal }`
+				: `exit code ${ exitCode }`;
+			throw new Error(
+				[
+					`Command ${ command } ${ args.join( ' ' ) } failed (${ result }).`,
+					stderr.trimEnd(),
+					stdout.trimEnd(),
+				]
+					.filter( Boolean )
+					.join( '\n' )
+			);
+		}
+	} finally {
+		removeExitListener();
+	}
+}
 
 /**
  * Path to packages directory.
@@ -175,19 +225,21 @@ const filterTokenTransform = new Transform( {
 } );
 
 /**
- * Find default source file (`src/index.{js,ts,tsx}`) in a specified package directory
+ * Find default source file (`src/index.{js,jsx,mjs,cjs,ts,tsx,mts,cts}`) in a specified package directory
  *
  * @param {string} dir Package directory to search in
  * @return {string} Name of matching file
  */
 function findDefaultSourcePath( dir ) {
-	const defaultPathMatches = glob.sync( 'src/index.{js,ts,tsx}', {
-		cwd: dir,
-	} );
+	const defaultPathMatches = glob.sync(
+		'src/index.{js,jsx,mjs,cjs,ts,tsx,mts,cts}',
+		{
+			cwd: dir,
+		}
+	);
 	if ( ! defaultPathMatches.length ) {
 		throw new Error( `Cannot find default source file in ${ dir }` );
 	}
-	// @ts-ignore
 	return defaultPathMatches[ 0 ];
 }
 
@@ -220,31 +272,19 @@ glob.stream( [
 					ROOT_DIR,
 					resolve( dirname( file ), path )
 				);
-				await execa(
-					join(
-						__dirname,
-						'..',
-						'..',
-						'node_modules',
-						'.bin',
-						'docgen'
-					),
-					[
-						sourcePath,
-						'--output',
-						output,
-						'--to-token',
-						'--use-token',
-						token,
-						'--ignore',
-						'/unstable|experimental/i',
-					],
-					{ cwd: ROOT_DIR }
-				);
+				await runCommand( process.execPath, [
+					DOCGEN_BIN,
+					sourcePath,
+					'--output',
+					output,
+					'--to-token',
+					'--use-token',
+					token,
+					'--ignore',
+					'/unstable|experimental/i',
+				] );
 			}
-			await execa( 'npm', [ 'run', 'format', output ], {
-				cwd: ROOT_DIR,
-			} );
+			await runCommand( 'npm', [ 'run', 'format', output ] );
 		} catch ( error ) {
 			console.error( error );
 			process.exit( 1 );

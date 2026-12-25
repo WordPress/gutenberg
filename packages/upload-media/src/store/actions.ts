@@ -1,19 +1,7 @@
-/**
- * External dependencies
- */
 import { v4 as uuidv4 } from 'uuid';
-
-/**
- * WordPress dependencies
- */
 import type { createRegistry } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-
 type WPDataRegistry = ReturnType< typeof createRegistry >;
-
-/**
- * Internal dependencies
- */
 import type {
 	AdditionalData,
 	CancelAction,
@@ -22,6 +10,7 @@ import type {
 	OnErrorHandler,
 	OnSuccessHandler,
 	QueueItemId,
+	RecordSubSizeErrorAction,
 	RetryItemAction,
 	ScheduleRetryAction,
 	State,
@@ -42,7 +31,7 @@ import type {
 import { maybeRecycleVipsWorker, vipsCancelOperations } from './utils';
 import { cancelGifToVideoOperations } from './utils/video-conversion';
 import { debug } from './utils/debug-logger';
-import { ErrorCode, UploadError } from '../upload-error';
+import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
 import { validateMimeType } from '../validate-mime-type';
 import { validateMimeTypeForUser } from '../validate-mime-type-for-user';
 import { validateFileSize } from '../validate-file-size';
@@ -60,8 +49,8 @@ type ActionCreators = {
 	< T = Record< string, unknown > >( args: T ): void;
 };
 
-type AllSelectors = typeof import('./selectors') &
-	typeof import('./private-selectors');
+type AllSelectors = typeof import( './selectors' ) &
+	typeof import( './private-selectors' );
 type CurriedState< F > = F extends ( state: State, ...args: infer P ) => infer R
 	? ( ...args: P ) => R
 	: F;
@@ -201,14 +190,28 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 
 		item.abortController?.abort();
 
-		// Cancel any ongoing vips operations for this item.
-		await vipsCancelOperations( id );
+		/*
+		 * Cancel any ongoing vips operations for this item. This is
+		 * best-effort cleanup: when the worker has crashed, the cancel call
+		 * itself rejects, and that must not abort the cancellation flow —
+		 * onError, item removal, and worker teardown below still need to run.
+		 *
+		 * Deliberately NOT awaited: a busy worker is synchronously blocked
+		 * inside a wasm call and cannot answer the cancellation RPC until
+		 * the current operation — and every operation already queued behind
+		 * it — finishes. For a large animated GIF that is minutes, and
+		 * awaiting here would leave the cancelled item in the queue (gating
+		 * the parent's finalization) that whole time. Nothing below depends
+		 * on the result.
+		 */
+		vipsCancelOperations( id ).catch( () => {} );
 
 		/*
 		 * Cancel any ongoing GIF-to-video conversion for this item so a
 		 * cancelled upload does not leave the encoder running off-thread.
+		 * Best-effort and fire-and-forget for the same reasons as above.
 		 */
-		await cancelGifToVideoOperations( id );
+		cancelGifToVideoOperations( id ).catch( () => {} );
 
 		if ( ! silent ) {
 			const { onError } = item;
@@ -285,6 +288,30 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 					item.additionalData?.image_size === 'animated_video' ||
 					item.additionalData?.image_size === 'animated_video_poster';
 
+				/*
+				 * Remember that a sub-size or a copy of the original is
+				 * missing, so the parent can warn about it once it has
+				 * uploaded. The attachment is complete without an optional
+				 * companion.
+				 */
+				if ( ! silent && error && ! isOptionalCompanion ) {
+					dispatch< RecordSubSizeErrorAction >( {
+						type: Type.RecordSubSizeError,
+						id: parentId,
+						error,
+					} );
+				}
+
+				/*
+				 * The site's storage limit rejected the sub-sizes. The
+				 * original fit and is already stored, so the attachment is
+				 * kept even when no sub-size made it, as it is when the
+				 * server generates the sub-sizes itself.
+				 */
+				const isOutOfStorage =
+					isStorageLimitError( error ) ||
+					isStorageLimitError( parentItem.subSizeError );
+
 				if ( select.hasPendingItemsByParentId( parentId ) ) {
 					// Other children remain — just notify the parent so
 					// it can re-check the Finalize gate.
@@ -296,15 +323,17 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 					}
 				} else if (
 					( parentItem.subSizes && parentItem.subSizes.length > 0 ) ||
-					isOptionalCompanion
+					isOptionalCompanion ||
+					isOutOfStorage
 				) {
 					/*
 					 * Partial success: at least one child sideload succeeded
-					 * (its sub-size is already accumulated on the parent), or
-					 * the failed child was an optional companion. Keep the
-					 * parent attachment and finalize with whichever sub-sizes
-					 * did succeed — matching WordPress core's best-effort
-					 * behavior when individual sub-size generations fail.
+					 * (its sub-size is already accumulated on the parent), the
+					 * failed child was an optional companion, or the site ran
+					 * out of storage space. Keep the parent attachment and
+					 * finalize with whichever sub-sizes did succeed — matching
+					 * WordPress core's best-effort behavior when individual
+					 * sub-size generations fail.
 					 */
 					if (
 						parentItem.operations &&

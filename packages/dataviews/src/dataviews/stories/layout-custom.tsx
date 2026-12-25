@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { useState, useMemo } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import DataViews from '../index';
 import filterSortAndPaginate from '../../utils/filter-sort-and-paginate';
 import type { View } from '../../types';
@@ -105,7 +98,7 @@ function PosterGrid( { items }: { items: typeof data } ) {
  * - Render a completely custom layout (poster grid) instead of `<DataViews.Layout />`
  * - Still leverage DataViews sub-components for search and pagination
  */
-export const LayoutCustomComponent = ( {
+const LayoutCustomComponent = ( {
 	containerHeight,
 }: {
 	containerHeight: string;

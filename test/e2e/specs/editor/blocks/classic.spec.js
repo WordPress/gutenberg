@@ -1,14 +1,7 @@
-/**
- * External dependencies
- */
 const path = require( 'path' );
 const fs = require( 'fs/promises' );
 const os = require( 'os' );
 const { randomUUID } = require( 'crypto' );
-
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.use( {
@@ -72,7 +65,9 @@ test.describe( 'Classic', () => {
 
 		// Wait for upload (increased timeout for client-side media processing).
 		await expect(
-			page.getByRole( 'checkbox', { name: fileName } )
+			page
+				.getByRole( 'tabpanel', { name: 'Media Library' } )
+				.getByRole( 'checkbox', { name: fileName } )
 		).toBeChecked( { timeout: 30_000 } );
 
 		const createGallery = page.getByRole( 'button', {
@@ -144,6 +139,38 @@ test.describe( 'Classic', () => {
 
 		expect( errors ).toHaveLength( 0 );
 		await expect.poll( editor.getEditedPostContent ).toBe( 'test' );
+	} );
+} );
+
+test.describe( 'Classic with disabled blocks', () => {
+	test.beforeEach( async ( { admin, requestUtils } ) => {
+		await requestUtils.setPreferences( 'core', {
+			hiddenBlockTypes: [ 'core/embed' ],
+		} );
+		await admin.createNewPost();
+	} );
+
+	test.afterEach( async ( { requestUtils } ) => {
+		await requestUtils.resetPreferences();
+	} );
+
+	// See https://github.com/WordPress/gutenberg/issues/66620
+	test( 'should convert a URL on its own line to a paragraph', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/freeform',
+			attributes: {
+				content: '<p>https://www.youtube.com/watch?v=FcTLMTyD2DU</p>',
+			},
+		} );
+		await editor.clickBlockToolbarButton( 'Convert to blocks' );
+
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} )
+		).toHaveText( 'https://www.youtube.com/watch?v=FcTLMTyD2DU' );
 	} );
 } );
 

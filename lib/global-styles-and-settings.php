@@ -118,16 +118,23 @@ function gutenberg_get_global_settings( $path = array(), $context = array() ) {
 		$origin = 'theme';
 	}
 
-	$cache_group = 'theme_json';
-	$cache_key   = 'gutenberg_get_global_settings_' . $origin;
-	$settings    = wp_cache_get( $cache_key, $cache_group );
-
-	if ( false === $settings || WP_DEBUG ) {
-		$settings = WP_Theme_JSON_Resolver_Gutenberg::get_merged_data( $origin )->get_settings();
-		wp_cache_set( $cache_key, $settings, $cache_group );
-	}
+	$settings = WP_Theme_JSON_Resolver_Gutenberg::get_merged_data( $origin )->get_settings();
 
 	return _wp_array_get( $settings, $path, $settings );
+}
+
+/**
+ * Returns CSS media queries for responsive viewport style states.
+ *
+ * @param mixed $viewport_settings Viewport settings from theme.json.
+ * @param array $options           Options for generating media queries.
+ * @return array Responsive media queries.
+ */
+function gutenberg_get_viewport_media_queries( $viewport_settings = null, $options = array() ) {
+	return WP_Theme_JSON_Gutenberg::get_viewport_media_queries(
+		$viewport_settings,
+		$options
+	);
 }
 
 /**
@@ -338,15 +345,13 @@ function gutenberg_add_global_styles_for_blocks() {
 }
 
 /**
- * Private function to clean the caches used by gutenberg_get_global_settings method.
+ * Private function to clean the caches used by the theme JSON APIs.
  *
  * @access private
  */
 function _gutenberg_clean_theme_json_caches() {
 	wp_cache_delete( 'wp_theme_has_theme_json', 'theme_json' );
 	wp_cache_delete( 'gutenberg_get_global_stylesheet', 'theme_json' );
-	wp_cache_delete( 'gutenberg_get_global_settings_custom', 'theme_json' );
-	wp_cache_delete( 'gutenberg_get_global_settings_theme', 'theme_json' );
 	wp_cache_delete( 'gutenberg_get_global_custom_css', 'theme_json' );
 	wp_cache_delete( 'gutenberg_get_global_styles_base_custom_css', 'theme_json' );
 	WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
@@ -398,6 +403,7 @@ function gutenberg_get_global_styles( $path = array(), $context = array() ) {
 		$merged_data = WP_Theme_JSON_Gutenberg::resolve_variables( $merged_data );
 	}
 	$styles = $merged_data->get_raw_data()['styles'];
+
 	return _wp_array_get( $styles, $path, $styles );
 }
 
@@ -411,4 +417,45 @@ function gutenberg_get_global_styles( $path = array(), $context = array() ) {
  */
 function gutenberg_get_theme_directory_pattern_slugs() {
 	return WP_Theme_JSON_Resolver_Gutenberg::get_theme_data( array(), array( 'with_supports' => false ) )->get_patterns();
+}
+
+/**
+ * Reports what WordPress drops or replaces when it reads a theme.json structure.
+ *
+ * Runs the same steps as constructing a `WP_Theme_JSON_Gutenberg` object and returns the
+ * diagnostics those steps recorded. An empty list means WordPress keeps the structure as given.
+ * A kept value is not type-checked unless the schema has a type marker for it.
+ *
+ * Paths refer to the structure after migration to the latest schema version. The result depends
+ * on the blocks and block styles registered at the time of the call.
+ *
+ * @since 7.3.0
+ *
+ * @param mixed  $theme_json A structure to validate against the theme.json schema.
+ * @param array  $args {
+ *     Optional. Validation arguments.
+ *
+ *     @type string $origin Source of the structure. One of 'blocks', 'default', 'theme', or 'custom'. Default 'theme'.
+ * }
+ * @return array[] Diagnostics, each with `code`, `path` and `message` keys.
+ *                 See {@see WP_Theme_JSON_Sanitizer_Gutenberg::collect()}.
+ */
+function gutenberg_validate_theme_json( $theme_json, $args = array() ) {
+	if ( ! is_array( $theme_json ) ) {
+		return WP_Theme_JSON_Sanitizer_Gutenberg::collect(
+			static function () {
+				WP_Theme_JSON_Sanitizer_Gutenberg::add_diagnostic( 'theme_json_expected_object', array() );
+			}
+		);
+	}
+
+	$args = wp_parse_args( $args, array( 'origin' => 'theme' ) );
+
+	$diagnostics = WP_Theme_JSON_Sanitizer_Gutenberg::collect(
+		static function () use ( $theme_json, $args ) {
+			new WP_Theme_JSON_Gutenberg( $theme_json, $args['origin'] );
+		}
+	);
+
+	return WP_Theme_JSON_Sanitizer_Gutenberg::restore_shared_variation_paths( $diagnostics, $theme_json );
 }
