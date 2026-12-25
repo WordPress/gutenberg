@@ -436,7 +436,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * The `wp_block` form shows the status before the sync status.
 	 */
 	public function test_wp_block_form_shows_the_status_before_the_sync_status() {
-		$config = gutenberg_get_entity_view_config( 'postType', 'wp_block' );
+		$config = wp_get_entity_view_config( 'postType', 'wp_block' );
 
 		$this->assertSame(
 			array( 'status', 'sync-status', 'revisions' ),

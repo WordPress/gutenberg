@@ -67,8 +67,8 @@ add_action( 'registered_post_type', 'gutenberg_register_featured_media_layout_7_
  * `revisions` members are removed and appended again after `status`, keeping
  * their order.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_add_status_to_wp_block_view_config( $data ) {
 	return $data
