@@ -118,7 +118,7 @@ function PlanetOverview( { planets }: { planets: SpaceObject[] } ) {
  * This pattern is useful when you need full control over the UI layout
  * while still leveraging DataViews' data management and state handling.
  */
-export const FreeCompositionComponent = () => {
+const FreeCompositionComponent = () => {
 	const [ view, setView ] = useState< View >( {
 		type: LAYOUT_TABLE,
 		search: '',
