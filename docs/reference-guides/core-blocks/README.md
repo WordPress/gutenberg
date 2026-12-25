@@ -628,7 +628,7 @@ Embed a simple playlist.
 -	**Supports:** align, anchor, background (backgroundImage, backgroundSize, gradient), color (background, gradients, link, text), dimensions (minHeight, minWidth), interactivity, shadow, spacing (margin, padding), typography (fontSize)
 -	**Attributes:** caption, order, showArtists, showImages, showNumbers, showPlayButtonArtwork, showTrackLength, showTracklist, type, waveformBackgroundColor, waveformBackgroundGradient, waveformColor, waveformGradient, waveformStyle
 
-## Playlist track
+## Playlist Track
 
 Playlist track.
 
@@ -1054,7 +1054,7 @@ A cloud of popular keywords, each sized by how often it appears.
 -	**Supports:** align, anchor, background (backgroundImage, backgroundSize, gradient), color (background, link, ~~text~~), interactivity (clientNavigation), shadow, spacing (margin, padding), typography (lineHeight), ~~html~~
 -	**Attributes:** largestFontSize, numberOfTags, showTagCounts, smallestFontSize, taxonomy
 
-## Template part
+## Template Part
 
 Edit the different global regions of your site, like the header, footer, sidebar, or create your own.
 
