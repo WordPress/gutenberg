@@ -1,13 +1,6 @@
-/**
- * WordPress dependencies
- */
 import { useDispatch, useSelect } from '@wordpress/data';
 import deprecated from '@wordpress/deprecated';
 import { useMemo } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import { store as coreStore } from '../';
 import type { Status } from './constants';
 import { getResolutionStatus } from './utils';
@@ -70,7 +63,7 @@ const EMPTY_OBJECT = {};
  *
  * @param    kind     Kind of the entity, e.g. `root` or a `postType`. See rootEntitiesConfig in ../entities.ts for a list of available kinds.
  * @param    name     Name of the entity, e.g. `plugin` or a `post`. See rootEntitiesConfig in ../entities.ts for a list of available names.
- * @param    recordId ID of the requested entity record.
+ * @param    recordId ID of the requested entity record. Is omitted for keyless entities.
  * @param    options  Optional hook options.
  * @example
  * ```js
@@ -154,7 +147,7 @@ const EMPTY_OBJECT = {};
 export default function useEntityRecord< RecordType >(
 	kind: string,
 	name: string,
-	recordId: string | number,
+	recordId?: string | number,
 	options: Options = { enabled: true }
 ): EntityRecordResolution< RecordType > {
 	const { editEntityRecord, saveEditedEntityRecord } =

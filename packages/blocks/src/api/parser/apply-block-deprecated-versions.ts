@@ -1,6 +1,3 @@
-/**
- * Internal dependencies
- */
 import { DEPRECATED_ENTRY_KEYS } from '../constants';
 import { validateBlock } from '../validation';
 import { getBlockAttributes } from './get-block-attributes';
@@ -106,7 +103,7 @@ export function applyBlockDeprecatedVersions(
 
 		// A block may provide custom behavior to assign new attributes and/or
 		// inner blocks.
-		const { migrate } = deprecatedBlockType as unknown as BlockDeprecation;
+		const { migrate } = deprecatedBlockType as BlockDeprecation;
 		if ( migrate ) {
 			let migrated = migrate( migratedAttributes, block.innerBlocks );
 			if ( ! Array.isArray( migrated ) ) {

@@ -26,9 +26,9 @@ function gutenberg_dir_path() {
  *
  * @since 0.1.0
  *
- * @param  string $path Relative path of the desired file.
+ * @param string $path Relative path of the desired file.
  *
- * @return string       Fully qualified URL pointing to the desired file.
+ * @return string Fully qualified URL pointing to the desired file.
  */
 function gutenberg_url( $path ) {
 	return plugins_url( $path, __DIR__ );
@@ -125,11 +125,13 @@ function gutenberg_register_packages_styles( $styles ) {
 	$version = defined( 'GUTENBERG_VERSION' ) && ! SCRIPT_DEBUG ? GUTENBERG_VERSION : time();
 	$suffix  = SCRIPT_DEBUG ? '' : '.min';
 
-	// wp-components: add dashicons (icon font dependency)
-	$styles->query( 'wp-components', 'registered' )->deps[] = 'dashicons';
+	// wp-components: add dashicons (icon font dependency) and design tokens.
+	$components_style         = $styles->query( 'wp-components', 'registered' );
+	$components_style->deps[] = 'dashicons';
+	$components_style->deps[] = 'wp-theme';
 
-	// wp-edit-post: add wp-edit-blocks (custom handle not auto-inferred)
-	$styles->query( 'wp-edit-post', 'registered' )->deps[] = 'wp-edit-blocks';
+	// wp-edit-post: add block editor styles for the UI outside the canvas
+	$styles->query( 'wp-edit-post', 'registered' )->deps[] = 'wp-block-library-editor';
 
 	// wp-edit-site: add core WP styles and custom handles
 	$edit_site_style         = $styles->query( 'wp-edit-site', 'registered' );
@@ -143,10 +145,6 @@ function gutenberg_register_packages_styles( $styles ) {
 	// wp-customize-widgets: add wp-edit-blocks (custom handle not auto-inferred)
 	$styles->query( 'wp-customize-widgets', 'registered' )->deps[] = 'wp-edit-blocks';
 
-	// Register wp-theme (Design System tokens from @wordpress/theme) as a
-	// dependency of wp-base-styles so its `:root` token block loads
-	// everywhere wp-base-styles does, including the editor iframe via
-	// $wp_edit_blocks_dependencies below.
 	gutenberg_override_style(
 		$styles,
 		'wp-theme',
@@ -163,7 +161,7 @@ function gutenberg_register_packages_styles( $styles ) {
 		$styles,
 		'wp-base-styles',
 		gutenberg_url( 'build/styles/base-styles/admin-schemes' . $suffix . '.css' ),
-		array( 'wp-theme' ),
+		array(),
 		$version
 	);
 	$styles->add_data( 'wp-base-styles', 'rtl', 'replace' );
@@ -347,9 +345,7 @@ function gutenberg_enqueue_stored_styles( $options = array() ) {
 	 * Since the corresponding action hook in Core is removed below,
 	 * this function should still honour any styles stored using the Core Style Engine store.
 	 */
-	if ( class_exists( 'WP_Style_Engine_CSS_Rules_Store' ) ) {
-		$additional_stores = array_merge( $additional_stores, WP_Style_Engine_CSS_Rules_Store::get_stores() );
-	}
+	$additional_stores = array_merge( $additional_stores, WP_Style_Engine_CSS_Rules_Store::get_stores() );
 
 	foreach ( array_keys( $additional_stores ) as $store_name ) {
 		if ( in_array( $store_name, $core_styles_keys, true ) ) {
@@ -422,21 +418,21 @@ add_action( 'wp_default_scripts', 'gutenberg_register_vendor_scripts' );
  */
 function gutenberg_define_interactivity_modules_support() {
 	// Load the auto-generated module registry.
-	$modules_registry_file = gutenberg_dir_path() . 'build/modules/index.php';
+	$modules_registry_file = gutenberg_dir_path() . 'build/modules/registry.php';
 	if ( ! file_exists( $modules_registry_file ) ) {
 		return;
 	}
 
+	/** @var list<array{ id: string, path: string, asset: string, min_only?: true }> $modules */
 	$modules = require $modules_registry_file;
 
 	// Add client navigation support to block library modules.
 	foreach ( $modules as $module ) {
-		if ( str_starts_with( $module['id'], '@wordpress/block-library' ) && method_exists( 'WP_Interactivity_API', 'add_client_navigation_support_to_script_module' ) ) {
+		if ( str_starts_with( $module['id'], '@wordpress/block-library' ) ) {
 			wp_interactivity()->add_client_navigation_support_to_script_module( $module['id'] );
 		}
 	}
 }
-remove_action( 'wp_default_scripts', 'wp_define_interactivity_modules_support' );
 add_action( 'wp_default_scripts', 'gutenberg_define_interactivity_modules_support' );
 
 /**
@@ -488,12 +484,4 @@ if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
 }
 function gutenberg_enqueue_video_conversion_loader() {
 	wp_enqueue_script_module( '@wordpress/video-conversion/loader' );
-}
-
-/**
- * Enqueues the core abilities script module in the admin screens.
- */
-add_action( 'admin_enqueue_scripts', 'gutenberg_enqueue_core_abilities' );
-function gutenberg_enqueue_core_abilities() {
-	wp_enqueue_script_module( '@wordpress/core-abilities' );
 }

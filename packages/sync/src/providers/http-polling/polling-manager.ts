@@ -1,21 +1,10 @@
-/**
- * WordPress dependencies
- */
-import { applyFilters } from '@wordpress/hooks';
-
-/**
- * External dependencies
- */
+import { addAction, applyFilters, removeAction } from '@wordpress/hooks';
 import * as Y from 'yjs';
 import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
 import type { Awareness } from 'y-protocols/awareness';
 import { removeAwarenessStates } from 'y-protocols/awareness';
 import * as syncProtocol from 'y-protocols/sync';
-
-/**
- * Internal dependencies
- */
 import {
 	DEFAULT_CLIENT_LIMIT_PER_ROOM,
 	ERROR_RETRY_DELAYS_SOLO_MS,
@@ -30,6 +19,7 @@ import {
 	DISCONNECT_DIALOG_RETRY_MS,
 	MANUAL_RETRY_INTERVAL_MS,
 } from './config';
+import { HEARTBEAT_LOGIN_ACTION } from '../../config';
 import { ConnectionError, ConnectionErrorCode } from '../../errors';
 import type { ConnectionStatus } from '../../types';
 import {
@@ -51,6 +41,7 @@ import {
 } from './utils';
 
 const POLLING_MANAGER_ORIGIN = 'polling-manager';
+const HOOK_NAMESPACE = 'core/sync/polling-manager';
 
 type LogFunction = (
 	message: string,
@@ -72,9 +63,9 @@ interface RegisterRoomOptions {
 	room: string;
 	doc: Y.Doc;
 	awareness: Awareness;
+	flushLocalUpdates?: () => void;
 	log: LogFunction;
 	onStatusChange: ( status: ConnectionStatus ) => void;
-	onSync: () => void;
 }
 
 interface RoomState {
@@ -107,10 +98,17 @@ interface WPRestError {
  * Check if an error is a forbidden (403) response from the WordPress REST
  * API. These errors have a `data.status` property set by WP_Error.
  *
+ * A 403 with a body that is not JSON, such as a firewall's HTML error page,
+ * arrives from apiFetch as `invalid_json`. It does not come from the REST
+ * API's permission checks, so it uses the normal retry path.
+ *
  * @param error The caught error to inspect.
  */
 function isForbiddenError( error: unknown ): error is WPRestError {
-	return ( error as WPRestError | undefined )?.data?.status === 403;
+	return (
+		( error as WPRestError | undefined )?.data?.status === 403 &&
+		( error as WPRestError | undefined )?.code !== 'invalid_json'
+	);
 }
 
 /**
@@ -148,15 +146,16 @@ function isProtocolMismatchError( error: unknown ): error is WPRestError {
  * remaining rooms so they retry on the next poll cycle.
  *
  * If the error does not include room details, it is treated as a generic auth
- * failure and all rooms are unregistered.
+ * failure, such as an ended session, and every room keeps its updates.
  *
  * @param error          The forbidden error, narrowed via isForbiddenError.
  * @param requestedRooms The rooms that were in the failing request.
+ * @return Whether the error was a generic auth failure.
  */
 function handleForbiddenError(
 	error: WPRestError,
 	requestedRooms: SyncPayload[ 'rooms' ]
-): void {
+): boolean {
 	const requestedRoomNames = new Set(
 		requestedRooms.map( ( room ) => room.room )
 	);
@@ -192,22 +191,15 @@ function handleForbiddenError(
 				remainingState.updateQueue.restore( room.updates );
 			}
 		}
-	} else {
-		// Generic auth failure (e.g. not logged in) — unregister all rooms.
-		const rooms = [ ...roomStates.keys() ];
-		for ( const room of rooms ) {
-			const state = roomStates.get( room );
-			if ( state ) {
-				state.log(
-					'Permission denied, unregistering room',
-					{ error },
-					'error',
-					true // force
-				);
-				unregisterRoom( room, { sendDisconnectSignal: false } );
-			}
-		}
+
+		return false;
 	}
+
+	// The server rejected the request before it stored anything, so put back
+	// the exact updates, including any compaction.
+	restoreExactUpdates( { rooms: requestedRooms } );
+
+	return true;
 }
 
 const roomStates: Map< string, RoomState > = new Map();
@@ -351,14 +343,9 @@ function processAwarenessUpdate(
  *
  * @param update The typed update received
  * @param doc    The Yjs document
- * @param onSync Callback when sync is complete
  * @return A response update if needed (e.g., sync_step2 in response to sync_step1)
  */
-function processDocUpdate(
-	update: SyncUpdate,
-	doc: Y.Doc,
-	onSync: () => void
-): SyncUpdate | void {
+function processDocUpdate( update: SyncUpdate, doc: Y.Doc ): SyncUpdate | void {
 	const data = base64ToUint8Array( update.data );
 
 	switch ( update.type ) {
@@ -377,7 +364,6 @@ function processDocUpdate(
 				doc,
 				POLLING_MANAGER_ORIGIN
 			);
-			onSync();
 			return;
 		}
 
@@ -440,6 +426,7 @@ let hasCollaborators = false;
 let isActiveBrowser = 'visible' === document.visibilityState;
 let isPolling = false;
 let isUnloadPending = false;
+let loginSignalCount = 0;
 let pollInterval = POLLING_INTERVAL_IN_MS;
 let pollingTimeoutId: ReturnType< typeof setTimeout > | null = null;
 let syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
@@ -518,6 +505,17 @@ function handleVisibilityChange() {
 			pollingTimeoutId = null;
 			poll();
 		}
+	}
+}
+
+/**
+ * Resume polling after a login if a 403 paused it.
+ */
+function handleLogin() {
+	loginSignalCount++;
+
+	if ( ! isPolling ) {
+		poll();
 	}
 }
 
@@ -691,6 +689,8 @@ function poll(): void {
 			state.onStatusChange( { status: 'connecting' } );
 		} );
 
+		const loginSignalCountAtRequest = loginSignalCount;
+
 		try {
 			const { rooms } = await postSyncUpdate( payload );
 
@@ -804,13 +804,33 @@ function poll(): void {
 			// A 403 response means the user does not have permission to
 			// sync a specific entity. Silently unregister the affected
 			// room(s) and let polling continue for the rest.
+			// A 403 without room details pauses polling.
 			if ( isForbiddenError( error ) ) {
-				handleForbiddenError( error, payload.rooms );
+				const isGenericAuthFailure = handleForbiddenError(
+					error,
+					payload.rooms
+				);
 
-				// If every room was unregistered, stop the poll loop
-				// instead of scheduling another tick. Reset isPolling
-				// so a future registerRoom() call can restart it.
-				if ( roomStates.size === 0 ) {
+				// Heartbeat sends the login signal once. If it came during
+				// this request, retry instead of pausing.
+				const shouldPause =
+					isGenericAuthFailure &&
+					loginSignalCount === loginSignalCountAtRequest;
+
+				if ( shouldPause ) {
+					for ( const state of roomStates.values() ) {
+						state.log(
+							'Permission denied, pausing sync until the user logs in again',
+							{ error },
+							'error',
+							true // force
+						);
+					}
+				}
+
+				// Stop the poll loop. Reset isPolling so that a login or
+				// registerRoom() can restart it.
+				if ( shouldPause || roomStates.size === 0 ) {
 					isPolling = false;
 					return;
 				}
@@ -952,8 +972,8 @@ function registerRoom( {
 	room,
 	doc,
 	awareness,
+	flushLocalUpdates,
 	log,
-	onSync,
 	onStatusChange,
 }: RegisterRoomOptions ): void {
 	if ( roomStates.has( room ) ) {
@@ -1053,8 +1073,12 @@ function registerRoom( {
 		onStatusChange,
 		processAwarenessUpdate: ( state: AwarenessState ) =>
 			processAwarenessUpdate( state, awareness ),
-		processDocUpdate: ( update: SyncUpdate ) =>
-			processDocUpdate( update, doc, onSync ),
+		processDocUpdate: ( update: SyncUpdate ) => {
+			// Local updates that wait in the sync manager were made before
+			// this update arrived, so they are applied first.
+			flushLocalUpdates?.();
+			return processDocUpdate( update, doc );
+		},
 		room,
 		unregister,
 		updateQueue,
@@ -1068,6 +1092,7 @@ function registerRoom( {
 		window.addEventListener( 'beforeunload', handleBeforeUnload );
 		window.addEventListener( 'pagehide', handlePageHide );
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
+		addAction( HEARTBEAT_LOGIN_ACTION, HOOK_NAMESPACE, handleLogin );
 		areListenersRegistered = true;
 	}
 
@@ -1109,6 +1134,7 @@ function unregisterRoom(
 			'visibilitychange',
 			handleVisibilityChange
 		);
+		removeAction( HEARTBEAT_LOGIN_ACTION, HOOK_NAMESPACE );
 		areListenersRegistered = false;
 		hasCheckedConnectionLimit = false;
 		consecutiveFailures = 0;
@@ -1131,6 +1157,14 @@ function retryNow(): void {
 		pollingTimeoutId = null;
 		poll();
 	}
+}
+
+/**
+ * Immediately retries the sync connection instead of waiting for the next
+ * automatic retry. See `retryNow`.
+ */
+export function retrySyncConnection(): void {
+	pollingManager.retryNow();
 }
 
 export const pollingManager: PollingManager = {
