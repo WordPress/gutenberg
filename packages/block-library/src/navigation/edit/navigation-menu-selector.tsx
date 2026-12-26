@@ -138,7 +138,7 @@ function NavigationMenuSelector( {
 					{ showNavigationMenus && hasNavigationMenus && (
 						<MenuGroup label={ __( 'Menus' ) }>
 							<MenuItemsChoice
-								value={ currentMenuId! }
+								value={ currentMenuId }
 								onSelect={ ( menuId ) => {
 									onSelectNavigationMenu!( menuId );
 									onClose();

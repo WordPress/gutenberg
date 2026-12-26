@@ -12,7 +12,7 @@ export type MenuItemsChoiceProps< T extends string | number = string > = {
 	 * Value of currently selected choice (should match a `value` property
 	 * from a choice in `choices`).
 	 */
-	value: NoInfer< T >;
+	value?: NoInfer< T > | null;
 	/**
 	 * Callback function to be called with the selected choice when user
 	 * selects a new choice.
