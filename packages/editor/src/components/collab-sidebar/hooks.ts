@@ -86,12 +86,9 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 
 	const { records: threads, hasResolved } = useEntityRecords<
 		Comment< 'edit' >
-	>(
-		'root',
-		'comment',
-		queryArgs,
-		{ enabled: !! postId && typeof postId === 'number' }
-	);
+	>( 'root', 'comment', queryArgs, {
+		enabled: !! postId && typeof postId === 'number',
+	} );
 
 	const { getBlockAttributes } = useSelect( blockEditorStore );
 
@@ -473,12 +470,20 @@ export function useNoteActions() {
 	// note. The anchor written below only persists with the post, so this
 	// lets a later load re-attach the note if the post isn't saved.
 	const getNoteAnchorSnapshot = ( clientIds: string[] ) =>
-		clientIds.map( ( clientId ) => ( {
-			path: [ ...getBlockParents( clientId ), clientId ].map(
-				getBlockIndex
-			),
-			content: serialize( getBlock( clientId ) ),
-		} ) );
+		clientIds.flatMap( ( clientId ) => {
+			const block = getBlock( clientId );
+			return block
+				? [
+						{
+							path: [
+								...getBlockParents( clientId ),
+								clientId,
+							].map( getBlockIndex ),
+							content: serialize( block ),
+						},
+					]
+				: [];
+		} );
 
 	const onCreate = async ( {
 		content,
