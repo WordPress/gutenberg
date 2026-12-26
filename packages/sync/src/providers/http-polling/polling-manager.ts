@@ -39,6 +39,16 @@ import {
 	postSyncUpdateNonBlocking,
 	rotateWindow,
 } from './utils';
+import {
+	getNetworkAwarePollingInterval,
+	hasEffectiveConnectionTypeSupport,
+	subscribeToNetworkChanges,
+} from './network-info';
+import {
+	clearSuccessfulPollDurations,
+	getLatencyAwarePollingInterval,
+	recordSuccessfulPollDuration,
+} from './latency-info';
 
 const POLLING_MANAGER_ORIGIN = 'polling-manager';
 const HOOK_NAMESPACE = 'core/sync/polling-manager';
@@ -426,16 +436,27 @@ let hasCollaborators = false;
 let isActiveBrowser = 'visible' === document.visibilityState;
 let isPolling = false;
 let isUnloadPending = false;
+let isPollBackoffPending = false;
 let loginSignalCount = 0;
 let pollInterval = POLLING_INTERVAL_IN_MS;
 let pollingTimeoutId: ReturnType< typeof setTimeout > | null = null;
+let pollScheduledAtInMs = 0;
 let syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
+let unsubscribeFromNetworkChanges: ( () => void ) | null = null;
 
 // When more rooms are registered than the server allows per request
 // (MAX_ROOMS_PER_REQUEST), the primary room is sent every poll and the
 // remaining "overflow" rooms are rotated across polls. This offset
 // points into the overflow list at the next room to include.
 let roomOverflowOffset = 0;
+
+function getCurrentTimeInMs(): number {
+	if ( typeof performance !== 'undefined' ) {
+		return performance.now();
+	}
+
+	return Date.now();
+}
 
 /**
  * Mark that a page unload has been requested. This fires on
@@ -661,6 +682,50 @@ function restoreExactUpdates( payload: SyncPayload ): void {
 	}
 }
 
+/**
+ * Calculate the appropriate polling interval based on tab visibility,
+ * collaborator presence, and network conditions.
+ *
+ * @return The polling interval in milliseconds.
+ */
+function getPollIntervalForCurrentState(): number {
+	if ( ! isActiveBrowser ) {
+		return POLLING_INTERVAL_BACKGROUND_TAB_IN_MS;
+	}
+
+	const baseInterval = hasCollaborators
+		? POLLING_INTERVAL_WITH_COLLABORATORS_IN_MS
+		: POLLING_INTERVAL_IN_MS;
+
+	if ( hasEffectiveConnectionTypeSupport() ) {
+		return getNetworkAwarePollingInterval( baseInterval );
+	}
+
+	return getLatencyAwarePollingInterval( baseInterval );
+}
+
+/**
+ * Handle changes in network connection type (e.g., switching from WiFi to 3G).
+ * Reschedules the pending poll so that it runs once the new interval has
+ * passed since the previous poll, counting the time already waited. The gap
+ * between polls therefore never exceeds the new interval, which keeps it below
+ * the server's awareness timeout.
+ */
+function handleNetworkChange(): void {
+	// Don't interrupt error backoff or in-flight requests
+	if ( isPollBackoffPending || ! pollingTimeoutId ) {
+		return;
+	}
+
+	clearTimeout( pollingTimeoutId );
+	pollInterval = getPollIntervalForCurrentState();
+	const elapsedInMs = Date.now() - pollScheduledAtInMs;
+	pollingTimeoutId = setTimeout(
+		poll,
+		Math.max( 0, pollInterval - elapsedInMs )
+	);
+}
+
 function poll(): void {
 	isPolling = true;
 	pollingTimeoutId = null;
@@ -690,9 +755,18 @@ function poll(): void {
 		} );
 
 		const loginSignalCountAtRequest = loginSignalCount;
+		const hasNetworkInformationSupport =
+			hasEffectiveConnectionTypeSupport();
+		const pollStartedAtInMs = getCurrentTimeInMs();
 
 		try {
 			const { rooms } = await postSyncUpdate( payload );
+
+			if ( ! hasNetworkInformationSupport ) {
+				recordSuccessfulPollDuration(
+					getCurrentTimeInMs() - pollStartedAtInMs
+				);
+			}
 
 			// Emit 'connected' status.
 			consecutiveFailures = 0;
@@ -793,13 +867,8 @@ function poll(): void {
 			} );
 
 			// Recalculate polling interval.
-			if ( isActiveBrowser && hasCollaborators ) {
-				pollInterval = POLLING_INTERVAL_WITH_COLLABORATORS_IN_MS;
-			} else if ( isActiveBrowser ) {
-				pollInterval = POLLING_INTERVAL_IN_MS;
-			} else {
-				pollInterval = POLLING_INTERVAL_BACKGROUND_TAB_IN_MS;
-			}
+			pollInterval = getPollIntervalForCurrentState();
+			isPollBackoffPending = false;
 		} catch ( error ) {
 			// A 403 response means the user does not have permission to
 			// sync a specific entity. Silently unregister the affected
@@ -842,6 +911,8 @@ function poll(): void {
 				pollInterval = hasCollaborators
 					? ERROR_RETRY_DELAYS_WITH_COLLABORATORS_MS[ 0 ]
 					: ERROR_RETRY_DELAYS_SOLO_MS[ 0 ];
+				// Keep this retry delay if the network changes before it runs.
+				isPollBackoffPending = true;
 				restoreExactUpdates( payload );
 
 				for ( const room of payload.rooms ) {
@@ -903,6 +974,9 @@ function poll(): void {
 					isManualRetry = false;
 				}
 
+				// Keep this retry delay if the network changes before it runs.
+				isPollBackoffPending = true;
+
 				// Recover from the failed request. We don't know whether the server stored
 				// our updates before the error occurred (e.g. a network timeout after a
 				// successful write). Re-sending the same updates via restore() would
@@ -961,6 +1035,7 @@ function poll(): void {
 			}
 		}
 
+		pollScheduledAtInMs = Date.now();
 		pollingTimeoutId = setTimeout( poll, pollInterval );
 	}
 
@@ -1093,6 +1168,8 @@ function registerRoom( {
 		window.addEventListener( 'pagehide', handlePageHide );
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
 		addAction( HEARTBEAT_LOGIN_ACTION, HOOK_NAMESPACE, handleLogin );
+		unsubscribeFromNetworkChanges =
+			subscribeToNetworkChanges( handleNetworkChange ) ?? null;
 		areListenersRegistered = true;
 	}
 
@@ -1135,11 +1212,14 @@ function unregisterRoom(
 			handleVisibilityChange
 		);
 		removeAction( HEARTBEAT_LOGIN_ACTION, HOOK_NAMESPACE );
+		unsubscribeFromNetworkChanges?.();
+		unsubscribeFromNetworkChanges = null;
 		areListenersRegistered = false;
 		hasCheckedConnectionLimit = false;
 		consecutiveFailures = 0;
 		roomOverflowOffset = 0;
 		syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
+		clearSuccessfulPollDurations();
 	}
 }
 
