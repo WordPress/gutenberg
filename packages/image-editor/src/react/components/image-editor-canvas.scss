@@ -12,6 +12,9 @@ $accent-color: var(--wp-image-editor-accent-color, var(--wpds-color-stroke-focus
 $foreground-color: var(--wp-image-editor-foreground-color, var(--wpds-color-foreground-content-neutral, #1e1e1e));
 $surface-color: var(--wp-image-editor-surface-color, var(--wpds-color-background-surface-neutral-strong, #fff));
 $canvas-inset: var(--wp-image-editor-canvas-inset, var(--wpds-dimension-padding-2xl, 24px));
+// Matches the `outset-ring__focus` mixin in @wordpress/base-styles, which
+// this package does not depend on.
+$focus-ring-width: var(--wpds-border-width-focus, var(--wp-admin-border-width-focus, 2px));
 // The default wash follows the neutral surface from light or dark token
 // scopes. The mix resolves to #e0e0e0 at 60% opacity in the default theme.
 $dimming-color: var(--wp-image-editor-dimming-color, color-mix(in srgb, color-mix(in srgb, var(--wpds-color-background-surface-neutral-weak, #f4f4f4) 90.65%, var(--wpds-color-foreground-content-neutral, #1e1e1e)) 60%, transparent));
@@ -146,18 +149,23 @@ $dimming-color: var(--wp-image-editor-dimming-color, color-mix(in srgb, color-mi
 		border: 1px solid $foreground-color;
 		box-sizing: border-box;
 		pointer-events: none;
-		transition: border-color 0.15s ease, box-shadow 0.15s ease;
 	}
 
-	// Accent border on the crop rectangle when the canvas has keyboard focus.
+	// Focus ring on the crop rectangle when the canvas has keyboard focus.
 	// Uses a JS-controlled class rather than :focus-visible — browsers can
 	// restore :focus-visible across programmatic focus calls, making pure
 	// CSS unreliable for pointer-to-keyboard transitions. The :focus check
 	// on the canvas ensures the outline appears only when the canvas
 	// itself is focused, not when focus is on a child handle.
 	&__canvas--focus-visible:focus &__stencil-rect {
-		border-color: $accent-color;
-		box-shadow: 0 0 0 1px $accent-color;
+		outline: $focus-ring-width solid $accent-color;
+		outline-offset: $focus-ring-width;
+
+		// The ring sits on a child of the focused canvas, so forced colors
+		// would paint it as CanvasText rather than the focus Highlight.
+		@media (forced-colors: active) {
+			outline-color: Highlight;
+		}
 	}
 
 	&__handle {
@@ -179,7 +187,7 @@ $dimming-color: var(--wp-image-editor-dimming-color, color-mix(in srgb, color-mi
 		border-radius: 50%;
 		box-sizing: border-box;
 		pointer-events: auto;
-		transition: background-color 0.15s ease, box-shadow 0.15s ease;
+		transition: background-color 0.15s ease;
 
 		&:focus {
 			outline: none;
@@ -193,7 +201,9 @@ $dimming-color: var(--wp-image-editor-dimming-color, color-mix(in srgb, color-mi
 		.wp-image-editor__canvas--focus-visible &:focus {
 			background: $accent-color;
 			border-color: transparent;
-			box-shadow: 0 0 0 2px $surface-color, 0 0 0 4px $accent-color;
+			outline: $focus-ring-width solid $accent-color;
+			outline-offset: $focus-ring-width;
+			box-shadow: 0 0 0 $focus-ring-width $surface-color;
 		}
 
 		// Extend touch target to the minimum accessible hit area.

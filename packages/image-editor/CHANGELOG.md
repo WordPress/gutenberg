@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the design system focus ring for the crop area and crop handles in the image editor canvas ([#85545](https://github.com/WordPress/gutenberg/pull/85545)).
+
 ### Internal
 
 -   Remove unused internal re-exports ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
