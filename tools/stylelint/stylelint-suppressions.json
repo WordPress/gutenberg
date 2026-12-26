@@ -348,9 +348,6 @@
 		}
 	},
 	"packages/block-library/src/navigation-link/editor.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 3
-		},
 		"declaration-property-max-values": {
 			"count": 1
 		}
