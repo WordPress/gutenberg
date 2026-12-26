@@ -13,6 +13,10 @@
 
 -   Load the classic scripts listed in a route's asset files. They were never enqueued, so a route importing one that `@wordpress/boot` doesn't already load, such as `lodash`, failed to render ([#86985](https://github.com/WordPress/gutenberg/pull/86985)).
 
+### Bug Fixes
+
+-   When the root `package.json` has no `version`, use a content hash of the build as the version in `build/constants.php` instead of a comma ([#86778](https://github.com/WordPress/gutenberg/pull/86778)).
+
 ### Internal
 
 -   The WordPress externals plugin is now published separately as `@wordpress/dependency-extraction-rolldown-plugin`, so a Rolldown build that does not use `wp-build` can extract WordPress script dependencies too. The build behavior is unchanged ([#88202](https://github.com/WordPress/gutenberg/pull/88202)).
