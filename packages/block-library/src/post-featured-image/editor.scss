@@ -98,6 +98,21 @@
 		min-width: $grid-unit-60;
 	}
 
+	// Align the placeholder when it's narrower than its container, e.g. with a custom width.
+	&.aligncenter .components-placeholder {
+		margin-inline: auto;
+	}
+
+	&.alignleft .components-placeholder {
+		/*rtl:ignore*/
+		margin-right: auto; /* stylelint-disable-line logical-css/require-logical-properties -- Physical side is intentional and matches core alignment in RTL. */
+	}
+
+	&.alignright .components-placeholder {
+		/*rtl:ignore*/
+		margin-left: auto; /* stylelint-disable-line logical-css/require-logical-properties -- Physical side is intentional and matches core alignment in RTL. */
+	}
+
 	// When the Post Featured Image block is linked,
 	// it's wrapped with a disabled <a /> tag.
 	// Ensure that the link is not clickable.
