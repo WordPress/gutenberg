@@ -1,5 +1,5 @@
 import momentLib from 'moment';
-import { describe, expect, it, test } from 'vitest';
+import { afterEach, describe, expect, it, test } from 'vitest';
 import {
 	getSettings,
 	date as dateNoI18n,
@@ -21,6 +21,44 @@ type LocaleNameKey = 'months' | 'monthsShort' | 'weekdays' | 'weekdaysShort';
  */
 type L10nWithNameArrays = Omit< L10nSettings, LocaleNameKey > &
 	Record< LocaleNameKey, string[] >;
+
+describe( 'setSettings', () => {
+	const settings = getSettings();
+	const locale = 'wp-date-formats';
+
+	afterEach( () => {
+		momentLib.defineLocale( locale, null );
+		setSettings( settings );
+	} );
+
+	it( 'uses the site formats for localized Moment aliases', () => {
+		setSettings( {
+			...settings,
+			l10n: { ...settings.l10n, locale },
+			formats: {
+				...settings.formats,
+				datetime: 'j F Y \\a\\t H:i',
+			},
+		} );
+
+		const date = momentLib.utc( '2019-06-18T13:05:00Z' ).locale( locale );
+		expect( date.format( 'LT' ) ).toBe( '1:05 pm' );
+		expect( date.format( 'LL' ) ).toBe( 'June 18, 2019' );
+		expect( date.format( 'LLL' ) ).toBe( '18 June 2019 at 13:05' );
+	} );
+
+	it( 'uses the parent format for aliases that require a specific date', () => {
+		setSettings( {
+			...settings,
+			l10n: { ...settings.l10n, locale },
+			formats: { ...settings.formats, date: 'F jS, Y' },
+		} );
+
+		const date = momentLib.utc( '2019-06-18' ).locale( locale );
+		expect( date.format( 'LL' ) ).toBe( 'June 18, 2019' );
+		expect( gmdateI18n( 'F jS, Y', date ) ).toBe( 'June 18th, 2019' );
+	} );
+} );
 
 describe( 'isInTheFuture', () => {
 	it( 'should return true if the date is in the future', () => {
