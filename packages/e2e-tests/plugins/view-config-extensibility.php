@@ -10,8 +10,8 @@
 /**
  * Customizes the Pages view configuration for end-to-end testing.
  *
- * @param Gutenberg_View_Config_Data $data The Pages view configuration.
- * @return Gutenberg_View_Config_Data The customized configuration.
+ * @param WP_View_Config_Data $data The Pages view configuration.
+ * @return WP_View_Config_Data The customized configuration.
  */
 function gutenberg_test_customize_page_view_config( $data ) {
 	$data->merge(

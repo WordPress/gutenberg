@@ -18,8 +18,6 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `label` | `string` | — | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
 | `showLabel` | `boolean` | `true` | — |
 | `placeholder` | `string` | `""` | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
-| `width` | `number` | — | — |
-| `widthUnit` | `string` | — | — |
 | `buttonText` | `string` | — | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
 | `buttonPosition` | `string` | `"button-outside"` | — |
 | `buttonUseIcon` | `boolean` | `false` | — |
@@ -44,6 +42,7 @@ _Defined via the [`supports`](https://developer.wordpress.org/block-editor/refer
 - [`dimensions`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#dimensions):
   - `minHeight`: `true`
   - `minWidth`: `true`
+  - `width`: `true`
 - [`spacing`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#spacing):
   - `margin`: `true`
   - `padding`: `true`

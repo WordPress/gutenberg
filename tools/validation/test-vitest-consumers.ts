@@ -104,9 +104,9 @@ write(
 		devDependencies: {
 			'@wordpress/scripts': scripts,
 			'@wordpress/eslint-plugin': eslintPlugin,
-			'@wordpress/build': '0.23.0',
-			'@wordpress/style-runtime': '0.11.0',
-			'@wordpress/theme': '2.1.0',
+			'@wordpress/build': '0.30.1',
+			'@wordpress/style-runtime': '0.18.1',
+			'@wordpress/theme': '5.2.1',
 			'@vitejs/plugin-react-swc': '4.3.3',
 			'@testing-library/react': '16.3.3',
 			'@testing-library/dom': '10.4.1',

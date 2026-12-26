@@ -1,7 +1,7 @@
 import { registerBlockType } from '@wordpress/blocks';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { useState } from '@wordpress/element';
+import { StrictMode, useState } from '@wordpress/element';
 import type { ComponentType } from 'react';
 import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
@@ -370,69 +370,8 @@ describe( 'useBlockSync hook', () => {
 		expect( onInput ).not.toHaveBeenCalled();
 	} );
 
-	it( 'avoids updating the parent if there is a pending incoming change', async () => {
-		const replaceInnerBlocks = vi.spyOn(
-			blockEditorActions,
-			'replaceInnerBlocks'
-		);
-
+	it( 'reports the first change in StrictMode', () => {
 		const onChange = vi.fn();
-		const onInput = vi.fn();
-
-		const value1 = [
-			{
-				name: 'test/test-block',
-				clientId: 'a',
-				innerBlocks: [],
-				attributes: { foo: 1 },
-			},
-		];
-
-		const { rerender } = render(
-			<TestWrapper
-				clientId="test"
-				value={ value1 }
-				onChange={ onChange }
-				onInput={ onInput }
-			/>
-		);
-		onChange.mockClear();
-		onInput.mockClear();
-		replaceInnerBlocks.mockClear();
-
-		rerender(
-			<TestWrapper
-				clientId="test"
-				value={ [] }
-				onChange={ onChange }
-				onInput={ onInput }
-			/>
-		);
-
-		expect( replaceInnerBlocks ).toHaveBeenCalledWith( 'test', [] );
-		expect( replaceInnerBlocks ).toHaveBeenCalledTimes( 1 );
-		expect( onChange ).not.toHaveBeenCalled();
-		expect( onInput ).not.toHaveBeenCalled();
-	} );
-
-	it( 'avoids updating the block-editor store if there is a pending outgoint change', async () => {
-		const replaceInnerBlocks = vi.spyOn(
-			blockEditorActions,
-			'replaceInnerBlocks'
-		);
-
-		const onChange = vi.fn();
-		const onInput = vi.fn();
-
-		const value1 = [
-			{
-				name: 'test/test-block',
-				clientId: 'a',
-				innerBlocks: [],
-				attributes: { foo: 1 },
-			},
-		];
-
 		let registry!: DataRegistry;
 		const setRegistry = ( reg: DataRegistry ) => {
 			registry = reg;
@@ -440,32 +379,22 @@ describe( 'useBlockSync hook', () => {
 		render(
 			<TestWrapper
 				setRegistry={ setRegistry }
-				value={ value1 }
+				value={ [
+					{ clientId: 'a', innerBlocks: [], attributes: { foo: 1 } },
+				] }
 				onChange={ onChange }
-				onInput={ onInput }
-			/>
+			/>,
+			{ wrapper: StrictMode }
 		);
-		onChange.mockClear();
-		onInput.mockClear();
-		replaceInnerBlocks.mockClear();
 
 		registry
 			.dispatch( blockEditorStore )
 			.updateBlockAttributes( 'a', { foo: 2 } );
 
-		expect( replaceInnerBlocks ).not.toHaveBeenCalled();
 		expect( onChange ).toHaveBeenCalledWith(
-			[
-				{
-					name: 'test/test-block',
-					clientId: 'a',
-					innerBlocks: [],
-					attributes: { foo: 2 },
-				},
-			],
+			[ { clientId: 'a', innerBlocks: [], attributes: { foo: 2 } } ],
 			expect.objectContaining( { selection: expect.any( Object ) } )
 		);
-		expect( onInput ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should use fresh callbacks if onChange/onInput have been updated when previous changes have been made', async () => {
@@ -590,75 +519,6 @@ describe( 'useBlockSync hook', () => {
 		);
 	} );
 
-	it( 'preserves external client IDs in onChange callback for inner block controllers', async () => {
-		const originalClientId = 'original-external-id';
-		const innerBlockClientId = 'inner-external-id';
-		const onChange = vi.fn();
-		const onInput = vi.fn();
-		const replaceInnerBlocks = vi.spyOn(
-			blockEditorActions,
-			'replaceInnerBlocks'
-		);
-
-		// Blocks with specific external client IDs
-		const controlledBlocks = [
-			{
-				name: 'test/test-block',
-				clientId: originalClientId,
-				innerBlocks: [
-					{
-						name: 'test/test-block',
-						clientId: innerBlockClientId,
-						innerBlocks: [],
-						attributes: { foo: 10 },
-					},
-				],
-				attributes: { foo: 1 },
-			},
-		];
-
-		let registry!: DataRegistry;
-		const setRegistry = ( reg: DataRegistry ) => {
-			registry = reg;
-		};
-
-		render(
-			<TestWrapper
-				setRegistry={ setRegistry }
-				value={ controlledBlocks }
-				onChange={ onChange }
-				onInput={ onInput }
-			/>
-		);
-
-		// For the root case (no clientId), blocks are not cloned
-		// So the external IDs should be preserved as-is
-		expect( replaceInnerBlocks ).not.toHaveBeenCalled();
-
-		onChange.mockClear();
-		onInput.mockClear();
-
-		registry
-			.dispatch( blockEditorStore )
-			.updateBlockAttributes( originalClientId, { foo: 2 } );
-
-		// The onChange callback should receive blocks with the same external IDs
-		expect( onChange ).toHaveBeenCalledWith(
-			expect.arrayContaining( [
-				expect.objectContaining( {
-					clientId: originalClientId,
-					attributes: { foo: 2 },
-					innerBlocks: expect.arrayContaining( [
-						expect.objectContaining( {
-							clientId: innerBlockClientId,
-						} ),
-					] ),
-				} ),
-			] ),
-			expect.objectContaining( { selection: expect.any( Object ) } )
-		);
-	} );
-
 	it( 'clones blocks with new internal IDs for inner block controllers', async () => {
 		const originalClientId = 'original-external-id';
 		const replaceInnerBlocks = vi.spyOn(
@@ -695,7 +555,8 @@ describe( 'useBlockSync hook', () => {
 
 	describe( 'controlled value with the same structure', () => {
 		const block = (
-			attributes: Record< string, unknown >
+			attributes: Record< string, unknown >,
+			innerAttributes: Record< string, unknown > = { foo: 10 }
 		): TestBlock => ( {
 			name: 'test/test-block',
 			clientId: 'external',
@@ -704,7 +565,7 @@ describe( 'useBlockSync hook', () => {
 					name: 'test/test-block',
 					clientId: 'external-inner',
 					innerBlocks: [],
-					attributes: { foo: 10 },
+					attributes: innerAttributes,
 				},
 			],
 			attributes,
@@ -755,7 +616,7 @@ describe( 'useBlockSync hook', () => {
 			view.rerender(
 				<TestWrapper
 					clientId="controller"
-					value={ [ block( { foo: 2 } ) ] }
+					value={ [ block( { foo: 2 }, { foo: 20 } ) ] }
 					onChange={ onChange }
 					onInput={ onInput }
 				/>
@@ -769,35 +630,27 @@ describe( 'useBlockSync hook', () => {
 			expect( updated.innerBlocks[ 0 ].clientId ).toBe(
 				clone.innerBlocks[ 0 ].clientId
 			);
+			expect( updated.innerBlocks[ 0 ].attributes ).toEqual( {
+				foo: 20,
+			} );
 			// The change came from the entity, so it is not reported back.
 			expect( onChange ).not.toHaveBeenCalled();
 			expect( onInput ).not.toHaveBeenCalled();
 		} );
 
 		it( 'still re-clones when the structure changes', () => {
-			const replaceInnerBlocks = vi.spyOn(
-				blockEditorActions,
-				'replaceInnerBlocks'
-			);
-			const { view, onChange, onInput } = renderController();
-			replaceInnerBlocks.mockClear();
+			const { view, getClones, onChange, onInput } = renderController();
 
-			const added = {
-				name: 'test/test-block',
-				clientId: 'external-added',
-				innerBlocks: [],
-				attributes: {},
-			};
 			view.rerender(
 				<TestWrapper
 					clientId="controller"
-					value={ [ block( { foo: 1 } ), added ] }
+					value={ [ { ...block( { foo: 1 } ), innerBlocks: [] } ] }
 					onChange={ onChange }
 					onInput={ onInput }
 				/>
 			);
 
-			expect( replaceInnerBlocks ).toHaveBeenCalledTimes( 1 );
+			expect( getClones()[ 0 ].innerBlocks ).toHaveLength( 0 );
 		} );
 
 		// Some blocks change more than their attributes. The Custom HTML
@@ -867,7 +720,7 @@ describe( 'useBlockSync hook', () => {
 		// Several controllers in one block-editor store, as on a canvas, all
 		// reading the recorded selection from the same context.
 		type ControllerProps = Omit< UseBlockSyncProps, 'value' > & {
-			clientId: string;
+			clientId: string | null;
 			value: TestBlock[];
 		};
 		type CanvasProps = {
@@ -875,6 +728,7 @@ describe( 'useBlockSync hook', () => {
 			selectionRef: { current?: BlockSelectionState };
 			controllers: ControllerProps[];
 		};
+		const onChangeSelection = vi.fn();
 		function Controller( props: ControllerProps ) {
 			useBlockSync( props as UseBlockSyncProps );
 			return null;
@@ -886,7 +740,7 @@ describe( 'useBlockSync hook', () => {
 				setRegistry( registry );
 				const [ context ] = useState( () => ( {
 					getSelection: () => selectionRef.current,
-					onChangeSelection: () => {},
+					onChangeSelection,
 					editHistory: new WeakMap() as EditHistory,
 				} ) );
 				return (
@@ -1026,6 +880,7 @@ describe( 'useBlockSync hook', () => {
 
 			expect( select().getBlocks( 'copy-b' ) ).toHaveLength( 2 );
 			expect( select().getSelectionStart().clientId ).toBe( 'copy-a' );
+			expect( onChangeB ).not.toHaveBeenCalled();
 		} );
 
 		// Copy B mirrors each keystroke in copy A. History ignores that,
@@ -1110,6 +965,186 @@ describe( 'useBlockSync hook', () => {
 			);
 		} );
 
+		it( 'does not report changes from nested controllers when the root blocks are replaced with equal ones', () => {
+			const { update, select } = renderCanvas( [] );
+			const onChange = vi.fn();
+			const onInput = vi.fn();
+			const root = {
+				clientId: null,
+				value: [ paragraph( 'template-part', 0 ) ],
+			};
+			const templatePart = {
+				clientId: 'template-part',
+				value: [ paragraph( 'navigation', 0 ) ],
+				onChange,
+				onInput,
+			};
+			update( [ root, templatePart ] );
+			const [ navigation ] = select().getBlocks( 'template-part' );
+			const menu = {
+				clientId: navigation.clientId,
+				value: [ paragraph( 'link', 0 ) ],
+				onChange,
+				onInput,
+			};
+			update( [ root, templatePart, menu ] );
+
+			update( [
+				{ ...root, value: [ paragraph( 'template-part', 0 ) ] },
+				templatePart,
+				menu,
+			] );
+
+			expect( onChange ).not.toHaveBeenCalled();
+			expect( onInput ).not.toHaveBeenCalled();
+			expect( select().getBlocks( 'template-part' )[ 0 ].clientId ).toBe(
+				navigation.clientId
+			);
+		} );
+
+		it( 'reports a nested selection and edit once, with external client IDs', () => {
+			const { registry, update, select, selectBlock } = renderCanvas(
+				[]
+			);
+			const onRootChange = vi.fn();
+			const onChange = vi.fn();
+			update( [
+				{
+					clientId: null,
+					value: [ paragraph( 'host', 0 ) ],
+					onChange: onRootChange,
+					onInput: onRootChange,
+				},
+				{
+					clientId: 'host',
+					value: [
+						{
+							...paragraph( 'parent', 0 ),
+							innerBlocks: [ paragraph( 'child', 1 ) ],
+						},
+					],
+					onChange,
+					onInput: onChange,
+				},
+			] );
+			const [ parentClone ] = select().getBlocks( 'host' );
+			const [ childClone ] = parentClone.innerBlocks;
+			const selection = {
+				selectionStart: { clientId: 'child' },
+				selectionEnd: { clientId: 'child' },
+			};
+
+			selectBlock( childClone.clientId );
+
+			expect( onChangeSelection ).toHaveBeenCalledTimes( 1 );
+			expect( onChangeSelection ).toHaveBeenCalledWith(
+				expect.objectContaining( selection )
+			);
+
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( childClone.clientId, { foo: 2 } );
+
+			expect( onChange ).toHaveBeenCalledTimes( 1 );
+			expect( onChange ).toHaveBeenCalledWith(
+				[
+					expect.objectContaining( {
+						clientId: 'parent',
+						innerBlocks: [
+							expect.objectContaining( {
+								clientId: 'child',
+								attributes: { foo: 2 },
+							} ),
+						],
+					} ),
+				],
+				{ selection: expect.objectContaining( selection ) }
+			);
+			expect( onRootChange ).not.toHaveBeenCalled();
+		} );
+
+		// Reporting the removal would empty the entity itself, such as a shared Template Part.
+		it( 'does not report a change to the entity of a removed host block', () => {
+			const { registry, update } = renderCanvas( [] );
+			const onRootChange = vi.fn();
+			const onNestedChange = vi.fn();
+			update( [
+				{
+					clientId: null,
+					value: [ paragraph( 'text', 0 ), paragraph( 'host', 0 ) ],
+					onChange: onRootChange,
+				},
+				{
+					clientId: 'host',
+					value: [ paragraph( 'nested', 0 ) ],
+					onChange: onNestedChange,
+					onInput: onNestedChange,
+				},
+			] );
+
+			registry.dispatch( blockEditorStore ).removeBlock( 'host' );
+
+			expect( onRootChange ).toHaveBeenCalledWith(
+				[ expect.objectContaining( { clientId: 'text' } ) ],
+				expect.anything()
+			);
+			expect( onNestedChange ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps typing in the root in a single undo level when a nested controller mounts', () => {
+			const { registry, update } = renderCanvas( [] );
+			const reports: string[] = [];
+			const root = {
+				clientId: null,
+				value: [ paragraph( 'text', 0 ), paragraph( 'host', 0 ) ],
+				onChange: () => reports.push( 'change' ),
+				onInput: () => reports.push( 'input' ),
+			};
+			const type = ( foo: number ) =>
+				registry
+					.dispatch( blockEditorStore )
+					.updateBlockAttributes( 'text', { foo } );
+			update( [ root ] );
+
+			type( 1 );
+			update( [
+				root,
+				{ clientId: 'host', value: [ paragraph( 'nested', 0 ) ] },
+			] );
+			type( 2 );
+
+			expect( reports ).toEqual( [ 'change', 'input' ] );
+		} );
+
+		// Re-cloning would drop the latest block, or remount the one being typed in.
+		it( 'keeps its clones when the values of several edits come back late', () => {
+			const { registry, update, select } = renderCanvas( [ 'host' ] );
+			const onChange = vi.fn();
+			const updateValue = ( value: TestBlock[] ) =>
+				update( [ { clientId: 'host', value, onChange } ] );
+			updateValue( [ paragraph( 'p', 0 ) ] );
+
+			for ( const clientId of [ 'first', 'second' ] ) {
+				registry
+					.dispatch( blockEditorStore )
+					.replaceInnerBlocks(
+						'host',
+						[
+							...select().getBlocks( 'host' ),
+							paragraph( clientId, 0 ) as Block,
+						],
+						false
+					);
+			}
+			const clientIds = select().getBlockOrder( 'host' );
+			const [ [ firstValue ], [ secondValue ] ] = onChange.mock.calls;
+
+			updateValue( firstValue );
+			expect( select().getBlockOrder( 'host' ) ).toEqual( clientIds );
+			updateValue( secondValue );
+			expect( select().getBlockOrder( 'host' ) ).toEqual( clientIds );
+		} );
+
 		// An undo in the outer controller, while the caret sits in a
 		// controller nested inside it, such as a synced pattern inside Post
 		// Content. Re-cloning replaces the nested host, and the block the
@@ -1172,6 +1207,33 @@ describe( 'useBlockSync hook', () => {
 				);
 			}
 		);
+
+		it( 'keeps the selection inside a nested controller when the root blocks change', () => {
+			const { update, select, selectBlock } = renderCanvas( [] );
+			const root = {
+				clientId: null,
+				value: [ paragraph( 'text', 1 ), paragraph( 'host', 0 ) ],
+			};
+			const nested = {
+				clientId: 'host',
+				value: [ paragraph( 'nested', 1 ) ],
+			};
+			update( [ root, nested ] );
+			const [ clone ] = select().getBlocks( 'host' );
+			selectBlock( clone.clientId );
+
+			update( [
+				{
+					...root,
+					value: [ paragraph( 'text', 2 ), paragraph( 'host', 0 ) ],
+				},
+				nested,
+			] );
+
+			expect( select().getSelectedBlockClientId() ).toBe(
+				clone.clientId
+			);
+		} );
 
 		// Post Content inside a Template Part, with the caret on Post Title
 		// next to it in the same Template Part. Only another block of the

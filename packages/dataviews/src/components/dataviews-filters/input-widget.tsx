@@ -90,6 +90,7 @@ export default function InputWidget( {
 
 		onChangeView( {
 			...view,
+			page: 1,
 			filters: ( view.filters ?? [] ).map( ( _filter ) =>
 				_filter.field === filter.field
 					? {

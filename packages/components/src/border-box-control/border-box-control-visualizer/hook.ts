@@ -36,10 +36,9 @@ export function useBorderBoxControlVisualizer(
 				borderBoxStyleWithFallback( value?.top ),
 			'--wp-components-border-box-visualizer-bottom':
 				borderBoxStyleWithFallback( value?.bottom ),
-			// Logical properties map left/right to inline start/end for RTL.
-			'--wp-components-border-box-visualizer-start':
+			'--wp-components-border-box-visualizer-left':
 				borderBoxStyleWithFallback( value?.left ),
-			'--wp-components-border-box-visualizer-end':
+			'--wp-components-border-box-visualizer-right':
 				borderBoxStyleWithFallback( value?.right ),
 		},
 		value,

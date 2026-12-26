@@ -14,7 +14,7 @@ const { EXCLUDED_PATTERN_SOURCES, PATTERN_TYPES } =
 // Duplicated in packages/block-library/src/pattern/edit.tsx.
 export function injectThemeAttributeInBlockTemplateContent(
 	block: Block,
-	currentThemeStylesheet: string
+	currentThemeStylesheet: string | undefined
 ): Block {
 	block.innerBlocks = block.innerBlocks.map( ( innerBlock ) => {
 		return injectThemeAttributeInBlockTemplateContent(
@@ -81,7 +81,7 @@ function filterPatterns( patterns: PatternItem[], template: TemplateRef ) {
 
 function preparePatterns(
 	patterns: PatternItem[],
-	currentThemeStylesheet: string
+	currentThemeStylesheet: string | undefined
 ) {
 	return patterns.map( ( pattern ) => ( {
 		...pattern,
@@ -110,7 +110,7 @@ export function useAvailablePatterns( { area, name, slug }: TemplateRef ) {
 					settings.__experimentalBlockPatterns,
 				restBlockPatterns: select( coreStore ).getBlockPatterns(),
 				currentThemeStylesheet:
-					select( coreStore ).getCurrentTheme().stylesheet,
+					select( coreStore ).getCurrentTheme()?.stylesheet,
 			};
 		}, [] );
 

@@ -30,6 +30,17 @@ interface AugmentedReduxStore extends ReduxStore {
 	__unstableOriginalGetState: ReduxStore[ 'getState' ];
 }
 
+declare global {
+	interface Window {
+		/**
+		 * The hook the Redux DevTools browser extension adds.
+		 */
+		__REDUX_DEVTOOLS_EXTENSION__?: (
+			options: Record< string, unknown >
+		) => StoreEnhancer;
+	}
+}
+
 interface ResolversCache {
 	isRunning: ( selectorName: string, args: unknown[] ) => boolean;
 	clear: ( selectorName: string, args: unknown[] ) => void;
@@ -600,10 +611,10 @@ function instantiateReduxStore(
 	const enhancers: StoreEnhancer[] = [ applyMiddleware( ...middlewares ) ];
 	if (
 		typeof window !== 'undefined' &&
-		( window as any ).__REDUX_DEVTOOLS_EXTENSION__
+		window.__REDUX_DEVTOOLS_EXTENSION__
 	) {
 		enhancers.push(
-			( window as any ).__REDUX_DEVTOOLS_EXTENSION__( {
+			window.__REDUX_DEVTOOLS_EXTENSION__( {
 				name: key,
 				instanceId: key,
 				serialize: {

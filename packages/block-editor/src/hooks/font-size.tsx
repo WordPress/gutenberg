@@ -4,24 +4,11 @@ import type { Block, BlockType } from '@wordpress/blocks';
 import type { FontSizePreset } from '@wordpress/global-styles-engine';
 import TokenList from '@wordpress/token-list';
 import { getTypographyFontSizeValue } from '@wordpress/global-styles-engine';
-import {
-	getFontSize,
-	getFontSizeClass,
-	getFontSizeObjectByValue,
-	FontSizePicker,
-} from '../components/font-sizes';
+import { getFontSize, getFontSizeClass } from '../components/font-sizes';
 import { TYPOGRAPHY_SUPPORT_KEY } from './typography';
-import {
-	cleanEmptyObject,
-	transformStyles,
-	shouldSkipSerialization,
-} from './utils';
+import { transformStyles, shouldSkipSerialization } from './utils';
 import { useSettings } from '../components/use-settings';
-import type {
-	BlockWrapperProps,
-	FontSizeEditProps,
-	FontSizeStyle,
-} from './types';
+import type { BlockWrapperProps, FontSizeStyle } from './types';
 
 export const FONT_SIZE_SUPPORT_KEY = 'typography.fontSize';
 
@@ -87,87 +74,6 @@ function addSaveProps(
 	props.className = newClassName ? newClassName : undefined;
 
 	return props;
-}
-
-/**
- * Inspector control panel containing the font size related configuration
- *
- * @param props
- *
- * @return Font size edit element.
- */
-export function FontSizeEdit( props: FontSizeEditProps ) {
-	const {
-		attributes: { fontSize, style },
-		setAttributes,
-	} = props;
-	const [ fontSizes ] = useSettings( 'typography.fontSizes' ) as [
-		// The setting lists the font size presets.
-		FontSizePreset[] | undefined,
-	];
-
-	const onChange = (
-		value: number | string | undefined,
-		selectedItem?: { slug?: string }
-	) => {
-		// Use the selectedItem's slug if available, otherwise fall back to finding by value
-		const fontSizeSlug =
-			selectedItem?.slug ||
-			getFontSizeObjectByValue( fontSizes, value ).slug;
-
-		setAttributes( {
-			style: cleanEmptyObject( {
-				...style,
-				typography: {
-					...style?.typography,
-					fontSize: fontSizeSlug ? undefined : value,
-				},
-			} ),
-			fontSize: fontSizeSlug,
-		} );
-	};
-
-	const fontSizeObject = getFontSize(
-		fontSizes,
-		fontSize,
-		style?.typography?.fontSize
-	);
-
-	const fontSizeValue =
-		fontSizeObject?.size || style?.typography?.fontSize || fontSize;
-
-	return (
-		<FontSizePicker
-			onChange={ onChange }
-			value={ fontSize || fontSizeValue }
-			valueMode={ fontSize ? 'slug' : 'literal' }
-			withReset={ false }
-			withSlider
-		/>
-	);
-}
-
-/**
- * Custom hook that checks if font-size settings have been disabled.
- *
- * @param props      Block props.
- * @param props.name The name of the block.
- * @return Whether setting is disabled.
- */
-export function useIsFontSizeDisabled( {
-	name: blockName,
-}: { name?: string } = {} ) {
-	const [ fontSizes ] = useSettings( 'typography.fontSizes' ) as [
-		// The setting lists the font size presets.
-		FontSizePreset[] | undefined,
-	];
-	const hasFontSizes = !! fontSizes?.length;
-
-	return (
-		// An unset block name has no support.
-		! hasBlockSupport( blockName as string, FONT_SIZE_SUPPORT_KEY ) ||
-		! hasFontSizes
-	);
 }
 
 function useBlockProps( {

@@ -47,7 +47,7 @@ _Usage_
 
 _Parameters_
 
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -95,7 +95,7 @@ _Usage_
 
 _Parameters_
 
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -360,7 +360,7 @@ _Parameters_
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
 - _recordId_ `EntityRecordKey`: Is omitted for keyless entities.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available "Retrieve a [Entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available "Retrieve a \[Entity kind]".
 
 _Returns_
 
@@ -407,7 +407,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -422,7 +422,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -437,7 +437,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. If requesting specific fields, fields must always include the ID. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 
@@ -532,7 +532,7 @@ _Parameters_
 - _name_ `string`: Entity name.
 - _recordKey_ `EntityRecordKey`: The key of the entity record whose revisions you want to fetch.
 - _revisionKey_ `EntityRecordKey`: The revision's key.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a [entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a \[entity kind]".
 
 _Returns_
 
@@ -548,7 +548,7 @@ _Parameters_
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
 - _recordKey_ `EntityRecordKey`: The key of the entity record whose revisions you want to fetch.
-- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a [Entity kind]".
+- _query_ `GetRecordsHttpQuery`: Optional query. If requesting specific fields, fields must always include the ID. For valid query parameters see revisions schema in [the REST API Handbook](https://developer.wordpress.org/rest-api/reference/). Then see the arguments available "Retrieve a \[Entity kind]".
 
 _Returns_
 
@@ -605,6 +605,23 @@ _Returns_
 
 - `ET.User< 'edit' >[]`: Users list.
 
+### getViewConfig
+
+Returns the view configuration for the given entity type.
+
+The `options` are only read by the resolver, to request a subset of the config via the REST API `_fields` parameter. They do not affect what is returned here: partial responses are merged in the reducer, so the returned object may accumulate properties across requests for the same entity.
+
+_Parameters_
+
+- _state_ `State`: Data state.
+- _kind_ `string`: Entity kind.
+- _name_ `string`: Entity name.
+- _options_ `GetViewConfigOptions`: Optional. The subset of the config to request.
+
+_Returns_
+
+- `Record< string, any >`: The view configuration. Its properties are undefined until loaded.
+
 ### hasEditsForEntityRecord
 
 Returns true if the specified entity record has edits, and false otherwise.
@@ -647,7 +664,7 @@ _Parameters_
 - _state_ `State`: State tree
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _query_ `GetRecordsHttpQuery`: Optional terms query. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List [Entity kind]s".
+- _query_ `GetRecordsHttpQuery`: Optional terms query. For valid query parameters see the [Reference](https://developer.wordpress.org/rest-api/reference/) in the REST API Handbook and select the entity kind. Then see the arguments available for "List \[Entity kind]s".
 
 _Returns_
 

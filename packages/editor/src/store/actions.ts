@@ -58,6 +58,10 @@ const CLIENT_GENERATED_ERROR_CODES = [
 	'invalid_json',
 ];
 
+// How long to wait for a save request, in milliseconds. Browsers have no limit
+// of their own, and the post can't be saved again while a request is running.
+const SAVE_REQUEST_TIMEOUT = 60 * 1000;
+
 // Block-level elements whose end is a line break once markup is removed, so two
 // sentences in separate paragraphs don't run together.
 const LINE_BREAK_ELEMENTS = 'p, div, li, h1, h2, h3, h4, h5, h6, tr';
@@ -353,7 +357,16 @@ export const savePost =
 						'postType',
 						previousRecord.type as string,
 						edits,
-						options
+						{
+							...options,
+							__unstableFetch: ( request ) =>
+								apiFetch( {
+									...request,
+									signal: AbortSignal.timeout(
+										SAVE_REQUEST_TIMEOUT
+									),
+								} ),
+						}
 					);
 			} catch ( err ) {
 				const errObj = err as SavePostError;

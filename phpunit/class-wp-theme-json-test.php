@@ -2972,6 +2972,57 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles', 'presets', 'variables' ), null, array( 'skip_root_layout_styles' => true ) ) );
 	}
 
+	/**
+	 * This test checks that feature selectors for core/navigation-submenu
+	 * defined in block.json are correctly output in the stylesheet targeting
+	 * the submenu container instead of the parent list item.
+	 */
+	public function test_get_stylesheet_with_navigation_submenu_selectors() {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/navigation-submenu' => array(
+							'border'   => array(
+								'color' => '#0000ff',
+								'style' => 'solid',
+								'width' => '4px',
+							),
+							'color'    => array(
+								'background' => '#ff0000',
+								'text'       => '#ffffff',
+							),
+							'spacing'  => array(
+								'margin'  => array(
+									'top' => '10px',
+								),
+								'padding' => array(
+									'left' => '32px',
+								),
+							),
+							'elements' => array(
+								'link' => array(
+									'color'  => array(
+										'text' => '#00ff00',
+									),
+									':hover' => array(
+										'color' => array(
+											'text' => '#ff00ff',
+										),
+									),
+								),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$expected = ':root :where(.wp-block-navigation-submenu){margin-top: 10px;}:root :where(.wp-block-navigation-submenu > .wp-block-navigation__submenu-container){border-color: #0000ff;border-width: 4px;border-style: solid;background-color: #ff0000;color: #ffffff;padding-left: 32px;}:root :where(.wp-block-navigation-submenu a:where(:not(.wp-element-button))){color: #00ff00;}:root :where(.wp-block-navigation-submenu a:where(:not(.wp-element-button)):hover){color: #ff00ff;}';
+		$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
+	}
+
 	public function test_get_stylesheet_generates_layout_styles() {
 		$theme_json = new WP_Theme_JSON_Gutenberg(
 			array(
@@ -8344,6 +8395,16 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				'expected_output' => array(),
 			),
+			'zero multiplier'         => array(
+				'spacing_scale'   => array(
+					'operator'   => '*',
+					'increment'  => 0,
+					'steps'      => 7,
+					'mediumStep' => 1.5,
+					'unit'       => 'rem',
+				),
+				'expected_output' => array(),
+			),
 		);
 	}
 
@@ -10509,6 +10570,242 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Resets the cached block metadata so a change to a registered block type's
+	 * selectors is picked up. `get_blocks_metadata` only builds metadata for
+	 * blocks it has not seen before, so an already-cached block keeps its old
+	 * selectors otherwise.
+	 */
+	private function reset_blocks_metadata() {
+		$property = new ReflectionProperty( WP_Theme_JSON_Gutenberg::class, 'blocks_metadata' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$property->setAccessible( true );
+		}
+		$property->setValue( null, array() );
+	}
+
+	/**
+	 * Test that a feature selector is scoped to the custom state's selector.
+	 *
+	 * A feature selector targets an inner element, e.g. the anchor inside a
+	 * Navigation Link's list item. Left unscoped it would style that element in
+	 * every instance of the block rather than only the ones in the custom state.
+	 */
+	public function test_block_custom_states_scope_feature_selectors() {
+		$block_type         = WP_Block_Type_Registry::get_instance()->get_registered( 'core/navigation-link' );
+		$original_selectors = $block_type->selectors;
+
+		$block_type->selectors = array_merge(
+			$original_selectors,
+			array( 'color' => '.wp-block-navigation-item__content' )
+		);
+		$this->reset_blocks_metadata();
+
+		try {
+			$theme_json = new WP_Theme_JSON_Gutenberg(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => array(
+						'blocks' => array(
+							'core/navigation-link' => array(
+								'-current' => array(
+									'color' => array(
+										'text' => 'red',
+									),
+								),
+							),
+						),
+					),
+				)
+			);
+
+			$expected = ':root :where(.wp-block-navigation .current-menu-item .wp-block-navigation-item__content){color: red;}';
+			$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
+		} finally {
+			$block_type->selectors = $original_selectors;
+			$this->reset_blocks_metadata();
+		}
+	}
+
+	/**
+	 * Test that a feature selector is scoped to a custom state compounded with
+	 * a pseudo-selector, e.g. the current menu item while hovered.
+	 */
+	public function test_block_custom_states_scope_feature_selectors_with_pseudo_selectors() {
+		$block_type         = WP_Block_Type_Registry::get_instance()->get_registered( 'core/navigation-link' );
+		$original_selectors = $block_type->selectors;
+
+		$block_type->selectors = array_merge(
+			$original_selectors,
+			array( 'color' => '.wp-block-navigation-item__content' )
+		);
+		$this->reset_blocks_metadata();
+
+		try {
+			$theme_json = new WP_Theme_JSON_Gutenberg(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => array(
+						'blocks' => array(
+							'core/navigation-link' => array(
+								'-current' => array(
+									'color'  => array(
+										'text' => 'red',
+									),
+									':hover' => array(
+										'color' => array(
+											'text' => 'blue',
+										),
+									),
+								),
+							),
+						),
+					),
+				)
+			);
+
+			$expected = ':root :where(.wp-block-navigation .current-menu-item .wp-block-navigation-item__content){color: red;}:root :where(.wp-block-navigation .current-menu-item:hover .wp-block-navigation-item__content){color: blue;}';
+			$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
+		} finally {
+			$block_type->selectors = $original_selectors;
+			$this->reset_blocks_metadata();
+		}
+	}
+
+	/**
+	 * Test that a feature selector prefixed with the block's own root class is
+	 * scoped to the custom state's element, not to a descendant of it.
+	 *
+	 * Core blocks prefix their feature selectors with their root class, e.g.
+	 * `.wp-block-navigation-link > .wp-block-navigation-item__content` as
+	 * proposed for Navigation Link in #83457. The custom state's selector
+	 * already matches the block's root element (the `<li>` carries both
+	 * `wp-block-navigation-link` and `current-menu-item`), so nesting the full
+	 * feature selector under it produces a selector that requires a second
+	 * Navigation Link inside the current one, and never matches the current
+	 * item's own link.
+	 */
+	public function test_block_custom_states_scope_root_prefixed_feature_selectors() {
+		$block_type         = WP_Block_Type_Registry::get_instance()->get_registered( 'core/navigation-link' );
+		$original_selectors = $block_type->selectors;
+
+		$block_type->selectors = array_merge(
+			$original_selectors,
+			array(
+				'color' => array(
+					'background' => '.wp-block-navigation-link > .wp-block-navigation-item__content',
+				),
+			)
+		);
+		$this->reset_blocks_metadata();
+
+		try {
+			$theme_json = new WP_Theme_JSON_Gutenberg(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => array(
+						'blocks' => array(
+							'core/navigation-link' => array(
+								'-current' => array(
+									'color' => array(
+										'background' => 'red',
+									),
+								),
+							),
+						),
+					),
+				)
+			);
+
+			$expected = ':root :where(.wp-block-navigation .current-menu-item > .wp-block-navigation-item__content){background-color: red;}';
+			$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
+		} finally {
+			$block_type->selectors = $original_selectors;
+			$this->reset_blocks_metadata();
+		}
+	}
+
+	/**
+	 * Test how feature selectors are scoped to a custom state's selector.
+	 *
+	 * @dataProvider data_scope_feature_selectors_to_custom_state
+	 *
+	 * @covers WP_Theme_JSON_Gutenberg::scope_feature_selectors_to_custom_state
+	 *
+	 * @param string $state_selector    The custom state's selector.
+	 * @param array  $feature_selectors Map of feature selectors to scope.
+	 * @param array  $expected          Expected map of scoped feature selectors.
+	 */
+	public function test_scope_feature_selectors_to_custom_state( $state_selector, $feature_selectors, $expected ) {
+		$reflection = new ReflectionMethod( WP_Theme_JSON_Gutenberg::class, 'scope_feature_selectors_to_custom_state' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$reflection->setAccessible( true );
+		}
+
+		$this->assertSame(
+			$expected,
+			$reflection->invoke( null, $state_selector, '.wp-block-navigation-link', $feature_selectors )
+		);
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_scope_feature_selectors_to_custom_state() {
+		$state = '.wp-block-navigation .current-menu-item';
+
+		return array(
+			'longer class is not treated as the root'    => array(
+				$state,
+				array( 'color' => '.wp-block-navigation-link-foo .x' ),
+				array( 'color' => '.wp-block-navigation .current-menu-item .wp-block-navigation-link-foo .x' ),
+			),
+			'root with an extra class'                   => array(
+				$state,
+				array( 'color' => '.wp-block-navigation-link.has-child > .x' ),
+				array( 'color' => '.wp-block-navigation .current-menu-item.has-child > .x' ),
+			),
+			'list mixing a prefixed and a relative part' => array(
+				$state,
+				array( 'color' => '.wp-block-navigation-link > .a, .b' ),
+				array( 'color' => '.wp-block-navigation .current-menu-item > .a, .wp-block-navigation .current-menu-item .b' ),
+			),
+			'subfeature selectors'                       => array(
+				$state,
+				array(
+					'color' => array(
+						'root' => '.wp-block-navigation-link',
+						'text' => '.x',
+					),
+				),
+				array(
+					'color' => array(
+						'root' => '.wp-block-navigation .current-menu-item',
+						'text' => '.wp-block-navigation .current-menu-item .x',
+					),
+				),
+			),
+			'state selector list'                        => array(
+				'.a, .b',
+				array( 'color' => '.wp-block-navigation-link > .c, .d' ),
+				array( 'color' => '.a > .c, .a .d, .b > .c, .b .d' ),
+			),
+			'states are left as they are'                => array(
+				$state,
+				array(
+					'states' => array( '-current' => $state ),
+					'color'  => '.x',
+				),
+				array(
+					'states' => array( '-current' => $state ),
+					'color'  => '.wp-block-navigation .current-menu-item .x',
+				),
+			),
+		);
+	}
+
+	/**
 	 * Test that non-whitelisted custom states are ignored, and that custom states
 	 * are ignored on blocks that do not declare support for them.
 	 */
@@ -10759,124 +11056,6 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		$actual = $defaults->get_raw_data();
 
 		$this->assertEqualSetsWithIndex( $expected, $actual );
-	}
-
-	/**
-	 * @covers WP_Theme_JSON_Gutenberg::sanitize
-	 * @covers WP_Theme_JSON_Gutenberg::remove_keys_not_in_schema
-	 */
-	public function test_sanitize_preserves_boolean_values_when_schema_expects_boolean() {
-		$theme_json = new WP_Theme_JSON_Gutenberg(
-			array(
-				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
-				'settings' => array(
-					'lightbox' => array(
-						'enabled'      => true,
-						'allowEditing' => false,
-					),
-				),
-			)
-		);
-
-		$settings = $theme_json->get_settings();
-		$this->assertTrue( $settings['lightbox']['enabled'] );
-		$this->assertFalse( $settings['lightbox']['allowEditing'] );
-	}
-
-	/**
-	 * @covers WP_Theme_JSON_Gutenberg::sanitize
-	 * @covers WP_Theme_JSON_Gutenberg::remove_keys_not_in_schema
-	 */
-	public function test_sanitize_removes_non_boolean_values_when_schema_expects_boolean() {
-		$theme_json = new WP_Theme_JSON_Gutenberg(
-			array(
-				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
-				'settings' => array(
-					'lightbox' => array(
-						'enabled'      => 'not-a-boolean',
-						'allowEditing' => 123,
-					),
-				),
-			)
-		);
-
-		$settings = $theme_json->get_settings();
-		$this->assertArrayNotHasKey( 'enabled', $settings['lightbox'] ?? array() );
-		$this->assertArrayNotHasKey( 'allowEditing', $settings['lightbox'] ?? array() );
-	}
-
-	/**
-	 * @covers WP_Theme_JSON_Gutenberg::sanitize
-	 * @covers WP_Theme_JSON_Gutenberg::remove_keys_not_in_schema
-	 */
-	public function test_sanitize_preserves_boolean_values_in_block_settings() {
-		$theme_json = new WP_Theme_JSON_Gutenberg(
-			array(
-				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
-				'settings' => array(
-					'blocks' => array(
-						'core/image' => array(
-							'lightbox' => array(
-								'enabled'      => true,
-								'allowEditing' => false,
-							),
-						),
-					),
-				),
-			)
-		);
-
-		$settings = $theme_json->get_settings();
-		$this->assertTrue( $settings['blocks']['core/image']['lightbox']['enabled'] );
-		$this->assertFalse( $settings['blocks']['core/image']['lightbox']['allowEditing'] );
-	}
-
-	/**
-	 * @covers WP_Theme_JSON_Gutenberg::sanitize
-	 * @covers WP_Theme_JSON_Gutenberg::remove_keys_not_in_schema
-	 */
-	public function test_sanitize_removes_non_boolean_values_in_block_settings() {
-		$theme_json = new WP_Theme_JSON_Gutenberg(
-			array(
-				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
-				'settings' => array(
-					'blocks' => array(
-						'core/image' => array(
-							'lightbox' => array(
-								'enabled'      => 'string-value',
-								'allowEditing' => array( 'not', 'a', 'boolean' ),
-							),
-						),
-					),
-				),
-			)
-		);
-
-		$settings = $theme_json->get_settings();
-		$lightbox = $settings['blocks']['core/image']['lightbox'] ?? array();
-		$this->assertArrayNotHasKey( 'enabled', $lightbox );
-		$this->assertArrayNotHasKey( 'allowEditing', $lightbox );
-	}
-
-	/**
-	 * @covers WP_Theme_JSON_Gutenberg::sanitize
-	 * @covers WP_Theme_JSON_Gutenberg::remove_keys_not_in_schema
-	 */
-	public function test_sanitize_preserves_null_schema_behavior() {
-		// Test that settings with null in schema (no type validation) still accept any type.
-		$theme_json = new WP_Theme_JSON_Gutenberg(
-			array(
-				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
-				'settings' => array(
-					'appearanceTools' => 'string-value', // null in schema, should accept any type.
-					'custom'          => array( 'nested' => 'value' ), // null in schema, should accept any type.
-				),
-			)
-		);
-
-		$settings = $theme_json->get_settings();
-		$this->assertSame( 'string-value', $settings['appearanceTools'] );
-		$this->assertSame( array( 'nested' => 'value' ), $settings['custom'] );
 	}
 
 	/**

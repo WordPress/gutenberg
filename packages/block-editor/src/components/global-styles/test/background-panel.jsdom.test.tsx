@@ -676,6 +676,81 @@ describe( 'BackgroundPanel text gradient ownership', () => {
 		expect( result.background.backgroundImage ).toBeUndefined();
 	} );
 
+	it( 'clears the image properties but keeps the gradient and clip when resetting the image control', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<BackgroundPanel
+				value={ {
+					background: {
+						...mixedValue.background,
+						backgroundPosition: '50% 50%',
+						backgroundSize: 'contain',
+					},
+				} }
+				settings={ {
+					...baseSettings,
+					background: {
+						...baseSettings.background,
+						backgroundClip: true,
+					},
+				} }
+				onChange={ onChange }
+				panelId="test-panel"
+			/>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Reset' } ) );
+		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
+
+		const result = onChange.mock.calls.at( -1 )![ 0 ];
+		expect( result.background ).toEqual( {
+			gradient: TEXT_GRADIENT,
+			backgroundClip: 'text',
+		} );
+	} );
+
+	it( 'clears the image properties but keeps the gradient and clip when deselecting Image from the options menu', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<BackgroundPanel
+				value={ {
+					background: {
+						...mixedValue.background,
+						backgroundPosition: '50% 50%',
+						backgroundSize: 'contain',
+					},
+				} }
+				settings={ {
+					...baseSettings,
+					background: {
+						...baseSettings.background,
+						backgroundClip: true,
+					},
+				} }
+				defaultControls={ { backgroundClip: true } }
+				onChange={ onChange }
+				panelId="test-panel"
+			/>
+		);
+
+		await user.click(
+			screen.getByRole( 'button', { name: 'Background options' } )
+		);
+		await user.click(
+			screen.getByRole( 'menuitemcheckbox', {
+				name: 'Image, hide and reset',
+			} )
+		);
+
+		const result = onChange.mock.calls.at( -1 )![ 0 ];
+		expect( result.background ).toEqual( {
+			gradient: TEXT_GRADIENT,
+			backgroundClip: 'text',
+		} );
+	} );
+
 	it( 'clears a text gradient through Reset all once the clip control is shown', async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();

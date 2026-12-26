@@ -48,7 +48,9 @@ $resize-handler-container-size: $resize-handler-size + ($grid-unit-05 * 2); // M
 	top: calc(50% - #{math.ceil($resize-handler-size * 0.5)});
 	right: calc(50% - #{math.ceil($resize-handler-size * 0.5)});
 
-	box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) $components-color-accent, var(--wpds-shadow-outer-xs);
+	// The accent ring is the handle's edge, so it takes the soft layers of the
+	// `xs` shadow without the edge the shadow tokens draw, like the toggle thumb.
+	box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) $components-color-accent, 0 1px 1px rgb(0 0 0 / 3%), 0 1px 2px rgb(0 0 0 / 2%), 0 3px 3px rgb(0 0 0 / 2%), 0 4px 4px rgb(0 0 0 / 1%);
 	// Only visible in Windows High Contrast mode.
 	outline: 2px solid transparent;
 	// Set on a side handle of a scaled box, to keep the dot round.
