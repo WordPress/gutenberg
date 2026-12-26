@@ -20,7 +20,7 @@ export default function NavigationListViewHeader( {
 	onSelectClassicMenu,
 	onSelectNavigationMenu,
 	onCreateNew,
-	isManageMenusButtonDisabled,
+	onDeleteNavigationMenu,
 }: NavigationListViewHeaderProps ) {
 	const blockTitle = useBlockDisplayTitle( {
 		clientId,
@@ -42,7 +42,7 @@ export default function NavigationListViewHeader( {
 					onSelectNavigationMenu={ onSelectNavigationMenu }
 					onCreateNew={ onCreateNew }
 					actionLabel={ actionLabel }
-					isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
+					onDeleteNavigationMenu={ onDeleteNavigationMenu }
 				/>
 			) }
 		</HStack>

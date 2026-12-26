@@ -45,10 +45,8 @@ import Placeholder from './placeholder';
 import ResponsiveWrapper from './responsive-wrapper';
 import NavigationInnerBlocks from './inner-blocks';
 import ReadOnlyNavigationInnerBlocks from './read-only-inner-blocks';
-import NavigationMenuNameControl from './navigation-menu-name-control';
 import getPermissionNotice from './get-permission-notice';
 import UnsavedInnerBlocks from './unsaved-inner-blocks';
-import NavigationMenuDeleteControl from './navigation-menu-delete-control';
 import useNavigationNotice from './use-navigation-notice';
 import OverlayMenuPreview from './overlay-menu-preview';
 import OverlayPanel from './overlay-panel';
@@ -60,7 +58,6 @@ import useConvertClassicToBlockMenu, {
 import useCreateNavigationMenu from './use-create-navigation-menu';
 import { useInnerBlocks } from './use-inner-blocks';
 import { detectColors } from './utils';
-import ManageMenusButton from './manage-menus-button';
 import MenuInspectorControls from './menu-inspector-controls';
 import DeletedNavigationWarning from './deleted-navigation-warning';
 import AccessibleDescription from './accessible-description';
@@ -475,31 +472,6 @@ function Navigation( {
 		canUserCreateNavigationMenus,
 	} = useNavigationMenu( ref );
 
-	// Each permission is `undefined` until it resolves, then `true` or `false`.
-	// The block only uses them while it or its inner blocks are selected, so
-	// skip the requests until then.
-	const isBlockOrInnerBlockSelected = isSelected || isInnerBlockSelected;
-	const { canUserUpdateNavigationMenu, canUserDeleteNavigationMenu } =
-		useSelect(
-			( select ) => {
-				if ( ! isBlockOrInnerBlockSelected || ! ref ) {
-					return {};
-				}
-
-				const { canUser } = select( coreStore );
-				const resource = {
-					kind: 'postType',
-					name: 'wp_navigation',
-					id: ref,
-				};
-				return {
-					canUserUpdateNavigationMenu: canUser( 'update', resource ),
-					canUserDeleteNavigationMenu: canUser( 'delete', resource ),
-				};
-			},
-			[ ref, isBlockOrInnerBlockSelected ]
-		);
-
 	// Preload classic menus only when the user can import one.
 	const { records: classicMenus } = useEntityRecords< ClassicMenuRecord >(
 		'root',
@@ -816,9 +788,6 @@ function Navigation( {
 		showNavigationMenuPermissionsNotice,
 	] );
 
-	const hasManagePermissions =
-		canUserCreateNavigationMenus || canUserUpdateNavigationMenu;
-
 	const overlayMenuPreviewClasses = clsx(
 		'wp-block-navigation__overlay-menu-preview',
 		{ open: overlayMenuPreview }
@@ -1017,8 +986,10 @@ function Navigation( {
 
 	const accessibleDescriptionId = `${ clientId }-desc`;
 	const isHiddenByDefault = 'always' === overlayMenu;
-	const isManageMenusButtonDisabled =
-		! hasManagePermissions || ! hasResolvedNavigationMenus;
+	// The menu selector deletes the menu and shows the notice.
+	const onDeleteNavigationMenu = () => {
+		replaceInnerBlocks( clientId, [] );
+	};
 
 	if ( hasUnsavedBlocks && ! isCreatingNavigationMenu ) {
 		return (
@@ -1027,7 +998,7 @@ function Navigation( {
 					clientId={ clientId }
 					currentMenuId={ ref }
 					isNavigationMenuMissing={ isNavigationMenuMissing }
-					isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
+					onDeleteNavigationMenu={ onDeleteNavigationMenu }
 					onCreateNew={ createUntitledEmptyNavigationMenu }
 					onSelectClassicMenu={ onSelectClassicMenu }
 					onSelectNavigationMenu={ onSelectNavigationMenu }
@@ -1077,7 +1048,7 @@ function Navigation( {
 					clientId={ clientId }
 					currentMenuId={ ref }
 					isNavigationMenuMissing={ isNavigationMenuMissing }
-					isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
+					onDeleteNavigationMenu={ onDeleteNavigationMenu }
 					onCreateNew={ createUntitledEmptyNavigationMenu }
 					onSelectClassicMenu={ onSelectClassicMenu }
 					onSelectNavigationMenu={ onSelectNavigationMenu }
@@ -1145,7 +1116,7 @@ function Navigation( {
 				clientId={ clientId }
 				currentMenuId={ ref }
 				isNavigationMenuMissing={ isNavigationMenuMissing }
-				isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
+				onDeleteNavigationMenu={ onDeleteNavigationMenu }
 				onCreateNew={ createUntitledEmptyNavigationMenu }
 				onSelectClassicMenu={ onSelectClassicMenu }
 				onSelectNavigationMenu={ onSelectNavigationMenu }
@@ -1160,30 +1131,6 @@ function Navigation( {
 						isEntityAvailable && (
 							<NavigationAddPageButton clientId={ clientId } />
 						) }
-					{ blockEditingMode === 'default' && isEntityAvailable && (
-						<InspectorControls group="advanced">
-							{ canUserUpdateNavigationMenu && (
-								<NavigationMenuNameControl />
-							) }
-							{ canUserDeleteNavigationMenu && (
-								<NavigationMenuDeleteControl
-									onDelete={ () => {
-										replaceInnerBlocks( clientId, [] );
-										showNavigationMenuStatusNotice(
-											__(
-												'Navigation Menu successfully deleted.'
-											)
-										);
-									} }
-								/>
-							) }
-							<ManageMenusButton
-								disabled={ isManageMenusButtonDisabled }
-								className="wp-block-navigation-manage-menus-button"
-							/>
-						</InspectorControls>
-					) }
-
 					<TagName
 						{ ...blockProps }
 						aria-describedby={
