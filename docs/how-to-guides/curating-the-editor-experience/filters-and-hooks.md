@@ -103,7 +103,7 @@ There are four aspects to configure for each entity (and screen):
 
 See the [View Configuration Reference](/docs/reference-guides/view-config-reference.md) for a description of every property.
 
-Each filter callback receives a `Gutenberg_View_Config_Data` object with the config for the given entity, which it can change by calling its methods (see below) and **return the object**.
+Each filter callback receives a `WP_View_Config_Data` object with the config for the given entity, which it can change by calling its methods (see below) and **return the object**.
 
 For example, update the view config for the Pages screen by hooking into this filter:
 
@@ -122,7 +122,7 @@ Hook the callback at the default priority (`10`) or later. Priorities below `10`
 
 ### Update entries with `merge`
 
-Filter callbacks receive a `Gutenberg_View_Config_Data` object that encodes the current view config for the entity. To update the given configuration, call its `merge( $patch, $version )` method where:
+Filter callbacks receive a `WP_View_Config_Data` object that encodes the current view config for the entity. To update the given configuration, call its `merge( $patch, $version )` method where:
 
 - `$patch`, an array containing the new data to be merged into the existing configuration.
 - `$version`, an integer, is the version of the data being merged. It should be `1` for now.
@@ -155,7 +155,7 @@ add_filter( 'get_entity_view_config_posttype_page', 'example_filter_page_view_co
 
 ### Remove entries with `remove`
 
-The `Gutenberg_View_Config_Data` object has a `remove( $spec, $version )` method that allows you to remove entries from the configuration.
+The `WP_View_Config_Data` object has a `remove( $spec, $version )` method that allows you to remove entries from the configuration.
 
 - `$spec`, an array that specifies which entries to remove.
 - `$version`, an integer, the version of the data being modified. It should be `1` for now.

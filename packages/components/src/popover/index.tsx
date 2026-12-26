@@ -254,6 +254,14 @@ const UnforwardedPopover = (
 						) }px`,
 						overflow: 'auto',
 					} );
+					// Reserve space for classic (non-overlay) vertical
+					// scrollbars when overflowing so `width: min-content`
+					// does not trigger an unintended horizontal scrollbar.
+					firstElementChild.style.scrollbarGutter =
+						firstElementChild.scrollHeight >
+						firstElementChild.clientHeight
+							? 'stable'
+							: '';
 				},
 			} ),
 		shift &&

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.0 (2026-12-16)
+
 ### Enhancements
 
 -   Support Stylelint 18 in the design token Stylelint plugins by widening the optional `stylelint` peer dependency to `^16 || ^17 || ^18` ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).

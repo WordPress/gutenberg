@@ -130,7 +130,9 @@ test.describe( 'Block Notes', () => {
 			content: 'Testing block comments',
 			note: 'Test comment',
 		} );
-		const replyTextbox = page.getByRole( 'textbox', { name: 'Reply to' } );
+		const replyTextbox = page.getByRole( 'textbox', {
+			name: 'Reply or @ mention',
+		} );
 
 		/*
 		 * Selecting a thread renders its reply field but deliberately keeps
@@ -243,7 +245,7 @@ test.describe( 'Block Notes', () => {
 			await thread.click();
 			await expect( resolveButton ).toBeDisabled();
 			await page
-				.getByRole( 'textbox', { name: 'Reply to' } )
+				.getByRole( 'textbox', { name: 'Reply or @ mention' } )
 				.fill( 'Test reply that reopens the comment.' );
 			await page
 				.getByRole( 'region', { name: 'Editor settings' } )
@@ -536,7 +538,7 @@ test.describe( 'Block Notes', () => {
 			expanded: true,
 		} );
 		const replyTextbox = activeThread.getByRole( 'textbox', {
-			name: 'Reply to',
+			name: 'Reply or @ mention',
 		} );
 
 		// Note and reply textbox should be active for the last inserted block.
@@ -847,7 +849,7 @@ test.describe( 'Block Notes', () => {
 				).toBeFocused();
 				await page.keyboard.press( 'Enter' );
 				await expect(
-					page.getByRole( 'textbox', { name: 'Reply to' } )
+					page.getByRole( 'textbox', { name: 'Reply or @ mention' } )
 				).toBeFocused();
 			} );
 
@@ -1420,7 +1422,7 @@ test.describe( 'Block Notes', () => {
 
 			const thread = blockNoteUtils.getThread( 'Test comment' );
 			const replyForm = page.getByRole( 'textbox', {
-				name: 'Reply to',
+				name: 'Reply or @ mention',
 			} );
 
 			await thread.click();
@@ -2626,7 +2628,7 @@ test.describe( 'Block Notes', () => {
 				note: 'Reply link note',
 			} );
 			const replyTextbox = page.getByRole( 'textbox', {
-				name: 'Reply to',
+				name: 'Reply or @ mention',
 			} );
 			await replyTextbox.click();
 			await page.keyboard.type( 'visit example' );

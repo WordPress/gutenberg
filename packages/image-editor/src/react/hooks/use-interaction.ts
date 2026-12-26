@@ -42,6 +42,10 @@ export interface UseInteractionOptions {
 	keyboardStep?: number;
 	/** Zoom level for double-tap zoom. Defaults to 2. */
 	doubleTapZoom?: number;
+	/** Whether the R key rotates a quarter turn. Defaults to true. */
+	allowRotation?: boolean;
+	/** Whether the H and V keys flip the image. Defaults to true. */
+	allowFlip?: boolean;
 	/** Fires when a continuous gesture begins (pan drag, pinch zoom). */
 	onGestureStart?: () => void;
 	/** Fires when a continuous gesture ends (pointer release). */
@@ -185,6 +189,12 @@ export function useInteraction(
 			},
 			get doubleTapZoom() {
 				return optionsRef.current?.doubleTapZoom;
+			},
+			get allowRotation() {
+				return optionsRef.current?.allowRotation;
+			},
+			get allowFlip() {
+				return optionsRef.current?.allowFlip;
 			},
 			onGestureStart: () => {
 				startPlacementGesture();

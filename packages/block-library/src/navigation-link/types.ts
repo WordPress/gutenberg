@@ -98,6 +98,7 @@ export interface SavedPageRecord {
 		rendered: string;
 	};
 	link: string;
+	status: string;
 }
 
 export interface TransformSuggestionsOptions {
@@ -181,6 +182,7 @@ export interface CreatedPageLink {
 	title: string;
 	url: string;
 	kind: string;
+	status: string;
 }
 
 export interface LinkUIPageCreatorProps {

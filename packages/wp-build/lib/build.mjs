@@ -110,6 +110,14 @@ const SCRIPT_GLOBAL = WP_PLUGIN_CONFIG.scriptGlobal;
 const PACKAGE_NAMESPACE = WP_PLUGIN_CONFIG.packageNamespace;
 const HANDLE_PREFIX = WP_PLUGIN_CONFIG.handlePrefix || PACKAGE_NAMESPACE;
 const EXTERNAL_NAMESPACES = WP_PLUGIN_CONFIG.externalNamespaces || {};
+const EXTERNALS = WP_PLUGIN_CONFIG.externals || {};
+for ( const [ packageName, external ] of Object.entries( EXTERNALS ) ) {
+	if ( ! external?.handle || ! external?.global ) {
+		throw new Error(
+			`wpPlugin.externals: "${ packageName }" needs both a "handle" and a "global".`
+		);
+	}
+}
 const PAGES = WP_PLUGIN_CONFIG.pages || [];
 
 // Capability required to view a generated page when the page config does not
@@ -194,12 +202,16 @@ const EXTERNAL_NAMESPACE_HANDLERS = [
 ];
 
 /**
- * Externalize an import of a configured namespace, which every WordPress
- * externals plugin instance consults before its own defaults.
+ * Externalize an import of a configured package or namespace, which every
+ * WordPress externals plugin instance consults before its own defaults.
  *
  * @type {import('@wordpress/dependency-extraction-rolldown-plugin').HandleRequest}
  */
 const handleExternalRequest = async ( specifier, context ) => {
+	if ( Object.hasOwn( EXTERNALS, specifier ) ) {
+		return EXTERNALS[ specifier ];
+	}
+
 	for ( const handler of EXTERNAL_NAMESPACE_HANDLERS ) {
 		const external = await handler( specifier, context );
 		if ( external !== undefined ) {

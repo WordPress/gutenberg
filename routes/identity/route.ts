@@ -1,7 +1,6 @@
 import { resolveSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { _x } from '@wordpress/i18n';
-import { unlock } from '@wordpress/routes-lock-unlock';
 
 /**
  * The stage only renders a form, so it requests the `form` of the entity view
@@ -14,6 +13,11 @@ const VIEW_CONFIG_FIELDS = 'form';
  * Route configuration for the site identity.
  */
 export const route = {
+	async beforeLoad() {
+		// The content reads `wp.mediaUtils`, one of the editor assets, as soon as it loads.
+		const { loadEditorAssets } = await import( '@wordpress/lazy-editor' );
+		await loadEditorAssets();
+	},
 	title: () => _x( 'Identity', 'site identity' ),
 	async canvas() {
 		return {
@@ -29,13 +33,9 @@ export const route = {
 			// before the surface mounts.
 			resolveSelect( coreStore ).getEntityRecord( 'root', 'site' ),
 			// Preload the form configuration the stage renders.
-			unlock( resolveSelect( coreStore ) ).getViewConfig(
-				'root',
-				'site',
-				{
-					fields: VIEW_CONFIG_FIELDS,
-				}
-			),
+			resolveSelect( coreStore ).getViewConfig( 'root', 'site', {
+				fields: VIEW_CONFIG_FIELDS,
+			} ),
 		] );
 	},
 };

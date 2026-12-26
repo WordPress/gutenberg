@@ -241,5 +241,27 @@ describe( 'templates', () => {
 				style: { dimensions: { minHeight: '100vh' } },
 			} );
 		} );
+
+		it( 'should migrate the legacy Search width', () => {
+			registerBlockType( 'core/search', {
+				apiVersion: 3,
+				attributes: {
+					style: {
+						type: 'object',
+					},
+				},
+				save: noop,
+				category: 'widgets',
+				title: 'search block',
+			} );
+
+			const [ block ] = synchronizeBlocksWithTemplate( [], [
+				[ 'core/search', { width: 50, widthUnit: '%' } ],
+			] as TemplateItem[] );
+
+			expect( block.attributes ).toEqual( {
+				style: { dimensions: { width: '50%' } },
+			} );
+		} );
 	} );
 } );

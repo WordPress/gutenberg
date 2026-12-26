@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useRef, useState } from '@wordpress/element';
 import {
@@ -8,6 +8,7 @@ import {
 import type { InternalImageEditorState } from '../../../core/types';
 import { DEFAULT_STATE } from '../../../core/constants';
 import { computeInscribedRect } from '../../../core/crop-rect';
+import { getImageEdit } from '../../../get-image-edit';
 
 describe( 'useInternalImageEditor', () => {
 	it( 'should initialize with DEFAULT_STATE', () => {
@@ -140,6 +141,218 @@ describe( 'useInternalImageEditor', () => {
 		} );
 
 		expect( result.current.state.zoom ).toBe( 1 );
+	} );
+
+	it( 'holds a minimum crop size while zooming', () => {
+		const { result } = renderHook( () =>
+			useInternalImageEditor( {
+				initialState: {
+					image: {
+						src: 'wide.jpg',
+						naturalWidth: 1600,
+						naturalHeight: 900,
+					},
+				},
+				minCropSize: { width: 400, height: 400 },
+			} )
+		);
+
+		// A full crop is 400 pixels tall at zoom 900 / 400.
+		expect( result.current.maxZoom ).toBeCloseTo( 2.25, 6 );
+		expect( result.current.minCropSize ).toEqual( {
+			width: 400,
+			height: 400,
+		} );
+
+		act( () => {
+			result.current.setZoom( 5 );
+		} );
+
+		expect( result.current.state.zoom ).toBeCloseTo( 2.25, 6 );
+
+		// Half the width reaches 400 pixels at zoom 0.5 * 1600 / 400. The
+		// crop is taken as given, so the zoom waits for the next change.
+		act( () => {
+			result.current.setCropRect( {
+				x: 0.25,
+				y: 0,
+				width: 0.5,
+				height: 1,
+			} );
+		} );
+
+		expect( result.current.maxZoom ).toBeCloseTo( 2, 6 );
+		expect( result.current.state.zoom ).toBeCloseTo( 2.25, 6 );
+
+		act( () => {
+			result.current.setZoom( 5 );
+		} );
+
+		expect( result.current.state.zoom ).toBeCloseTo( 2, 6 );
+		expect( result.current.maxZoom ).toBeGreaterThanOrEqual(
+			result.current.minZoom
+		);
+	} );
+
+	it( 'does not rotate or flip when allowRotation and allowFlip are false', () => {
+		const { result } = renderHook( () =>
+			useInternalImageEditor( {
+				initialState: {
+					image: {
+						src: 'wide.jpg',
+						naturalWidth: 1600,
+						naturalHeight: 900,
+					},
+				},
+				allowRotation: false,
+				allowFlip: false,
+			} )
+		);
+		const before = result.current.state;
+
+		act( () => {
+			result.current.setRotation( 30 );
+			result.current.snapRotate90( 1 );
+			result.current.setFlip( { horizontal: true, vertical: false } );
+			result.current.toggleFlip( 'vertical' );
+		} );
+
+		expect( result.current.state ).toBe( before );
+		expect( result.current.allowRotation ).toBe( false );
+		expect( result.current.allowFlip ).toBe( false );
+		expect( getImageEdit( result.current.state ) ).toEqual( {} );
+	} );
+
+	it( 'never emits a rotated state from reset once rotation is not allowed', () => {
+		// A saved edit starts rotated, so the clean state is rotated. An edit
+		// after that keeps the clean state as it was when rotation goes off.
+		const image = {
+			src: 'wide.jpg',
+			naturalWidth: 1600,
+			naturalHeight: 900,
+		};
+		const onChange = vi.fn();
+		const { result, rerender } = renderHook(
+			( { allowRotation }: { allowRotation: boolean } ) => {
+				const [ state, setState ] = useState( () => ( {
+					...createImageEditorState( { image } ),
+					rotation: 90,
+				} ) );
+				return useInternalImageEditor( {
+					state,
+					onChange: ( next, details ) => {
+						onChange( next, details );
+						setState( next );
+					},
+					allowRotation,
+				} );
+			},
+			{ initialProps: { allowRotation: true } }
+		);
+
+		act( () => {
+			result.current.setCropRect( {
+				x: 0.1,
+				y: 0.1,
+				width: 0.5,
+				height: 0.5,
+			} );
+		} );
+		expect( result.current.state.rotation ).toBe( 90 );
+
+		rerender( { allowRotation: false } );
+		onChange.mockClear();
+		act( () => {
+			result.current.reset();
+		} );
+
+		expect( result.current.state.rotation ).toBe( 0 );
+		for ( const [ emitted ] of onChange.mock.calls ) {
+			expect( emitted.rotation ).toBe( 0 );
+		}
+	} );
+
+	it( 'does not report a change when only internal base values are added', () => {
+		const state = {
+			image: { src: 'wide.jpg', naturalWidth: 1600, naturalHeight: 900 },
+			pan: { x: 0, y: 0 },
+			zoom: 1,
+			rotation: 0,
+			flip: { horizontal: false, vertical: false },
+			cropRect: { x: 0, y: 0, width: 1, height: 1 },
+		};
+		const onChange = vi.fn();
+		const { result, rerender } = renderHook( () =>
+			useInternalImageEditor( { state, onChange } )
+		);
+
+		expect( result.current.state ).toMatchObject( state );
+		expect( onChange ).not.toHaveBeenCalled();
+
+		rerender();
+		expect( onChange ).not.toHaveBeenCalled();
+
+		act( () => result.current.setZoom( 2 ) );
+		expect( onChange ).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining( { zoom: 2 } ),
+			{ isEdit: true }
+		);
+	} );
+
+	it( 'reports a supplied rotation and flip being cleared even when base values are missing', () => {
+		const rotated = {
+			image: { src: 'wide.jpg', naturalWidth: 1600, naturalHeight: 900 },
+			pan: { x: 0, y: 0 },
+			zoom: 1,
+			cropRect: { x: 0, y: 0, width: 1, height: 1 },
+			rotation: 90,
+			flip: { horizontal: true, vertical: false },
+		};
+		const onChange = vi.fn();
+		const { result } = renderHook( () =>
+			useInternalImageEditor( {
+				state: rotated,
+				onChange,
+				allowRotation: false,
+				allowFlip: false,
+			} )
+		);
+
+		expect( result.current.state.rotation ).toBe( 0 );
+		expect( result.current.state.flip ).toEqual( {
+			horizontal: false,
+			vertical: false,
+		} );
+		expect( getImageEdit( result.current.state ) ).toEqual( {} );
+		expect( onChange ).toHaveBeenCalledWith( result.current.state, {
+			isEdit: false,
+		} );
+	} );
+
+	it( 'leaves a panned image where it is when setZoom asks past the minimum crop size', () => {
+		const { result } = renderHook( () =>
+			useInternalImageEditor( {
+				initialState: {
+					image: {
+						src: 'wide.jpg',
+						naturalWidth: 1600,
+						naturalHeight: 900,
+					},
+					zoom: 2.25,
+					pan: { x: 0.1, y: 0 },
+				},
+				minCropSize: { width: 400, height: 400 },
+			} )
+		);
+		const before = getImageEdit( result.current.state );
+
+		act( () => {
+			result.current.setZoom( 5 );
+		} );
+
+		expect( result.current.state.zoom ).toBeCloseTo( 2.25, 6 );
+		expect( result.current.state.pan.x ).toBeCloseTo( 0.1, 6 );
+		expect( getImageEdit( result.current.state ) ).toEqual( before );
 	} );
 
 	it( 'allows setZoom below 1 when the coverage minimum permits', () => {

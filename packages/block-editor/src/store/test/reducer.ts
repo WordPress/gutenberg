@@ -44,6 +44,7 @@ import {
 	zoomLevel,
 	editedContentOnlySection,
 	withDerivedBlockEditingModes,
+	withSelectionReset,
 	viewportModalClientIds,
 	selectedBlockStyleState,
 	styleStateViewport,
@@ -1351,6 +1352,57 @@ describe( 'state', () => {
 					content: 'ribs',
 				},
 				isValid: true,
+			} );
+		} );
+
+		it( 'should ignore innerBlocks on UPDATE_BLOCK', () => {
+			const existingChild = partial< Block >( {
+				clientId: 'ribs',
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const ignoredChild = partial< Block >( {
+				clientId: 'wings',
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						isValid: false,
+						innerBlocks: [ existingChild ],
+					} ),
+				],
+			} );
+
+			const updatedState = blocks( deepFreeze( original ), {
+				type: 'UPDATE_BLOCK',
+				clientId: 'chicken',
+				updates: {
+					attributes: { content: 'bbq' },
+					isValid: true,
+					// @ts-expect-error `innerBlocks` is not a supported update key.
+					innerBlocks: [ ignoredChild ],
+				},
+			} );
+
+			expect( updatedState.byClientId.get( 'chicken' ) ).toEqual( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				isValid: true,
+			} );
+			expect( updatedState.tree.get( 'chicken' ) ).toEqual( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				isValid: true,
+				attributes: { content: 'bbq' },
+				innerBlocks: [ existingChild ],
 			} );
 		} );
 
@@ -3974,114 +4026,66 @@ describe( 'state', () => {
 			expect( state.selectionStart ).toEqual( expected.selectionStart );
 			expect( state.selectionEnd ).toEqual( expected.selectionEnd );
 		} );
+	} );
 
-		it( 'should keep the same selection on RESET_BLOCKS if the selected blocks continue to exist', () => {
-			const original = deepFreeze( {
+	describe( 'withSelectionReset', () => {
+		const testReducer = withSelectionReset(
+			// @ts-expect-error The test combines only the slices the reducer reads.
+			combineReducers( { blocks, selection } )
+		);
+		const block = ( clientId: string, innerBlocks: Block[] = [] ) =>
+			partial< Block >( {
+				clientId,
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks,
+			} );
+
+		// Selects from "chicken" to "cow" inside a group, then resets the blocks.
+		const resetBlocks = ( nextBlocks: Block[] ) => {
+			const actions: Action[] = [
+				{
+					type: 'RESET_BLOCKS',
+					blocks: [
+						block( 'group', [
+							block( 'chicken' ),
+							block( 'cow' ),
+						] ),
+					],
+				},
+				{ type: 'MULTI_SELECT', start: 'chicken', end: 'cow' },
+				{ type: 'RESET_BLOCKS', blocks: nextBlocks },
+			];
+			return actions.reduce< State | undefined >(
+				testReducer,
+				undefined
+			)!.selection;
+		};
+
+		it( 'keeps the selection when a reset keeps the selected blocks', () => {
+			expect(
+				resetBlocks( [
+					block( 'group', [ block( 'chicken' ), block( 'cow' ) ] ),
+				] )
+			).toEqual( {
 				selectionStart: { clientId: 'chicken' },
 				selectionEnd: { clientId: 'cow' },
 			} );
-			const action: Action = {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'another-block',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'chicken',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'this-is-a-block-too',
-						innerBlocks: [],
-					} ),
-					partial< Block >( { clientId: 'cow', innerBlocks: [] } ),
-				],
-			};
-			const state = selection( original, action );
-
-			expect( state.selectionStart ).toEqual( original.selectionStart );
-			expect( state.selectionEnd ).toEqual( original.selectionEnd );
 		} );
 
-		it( 'should keep the same selection on RESET_BLOCKS if the selected inner blocks continue to exist', () => {
-			const original = deepFreeze( {
+		it( 'collapses the selection to its start when a reset removes its end', () => {
+			expect(
+				resetBlocks( [ block( 'group', [ block( 'chicken' ) ] ) ] )
+			).toEqual( {
 				selectionStart: { clientId: 'chicken' },
-				selectionEnd: { clientId: 'cow' },
+				selectionEnd: { clientId: 'chicken' },
 			} );
-			const action: Action = {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'group',
-						innerBlocks: [
-							partial< Block >( {
-								clientId: 'chicken',
-								innerBlocks: [],
-							} ),
-							partial< Block >( {
-								clientId: 'cow',
-								innerBlocks: [],
-							} ),
-						],
-					} ),
-				],
-			};
-			const state = selection( original, action );
-
-			expect( state ).toBe( original );
 		} );
 
-		it( 'should collapse the selection on RESET_BLOCKS if the selection start exists, but the end does not', () => {
-			const original = deepFreeze( {
-				selectionStart: { clientId: 'chicken' },
-				selectionEnd: { clientId: 'cow' },
-			} );
-			const action: Action = {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'another-block',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'chicken',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'this-is-a-block-too',
-						innerBlocks: [],
-					} ),
-				],
-			};
-			const state = selection( original, action );
-
-			expect( state.selectionStart ).toEqual( original.selectionStart );
-			expect( state.selectionEnd ).toEqual( original.selectionStart );
-		} );
-
-		it( 'should clear the selection on RESET_BLOCKS if the blocks currently selected are removed', () => {
-			const original = deepFreeze( {
-				selectionStart: { clientId: 'chicken' },
-				selectionEnd: { clientId: 'cow' },
-			} );
-			const action: Action = {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'another-block',
-						innerBlocks: [],
-					} ),
-					partial< Block >( {
-						clientId: 'this-is-a-block-too',
-						innerBlocks: [],
-					} ),
-				],
-			};
-			const state = selection( original, action );
-
-			expect( state.selectionStart ).toEqual( {} );
-			expect( state.selectionEnd ).toEqual( {} );
+		it( 'clears the selection when a reset removes its start', () => {
+			expect(
+				resetBlocks( [ block( 'group', [ block( 'cow' ) ] ) ] )
+			).toEqual( { selectionStart: {}, selectionEnd: {} } );
 		} );
 	} );
 

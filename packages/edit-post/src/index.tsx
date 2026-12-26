@@ -195,7 +195,7 @@ async function preloadResolutions( postType: string, postId: number ) {
 			// entry) to be shared.
 			...( postType
 				? [
-						unlock( core ).getViewConfig( 'postType', postType, {
+						core.getViewConfig( 'postType', postType, {
 							fields: 'form',
 						} ),
 						// The fields of the post type, which the DataForm post

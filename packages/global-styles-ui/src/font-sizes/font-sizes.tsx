@@ -34,7 +34,10 @@ export default function FontSizes() {
 	const custom = usePresets< FontSize >( 'typography.fontSizes', 'custom' );
 
 	const addFontSize = () => {
-		const index = getNewIndexFromPresets( custom.presets, 'custom-' );
+		const index = getNewIndexFromPresets(
+			[ ...theme.presets, ...custom.presets ],
+			'custom-'
+		);
 		custom.setPresets( [
 			...custom.presets,
 			{

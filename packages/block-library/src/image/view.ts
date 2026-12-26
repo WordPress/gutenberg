@@ -66,8 +66,7 @@ const touchDrag: LightboxTouchDragState = {
 	// used to wipe the drag out from under the finger. Nothing is bound to the
 	// containers, so what is written here stays written.
 	slideEls: [],
-	// Animations currently running on `slideEls`, so an interrupted gesture can
-	// stop them.
+	// Animations to stop when the gesture is interrupted.
 	animations: [],
 	// Finishes a committed swipe once its slide is over. Held so that a new
 	// gesture can settle a swipe still in flight rather than stranding it.
@@ -80,6 +79,11 @@ const touchDrag: LightboxTouchDragState = {
 const SLIDE_DURATION_MS = 220;
 const FADE_DURATION_MS = 300;
 const SLIDE_EASING = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
+
+// The loading indicator waits before it shows, so it doesn't flash when the
+// next image loads quickly.
+const LOADING_INDICATOR_DELAY_MS = 400;
+const LOADING_INDICATOR_SPIN_MS = 1400;
 
 // Movement (px) needed before a gesture latches to horizontal or vertical.
 const DIRECTION_LATCH_THRESHOLD_PX = 10;
@@ -644,6 +648,9 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					const showsNextImage = deltaX < 0;
 
 					const slideEls = touchDrag.slideEls;
+					const indicator = (
+						event.currentTarget as Element
+					 ).querySelector( '.wp-lightbox-loading-indicator' );
 					const reducedMotion = prefersReducedMotion();
 					// A committed swipe carries the image off the side it was
 					// dragged towards; an uncommitted one falls back to rest.
@@ -689,6 +696,30 @@ const { state, actions, callbacks } = store< LightboxStore >(
 								fill: 'forwards',
 							} )
 						);
+						// Shows the loading indicator while the slides are
+						// held, so whatever ends the hold hides it too.
+						if ( indicator ) {
+							hold.push(
+								indicator.animate(
+									[ { opacity: 0 }, { opacity: 1 } ],
+									{
+										delay: LOADING_INDICATOR_DELAY_MS,
+										duration: FADE_DURATION_MS,
+										fill: 'forwards',
+									}
+								),
+								indicator.animate(
+									[
+										{ transform: 'rotate(0deg)' },
+										{ transform: 'rotate(360deg)' },
+									],
+									{
+										duration: LOADING_INDICATOR_SPIN_MS,
+										iterations: Infinity,
+									}
+								)
+							);
+						}
 						touchDrag.animations = hold;
 						const enlargedEl = slideEls[ slideEls.length - 1 ];
 						waitForImage( enlargedEl.querySelector( 'img' ) ).then(
@@ -909,8 +940,11 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				let verticalPadding = 160;
 				// Greater than 480px wide and less than or equal to 960px
 				if ( 480 < window.innerWidth ) {
-					horizontalPadding = 80;
-					verticalPadding = 160;
+					// Phones in landscape have width to spare but little height, so the
+					// padding is swapped.
+					const isLandscape = window.innerWidth > window.innerHeight;
+					horizontalPadding = isLandscape ? 160 : 80;
+					verticalPadding = isLandscape ? 80 : 160;
 				}
 				// Greater than 960px wide
 				if ( 960 < window.innerWidth ) {

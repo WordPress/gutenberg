@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 28.0.0 (2026-12-16)
+
 ### Breaking Changes
 
 -   Require Stylelint 18: the `stylelint` peer dependency is now `^18.1.0`, and `stylelint-scss` is now `^7.5.0`. Stylelint 17 is no longer supported ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).

@@ -1,13 +1,16 @@
 import { Button as WCButton } from '@wordpress/components';
 import { copy } from '@wordpress/icons';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
-import { useDispatch } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { store as coreStore, type UnstableBase } from '@wordpress/core-data';
 import { useCallback, useRef, useState } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import { InputControl, InputLayout, Link, Stack } from '@wordpress/ui';
 import { cleanForSlug, safeDecodeURIComponent } from '@wordpress/url';
 import { __ } from '@wordpress/i18n';
+import type { DataFormControlProps } from '@wordpress/dataviews';
 import { hasActionLink } from '../../shared/has-action-link';
+import { getPostViewTarget } from '../../shared/post-view-target';
 import type { PostWithSlug } from './types';
 import styles from './style.module.css';
 
@@ -22,16 +25,7 @@ const SlugEdit = ( {
 	field,
 	onChange,
 	data,
-}: {
-	field: {
-		id: string;
-		getValue: ( args: { item: PostWithSlug } ) => string | undefined;
-	};
-	onChange: ( value: Record< string, string | undefined > ) => void;
-	data: PostWithSlug;
-} ) => {
-	const { id } = field;
-
+}: DataFormControlProps< PostWithSlug > ) => {
 	// Decoded, and falls back to the slug derived from the title, as the
 	// classic PostURL panel does.
 	const value = field.getValue( { item: data } ) ?? '';
@@ -56,15 +50,24 @@ const SlugEdit = ( {
 			: safeDecodeURIComponent( data.link || '' );
 	// The pretty permalink 404s for drafts, so link to the post URL.
 	const permalinkHref = data.link || permalink;
+	const siteUrl = useSelect( ( select ) => {
+		const { getEntityRecord } = select( coreStore );
+		return getEntityRecord< UnstableBase >( 'root', '__unstableBase' )
+			?.home;
+	}, [] );
+	// Name the window after the URL the link actually opens.
+	const permalinkTarget = getPostViewTarget(
+		data.id,
+		permalinkHref,
+		siteUrl
+	);
 
 	const onChangeControl = useCallback(
 		( newValue?: string ) => {
-			onChange( {
-				[ id ]: newValue,
-			} );
+			onChange( field.setValue( { item: data, value: newValue } ) );
 			setForceEmptyField( ! newValue );
 		},
-		[ id, onChange ]
+		[ field, data, onChange ]
 	);
 
 	const { createNotice } = useDispatch( noticesStore );
@@ -132,9 +135,14 @@ const SlugEdit = ( {
 							if (
 								event.target.value !== slugOnFocusRef.current
 							) {
-								onChange( {
-									[ id ]: cleanForSlug( event.target.value ),
-								} );
+								onChange(
+									field.setValue( {
+										item: data,
+										value: cleanForSlug(
+											event.target.value
+										),
+									} )
+								);
 							}
 							setForceEmptyField( false );
 						} }
@@ -145,6 +153,7 @@ const SlugEdit = ( {
 						<Link
 							className={ styles[ 'help-link' ] }
 							href={ permalinkHref }
+							target={ permalinkTarget }
 							openInNewTab
 						>
 							{ slug ? (
@@ -166,6 +175,7 @@ const SlugEdit = ( {
 				<Link
 					className={ styles[ 'help-link' ] }
 					href={ permalink }
+					target={ permalinkTarget }
 					openInNewTab
 				>
 					{ permalink }

@@ -149,6 +149,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 		innerBlockImages,
 		multiGallerySelection,
 		showFlexLayoutControls,
+		showGridLayoutControls,
 		selectedStyleState,
 	} = useSelect(
 		( select ) => {
@@ -179,10 +180,20 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 								getBlockAttributes( id )?.layout
 							)
 						) ),
+				showGridLayoutControls:
+					layout?.type === 'grid' &&
+					( ! isMultiGallerySelection ||
+						multiSelectedClientIds.every(
+							( id ) =>
+								(
+									getBlockAttributes( id )?.layout as
+										{ type?: string } | undefined
+								 )?.type === 'grid'
+						) ),
 				selectedStyleState: getSelectedBlockStyleState( clientId ),
 			};
 		},
-		[ clientId, isFlexLayout ]
+		[ clientId, isFlexLayout, layout?.type ]
 	);
 	const isViewportStyleState =
 		selectedStyleState?.viewport &&
@@ -228,8 +239,15 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 			)
 	);
 
-	function isValidFileType( file: { type?: string; blob?: string } ) {
-		const mediaTypeSelector = file.type;
+	function isValidFileType( file: {
+		type?: string;
+		media_type?: string;
+		blob?: string;
+	} ) {
+		// In REST attachments, `type` is the post type (`'attachment'`) and
+		// the media type is in `media_type`. The core media frame and
+		// `File` use `type` for the media type.
+		const mediaTypeSelector = file.media_type || file.type;
 
 		return (
 			ALLOWED_MEDIA_TYPES.some(
@@ -492,6 +510,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 					setAppliedSort={ setAppliedSort }
 					multiGallerySelection={ multiGallerySelection }
 					showFlexLayoutControls={ showFlexLayoutControls }
+					showGridLayoutControls={ showGridLayoutControls }
 				/>
 			</InspectorControls>
 			{ ! multiGallerySelection && (

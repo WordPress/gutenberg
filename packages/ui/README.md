@@ -239,6 +239,12 @@ Components that wrap native form elements may still support native event handler
 
 For guidance on implementing this pattern in new components, see [Controlled and uncontrolled props](https://github.com/WordPress/gutenberg/tree/HEAD/packages/ui/CONTRIBUTING.md#controlled-and-uncontrolled-props).
 
+## Agent skills
+
+This package ships the `wp-package-ui` [agent skill](https://agentskills.io/) in its `skills` directory. It guides AI coding agents in projects that use the package to build interfaces by choosing, composing and styling `@wordpress/ui` components.
+
+Agents read skills only from their own skills directory, so your package manager or a helper tool has to link it there.
+
 ## Contributing to this package
 
 This is an individual package that's part of the Gutenberg project. The project is organized as a monorepo. It's made up of multiple self-contained software packages, each with a specific purpose. The packages in this monorepo are published to [npm](https://www.npmjs.com/) and used by [WordPress](https://make.wordpress.org/core/) as well as other software projects.

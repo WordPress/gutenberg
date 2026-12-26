@@ -6,7 +6,6 @@ import {
 	type Type,
 } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { useMemo } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { privateApis as mediaUtilsPrivateApis } from '@wordpress/media-utils';
 import { unlock } from '../../lock-unlock';
@@ -64,9 +63,6 @@ const FilteredMediaEdit = withFilters( 'editor.PostFeaturedImage' )(
 				isExpanded
 				isPickerFiltered
 				featuredImageFlow
-				pickerTitle={
-					props.postType?.labels?.featured_image || props.field.label
-				}
 				getPreviewUrl={ ( attachment: Attachment< 'view' > ) =>
 					getPreviewUrl( attachment, props.data.id )
 				}
@@ -144,19 +140,6 @@ function FilteredFeaturedImageEdit( props: FeaturedImageEditProps ) {
  */
 export default function FeaturedImageEdit( props: FeaturedImageEditProps ) {
 	const { data } = props;
-	const labels = useSelect(
-		( select ) => select( coreStore ).getPostType( data.type )?.labels,
-		[ data.type ]
-	);
-	const setFeaturedImageLabel = labels?.set_featured_image;
-	// The post type's labels, as the classic panel's button and frame use.
-	const field = useMemo(
-		() =>
-			setFeaturedImageLabel
-				? { ...props.field, placeholder: setFeaturedImageLabel }
-				: props.field,
-		[ props.field, setFeaturedImageLabel ]
-	);
 	// The post and site editor load different APIs. Callbacks written for the
 	// classic panel and its picker may rely on `core/editor` selectors, actions
 	// (e.g. `editPost`), `useEntityProp` without an id, or on plugins only
@@ -170,15 +153,7 @@ export default function FeaturedImageEdit( props: FeaturedImageEditProps ) {
 		contextId === undefined ||
 		String( contextId ) !== String( data.id )
 	) {
-		return (
-			<MediaEditControl
-				{ ...props }
-				field={ field }
-				isExpanded
-				featuredImageFlow
-				pickerTitle={ labels?.featured_image || field.label }
-			/>
-		);
+		return <MediaEditControl { ...props } isExpanded featuredImageFlow />;
 	}
-	return <FilteredFeaturedImageEdit { ...props } field={ field } />;
+	return <FilteredFeaturedImageEdit { ...props } />;
 }
