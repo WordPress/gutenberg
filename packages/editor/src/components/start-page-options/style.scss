@@ -6,6 +6,12 @@ $actions-height: 72px;
 $pattern-min-width: 220px;
 
 .editor-start-page-options__modal {
+	.components-modal__content {
+		// Reserve the vertical scrollbar gutter so non-overlay scrollbars do not
+		// narrow the multi-column pattern list and oscillate at the overflow threshold.
+		scrollbar-gutter: stable;
+	}
+
 	.editor-start-page-options__modal__actions {
 		position: absolute;
 		bottom: 0;
