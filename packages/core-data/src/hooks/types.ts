@@ -6,6 +6,12 @@ import type { Block } from '@wordpress/blocks';
  */
 export interface EntityBlockEditorChangeOptions {
 	selection?: unknown;
+	/**
+	 * Where the selection was right before the change. The entity's
+	 * selection is set to it first, without an undo level, so that the
+	 * undo level of the change records where an undo puts the selection.
+	 */
+	selectionBefore?: unknown;
 	[ key: string ]: unknown;
 }
 

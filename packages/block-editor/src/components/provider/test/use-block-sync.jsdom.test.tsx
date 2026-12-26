@@ -1055,7 +1055,10 @@ describe( 'useBlockSync hook', () => {
 						],
 					} ),
 				],
-				{ selection: expect.objectContaining( selection ) }
+				{
+					selection: expect.objectContaining( selection ),
+					selectionBefore: expect.objectContaining( selection ),
+				}
 			);
 			expect( onRootChange ).not.toHaveBeenCalled();
 		} );
