@@ -3386,17 +3386,28 @@ class WP_Theme_JSON_Gutenberg {
 				$slug = substr( $value, strlen( 'var(--wp--preset--dimension--' ), -1 );
 
 				/*
-				 * Look up the preset size across all origins.
-				 * Check block-level settings first (core/button), then top-level settings.
+				 * Look up the preset size the same way its CSS variable resolves.
+				 * Check block-level settings first (core/button), then top-level settings,
+				 * and within each, check the origins that override the others first.
 				 */
-				$dimension_sizes = ( $settings['blocks']['core/button']['dimensions']['dimensionSizes'] ?? array() )
-					+ ( $settings['dimensions']['dimensionSizes'] ?? array() );
+				$dimension_sizes = array();
+				$scopes          = array(
+					(array) ( $settings['blocks']['core/button']['dimensions']['dimensionSizes'] ?? array() ),
+					(array) ( $settings['dimensions']['dimensionSizes'] ?? array() ),
+				);
+				foreach ( $scopes as $sizes_by_origin ) {
+					foreach ( array_reverse( static::VALID_ORIGINS ) as $origin ) {
+						if ( isset( $sizes_by_origin[ $origin ] ) ) {
+							$dimension_sizes[] = $sizes_by_origin[ $origin ];
+						}
+					}
+				}
 				foreach ( $dimension_sizes as $origin_sizes ) {
 					if ( ! is_array( $origin_sizes ) ) {
 						continue;
 					}
 					foreach ( $origin_sizes as $preset ) {
-						if ( isset( $preset['slug'] ) && $slug === $preset['slug'] && isset( $preset['size'] ) ) {
+						if ( isset( $preset['slug'] ) && is_string( $preset['slug'] ) && _wp_to_kebab_case( $preset['slug'] ) === $slug && isset( $preset['size'] ) ) {
 							$size = $preset['size'];
 							if ( is_string( $size ) && str_ends_with( $size, '%' ) ) {
 								$percentage = (float) $size;
