@@ -11,7 +11,7 @@ function Warning( {
 	secondaryActions,
 }: WarningProps ) {
 	return (
-		<div style={ { display: 'contents', all: 'initial' } }>
+		<div style={ { all: 'initial' } }>
 			<div className={ clsx( className, 'block-editor-warning' ) }>
 				<div className="block-editor-warning__contents">
 					<p className="block-editor-warning__message">
