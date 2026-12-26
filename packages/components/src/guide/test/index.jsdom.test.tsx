@@ -1,7 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { isRTL } from '@wordpress/i18n';
 import Guide from '..';
+
+vi.mock( import( '@wordpress/i18n' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	isRTL: vi.fn( () => false ),
+} ) );
+
+const mockedIsRTL = vi.mocked( isRTL );
+
 globalThis.wpVitest.mockMatchMedia();
 
 const defaultProps = {
@@ -10,6 +19,9 @@ const defaultProps = {
 };
 
 describe( 'Guide', () => {
+	afterEach( () => {
+		mockedIsRTL.mockReturnValue( false );
+	} );
 	it( 'renders nothing when there are no pages', () => {
 		render( <Guide { ...defaultProps } pages={ [] } /> );
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
@@ -256,6 +268,30 @@ describe( 'Guide', () => {
 			expect( screen.getByText( 'Page 1' ) ).toBeVisible();
 			expect( screen.queryByText( 'Page 2' ) ).not.toBeInTheDocument();
 			expect( screen.queryByText( 'Page 3' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'swaps the left and right arrows in RTL languages', async () => {
+			mockedIsRTL.mockReturnValue( true );
+			const user = userEvent.setup();
+
+			render(
+				<Guide
+					{ ...defaultProps }
+					pages={ [
+						{ content: <p>Page 1</p> },
+						{ content: <p>Page 2</p> },
+					] }
+				/>
+			);
+
+			await user.keyboard( '[ArrowRight]' );
+			expect( screen.getByText( 'Page 1' ) ).toBeVisible();
+
+			await user.keyboard( '[ArrowLeft]' );
+			expect( screen.getByText( 'Page 2' ) ).toBeVisible();
+
+			await user.keyboard( '[ArrowRight]' );
+			expect( screen.getByText( 'Page 1' ) ).toBeVisible();
 		} );
 	} );
 } );
