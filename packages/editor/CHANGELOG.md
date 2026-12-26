@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Notes: Offer the reaction emoji from the `wp_note_reaction_emojis` filter, which lets a site add or remove emoji. Longer lists wrap into rows that scroll ([#84200](https://github.com/WordPress/gutenberg/pull/84200)).
+
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the titles in the publish panel, the collaborators popover, the revisions list, the resolved notes, and the error screen, and for the "Most used" terms heading ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
