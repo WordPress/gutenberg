@@ -102,7 +102,7 @@ export function useView( config: ViewConfig ): UseViewReturn {
 				onChangeQueryParams( newQueryParams );
 			}
 
-			const modifications = getUserModifications( newView, {
+			const modifications = getUserModifications( newView, view, {
 				defaultView,
 				defaultLayouts,
 				activeViewOverrides,
@@ -118,6 +118,7 @@ export function useView( config: ViewConfig ): UseViewReturn {
 		},
 		[
 			onChangeQueryParams,
+			view,
 			page,
 			search,
 			defaultView,

@@ -5,29 +5,20 @@ import {
 import { __, _x } from '@wordpress/i18n';
 import { useContext } from '@wordpress/element';
 import DataViewsContext from '../../dataviews-context';
-import type {
-	ViewTable,
-	ViewList,
-	ViewGrid,
-	ViewPickerGrid,
-	Density,
-} from '../../../types';
+import { useViewDensity } from '../../../hooks/use-view-density';
+import type { Density } from '../../../types';
 
 export default function DensityPicker() {
-	const context = useContext( DataViewsContext );
-	const view = context.view as
-		ViewTable | ViewList | ViewGrid | ViewPickerGrid;
+	const { view, onChangeView } = useContext( DataViewsContext );
+	const density = useViewDensity();
 	return (
 		<ToggleGroupControl
 			label={ __( 'Density' ) }
-			value={ view.layout?.density || 'balanced' }
+			value={ density }
 			onChange={ ( value ) => {
-				context.onChangeView( {
+				onChangeView( {
 					...view,
-					layout: {
-						...view.layout,
-						density: value as Density,
-					},
+					density: value as Density,
 				} );
 			} }
 			isBlock

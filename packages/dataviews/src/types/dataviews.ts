@@ -277,6 +277,11 @@ interface ViewBase {
 	type: string;
 
 	/**
+	 * Item spacing shared across layouts. Defaults to balanced.
+	 */
+	density?: Density;
+
+	/**
 	 * The global search term.
 	 */
 	search?: string;
@@ -452,7 +457,7 @@ export interface ViewTable extends ViewBase {
 		styles?: Record< string, ColumnStyle >;
 
 		/**
-		 * The density of the view.
+		 * @deprecated Use `view.density` instead.
 		 */
 		density?: Density;
 
@@ -481,7 +486,7 @@ export interface ViewList extends ViewBase {
 	 */
 	layout?: {
 		/**
-		 * The density of the view.
+		 * @deprecated Use `view.density` instead.
 		 */
 		density?: Density;
 	};
@@ -498,7 +503,7 @@ export interface ViewActivity extends ViewBase {
 	 */
 	layout?: {
 		/**
-		 * The density of the view.
+		 * @deprecated Use `view.density` instead.
 		 */
 		density?: Density;
 	};
@@ -525,7 +530,7 @@ export interface ViewGrid extends ViewBase {
 		previewSize?: number;
 
 		/**
-		 * The density of the grid layout.
+		 * @deprecated Use `view.density` instead.
 		 */
 		density?: Density;
 
@@ -567,7 +572,7 @@ export interface ViewPickerGrid extends ViewBase {
 		previewSize?: number;
 
 		/**
-		 * The density of the grid layout.
+		 * @deprecated Use `view.density` instead.
 		 */
 		density?: Density;
 
@@ -598,7 +603,7 @@ export interface ViewPickerTable extends ViewBase {
 		styles?: Record< string, ColumnStyle >;
 
 		/**
-		 * The density of the view.
+		 * @deprecated Use `view.density` instead.
 		 */
 		density?: Density;
 
@@ -620,7 +625,7 @@ export interface ViewPickerActivity extends ViewBase {
 	 */
 	layout?: {
 		/**
-		 * The density of the view.
+		 * @deprecated Use `view.density` instead.
 		 */
 		density?: Density;
 	};

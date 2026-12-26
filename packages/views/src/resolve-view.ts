@@ -1,5 +1,10 @@
 import { dequal } from 'dequal';
-import type { View, Filter, SupportedLayouts } from '@wordpress/dataviews';
+import {
+	normalizeViewDensity,
+	type View,
+	type Filter,
+	type SupportedLayouts,
+} from '@wordpress/dataviews';
 import type { ViewOverrides } from './types';
 
 type PlainObject = Record< string, unknown >;
@@ -19,17 +24,18 @@ function isPlainObject( value: unknown ): value is PlainObject {
 }
 
 /**
- * Copies a layer without the URL-managed properties.
+ * Normalize legacy density on each layer before merging, so a user's legacy
+ * preference takes precedence over a new-format default.
  *
  * @param layer The layer to copy.
  * @return A copy of the layer with `page` and `search` removed.
  */
-function withoutQueryParams( layer: unknown ): PlainObject {
+function normalizeLayer( layer: unknown ): PlainObject {
 	const result: PlainObject = isPlainObject( layer ) ? { ...layer } : {};
 	for ( const key of QUERY_PARAMS ) {
 		delete result[ key ];
 	}
-	return result;
+	return normalizeViewDensity( result );
 }
 
 /**
@@ -199,9 +205,8 @@ function resolveBaseView(
 		defaultLayouts?.[ effectiveType as keyof SupportedLayouts ];
 	return applyLockedFilters(
 		[ layoutDefaults, activeViewOverrides ].reduce< PlainObject >(
-			( lower, upper ) =>
-				mergeLayer( lower, withoutQueryParams( upper ) ),
-			withoutQueryParams( defaultView )
+			( lower, upper ) => mergeLayer( lower, normalizeLayer( upper ) ),
+			normalizeLayer( defaultView )
 		),
 		activeViewOverrides
 	);
@@ -235,7 +240,7 @@ export function resolveView( args: ResolveViewArgs ): View {
 
 	const view = {
 		...applyLockedFilters(
-			mergeLayer( baseView, withoutQueryParams( persistedView ) ),
+			mergeLayer( baseView, normalizeLayer( persistedView ) ),
 			activeViewOverrides
 		),
 		page: Number( page ?? 1 ),
@@ -269,12 +274,14 @@ export function resolveView( args: ResolveViewArgs ): View {
  * `getApplicablePersistedView`), so it is not carried over either: the
  * modifications returned replace it with whatever the user picked.
  *
- * @param newView The view the user produced.
- * @param layers  The layers the view resolves from. See `ViewLayers`.
+ * @param newView     The view the user produced.
+ * @param currentView The resolved view the user interacted with.
+ * @param layers      The layers the view resolves from. See `ViewLayers`.
  * @return The modified properties, or `undefined` when the user modified none.
  */
 export function getUserModifications(
 	newView: View,
+	currentView: View,
 	layers: ViewLayers
 ): ViewOverrides | undefined {
 	const { defaultLayouts, activeViewOverrides } = layers;
@@ -284,11 +291,15 @@ export function getUserModifications(
 	);
 	const baseView = resolveBaseView( layers, newView.type );
 
-	const modifications = diffLayer(
-		withoutQueryParams( newView ),
-		withoutQueryParams( baseView ),
-		withoutQueryParams( persistedView )
-	);
+	const next = normalizeLayer( newView );
+	const previous = normalizeLayer( persistedView );
+
+	// Density follows the user across layouts. Compare it with what they
+	// saw so an inherited value stays inherited and a deliberate change is
+	// saved even when it matches the destination layout's default.
+	baseView.density = currentView.density;
+	next.density ??= previous.density;
+	const modifications = diffLayer( next, baseView, previous );
 
 	// Locked filters are pinned on every read, so persisting them would only
 	// leak them into the views that do not lock them.

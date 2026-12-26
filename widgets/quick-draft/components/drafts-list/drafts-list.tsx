@@ -61,7 +61,7 @@ const INITIAL_VIEW: View = {
 	descriptionField: 'date',
 	mediaField: 'featured',
 	showMedia: true,
-	layout: { density: 'compact' },
+	density: 'compact',
 };
 
 function getEditUrl( postId: number ) {

@@ -99,9 +99,9 @@ const defaultView: View = {
 	mediaField: 'media_thumbnail',
 	perPage: 50,
 	filters: [],
+	density: 'compact',
 	layout: {
 		previewSize: 170,
-		density: 'compact',
 		// Fit each thumbnail inside its square cell rather than cropping it,
 		// so the media's own orientation is visible before it's inserted.
 		// Users can switch back to cropped in the view options.
@@ -115,7 +115,6 @@ const defaultLayouts: SupportedLayouts = {
 		showTitle: false,
 		layout: {
 			previewSize: 170,
-			density: 'compact',
 			mediaFit: 'contain',
 		},
 	},

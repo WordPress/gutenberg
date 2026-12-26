@@ -9,6 +9,7 @@ import {
 	useState,
 } from '@wordpress/element';
 import DataViewsContext from '../../dataviews-context';
+import { useDensityClassName } from '../../../hooks/use-view-density';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
 import { useIsMultiselectPicker } from '../../dataviews-picker-footer';
 import { BulkSelectionCheckbox } from '../../dataviews-bulk-actions';
@@ -231,6 +232,7 @@ function ViewPickerTable< Item >( {
 	className,
 	empty,
 }: ViewPickerTableProps< Item > ) {
+	const densityClassName = useDensityClassName();
 	const headerMenuRefs = useRef<
 		Map< string, { node: HTMLButtonElement; fallback: string } >
 	>( new Map() );
@@ -318,13 +320,7 @@ function ViewPickerTable< Item >( {
 					'dataviews-view-table',
 					'dataviews-view-picker-table',
 					className,
-					{
-						[ `has-${ view.layout?.density }-density` ]:
-							view.layout?.density &&
-							[ 'compact', 'comfortable' ].includes(
-								view.layout.density
-							),
-					}
+					densityClassName
 				) }
 				aria-busy={ isLoading }
 				aria-describedby={ tableNoticeId }

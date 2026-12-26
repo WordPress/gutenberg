@@ -25,6 +25,7 @@ import {
 } from '@wordpress/ui';
 import { ActionsMenuGroup, ActionModal } from '../../dataviews-item-actions';
 import DataViewsContext from '../../dataviews-context';
+import { useDensityClassName } from '../../../hooks/use-view-density';
 import { useDelayedLoading } from '../../../hooks/use-delayed-loading';
 import type {
 	Action,
@@ -383,6 +384,7 @@ function isDefined< T >( item: T | undefined ): item is T {
 }
 
 export default function ViewList< Item >( props: ViewListProps< Item > ) {
+	const densityClassName = useDensityClassName();
 	const {
 		actions,
 		data,
@@ -563,12 +565,14 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 		isInfiniteScroll &&
 		( view.startPosition ?? 1 ) + ( view.perPage ?? 0 ) <
 			paginationInfo.totalItems;
-	const listClassName = clsx( 'dataviews-view-list', className, {
-		[ `has-${ view.layout?.density }-density` ]:
-			view.layout?.density &&
-			[ 'compact', 'comfortable' ].includes( view.layout.density ),
-		'is-refreshing': ! isInfiniteScroll && isDelayedLoading,
-	} );
+	const listClassName = clsx(
+		'dataviews-view-list',
+		className,
+		densityClassName,
+		{
+			'is-refreshing': ! isInfiniteScroll && isDelayedLoading,
+		}
+	);
 	const compositeProps = {
 		ref: compositeRef,
 		id: baseId,

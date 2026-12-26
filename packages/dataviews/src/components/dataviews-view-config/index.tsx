@@ -69,10 +69,15 @@ export function ViewTypeMenu() {
 								if ( 'layout' in viewWithoutLayout ) {
 									delete viewWithoutLayout.layout;
 								}
+								// Density defaults apply at render time. Only carry the user's choice.
+								const defaults: Partial< View > = {
+									...defaultLayouts[ value ],
+								};
+								delete defaults.density;
 								return onChangeView( {
 									...viewWithoutLayout,
 									type: value,
-									...defaultLayouts[ value ],
+									...defaults,
 								} as View );
 						}
 						warning( 'Invalid dataview' );
