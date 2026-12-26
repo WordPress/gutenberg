@@ -15,6 +15,7 @@ import {
 } from './components/entities-saved-states';
 import { useIsDirty as useEntitiesSavedStatesIsDirty } from './components/entities-saved-states/hooks/use-is-dirty';
 import UnsavedChangesWarning from './components/unsaved-changes-warning';
+import { useExitWithUnsavedChanges } from './components/unsaved-changes-warning/use-exit-with-unsaved-changes';
 import { PrivateEntityProvider } from './entity-provider';
 import { lock } from './lock-unlock';
 import {
@@ -36,6 +37,7 @@ const lockedApis = {
 	getTemplatePartIcon,
 	useEntitiesSavedStatesIsDirty,
 	UnsavedChangesWarning,
+	useExitWithUnsavedChanges,
 	useEntityRecordsWithPermissions,
 	RECEIVE_INTERMEDIATE_RESULTS,
 	CRDT_AUTOSAVE_SNAPSHOT_KEY,

@@ -54,6 +54,11 @@
 	.entities-saved-states__panel-footer {
 		margin-top: $grid-unit-20;
 	}
+
+	.entities-saved-states__secondary-action {
+		margin-inline-start: -$grid-unit-15;
+		margin-inline-end: auto;
+	}
 }
 
 .entities-saved-states__change-control {
