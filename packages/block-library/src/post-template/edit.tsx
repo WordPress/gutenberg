@@ -103,6 +103,7 @@ export default function PostTemplateEdit( {
 			pages,
 			format,
 			excludeCurrent,
+			matchCurrentPostType,
 			// We gather extra query args to pass to the REST API call.
 			// This way extenders of Query Loop can add their own query args,
 			// and have accurate previews in the editor.
@@ -112,6 +113,7 @@ export default function PostTemplateEdit( {
 		} = {},
 		templateSlug,
 		previewPostType,
+		postType: contextPostType,
 		postId,
 	},
 	attributes: { layout },
@@ -129,7 +131,8 @@ export default function PostTemplateEdit( {
 		useState< number >();
 	const { posts, blocks } = useSelect(
 		( select ) => {
-			const { getEntityRecords, getTaxonomies } = select( coreStore );
+			const { getEntityRecords, getTaxonomies, getPostType } =
+				select( coreStore );
 			const { getBlocks } = select( blockEditorStore );
 			const templateCategory =
 				inherit &&
@@ -238,6 +241,16 @@ export default function PostTemplateEdit( {
 
 			// If `inherit` is truthy, adjust conditionally the query to create a better preview.
 			let currentPostType = postType;
+			// Match `gutenberg_filter_query_block_match_current_post_type()`.
+			if (
+				! inherit &&
+				matchCurrentPostType &&
+				contextPostType &&
+				contextPostType !== 'attachment' &&
+				getPostType( contextPostType )?.viewable
+			) {
+				currentPostType = contextPostType;
+			}
 			if ( inherit ) {
 				// Change the post-type if needed.
 				if ( templateSlug?.startsWith( 'archive-' ) ) {
@@ -286,6 +299,8 @@ export default function PostTemplateEdit( {
 			format,
 			restQueryArgs,
 			previewPostType,
+			matchCurrentPostType,
+			contextPostType,
 		]
 	);
 	const blockContexts = useMemo(

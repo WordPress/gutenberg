@@ -32,6 +32,7 @@ export interface QueryParameters {
 	parents?: number[];
 	format?: string[];
 	excludeCurrent?: boolean | null;
+	matchCurrentPostType?: boolean;
 }
 
 export interface QueryAttributes extends Record< string, unknown > {
@@ -130,6 +131,7 @@ export interface QueryInspectorControlsProps {
 	setAttributes: QueryEditProps[ 'setAttributes' ];
 	clientId: string;
 	isSingular: boolean;
+	canMatchPostType: boolean;
 	shouldExcludeCurrentPost: boolean;
 }
 
