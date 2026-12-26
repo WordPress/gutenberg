@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `ComboboxControl` and `MenuItemsChoice`: Infer the value type from the options, which can now be strings or numbers ([#88253](https://github.com/WordPress/gutenberg/pull/88253)).
+-   `ComboboxControl` and `MenuItemsChoice`: Infer the value type from the option values, which can now be strings or numbers. This may cause type errors in existing TypeScript projects. To keep the previous `string` type, specify it explicitly, e.g. `<ComboboxControl< string > ... />` or `ComponentProps< typeof ComboboxControl< string > >` ([#88253](https://github.com/WordPress/gutenberg/pull/88253)).
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Internal
