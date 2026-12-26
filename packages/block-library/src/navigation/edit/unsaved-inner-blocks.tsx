@@ -1,15 +1,22 @@
-import { useInnerBlocksProps } from '@wordpress/block-editor';
+import {
+	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
+	useInnerBlocksProps,
+} from '@wordpress/block-editor';
 import type { Block } from '@wordpress/blocks';
 import { Disabled } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useContext, useEffect, useRef } from '@wordpress/element';
-import { areBlocksDirty } from './are-blocks-dirty';
+import { areBlocksDirty, haveNotes } from './are-blocks-dirty';
 import { DEFAULT_BLOCK, SELECT_NAVIGATION_MENUS_ARGS } from '../constants';
 import type {
 	UnsavedInnerBlocksProps,
 	UnsavedInnerBlocksSelectResult,
 } from '../types';
+import { unlock } from '../../lock-unlock';
+
+const { isSuggestingKey } = unlock( blockEditorPrivateApis );
 
 const EMPTY_OBJECT = {};
 
@@ -55,7 +62,7 @@ export default function UnsavedInnerBlocks( {
 		}
 	);
 
-	const { isSaving, hasResolvedAllNavigationMenus } = useSelect(
+	const { isSaving, isSuggesting, hasResolvedAllNavigationMenus } = useSelect(
 		( select ) => {
 			if ( isDisabled ) {
 				return EMPTY_OBJECT;
@@ -64,7 +71,13 @@ export default function UnsavedInnerBlocks( {
 			const { hasFinishedResolution, isSavingEntityRecord } =
 				select( coreStore );
 
+			const settings = select( blockEditorStore ).getSettings() as Record<
+				symbol,
+				unknown
+			>;
+
 			return {
+				isSuggesting: !! settings[ isSuggestingKey ],
 				isSaving: isSavingEntityRecord( 'postType', 'wp_navigation' ),
 				hasResolvedAllNavigationMenus: hasFinishedResolution(
 					'getEntityRecords',
@@ -87,14 +100,20 @@ export default function UnsavedInnerBlocks( {
 		// Don't try saving when another save is already
 		// in progress.
 		//
+		// Don't move the blocks out of the post while suggesting, or while a
+		// suggestion or note is attached to one of them. Both belong to the
+		// post, so they would be lost with the blocks.
+		//
 		// And finally only create the menu when the block is selected,
 		// which is an indication they want to start editing.
 		if (
 			isDisabled ||
 			isSaving ||
+			isSuggesting ||
 			! hasResolvedAllNavigationMenus ||
 			! hasSelection ||
-			! innerBlocksAreDirty
+			! innerBlocksAreDirty ||
+			haveNotes( blocks )
 		) {
 			return;
 		}
@@ -105,6 +124,7 @@ export default function UnsavedInnerBlocks( {
 		createNavigationMenu,
 		isDisabled,
 		isSaving,
+		isSuggesting,
 		hasResolvedAllNavigationMenus,
 		innerBlocksAreDirty,
 		hasSelection,
