@@ -440,33 +440,33 @@ const scriptConfig = {
 
 if ( hasExperimentalModulesFlag ) {
 	/**
-	 * Add block.json files to compilation to ensure changes trigger rebuilds when watching
+	 * Add the source directory and block.json files to compilation to ensure changes, including
+	 * new files, trigger rebuilds when watching
 	 */
 	class BlockJsonDependenciesPlugin {
-		constructor() {
-			/** @type {ReadonlyArray<string>} */
-			this.blockJsonFiles = glob( '**/block.json', {
-				absolute: true,
-				cwd: fromProjectRoot( getProjectSourcePath() ),
-			} );
-		}
-
 		/**
 		 * Apply the plugin
 		 * @param {webpack.Compiler} compiler the compiler instance
 		 * @return {void}
 		 */
 		apply( compiler ) {
-			if ( this.blockJsonFiles.length ) {
-				compiler.hooks.compilation.tap(
-					'BlockJsonDependenciesPlugin',
-					( compilation ) => {
-						compilation.fileDependencies.addAll(
-							this.blockJsonFiles
-						);
-					}
-				);
-			}
+			compiler.hooks.thisCompilation.tap(
+				'BlockJsonDependenciesPlugin',
+				( compilation ) => {
+					const sourcePath = fromProjectRoot(
+						getProjectSourcePath()
+					);
+					compilation.contextDependencies.add( sourcePath );
+					// Watching a directory doesn't follow symlinks, so add each file as well.
+					// The watcher needs native path separators, which `glob` doesn't return.
+					compilation.fileDependencies.addAll(
+						glob( '**/block.json', {
+							absolute: true,
+							cwd: sourcePath,
+						} ).map( ( file ) => resolve( file ) )
+					);
+				}
+			);
 		}
 	}
 
