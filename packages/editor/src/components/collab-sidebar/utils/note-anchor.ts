@@ -94,6 +94,30 @@ export function getInlineMarkerStart(
 }
 
 /**
+ * Sort a block's notes in reading order: block-level notes first, then inline
+ * notes by marker start, with ties broken by id (creation order).
+ *
+ * @param noteIds    The block's note ids.
+ * @param attributes Block attributes.
+ * @return Sorted note ids; the same array when there is nothing to sort.
+ */
+export function sortNoteIdsByAnchor(
+	noteIds: number[],
+	attributes: BlockAttributes | null | undefined
+): number[] {
+	if ( noteIds.length < 2 ) {
+		return noteIds;
+	}
+	return noteIds
+		.map( ( id ) => ( {
+			id,
+			start: getInlineMarkerStart( { id }, attributes ),
+		} ) )
+		.sort( ( a, b ) => a.start - b.start || a.id - b.id )
+		.map( ( { id } ) => id );
+}
+
+/**
  * Text a new note wraps in each selected block, as a format applied across
  * blocks does: the first block from the caret, the blocks between in full,
  * the last block up to the caret. Only for a selection with text in it.
