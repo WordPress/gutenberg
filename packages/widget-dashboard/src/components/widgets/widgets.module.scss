@@ -34,18 +34,13 @@
  * `height: 100%` keeps the inner `.tile` height: 100% chain alive
  * (without it, the wrapper auto-sizes and the cloned tile collapses
  * to content height). Drag elevation is owned by the grid
- * `.drag-preview-frame`; strip the cloned tile shadow so it does not stack on
- * the frame.
+ * `.drag-preview-frame__lift`; strip the cloned tile shadow so it does not stack on
+ * the lift.
  */
 .drag-preview {
 	height: 100%;
 }
 
-/*
- * The preview is scaled up, so it covers the ring the frame's shadow draws.
- * Bring back the Card's stroke as its edge.
- */
 .drag-preview .tile {
 	box-shadow: none;
-	border-color: var(--wpds-color-stroke-surface-neutral);
 }
