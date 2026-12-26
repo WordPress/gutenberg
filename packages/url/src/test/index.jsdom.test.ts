@@ -530,6 +530,11 @@ describe( 'isValidQueryString', () => {
 				'source=hp&ei=tP7kW8-_FoK89QORoa2QBQ&q=test+url&oq=test+url&gs_l=psy-ab.3..0l10'
 			)
 		).toBe( true );
+		expect( isValidQueryString( '?test=true' ) ).toBe( true );
+		expect( isValidQueryString( 'test=t?rue' ) ).toBe( true );
+		expect( isValidQueryString( 'test=t/rue' ) ).toBe( true );
+		expect( isValidQueryString( '/test=true' ) ).toBe( true );
+		expect( isValidQueryString( 'test=true/' ) ).toBe( true );
 	} );
 
 	it( 'returns false if the query string is invalid', () => {
@@ -538,15 +543,9 @@ describe( 'isValidQueryString', () => {
 			isValidQueryString()
 		).toBe( false );
 		expect( isValidQueryString( '' ) ).toBe( false );
-		expect( isValidQueryString( '?test=false' ) ).toBe( false );
 		expect( isValidQueryString( ' test=false ' ) ).toBe( false );
 		expect( isValidQueryString( 'test = false' ) ).toBe( false );
-		expect( isValidQueryString( 'test=f?alse' ) ).toBe( false );
 		expect( isValidQueryString( 'test=f#alse' ) ).toBe( false );
-		expect( isValidQueryString( 'test=f/alse' ) ).toBe( false );
-		expect( isValidQueryString( 'test=f?alse' ) ).toBe( false );
-		expect( isValidQueryString( '/test=false' ) ).toBe( false );
-		expect( isValidQueryString( 'test=false/' ) ).toBe( false );
 	} );
 } );
 
