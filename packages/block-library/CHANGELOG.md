@@ -33,6 +33,7 @@
 -   Navigation: Lower the specificity of the click-to-open submenu toggle's reset styles, so custom CSS can change its background, border and font styles ([#88393](https://github.com/WordPress/gutenberg/pull/88393)).
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
 -   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
+-   Respect direct-parent restrictions when wrapping blocks in Group, Columns, Details, and Quote ([#85261](https://github.com/WordPress/gutenberg/pull/85261)).
 
 ## 12.4.0 (2026-12-16)
 

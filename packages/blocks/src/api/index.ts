@@ -1,5 +1,6 @@
 import { lock } from '../lock-unlock';
 import { isContentBlock } from './utils';
+import { isBlockAllowedInParent } from './is-block-allowed-in-parent';
 import { getInsertableBlocks } from './get-insertable-blocks';
 import { parseRawBlock as _parseRawBlock } from './parser';
 import { applyBuiltInValidationFixes } from './parser/apply-built-in-validation-fixes';
@@ -187,6 +188,7 @@ const editableRootKey = Symbol( 'editableRoot' );
 export const privateApis = {};
 lock( privateApis, {
 	isContentBlock,
+	isBlockAllowedInParent,
 	editableRootKey,
 	parseRawBlock: _parseRawBlock,
 	applyBuiltInValidationFixes,

@@ -6,6 +6,7 @@
 
 -   `pasteHandler`: Keep text that follows a paragraph in the pasted HTML in its own paragraph, instead of joining it onto that paragraph ([#88909](https://github.com/WordPress/gutenberg/pull/88909)).
 -   `rawHandler`, `pasteHandler`: Convert a shortcode on its own line to its block even when there is an inline or escaped shortcode before or after it ([#88936](https://github.com/WordPress/gutenberg/pull/88936)).
+-   Validate registered direct-parent relationships for structural block wrapping ([#85261](https://github.com/WordPress/gutenberg/pull/85261)).
 
 ## 17.4.0 (2026-12-16)
 
