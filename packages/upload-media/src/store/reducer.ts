@@ -6,6 +6,7 @@ import {
 	type CacheBlobUrlAction,
 	type CancelAction,
 	ItemStatus,
+	type MarkVideoTooLongAction,
 	type OperationFinishAction,
 	type OperationStartAction,
 	type PauseItemAction,
@@ -51,6 +52,7 @@ type Action =
 	| AccumulateSubSizeAction
 	| AddAction
 	| AddWarningAction
+	| MarkVideoTooLongAction
 	| RecordSubSizeErrorAction
 	| RemoveAction
 	| CancelAction
@@ -330,6 +332,16 @@ function reducer(
 						? item
 						: { ...item, subSizeError: action.error };
 				} ),
+			};
+
+		case Type.MarkVideoTooLong:
+			return {
+				...state,
+				queue: state.queue.map( ( item ): QueueItem =>
+					item.id === action.id
+						? { ...item, isVideoTooLong: true }
+						: item
+				),
 			};
 
 		case Type.AddWarning:

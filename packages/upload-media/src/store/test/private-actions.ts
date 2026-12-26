@@ -72,6 +72,7 @@ vi.mock( import( '../utils/video-conversion' ), async ( importOriginal ) => {
 		terminateVideoConversionWorker: vi.fn(),
 		isUnsupportedConversionError: actual.isUnsupportedConversionError,
 		isSizeLimitConversionError: actual.isSizeLimitConversionError,
+		isVideoSizeLimitError: actual.isVideoSizeLimitError,
 		isConversionTimeoutError: actual.isConversionTimeoutError,
 	};
 } );
@@ -1313,6 +1314,7 @@ describe( 'private actions', () => {
 			const dispatch = Object.assign( vi.fn(), {
 				finishOperation: vi.fn(),
 				cancelItem: vi.fn(),
+				updateItemProgress: vi.fn(),
 			} );
 			const select = {
 				getItem: vi.fn( () => ( {
@@ -1344,13 +1346,59 @@ describe( 'private actions', () => {
 				'video-1',
 				sourceVideo,
 				'video/mp4',
-				1920
+				1920,
+				expect.any( Function )
 			);
 			expect( dispatch.finishOperation ).toHaveBeenCalledWith(
 				'video-1',
 				{ file: videoFile }
 			);
 			expect( dispatch.cancelItem ).not.toHaveBeenCalled();
+		} );
+
+		it( 'updates the progress of the item', async () => {
+			vi.mocked( transcodeVideo ).mockImplementation(
+				async ( _id, file, _type, _maxDimensions, onProgress ) => {
+					onProgress?.( 42 );
+					return file;
+				}
+			);
+			const { select, dispatch } = buildArgs();
+
+			await transcodeVideoItem( 'video-1' )( {
+				select,
+				dispatch,
+			} as unknown as ThunkArgs );
+
+			expect( dispatch.updateItemProgress ).toHaveBeenCalledWith(
+				'video-1',
+				42
+			);
+		} );
+
+		it( 'marks the parent before cancelling when the video is too long', async () => {
+			vi.mocked( transcodeVideo ).mockRejectedValue(
+				new Error(
+					'Unsupported: video exceeds maximum conversion size'
+				)
+			);
+			const { select, dispatch } = buildArgs();
+
+			await transcodeVideoItem( 'video-1' )( {
+				select,
+				dispatch,
+			} as unknown as ThunkArgs );
+
+			expect( dispatch ).toHaveBeenCalledExactlyOnceWith( {
+				type: Type.MarkVideoTooLong,
+				id: 'parent-1',
+			} );
+			expect( dispatch ).toHaveBeenCalledBefore( dispatch.cancelItem );
+			expect( dispatch.cancelItem ).toHaveBeenCalledWith(
+				'video-1',
+				expect.any( Error ),
+				true
+			);
 		} );
 
 		it( 'silently cancels the companion sideload on an Unsupported error', async () => {
@@ -1370,6 +1418,7 @@ describe( 'private actions', () => {
 				dispatch.cancelItem.mock.calls[ 0 ];
 			expect( cancelledId ).toBe( 'video-1' );
 			expect( silent ).toBe( true );
+			expect( dispatch ).not.toHaveBeenCalled();
 			expect( console ).not.toHaveErrored();
 		} );
 

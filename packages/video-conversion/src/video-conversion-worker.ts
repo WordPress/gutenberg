@@ -91,16 +91,25 @@ export async function getVideoCodec(
  * @param outputMimeType Output MIME type ('video/mp4' or 'video/webm').
  * @param maxDimensions  Maximum longest edge in pixels; larger videos are
  *                       downscaled.
+ * @param onProgress     Called with the progress (0-100) during the
+ *                       conversion.
  * @return Video file buffer.
  */
 export async function transcodeVideo(
 	id: ItemId,
 	source: ArrayBuffer | Blob,
 	outputMimeType: string,
-	maxDimensions?: number
+	maxDimensions?: number,
+	onProgress?: ( progress: number ) => void
 ): Promise< ArrayBuffer > {
 	const api = getWorkerAPI();
-	return api.transcodeVideo( id, source, outputMimeType, maxDimensions );
+	return api.transcodeVideo(
+		id,
+		source,
+		outputMimeType,
+		maxDimensions,
+		onProgress
+	);
 }
 
 /**
