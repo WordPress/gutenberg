@@ -5,7 +5,6 @@ import { useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { forwardRef } from '@wordpress/element';
 import type { ForwardedRef, ReactElement, RefCallback } from 'react';
 import useEditableRoot from './use-editable-root';
-import useHomeEnd from './use-home-end';
 import useMultiSelection from './use-multi-selection';
 import useTabNav from './use-tab-nav';
 import useUndoAutomaticChange from './use-undo-automatic-change';
@@ -49,7 +48,6 @@ export function useWritingFlow(): [
 			useMultiBlockFormatShortcuts(),
 			useInput(),
 			useEditableRoot(),
-			useHomeEnd(),
 			useDragSelection(),
 			// Before the selection observer, which then reads the caret put
 			// back.
