@@ -19,6 +19,7 @@ import {
 	Popover as WCPopover,
 } from '@wordpress/components';
 import {
+	useEvent,
 	useMergeRefs,
 	useResizeObserver,
 	useViewportMatch,
@@ -48,7 +49,12 @@ import {
 } from '@wordpress/element';
 import { __, _x, sprintf, isRTL } from '@wordpress/i18n';
 import { getFilename } from '@wordpress/url';
-import { getBlockBindingsSource, switchToBlockType } from '@wordpress/blocks';
+import { isBlobURL } from '@wordpress/blob';
+import {
+	createBlock,
+	getBlockBindingsSource,
+	switchToBlockType,
+} from '@wordpress/blocks';
 import { crop, overlayText, upload, chevronDown } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as coreStore } from '@wordpress/core-data';
@@ -66,6 +72,12 @@ import { ImageCaptionPositionControl } from '../utils/image-caption-position-con
 import { getViewportGalleryStyle } from '../gallery/responsive-styles';
 import { MediaControl } from '../utils/media-control';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import { LIVE_PHOTO_ATTRIBUTES } from '../video/live-photo';
+import {
+	getCarriedMotionConversionAttributes,
+	getMotionCompanion,
+	isConvertedImageSequence,
+} from '../utils/motion-companion';
 import {
 	getActiveDimensionValue,
 	getDimensionResetAttributes,
@@ -290,6 +302,7 @@ function ContentOnlyControls( {
 export default function Image( {
 	temporaryURL,
 	isSideloading,
+	canBecomeLivePhoto,
 	isCaptionForcedOutside,
 	attributes,
 	setAttributes,
@@ -400,6 +413,7 @@ export default function Image( {
 		imageSizes,
 		maxWidth,
 		editMediaEntity,
+		isInGallery,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -434,6 +448,7 @@ export default function Image( {
 					'core/cover',
 					rootClientId!
 				),
+				isInGallery: getBlockName( rootClientId ) === 'core/gallery',
 			};
 		},
 		[ clientId ]
@@ -521,6 +536,58 @@ export default function Image( {
 		setAttributes,
 		__unstableMarkNextChangeAsNotPersistent,
 	] );
+
+	const convertToLivePhoto = useEvent( () => {
+		const companion = getMotionCompanion( image );
+		if ( ! companion ) {
+			return;
+		}
+
+		replaceBlocks(
+			clientId,
+			createBlock( 'core/video', {
+				...getCarriedMotionConversionAttributes( attributes ),
+				id,
+				src: companion.src,
+				/*
+				 * Rest on the frame this block shows, which may be one the
+				 * author picked from the motion earlier. A sub-size of the
+				 * original still is the same frame, and smaller.
+				 */
+				poster: url && ! isBlobURL( url ) ? url : companion.poster,
+				caption: attributes.caption,
+				...LIVE_PHOTO_ATTRIBUTES,
+				/*
+				 * Carry the still's intrinsic dimensions so the <video> holds
+				 * its aspect ratio from the first paint, rather than
+				 * collapsing to the browser default and jumping once the
+				 * poster loads.
+				 */
+				width: companion.width,
+				height: companion.height,
+			} )
+		);
+	} );
+
+	/*
+	 * A HEIC/HEIF image sequence — an Apple Live Photo or Android burst —
+	 * uploads as a still frame with the motion re-encoded to a companion
+	 * video. What the author dropped in was something that moves, so once that
+	 * companion is available the block becomes a Live photo Video block, which
+	 * rests on this still and plays on hover. "Display as still image" in the
+	 * toolbar undoes it.
+	 *
+	 * An animated GIF is deliberately not converted here: it already animates
+	 * as an image, so its Video block is offered through the block switcher
+	 * instead (see transforms.ts).
+	 */
+	const isLivePhotoReady =
+		canBecomeLivePhoto && isConvertedImageSequence( image );
+	useEffect( () => {
+		if ( isLivePhotoReady ) {
+			convertToLivePhoto();
+		}
+	}, [ isLivePhotoReady, convertToLivePhoto ] );
 
 	/*
 	 * Externally hosted images can be uploaded to the media library. The
@@ -1206,6 +1273,26 @@ export default function Image( {
 								/>
 							</ToolsPanelItem>
 						) }
+
+						{ ! isInGallery &&
+							isConvertedImageSequence( image ) && (
+								<ToolsPanelItem
+									label={ __( 'Display as still image' ) }
+									isShownByDefault
+									hasValue={ () => true }
+									onDeselect={ convertToLivePhoto }
+								>
+									{ /* An Image block is the still; clearing this swaps it for the Video block. */ }
+									<WCCheckboxControl
+										label={ __( 'Display as still image' ) }
+										checked
+										onChange={ convertToLivePhoto }
+										help={ __(
+											'Keep the photo still instead of playing its motion on hover.'
+										) }
+									/>
+								</ToolsPanelItem>
+							) }
 					</ToolsPanel>
 				</InspectorControls>
 			) }

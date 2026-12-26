@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Video: Play uploaded HEIC/HEIF image sequences (Apple Live Photos, Android bursts) as Live photos. It shows the sequence's still frame and plays its motion on hover, keyboard focus, or a tap on touch screens, in the editor and on the front end. The author can pick which frame it rests on. An uploaded sequence becomes one automatically once its companion video is ready, and "Display as still image" turns it back into an Image block ([#79642](https://github.com/WordPress/gutenberg/issues/79642), [#79647](https://github.com/WordPress/gutenberg/pull/79647)).
 -   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
 
 ### Enhancements
@@ -16,6 +17,7 @@
 
 ### Bug Fixes
 
+-   Image: Fill the content width with the placeholder shown while uploading a file the browser cannot preview, instead of shrinking it to a small box ([#79647](https://github.com/WordPress/gutenberg/pull/79647)).
 -   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
 -   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).

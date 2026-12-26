@@ -37,6 +37,11 @@ export interface QueueItem {
 	// (recorded in attachment metadata as `animated_video`). Not set for
 	// non-animated-GIF items.
 	animatedGifFile?: File;
+	// Original HEIC/HEIF image sequence (Live Photo, burst), kept separately
+	// so its frames can be re-encoded to a video and sideloaded as a companion
+	// of the still image attachment, exactly like animatedGifFile above. Not
+	// set for single-frame HEIC items.
+	heicSequenceFile?: File;
 	poster?: File;
 	attachment?: Partial< Attachment >;
 	status: ItemStatus;
@@ -89,7 +94,8 @@ export interface State {
 	 */
 	failureCount: number;
 	/**
-	 * Uploads that succeeded without all of their sub-sizes.
+	 * Uploads that succeeded without all of their sub-sizes, or in a format
+	 * most browsers cannot display.
 	 *
 	 * Like `failureCount` this only ever grows, since the items themselves
 	 * leave the queue. Consumers keep track of how many they have handled.
@@ -366,10 +372,29 @@ export enum OperationType {
 	Rotate = 'ROTATE',
 	TranscodeImage = 'TRANSCODE_IMAGE',
 	TranscodeGif = 'TRANSCODE_GIF',
+	TranscodeHeicSequence = 'TRANSCODE_HEIC_SEQUENCE',
 	ThumbnailGeneration = 'THUMBNAIL_GENERATION',
 	Finalize = 'FINALIZE',
 	// UltraHDR operations
 	DetectUltraHdr = 'DETECT_ULTRAHDR',
+}
+
+/**
+ * Whether an operation drives the WebCodecs video encoder.
+ *
+ * These operations are memory-intensive and share a concurrency limit of one,
+ * so every throttle, kick, and pending-work check treats them alike.
+ *
+ * @param operation Operation to test.
+ * @return Whether the operation encodes video.
+ */
+export function isVideoProcessingOperation(
+	operation: OperationType | undefined
+): boolean {
+	return (
+		operation === OperationType.TranscodeGif ||
+		operation === OperationType.TranscodeHeicSequence
+	);
 }
 
 /**
@@ -427,7 +452,7 @@ export interface OperationArgs {
 		outputFormat: 'mp4' | 'webm';
 		/**
 		 * Time in milliseconds before the conversion is abandoned and only
-		 * the original GIF is kept. `0` disables the timeout. Defaults to
+		 * the uploaded image is kept. `0` disables the timeout. Defaults to
 		 * 30 seconds.
 		 */
 		timeout?: number;
@@ -438,6 +463,7 @@ export interface OperationArgs {
 		 */
 		maxTotalPixels?: number;
 	};
+	[ OperationType.TranscodeHeicSequence ]: OperationArgs[ OperationType.TranscodeGif ];
 }
 
 type OperationWithArgs< T extends keyof OperationArgs = keyof OperationArgs > =

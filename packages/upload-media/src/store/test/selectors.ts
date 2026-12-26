@@ -18,6 +18,7 @@ import {
 	getPendingImageProcessing,
 	getPendingVideoProcessing,
 	hasPendingItemsByParentId,
+	isUploadingImageSequence,
 } from '../private-selectors';
 import {
 	ItemStatus,
@@ -174,6 +175,34 @@ describe( 'selectors', () => {
 
 			expect( isUploadingById( state, 123 ) ).toBe( true );
 			expect( isUploadingById( state, 789 ) ).toBe( false );
+		} );
+	} );
+
+	describe( 'isUploadingImageSequence', () => {
+		it( 'should only match the attachment of an image sequence', () => {
+			const state: State = {
+				queue: [
+					{
+						id: '1',
+						attachment: { id: 123 },
+						heicSequenceFile: new File( [], 'live-photo.heic' ),
+					},
+					{ id: '2', attachment: { id: 456 } },
+				] as unknown as QueueItem[],
+				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
+				blobUrls: {},
+				settings: {
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
+				},
+			};
+
+			expect( isUploadingImageSequence( state, 123 ) ).toBe( true );
+			expect( isUploadingImageSequence( state, 456 ) ).toBe( false );
+			expect( isUploadingImageSequence( state, 789 ) ).toBe( false );
 		} );
 	} );
 
