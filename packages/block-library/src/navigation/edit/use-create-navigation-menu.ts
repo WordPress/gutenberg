@@ -44,18 +44,16 @@ export default function useCreateNavigationMenu( clientId?: string ) {
 			setValue( null );
 			setError( null );
 
-			if ( ! title ) {
-				title = await generateDefaultTitle().catch( ( err ) => {
-					setError( err?.message );
-					setStatus( CREATE_NAVIGATION_MENU_ERROR );
-					throw new Error(
-						'Failed to create title when saving new Navigation Menu.',
-						{
-							cause: err,
-						}
-					);
-				} );
-			}
+			title = await generateDefaultTitle( title ).catch( ( err ) => {
+				setError( err?.message );
+				setStatus( CREATE_NAVIGATION_MENU_ERROR );
+				throw new Error(
+					'Failed to create title when saving new Navigation Menu.',
+					{
+						cause: err,
+					}
+				);
+			} );
 			const record = {
 				title,
 				content: serialize( blocks ),
