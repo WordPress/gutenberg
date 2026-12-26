@@ -954,11 +954,7 @@ export function useNoteFocus( {
 		if ( ! noteFocused || ! selectedNote || ! isPlaced ) {
 			return;
 		}
-		focusNoteThread(
-			selectedNote,
-			sidebarRef.current,
-			selectedNote === 'new' ? '[role="textbox"]' : undefined
-		);
+		focusNoteThread( selectedNote, sidebarRef.current );
 		// Re-select without the flag so the focus happens once.
 		selectNote( selectedNote );
 	}, [ noteFocused, selectedNote, isPlaced, selectNote, sidebarRef ] );

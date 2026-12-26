@@ -71,9 +71,9 @@ test.describe( 'Collaboration - concurrent notes on the same block', () => {
 			.getByRole( 'button', { name: 'Add note', exact: true } )
 			.click();
 		await expect(
-			page.getByRole( 'treeitem', {
-				name: 'Note: Concurrent note from User A',
-			} )
+			page
+				.getByRole( 'listitem' )
+				.filter( { hasText: 'Concurrent note from User A' } )
 		).toBeVisible();
 
 		// User B adds a note to the same block, unaware of User A's note.
@@ -85,9 +85,9 @@ test.describe( 'Collaboration - concurrent notes on the same block', () => {
 			.getByRole( 'button', { name: 'Add note', exact: true } )
 			.click();
 		await expect(
-			page2.getByRole( 'treeitem', {
-				name: 'Note: Concurrent note from User B',
-			} )
+			page2
+				.getByRole( 'listitem' )
+				.filter( { hasText: 'Concurrent note from User B' } )
 		).toBeVisible();
 
 		// Resume replication and release the held requests.
@@ -134,16 +134,16 @@ test.describe( 'Collaboration - concurrent notes on the same block', () => {
 				await toggleButton.click();
 			}
 
-			const allNotes = pg.getByRole( 'tree', { name: 'All notes' } );
+			const allNotes = pg.getByRole( 'list', { name: 'All notes' } );
 			await expect(
-				allNotes.getByRole( 'treeitem', {
-					name: 'Note: Concurrent note from User A',
-				} )
+				allNotes
+					.getByRole( 'listitem' )
+					.filter( { hasText: 'Concurrent note from User A' } )
 			).toBeVisible( { timeout: 10000 } );
 			await expect(
-				allNotes.getByRole( 'treeitem', {
-					name: 'Note: Concurrent note from User B',
-				} )
+				allNotes
+					.getByRole( 'listitem' )
+					.filter( { hasText: 'Concurrent note from User B' } )
 			).toBeVisible( { timeout: 10000 } );
 			await expect(
 				pg.getByText( 'Original block deleted' )
