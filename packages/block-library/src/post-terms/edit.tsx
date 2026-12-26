@@ -6,7 +6,8 @@ import {
 	RichText,
 } from '@wordpress/block-editor';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
-import { Spinner as WCSpinner, TextControl } from '@wordpress/components';
+import { PanelBody } from '@wordpress/components';
+import { InputControl, Spinner, SwitchControl } from '@wordpress/ui';
 import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
@@ -38,7 +39,7 @@ export default function PostTermsEdit( {
 }: BlockEditProps< PostTermsAttributes > & {
 	context: PostTermsContext;
 } ) {
-	const { term, separator, prefix, suffix } = attributes;
+	const { term, separator, prefix, suffix, isLink = true } = attributes;
 	const { postId, postType } = context;
 
 	const selectedTerm = useSelect(
@@ -47,13 +48,15 @@ export default function PostTermsEdit( {
 				return {} as TaxonomySummary;
 			}
 			const { getTaxonomy } = select( coreStore );
-			const taxonomy = getTaxonomy( term ) as TaxonomySummary | undefined;
-			return taxonomy?.visibility?.publicly_queryable
-				? taxonomy
-				: ( {} as TaxonomySummary );
+			return (
+				( getTaxonomy( term ) as TaxonomySummary | undefined ) ??
+				( {} as TaxonomySummary )
+			);
 		},
 		[ term ]
 	);
+	const isPubliclyQueryable = !! selectedTerm?.visibility?.publicly_queryable;
+	const shouldLink = isLink && isPubliclyQueryable;
 	const { postTerms, hasPostTerms, isLoading } = usePostTerms( {
 		postId,
 		term: selectedTerm,
@@ -66,19 +69,34 @@ export default function PostTermsEdit( {
 
 	return (
 		<>
+			{ isPubliclyQueryable && (
+				<InspectorControls>
+					<PanelBody title={ __( 'Settings' ) }>
+						<SwitchControl
+							label={ __( 'Make terms a link' ) }
+							onCheckedChange={ () =>
+								setAttributes( { isLink: ! isLink } )
+							}
+							checked={ isLink }
+						/>
+					</PanelBody>
+				</InspectorControls>
+			) }
 			<InspectorControls group="advanced">
-				<TextControl
+				<InputControl
 					autoComplete="off"
 					label={ __( 'Separator' ) }
 					value={ separator || '' }
-					onChange={ ( nextValue ) => {
-						setAttributes( { separator: nextValue } );
+					onChange={ ( event ) => {
+						setAttributes( { separator: event.target.value } );
 					} }
-					help={ __( 'Enter character(s) used to separate terms.' ) }
+					description={ __(
+						'Enter character(s) used to separate terms.'
+					) }
 				/>
 			</InspectorControls>
 			<div { ...blockProps }>
-				{ isLoading && hasPost && <WCSpinner /> }
+				{ isLoading && hasPost && <Spinner /> }
 				{ ! isLoading && ( isSelected || prefix ) && (
 					<RichText
 						identifier="prefix"
@@ -100,16 +118,24 @@ export default function PostTermsEdit( {
 					! isLoading &&
 					hasPostTerms &&
 					postTerms
-						.map( ( postTerm ) => (
-							<a
-								key={ postTerm.id }
-								href={ postTerm.link }
-								onClick={ ( event ) => event.preventDefault() }
-								rel="tag"
-							>
-								{ decodeEntities( postTerm.name ) }
-							</a>
-						) )
+						.map( ( postTerm ) =>
+							shouldLink ? (
+								<a
+									key={ postTerm.id }
+									href={ postTerm.link }
+									onClick={ ( event ) =>
+										event.preventDefault()
+									}
+									rel="tag"
+								>
+									{ decodeEntities( postTerm.name ) }
+								</a>
+							) : (
+								<span key={ postTerm.id }>
+									{ decodeEntities( postTerm.name ) }
+								</span>
+							)
+						)
 						.reduce( ( prev, curr ) => (
 							<>
 								{ prev }
