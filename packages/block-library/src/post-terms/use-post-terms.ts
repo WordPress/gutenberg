@@ -1,49 +1,102 @@
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import type { PostTerm, TaxonomySummary } from './types';
+import type { PostTerm, PostTermsContext, TaxonomySummary } from './types';
 
 const EMPTY_ARRAY: PostTerm[] = [];
 
 export default function usePostTerms( {
 	postId,
+	postType,
 	term,
-}: {
-	postId?: number;
-	term: TaxonomySummary;
-} ) {
-	const { slug } = term;
+}: PostTermsContext & { term: TaxonomySummary } ) {
+	const { slug, rest_base: restBase } = term;
 
-	return useSelect(
+	const postTerms = useSelect(
 		( select ) => {
-			const visible = term?.visibility?.publicly_queryable;
-			if ( ! visible || ! postId ) {
-				return {
-					postTerms: EMPTY_ARRAY,
-					isLoading: false,
-					hasPostTerms: false,
-				};
+			if ( ! term.visibility?.publicly_queryable || ! postId || ! slug ) {
+				return EMPTY_ARRAY;
 			}
 
-			const { getEntityRecords, isResolving } = select( coreStore );
-			const taxonomyArgs: [ string, string, Record< string, unknown > ] =
-				[
-					'taxonomy',
-					slug!,
-					{
-						post: postId,
-						per_page: -1,
-						context: 'view',
-					},
-				];
+			const {
+				getEntityRecords,
+				getEntityRecord,
+				hasEntityRecord,
+				getEditedEntityRecord,
+				isResolving,
+			} = select( coreStore );
+			const taxonomyArgs = [
+				'taxonomy',
+				slug,
+				{ post: postId, per_page: -1, context: 'view' },
+			] as const;
 			const terms = getEntityRecords( ...taxonomyArgs ) as
 				PostTerm[] | null;
+			if ( isResolving( 'getEntityRecords', [ ...taxonomyArgs ] ) ) {
+				return null;
+			}
 
-			return {
-				postTerms: terms ?? EMPTY_ARRAY,
-				isLoading: isResolving( 'getEntityRecords', taxonomyArgs ),
-				hasPostTerms: !! terms?.length,
-			};
+			// Don't request an edit-context post for each item in a Query Loop.
+			if (
+				! terms ||
+				! postType ||
+				! restBase ||
+				! hasEntityRecord( 'postType', postType, postId )
+			) {
+				return terms ?? EMPTY_ARRAY;
+			}
+
+			const post = getEditedEntityRecord(
+				'postType',
+				postType,
+				postId
+			) as Record< string, unknown > | false;
+			const ids = post && post[ restBase ];
+			if ( ! Array.isArray( ids ) ) {
+				return terms;
+			}
+
+			// Keep the post query for saved terms. Fetch only new assignments
+			// by ID so large taxonomies don't produce unbounded include URLs.
+			const remaining = new Set( ids );
+			const selected = terms.filter( ( { id } ) =>
+				remaining.delete( id )
+			);
+			if ( ! remaining.size ) {
+				return selected;
+			}
+
+			let loading = false;
+			for ( const id of remaining ) {
+				const args = [
+					'taxonomy',
+					slug,
+					id,
+					{ context: 'view' },
+				] as const;
+				const added = getEntityRecord( ...args ) as
+					PostTerm | undefined;
+				if ( added ) {
+					selected.push( added );
+				} else if ( isResolving( 'getEntityRecord', [ ...args ] ) ) {
+					loading = true;
+				}
+			}
+			return loading
+				? null
+				: selected.sort( ( a, b ) => a.name.localeCompare( b.name ) );
 		},
-		[ postId, term?.visibility?.publicly_queryable, slug ]
+		[
+			postId,
+			postType,
+			term.visibility?.publicly_queryable,
+			slug,
+			restBase,
+		]
 	);
+
+	return {
+		postTerms: postTerms ?? EMPTY_ARRAY,
+		isLoading: postTerms === null,
+		hasPostTerms: !! postTerms?.length,
+	};
 }

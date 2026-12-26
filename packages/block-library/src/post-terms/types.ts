@@ -21,6 +21,7 @@ export interface PostTerm {
 
 export interface TaxonomySummary {
 	slug?: string;
+	rest_base?: string;
 	visibility?: {
 		publicly_queryable?: boolean;
 	};
