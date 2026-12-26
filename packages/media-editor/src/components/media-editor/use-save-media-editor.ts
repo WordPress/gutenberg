@@ -50,6 +50,13 @@ export const MEDIA_EDITOR_NOTICES_CONTEXT = 'media-editor';
 
 type PendingMetadataEdits = Record< string, unknown > | undefined;
 
+/**
+ * Where a save puts the edited image. `copy` creates a new attachment (a
+ * `POST` to `/edit`); `replace` keeps this attachment and swaps its file (a
+ * `PATCH`), as the classic Edit Media screen does.
+ */
+export type MediaEditorSaveMode = 'copy' | 'replace';
+
 export interface MediaEditorSaveResult {
 	id: number;
 	url?: string;
@@ -66,12 +73,16 @@ interface UseSaveMediaEditorArgs {
 	isImage: boolean;
 	media?: Media | null;
 	onSaved?: ( result: MediaEditorSaveResult ) => void;
+	/** @default 'copy' */
+	saveMode?: MediaEditorSaveMode;
 	/**
-	 * When another attachment has replaced the edited one (today, the original
-	 * via "Restore original image"), the save targets the replacement:
-	 * - with no fresh crop, the block is repointed at the replacement and any
-	 *   changed details are saved there (no `/edit`);
-	 * - with a fresh crop, `/edit` runs against the replacement's id and url.
+	 * When another attachment has replaced the edited one (the edit root, via
+	 * "Restore original" in `copy` mode), the save targets the replacement:
+	 * - with no fresh crop, the block is repointed at it and any changed
+	 *   details are saved there (no `/edit`);
+	 * - with a fresh crop, `/edit` runs against its id and url.
+	 * In `replace` mode restoring is a request of its own, see
+	 * `restoreOriginal`, so there is never a replacement.
 	 */
 	replacementSource?: {
 		id: number;
@@ -81,8 +92,15 @@ interface UseSaveMediaEditorArgs {
 }
 
 interface UseSaveMediaEditorReturn {
+	/** True while a save or a restore is in flight. */
 	isSaving: boolean;
 	save: () => Promise< void >;
+	/**
+	 * Puts back the original that an in-place edit replaced, with a `DELETE`
+	 * on `/edit`. Available when the attachment carries the
+	 * `wp:action-restore-original` link.
+	 */
+	restoreOriginal: () => Promise< void >;
 }
 
 function getCropModifiers( session: MediaEditorSession ): Modifier[] {
@@ -130,12 +148,27 @@ function getMetadataEdits(
 	return metadataEdits;
 }
 
+/**
+ * The message of a failed request, for a notice. A REST error is a plain
+ * object, not an `Error`.
+ *
+ * @param error The rejection.
+ * @return The message to show.
+ */
+function getErrorMessage( error: unknown ): string {
+	return error instanceof Error
+		? error.message
+		: ( ( error as { message?: string } )?.message ??
+				__( 'An unknown error occurred.' ) );
+}
+
 export function useSaveMediaEditor( {
 	session,
 	id,
 	isImage,
 	media,
 	onSaved,
+	saveMode = 'copy',
 	replacementSource,
 }: UseSaveMediaEditorArgs ): UseSaveMediaEditorReturn {
 	const registry = useRegistry();
@@ -185,7 +218,9 @@ export function useSaveMediaEditor( {
 
 				saved = ( await apiFetch( {
 					path: `/wp/v2/media/${ targetId }/edit`,
-					method: 'POST',
+					// `POST` creates a new attachment from the edit; `PATCH`
+					// applies it to this one.
+					method: saveMode === 'replace' ? 'PATCH' : 'POST',
 					data: {
 						src: targetUrl,
 						modifiers,
@@ -200,6 +235,13 @@ export function useSaveMediaEditor( {
 						saved,
 						undefined,
 						true
+					);
+					// The request carried the pending details, whichever
+					// attachment it saved them to.
+					clearEntityRecordEdits(
+						'postType',
+						'attachment',
+						targetId
 					);
 				}
 			} else if (
@@ -226,10 +268,6 @@ export function useSaveMediaEditor( {
 
 			const next = ( saved ?? targetMedia ) as Media | null;
 
-			if ( next && next.id !== targetId ) {
-				clearEntityRecordEdits( 'postType', 'attachment', targetId );
-			}
-
 			if ( next && next.id ) {
 				if ( next.id === id ) {
 					session.reset();
@@ -242,11 +280,7 @@ export function useSaveMediaEditor( {
 				} );
 			}
 		} catch ( error ) {
-			const message =
-				error instanceof Error
-					? error.message
-					: ( ( error as { message?: string } )?.message ??
-						__( 'An unknown error occurred.' ) );
+			const message = getErrorMessage( error );
 			createErrorNotice(
 				isImage
 					? sprintf(
@@ -279,8 +313,48 @@ export function useSaveMediaEditor( {
 		removeAllNotices,
 		replacementSource,
 		saveEditedEntityRecord,
+		saveMode,
 		session,
 	] );
 
-	return { isSaving, save };
+	const restoreOriginal = useCallback( async () => {
+		removeAllNotices( 'snackbar', MEDIA_EDITOR_NOTICES_CONTEXT );
+		setIsSaving( true );
+		try {
+			const restored = ( await apiFetch( {
+				path: `/wp/v2/media/${ id }/edit`,
+				method: 'DELETE',
+			} ) ) as Media;
+			// Restoring discards pending edits, but only once it has worked,
+			// so a failed request leaves them in place.
+			clearEntityRecordEdits( 'postType', 'attachment', id );
+			// The canvas reloads from the restored record's URL.
+			receiveEntityRecords(
+				'postType',
+				'attachment',
+				restored,
+				undefined,
+				true
+			);
+		} catch ( error ) {
+			createErrorNotice(
+				sprintf(
+					/* translators: %s: Error message. */
+					__( 'Could not restore the original image. %s' ),
+					getErrorMessage( error )
+				),
+				{ type: 'snackbar', context: MEDIA_EDITOR_NOTICES_CONTEXT }
+			);
+		} finally {
+			setIsSaving( false );
+		}
+	}, [
+		clearEntityRecordEdits,
+		createErrorNotice,
+		id,
+		receiveEntityRecords,
+		removeAllNotices,
+	] );
+
+	return { isSaving, save, restoreOriginal };
 }
