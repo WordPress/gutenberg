@@ -16,6 +16,7 @@ import {
 	type ExperimentalEditorProviderProps,
 } from '../provider';
 import Sidebar from '../sidebar';
+import PostActionsCommands from '../post-actions/commands';
 import NotesSidebar from '../collab-sidebar';
 import GlobalStylesSidebar from '../global-styles-sidebar';
 import { GlobalStylesRenderer } from '../global-styles-renderer';
@@ -154,6 +155,9 @@ function Editor( {
 					<Sidebar
 						onActionPerformed={ onActionPerformed }
 						extraPanels={ extraSidebarPanels }
+					/>
+					<PostActionsCommands
+						onActionPerformed={ onActionPerformed }
 					/>
 					<NotesSidebar />
 					{ isBlockTheme && <GlobalStylesRenderer /> }
