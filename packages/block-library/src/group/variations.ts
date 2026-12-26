@@ -95,8 +95,8 @@ if ( window.__experimentalEnableGridInteractivity ) {
 			layout: {
 				type: 'grid',
 				isManualPlacement: true,
-				columnCount: 3,
-				rowCount: 3,
+				columnCount: 16,
+				rowCount: 16,
 			},
 		},
 		scope: [ 'block', 'inserter', 'transform' ],

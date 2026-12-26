@@ -24,8 +24,8 @@ interface AutoSpanItemState {
 	innerBlocks: Block[];
 	userColumnStart: number;
 	userRowStart: number;
-	extraColumnSpan: number;
-	extraRowSpan: number;
+	minimumColumnSpan: number;
+	minimumRowSpan: number;
 	autoColumnSpan: number;
 	autoRowSpan: number;
 	gridWidth: number;
@@ -255,7 +255,7 @@ function getExpandedColumnRect(
 
 /**
  * In a manual grid, adjusts column and row spans to fit each item's content,
- * while retaining any extra spans added by the user. Automatically added
+ * while retaining sizes chosen by the user. Automatically added
  * spans may overlap other items. Column spans are capped at the column count
  * and may shift left to stay within the grid, while growing past the last row
  * adds rows.
@@ -278,8 +278,13 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 		( select ) => select( blockEditorStore ).getBlocks( clientId ),
 		[ clientId ]
 	);
-	const { getBlockAttributes, getBlockName, getBlockOrder, getBlocks } =
-		useSelect( blockEditorStore );
+	const {
+		getBlockAttributes,
+		getBlockName,
+		getBlockOrder,
+		getBlocks,
+		__unstableGetLastBlockChangeHistoryMode,
+	} = useSelect( blockEditorStore );
 	const { updateBlockAttributes, __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 	const refreshRef = useRef< ( () => void ) | undefined >( undefined );
@@ -401,6 +406,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			}
 
 			let autoSpanRows = autoSpanState.rows;
+			const isInitialGridCheck = ! autoSpanRows;
 			if ( ! autoSpanRows || autoSpanRows.applied !== rowCount ) {
 				autoSpanRows = {
 					base: rowCount,
@@ -474,15 +480,31 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				const userColumnStart =
 					itemState?.userColumnStart ?? rect.columnStart;
 				const userRowStart = itemState?.userRowStart ?? rect.rowStart;
-				const oneCellRect = new GridRect( {
-					columnStart: userColumnStart,
+				const hasNewSize = ! itemState && ! isInitialGridCheck;
+				const chosenColumnSpan =
+					columnSpanChanged || hasNewSize
+						? rect.columnSpan
+						: itemState?.minimumColumnSpan;
+				const chosenRowSpan =
+					rowSpanChanged || hasNewSize
+						? rect.rowSpan
+						: itemState?.minimumRowSpan;
+				const measurementColumnSpan = Math.min(
+					chosenColumnSpan ?? 1,
+					columnCount
+				);
+				const measurementRect = new GridRect( {
+					columnStart: Math.min(
+						userColumnStart,
+						columnCount - measurementColumnSpan + 1
+					),
 					rowStart: userRowStart,
-					columnSpan: 1,
+					columnSpan: measurementColumnSpan,
 					rowSpan: 1,
 				} );
-				const oneCellDimensions = measureGridItemAtRect(
+				const measurementDimensions = measureGridItemAtRect(
 					element,
-					oneCellRect,
+					measurementRect,
 					rowHeight
 				);
 				const capturedDimensions = resizeDimensions.get( childId );
@@ -494,9 +516,9 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				resizeDimensions.delete( childId );
 				// Allow for sub-pixel rounding.
 				const contentWidth = Math.max(
-					oneCellDimensions.offsetWidth,
-					oneCellDimensions.scrollWidth,
-					rect.columnSpan === 1
+					measurementDimensions.offsetWidth,
+					measurementDimensions.scrollWidth,
+					rect.columnSpan === measurementColumnSpan
 						? ( dimensionsBeforeResponsiveReflow?.scrollWidth ?? 0 )
 						: 0
 				);
@@ -511,12 +533,18 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						Math.abs( itemState.rowHeight - rowHeight ) > 1 );
 				// Preserve the saved size until content, attributes, or cell sizes
 				// change. User overrides also survive viewport changes.
+				// Newly inserted blocks can grow immediately to fit their content.
+				const preserveSavedSize =
+					! hasNewSize ||
+					__unstableGetLastBlockChangeHistoryMode() === 'ignore';
 				let preserveInitialColumnSpan =
 					itemState?.preserveInitialColumnSpan ??
-					isPositiveInteger( itemLayout.columnSpan );
+					( preserveSavedSize &&
+						isPositiveInteger( itemLayout.columnSpan ) );
 				let preserveInitialRowSpan =
 					itemState?.preserveInitialRowSpan ??
-					isPositiveInteger( itemLayout.rowSpan );
+					( preserveSavedSize &&
+						isPositiveInteger( itemLayout.rowSpan ) );
 				let hasUserColumnSpanOverride =
 					itemState?.hasUserColumnSpanOverride ?? false;
 				let hasUserRowSpanOverride =
@@ -536,13 +564,18 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				} else if ( allowShrink ) {
 					preserveUserResize = false;
 				}
+				// DOM mutations and media loading may require new grid spans even
+				// when the block's content attributes are unchanged.
+				if (
+					allowShrink &&
+					itemState &&
+					measuredAutoColumnSpan !== itemState.autoColumnSpan
+				) {
+					preserveInitialColumnSpan = false;
+				}
 				const preserveColumnSpan =
 					hasUserColumnSpanOverride ||
 					preserveInitialColumnSpan ||
-					preserveUserResize;
-				const preserveRowSpan =
-					hasUserRowSpanOverride ||
-					preserveInitialRowSpan ||
 					preserveUserResize;
 				// Responsive content can adapt after an item grows, making a
 				// resize-only follow-up appear to fit in one cell. Keep the span
@@ -554,13 +587,17 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 								measuredAutoColumnSpan
 							)
 						: measuredAutoColumnSpan;
-				const extraColumnSpan = columnSpanChanged
-					? Math.max( 0, rect.columnSpan - autoColumnSpan )
-					: ( itemState?.extraColumnSpan ??
-						Math.max( 0, rect.columnSpan - autoColumnSpan ) );
+				// A chosen span is a minimum, so content that still fits within it
+				// does not enlarge the block. Infer the minimum from the saved size
+				// on reload, when the previous automatic span is unavailable.
+				const minimumColumnSpan =
+					chosenColumnSpan ??
+					( rect.columnSpan === autoColumnSpan
+						? 1
+						: rect.columnSpan );
 				const desiredColumnSpan = Math.min(
 					columnCount,
-					autoColumnSpan + extraColumnSpan
+					Math.max( autoColumnSpan, minimumColumnSpan )
 				);
 				const desiredWidthRect = preserveColumnSpan
 					? new GridRect( {
@@ -571,7 +608,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						} )
 					: getExpandedColumnRect(
 							childId,
-							oneCellRect,
+							measurementRect,
 							desiredColumnSpan,
 							columnCount,
 							rects
@@ -580,10 +617,10 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				// Measure height at the chosen width because widening can reduce the
 				// height of wrapped content.
 				const desiredWidthDimensions = areGridRectsEqual(
-					oneCellRect,
+					measurementRect,
 					desiredWidthRect
 				)
-					? oneCellDimensions
+					? measurementDimensions
 					: measureGridItemAtRect(
 							element,
 							desiredWidthRect,
@@ -593,7 +630,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 					desiredWidthDimensions.offsetHeight,
 					desiredWidthDimensions.scrollHeight,
 					rect.columnSpan === desiredWidthRect.columnSpan &&
-						rect.rowSpan === 1
+						rect.rowSpan === ( chosenRowSpan ?? 1 )
 						? ( dimensionsBeforeResponsiveReflow?.scrollHeight ??
 								0 )
 						: 0
@@ -605,6 +642,17 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 					rowHeight,
 					rowGap
 				);
+				if (
+					allowShrink &&
+					itemState &&
+					measuredAutoRowSpan !== itemState.autoRowSpan
+				) {
+					preserveInitialRowSpan = false;
+				}
+				const preserveRowSpan =
+					hasUserRowSpanOverride ||
+					preserveInitialRowSpan ||
+					preserveUserResize;
 				const autoRowSpan =
 					itemState &&
 					! canShrink &&
@@ -613,17 +661,16 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						itemState.appliedRect.columnSpan
 						? Math.max( itemState.autoRowSpan, measuredAutoRowSpan )
 						: measuredAutoRowSpan;
-				const extraRowSpan = rowSpanChanged
-					? Math.max( 0, rect.rowSpan - autoRowSpan )
-					: ( itemState?.extraRowSpan ??
-						Math.max( 0, rect.rowSpan - autoRowSpan ) );
+				const minimumRowSpan =
+					chosenRowSpan ??
+					( rect.rowSpan === autoRowSpan ? 1 : rect.rowSpan );
 				const desiredRect = new GridRect( {
 					columnStart: desiredWidthRect.columnStart,
 					rowStart: userRowStart,
 					columnSpan: desiredWidthRect.columnSpan,
 					rowSpan: preserveRowSpan
 						? rect.rowSpan
-						: autoRowSpan + extraRowSpan,
+						: Math.max( autoRowSpan, minimumRowSpan ),
 				} );
 
 				if ( ! itemState ) {
@@ -633,8 +680,8 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						innerBlocks,
 						userColumnStart,
 						userRowStart,
-						extraColumnSpan,
-						extraRowSpan,
+						minimumColumnSpan,
+						minimumRowSpan,
 						autoColumnSpan,
 						autoRowSpan,
 						gridWidth,
@@ -643,10 +690,12 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 						// Treat saved spans smaller than their content as intentional
 						// overflow, preserving them across viewport changes too.
 						hasUserColumnSpanOverride:
+							isInitialGridCheck &&
 							preserveInitialColumnSpan &&
 							contentWidth >
 								rect.columnSpan * columnPitch - columnGap + 1,
 						hasUserRowSpanOverride:
+							isInitialGridCheck &&
 							preserveInitialRowSpan &&
 							rect.rowSpan < measuredAutoRowSpan,
 						preserveInitialColumnSpan,
@@ -663,8 +712,8 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				} else {
 					itemState.attributes = attributes;
 					itemState.innerBlocks = innerBlocks;
-					itemState.extraColumnSpan = extraColumnSpan;
-					itemState.extraRowSpan = extraRowSpan;
+					itemState.minimumColumnSpan = minimumColumnSpan;
+					itemState.minimumRowSpan = minimumRowSpan;
 					itemState.autoColumnSpan = autoColumnSpan;
 					itemState.autoRowSpan = autoRowSpan;
 					itemState.gridWidth = gridWidth;
@@ -726,7 +775,14 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 
 			const updatedIds = Object.keys( updates );
 			if ( updatedIds.length ) {
-				__unstableMarkNextChangeAsNotPersistent();
+				// Merge a resize with the edit that caused it. When restoring
+				// blocks from history, derived sizing changes must preserve redo.
+				__unstableMarkNextChangeAsNotPersistent( {
+					history:
+						__unstableGetLastBlockChangeHistoryMode() === 'ignore'
+							? 'ignore'
+							: 'merge',
+				} );
 				updateBlockAttributes(
 					updatedIds,
 					updates,
@@ -784,14 +840,18 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			characterData: true,
 			subtree: true,
 		} );
-		// Replaced images can finish loading after their content attributes have
-		// already been measured. Remeasure once their intrinsic size is available.
-		const handleImageLoad = ( event: Event ) => {
-			if ( event.target instanceof view.HTMLImageElement ) {
+		// Media can finish loading after its content attributes have already
+		// been measured. Remeasure once intrinsic dimensions are available.
+		const handleMediaLoad = ( event: Event ) => {
+			if (
+				event.target instanceof view.HTMLImageElement ||
+				event.target instanceof view.HTMLVideoElement
+			) {
 				scheduleCheck( true );
 			}
 		};
-		gridElement.addEventListener( 'load', handleImageLoad, true );
+		gridElement.addEventListener( 'load', handleMediaLoad, true );
+		gridElement.addEventListener( 'loadedmetadata', handleMediaLoad, true );
 		const resizeObserver = new view.ResizeObserver( ( entries ) => {
 			for ( const { target } of entries ) {
 				if (
@@ -841,7 +901,12 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			refreshRef.current = undefined;
 			mutationObserver.disconnect();
 			resizeObserver.disconnect();
-			gridElement.removeEventListener( 'load', handleImageLoad, true );
+			gridElement.removeEventListener( 'load', handleMediaLoad, true );
+			gridElement.removeEventListener(
+				'loadedmetadata',
+				handleMediaLoad,
+				true
+			);
 			if ( frame !== undefined ) {
 				view.cancelAnimationFrame( frame );
 			}
@@ -854,6 +919,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 		getBlockName,
 		getBlockOrder,
 		getBlocks,
+		__unstableGetLastBlockChangeHistoryMode,
 		updateBlockAttributes,
 		__unstableMarkNextChangeAsNotPersistent,
 	] );

@@ -9,7 +9,7 @@ import {
 	blockDragOffsets,
 	getBlockDragGeometry,
 } from '../../block-draggable/drag-offset';
-import { getLayoutFrame } from '../../../utils/dom';
+import { getIframeClientTransform, getLayoutFrame } from '../../../utils/dom';
 
 // The distance of the dragged blocks from the pointer.
 const PILE_OFFSET = 8;
@@ -543,15 +543,10 @@ export function useEventHandlers( {
 						}
 						// Grid overlays live outside the canvas. Convert their pointer
 						// coordinates back to the canvas before moving the drag visual.
-						const frameRect = frame.getBoundingClientRect();
-						const scaleX = frameRect.width / frame.offsetWidth;
-						const scaleY = frameRect.height / frame.offsetHeight;
-						clientX =
-							( clientX - frameRect.left ) / scaleX -
-							frame.clientLeft;
-						clientY =
-							( clientY - frameRect.top ) / scaleY -
-							frame.clientTop;
+						const { left, top, scaleX, scaleY } =
+							getIframeClientTransform( frame );
+						clientX = ( clientX - left ) / scaleX;
+						clientY = ( clientY - top ) / scaleY;
 					}
 					// Only trigger `over` if the mouse has moved.
 					if ( clientX === lastClientX && clientY === lastClientY ) {

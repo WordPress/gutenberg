@@ -12,7 +12,11 @@ import { __ } from '@wordpress/i18n';
 import type { BlockEditProps, BlockVariation } from '@wordpress/blocks';
 import GroupPlaceHolder, { useShouldShowPlaceHolder } from './placeholder';
 import { unlock } from '../lock-unlock';
-import type { GroupAttributes, GroupEditControlsProps } from './types';
+import type {
+	GroupAttributes,
+	GroupEditControlsProps,
+	GroupLayout,
+} from './types';
 
 const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
@@ -77,7 +81,7 @@ function GroupEdit( {
 	} = attributes;
 
 	// Layout settings.
-	const { type = 'default' } = layout as { type?: string };
+	const { type = 'default', isManualPlacement } = layout as GroupLayout;
 	const layoutSupportEnabled =
 		themeSupportsLayout || type === 'flex' || type === 'grid';
 
@@ -100,6 +104,13 @@ function GroupEdit( {
 		// This is needed because `...innerBlocksProps` is used in the placeholder
 		// state so that blocks can dragged onto the placeholder area
 		// from both the list view and in the editor canvas.
+		renderAppender = false;
+	} else if (
+		type === 'grid' &&
+		isManualPlacement &&
+		window.__experimentalEnableGridInteractivity
+	) {
+		// The Canvas has its own grid cell appenders.
 		renderAppender = false;
 	} else if ( ! hasInnerBlocks ) {
 		// When there is no placeholder, but the block is also empty,
