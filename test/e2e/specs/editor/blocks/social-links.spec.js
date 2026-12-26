@@ -130,6 +130,77 @@ test.describe( 'Social Icons', () => {
 		] );
 	} );
 
+	test( 'publishes links edited from the parent Social Icons settings', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/social-links',
+			innerBlocks: [
+				{
+					name: 'core/social-link',
+					attributes: {
+						service: 'wordpress',
+						url: 'https://wordpress.org/',
+					},
+				},
+				{
+					name: 'core/social-link',
+					attributes: { service: 'github' },
+				},
+				{
+					name: 'core/social-link',
+					attributes: {
+						service: 'mastodon',
+						url: 'https://mastodon.social/@wordpress',
+					},
+				},
+			],
+		} );
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Social Icons',
+			} )
+		);
+		await editor.openDocumentSettingsSidebar();
+
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settings
+			.getByRole( 'tab', { name: 'Settings', exact: true } )
+			.click();
+		const wordpressLink = settings.getByRole( 'textbox', {
+			name: 'WordPress link',
+		} );
+		const githubLink = settings.getByRole( 'textbox', {
+			name: 'GitHub link',
+		} );
+		await expect( wordpressLink ).toHaveValue( 'https://wordpress.org/' );
+		await expect( githubLink ).toHaveAccessibleDescription(
+			'Add a link to show this icon on your site.'
+		);
+
+		await wordpressLink.fill( 'https://wordpress.org/news/' );
+		await githubLink.fill( 'https://github.com/WordPress' );
+		await settings
+			.getByRole( 'textbox', { name: 'Mastodon link' } )
+			.fill( ' ' );
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const post = page.locator( `#post-${ postId }` );
+		await expect(
+			post.getByRole( 'link', { name: 'WordPress', exact: true } )
+		).toHaveAttribute( 'href', 'https://wordpress.org/news/' );
+		await expect(
+			post.getByRole( 'link', { name: 'GitHub', exact: true } )
+		).toHaveAttribute( 'href', 'https://github.com/WordPress' );
+		await expect(
+			post.getByRole( 'link', { name: 'Mastodon', exact: true } )
+		).toHaveCount( 0 );
+	} );
+
 	test( 'leaves a Social Icon without a link when the link is reset', async ( {
 		editor,
 		page,
