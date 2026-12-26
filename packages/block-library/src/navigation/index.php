@@ -131,6 +131,315 @@ class WP_Navigation_Block_Renderer {
 	 */
 	private static $seen_menu_names = array();
 
+	/**
+	 * Name of the marker that the custom overlay of the navigation block being rendered is deferred to.
+	 *
+	 * This is null when the markup of the navigation block being rendered is not deferred.
+	 * The markers for the contents of its submenus are named after it.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @var string|null
+	 */
+	private static ?string $deferred_marker_name = null;
+
+	/**
+	 * Deferred navigation markup, keyed by the name of the marker it patches.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @var array<string, string>
+	 */
+	private static array $deferred_markup = array();
+
+	/**
+	 * Determines whether the hidden markup of a navigation block is deferred to the end of the page.
+	 *
+	 * The links of a navigation block can amount to a lot of markup, especially for a mega menu,
+	 * and in the document they come before the content of the page, which includes the LCP element.
+	 * Most of that markup is hidden when the page loads: the contents of the submenus, which open on
+	 * hover, focus, or click, and the custom overlay template part, which opens with the menu button.
+	 * Deferring that markup means it is sent in `<template for>` elements at `wp_footer`, each of which
+	 * patches a `<?marker>` processing instruction left in its place (out-of-order streaming). On a slow
+	 * connection, the content of the page then arrives and renders before the hidden menu markup does,
+	 * while the top-level links remain in place, so the visible menu renders as before.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param array<mixed> $attributes The block attributes.
+	 * @return bool Whether the menu markup is deferred.
+	 */
+	private static function should_defer_markup( array $attributes ): bool {
+		$should_defer = (
+			// A navigation block nested in an overlay template part is already deferred with its parent.
+			empty( $attributes['_isWithinOverlayTemplatePart'] ) &&
+			// Only defer for a frontend page that has not yet printed its footer.
+			did_action( 'template_redirect' ) &&
+			! did_action( 'wp_footer' ) &&
+			! doing_action( 'wp_footer' ) &&
+			! is_admin() &&
+			! is_feed() &&
+			! is_embed() &&
+			! wp_is_serving_rest_request() &&
+			! wp_doing_ajax()
+		);
+
+		/**
+		 * Filters whether the hidden markup of a navigation block is deferred to the end of the page.
+		 *
+		 * @since 24.6.0
+		 *
+		 * @param bool         $should_defer Whether the menu markup is deferred.
+		 * @param array<mixed> $attributes   The block attributes.
+		 */
+		return (bool) apply_filters( 'block_core_navigation_defer_markup', $should_defer, $attributes );
+	}
+
+	/**
+	 * Wraps markup to be deferred in sentinel comments, when the navigation block being rendered defers its markup.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param string $html The markup.
+	 * @return string The markup, wrapped when deferred.
+	 */
+	private static function wrap_deferred_markup( string $html ): string {
+		if ( null === self::$deferred_marker_name ) {
+			return $html;
+		}
+		return sprintf(
+			'<!--%1$s-->%2$s<!--/%1$s-->',
+			self::$deferred_marker_name,
+			$html
+		);
+	}
+
+	/**
+	 * Moves the hidden markup out of the rendered navigation block, leaving markers in its place.
+	 *
+	 * The custom overlay, wrapped in sentinel comments, is moved first. Then the contents of each
+	 * outermost submenu container are moved, while the container itself stays, so that the directives
+	 * on it are still in place. Nested submenus move with the contents of their outermost submenu.
+	 *
+	 * The directives in the navigation block are processed first, since the markup is moved
+	 * outside the block before the root interactive block would otherwise process them.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param string $html        The rendered navigation block.
+	 * @param string $marker_name The marker name for the custom overlay, which also prefixes those of the submenus.
+	 * @return string The rendered navigation block with markers in place of the deferred markup.
+	 */
+	private static function extract_deferred_markup( string $html, string $marker_name ): string {
+		$html = wp_interactivity_process_directives( $html );
+
+		// Move the custom overlay.
+		$start_sentinel = "<!--{$marker_name}-->";
+		$end_sentinel   = "<!--/{$marker_name}-->";
+		$start          = strpos( $html, $start_sentinel );
+		$end            = strpos( $html, $end_sentinel );
+		if ( false !== $start && false !== $end && $end > $start ) {
+			$content_start = $start + strlen( $start_sentinel );
+			$html          = (
+				substr( $html, 0, $start ) .
+				self::defer_markup( $marker_name, substr( $html, $content_start, $end - $content_start ) ) .
+				substr( $html, $end + strlen( $end_sentinel ) )
+			);
+		} else {
+			$html = str_replace( array( $start_sentinel, $end_sentinel ), '', $html );
+		}
+
+		// Move the contents of the submenus, from the last to the first so that the offsets stay valid.
+		$ranges = self::get_submenu_content_ranges( $html );
+		foreach ( array_reverse( $ranges, true ) as $i => list( $content_start, $content_end ) ) {
+			$html = (
+				substr( $html, 0, $content_start ) .
+				self::defer_markup( "{$marker_name}-submenu-{$i}", substr( $html, $content_start, $content_end - $content_start ) ) .
+				substr( $html, $content_end )
+			);
+		}
+
+		return $html;
+	}
+
+	/**
+	 * Gets the byte ranges of the contents of the outermost submenu containers in rendered navigation block markup.
+	 *
+	 * A submenu container nested in another one is part of the contents of the outer one.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param string $html The rendered navigation block.
+	 * @return array<int, array{int, int}> Start and end byte offsets of the contents of each outermost submenu
+	 *                                     container, in document order. Empty when the markup is unbalanced.
+	 */
+	private static function get_submenu_content_ranges( string $html ): array {
+		// The byte offsets of the tags are only available to a subclass, through the bookmarks.
+		$processor = new class( $html ) extends WP_HTML_Tag_Processor {
+			/**
+			 * Gets the start and end byte offsets of the current tag.
+			 *
+			 * @since 24.6.0
+			 *
+			 * @return array{int, int}|null The byte offsets, or null when the tag cannot be bookmarked.
+			 */
+			public function get_tag_span(): ?array {
+				if ( ! $this->set_bookmark( 'here' ) ) {
+					return null;
+				}
+				$span = $this->bookmarks['here'];
+				return array( $span->start, $span->start + $span->length );
+			}
+		};
+
+		$ranges        = array();
+		$depth         = 0;
+		$content_start = 0;
+		while ( $processor->next_tag( array( 'tag_closers' => 'visit' ) ) ) {
+			if ( 'UL' !== $processor->get_tag() ) {
+				continue;
+			}
+
+			if ( $processor->is_tag_closer() ) {
+				if ( $depth > 0 ) {
+					--$depth;
+					$span = 0 === $depth ? $processor->get_tag_span() : null;
+					if ( null !== $span ) {
+						$ranges[] = array( $content_start, $span[0] );
+					}
+				}
+				continue;
+			}
+
+			if ( $depth > 0 ) {
+				++$depth;
+			} elseif ( true === $processor->has_class( 'wp-block-navigation__submenu-container' ) ) {
+				$span = $processor->get_tag_span();
+				if ( null !== $span ) {
+					$content_start = $span[1];
+					$depth         = 1;
+				}
+			}
+		}
+
+		// Unbalanced markup cannot be split safely.
+		if ( $processor->paused_at_incomplete_token() || 0 !== $depth ) {
+			return array();
+		}
+		return $ranges;
+	}
+
+	/**
+	 * Filters the content tags in deferred markup.
+	 *
+	 * Deferred markup is moved out before the template part or template containing the navigation block
+	 * filters its content tags, so it is filtered here. The `template` context adds `srcset` and `sizes`,
+	 * but leaves out the loading optimization attributes, so `decoding="async"` is added to images here.
+	 *
+	 * Images are not lazy-loaded, since that would leave an image blank when the user opens a submenu
+	 * or the overlay: the browser has no heuristic to start loading it beforehand. This is also why images
+	 * in a custom overlay get `fetchpriority="low"` and not `loading="lazy"`. Media in a template is not
+	 * fetched until the template patches its marker anyway, which is after the main content is parsed.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param string $html The deferred markup.
+	 * @return string The deferred markup with its content tags filtered.
+	 */
+	private static function filter_deferred_content_tags( string $html ): string {
+		$html = wp_filter_content_tags( $html, 'template' );
+
+		$processor = new WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag( 'IMG' ) ) {
+			if ( null === $processor->get_attribute( 'decoding' ) ) {
+				$processor->set_attribute( 'decoding', 'async' );
+			}
+		}
+		return $processor->get_updated_html();
+	}
+
+	/**
+	 * Stores markup to be printed in a `<template for>` element at `wp_footer`, and returns the marker that it patches.
+	 *
+	 * Markup that is only whitespace is not deferred, and is returned as is.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param string $marker_name The marker name.
+	 * @param string $html        The markup to defer.
+	 * @return string The marker, or the markup when it is not deferred.
+	 */
+	private static function defer_markup( string $marker_name, string $html ): string {
+		if ( '' === trim( $html ) ) {
+			return $html;
+		}
+
+		self::$deferred_markup[ $marker_name ] = self::filter_deferred_content_tags( $html );
+		if ( ! has_action( 'wp_footer', array( __CLASS__, 'print_deferred_markup' ) ) ) {
+			/*
+			 * This runs before wp_print_footer_scripts() at priority 20, so that the markers are patched
+			 * before any synchronous footer script that expects the markup to be in place.
+			 */
+			add_action( 'wp_footer', array( __CLASS__, 'print_deferred_markup' ), 1 );
+		}
+		return sprintf( '<?marker name="%s">', esc_attr( $marker_name ) );
+	}
+
+	/**
+	 * Prints the deferred navigation markup in `<template for>` elements, followed by a polyfill.
+	 *
+	 * The templates are printed as children of the `body` element, since a `<template for>`
+	 * only patches markers inside its parent element.
+	 *
+	 * @since 24.6.0
+	 */
+	public static function print_deferred_markup(): void {
+		if ( empty( self::$deferred_markup ) ) {
+			return;
+		}
+
+		foreach ( self::$deferred_markup as $marker_name => $html ) {
+			printf(
+				"<template for=\"%s\">%s</template>\n",
+				esc_attr( $marker_name ),
+				$html // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered block markup.
+			);
+		}
+		self::$deferred_markup = array();
+
+		/*
+		 * Polyfill for browsers that do not support out-of-order streaming. There, a `<?marker>` is
+		 * parsed as a bogus comment, and the `<template for>` is an inert template. Since this script
+		 * runs when the templates before it have been parsed, it patches the markers before the
+		 * Interactivity API, which is loaded as a script module, hydrates the navigation blocks.
+		 * In browsers with support, the markers are processing instructions that the templates
+		 * already replaced while parsing, so no comment matches.
+		 */
+		$polyfill = <<<'JS'
+			( () => {
+				const templates = document.querySelectorAll( 'template[for]' );
+				if ( ! templates.length ) {
+					return;
+				}
+				const markers = new Map();
+				const walker = document.createTreeWalker( document.body, NodeFilter.SHOW_COMMENT );
+				for ( let node = walker.nextNode(); node; node = walker.nextNode() ) {
+					const match = /^\?marker name="([^"]+)"\??$/.exec( node.data );
+					if ( match ) {
+						markers.set( match[ 1 ], node );
+					}
+				}
+				for ( const template of templates ) {
+					const marker = markers.get( template.getAttribute( 'for' ) );
+					if ( marker ) {
+						marker.replaceWith( template.content );
+						template.remove();
+					}
+				}
+			} )();
+			JS;
+		wp_print_inline_script_tag( $polyfill, array( 'id' => 'wp-template-for-polyfill' ) );
+	}
 
 	/**
 	 * Returns whether or not this is responsive navigation.
@@ -919,15 +1228,12 @@ class WP_Navigation_Block_Renderer {
 					<div class="wp-block-navigation__responsive-close" tabindex="-1">
 						<div class="wp-block-navigation__responsive-dialog" %12$s>
 							%13$s
-							<div class="wp-block-navigation__responsive-container-content" %14$s id="%1$s-content">
-								%2$s
-								%15$s
-							</div>
+							<div class="wp-block-navigation__responsive-container-content" %14$s id="%1$s-content">%2$s</div>
 						</div>
 					</div>
 				</div>',
 			esc_attr( $modal_unique_id ),
-			$inner_blocks_html,
+			$inner_blocks_html . ( $has_custom_overlay ? self::wrap_deferred_markup( $custom_overlay_markup ) : '' ),
 			$toggle_aria_label_open,
 			$toggle_aria_label_close,
 			esc_attr( trim( implode( ' ', $responsive_container_classes ) ) ),
@@ -939,8 +1245,7 @@ class WP_Navigation_Block_Renderer {
 			$responsive_container_directives,
 			$responsive_dialog_directives,
 			$close_button_markup,
-			$responsive_container_content_directives,
-			$has_custom_overlay ? $custom_overlay_markup : ''
+			$responsive_container_content_directives
 		);
 	}
 
@@ -1125,12 +1430,26 @@ class WP_Navigation_Block_Renderer {
 		$is_within_overlay = $attributes['_isWithinOverlayTemplatePart'] ?? false;
 		$tag_name          = $is_within_overlay ? 'div' : 'nav';
 
-		return sprintf(
-			'<%1$s %2$s>%3$s</%1$s>',
-			$tag_name,
-			self::get_nav_attributes( $attributes, $inner_blocks ),
-			self::get_inner_block_markup( $attributes, $inner_blocks )
-		);
+		// A navigation block in an overlay template part renders while its parent navigation block renders.
+		$parent_marker_name         = self::$deferred_marker_name;
+		$marker_name                = self::should_defer_markup( $attributes ) ? wp_unique_id( 'wp-navigation-' ) : null;
+		self::$deferred_marker_name = $marker_name;
+		try {
+			$html = sprintf(
+				'<%1$s %2$s>%3$s</%1$s>',
+				$tag_name,
+				self::get_nav_attributes( $attributes, $inner_blocks ),
+				self::get_inner_block_markup( $attributes, $inner_blocks )
+			);
+		} finally {
+			self::$deferred_marker_name = $parent_marker_name;
+		}
+
+		if ( null !== $marker_name ) {
+			$html = self::extract_deferred_markup( $html, $marker_name );
+		}
+
+		return $html;
 	}
 }
 
