@@ -12,6 +12,10 @@
 
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 
+### Bug Fixes
+
+-   `ColorPicker`: Keep the saturation area, hue, and opacity sliders visible in forced-colors mode ([#88450](https://github.com/WordPress/gutenberg/pull/88450)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
