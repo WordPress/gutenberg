@@ -14,10 +14,6 @@
  * Content is sourced from the `@wordpress/icons` library files.
  */
 function gutenberg_register_dashboard_widget_icons() {
-	if ( ! function_exists( 'wp_register_icon_collection' ) ) {
-		return;
-	}
-
 	// Register widget-dashboard icon collection
 	wp_register_icon_collection(
 		'dashboard-widgets',
