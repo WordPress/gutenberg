@@ -125,6 +125,9 @@
 			{
 				"docs/how-to-guides/metabox.md": []
 			},
+			{
+				"docs/how-to-guides/moving-away-from-metaboxes.md": []
+			},
 			{ "docs/how-to-guides/notices/README.md": [] },
 			{ "docs/how-to-guides/plugin-sidebar-0.md": [] },
 			{ "docs/how-to-guides/propagating-updates.md": [] },
