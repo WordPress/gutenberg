@@ -20,7 +20,7 @@
 			"count": 1
 		},
 		"logical-css/require-logical-properties": {
-			"count": 38
+			"count": 36
 		}
 	},
 	"packages/block-library/src/social-link/editor.scss": {

@@ -69,6 +69,7 @@ import { unlock } from '../../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
 import { isWithinNavigationOverlay } from '../../utils/is-within-overlay';
 import useLayoutCustomProperties from './use-layout-custom-properties';
+import useIsVerticalOnEveryViewport from './use-is-vertical-on-every-viewport';
 import {
 	DEFAULT_BLOCK,
 	NAVIGATION_OVERLAY_TEMPLATE_PART_AREA,
@@ -279,6 +280,7 @@ function Navigation( {
 }: NavigationEditProps ) {
 	const {
 		submenuVisibility,
+		submenuDisplay,
 		overlayMenu,
 		overlay,
 		showSubmenuIcon,
@@ -293,6 +295,11 @@ function Navigation( {
 	} = attributes;
 
 	const ref = attributes.ref;
+	// Inline submenus need the menu to be vertical on every viewport.
+	const isVerticalOnEveryViewport = useIsVerticalOnEveryViewport(
+		attributes.layout,
+		attributes.style
+	);
 	useLayoutCustomProperties( {
 		clientId,
 		layout: attributes.layout,
@@ -858,6 +865,7 @@ function Navigation( {
 							setAttributes( {
 								showSubmenuIcon: true,
 								submenuVisibility: 'hover',
+								submenuDisplay: 'dropdown',
 								overlayMenu: 'mobile',
 								hasIcon: true,
 								icon: 'handle',
@@ -925,6 +933,45 @@ function Navigation( {
 										) }
 									</ToggleGroupControl>
 								</ToolsPanelItem>
+
+								{ isVerticalOnEveryViewport &&
+									submenuVisibility === 'click' && (
+										<ToolsPanelItem
+											hasValue={ () =>
+												submenuDisplay !== 'dropdown'
+											}
+											label={ __( 'Submenu Display' ) }
+											onDeselect={ () =>
+												setAttributes( {
+													submenuDisplay: 'dropdown',
+												} )
+											}
+											isShownByDefault
+										>
+											<ToggleGroupControl
+												label={ __(
+													'Submenu Display'
+												) }
+												value={ submenuDisplay }
+												onChange={ ( value ) =>
+													setAttributes( {
+														submenuDisplay:
+															value as string,
+													} )
+												}
+												isBlock
+											>
+												<ToggleGroupControlOption
+													value="dropdown"
+													label={ __( 'Dropdown' ) }
+												/>
+												<ToggleGroupControlOption
+													value="inline"
+													label={ __( 'Inline' ) }
+												/>
+											</ToggleGroupControl>
+										</ToolsPanelItem>
+									) }
 
 								<ToolsPanelItem
 									hasValue={ () => ! showSubmenuIcon }

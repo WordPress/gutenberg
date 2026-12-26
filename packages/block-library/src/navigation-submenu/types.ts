@@ -12,6 +12,8 @@ export interface NavigationSubmenuContext extends NavigationColorContext {
 	maxNestingLevel: number;
 	openSubmenusOnClick?: boolean;
 	submenuVisibility?: string;
+	submenuDisplay?: string;
+	layout?: { orientation?: string };
 }
 
 export type NavigationSubmenuEditProps =
