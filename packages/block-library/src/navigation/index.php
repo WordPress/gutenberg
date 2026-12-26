@@ -202,8 +202,11 @@ class WP_Navigation_Block_Renderer {
 		$is_responsive_menu  = self::is_responsive( $attributes );
 		$computed_visibility = block_core_navigation_get_submenu_visibility( $attributes );
 		$open_on_click       = 'click' === $computed_visibility;
+		// Submenus opened by hover need the view script so that Escape can
+		// dismiss them.
+		$open_on_hover       = 'hover' === $computed_visibility;
 		$show_submenu_icon   = ! empty( $attributes['showSubmenuIcon'] );
-		return ( $has_submenus && ( $open_on_click || $show_submenu_icon ) ) || $is_responsive_menu;
+		return ( $has_submenus && ( $open_on_click || $open_on_hover || $show_submenu_icon ) ) || $is_responsive_menu;
 	}
 
 	/**
@@ -1304,7 +1307,7 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 	) ) {
 		// Add directives to the parent `<li>`.
 		$tags->set_attribute( 'data-wp-interactive', 'core/navigation' );
-		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": false, "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null }' );
+		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": false, "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null, "isDismissed": false }' );
 		$tags->set_attribute( 'data-wp-watch', 'callbacks.initMenu' );
 		$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
 		$tags->set_attribute( 'data-wp-on--keydown', 'actions.handleMenuKeydown' );
@@ -1321,6 +1324,10 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 		if ( $open_on_hover ) {
 			$tags->set_attribute( 'data-wp-on--pointerenter', 'actions.openMenuOnHover' );
 			$tags->set_attribute( 'data-wp-on--pointerleave', 'actions.closeMenuOnHover' );
+			// Escape dismisses a submenu opened by hover, even when focus is
+			// elsewhere on the page.
+			$tags->set_attribute( 'data-wp-on-document--keydown', 'actions.closeHoverMenuOnEscape' );
+			$tags->set_attribute( 'data-wp-class--is-dismissed', 'context.isDismissed' );
 		}
 
 		// Add directives to the toggle submenu button.
