@@ -2,15 +2,34 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for overlay, `Card`, and `EmptyState` titles, and for the month titles in `Calendar` and `RangeCalendar`. `Card` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Bug Fixes
+
+-   `Link`, `Menu.LinkItem`: Remove the new-tab indicator and notice when `target` is `"_self"`, `"_parent"`, or `"_top"`, even with `openInNewTab`. Keep the notice as the accessible description when the link has an `aria-label` or `aria-labelledby` ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
+-   `Item.LinkRow`: With `openInNewTab` and a named `target`, show the new-tab arrow and notice, as `Link` does. With an `aria-label` or `aria-labelledby`, keep the description from `aria-description` or `title` next to the notice ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
+-   `CollapsibleCard.Header`: When rendered as an `h1` to `h6` element, keep the font weight of plain text and the text color of the card, instead of using heading styles ([#88960](https://github.com/WordPress/gutenberg/pull/88960)).
+
+### Internal
+
+-   Remove unused internal re-exports, an unused ref in the `Popover` stories, and exports that only their own module uses ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
+## 0.29.0 (2026-12-16)
+
 ### New Features
 
 -   `Item`: Add `Item.Group`, `Item.LinkRow`, `Item.ButtonRow`, `Item.ContentRow` and their parts, for lists of items and settings ([#86676](https://github.com/WordPress/gutenberg/pull/86676), [#88382](https://github.com/WordPress/gutenberg/pull/88382)).
+-   Add `Knob`, a pointer-only dial that shows and sets an angle beside an input that edits the same value ([#86890](https://github.com/WordPress/gutenberg/pull/86890)).
+-   Ship the `wp-package-ui` agent skill with the package, for agents building interfaces with the components ([#88423](https://github.com/WordPress/gutenberg/pull/88423)).
 
 ### Enhancements
 
+-   `Dialog`, `Drawer`, `Menu`, `Popover`, `Select`, `Combobox`, `Autocomplete`, and `Tooltip`: Make the border transparent, and let the `--wpds-shadow-outer-*` tokens draw the edge. The border still shows in forced-colors mode. `Switch` keeps the border on its thumb, with a static shadow ([#88013](https://github.com/WordPress/gutenberg/pull/88013)).
 -   `Link`: Draw the underline of neutral links in the text color ([#87428](https://github.com/WordPress/gutenberg/pull/87428)).
 -   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using a fixed dark theme. Content inside `Tooltip.Popup` now inherits `--wpds-color-*` values from the theme at the portal container (the root theme by default) ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
--   `Tooltip`: Use the surface, text, and stroke colors of the theme at the portal container (the root theme by default), like `Popover`, instead of a fixed dark theme. The popup now has a stroke, and content inside `Tooltip.Popup` inherits `--wpds-color-*` values from that theme ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+-   `Tooltip`: Use the surface, text, and stroke colors of the theme at the portal container (the root theme by default), like `Popover`, instead of a fixed dark theme. Content inside `Tooltip.Popup` inherits `--wpds-color-*` values from that theme ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 
 ### Bug Fixes
 
@@ -22,6 +41,7 @@
 
 -   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   `Tabs`: Re-indent a multi-line selector for `@stylistic/stylelint-plugin` 6 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
 
 ### Documentation
 

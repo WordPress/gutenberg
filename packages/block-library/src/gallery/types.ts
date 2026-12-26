@@ -30,6 +30,7 @@ export interface GalleryLayout {
 export interface GalleryViewportStyle {
 	columns?: number;
 	imageCrop?: boolean;
+	gridImageCrop?: boolean;
 	aspectRatio?: string;
 	captionPosition?: ImageCaptionPosition;
 	spacing?: {
@@ -55,6 +56,7 @@ export interface GalleryAttributes extends Record< string, unknown > {
 	caption?: string;
 	captionPosition?: ImageCaptionPosition;
 	imageCrop: boolean;
+	gridImageCrop?: boolean;
 	randomOrder: boolean;
 	fixedHeight: boolean;
 	linkTarget?: string;
@@ -193,6 +195,7 @@ export interface GalleryControlsProps {
 	setAppliedSort: ( sort: AppliedSort | null ) => void;
 	multiGallerySelection?: boolean | number;
 	showFlexLayoutControls: boolean;
+	showGridLayoutControls: boolean;
 }
 
 export interface UseDynamicGalleryOptions {

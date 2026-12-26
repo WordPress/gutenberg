@@ -29,6 +29,8 @@
 		"style",
 		"openSubmenusOnClick",
 		"submenuVisibility",
+		"submenuDisplay",
+		"layout",
 		"core/isInsideSubmenu"
 	],
 	"supports": {

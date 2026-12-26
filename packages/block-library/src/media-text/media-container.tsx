@@ -100,7 +100,12 @@ function PlaceholderContainer( {
 	};
 
 	const onFilesPreUpload = ( files: ArrayLike< File > ) => {
-		if ( files.length === 1 ) {
+		if (
+			files.length === 1 &&
+			ALLOWED_MEDIA_TYPES.some( ( mediaType ) =>
+				files[ 0 ].type.startsWith( `${ mediaType }/` )
+			)
+		) {
 			onSelectMedia( { url: createBlobURL( files[ 0 ] ) } );
 		}
 	};

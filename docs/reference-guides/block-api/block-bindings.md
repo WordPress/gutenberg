@@ -164,7 +164,7 @@ The `core/term-data` source provides access to taxonomy term data fields when te
 
 #### Context Requirements
 
-The [`core/term-data`](https://github.com/WordPress/gutenberg/tree/trunk/packages/editor/src/bindings/term-data.js) source works in these contexts:
+The [`core/term-data`](https://github.com/WordPress/gutenberg/blob/trunk/packages/editor/src/bindings/term-data.ts) source works in these contexts:
 
 1. **Any block providing term context** - Built-in blocks like [`core/term-template`](https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/term-template), or custom blocks that provide `termId` and `taxonomy` via block context
 2.  **Navigation Blocks** - Special backwards compatibility handling for `core/navigation-link` and `core/navigation-submenu` (these read from block attributes instead of context)

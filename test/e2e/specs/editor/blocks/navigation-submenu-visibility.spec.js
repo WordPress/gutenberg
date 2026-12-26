@@ -547,6 +547,64 @@ test.describe( 'Navigation block - Submenu Display', () => {
 		await expect( teamLink ).toBeHidden();
 		await aboutToggle.click();
 		await expect( teamLink ).toBeVisible();
+
+		// Escape closes it and returns focus to its toggle, even though the
+		// submenu was opened by the server rather than by the toggle.
+		await teamLink.focus();
+		await page.keyboard.press( 'Escape' );
+		await expect( teamLink ).toBeHidden();
+		await expect( aboutToggle ).toBeFocused();
+	} );
+
+	test( 'Closing an inline submenu hides the open submenus nested in it', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu with Nested Inline Submenus',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
+				'<!-- wp:navigation-submenu {"label":"Company"} -->' +
+				'<!-- wp:navigation-link {"label":"History","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-link {"label":"Blog","url":"#"} /-->',
+		} );
+		const post = await requestUtils.createPost( {
+			status: 'publish',
+			content: `<!-- wp:navigation ${ JSON.stringify( {
+				ref: menu.id,
+				overlayMenu: 'never',
+				submenuVisibility: 'click',
+				submenuDisplay: 'inline',
+				layout: { type: 'flex', orientation: 'vertical' },
+			} ) } /-->`,
+		} );
+		await page.goto( `/?p=${ post.id }` );
+
+		const navigation = page.getByRole( 'navigation' );
+		const aboutToggle = navigation.getByRole( 'button', {
+			name: 'About',
+		} );
+		const historyLink = navigation.getByRole( 'link', {
+			name: 'History',
+		} );
+
+		await aboutToggle.click();
+		await navigation.getByRole( 'button', { name: 'Company' } ).click();
+		await expect( historyLink ).toBeVisible();
+
+		// The nested submenu must not stay reachable inside its closed parent.
+		await aboutToggle.click();
+		await expect( historyLink ).toBeHidden();
+		await page.keyboard.press( 'Tab' );
+		await expect(
+			navigation.getByRole( 'link', { name: 'Blog' } )
+		).toBeFocused();
+
+		// Reopening the parent shows the nested submenu as it was left.
+		await aboutToggle.click();
+		await expect( historyLink ).toBeVisible();
 	} );
 
 	test( 'Horizontal menus offer the Always and Inline settings', async ( {

@@ -76,6 +76,7 @@ const ALLOWLIST = {
 			'Drawer',
 			'IconButton',
 			'Item',
+			'Knob',
 			'Menu',
 			'Meter',
 			'Popover',

@@ -44,7 +44,9 @@ import useNavigationMenu from '../use-navigation-menu';
 import Placeholder from './placeholder';
 import ResponsiveWrapper from './responsive-wrapper';
 import NavigationInnerBlocks from './inner-blocks';
+import ReadOnlyNavigationInnerBlocks from './read-only-inner-blocks';
 import NavigationMenuNameControl from './navigation-menu-name-control';
+import getPermissionNotice from './get-permission-notice';
 import UnsavedInnerBlocks from './unsaved-inner-blocks';
 import NavigationMenuDeleteControl from './navigation-menu-delete-control';
 import useNavigationNotice from './use-navigation-notice';
@@ -67,6 +69,7 @@ import { unlock } from '../../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
 import { isWithinNavigationOverlay } from '../../utils/is-within-overlay';
 import useLayoutCustomProperties from './use-layout-custom-properties';
+import useHasFixedOrientation from './use-has-fixed-orientation';
 import {
 	DEFAULT_BLOCK,
 	NAVIGATION_OVERLAY_TEMPLATE_PART_AREA,
@@ -292,6 +295,11 @@ function Navigation( {
 	} = attributes;
 
 	const ref = attributes.ref;
+	// Inline submenus need the menu to keep its orientation on every viewport.
+	const hasFixedOrientation = useHasFixedOrientation(
+		attributes.layout,
+		attributes.style
+	);
 	useLayoutCustomProperties( {
 		clientId,
 		layout: attributes.layout,
@@ -339,13 +347,6 @@ function Navigation( {
 	const hasAlreadyRendered = isPreviewMode ? false : recursionDetected;
 
 	const blockEditingMode = useBlockEditingMode();
-
-	// Preload classic menus, so that they don't suddenly pop-in when viewing
-	// the Select Menu dropdown.
-	const { records: classicMenus } = useEntityRecords( 'root', 'menu', {
-		per_page: -1,
-		context: 'view',
-	} );
 
 	const [ showNavigationMenuStatusNotice, hideNavigationMenuStatusNotice ] =
 		useNavigationNotice( {
@@ -451,42 +452,52 @@ function Navigation( {
 	const [ overlayMenuPreview, setOverlayMenuPreview ] = useState( false );
 
 	const {
+		navigationMenu,
+		navigationMenus,
 		hasResolvedNavigationMenus,
 		isNavigationMenuResolved,
 		isNavigationMenuMissing,
+		isNavigationMenuReadOnly,
+		// `undefined` until it resolves, then `true` or `false`. Checked up
+		// front because it decides how menus are loaded.
+		canUserCreateNavigationMenus,
 	} = useNavigationMenu( ref );
 
 	// Each permission is `undefined` until it resolves, then `true` or `false`.
 	// The block only uses them while it or its inner blocks are selected, so
 	// skip the requests until then.
 	const isBlockOrInnerBlockSelected = isSelected || isInnerBlockSelected;
-	const {
-		canUserCreateNavigationMenus,
-		canUserUpdateNavigationMenu,
-		canUserDeleteNavigationMenu,
-	} = useSelect(
-		( select ) => {
-			if ( ! isBlockOrInnerBlockSelected ) {
-				return {};
-			}
+	const { canUserUpdateNavigationMenu, canUserDeleteNavigationMenu } =
+		useSelect(
+			( select ) => {
+				if ( ! isBlockOrInnerBlockSelected || ! ref ) {
+					return {};
+				}
 
-			const { canUser } = select( coreStore );
-			const resource = { kind: 'postType', name: 'wp_navigation' };
-			return {
-				canUserCreateNavigationMenus: canUser( 'create', resource ),
-				canUserUpdateNavigationMenu: ref
-					? canUser( 'update', { ...resource, id: ref } )
-					: undefined,
-				canUserDeleteNavigationMenu: ref
-					? canUser( 'delete', { ...resource, id: ref } )
-					: undefined,
-			};
+				const { canUser } = select( coreStore );
+				const resource = {
+					kind: 'postType',
+					name: 'wp_navigation',
+					id: ref,
+				};
+				return {
+					canUserUpdateNavigationMenu: canUser( 'update', resource ),
+					canUserDeleteNavigationMenu: canUser( 'delete', resource ),
+				};
+			},
+			[ ref, isBlockOrInnerBlockSelected ]
+		);
+
+	// Preload classic menus only when the user can import one.
+	const { records: classicMenus } = useEntityRecords< ClassicMenuRecord >(
+		'root',
+		'menu',
+		{
+			per_page: -1,
+			context: 'view',
 		},
-		[ ref, isBlockOrInnerBlockSelected ]
+		{ enabled: !! canUserCreateNavigationMenus }
 	);
-
-	const navMenuResolvedButMissing =
-		hasResolvedNavigationMenus && isNavigationMenuMissing;
 
 	const {
 		convert: convertClassicMenu,
@@ -522,11 +533,34 @@ function Navigation( {
 	// that automatically saves the menu as an entity when changes are made to the inner blocks.
 	const hasUnsavedBlocks = hasUncontrolledInnerBlocks && ! isEntityAvailable;
 
-	const { getNavigationFallbackId } = unlock( useSelect( coreStore ) );
+	const navigationFallbackId = useSelect(
+		( select ) => {
+			if (
+				ref ||
+				hasUnsavedBlocks ||
+				canUserCreateNavigationMenus === undefined
+			) {
+				return null;
+			}
 
-	const navigationFallbackId = ! ( ref || hasUnsavedBlocks )
-		? getNavigationFallbackId()
-		: null;
+			// The fallback endpoint can create a menu, so it requires the
+			// permission to create menus.
+			if ( canUserCreateNavigationMenus ) {
+				const { getNavigationFallbackId } = unlock(
+					select( coreStore )
+				);
+				return getNavigationFallbackId();
+			}
+
+			// Users who cannot create menus get the most recently published
+			// menu, matching the ordering used by
+			// WP_Navigation_Fallback::get_most_recently_published_navigation().
+			// Without permission to create menus, `navigationMenus` are the
+			// published menus ordered by date, newest first.
+			return navigationMenus?.[ 0 ]?.id ?? null;
+		},
+		[ ref, hasUnsavedBlocks, canUserCreateNavigationMenus, navigationMenus ]
+	);
 
 	useEffect( () => {
 		// If:
@@ -651,9 +685,6 @@ function Navigation( {
 				'items-justified-left': justifyContent === 'left',
 				'items-justified-center': justifyContent === 'center',
 				'is-vertical': orientation === 'vertical',
-				'has-inline-submenus':
-					submenuVisibility === 'click' &&
-					submenuDisplay === 'inline',
 				'no-wrap': flexWrap === 'nowrap',
 				'is-responsive': isResponsive,
 				'has-text-color': !! textColor.color || !! textColor?.class,
@@ -749,41 +780,28 @@ function Navigation( {
 		handleUpdateMenu,
 	] );
 
+	// Tell users on the canvas when they can't edit the menu, so they don't
+	// need the block inspector open to find out.
+	const permissionNotice = getPermissionNotice( {
+		ref,
+		isNavigationMenuReadOnly,
+		canUserCreateNavigationMenus,
+	} );
 	useEffect( () => {
 		if ( ! isSelected && ! isInnerBlockSelected ) {
 			hideNavigationMenuPermissionsNotice();
+			return;
 		}
 
-		if ( isSelected || isInnerBlockSelected ) {
-			if (
-				ref &&
-				! navMenuResolvedButMissing &&
-				canUserUpdateNavigationMenu === false
-			) {
-				showNavigationMenuPermissionsNotice(
-					__(
-						'You do not have permission to edit this Menu. Any changes made will not be saved.'
-					)
-				);
-			}
-
-			if ( ! ref && canUserCreateNavigationMenus === false ) {
-				showNavigationMenuPermissionsNotice(
-					__(
-						'You do not have permission to create Navigation Menus.'
-					)
-				);
-			}
+		if ( permissionNotice ) {
+			showNavigationMenuPermissionsNotice( permissionNotice );
 		}
 	}, [
 		isSelected,
 		isInnerBlockSelected,
-		canUserUpdateNavigationMenu,
-		canUserCreateNavigationMenus,
-		ref,
+		permissionNotice,
 		hideNavigationMenuPermissionsNotice,
 		showNavigationMenuPermissionsNotice,
-		navMenuResolvedButMissing,
 	] );
 
 	const hasManagePermissions =
@@ -895,41 +913,44 @@ function Navigation( {
 									</ToggleGroupControl>
 								</ToolsPanelItem>
 
-								{ submenuVisibility === 'click' && (
-									<ToolsPanelItem
-										hasValue={ () =>
-											submenuDisplay !== 'dropdown'
-										}
-										label={ __( 'Submenu Display' ) }
-										onDeselect={ () =>
-											setAttributes( {
-												submenuDisplay: 'dropdown',
-											} )
-										}
-										isShownByDefault
-									>
-										<ToggleGroupControl
+								{ hasFixedOrientation &&
+									submenuVisibility === 'click' && (
+										<ToolsPanelItem
+											hasValue={ () =>
+												submenuDisplay !== 'dropdown'
+											}
 											label={ __( 'Submenu Display' ) }
-											value={ submenuDisplay }
-											onChange={ ( value ) =>
+											onDeselect={ () =>
 												setAttributes( {
-													submenuDisplay:
-														value as string,
+													submenuDisplay: 'dropdown',
 												} )
 											}
-											isBlock
+											isShownByDefault
 										>
-											<ToggleGroupControlOption
-												value="dropdown"
-												label={ __( 'Dropdown' ) }
-											/>
-											<ToggleGroupControlOption
-												value="inline"
-												label={ __( 'Inline' ) }
-											/>
-										</ToggleGroupControl>
-									</ToolsPanelItem>
-								) }
+											<ToggleGroupControl
+												label={ __(
+													'Submenu Display'
+												) }
+												value={ submenuDisplay }
+												onChange={ ( value ) =>
+													setAttributes( {
+														submenuDisplay:
+															value as string,
+													} )
+												}
+												isBlock
+											>
+												<ToggleGroupControlOption
+													value="dropdown"
+													label={ __( 'Dropdown' ) }
+												/>
+												<ToggleGroupControlOption
+													value="inline"
+													label={ __( 'Inline' ) }
+												/>
+											</ToggleGroupControl>
+										</ToolsPanelItem>
+									) }
 
 								<ToolsPanelItem
 									hasValue={ () => ! showSubmenuIcon }
@@ -1092,6 +1113,7 @@ function Navigation( {
 				<TagName { ...blockProps }>
 					<DeletedNavigationWarning
 						onCreateNew={ createUntitledEmptyNavigationMenu }
+						canCreate={ canUserCreateNavigationMenus }
 					/>
 				</TagName>
 			</>
@@ -1160,6 +1182,7 @@ function Navigation( {
 			<EntityProvider kind="postType" type="wp_navigation" id={ ref }>
 				<RecursionProvider uniqueId={ recursionId }>
 					{ blockEditingMode === 'contentOnly' &&
+						! isNavigationMenuReadOnly &&
 						isEntityAvailable && (
 							<NavigationAddPageButton clientId={ clientId } />
 						) }
@@ -1205,6 +1228,7 @@ function Navigation( {
 							<>
 								<AccessibleMenuDescription
 									id={ accessibleDescriptionId }
+									menuTitle={ navigationMenu?.title }
 								/>
 								<ResponsiveWrapper
 									id={ clientId }
@@ -1223,19 +1247,27 @@ function Navigation( {
 										onNavigateToEntityRecord
 									}
 								>
-									{ isEntityAvailable && (
-										<NavigationInnerBlocks
-											clientId={ clientId }
-											hasCustomPlaceholder={
-												!! CustomPlaceholder
-											}
-											templateLock={ templateLock }
-											orientation={
-												orientation as
-													'horizontal' | 'vertical'
-											}
-										/>
-									) }
+									{ isEntityAvailable &&
+										! isNavigationMenuReadOnly && (
+											<NavigationInnerBlocks
+												clientId={ clientId }
+												hasCustomPlaceholder={
+													!! CustomPlaceholder
+												}
+												templateLock={ templateLock }
+												orientation={
+													orientation as
+														| 'horizontal'
+														| 'vertical'
+												}
+											/>
+										) }
+									{ isEntityAvailable &&
+										isNavigationMenuReadOnly && (
+											<ReadOnlyNavigationInnerBlocks
+												attributes={ attributes }
+											/>
+										) }
 								</ResponsiveWrapper>
 							</>
 						) }

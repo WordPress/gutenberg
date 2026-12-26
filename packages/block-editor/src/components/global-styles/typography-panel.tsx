@@ -1213,8 +1213,6 @@ export default function TypographyPanel( {
 						}
 						spinControls="custom"
 						value={ localTextColumns }
-						// @ts-expect-error NumberControl takes no initial position.
-						initialPosition={ 1 }
 					/>
 				</ToolsPanelItem>
 			) }
@@ -1230,8 +1228,6 @@ export default function TypographyPanel( {
 					<TextDecorationControl
 						value={ textDecoration }
 						onChange={ setTextDecorationWithInheritedCommit }
-						// @ts-expect-error TextDecorationControl takes no input width.
-						__unstableInputWidth="auto"
 					/>
 				</ToolsPanelItem>
 			) }
@@ -1261,9 +1257,6 @@ export default function TypographyPanel( {
 					<TextTransformControl
 						value={ textTransform }
 						onChange={ setTextTransformWithInheritedCommit }
-						// @ts-expect-error TextTransformControl takes no `showNone` or `isBlock`.
-						showNone
-						isBlock
 					/>
 				</ToolsPanelItem>
 			) }

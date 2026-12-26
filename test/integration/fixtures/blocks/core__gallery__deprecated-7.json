@@ -9,6 +9,7 @@
 			"shortCodeTransforms": [],
 			"caption": "",
 			"imageCrop": true,
+			"gridImageCrop": false,
 			"randomOrder": false,
 			"fixedHeight": true,
 			"linkTo": "media",

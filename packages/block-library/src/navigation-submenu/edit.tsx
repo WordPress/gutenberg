@@ -39,6 +39,7 @@ import {
 	getNavigationChildBlockProps,
 } from '../navigation/edit/utils';
 import { DEFAULT_BLOCK } from '../navigation/constants';
+import useHasFixedOrientation from '../navigation/edit/use-has-fixed-orientation';
 import type { NavigationSubmenuEditProps } from './types';
 
 const ALLOWED_BLOCKS = [
@@ -60,6 +61,10 @@ export default function NavigationSubmenuEdit( {
 	const { label, url, description, kind, type, id } = attributes;
 
 	const { showSubmenuIcon, maxNestingLevel, submenuVisibility } = context;
+	const hasFixedOrientation = useHasFixedOrientation(
+		context.layout,
+		context.style
+	);
 	const blockEditingMode = useBlockEditingMode();
 
 	// Force click-only behavior in contentOnly mode to prevent hover dropdowns
@@ -226,6 +231,11 @@ export default function NavigationSubmenuEdit( {
 			) as string ]: !! backgroundColor,
 			'open-on-click': openSubmenusOnClick,
 			'open-always': submenuVisibility === 'always',
+			// Submenus that open on click can unfold inline, unless a viewport changes the menu orientation.
+			'open-inline':
+				submenuVisibility === 'click' &&
+				context.submenuDisplay === 'inline' &&
+				hasFixedOrientation,
 		} ),
 		style: {
 			color: ( ! textColor && customTextColor ) as string | undefined,
@@ -340,7 +350,7 @@ export default function NavigationSubmenuEdit( {
 					attributes={ attributes }
 					setAttributes={ setAttributes }
 					clientId={ clientId }
-					isLinkEditable={ ! openSubmenusOnClick }
+					isLinkEditable={ submenuVisibility !== 'click' }
 				/>
 			</InspectorControls>
 			<div { ...blockProps }>

@@ -9,6 +9,7 @@ import {
 	getColors,
 	getNavigationChildBlockProps,
 } from '../navigation/edit/utils';
+import useHasFixedOrientation from '../navigation/edit/use-has-fixed-orientation';
 import type { PageListItemEditProps } from './types';
 
 function useFrontPageId() {
@@ -41,6 +42,10 @@ export default function PageListItemEdit( {
 	const submenuVisibility = context.submenuVisibility;
 
 	const openOnClick = submenuVisibility === 'click';
+	const hasFixedOrientation = useHasFixedOrientation(
+		context.layout,
+		context.style
+	);
 
 	const innerBlocksColors = getColors( context, true );
 
@@ -61,6 +66,11 @@ export default function PageListItemEdit( {
 				// Class assignment logic matches PHP rendering in page-list/index.php
 				'open-on-click': openOnClick,
 				'open-always': submenuVisibility === 'always',
+				// Submenus that open on click can unfold inline, unless a viewport changes the menu orientation.
+				'open-inline':
+					openOnClick &&
+					context.submenuDisplay === 'inline' &&
+					hasFixedOrientation,
 				// Must check hover mode explicitly to match PHP elseif structure (index.php:212)
 				'open-on-hover-click':
 					submenuVisibility === 'hover' && context.showSubmenuIcon,

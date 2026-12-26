@@ -28,6 +28,13 @@ export const CRDT_STATE_MAP_SAVED_AT_KEY = 'savedAt';
 export const CRDT_STATE_MAP_SAVED_BY_KEY = 'savedBy';
 
 /**
+ * WordPress Heartbeat action that fires on the first tick after the user logs
+ * in again. It also fires when a long-open tab's nonces expire, so callbacks
+ * must be safe to run at any time.
+ */
+export const HEARTBEAT_LOGIN_ACTION = 'heartbeat.nonces-expired';
+
+/**
  * Origin string for CRDT document changes originating from the local editor.
  */
 export const LOCAL_EDITOR_ORIGIN = 'gutenberg';

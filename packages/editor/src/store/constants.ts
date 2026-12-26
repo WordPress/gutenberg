@@ -18,7 +18,6 @@ export const AUTOSAVE_PROPERTIES = [ 'title', 'excerpt', 'content' ];
  * ID of the notice that offers the browser backup.
  */
 export const BROWSER_BACKUP_NOTICE_ID = 'wpEditorAutosaveRestore';
-export const TEMPLATE_PART_AREA_DEFAULT_CATEGORY = 'uncategorized';
 export const TEMPLATE_POST_TYPE = 'wp_template';
 export const TEMPLATE_PART_POST_TYPE = 'wp_template_part';
 export const PATTERN_POST_TYPE = 'wp_block';

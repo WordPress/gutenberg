@@ -10,7 +10,7 @@
 		"core/query-pagination-numbers",
 		"core/query-pagination-next"
 	],
-	"description": "Displays a paginated navigation to next/previous set of posts, when applicable.",
+	"description": "Display a paginated navigation to next/previous set of posts, when applicable.",
 	"textdomain": "default",
 	"attributes": {
 		"paginationArrow": {

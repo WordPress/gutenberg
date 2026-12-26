@@ -23,8 +23,7 @@ export default function CreateNewTemplateModal( {
 } ) {
 	const { defaultBlockTemplate, onNavigateToEntityRecord } = useSelect(
 		( select ) => {
-			const { getEditorSettings, getCurrentTemplateId } =
-				select( editorStore );
+			const { getEditorSettings } = select( editorStore );
 			const settings = getEditorSettings() as {
 				defaultBlockTemplate?: string;
 				onNavigateToEntityRecord?: ( args: {
@@ -35,7 +34,6 @@ export default function CreateNewTemplateModal( {
 			return {
 				defaultBlockTemplate: settings.defaultBlockTemplate,
 				onNavigateToEntityRecord: settings.onNavigateToEntityRecord,
-				getTemplateId: getCurrentTemplateId,
 			};
 		}
 	);

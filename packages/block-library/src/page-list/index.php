@@ -135,11 +135,14 @@ function block_core_page_list_build_css_colors( $attributes, $context ) {
  * @param boolean $is_nested                Whether the submenu is nested or not.
  * @param array   $active_page_ancestor_ids An array of ancestor ids for active page.
  * @param array   $colors                   Color information for overlay styles.
- * @param integer $depth                    The nesting depth.
+ * @param integer $depth                    Unused since the overlay colors moved to the submenu
+ *                                          container. Kept for backward compatibility, as this
+ *                                          function's signature is public since WP 5.8.
+ * @param boolean $open_inline              Whether submenus unfold inline instead of as dropdowns.
  *
  * @return string List markup.
  */
-function block_core_page_list_render_nested_page_list( $submenu_visibility, $show_submenu_icons, $is_navigation_child, $nested_pages, $is_nested, $active_page_ancestor_ids = array(), $colors = array(), $depth = 0 ) {
+function block_core_page_list_render_nested_page_list( $submenu_visibility, $show_submenu_icons, $is_navigation_child, $nested_pages, $is_nested, $active_page_ancestor_ids = array(), $colors = array(), $depth = 0, $open_inline = false ) {
 	if ( empty( $nested_pages ) ) {
 		return '';
 	}
@@ -152,9 +155,8 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 	$open_always   = 'always' === $submenu_visibility;
 
 	foreach ( (array) $nested_pages as $page ) {
-		$css_class       = $page['is_active'] ? ' current-menu-item' : '';
-		$aria_current    = $page['is_active'] ? ' aria-current="page"' : '';
-		$style_attribute = '';
+		$css_class    = $page['is_active'] ? ' current-menu-item' : '';
+		$aria_current = $page['is_active'] ? ' aria-current="page"' : '';
 
 		$css_class .= in_array( $page['page_id'], $active_page_ancestor_ids, true ) ? ' current-menu-ancestor' : '';
 		if ( isset( $page['children'] ) ) {
@@ -168,6 +170,9 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 			// Note: elseif ensures open-on-hover-click is mutually exclusive with open-on-click
 			if ( $open_on_click ) {
 				$css_class .= ' open-on-click';
+				if ( $open_inline ) {
+					$css_class .= ' open-inline';
+				}
 			} elseif ( $open_on_hover && $show_submenu_icons ) {
 				$css_class .= ' open-on-hover-click';
 			} elseif ( $open_always ) {
@@ -176,14 +181,6 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 		}
 
 		$navigation_child_content_class = $is_navigation_child ? ' wp-block-navigation-item__content' : '';
-
-		// If this is the first level of submenus, include the overlay colors.
-		if ( ( ( 0 < $depth && ! $is_nested ) || $is_nested ) && isset( $colors['overlay_css_classes'], $colors['overlay_inline_styles'] ) ) {
-			$css_class .= ' ' . trim( implode( ' ', $colors['overlay_css_classes'] ) );
-			if ( '' !== $colors['overlay_inline_styles'] ) {
-				$style_attribute = sprintf( ' style="%s"', esc_attr( $colors['overlay_inline_styles'] ) );
-			}
-		}
 
 		if ( (int) $page['page_id'] === $front_page_id ) {
 			$css_class .= ' menu-item-home';
@@ -197,7 +194,7 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 			wp_strip_all_tags( $title )
 		);
 
-		$markup .= '<li class="wp-block-pages-list__item' . esc_attr( $css_class ) . '"' . $style_attribute . '>';
+		$markup .= '<li class="wp-block-pages-list__item' . esc_attr( $css_class ) . '">';
 
 		if ( isset( $page['children'] ) && $is_navigation_child && $open_on_click ) {
 			$markup .= '<button aria-label="' . esc_attr( $aria_label ) . '" class="' . esc_attr( $navigation_child_content_class ) . ' wp-block-navigation-submenu__toggle" aria-expanded="false">' . wp_kses_post( $title ) .
@@ -212,8 +209,17 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 				$markup .= '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" focusable="false"><path d="M1.50002 4L6.00002 8L10.5 4" stroke-width="1.5"></path></svg>';
 				$markup .= '</button>';
 			}
-			$markup .= '<ul class="wp-block-navigation__submenu-container">';
-			$markup .= block_core_page_list_render_nested_page_list( $submenu_visibility, $show_submenu_icons, $is_navigation_child, $page['children'], $is_nested, $active_page_ancestor_ids, $colors, $depth + 1 );
+			$submenu_css_class = 'wp-block-navigation__submenu-container';
+			$submenu_style     = '';
+			if ( ! empty( $colors['overlay_css_classes'] ) ) {
+				$submenu_css_class .= ' ' . implode( ' ', $colors['overlay_css_classes'] );
+			}
+			if ( ! empty( $colors['overlay_inline_styles'] ) ) {
+				$submenu_style = sprintf( ' style="%s"', esc_attr( $colors['overlay_inline_styles'] ) );
+			}
+
+			$markup .= '<ul class="' . esc_attr( $submenu_css_class ) . '"' . $submenu_style . '>';
+			$markup .= block_core_page_list_render_nested_page_list( $submenu_visibility, $show_submenu_icons, $is_navigation_child, $page['children'], $is_nested, $active_page_ancestor_ids, $colors, $depth + 1, $open_inline );
 			$markup .= '</ul>';
 		}
 		$markup .= '</li>';
@@ -336,7 +342,10 @@ function render_block_core_page_list( $attributes, $content, $block ) {
 
 	$wrapper_markup = $is_nested ? '%2$s' : '<ul %1$s>%2$s</ul>';
 
-	$items_markup = block_core_page_list_render_nested_page_list( $submenu_visibility, $show_submenu_icons, $is_navigation_child, $nested_pages, $is_nested, $active_page_ancestor_ids, $colors );
+	// Submenus that open on click can unfold inline, unless a viewport changes the menu orientation.
+	$open_inline = 'click' === $submenu_visibility && WP_Navigation_Block_Renderer::has_inline_submenus( $block->context );
+
+	$items_markup = block_core_page_list_render_nested_page_list( $submenu_visibility, $show_submenu_icons, $is_navigation_child, $nested_pages, $is_nested, $active_page_ancestor_ids, $colors, 0, $open_inline );
 
 	$wrapper_attributes = get_block_wrapper_attributes(
 		array(

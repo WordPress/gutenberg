@@ -6,7 +6,6 @@ import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
 export { resolveFieldsConfig } from './resolve-fields-config';
-export type { FieldsConfig } from './resolve-fields-config';
 
 const EMPTY_FIELDS: Field< any >[] = [];
 

@@ -41,18 +41,22 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
 }
 
 /**
- * Checks whether the submenus of a Navigation block unfold inline.
- *
- * Only submenus that open on click can unfold inline.
+ * Returns the media queries of the viewports that can override the block's styles.
  *
  * @since 7.3.0
  *
- * @param array $attributes Navigation block attributes.
- * @return bool Whether submenus unfold inline.
+ * @return array<string, string> Media queries keyed by viewport, e.g. `@mobile`.
  */
-function block_core_navigation_has_inline_submenus( $attributes ) {
-	return 'inline' === ( $attributes['submenuDisplay'] ?? null ) &&
-		'click' === block_core_navigation_get_submenu_visibility( $attributes );
+function block_core_navigation_get_viewport_media_queries() {
+	$global_settings   = wp_get_global_settings();
+	$viewport_settings = $global_settings['viewport'] ?? null;
+	if ( method_exists( 'WP_Theme_JSON_Gutenberg', 'get_viewport_media_queries' ) ) {
+		return WP_Theme_JSON_Gutenberg::get_viewport_media_queries( $viewport_settings );
+	}
+	if ( method_exists( 'WP_Theme_JSON', 'get_viewport_media_queries' ) ) {
+		return WP_Theme_JSON::get_viewport_media_queries( $viewport_settings );
+	}
+	return array();
 }
 
 /**
@@ -134,6 +138,7 @@ class WP_Navigation_Block_Renderer {
 		'core/site-title',
 		'core/site-logo',
 		'core/social-links',
+		'core/loginout',
 	);
 
 	/**
@@ -145,6 +150,49 @@ class WP_Navigation_Block_Renderer {
 	 */
 	private static $seen_menu_names = array();
 
+
+	/**
+	 * Checks whether the submenus of a Navigation block unfold inline.
+	 *
+	 * Only submenus that open on click can unfold inline, and only in a menu
+	 * whose orientation is the same on every viewport. A vertical menu unfolds
+	 * them under their parent, and a horizontal menu as a column under it.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $attributes Navigation block attributes, or the context they provide.
+	 * @return bool Whether submenus unfold inline.
+	 */
+	public static function has_inline_submenus( $attributes ) {
+		if (
+			'inline' !== ( $attributes['submenuDisplay'] ?? null ) ||
+			'click' !== block_core_navigation_get_submenu_visibility( $attributes )
+		) {
+			return false;
+		}
+
+		$style = $attributes['style'] ?? null;
+		if ( ! is_array( $style ) || empty( $style ) ) {
+			return true;
+		}
+
+		// The markup is the same on every viewport, but the styles of an inline
+		// submenu depend on the orientation. A viewport that changes it would
+		// get the styles meant for the other orientation.
+		$orientation = 'vertical' === ( $attributes['layout']['orientation'] ?? null ) ? 'vertical' : 'horizontal';
+		foreach ( array_keys( block_core_navigation_get_viewport_media_queries() ) as $viewport ) {
+			$viewport_layout = $style[ $viewport ]['layout'] ?? null;
+			if ( ! is_array( $viewport_layout ) || ! array_key_exists( 'orientation', $viewport_layout ) ) {
+				continue;
+			}
+			$viewport_orientation = 'vertical' === $viewport_layout['orientation'] ? 'vertical' : 'horizontal';
+			if ( $viewport_orientation !== $orientation ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
 
 	/**
 	 * Returns whether or not this is responsive navigation.
@@ -234,9 +282,9 @@ class WP_Navigation_Block_Renderer {
 		 * Filter the list of blocks that need a list item wrapper.
 		 *
 		 * Affords the ability to customize which blocks need a list item wrapper when rendered
-		 * within a core/navigation block.
+		 * within a core/navigation or core/navigation-submenu block.
 		 * This is useful for blocks that are not list items but should be wrapped in a list
-		 * item when used as a child of a navigation block.
+		 * item when used as a child of a navigation or navigation submenu block.
 		 *
 		 * @since 6.5.0
 		 *
@@ -250,16 +298,34 @@ class WP_Navigation_Block_Renderer {
 	/**
 	 * Returns the markup for a single inner block.
 	 *
+	 * Also used by the Navigation Submenu block for its inner blocks.
+	 *
 	 * @since 6.5.0
+	 * @since 7.x.0 Made public.
 	 *
 	 * @param WP_Block $inner_block The inner block.
 	 * @return string Returns the markup for a single inner block.
 	 */
-	private static function get_markup_for_inner_block( $inner_block ) {
+	public static function get_markup_for_inner_block( $inner_block ) {
 		$inner_block_content = $inner_block->render();
 		if ( ! empty( $inner_block_content ) ) {
 			if ( self::does_block_need_a_list_item_wrapper( $inner_block ) ) {
-				return '<li class="wp-block-navigation-item">' . $inner_block_content . '</li>';
+				// Block visibility hides a block on a viewport with a class on
+				// the block's own element. Copy it to the list item so a hidden
+				// block doesn't leave an empty list item behind.
+				$classes   = array( 'wp-block-navigation-item' );
+				$processor = new WP_HTML_Tag_Processor( $inner_block_content );
+				if ( $processor->next_tag() ) {
+					foreach ( $processor->class_list() as $class_name ) {
+						// Keep the `wp-block-hidden-` prefix in sync with
+						// lib/block-supports/block-visibility.php.
+						if ( str_starts_with( $class_name, 'wp-block-hidden-' ) ) {
+							$classes[] = $class_name;
+						}
+					}
+				}
+
+				return '<li class="' . esc_attr( implode( ' ', $classes ) ) . '">' . $inner_block_content . '</li>';
 			}
 		}
 
@@ -340,17 +406,19 @@ class WP_Navigation_Block_Renderer {
 
 		// Add directives to the submenu if needed.
 		if ( $has_submenus && $is_interactive ) {
-			// Mirrors the client state, so a submenu that starts open is
+			// Mirrors the client state, so an inline submenu that starts open is
 			// already expanded in the server-rendered markup.
-			wp_interactivity_state(
-				'core/navigation',
-				array(
-					'isSubmenuOpen' => static function () {
-						$context = wp_interactivity_get_context();
-						return in_array( true, $context['submenuOpenedBy'] ?? array(), true );
-					},
-				)
-			);
+			if ( self::has_inline_submenus( $attributes ) ) {
+				wp_interactivity_state(
+					'core/navigation',
+					array(
+						'isSubmenuOpen' => static function () {
+							$context = wp_interactivity_get_context();
+							return in_array( true, $context['submenuOpenedBy'] ?? array(), true );
+						},
+					)
+				);
+			}
 
 			$tags              = new WP_HTML_Tag_Processor( $inner_blocks_html );
 			$inner_blocks_html = block_core_navigation_add_directives_to_submenu( $tags, $attributes );
@@ -373,9 +441,9 @@ class WP_Navigation_Block_Renderer {
 			return new WP_Block_List( array(), $attributes );
 		}
 
-		// Only published posts are valid. If this is changed then a corresponding change
+		// Only published navigation posts are valid. If this is changed then a corresponding change
 		// must also be implemented in `use-navigation-menu.js`.
-		if ( 'publish' === $navigation_post->post_status ) {
+		if ( 'wp_navigation' === $navigation_post->post_type && 'publish' === $navigation_post->post_status ) {
 			$parsed_blocks = parse_blocks( $navigation_post->post_content );
 
 			// 'parse_blocks' includes a null block with '\n\n' as the content when
@@ -647,9 +715,9 @@ class WP_Navigation_Block_Renderer {
 				return $navigation_name;
 			}
 
-			// Only published posts are valid. If this is changed then a corresponding change
+			// Only published navigation posts are valid. If this is changed then a corresponding change
 			// must also be implemented in `use-navigation-menu.js`.
-			if ( 'publish' === $navigation_post->post_status ) {
+			if ( 'wp_navigation' === $navigation_post->post_type && 'publish' === $navigation_post->post_status ) {
 				return $navigation_post->post_title;
 			}
 		}
@@ -685,10 +753,6 @@ class WP_Navigation_Block_Renderer {
 		}
 		if ( isset( $attributes['layout']['orientation'] ) && 'vertical' === $attributes['layout']['orientation'] ) {
 			$layout_class .= ' is-vertical';
-		}
-
-		if ( block_core_navigation_has_inline_submenus( $attributes ) ) {
-			$layout_class .= ' has-inline-submenus';
 		}
 
 		if ( isset( $attributes['layout']['flexWrap'] ) && 'nowrap' === $attributes['layout']['flexWrap'] ) {
@@ -1308,7 +1372,7 @@ function block_core_navigation_set_overlay_image_fetch_priority( string $overlay
  * @return string Submenu markup with the directives injected.
  */
 function block_core_navigation_add_directives_to_submenu( $tags, $block_attributes ) {
-	$has_inline_submenus = block_core_navigation_has_inline_submenus( $block_attributes );
+	$has_inline_submenus = WP_Navigation_Block_Renderer::has_inline_submenus( $block_attributes );
 
 	while ( $tags->next_tag(
 		array(
@@ -1813,14 +1877,7 @@ function block_core_navigation_add_support_classes_to_container( $block_content,
 	$attributes = is_array( $block['attrs'] ?? null ) ? $block['attrs'] : array();
 	$style      = is_array( $attributes['style'] ?? null ) ? $attributes['style'] : array();
 
-	$global_settings          = wp_get_global_settings();
-	$viewport_settings        = $global_settings['viewport'] ?? null;
-	$responsive_media_queries = array();
-	if ( method_exists( 'WP_Theme_JSON_Gutenberg', 'get_viewport_media_queries' ) ) {
-		$responsive_media_queries = WP_Theme_JSON_Gutenberg::get_viewport_media_queries( $viewport_settings );
-	} elseif ( method_exists( 'WP_Theme_JSON', 'get_viewport_media_queries' ) ) {
-		$responsive_media_queries = WP_Theme_JSON::get_viewport_media_queries( $viewport_settings );
-	}
+	$responsive_media_queries = block_core_navigation_get_viewport_media_queries();
 
 	$styles      = array();
 	$base_layout = is_array( $attributes['layout'] ?? null ) ? $attributes['layout'] : array();

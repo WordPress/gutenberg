@@ -119,6 +119,51 @@ export function getMinZoom( state: InternalImageEditorState ): number {
 }
 
 /**
+ * The largest zoom before the crop captures fewer source pixels than
+ * `minCropSize` on either axis: the crop captures `cropRect.width * view
+ * width / zoom` pixels across, with the view at its quarter turn. A minimum
+ * larger than the view is read as the view, and the result never drops
+ * below `getMinZoom`. `MAX_ZOOM` without a minimum or an image.
+ *
+ * @param state       The current editor state.
+ * @param minCropSize The minimum crop size in source pixels, per axis.
+ * @return The maximum zoom factor.
+ */
+export function getMaxZoom(
+	state: InternalImageEditorState,
+	minCropSize?: Size
+): number {
+	if ( ! minCropSize || ! state.image ) {
+		return MAX_ZOOM;
+	}
+	const imageSize = {
+		width: state.image.naturalWidth,
+		height: state.image.naturalHeight,
+	};
+	if ( ! isValidSize( imageSize ) ) {
+		return MAX_ZOOM;
+	}
+	const safeState = sanitizeImageEditorState( state );
+	const view = getRotatedBBox(
+		imageSize.width,
+		imageSize.height,
+		Math.round( safeState.rotation / 90 ) * 90
+	);
+	const capFor = ( cropExtent: number, viewExtent: number, min: number ) =>
+		min > 0
+			? ( cropExtent * viewExtent ) / Math.min( min, viewExtent )
+			: MAX_ZOOM;
+	return Math.max(
+		getMinZoom( state ),
+		Math.min(
+			MAX_ZOOM,
+			capFor( safeState.cropRect.width, view.width, minCropSize.width ),
+			capFor( safeState.cropRect.height, view.height, minCropSize.height )
+		)
+	);
+}
+
+/**
  * Compute the crop handle bounds in normalized visual space — the
  * axis-aligned bounding box (AABB) of the actual image footprint at the
  * current pan/zoom/rotation.

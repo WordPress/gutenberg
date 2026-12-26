@@ -14,6 +14,7 @@
 	padding-block-end: var(--wpds-dimension-padding-md);
 	padding-inline-start: var(--wpds-dimension-padding-md);
 	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	color: var(--wpds-color-foreground-content-neutral-strong);
 }
 
 /* Featured-image cell; fills the list layout's media slot. */

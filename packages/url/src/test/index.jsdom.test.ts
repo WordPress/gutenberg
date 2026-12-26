@@ -610,7 +610,7 @@ describe( 'getFragment', () => {
 			getFragment(
 				'https://user:password@www.test-this.com:1020/test-path/file.extension#fragment?query=params&more'
 			)
-		).toBe( '#fragment' );
+		).toBe( '#fragment?query=params&more' );
 		expect(
 			getFragment(
 				'http://user:password@www.test-this.com:1020/test-path/file.extension?query=params&more#fragment'
@@ -618,6 +618,18 @@ describe( 'getFragment', () => {
 		).toBe( '#fragment' );
 		expect( getFragment( 'relative/url/#fragment' ) ).toBe( '#fragment' );
 		expect( getFragment( '/absolute/url/#fragment' ) ).toBe( '#fragment' );
+		expect(
+			getFragment( 'https://wordpress.org/#donate?amount=10/items' )
+		).toBe( '#donate?amount=10/items' );
+		expect(
+			getFragment( 'https://wordpress.org#path/after/fragment' )
+		).toBe( '#path/after/fragment' );
+		expect( getFragment( 'https://wordpress.org#:~:text=example' ) ).toBe(
+			'#:~:text=example'
+		);
+		expect(
+			getFragment( 'https://wordpress.org#section:~:text=example' )
+		).toBe( '#section:~:text=example' );
 	} );
 
 	it( 'returns undefined when the provided does not contain a url fragment', () => {
@@ -652,6 +664,14 @@ describe( 'isValidFragment', () => {
 		expect( isValidFragment( '#yes_it_is' ) ).toBe( true );
 		expect( isValidFragment( '#yes~it~is' ) ).toBe( true );
 		expect( isValidFragment( '#yes-it-is' ) ).toBe( true );
+		expect( isValidFragment( '#yes-it-is?' ) ).toBe( true );
+		expect( isValidFragment( '#yes-it-is/' ) ).toBe( true );
+		expect( isValidFragment( '#:~:text=example' ) ).toBe( true );
+		expect( isValidFragment( '#:~:text=exact%20words' ) ).toBe( true );
+		expect(
+			isValidFragment( '#:~:text=prefix%2D,start,end,%2Dsuffix' )
+		).toBe( true );
+		expect( isValidFragment( '#section:~:text=example' ) ).toBe( true );
 	} );
 
 	it( 'returns false if the fragment is invalid', () => {
@@ -659,10 +679,8 @@ describe( 'isValidFragment', () => {
 		expect( isValidFragment( ' #no-it-isnt ' ) ).toBe( false );
 		expect( isValidFragment( '#no-it-isnt#' ) ).toBe( false );
 		expect( isValidFragment( '#no-it-#isnt' ) ).toBe( false );
-		expect( isValidFragment( '#no-it-isnt?' ) ).toBe( false );
 		expect( isValidFragment( '#no-it isnt' ) ).toBe( false );
 		expect( isValidFragment( '/#no-it-isnt' ) ).toBe( false );
-		expect( isValidFragment( '#no-it-isnt/' ) ).toBe( false );
 	} );
 } );
 
@@ -736,6 +754,21 @@ describe( 'addQueryArgs', () => {
 		expect( addQueryArgs( url, args ) ).toBe(
 			'https://andalouses.example/beach/?sun=true#fragment'
 		);
+	} );
+
+	it( 'should preserve a question mark in the fragment when adding query args', () => {
+		expect(
+			addQueryArgs( 'https://example.com/#donate?amount=10', {
+				currency: 'USD',
+			} )
+		).toBe( 'https://example.com/?currency=USD#donate?amount=10' );
+
+		// Also test merging query params when the fragment has a question mark.
+		expect(
+			addQueryArgs( 'https://example.com/?page=1#donate?amount=10', {
+				currency: 'USD',
+			} )
+		).toBe( 'https://example.com/?page=1&currency=USD#donate?amount=10' );
 	} );
 
 	it( 'should return URL argument unaffected if no query arguments to append', () => {
@@ -869,6 +902,44 @@ describe( 'getQueryArgs', () => {
 
 		expect( getQueryArgs( url ) ).toEqual( {
 			foo: 'bar',
+		} );
+	} );
+
+	it( 'should replace a plain value with an object when the same key is used with brackets', () => {
+		const url = 'https://andalouses.example/beach?a=1&a[b]=2';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: {
+				b: '2',
+			},
+		} );
+	} );
+
+	it( 'should replace a plain value with an array when the same key is used with empty brackets', () => {
+		const url = 'https://andalouses.example/beach?color=red&color[]=blue';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			color: [ 'blue' ],
+		} );
+	} );
+
+	it( 'should replace a nested plain value when a deeper key follows', () => {
+		const url = 'https://andalouses.example/beach?a[b]=1&a[b][c]=2';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: {
+				b: {
+					c: '2',
+				},
+			},
+		} );
+	} );
+
+	it( 'should keep the later plain value when it follows a bracketed key', () => {
+		const url = 'https://andalouses.example/beach?a[b]=2&a=1';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: '1',
 		} );
 	} );
 

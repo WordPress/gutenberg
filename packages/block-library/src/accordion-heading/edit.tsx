@@ -24,13 +24,13 @@ export default function Edit( {
 }: BlockEditProps< AccordionHeadingAttributes > & {
 	context: AccordionHeadingBlockContext;
 } ) {
-	const { title } = attributes;
+	const { title, level } = attributes;
 	const {
 		'core/accordion-icon-position': iconPosition,
 		'core/accordion-show-icon': showIcon,
 		'core/accordion-heading-level': headingLevel,
 	} = context;
-	const TagName = ( 'h' + headingLevel ) as
+	const TagName = ( 'h' + ( level || 3 ) ) as
 		'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
@@ -47,6 +47,19 @@ export default function Edit( {
 	}, [
 		iconPosition,
 		showIcon,
+		setAttributes,
+		__unstableMarkNextChangeAsNotPersistent,
+	] );
+
+	// Persist the parent accordion heading level so save markup matches the editor.
+	useEffect( () => {
+		if ( headingLevel !== undefined && headingLevel !== level ) {
+			__unstableMarkNextChangeAsNotPersistent();
+			setAttributes( { level: headingLevel } );
+		}
+	}, [
+		headingLevel,
+		level,
 		setAttributes,
 		__unstableMarkNextChangeAsNotPersistent,
 	] );

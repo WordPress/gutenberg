@@ -5,7 +5,7 @@
 	"title": "Next Page",
 	"category": "theme",
 	"parent": [ "core/query-pagination" ],
-	"description": "Displays the next posts page link.",
+	"description": "Display the next posts page link.",
 	"textdomain": "default",
 	"attributes": {
 		"label": {

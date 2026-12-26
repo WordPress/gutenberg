@@ -427,7 +427,17 @@ for ( const entryName of entriesWithTypes ) {
 	if ( ! existsSync( packageJsonPath ) ) {
 		continue;
 	}
-	const references = referencedProjects( entryProject );
+	/*
+	 * The test project imports the entry sources but does not reference the
+	 * entry project, so it needs the same dependency references to build them.
+	 */
+	const projects = [ entryProject ];
+	if ( existsSync( entryTestProject ) ) {
+		projects.push( entryTestProject );
+	}
+	const projectReferences = projects.map(
+		( project ) => [ project, referencedProjects( project ) ] as const
+	);
 	const packageJson = JSON.parse( readFileSync( packageJsonPath, 'utf8' ) );
 	for ( const dependency of Object.keys( packageJson.dependencies ?? {} ) ) {
 		if ( ! dependency.startsWith( '@wordpress/' ) ) {
@@ -443,13 +453,15 @@ for ( const entryName of entriesWithTypes ) {
 		if ( ! dependencyProject ) {
 			continue;
 		}
-		if ( ! references.has( dependencyProject ) ) {
-			reportError(
-				`Missing reference to "${ relative(
-					entryDir,
-					dependencyProject
-				) }" in ${ relative( repoRoot, entryProject ) }`
-			);
+		for ( const [ project, references ] of projectReferences ) {
+			if ( ! references.has( dependencyProject ) ) {
+				reportError(
+					`Missing reference to "${ relative(
+						entryDir,
+						dependencyProject
+					) }" in ${ relative( repoRoot, project ) }`
+				);
+			}
 		}
 	}
 }

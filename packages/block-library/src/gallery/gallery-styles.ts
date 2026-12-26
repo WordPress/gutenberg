@@ -127,8 +127,7 @@ export default function GalleryStyles( {
 		);
 	}
 
-	// The column and crop rules are scoped to the Flex layout, so they are
-	// inert in the other layouts and this can run for every Gallery.
+	// Layout-specific responsive rules are scoped to their respective layouts.
 	css += getGalleryResponsiveCSS( selector, style, responsiveMediaQueries );
 
 	useStyleOverride( { css } );

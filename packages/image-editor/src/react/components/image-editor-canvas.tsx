@@ -422,6 +422,8 @@ function ImageEditorCanvasInner(
 	// `getMinCropPixels`, so on a large image shown small the crop can't shrink
 	// until the handles collapse — it yields to the 24px source floor only once
 	// the image is shown large enough.
+	const consumerMinWidth = controller.minCropSize?.width ?? 0;
+	const consumerMinHeight = controller.minCropSize?.height ?? 0;
 	const minCropSize: Size | undefined = useMemo( () => {
 		if ( naturalWidth <= 0 || naturalHeight <= 0 ) {
 			return undefined;
@@ -433,9 +435,41 @@ function ImageEditorCanvasInner(
 			snapRotation
 		);
 		const minPixels = getMinCropPixels( displayScale );
+		// No minimum can exceed the largest crop the image allows, which a
+		// locked ratio makes smaller than the image.
+		const largest =
+			aspectRatio && aspectRatio > 0
+				? {
+						width: Math.min(
+							bbox.width,
+							bbox.height * aspectRatio
+						),
+						height: Math.min(
+							bbox.height,
+							bbox.width / aspectRatio
+						),
+					}
+				: bbox;
+		// The built-in minimum stops at the pixels in view, so resizing a crop
+		// zoomed in past it does not grow the crop.
+		const builtInMinWidth = Math.min( minPixels, bbox.width / state.zoom );
+		const builtInMinHeight = Math.min(
+			minPixels,
+			bbox.height / state.zoom
+		);
+		const minWidth = Math.min(
+			Math.max( builtInMinWidth, consumerMinWidth ),
+			largest.width
+		);
+		const minHeight = Math.min(
+			Math.max( builtInMinHeight, consumerMinHeight ),
+			largest.height
+		);
+		// Zoomed in, a `minCropSize` minimum can exceed the view, as the crop
+		// itself can.
 		return {
-			width: Math.min( 1, ( minPixels * state.zoom ) / bbox.width ),
-			height: Math.min( 1, ( minPixels * state.zoom ) / bbox.height ),
+			width: ( minWidth * state.zoom ) / bbox.width,
+			height: ( minHeight * state.zoom ) / bbox.height,
 		};
 	}, [
 		naturalWidth,
@@ -443,6 +477,9 @@ function ImageEditorCanvasInner(
 		state.rotation,
 		state.zoom,
 		displayScale,
+		aspectRatio,
+		consumerMinWidth,
+		consumerMinHeight,
 	] );
 
 	const snapCropRect = useCallback(
@@ -454,14 +491,23 @@ function ImageEditorCanvasInner(
 			) {
 				return rect;
 			}
-			return snapCropRectToSourcePixels(
+			const snapped = snapCropRectToSourcePixels(
 				state,
 				{ width: naturalWidth, height: naturalHeight },
 				rect,
 				handle
 			);
+			// Rounding the dragged edge can take a crop at the minimum under it.
+			if (
+				minCropSize &&
+				( snapped.width < minCropSize.width ||
+					snapped.height < minCropSize.height )
+			) {
+				return rect;
+			}
+			return snapped;
 		},
-		[ displayScale, naturalWidth, naturalHeight, state ]
+		[ displayScale, naturalWidth, naturalHeight, state, minCropSize ]
 	);
 
 	const wasPixelSnapEnabledRef = useRef( false );
@@ -522,6 +568,8 @@ function ImageEditorCanvasInner(
 	} = useInteraction( state, controller, canvasSize, scaledVisualSize, {
 		minZoom: controller.minZoom,
 		maxZoom: controller.maxZoom,
+		allowRotation: controller.allowRotation,
+		allowFlip: controller.allowFlip,
 		onGestureStart,
 		onGestureEnd,
 		disabled,

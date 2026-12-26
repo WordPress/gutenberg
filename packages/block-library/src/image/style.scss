@@ -294,7 +294,9 @@
 	z-index: 100000;
 	overflow: hidden;
 	width: 100%;
-	height: 100vh;
+	// Follows the visible area, so browser toolbars don't cover the image or
+	// the navigation buttons.
+	height: 100dvh;
 	box-sizing: border-box;
 	visibility: hidden;
 	cursor: zoom-out;
@@ -454,6 +456,18 @@
 		opacity: 0.9;
 	}
 
+	// Faded in by `view.ts` after a swipe. Uses opacity, not visibility, so it
+	// stays hidden with the overlay when the lightbox closes.
+	.wp-lightbox-loading-indicator {
+		position: absolute;
+		inset: 0;
+		z-index: 2000000;
+		margin: auto;
+		overflow: visible;
+		opacity: 0;
+		pointer-events: none;
+	}
+
 	// A separate layer lets long captions scroll over the clipped image.
 	.wp-lightbox-caption-scroll {
 		position: absolute;
@@ -474,7 +488,7 @@
 	// Start the caption half an image height below the viewport midpoint,
 	// at the bottom edge of the centered image.
 	.wp-lightbox-caption-spacer {
-		height: calc(50vh + var(--wp--lightbox-container-height, 0px) / 2);
+		height: calc(50dvh + var(--wp--lightbox-container-height, 0px) / 2);
 	}
 
 	.wp-lightbox-caption-panel {
@@ -609,7 +623,7 @@
 @keyframes lightbox-zoom-in {
 	0% {
 		clip-path: var(--wp--lightbox-initial-clip);
-		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50vh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
+		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50dvh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
 	}
 	100% {
 		clip-path: inset(0);
@@ -629,6 +643,6 @@
 	100% {
 		visibility: hidden;
 		clip-path: var(--wp--lightbox-initial-clip);
-		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50vh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
+		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50dvh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
 	}
 }

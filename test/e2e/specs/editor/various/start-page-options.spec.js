@@ -73,6 +73,48 @@ test.describe( 'Start page options', () => {
 		] );
 	} );
 
+	test( 'waits for the welcome guide to be dismissed before opening', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		// Turn the guide on before the editor loads, as it is for a first-time
+		// user. `createNewPost` only turns it on once the editor has loaded, by
+		// which time the pattern modal may already be open. The guide then opens
+		// as a second modal and dismisses the pattern modal for good.
+		await requestUtils.setPreferences( 'core/edit-post', {
+			welcomeGuide: true,
+		} );
+		await admin.createNewPost( {
+			postType: 'page',
+			showWelcomeGuide: true,
+		} );
+
+		const welcomeGuide = page.getByRole( 'dialog', {
+			name: 'Welcome to the editor',
+		} );
+		// Include hidden dialogs: if the pattern modal opened on top of the
+		// guide, the guide would hide it from the accessibility tree.
+		const modal = page.getByRole( 'dialog', {
+			name: 'Choose a pattern',
+			includeHidden: true,
+		} );
+
+		await expect( welcomeGuide ).toBeVisible();
+
+		// The pattern modal renders only once the patterns have loaded, so
+		// load them before checking that it stays closed.
+		await page.evaluate( () =>
+			window.wp.data.resolveSelect( 'core' ).getBlockPatterns()
+		);
+		await expect( modal ).toBeHidden();
+
+		await welcomeGuide.getByRole( 'button', { name: 'Close' } ).click();
+
+		await expect( welcomeGuide ).toBeHidden();
+		await expect( modal ).toBeVisible();
+	} );
+
 	test( 'only offers the patterns and categories matching the post type', async ( {
 		admin,
 		page,
