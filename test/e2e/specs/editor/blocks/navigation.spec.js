@@ -292,6 +292,63 @@ test.describe( 'Navigation block', () => {
 			).toBeVisible();
 		} );
 
+		test( 'follows its menu when the slug is renamed from the block', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				slug: 'header',
+				content:
+					'<!-- wp:navigation-link {"label":"Header link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/navigation',
+				attributes: { slug: 'header' },
+			} );
+			await expect(
+				editor.canvas.locator(
+					`role=textbox[name="Navigation link text"i] >> text="Header link"`
+				)
+			).toBeVisible();
+
+			await editor.openDocumentSettingsSidebar();
+			await page.getByRole( 'tab', { name: 'Settings' } ).click();
+			await page.getByRole( 'button', { name: 'Advanced' } ).click();
+			await page.getByRole( 'button', { name: 'Rename' } ).click();
+			const dialog = page.getByRole( 'dialog', { name: 'Rename' } );
+			await dialog.getByText( 'Advanced', { exact: true } ).click();
+			await dialog
+				.getByRole( 'textbox', { name: 'Slug' } )
+				.fill( 'main' );
+			await dialog.getByRole( 'button', { name: 'Save' } ).click();
+
+			// The block follows the menu, rather than being disconnected
+			// from it before anything is saved.
+			await expect
+				.poll(
+					async () => ( await editor.getBlocks() )[ 0 ].attributes
+				)
+				.toMatchObject( { slug: 'main' } );
+			await expect(
+				editor.canvas.locator(
+					`role=textbox[name="Navigation link text"i] >> text="Header link"`
+				)
+			).toBeVisible();
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+			await expect(
+				page.locator(
+					`role=navigation >> role=link[name="Header link"i]`
+				)
+			).toBeVisible();
+		} );
+
 		test( 'creates the missing menu under the referenced slug', async ( {
 			admin,
 			editor,
