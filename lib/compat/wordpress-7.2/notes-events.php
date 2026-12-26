@@ -290,7 +290,7 @@ function gutenberg_send_note_event_notification( WP_User $user, WP_Comment $comm
 		restore_previous_locale();
 	}
 
-	/** This action is documented in lib/compat/wordpress-7.1/notes-mentions.php */
+	/** This action is documented in lib/compat/wordpress-7.2/notes-mentions.php */
 	do_action( 'wp_note_notification_sent', (int) $user->ID, $comment, $event, $sent );
 
 	return $sent;
