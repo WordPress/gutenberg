@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `editImage`, which applies the REST `media/<id>/edit` endpoint's `flip` modifier to an image and rejects other modifiers. Any pending EXIF orientation is applied first, and an UltraHDR gain map is transformed in step with the base image instead of being dropped. The EXIF thumbnail, which would still show the unedited image, is removed ([#89043](https://github.com/WordPress/gutenberg/pull/89043)).
+
 ## 5.4.0 (2026-12-16)
 
 ### Bug Fixes
