@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Notes: Support notes in the Style Book, stored against the user global styles post and anchored to a Style Book example ([#81554](https://github.com/WordPress/gutenberg/pull/81554)).
+
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the titles in the publish panel, the collaborators popover, the revisions list, the resolved notes, and the error screen, and for the "Most used" terms heading ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
