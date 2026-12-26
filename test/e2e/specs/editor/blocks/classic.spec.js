@@ -142,6 +142,38 @@ test.describe( 'Classic', () => {
 	} );
 } );
 
+test.describe( 'Classic with disabled blocks', () => {
+	test.beforeEach( async ( { admin, requestUtils } ) => {
+		await requestUtils.setPreferences( 'core', {
+			hiddenBlockTypes: [ 'core/embed' ],
+		} );
+		await admin.createNewPost();
+	} );
+
+	test.afterEach( async ( { requestUtils } ) => {
+		await requestUtils.resetPreferences();
+	} );
+
+	// See https://github.com/WordPress/gutenberg/issues/66620
+	test( 'should convert a URL on its own line to a paragraph', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/freeform',
+			attributes: {
+				content: '<p>https://www.youtube.com/watch?v=FcTLMTyD2DU</p>',
+			},
+		} );
+		await editor.clickBlockToolbarButton( 'Convert to blocks' );
+
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} )
+		).toHaveText( 'https://www.youtube.com/watch?v=FcTLMTyD2DU' );
+	} );
+} );
+
 class MediaUtils {
 	constructor( { page } ) {
 		this.page = page;
