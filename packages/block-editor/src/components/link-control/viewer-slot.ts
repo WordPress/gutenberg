@@ -5,4 +5,3 @@ const { Slot: ViewerSlot, Fill: ViewerFill } = createSlotFill(
 );
 
 export { ViewerSlot, ViewerFill };
-export default ViewerSlot;
