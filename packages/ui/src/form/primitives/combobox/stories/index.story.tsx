@@ -137,7 +137,7 @@ export const Compact: Story = {
  *
  * To do this, omit the `Popup` and enable the `inline` prop on the `Root`.
  *
- * To keep the items clear of a classic scrollbar, give `Combobox.ListBody` an
+ * To keep the items clear of a classic scrollbar, give `Combobox.List` an
  * inline-end padding. Also set `scrollbar-gutter: stable` on it, so that the
  * items keep their width when the scrollbar appears or disappears.
  */
@@ -149,9 +149,6 @@ export const DetachedInline: Story = {
 			config: {
 				rules: [
 					{ id: 'scrollable-region-focusable', enabled: false },
-					// axe flags the focusable ListBody, which is a generic wrapper.
-					// The listbox still owns its options.
-					{ id: 'aria-required-children', enabled: false },
 				],
 			},
 		},
@@ -171,15 +168,14 @@ export const DetachedInline: Story = {
 			/>,
 			<div style={ { marginTop: 8 } } key="div">
 				<Combobox.Empty>No results found.</Combobox.Empty>
-				<Combobox.List>
-					<Combobox.ListBody
-						style={ {
-							maxHeight: 200,
-							scrollbarGutter: 'stable',
-							paddingInlineEnd:
-								'var(--wpds-dimension-padding-xs)',
-						} }
-					>
+				<Combobox.List
+					style={ {
+						maxHeight: 200,
+						scrollbarGutter: 'stable',
+						paddingInlineEnd: 'var(--wpds-dimension-padding-xs)',
+					} }
+				>
+					<Combobox.ListBody>
 						<Combobox.Collection>
 							{ ( item: FixtureItem ) => (
 								<Combobox.Item
