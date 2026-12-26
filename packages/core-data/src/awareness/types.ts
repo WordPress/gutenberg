@@ -26,16 +26,18 @@ export interface BaseState {
 /**
  * The editor state includes information about the collaborator's current selection.
  */
-export interface EditorState {
-	selection?: SelectionState;
+export interface EditorState< Selection = SelectionState > {
+	selection?: Selection;
 }
 
 /**
  * The post editor state extends the base state with information used to render
  * presence indicators in the post editor.
  */
-export interface PostEditorState extends BaseState {
-	editorState?: EditorState;
+export interface PostEditorState<
+	Selection = SelectionState,
+> extends BaseState {
+	editorState?: EditorState< Selection >;
 }
 
 /**
@@ -51,7 +53,8 @@ export type EnhancedState< State > = State & {
  * An enhanced post editor awareness state includes additional metadata about
  * the collaborator and their connection.
  */
-export type PostEditorAwarenessState = EnhancedState< PostEditorState >;
+export type PostEditorAwarenessState< Selection = SelectionState > =
+	EnhancedState< PostEditorState< Selection > >;
 
 // Keep the established debug export shape while allowing fallback collaborators.
 export type DebugCollaboratorData = Pick< CollaboratorInfo, 'name' > & {

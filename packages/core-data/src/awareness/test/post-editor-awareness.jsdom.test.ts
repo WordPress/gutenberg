@@ -378,6 +378,9 @@ describe( 'PostEditorAwareness', () => {
 
 			expect( subscribe ).toHaveBeenCalled();
 			expect( subscribeCallback ).not.toBeNull();
+			const unsubscribe = vi.mocked( subscribe ).mock.results[ 0 ].value;
+			awareness.destroy();
+			expect( unsubscribe ).toHaveBeenCalledOnce();
 		} );
 	} );
 
@@ -580,7 +583,7 @@ describe( 'PostEditorAwareness', () => {
 		} );
 	} );
 
-	describe( 'convertSelectionStateToAbsolute', () => {
+	describe( 'resolveSelection', () => {
 		const defaultEditorBlocks = [
 			{
 				clientId: 'block-1',
@@ -616,7 +619,7 @@ describe( 'PostEditorAwareness', () => {
 				},
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				defaultEditorBlocks
 			);
@@ -658,7 +661,7 @@ describe( 'PostEditorAwareness', () => {
 				},
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				defaultEditorBlocks
 			);
@@ -693,7 +696,7 @@ describe( 'PostEditorAwareness', () => {
 				blockPosition,
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				defaultEditorBlocks
 			);
@@ -711,7 +714,7 @@ describe( 'PostEditorAwareness', () => {
 				123
 			);
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				{ type: SelectionType.None },
 				[]
 			);
@@ -749,7 +752,7 @@ describe( 'PostEditorAwareness', () => {
 				},
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				defaultEditorBlocks
 			);
@@ -967,7 +970,7 @@ describe( 'PostEditorAwareness', () => {
 		} );
 	} );
 
-	describe( 'convertSelectionStateToAbsolute with nested blocks', () => {
+	describe( 'resolveSelection with nested blocks', () => {
 		test( 'should resolve cursor in second root block (path [1])', () => {
 			const nestedDoc = createTestDocWithBlocks( [
 				createYBlock( 'yjs-block-0', 'core/paragraph', {
@@ -1028,7 +1031,7 @@ describe( 'PostEditorAwareness', () => {
 				},
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				editorBlocks
 			);
@@ -1110,7 +1113,7 @@ describe( 'PostEditorAwareness', () => {
 				},
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				editorBlocks
 			);
@@ -1170,7 +1173,7 @@ describe( 'PostEditorAwareness', () => {
 				blockPosition,
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				editorBlocks
 			);
@@ -1272,7 +1275,7 @@ describe( 'PostEditorAwareness', () => {
 				},
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				editorBlocks
 			);
@@ -1284,7 +1287,7 @@ describe( 'PostEditorAwareness', () => {
 		} );
 	} );
 
-	describe( 'convertSelectionStateToAbsolute with nested rich-text attributes', () => {
+	describe( 'resolveSelection with nested rich-text attributes', () => {
 		const editorBlocks = [
 			{
 				clientId: 'local-nested-attrs',
@@ -1342,7 +1345,7 @@ describe( 'PostEditorAwareness', () => {
 					},
 				};
 
-				const result = awareness.convertSelectionStateToAbsolute(
+				const result = awareness.resolveSelection(
 					selection,
 					editorBlocks
 				);
@@ -1410,7 +1413,7 @@ describe( 'PostEditorAwareness', () => {
 				},
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				postContentBlocks
 			);
@@ -1456,7 +1459,7 @@ describe( 'PostEditorAwareness', () => {
 				blockPosition,
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				postContentBlocks
 			);
@@ -1510,7 +1513,7 @@ describe( 'PostEditorAwareness', () => {
 				},
 			};
 
-			const result = awareness.convertSelectionStateToAbsolute(
+			const result = awareness.resolveSelection(
 				selection,
 				editorBlocks
 			);

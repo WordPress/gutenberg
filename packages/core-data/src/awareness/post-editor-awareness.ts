@@ -1,6 +1,6 @@
-import { dispatch, select, subscribe } from '@wordpress/data';
-import { Y } from '@wordpress/sync';
-import { store as blockEditorStore } from '@wordpress/block-editor';
+import { dispatch } from '@wordpress/data';
+import { CRDT_RECORD_MAP_KEY, Y } from '@wordpress/sync';
+import { subscribeToSelectionChanges, type LocalSelection } from './provider';
 import { BaseAwarenessState, baseEqualityFieldChecks } from './base-awareness';
 import { isCollaboratorInfo } from './utils';
 import {
@@ -23,22 +23,35 @@ import {
 	SelectionType,
 	SelectionDirection,
 } from '../utils/crdt-user-selections';
-import type {
-	ResolvedSelection,
-	SelectionState,
-	WPBlockSelection,
-} from '../types';
+import type { ResolvedSelection, WPBlockSelection } from '../types';
+import type { EntityAwareness, EntitySelection } from '../entity-sync';
 import type { YBlocks } from '../utils/crdt-blocks';
 import type { EditorStoreBlock } from './block-lookup';
 import type {
 	DebugCollaboratorData,
 	EditorState,
 	PostEditorState,
+	PostSaveEvent,
 	SerializableYItem,
 	YDocDebugData,
 } from './types';
 
-export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
+// Remote positions arrive as plain JSON, so instanceof cannot identify them.
+function isRelativePosition( value: unknown ): value is Y.RelativePosition {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'item' in value &&
+		'type' in value &&
+		'tname' in value &&
+		'assoc' in value
+	);
+}
+
+export class PostEditorAwareness
+	extends BaseAwarenessState< PostEditorState >
+	implements EntityAwareness
+{
 	protected equalityFieldChecks = {
 		...baseEqualityFieldChecks,
 		editorState: this.areEditorStatesEqual,
@@ -63,120 +76,101 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 	 * Subscribe to collaborator selection changes and update the selection state.
 	 */
 	private subscribeToCollaboratorSelectionChanges(): void {
-		const {
-			getSelectionStart,
-			getSelectionEnd,
-			getSelectedBlocksInitialCaretPosition,
-		} = select( blockEditorStore );
-
-		// Keep track of the current selection in the outer scope so we can compare
-		// in the subscription.
-		// An empty selection is `{}`, which the selection helpers check for.
-		let selectionStart = getSelectionStart() as WPBlockSelection;
-		let selectionEnd = getSelectionEnd() as WPBlockSelection;
 		let localCursorTimeout: NodeJS.Timeout | null = null;
+		let selectionBeforeDebounce: LocalSelection | undefined;
 
-		// During rapid selection changes (e.g. undo restoring content and
-		// selection), the debounce discards intermediate events. If we use the
-		// last intermediate state instead of the overall change it can produce
-		// the wrong direction.
-		// Use selectionBeforeDebounce to capture the selection state from
-		// before the debounce window so that direction is computed across the
-		// full window when it fires.
-		let selectionBeforeDebounce: {
-			start: WPBlockSelection;
-			end: WPBlockSelection;
-		} | null = null;
+		const unsubscribe = subscribeToSelectionChanges(
+			( selection, previous ) => {
+				// Compare against the first selection in the debounce window so
+				// intermediate changes do not reverse the selection direction.
+				selectionBeforeDebounce ??= previous;
+				void this.updateSelectionInEntityRecord( selection );
 
-		subscribe( () => {
-			// An empty selection is `{}`, see above.
-			const newSelectionStart = getSelectionStart() as WPBlockSelection;
-			const newSelectionEnd = getSelectionEnd() as WPBlockSelection;
+				// A click can report the block before it reports the text offset.
+				if ( localCursorTimeout ) {
+					clearTimeout( localCursorTimeout );
+				}
 
-			if (
-				newSelectionStart === selectionStart &&
-				newSelectionEnd === selectionEnd
-			) {
-				return;
+				localCursorTimeout = setTimeout( () => {
+					const { selectionStart, selectionEnd } = selection;
+					const selectionDirection =
+						selectionBeforeDebounce &&
+						detectSelectionDirection(
+							selectionBeforeDebounce,
+							selection
+						);
+					selectionBeforeDebounce = undefined;
+
+					const selectionState = getSelectionState(
+						selectionStart,
+						selectionEnd,
+						this.doc,
+						{ selectionDirection }
+					);
+
+					this.setThrottledLocalStateField(
+						'editorState',
+						{ selection: selectionState },
+						AWARENESS_CURSOR_UPDATE_THROTTLE_IN_MS
+					);
+				}, LOCAL_CURSOR_UPDATE_DEBOUNCE_IN_MS );
 			}
+		);
 
-			// On the first change of a debounce window, snapshot the state
-			// we're moving away from.
-			if ( ! selectionBeforeDebounce ) {
-				selectionBeforeDebounce = {
-					start: selectionStart,
-					end: selectionEnd,
-				};
-			}
-
-			selectionStart = newSelectionStart;
-			selectionEnd = newSelectionEnd;
-
-			// Typically selection position is only persisted after typing in a block, which
-			// can cause selection position to be reset by other users making block updates.
-			// Ensure we update the controlled selection right away, persisting our cursor position locally.
-			const initialPosition = getSelectedBlocksInitialCaretPosition();
-			void this.updateSelectionInEntityRecord(
-				selectionStart,
-				selectionEnd,
-				initialPosition
-			);
-
-			// We receive two selection changes in quick succession
-			// from local selection events:
-			//   { clientId: "123...", attributeKey: "content", offset: undefined }
-			//   { clientId: "123...", attributeKey: "content", offset: 554 }
-			// Add a short debounce to avoid sending the first selection change.
+		this.once( 'destroy', () => {
+			unsubscribe();
 			if ( localCursorTimeout ) {
 				clearTimeout( localCursorTimeout );
 			}
-
-			localCursorTimeout = setTimeout( () => {
-				// Compute direction across the full debounce window.
-				const selectionStateOptions: {
-					selectionDirection?: SelectionDirection;
-				} = {};
-
-				if ( selectionBeforeDebounce ) {
-					selectionStateOptions.selectionDirection =
-						detectSelectionDirection(
-							selectionBeforeDebounce.start,
-							selectionBeforeDebounce.end,
-							selectionStart,
-							selectionEnd
-						);
-
-					// Reset debounced selection state.
-					selectionBeforeDebounce = null;
-				}
-
-				const selectionState = getSelectionState(
-					selectionStart,
-					selectionEnd,
-					this.doc,
-					selectionStateOptions
-				);
-
-				this.setThrottledLocalStateField(
-					'editorState',
-					{ selection: selectionState },
-					AWARENESS_CURSOR_UPDATE_THROTTLE_IN_MS
-				);
-			}, LOCAL_CURSOR_UPDATE_DEBOUNCE_IN_MS );
 		} );
+	}
+
+	/**
+	 * Report new saves from the shared document. Ignore historical saves
+	 * received during initial sync or reconnection.
+	 *
+	 * @param listener Receives the save timestamp, client ID and post status.
+	 * @return A function that stops observing saves.
+	 */
+	public onPostSave(
+		listener: ( event: PostSaveEvent ) => void
+	): () => void {
+		const stateMap = this.doc.getMap( 'state' );
+		const recordMap = this.doc.getMap( CRDT_RECORD_MAP_KEY );
+		const setupTime = Date.now();
+
+		const observer = ( event: Y.YMapEvent< unknown > ) => {
+			if ( ! event.keysChanged.has( 'savedAt' ) ) {
+				return;
+			}
+
+			const savedAt = stateMap.get( 'savedAt' );
+			const savedByClientId = stateMap.get( 'savedBy' );
+			if (
+				typeof savedAt === 'number' &&
+				typeof savedByClientId === 'number' &&
+				savedAt > setupTime
+			) {
+				const status = recordMap.get( 'status' );
+				listener( {
+					savedAt,
+					savedByClientId,
+					postStatus: typeof status === 'string' ? status : undefined,
+				} );
+			}
+		};
+
+		stateMap.observe( observer );
+		return () => stateMap.unobserve( observer );
 	}
 
 	/**
 	 * Update the entity record with the current collaborator's selection.
 	 *
-	 * @param selectionStart  - The start position of the selection.
-	 * @param selectionEnd    - The end position of the selection.
-	 * @param initialPosition - The initial position of the selection.
+	 * @param selection The local editor selection.
 	 */
 	private async updateSelectionInEntityRecord(
-		selectionStart: WPBlockSelection,
-		selectionEnd: WPBlockSelection,
-		initialPosition: number | null | undefined
+		selection: LocalSelection
 	): Promise< void > {
 		// Send an entityRecord `selection` update if we have a selection.
 		//
@@ -187,7 +181,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 		// Manually adding an edit for each movement ensures that other user's changes to the document will
 		// not cause the local user's selection to reset to the last local change location.
 		const edits = {
-			selection: { selectionStart, selectionEnd, initialPosition },
+			selection,
 		};
 
 		const options = {
@@ -243,19 +237,28 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 	 * @param blocks    - The tree of block-editor store post content blocks.
 	 * @return The rich-text offset and block client ID, or nulls if not resolvable.
 	 */
-	public convertSelectionStateToAbsolute(
-		selection: SelectionState,
+	public resolveSelection(
+		selection: EntitySelection,
 		blocks: EditorStoreBlock[]
 	): ResolvedSelection {
-		if ( selection.type === SelectionType.None ) {
-			return {
-				richTextOffset: null,
-				localClientId: null,
-				attributeKey: null,
-			};
+		const unresolved = {
+			richTextOffset: null,
+			localClientId: null,
+			attributeKey: null,
+		};
+
+		// The overlay resolves each endpoint of a multi-block selection separately.
+		if (
+			selection.type === SelectionType.None ||
+			selection.type === SelectionType.SelectionInMultipleBlocks
+		) {
+			return unresolved;
 		}
 
 		if ( selection.type === SelectionType.WholeBlock ) {
+			if ( ! isRelativePosition( selection.blockPosition ) ) {
+				return unresolved;
+			}
 			const absolutePos = Y.createAbsolutePositionFromRelativePosition(
 				selection.blockPosition,
 				this.doc
@@ -282,16 +285,6 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 			};
 		}
 
-		// SelectionInMultipleBlocks is decomposed by the caller into per-endpoint
-		// Cursor / WholeBlock calls and should never arrive here directly.
-		if ( selection.type === SelectionType.SelectionInMultipleBlocks ) {
-			return {
-				richTextOffset: null,
-				localClientId: null,
-				attributeKey: null,
-			};
-		}
-
 		// Text-based selections: resolve cursor position and navigate up.
 		// SelectionCursor → cursorPosition; SelectionInOneBlock → cursorStartPosition.
 		const cursorPos =
@@ -299,17 +292,22 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 				? selection.cursorPosition
 				: selection.cursorStartPosition;
 
+		if (
+			typeof cursorPos !== 'object' ||
+			cursorPos === null ||
+			! ( 'relativePosition' in cursorPos ) ||
+			! isRelativePosition( cursorPos.relativePosition )
+		) {
+			return unresolved;
+		}
+
 		const absolutePosition = Y.createAbsolutePositionFromRelativePosition(
 			cursorPos.relativePosition,
 			this.doc
 		);
 
 		if ( ! absolutePosition ) {
-			return {
-				richTextOffset: null,
-				localClientId: null,
-				attributeKey: null,
-			};
+			return unresolved;
 		}
 
 		const yType = getContainingBlockYMap( absolutePosition.type );
@@ -324,7 +322,11 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 				asHtmlStringIndex( absolutePosition.index )
 			),
 			localClientId,
-			attributeKey: cursorPos.attributeKey ?? null,
+			attributeKey:
+				'attributeKey' in cursorPos &&
+				typeof cursorPos.attributeKey === 'string'
+					? cursorPos.attributeKey
+					: null,
 		};
 	}
 
@@ -418,20 +420,22 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
  * selectionStart edge moves while selectionEnd stays fixed, so the caret
  * is at the start.  The reverse is true for forward extension.
  *
- * @param prevStart - The previous selectionStart.
- * @param prevEnd   - The previous selectionEnd.
- * @param newStart  - The new selectionStart.
- * @param newEnd    - The new selectionEnd.
+ * @param previous The selection before the first change.
+ * @param current  The latest selection.
  * @return The detected direction, defaulting to Forward when indeterminate.
  */
 function detectSelectionDirection(
-	prevStart: WPBlockSelection,
-	prevEnd: WPBlockSelection,
-	newStart: WPBlockSelection,
-	newEnd: WPBlockSelection
+	previous: LocalSelection,
+	current: LocalSelection
 ): SelectionDirection {
-	const startMoved = ! areBlockSelectionsEqual( prevStart, newStart );
-	const endMoved = ! areBlockSelectionsEqual( prevEnd, newEnd );
+	const startMoved = ! areBlockSelectionsEqual(
+		previous.selectionStart,
+		current.selectionStart
+	);
+	const endMoved = ! areBlockSelectionsEqual(
+		previous.selectionEnd,
+		current.selectionEnd
+	);
 
 	if ( startMoved && ! endMoved ) {
 		return SelectionDirection.Backward;
@@ -448,8 +452,8 @@ function detectSelectionDirection(
  * @return True if all fields are equal.
  */
 function areBlockSelectionsEqual(
-	a: WPBlockSelection,
-	b: WPBlockSelection
+	a: Partial< WPBlockSelection >,
+	b: Partial< WPBlockSelection >
 ): boolean {
 	return (
 		a.clientId === b.clientId &&

@@ -1,4 +1,10 @@
 import warning from '@wordpress/warning';
+import type { EditorStoreBlock } from './awareness/block-lookup';
+import type {
+	PostEditorAwarenessState,
+	PostSaveEvent,
+} from './awareness/types';
+import type { ResolvedSelection, SelectionState } from './types';
 
 /**
  * The entity sync interface.
@@ -136,7 +142,41 @@ export interface EntitySyncUndoHistory {
 	clearRedo: () => void;
 }
 
+// Only the provider that produced a position knows how to resolve it.
+export type EntitySelection = SelectionState< unknown, unknown >;
+export type EntityCollaborator = PostEditorAwarenessState< EntitySelection >;
+
+/**
+ * The provider owns this object for the lifetime of the record.
+ * Each subscription returns a function that removes its listener.
+ */
+export interface EntityAwareness {
+	getCurrentState: () => EntityCollaborator[];
+	onStateChange: (
+		listener: ( state: EntityCollaborator[] ) => void
+	) => () => void;
+	resolveSelection?: (
+		selection: EntitySelection,
+		blocks: EditorStoreBlock[]
+	) => ResolvedSelection;
+	onPostSave?: ( listener: ( event: PostSaveEvent ) => void ) => () => void;
+	getDebugData?: () => object;
+}
+
+/** Presence and connection controls supplied by the manager. */
+export interface EntitySyncServices {
+	getAwareness?: (
+		objectType: string,
+		objectId: string | null
+	) => EntityAwareness | undefined;
+
+	/** Retry the manager's connection. */
+	retry?: () => void;
+}
+
 export interface EntitySyncManager {
+	readonly services?: EntitySyncServices;
+
 	/**
 	 * Optional check that runs before a record is loaded. When this returns
 	 * false for a record, core-data does not call `load` for it and skips
