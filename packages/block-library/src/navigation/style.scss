@@ -11,7 +11,11 @@
 // - .wp-block-navigation__submenu-icon targets the chevron icon indicating submenus.
 
 // Size of burger and close icons.
-$navigation-icon-size: 24px;
+// The icons scale with the navigation's font size so a large menu doesn't get a
+// small hamburger, but they never render below the previous fixed size so the
+// toggle stays a large enough target.
+$navigation-icon-min-size: 24px;
+$navigation-icon-size: max(#{$navigation-icon-min-size}, 1.5em);
 
 // Use (0, 0, 2) specificity so padding-left: 0 beats theme ul rules (0, 0, 1) while losing to Global Styles (0, 1, 0).
 :is(nav, div):where(.wp-block-navigation) ul {
