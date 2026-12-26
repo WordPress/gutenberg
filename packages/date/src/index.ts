@@ -114,6 +114,8 @@ export function setSettings( dateSettings: DateSettings ) {
 	// defineLocale() will modify the current locale, so back it up.
 	const currentLocale = momentLib.locale();
 
+	const parentLocale = momentLib.localeData( 'en' );
+
 	// Create locale.
 	momentLib.defineLocale( dateSettings.l10n.locale, {
 		// Inherit anything missing from English. We don't load
@@ -134,12 +136,18 @@ export function setSettings( dateSettings: DateSettings ) {
 				: dateSettings.l10n.meridiem.PM;
 		},
 		longDateFormat: {
-			LT: dateSettings.formats.time,
-			LTS: momentLib.localeData( 'en' ).longDateFormat( 'LTS' ),
-			L: momentLib.localeData( 'en' ).longDateFormat( 'L' ),
-			LL: dateSettings.formats.date,
-			LLL: dateSettings.formats.datetime,
-			LLLL: momentLib.localeData( 'en' ).longDateFormat( 'LLLL' ),
+			LT:
+				getMomentFormat( dateSettings.formats.time ) ??
+				parentLocale.longDateFormat( 'LT' ),
+			LTS: parentLocale.longDateFormat( 'LTS' ),
+			L: parentLocale.longDateFormat( 'L' ),
+			LL:
+				getMomentFormat( dateSettings.formats.date ) ??
+				parentLocale.longDateFormat( 'LL' ),
+			LLL:
+				getMomentFormat( dateSettings.formats.datetime ) ??
+				parentLocale.longDateFormat( 'LLL' ),
+			LLLL: parentLocale.longDateFormat( 'LLLL' ),
 		},
 		// From human_time_diff?
 		// Set to `(number, withoutSuffix, key, isFuture) => {}` instead.
@@ -243,12 +251,8 @@ const HOUR_IN_SECONDS = 60 * MINUTE_IN_SECONDS;
 /**
  * Map of PHP formats to Moment.js formats.
  *
- * These are used internally by {@link format}, and are either
- * a string representing the corresponding Moment.js format code, or a
- * function which returns the formatted string.
- *
- * This should only be used through {@link format}, not
- * directly.
+ * Each entry is either a Moment format code or a function that formats
+ * a particular date. Use this map through {@link getMomentFormat}.
  */
 const formatMap = {
 	// Day.
@@ -406,22 +410,16 @@ const formatMap = {
 };
 
 /**
- * Formats a date. Does not alter the date's timezone.
+ * Converts a PHP date format to a Moment pattern.
  *
  * @param dateFormat PHP-style formatting string.
- *                   See [php.net/date](https://www.php.net/manual/en/function.date.php).
- * @param dateValue  Date object or string,
- *                   parsable by moment.js.
+ * @param momentDate Date to evaluate tokens that lack a Moment equivalent.
  *
- * @return Formatted date.
+ * @return Moment pattern, or undefined if the pattern requires a date.
  */
-export function format(
-	dateFormat: string,
-	dateValue: Moment | Date | string | number = new Date()
-) {
+function getMomentFormat( dateFormat: string, momentDate?: Moment ) {
 	let i, char;
 	const newFormat = [];
-	const momentDate = momentLib( dateValue );
 	for ( i = 0; i < dateFormat.length; i++ ) {
 		char = dateFormat[ i ];
 		// Is this an escape?
@@ -438,7 +436,11 @@ export function format(
 		if ( char in formatMap ) {
 			const formatter = formatMap[ char as keyof typeof formatMap ];
 			if ( typeof formatter !== 'string' ) {
-				// If the format is a function, call it.
+				// Locale aliases are reused across dates. Fall back to the
+				// parent pattern instead of freezing a date-specific value.
+				if ( ! momentDate ) {
+					return undefined;
+				}
 				newFormat.push( '[' + formatter( momentDate ) + ']' );
 			} else {
 				// Otherwise, add as a formatting string.
@@ -448,9 +450,26 @@ export function format(
 			newFormat.push( '[' + char + ']' );
 		}
 	}
-	// Join with [] between to separate characters, and replace
-	// unneeded separators with static text.
-	return momentDate.format( newFormat.join( '[]' ) );
+	// Keep adjacent tokens from combining into a different format.
+	return newFormat.join( '[]' );
+}
+
+/**
+ * Formats a date. Does not alter the date's timezone.
+ *
+ * @param dateFormat PHP-style formatting string.
+ *                   See [php.net/date](https://www.php.net/manual/en/function.date.php).
+ * @param dateValue  Date object or string,
+ *                   parsable by moment.js.
+ *
+ * @return Formatted date.
+ */
+export function format(
+	dateFormat: string,
+	dateValue: Moment | Date | string | number = new Date()
+) {
+	const momentDate = momentLib( dateValue );
+	return momentDate.format( getMomentFormat( dateFormat, momentDate ) );
 }
 
 /**
