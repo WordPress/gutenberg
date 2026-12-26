@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import type {
 	BlockEditProps,
 	BlockTypeIcon,
@@ -17,6 +17,18 @@ export interface EmbedAttributes extends Record< string, unknown > {
 	responsive?: boolean;
 	previewable?: boolean;
 	className?: string;
+	align?: string;
+	style?: EmbedStyleAttribute;
+}
+
+/**
+ * The parts of the `style` attribute the embed block uses.
+ */
+export interface EmbedStyleAttribute extends Record< string, unknown > {
+	dimensions?: {
+		width?: string;
+		[ key: string ]: unknown;
+	};
 }
 
 /**
@@ -55,7 +67,14 @@ export interface UpgradeableEmbedProps extends Partial<
 /**
  * Props of the embed block's edit component.
  */
-export type EmbedEditProps = BlockEditProps< EmbedAttributes >;
+export type EmbedEditProps = BlockEditProps< EmbedAttributes > & {
+	__unstableParentLayout?: {
+		type?: string;
+		default?: {
+			type?: string;
+		};
+	};
+};
 
 /**
  * Props for `EmbedControls`.
@@ -95,6 +114,28 @@ export interface EmbedPreviewProps {
 	className?: string;
 	icon?: BlockTypeIcon;
 	label: string;
+}
+
+/**
+ * Props for `ResizableEmbed`.
+ */
+export interface ResizableEmbedProps {
+	children: ReactNode;
+	/**
+	 * Don't toggle on selection: changing it remounts and reloads the embed.
+	 */
+	isEnabled: boolean;
+	showHandles: boolean;
+	isCentered: boolean;
+	align?: string;
+	/** In pixels. */
+	minWidth?: number;
+	/** In pixels. */
+	maxWidth?: number;
+	/** Called with the width in pixels while resizing. */
+	onResize: ( width: number ) => void;
+	/** Called with the final width in pixels. */
+	onResizeStop: ( width: number ) => void;
 }
 
 /**
