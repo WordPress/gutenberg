@@ -10,6 +10,7 @@ import {
 
 const {
 	getRegionRootFragment,
+	cloneElement,
 	initialVdomPromise,
 	toVdom,
 	parseDirectiveValue,
@@ -211,11 +212,14 @@ const cloneRouterRegionContent = ( vdom: any ) => {
 const regionsToAttachByParent = new WeakMap< Element, string[] >();
 
 /**
- * Map of root fragments by parent element, used to render router regions with
- * the `attachTo` property. Those elements with the same parent are rendered
- * together in the corresponding root fragment.
+ * Root fragment of the attached router regions of each parent, and the vDOMs it
+ * renders, by region id. Regions sharing a parent render in one commit, keyed by
+ * their id, so none of them is ever diffed into another.
  */
-const rootFragmentsByParent = new WeakMap< Element, any >();
+const rootFragmentsByParent = new WeakMap<
+	Element,
+	{ fragment?: any; vdoms: Map< string, any > }
+>();
 
 /**
  * Set of router regions using the `attachTo` property that are present in the
@@ -430,6 +434,10 @@ const renderPage = ( page: Page ) => {
 				delete regions[ id ];
 				continue;
 			}
+			// A nested region renders as part of its ancestor.
+			if ( ! regions[ id ] ) {
+				continue;
+			}
 			if ( ! regionsToAttachByParent.has( parent ) ) {
 				regionsToAttachByParent.set( parent, [] );
 			}
@@ -449,31 +457,35 @@ const renderPage = ( page: Page ) => {
 			}
 		}
 
-		// Renders regions attached to the same parent in the same fragment.
+		// Renders the regions attached to each parent in one commit.
 		parentsToUpdate.forEach( ( parent ) => {
-			const ids = regionsToAttachByParent.get( parent );
-			const vdoms = ids.map( ( id ) => regions[ id ] );
-
 			if ( ! rootFragmentsByParent.has( parent ) ) {
-				// Root elements sharing this parent's attachment fragment.
-				const roots = vdoms.map( ( { props, type } ) => {
-					const elementType =
-						typeof type === 'function' ? props.type : type;
-
-					// Creates an element with the obtained type where the
-					// region will be rendered. The type should match the one of
-					// the root vnode.
-					const region = document.createElement( elementType );
-					parent.appendChild( region );
-					return region;
-				} );
-				rootFragmentsByParent.set(
-					parent,
-					getRegionRootFragment( roots )
-				);
+				rootFragmentsByParent.set( parent, { vdoms: new Map() } );
 			}
-			const fragment = rootFragmentsByParent.get( parent );
-			runWithoutScope( () => render( vdoms, fragment ) );
+			const attached = rootFragmentsByParent.get( parent );
+			// A region missing from this page keeps its last vDOM, so its cleared
+			// signal empties it. Leaving it out would unmount it for good, as
+			// returning to a page that has it doesn't render the parent again.
+			for ( const id of regionsToAttachByParent.get( parent ) ) {
+				if ( regions[ id ] ) {
+					attached.vdoms.set(
+						id,
+						cloneElement( regions[ id ], { key: id } )
+					);
+				}
+			}
+			const vdoms = [ ...attached.vdoms.values() ];
+			if ( ! attached.fragment ) {
+				const roots = vdoms.map( ( { props, type } ) => {
+					const root = document.createElement(
+						typeof type === 'function' ? props.type : type
+					);
+					parent.appendChild( root );
+					return root;
+				} );
+				attached.fragment = getRegionRootFragment( roots );
+			}
+			runWithoutScope( () => render( vdoms, attached.fragment ) );
 		} );
 	} );
 
