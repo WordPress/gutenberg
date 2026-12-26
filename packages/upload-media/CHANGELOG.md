@@ -6,6 +6,7 @@
 
 ### Bug Fixes
 
+-   Convert the main file of client side uploads in the browser instead of on the server when the output format is filtered. The uploaded file is no longer left on disk after a permanent delete ([#87135](https://github.com/WordPress/gutenberg/pull/87135)).
 -   Keep the uploaded file as `original_image` for images over the big image size threshold with EXIF rotation, instead of a rotated copy ([#83785](https://github.com/WordPress/gutenberg/pull/83785)).
 
 ## 0.46.0 (2026-12-02)
