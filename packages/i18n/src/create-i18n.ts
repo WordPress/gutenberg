@@ -4,6 +4,7 @@ import type { Hooks } from '@wordpress/hooks';
 import type {
 	getFilterDomain,
 	I18n,
+	I18nDomainMetadata,
 	LocaleData,
 	SubscribeCallback,
 	TransformedText,
@@ -26,6 +27,22 @@ const DEFAULT_LOCALE_DATA: LocaleData = {
  * `i18n.gettext_domain` or `i18n.ngettext_with_context` or `i18n.has_translation`.
  */
 const I18N_HOOK_REGEXP = /^i18n\.(n?gettext|has_translation)(_|$)/;
+
+/**
+ * Validates a locale string using Intl.getCanonicalLocales.
+ * Returns true if the locale is valid, false otherwise.
+ *
+ * @param locale The locale string to validate.
+ * @return Whether the locale is valid.
+ */
+const isValidLocale = ( locale: string ): boolean => {
+	try {
+		Intl.getCanonicalLocales( locale );
+		return true;
+	} catch {
+		return false;
+	}
+};
 
 /**
  * Create an i18n instance
@@ -380,6 +397,49 @@ export const createI18n = < TextDomain extends string >(
 		hooks.addAction( 'hookRemoved', 'core/i18n', onHookAddedOrRemoved );
 	}
 
+	const numberFormatI18n: I18n[ 'numberFormatI18n' ] = (
+		number,
+		decimals = 0,
+		domain = 'default' as TextDomain
+	) => {
+		const localeData = ( getLocaleData( domain as TextDomain )?.[
+			''
+		] as I18nDomainMetadata< TextDomain > ) ?? {
+			lang: 'en_US',
+			domain: 'default',
+			plural_forms: 'n === 1 ? 0 : 1',
+		};
+
+		const wpLocale = localeData.lang || 'en_US';
+		// Convert WordPress locale format to JavaScript locale format by replacing underscores with hyphens
+		const subtags = wpLocale.replace( /_/g, '-' ).split( '-' );
+
+		// Intl rejects some WordPress locales (e.g. `pt-PT-ao90`), so drop
+		// trailing subtags until it accepts one (language + region, then
+		// language only), and fall back to en-US if none is valid.
+		const jsLocale =
+			[
+				subtags.join( '-' ),
+				subtags.slice( 0, 2 ).join( '-' ),
+				subtags[ 0 ],
+			].find( isValidLocale ) ?? 'en-US';
+
+		/**
+		 * `Intl.NumberFormat` throws a RangeError when `maximumFractionDigits`
+		 * is outside 0-100 ( {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#maximumfractiondigits} ).
+		 *
+		 * PHP's number_format_i18n never throws, so clamp the decimals instead.
+		 */
+		const validDecimals = Math.max( 0, Math.min( decimals, 100 ) );
+
+		const options: Intl.NumberFormatOptions = {
+			minimumFractionDigits: validDecimals,
+			maximumFractionDigits: validDecimals,
+		};
+
+		return new Intl.NumberFormat( jsLocale, options ).format( number );
+	};
+
 	return {
 		getLocaleData,
 		setLocaleData,
@@ -392,5 +452,6 @@ export const createI18n = < TextDomain extends string >(
 		_nx,
 		isRTL,
 		hasTranslation,
+		numberFormatI18n,
 	};
 };
