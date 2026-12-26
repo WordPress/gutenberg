@@ -10,8 +10,23 @@ import {
 	Menu,
 } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
+import { useIsPostSettingLocked } from '../suggestion-mode/use-locked-post-field';
 import { usePostActions } from './actions';
 import type { OnActionPerformed } from './types';
+
+/*
+ * Suggestion mode proposes changes to the post. Trashing or deleting it, and
+ * changing which page is the homepage or posts page (a site setting), are not
+ * changes a reviewer could accept, so they are not offered while suggesting.
+ * See issue #73411.
+ */
+const SUGGEST_LOCKED_ACTIONS = [
+	'move-to-trash',
+	'permanently-delete',
+	'delete-post',
+	'set-as-homepage',
+	'set-as-posts-page',
+];
 
 type ActionItem = ReturnType< typeof usePostActions >[ number ];
 type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
@@ -53,14 +68,21 @@ export default function PostActions< Item = any >( {
 		postType: postType!,
 		onActionPerformed,
 	} );
+	const isSuggesting = useIsPostSettingLocked();
 
 	const actions = useMemo( () => {
 		return allActions.filter( ( action ) => {
+			if (
+				isSuggesting &&
+				SUGGEST_LOCKED_ACTIONS.includes( action.id )
+			) {
+				return false;
+			}
 			return (
 				! action.isEligible || action.isEligible( itemWithPermissions )
 			);
 		} );
-	}, [ allActions, itemWithPermissions ] );
+	}, [ allActions, itemWithPermissions, isSuggesting ] );
 
 	return (
 		<>
