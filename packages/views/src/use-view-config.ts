@@ -3,6 +3,13 @@ import { store as coreStore } from '@wordpress/core-data';
 import type { View, SupportedLayouts, Form } from '@wordpress/dataviews';
 import { unlock } from './lock-unlock';
 
+interface EntityViewConfig {
+	default_view: View | undefined;
+	default_layouts: SupportedLayouts | undefined;
+	view_list: Array< any > | undefined;
+	form: Form | undefined;
+}
+
 /**
  * A hook that retrieves the view configuration for a given entity
  * from the core data store.
@@ -26,27 +33,25 @@ export function useViewConfig( {
 	kind: string;
 	name: string;
 	fields?: string | string[];
-} ): {
-	default_view: View | undefined;
-	default_layouts: SupportedLayouts | undefined;
-	view_list: Array< any > | undefined;
-	form: Form | undefined;
-} {
+} ): EntityViewConfig {
 	// Sort fields so the cache key is independent of the order callers list
 	// them; `['title','author']` and `['author','title']` request the same data.
 	const fieldList = Array.isArray( fields ) ? fields : fields?.split( ',' );
 	const fieldsKey = fieldList ? fieldList.toSorted().join( ',' ) : undefined;
 	return useSelect(
 		( select ) => {
-			return unlock( select( coreStore ) ).getViewConfig(
+			const coreSelectors = select( coreStore );
+			// WordPress 7.1 and 7.2 only have `getViewConfig` as a private
+			// selector, and this package can run on them when a plugin
+			// bundles it.
+			const getViewConfig =
+				coreSelectors.getViewConfig ??
+				unlock( coreSelectors ).getViewConfig;
+			return getViewConfig(
 				kind,
 				name,
-				fieldsKey
-					? {
-							fields: fieldsKey,
-						}
-					: undefined
-			);
+				fieldsKey ? { fields: fieldsKey } : undefined
+			) as EntityViewConfig;
 		},
 		[ kind, name, fieldsKey ]
 	);
