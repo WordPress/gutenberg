@@ -83,8 +83,8 @@ async function probePngUrl( url ) {
 const ASSETS_DIR = path.join( __dirname, '..', '..', '..', 'assets' );
 
 test.use( {
-	mediaProcessingUtils: async ( { page }, use ) => {
-		await use( new MediaProcessingUtils( { page } ) );
+	mediaProcessingUtils: async ( { page, editor }, use ) => {
+		await use( new MediaProcessingUtils( { page, editor } ) );
 	},
 } );
 
@@ -92,9 +92,12 @@ test.use( {
  * Shared fixture for client-side media processing tests.
  */
 class MediaProcessingUtils {
-	constructor( { page } ) {
+	constructor( { page, editor } ) {
 		/** @type {Page} */
 		this.page = page;
+
+		/** @type {import('@wordpress/e2e-test-utils-playwright').Editor} */
+		this.editor = editor;
 	}
 
 	/**
@@ -207,6 +210,66 @@ class MediaProcessingUtils {
 		expect( imageId ).toBeDefined();
 
 		return await this.getMediaDetails( requestUtils, imageId );
+	}
+
+	/**
+	 * Uploads an image to a new block, saves the draft, and reloads the page
+	 * while the server has not answered yet.
+	 *
+	 * @param {string} blockName Block to upload the image to.
+	 */
+	async interruptUpload( blockName ) {
+		const isMediaRequest = /\/wp\/v2\/media(\?|$)/;
+		await this.page.route( isMediaRequest, async ( route ) => {
+			if ( route.request().method() !== 'POST' ) {
+				await route.continue();
+			}
+			// Uploads are left hanging.
+		} );
+
+		await this.editor.insertBlock( { name: blockName } );
+		await this.upload(
+			this.editor.canvas.getByTestId( 'form-file-upload-input' ),
+			'10x10_e2e_test_image_z9T8jK.png'
+		);
+		await expect
+			.poll( () => this.editor.getEditedPostContent() )
+			.toContain( 'uploadId' );
+		await this.editor.saveDraft();
+		await expect
+			.poll( () => this.countPersistedUploads() )
+			.toBeGreaterThan( 0 );
+
+		// Reload before removing the route, which would otherwise release the
+		// request to the server and complete the upload.
+		await this.page.reload();
+		await this.page.unroute( isMediaRequest );
+	}
+
+	/**
+	 * Counts the uploads stored in IndexedDB.
+	 *
+	 * @return {Promise<number>} Number of stored uploads.
+	 */
+	async countPersistedUploads() {
+		return await this.page.evaluate(
+			() =>
+				new Promise( ( resolve, reject ) => {
+					const request = window.indexedDB.open( 'wp-upload-media' );
+					request.onerror = () => reject( request.error );
+					request.onsuccess = () => {
+						const db = request.result;
+						const countRequest = db
+							.transaction( 'queue' )
+							.objectStore( 'queue' )
+							.count();
+						countRequest.onsuccess = () => {
+							db.close();
+							resolve( countRequest.result );
+						};
+					};
+				} )
+		);
 	}
 }
 
@@ -893,6 +956,132 @@ test.describe( 'Client-side media processing', () => {
 		expect( createAttempts ).toBeGreaterThanOrEqual( 2 );
 
 		await page.unroute( '**/wp/v2/media**' );
+	} );
+
+	test( 'resumes an interrupted upload after a page reload', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		await mediaProcessingUtils.interruptUpload( 'core/image' );
+
+		const resumeButton = page.getByRole( 'button', {
+			name: 'Resume',
+			exact: true,
+		} );
+		const publishButton = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Publish', exact: true } );
+		await expect( resumeButton ).toBeVisible();
+		await expect( publishButton ).toBeDisabled();
+
+		await resumeButton.click();
+
+		const image = editor.canvas
+			.getByRole( 'document', { name: 'Block: Image' } )
+			.getByRole( 'img' );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 60_000,
+		} );
+
+		// Nothing is left to resume, in the block or in storage.
+		await expect
+			.poll( () => editor.getEditedPostContent() )
+			.not.toContain( 'uploadId' );
+		await expect( publishButton ).toBeEnabled();
+		await editor.saveDraft();
+		await expect
+			.poll( () => mediaProcessingUtils.countPersistedUploads() )
+			.toBe( 0 );
+	} );
+
+	test( 'keeps a resumed image when the page reloads before the post is saved', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		await mediaProcessingUtils.interruptUpload( 'core/image' );
+		await page
+			.getByRole( 'button', { name: 'Resume', exact: true } )
+			.click();
+
+		const image = editor.canvas
+			.getByRole( 'document', { name: 'Block: Image' } )
+			.getByRole( 'img' );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 60_000,
+		} );
+		await mediaProcessingUtils.waitForUploadQueueEmpty();
+
+		await page.reload();
+
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\// );
+		await expect(
+			page.getByRole( 'button', { name: 'Resume', exact: true } )
+		).toBeHidden();
+
+		// The saved post has the image, so its upload is forgotten.
+		await editor.saveDraft();
+		await expect
+			.poll( () => editor.getEditedPostContent() )
+			.not.toContain( 'uploadId' );
+		await expect
+			.poll( () => mediaProcessingUtils.countPersistedUploads() )
+			.toBe( 0 );
+	} );
+
+	test( 'discards an interrupted upload when the user declines to resume', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		await mediaProcessingUtils.interruptUpload( 'core/image' );
+
+		const discardButton = page.getByRole( 'button', {
+			name: 'Discard',
+			exact: true,
+		} );
+		const publishButton = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Publish', exact: true } );
+		await expect( discardButton ).toBeVisible();
+		await expect( publishButton ).toBeDisabled();
+
+		await discardButton.click();
+
+		await expect
+			.poll( () => mediaProcessingUtils.countPersistedUploads() )
+			.toBe( 0 );
+		await expect( publishButton ).toBeEnabled();
+
+		// A second reload does not ask again.
+		await page.reload();
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Image' } )
+		).toBeVisible();
+		await expect(
+			page.getByRole( 'button', { name: 'Resume', exact: true } )
+		).toBeHidden();
+	} );
+
+	test( 'resumes an interrupted gallery upload after a page reload', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		await mediaProcessingUtils.interruptUpload( 'core/gallery' );
+
+		await page
+			.getByRole( 'button', { name: 'Resume', exact: true } )
+			.click();
+
+		const image = editor.canvas
+			.getByRole( 'document', { name: 'Block: Gallery' } )
+			.getByRole( 'document', { name: 'Block: Image' } )
+			.getByRole( 'img' );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 60_000,
+		} );
 	} );
 
 	test( 'surfaces an error after exhausting upload retries', async ( {

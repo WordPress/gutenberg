@@ -1,4 +1,5 @@
 import { useMemo } from '@wordpress/element';
+import { uploadScopeKey } from '../../store/private-keys';
 import type { Settings } from '../../store/types';
 
 /**
@@ -23,6 +24,7 @@ function useMediaUploadSettings( settings: Settings = {} ) {
 			imageMaxBitDepth: settings.imageMaxBitDepth,
 			generateAnimatedImageSubsizes:
 				settings.generateAnimatedImageSubsizes,
+			uploadScope: settings[ uploadScopeKey ],
 		} ),
 		[ settings ]
 	);

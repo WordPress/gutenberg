@@ -2,18 +2,29 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import { store as uploadStore } from '@wordpress/upload-media';
 import { store as editorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 
 const LOCK_NAME = 'upload-in-progress';
 
+const DRAFT_STATUSES = [ 'auto-draft', 'draft', 'pending' ];
+
 /**
- * A hook that locks post saving and autosaving while media uploads are in progress.
- * This prevents users from publishing or saving while files are still uploading.
+ * Locks saving and autosaving while media uploads would be missing from the
+ * saved post. A draft can be saved when every upload can be resumed later.
  */
 export default function useUploadSaveLock() {
-	const isUploading = useSelect(
-		( select ) => select( uploadStore ).isUploading(),
-		[]
-	);
+	const shouldLock = useSelect( ( select ) => {
+		if ( ! select( uploadStore ).isUploading() ) {
+			return false;
+		}
+		const status = select( editorStore ).getEditedPostAttribute(
+			'status'
+		) as string;
+		return (
+			! DRAFT_STATUSES.includes( status ) ||
+			unlock( select( uploadStore ) ).hasUnrecoverableUploads()
+		);
+	}, [] );
 
 	const {
 		lockPostSaving,
@@ -23,7 +34,7 @@ export default function useUploadSaveLock() {
 	} = useDispatch( editorStore );
 
 	useEffect( () => {
-		if ( isUploading ) {
+		if ( shouldLock ) {
 			lockPostSaving( LOCK_NAME );
 			lockPostAutosaving( LOCK_NAME );
 		} else {
@@ -36,7 +47,7 @@ export default function useUploadSaveLock() {
 			unlockPostAutosaving( LOCK_NAME );
 		};
 	}, [
-		isUploading,
+		shouldLock,
 		lockPostSaving,
 		unlockPostSaving,
 		lockPostAutosaving,

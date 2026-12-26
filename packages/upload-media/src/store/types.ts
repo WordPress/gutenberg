@@ -37,6 +37,8 @@ export interface QueueItem {
 	// (recorded in attachment metadata as `animated_video`). Not set for
 	// non-animated-GIF items.
 	animatedGifFile?: File;
+	// Whether the source file is a JPEG with an UltraHDR gain map.
+	isUltraHdr?: boolean;
 	poster?: File;
 	attachment?: Partial< Attachment >;
 	status: ItemStatus;
@@ -57,6 +59,12 @@ export interface QueueItem {
 	abortController?: AbortController;
 	parentId?: QueueItemId;
 	subSizes?: SubSizeData[];
+	// The `uploadScope` setting at the time the item was added.
+	scope?: string;
+	// Whether the item is in durable storage.
+	isStored?: boolean;
+	// Whether a block stores the item's ID, to find the upload after a reload.
+	isReconnectable?: boolean;
 	// First error that kept one of this item's sub-sizes from being saved,
 	// or the first storage limit error if there is one.
 	subSizeError?: Error;
@@ -76,6 +84,16 @@ export interface UploadWarning {
 
 export interface State {
 	queue: QueueItem[];
+	/**
+	 * Uploads left behind by a previous session. They join the queue when the
+	 * user chooses to resume them.
+	 */
+	interrupted: QueueItem[];
+	/**
+	 * Uploads that finished in a previous session, after the post was last
+	 * saved.
+	 */
+	finished: FinishedUpload[];
 	queueStatus: QueueStatus;
 	blobUrls: Record< QueueItemId, string[] >;
 	settings: Settings;
@@ -119,6 +137,10 @@ export enum Type {
 	RecordSubSizeError = 'RECORD_SUB_SIZE_ERROR',
 	AddWarning = 'ADD_WARNING',
 	UpdateSettings = 'UPDATE_SETTINGS',
+	SetInterrupted = 'SET_INTERRUPTED',
+	SetFinished = 'SET_FINISHED',
+	RegisterCallbacks = 'REGISTER_CALLBACKS',
+	UpdateItem = 'UPDATE_ITEM',
 }
 
 type Action< T = Type, Payload = Record< string, unknown > > = {
@@ -194,6 +216,71 @@ export type AddWarningAction = Action<
 export type UpdateSettingsAction = Action<
 	Type.UpdateSettings,
 	{ settings: Partial< Settings > }
+>;
+
+/**
+ * The structured-cloneable subset of a queue item stored in IndexedDB.
+ */
+export type PersistedQueueItem = Pick<
+	QueueItem,
+	| 'id'
+	| 'batchId'
+	| 'scope'
+	| 'file'
+	| 'sourceFile'
+	| 'originalHeicFile'
+	| 'animatedGifFile'
+	| 'isUltraHdr'
+	| 'poster'
+	| 'operations'
+	| 'attachment'
+	| 'subSizes'
+	| 'additionalData'
+	| 'retryCount'
+	| 'sourceUrl'
+	| 'sourceAttachmentId'
+> & {
+	// The page that is uploading the item.
+	sessionId: string;
+	// Wall-clock time the record was written, for stale pruning.
+	persistedAt: number;
+	isFinished?: false;
+};
+
+/**
+ * What is stored of a finished upload until the post is saved.
+ */
+export type FinishedUpload = Pick<
+	QueueItem,
+	'id' | 'scope' | 'attachment'
+> & {
+	isFinished: true;
+	sessionId: string;
+	persistedAt: number;
+};
+
+export type SetFinishedAction = Action<
+	Type.SetFinished,
+	{ uploads: FinishedUpload[] }
+>;
+export type SetInterruptedAction = Action<
+	Type.SetInterrupted,
+	{ items: QueueItem[] }
+>;
+export type UpdateItemAction = Action<
+	Type.UpdateItem,
+	{
+		id: QueueItemId;
+		updates: Pick< QueueItem, 'isStored' | 'isReconnectable' >;
+	}
+>;
+export type RegisterCallbacksAction = Action<
+	Type.RegisterCallbacks,
+	{
+		id: QueueItemId;
+		onChange: OnChangeHandler;
+		onError: OnErrorHandler;
+	}
 >;
 
 interface UploadMediaArgs {
@@ -287,6 +374,9 @@ export interface Settings {
 	// Output format for GIF-to-video conversion.
 	// Accepts 'video/mp4' or 'video/webm'. Default is 'video/mp4'.
 	videoOutputFormat?: 'video/mp4' | 'video/webm';
+	// Identifies what is being edited, and by whom. An interrupted upload is
+	// only offered again in the same scope. Without one, it cannot be resumed.
+	uploadScope?: string;
 	// Retry settings for automatic retry on failure.
 	retry?: RetrySettings;
 	// Function for deleting an attachment from the server. Used to clean up

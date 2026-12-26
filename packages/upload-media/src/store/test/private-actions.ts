@@ -1276,11 +1276,11 @@ describe( 'private actions', () => {
 			const thunk = detectUltraHdr( 'test-id' );
 			await thunk( { select, dispatch } as unknown as ThunkArgs );
 
-			// The thunk only probes and tracks the item (tracking is verified
-			// via the generateThumbnails routing tests); the upload itself is
-			// untouched, so it finishes with no attachment updates.
+			// The upload itself is untouched.
 			expect( vipsGetUltraHdrInfo ).toHaveBeenCalledTimes( 1 );
-			expect( finishOperation ).toHaveBeenCalledWith( 'test-id', {} );
+			expect( finishOperation ).toHaveBeenCalledWith( 'test-id', {
+				isUltraHdr: true,
+			} );
 		} );
 
 		it( 'finishes cleanly when buffer is not UltraHDR', async () => {
@@ -1324,8 +1324,6 @@ describe( 'private actions', () => {
 	} );
 
 	describe( 'generateThumbnails UltraHDR gain-map routing', () => {
-		const ULTRAHDR_INFO = { width: 1024, height: 768, hdrCapacity: 3 };
-
 		// Two sizes with distinct dimensions/crop so they form two separate
 		// groups: a hard-cropped square thumbnail and a proportional medium
 		// downscale. Together they exercise both resize paths.
@@ -1334,8 +1332,12 @@ describe( 'private actions', () => {
 			medium: { width: 300, height: 0, crop: false },
 		};
 
-		const makeThumbnailItem = ( attachmentOverrides = {} ) => ( {
+		const makeThumbnailItem = (
+			attachmentOverrides = {},
+			isUltraHdr = false
+		) => ( {
 			id: 'uhdr-parent',
+			isUltraHdr,
 			file: new File( [ 'fake' ], 'photo.jpg', { type: 'image/jpeg' } ),
 			sourceFile: new File( [ 'fake' ], 'photo.jpg', {
 				type: 'image/jpeg',
@@ -1377,41 +1379,17 @@ describe( 'private actions', () => {
 				Array.isArray( op ) ? op[ 0 ] : op
 			);
 
-		// Marks an item as UltraHDR by running the real detectUltraHdr thunk,
-		// which is what populates the module-level tracking set that
-		// generateThumbnails reads.
-		const markUltraHdr = async (
-			item: ReturnType< typeof makeThumbnailItem >
-		) => {
-			vi.mocked( vipsGetUltraHdrInfo ).mockResolvedValue( ULTRAHDR_INFO );
-			await detectUltraHdr( item.id )( {
-				select: { getItem: () => item },
-				dispatch: { finishOperation: vi.fn() },
-			} as unknown as ThunkArgs );
-		};
-
-		// removeItem owns teardown of the tracking set, so use it to reset
-		// state between tests (and to exercise the cleanup path itself).
-		const clearTracking = async ( id: string ) => {
-			await removeItem( id )( {
-				select: { getItem: () => ( {} ), getAllItems: () => [] },
-				dispatch: vi.fn(),
-			} as unknown as ThunkArgs );
-		};
-
 		beforeEach( () => {
 			vi.clearAllMocks();
 		} );
 
-		afterEach( async () => {
-			await clearTracking( 'uhdr-parent' );
-		} );
-
 		it( 'routes every sub-size through resize without transcoding, preserving the gain map', async () => {
-			const item = makeThumbnailItem( {
-				image_output_format: 'image/webp',
-			} );
-			await markUltraHdr( item );
+			const item = makeThumbnailItem(
+				{
+					image_output_format: 'image/webp',
+				},
+				true
+			);
 
 			const { select, dispatch, addSideloadItem } = makeHarness( item );
 			await generateThumbnails( item.id )( {
@@ -1448,10 +1426,12 @@ describe( 'private actions', () => {
 			} ) );
 
 			try {
-				const item = makeThumbnailItem( {
-					image_output_format: 'image/webp',
-				} );
-				await markUltraHdr( item );
+				const item = makeThumbnailItem(
+					{
+						image_output_format: 'image/webp',
+					},
+					true
+				);
 
 				const { select, dispatch, addSideloadItem } = makeHarness(
 					item,
@@ -1488,31 +1468,6 @@ describe( 'private actions', () => {
 				dispatch,
 			} as unknown as ThunkArgs );
 
-			const anyTranscode = addSideloadItem.mock.calls.some(
-				( [ args ] ) =>
-					operationTypes( args ).includes(
-						OperationType.TranscodeImage
-					)
-			);
-			expect( anyTranscode ).toBe( true );
-		} );
-
-		it( 'clears UltraHDR tracking on removeItem so later processing transcodes normally', async () => {
-			const item = makeThumbnailItem( {
-				image_output_format: 'image/webp',
-			} );
-			await markUltraHdr( item );
-			// Both success and cancellation route through removeItem.
-			await clearTracking( item.id );
-
-			const { select, dispatch, addSideloadItem } = makeHarness( item );
-			await generateThumbnails( item.id )( {
-				select,
-				dispatch,
-			} as unknown as ThunkArgs );
-
-			// With tracking cleared the source is treated as a normal JPEG,
-			// re-enabling transcoding — proving the set was emptied.
 			const anyTranscode = addSideloadItem.mock.calls.some(
 				( [ args ] ) =>
 					operationTypes( args ).includes(

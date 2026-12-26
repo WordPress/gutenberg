@@ -30,6 +30,7 @@ import NavigationBlockEditingMode from './navigation-block-editing-mode';
 import { useHideBlocksFromInserter } from './use-hide-blocks-from-inserter';
 import { useRevisionBlocks } from './use-revision-blocks';
 import useCommands from '../commands';
+import useForgetSavedUploads from './use-forget-saved-uploads';
 import useUploadSaveLock from './use-upload-save-lock';
 import useNetworkReconnect from './use-network-reconnect';
 import BlockRemovalWarnings from '../block-removal-warnings';
@@ -482,6 +483,8 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 
 		// Lock post saving when media uploads are in progress (experimental feature).
 		useUploadSaveLock();
+
+		useForgetSavedUploads();
 
 		// Pause/resume media upload queue on network disconnect/reconnect.
 		useNetworkReconnect();

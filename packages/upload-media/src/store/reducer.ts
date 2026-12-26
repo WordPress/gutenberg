@@ -12,15 +12,19 @@ import {
 	type PauseQueueAction,
 	type QueueItem,
 	type RecordSubSizeErrorAction,
+	type RegisterCallbacksAction,
 	type RemoveAction,
 	type ResumeItemAction,
 	type ResumeQueueAction,
 	type RetryItemAction,
 	type RevokeBlobUrlsAction,
 	type ScheduleRetryAction,
+	type SetFinishedAction,
+	type SetInterruptedAction,
 	type State,
 	Type,
 	type UnknownAction,
+	type UpdateItemAction,
 	type UpdateProgressAction,
 	type UpdateSettingsAction,
 } from './types';
@@ -35,6 +39,8 @@ const noop = () => {};
 
 const DEFAULT_STATE: State = {
 	queue: [],
+	interrupted: [],
+	finished: [],
 	queueStatus: 'active',
 	blobUrls: {},
 	settings: {
@@ -65,14 +71,18 @@ type Action =
 	| OperationStartAction
 	| CacheBlobUrlAction
 	| RevokeBlobUrlsAction
+	| UpdateItemAction
 	| UpdateProgressAction
 	| UpdateSettingsAction
+	| SetFinishedAction
+	| SetInterruptedAction
+	| RegisterCallbacksAction
 	| UnknownAction;
 
 function reducer(
-	state = DEFAULT_STATE,
+	state: State = DEFAULT_STATE,
 	action: Action = { type: Type.Unknown }
-) {
+): State {
 	switch ( action.type ) {
 		case Type.PauseQueue: {
 			return {
@@ -345,6 +355,46 @@ function reducer(
 					...state.settings,
 					...action.settings,
 				},
+			};
+		}
+
+		case Type.UpdateItem:
+			return {
+				...state,
+				queue: state.queue.map( ( item ): QueueItem =>
+					item.id === action.id
+						? { ...item, ...action.updates }
+						: item
+				),
+			};
+
+		case Type.SetInterrupted:
+			return { ...state, interrupted: action.items };
+
+		case Type.SetFinished:
+			return { ...state, finished: action.uploads };
+
+		case Type.RegisterCallbacks: {
+			return {
+				...state,
+				interrupted: state.interrupted.map( ( item ): QueueItem =>
+					item.id === action.id
+						? {
+								...item,
+								isReconnectable: true,
+								// Several blocks can share an upload, such as
+								// a block and its duplicate.
+								onChange: ( attachments ) => {
+									item.onChange?.( attachments );
+									action.onChange( attachments );
+								},
+								onError: ( error ) => {
+									item.onError?.( error );
+									action.onError( error );
+								},
+							}
+						: item
+				),
 			};
 		}
 	}

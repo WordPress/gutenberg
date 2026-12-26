@@ -99,6 +99,10 @@ export interface UploadMediaFromBlobURLArgs {
 	 * Function called when an error happens.
 	 */
 	onError?: ( message: string ) => void;
+	/**
+	 * Function called with the upload ID when the upload starts.
+	 */
+	onUploadStart?: ( uploadId: string ) => void;
 }
 
 /**

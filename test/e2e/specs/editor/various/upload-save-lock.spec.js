@@ -3,15 +3,13 @@ const fs = require( 'fs/promises' );
 const os = require( 'os' );
 const { randomUUID } = require( 'crypto' );
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+const {
+	skipIfClientSideMediaInactive,
+} = require( './client-side-media-utils' );
 
-const TEST_IMAGE_FILE_PATH = path.join(
-	__dirname,
-	'..',
-	'..',
-	'..',
-	'assets',
-	'10x10_e2e_test_image_z9T8jK.png'
-);
+const ASSETS_DIR = path.join( __dirname, '..', '..', '..', 'assets' );
+const IMAGE_FILE = '10x10_e2e_test_image_z9T8jK.png';
+const AUDIO_FILE = 'playlist-e2e-test.wav';
 
 const MEDIA_URLS = [
 	'/wp/v2/media',
@@ -22,16 +20,20 @@ const isMediaURL = ( url ) =>
 	MEDIA_URLS.some( ( u ) => url.href.includes( u ) );
 
 /**
- * Creates a temporary copy of the test image with a unique name.
+ * Creates a temporary copy of a test file with a unique name.
  *
- * @return {Promise<string>} Path to the temporary image file.
+ * @param {string} fileName File name in the assets directory.
+ * @return {Promise<string>} Path to the temporary file.
  */
-async function createTempImage() {
+async function createTempFile( fileName ) {
 	const tmpDirectory = await fs.mkdtemp(
-		path.join( os.tmpdir(), 'gutenberg-test-image-' )
+		path.join( os.tmpdir(), 'gutenberg-test-media-' )
 	);
-	const tmpFileName = path.join( tmpDirectory, randomUUID() + '.png' );
-	await fs.copyFile( TEST_IMAGE_FILE_PATH, tmpFileName );
+	const tmpFileName = path.join(
+		tmpDirectory,
+		randomUUID() + path.extname( fileName )
+	);
+	await fs.copyFile( path.join( ASSETS_DIR, fileName ), tmpFileName );
 	return tmpFileName;
 }
 
@@ -52,7 +54,74 @@ test.describe( 'Upload save lock', () => {
 		await requestUtils.deleteAllMedia();
 	} );
 
-	test( 'should disable Save draft button during a single image upload', async ( {
+	test( 'keeps Save draft available during an upload when the durable queue is active', async ( {
+		editor,
+		page,
+	} ) => {
+		await skipIfClientSideMediaInactive( page, test );
+
+		const saveDraftButton = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Save draft' } );
+
+		await expect( saveDraftButton ).toBeEnabled();
+
+		// Hold the upload request so the upload stays in flight.
+		let resolveUpload;
+		const uploadPromise = new Promise( ( resolve ) => {
+			resolveUpload = resolve;
+		} );
+		await page.route( isMediaURL, async ( route ) => {
+			if ( route.request().method() !== 'POST' ) {
+				return route.fallback();
+			}
+			await uploadPromise;
+			await route.continue();
+		} );
+
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlock = editor.canvas.locator(
+			'role=document[name="Block: Image"i]'
+		);
+		const tmpFile = await createTempFile( IMAGE_FILE );
+		await imageBlock
+			.locator( 'data-testid=form-file-upload-input' )
+			.setInputFiles( tmpFile );
+
+		// The upload is in flight...
+		await expect
+			.poll( () =>
+				page.evaluate(
+					() =>
+						window.wp.data.select( 'core/upload-media' ).getItems()
+							.length
+				)
+			)
+			.toBeGreaterThan( 0 );
+
+		// ...and once it is stored, saving is available.
+		await expect( saveDraftButton ).toBeEnabled();
+
+		// Saving mid-upload serializes the durable uploadId marker so the
+		// upload can be reconnected to the block after a reload.
+		await editor.saveDraft();
+		const savedContent = await page.evaluate(
+			() =>
+				window.wp.data.select( 'core/editor' ).getCurrentPost().content
+		);
+		expect( savedContent ).toContain( '"uploadId":' );
+
+		// Clean up: let the upload complete.
+		resolveUpload();
+		const image = imageBlock.getByRole( 'img', {
+			name: 'This image has an empty alt attribute',
+		} );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 30_000,
+		} );
+	} );
+
+	test( 'should disable Save draft button while a file uploads that could not be resumed', async ( {
 		editor,
 		page,
 	} ) => {
@@ -76,13 +145,13 @@ test.describe( 'Upload save lock', () => {
 			await route.continue();
 		} );
 
-		// Insert an image block and start uploading.
-		await editor.insertBlock( { name: 'core/image' } );
-		const imageBlock = editor.canvas.locator(
-			'role=document[name="Block: Image"i]'
+		// Insert an audio block and start uploading.
+		await editor.insertBlock( { name: 'core/audio' } );
+		const audioBlock = editor.canvas.locator(
+			'role=document[name="Block: Audio"i]'
 		);
-		const tmpFile = await createTempImage();
-		await imageBlock
+		const tmpFile = await createTempFile( AUDIO_FILE );
+		await audioBlock
 			.locator( 'data-testid=form-file-upload-input' )
 			.setInputFiles( tmpFile );
 
@@ -105,86 +174,13 @@ test.describe( 'Upload save lock', () => {
 		// Let the upload complete.
 		resolveUpload();
 
-		// Wait for the image to finish uploading.
-		const image = imageBlock.getByRole( 'img', {
-			name: 'This image has an empty alt attribute',
-		} );
-		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+		// Wait for the file to finish uploading.
+		const audio = audioBlock.locator( 'audio' );
+		await expect( audio ).toHaveAttribute( 'src', /^https?:\/\//, {
 			timeout: 30_000,
 		} );
 
 		// Save draft should be re-enabled after upload completes.
-		await expect( saveDraftButton ).toBeEnabled( { timeout: 10_000 } );
-	} );
-
-	test( 'should disable Save draft button during a multi-file gallery upload', async ( {
-		editor,
-		page,
-	} ) => {
-		const saveDraftButton = page
-			.getByRole( 'region', { name: 'Editor top bar' } )
-			.getByRole( 'button', { name: 'Save draft' } );
-
-		await expect( saveDraftButton ).toBeEnabled();
-
-		let resolveAllUploads;
-		const allUploadsPromise = new Promise( ( resolve ) => {
-			resolveAllUploads = resolve;
-		} );
-
-		await page.route( isMediaURL, async ( route ) => {
-			if ( route.request().method() !== 'POST' ) {
-				return route.fallback();
-			}
-			await allUploadsPromise;
-			await route.continue();
-		} );
-
-		// Insert a gallery block and upload 3 images at once.
-		await editor.insertBlock( { name: 'core/gallery' } );
-		const galleryBlock = editor.canvas.locator(
-			'role=document[name="Block: Gallery"i]'
-		);
-		const tmpFiles = await Promise.all( [
-			createTempImage(),
-			createTempImage(),
-			createTempImage(),
-		] );
-		await galleryBlock
-			.locator( 'data-testid=form-file-upload-input' )
-			.setInputFiles( tmpFiles );
-
-		// Wait for the lock to be set (may be async with client-side processing).
-		await expect
-			.poll(
-				() =>
-					page.evaluate( () =>
-						window.wp.data
-							.select( 'core/editor' )
-							.isPostSavingLocked()
-					),
-				{ timeout: 10_000 }
-			)
-			.toBe( true );
-
-		// Save draft should be disabled while uploads are in progress.
-		await expect( saveDraftButton ).toBeDisabled();
-
-		// Let all uploads complete.
-		resolveAllUploads();
-
-		// Wait for all 3 images to finish uploading.
-		const images = galleryBlock.locator( 'role=img' );
-		await expect( images ).toHaveCount( 3, { timeout: 30_000 } );
-		for ( let i = 0; i < 3; i++ ) {
-			await expect( images.nth( i ) ).toHaveAttribute(
-				'src',
-				/^https?:\/\//,
-				{ timeout: 30_000 }
-			);
-		}
-
-		// Save draft should be re-enabled after all uploads complete.
 		await expect( saveDraftButton ).toBeEnabled( { timeout: 10_000 } );
 	} );
 
@@ -217,23 +213,10 @@ test.describe( 'Upload save lock', () => {
 		const imageBlock = editor.canvas.locator(
 			'role=document[name="Block: Image"i]'
 		);
-		const tmpFile = await createTempImage();
+		const tmpFile = await createTempFile( IMAGE_FILE );
 		await imageBlock
 			.locator( 'data-testid=form-file-upload-input' )
 			.setInputFiles( tmpFile );
-
-		// Wait for the lock to be set.
-		await expect
-			.poll(
-				() =>
-					page.evaluate( () =>
-						window.wp.data
-							.select( 'core/editor' )
-							.isPostSavingLocked()
-					),
-				{ timeout: 10_000 }
-			)
-			.toBe( true );
 
 		// Publish button should be disabled while upload is in progress.
 		await expect( publishButton ).toBeDisabled();
@@ -286,12 +269,12 @@ test.describe( 'Upload save lock', () => {
 			await route.continue();
 		} );
 
-		await editor.insertBlock( { name: 'core/image' } );
-		const imageBlock = editor.canvas.locator(
-			'role=document[name="Block: Image"i]'
+		await editor.insertBlock( { name: 'core/audio' } );
+		const audioBlock = editor.canvas.locator(
+			'role=document[name="Block: Audio"i]'
 		);
-		const tmpFile = await createTempImage();
-		await imageBlock
+		const tmpFile = await createTempFile( AUDIO_FILE );
+		await audioBlock
 			.locator( 'data-testid=form-file-upload-input' )
 			.setInputFiles( tmpFile );
 
@@ -320,10 +303,8 @@ test.describe( 'Upload save lock', () => {
 		// Clean up: let the upload complete.
 		resolveUpload();
 
-		const image = imageBlock.getByRole( 'img', {
-			name: 'This image has an empty alt attribute',
-		} );
-		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+		const audio = audioBlock.locator( 'audio' );
+		await expect( audio ).toHaveAttribute( 'src', /^https?:\/\//, {
 			timeout: 30_000,
 		} );
 	} );
@@ -344,22 +325,22 @@ test.describe( 'Upload save lock', () => {
 				return route.fallback();
 			}
 			await route.fulfill( {
-				status: 500,
+				status: 400,
 				contentType: 'application/json',
 				body: JSON.stringify( {
 					code: 'rest_upload_error',
 					message: 'Simulated upload failure',
-					data: { status: 500 },
+					data: { status: 400 },
 				} ),
 			} );
 		} );
 
-		await editor.insertBlock( { name: 'core/image' } );
-		const imageBlock = editor.canvas.locator(
-			'role=document[name="Block: Image"i]'
+		await editor.insertBlock( { name: 'core/audio' } );
+		const audioBlock = editor.canvas.locator(
+			'role=document[name="Block: Audio"i]'
 		);
-		const tmpFile = await createTempImage();
-		await imageBlock
+		const tmpFile = await createTempFile( AUDIO_FILE );
+		await audioBlock
 			.locator( 'data-testid=form-file-upload-input' )
 			.setInputFiles( tmpFile );
 

@@ -250,3 +250,62 @@ export function getItemProgress(
 	const item = state.queue.find( ( i ) => i.id === id );
 	return item?.progress;
 }
+
+/**
+ * Returns the queue item whose preview (or source) URL matches the given URL.
+ *
+ * Lets a block that received a blob preview URL from an upload it did not
+ * start itself (e.g. via MediaPlaceholder) find the underlying queue item.
+ *
+ * @param state Upload state.
+ * @param url   Preview blob URL or source URL.
+ * @return The matching item, or undefined.
+ */
+export function getItemByPreviewUrl(
+	state: State,
+	url: string
+): QueueItem | undefined {
+	return state.queue.find(
+		( item ) => item.attachment?.url === url || item.sourceUrl === url
+	);
+}
+
+/**
+ * Returns the uploads that a previous session left behind.
+ *
+ * @param state Upload state.
+ * @return Items the user can resume or discard.
+ */
+export function getInterruptedItems( state: State ): QueueItem[] {
+	return state.interrupted;
+}
+
+/**
+ * Returns the attachment of an upload that finished in a previous session,
+ * after the post was last saved.
+ *
+ * @param state Upload state.
+ * @param id    Item ID.
+ * @return The attachment, or undefined.
+ */
+export function getFinishedAttachment(
+	state: State,
+	id: QueueItemId
+): QueueItem[ 'attachment' ] {
+	return state.finished.find( ( upload ) => upload.id === id )?.attachment;
+}
+
+/**
+ * Determines whether a file in the queue would be lost with the page.
+ *
+ * An upload is recoverable when it is stored and a block can find it again.
+ *
+ * @param state Upload state.
+ * @return Whether any upload is not recoverable.
+ */
+export function hasUnrecoverableUploads( state: State ): boolean {
+	return state.queue.some(
+		( item ) =>
+			! item.parentId && ! ( item.isStored && item.isReconnectable )
+	);
+}

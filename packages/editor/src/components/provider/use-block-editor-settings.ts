@@ -18,6 +18,7 @@ import {
 } from '@wordpress/block-editor';
 import { privateApis as mediaEditorPrivateApis } from '@wordpress/media-editor';
 import getInserterMediaCategories from '../media-categories';
+import getUploadScope from './upload-scope';
 import { mediaUpload } from '../../utils';
 import mediaUploadOnSuccess from '../../utils/media-upload/on-success';
 import { default as mediaSideload } from '../../utils/media-sideload';
@@ -142,6 +143,7 @@ const {
 	isNavigationOverlayContextKey,
 	isNavigationPostEditorKey,
 	mediaUploadOnSuccessKey,
+	uploadScopeKey,
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
 } = unlock( privateApis );
@@ -188,6 +190,7 @@ function useBlockEditorSettings(
 		isRevisionsMode,
 		viewablePostTypeLabel,
 		currentPostId,
+		uploadScope,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -291,6 +294,7 @@ function useBlockEditorSettings(
 					? postTypeObject?.labels?.singular_name
 					: undefined,
 				currentPostId: getCurrentPostId(),
+				uploadScope: getUploadScope( select ),
 				restBlockPatternCategories: getBlockPatternCategories(),
 				sectionRootClientId: getSectionRootBlock(),
 				deviceType: getDeviceType(),
@@ -449,6 +453,7 @@ function useBlockEditorSettings(
 			[ mediaUploadOnSuccessKey ]: hasUploadPermissions
 				? mediaUploadOnSuccess
 				: undefined,
+			[ uploadScopeKey ]: uploadScope,
 			mediaSideload: hasUploadPermissions ? mediaSideload : undefined,
 			[ mediaSideloadFromUrlKey ]: hasUploadPermissions
 				? mediaSideloadFromUrl
@@ -553,6 +558,7 @@ function useBlockEditorSettings(
 		imageMaxBitDepth,
 		generateAnimatedImageSubsizes,
 		isNavigationOverlayContext,
+		uploadScope,
 	] );
 }
 

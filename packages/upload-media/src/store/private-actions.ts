@@ -64,32 +64,35 @@ import type {
 	OperationFinishAction,
 	OperationStartAction,
 	PauseItemAction,
+	FinishedUpload,
 	PauseQueueAction,
 	QueueItem,
 	QueueItemId,
+	RegisterCallbacksAction,
 	ResumeQueueAction,
 	RevokeBlobUrlsAction,
+	SetFinishedAction,
+	SetInterruptedAction,
 	SideloadAdditionalData,
 	Settings,
 	State,
 	SubSizeData,
+	UpdateItemAction,
 	UpdateProgressAction,
 	UpdateSettingsAction,
 } from './types';
 import { ItemStatus, OperationType, Type } from './types';
 import type { cancelItem, executeRetry } from './actions';
 import { clearRetryTimer } from './utils/retry';
+import {
+	claimInterrupted,
+	deleteItem,
+	getFinishedItems,
+	persistFinishedItem,
+	persistItem,
+} from './utils/persistence';
 
 const DEFAULT_OUTPUT_QUALITY = 0.82;
-
-/**
- * Tracks parent item IDs whose source file is an UltraHDR JPEG so that
- * sub-size resize operations can route through libvips's uhdrload/uhdrsave
- * to preserve the gain map. Entries are cleared in `removeItem` when the
- * parent item leaves the queue, covering both successful completion and
- * cancellation.
- */
-const ultraHdrItems = new Set< QueueItemId >();
 
 type ActionCreators = {
 	cancelItem: typeof cancelItem;
@@ -109,9 +112,16 @@ type ActionCreators = {
 	transcodeGifItem: typeof transcodeGifItem;
 	generateThumbnails: typeof generateThumbnails;
 	finalizeItem: typeof finalizeItem;
+	setInterruptedItems: typeof setInterruptedItems;
+	setFinishedUploads: typeof setFinishedUploads;
+	updateItem: typeof updateItem;
 	updateItemProgress: typeof updateItemProgress;
 	revokeBlobUrls: typeof revokeBlobUrls;
 	detectUltraHdr: typeof detectUltraHdr;
+	loadInterruptedUploads: typeof loadInterruptedUploads;
+	registerItemCallbacks: typeof registerItemCallbacks;
+	resumeInterruptedUploads: typeof resumeInterruptedUploads;
+	discardInterruptedUploads: typeof discardInterruptedUploads;
 	< T = Record< string, unknown > >( args: T ): void;
 };
 
@@ -143,6 +153,7 @@ interface AddItemArgs {
 	sourceAttachmentId?: number;
 	abortController?: AbortController;
 	operations?: Operation[];
+	id?: QueueItemId;
 }
 
 /**
@@ -160,6 +171,7 @@ interface AddItemArgs {
  * @param [$0.sourceAttachmentId] Source attachment ID. Used when optimizing an existing file for example.
  * @param [$0.abortController]    Abort controller for upload cancellation.
  * @param [$0.operations]         List of operations to perform. Defaults to automatically determined list, based on the file.
+ * @param [$0.id]                 Item ID, when a block stores it to find the upload after a reload.
  */
 export function addItem( {
 	file: fileOrBlob,
@@ -173,9 +185,10 @@ export function addItem( {
 	sourceAttachmentId,
 	abortController,
 	operations,
+	id,
 }: AddItemArgs ) {
-	return async ( { dispatch }: ThunkArgs ) => {
-		const itemId = uuidv4();
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const itemId = id ?? uuidv4();
 
 		// Hardening in case a Blob is passed instead of a File.
 		// See https://github.com/WordPress/gutenberg/pull/65693 for an example.
@@ -198,6 +211,8 @@ export function addItem( {
 			item: {
 				id: itemId,
 				batchId,
+				scope: select.getSettings().uploadScope,
+				isReconnectable: id !== undefined,
 				status: ItemStatus.Processing,
 				sourceFile: cloneFile( file ),
 				file,
@@ -219,6 +234,12 @@ export function addItem( {
 					? operations
 					: [ OperationType.Prepare ],
 			},
+		} );
+
+		void persistItem( select.getItem( itemId ) ).then( ( isStored ) => {
+			if ( isStored ) {
+				dispatch.updateItem( itemId, { isStored } );
+			}
 		} );
 
 		dispatch.processItem( itemId );
@@ -402,7 +423,7 @@ export function processItem( id: QueueItemId ) {
 					onSuccess?.( [ attachment ] );
 				}
 
-				dispatch.removeItem( id );
+				dispatch.removeItem( id, true );
 				dispatch.revokeBlobUrls( id );
 
 				if ( batchId && select.isBatchUploaded( batchId ) ) {
@@ -430,7 +451,7 @@ export function processItem( id: QueueItemId ) {
 					parentItem.onSuccess?.( [ attachment ] );
 				}
 
-				dispatch.removeItem( parentId );
+				dispatch.removeItem( parentId, true );
 				dispatch.revokeBlobUrls( parentId );
 
 				if (
@@ -578,22 +599,23 @@ export function pauseItem( id: QueueItemId ) {
 /**
  * Removes a specific item from the queue.
  *
- * @param id Item ID.
+ * @param id         Item ID.
+ * @param isFinished Whether the upload succeeded.
  */
-export function removeItem( id: QueueItemId ) {
+export function removeItem( id: QueueItemId, isFinished = false ) {
 	return async ( { select, dispatch }: ThunkArgs ) => {
 		const item = select.getItem( id );
 		if ( ! item ) {
 			return;
 		}
 
-		// Clear any UltraHDR tracking for this item. removeItem runs on both
-		// successful completion and cancellation, so this prevents the set
-		// from growing unbounded over a long editing session.
-		ultraHdrItems.delete( id );
-
 		// Clear any pending retry timer for this item.
 		clearRetryTimer( id );
+		if ( isFinished && item.isReconnectable && item.scope ) {
+			void persistFinishedItem( item );
+		} else {
+			void deleteItem( id );
+		}
 
 		dispatch( {
 			type: Type.Remove,
@@ -633,6 +655,7 @@ export function finishOperation(
 		} );
 
 		dispatch.processItem( id );
+		void persistItem( select.getItem( id ) );
 
 		/*
 		 * If an upload just finished, there may be items waiting in the queue
@@ -1051,15 +1074,10 @@ export function detectUltraHdr( id: QueueItemId ) {
 			// If UltraHDR detection fails, continue with regular upload.
 		}
 
-		// Track the item so downstream resize operations preserve the gain
-		// map and skip format transcoding. The original file is uploaded
-		// unmodified — UltraHDR JPEGs are already backwards compatible (SDR
-		// displays use the embedded base image).
-		if ( info ) {
-			ultraHdrItems.add( id );
-		}
-
-		dispatch.finishOperation( id, {} );
+		// Downstream resize operations preserve the gain map and skip format
+		// transcoding. The original file is uploaded unmodified: UltraHDR JPEGs
+		// are backwards compatible (SDR displays use the embedded base image).
+		dispatch.finishOperation( id, info ? { isUltraHdr: true } : {} );
 	};
 }
 
@@ -1806,7 +1824,7 @@ export function generateThumbnails( id: QueueItemId ) {
 			// (which preserves the gain map). Format transcoding is skipped
 			// for UltraHDR sources because converting to a different codec
 			// would strip the ISO 21496-1 gain map data.
-			const isUltraHdr = ultraHdrItems.has( item.id );
+			const isUltraHdr = !! item.isUltraHdr;
 
 			// Read per-file format conversion data from the attachment response.
 			const outputMimeType = attachment.image_output_format;
@@ -2114,5 +2132,161 @@ export function updateSettings(
 	return {
 		type: Type.UpdateSettings,
 		settings,
+	};
+}
+
+/**
+ * Records what is known about recovering an item after a reload.
+ *
+ * @param id      Item ID.
+ * @param updates Properties to change.
+ */
+export function updateItem(
+	id: QueueItemId,
+	updates: UpdateItemAction[ 'updates' ]
+): UpdateItemAction {
+	return { type: Type.UpdateItem, id, updates };
+}
+
+/**
+ * Sets the uploads that a previous session left behind.
+ *
+ * @param items Items the user can resume or discard.
+ */
+export function setInterruptedItems(
+	items: QueueItem[]
+): SetInterruptedAction {
+	return { type: Type.SetInterrupted, items };
+}
+
+/**
+ * Sets the uploads that finished after the post was last saved.
+ *
+ * @param uploads Uploads whose attachments the blocks still need.
+ */
+export function setFinishedUploads(
+	uploads: FinishedUpload[]
+): SetFinishedAction {
+	return { type: Type.SetFinished, uploads };
+}
+
+/**
+ * Loads the uploads that a previous session left behind in the current scope.
+ */
+export function loadInterruptedUploads() {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		for ( const item of select.getInterruptedItems() ) {
+			dispatch.revokeBlobUrls( item.id );
+		}
+		dispatch.setInterruptedItems( [] );
+		dispatch.setFinishedUploads( [] );
+
+		const { uploadScope } = select.getSettings();
+		if ( ! uploadScope ) {
+			return;
+		}
+		const records = await claimInterrupted(
+			uploadScope,
+			select.getAllItems().map( ( { id } ) => id )
+		);
+		const finished = await getFinishedItems( uploadScope );
+		if ( select.getSettings().uploadScope !== uploadScope ) {
+			return;
+		}
+
+		const items = records.map( ( record ): QueueItem => {
+			const { persistedAt, sessionId, ...item } = record;
+			// The preview of a file that is not on the server yet.
+			let attachment = item.attachment;
+			if ( ! attachment?.id ) {
+				const blobUrl = createBlobURL( item.file );
+				dispatch< CacheBlobUrlAction >( {
+					type: Type.CacheBlobUrl,
+					id: item.id,
+					blobUrl,
+				} );
+				attachment = { ...attachment, url: blobUrl };
+			}
+			return {
+				...item,
+				isStored: true,
+				status: ItemStatus.Processing,
+				attachment,
+				abortController: new AbortController(),
+			};
+		} );
+
+		dispatch.setInterruptedItems( items );
+		dispatch.setFinishedUploads( finished );
+	};
+}
+
+/**
+ * Forgets the finished uploads whose attachments are in the saved post.
+ *
+ * @param savedAt When the content that was saved was read.
+ */
+export function forgetFinishedUploads( savedAt: number ) {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const { uploadScope } = select.getSettings();
+		if ( ! uploadScope ) {
+			return;
+		}
+		dispatch.setFinishedUploads( [] );
+		for ( const { id, persistedAt } of await getFinishedItems(
+			uploadScope
+		) ) {
+			if ( persistedAt < savedAt ) {
+				void deleteItem( id );
+			}
+		}
+	};
+}
+
+/**
+ * Attaches a block's callbacks to an item loaded from storage, so a resumed
+ * upload routes its result back to the block.
+ *
+ * @param id                 Item ID.
+ * @param callbacks          Block callbacks.
+ * @param callbacks.onChange Called as previews and attachments become available.
+ * @param callbacks.onError  Called when the upload fails.
+ */
+export function registerItemCallbacks(
+	id: QueueItemId,
+	callbacks: Pick< RegisterCallbacksAction, 'onChange' | 'onError' >
+): RegisterCallbacksAction {
+	return { type: Type.RegisterCallbacks, id, ...callbacks };
+}
+
+/**
+ * Moves the interrupted uploads to the queue and continues them.
+ */
+export function resumeInterruptedUploads() {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const items = select.getInterruptedItems();
+		dispatch.setInterruptedItems( [] );
+		for ( const item of items ) {
+			dispatch< AddAction >( { type: Type.Add, item } );
+		}
+		for ( const item of items ) {
+			dispatch.processItem( item.id );
+		}
+	};
+}
+
+/**
+ * Deletes the interrupted uploads.
+ */
+export function discardInterruptedUploads() {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const items = select.getInterruptedItems();
+		dispatch.setInterruptedItems( [] );
+		for ( const item of items ) {
+			// Tells the block that nothing is coming.
+			item.onChange?.( [] );
+			dispatch.revokeBlobUrls( item.id );
+			void deleteItem( item.id );
+		}
 	};
 }

@@ -1,4 +1,5 @@
-import { useSelect } from '@wordpress/data';
+import { v4 as uuidv4 } from 'uuid';
+import { useSelect, useRegistry } from '@wordpress/data';
 import type { SelectFunction } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { getBlobByURL, isBlobURL, revokeBlobURL } from '@wordpress/blob';
@@ -6,6 +7,8 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import type { MediaUploadFunction } from '@wordpress/block-editor';
 import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
 import { useEvent, useViewportMatch } from '@wordpress/compose';
+import { store as uploadStore } from '@wordpress/upload-media';
+import { unlock } from '../lock-unlock';
 import type { UploadMediaFromBlobURLArgs } from './types';
 
 /**
@@ -173,9 +176,15 @@ export function useUploadMediaFromBlobURL(
 
 		hasUploadStartedRef.current = true;
 
+		const uploadId = args.onUploadStart ? uuidv4() : undefined;
+		if ( uploadId ) {
+			args.onUploadStart?.( uploadId );
+		}
+
 		mediaUpload( {
 			filesList: [ file ],
 			allowedTypes,
+			uploadId,
 			onFileChange: ( [ media ] ) => {
 				if ( isBlobURL( media?.url as string | undefined ) ) {
 					return;
@@ -220,4 +229,105 @@ export function useToolsPanelDropdownMenuProps() {
 				},
 			}
 		: {};
+}
+
+/**
+ * Reconnects a block to its upload that was interrupted, or that finished
+ * without the post being saved, in a previous session.
+ *
+ * @param options          Options.
+ * @param options.uploadId ID of the upload, stored in the block's attributes.
+ * @param options.onChange Called with the attachment, or with undefined when
+ *                         the upload is discarded.
+ * @param options.onError  Called with the error message when the upload fails.
+ * @return URL of the preview until the upload finishes, if there is one.
+ */
+export function useResumeUploadFromMarker( {
+	uploadId,
+	onChange,
+	onError,
+}: {
+	uploadId?: string;
+	onChange: ( attachment: Record< string, unknown > | undefined ) => void;
+	onError: ( message: string ) => void;
+} ): string | undefined {
+	const registry = useRegistry();
+	const { getSettings } = useSelect( blockEditorStore );
+	const finishedIdRef = useRef< string | undefined >( undefined );
+
+	// The user may have chosen another file since. The ID is also gone once the
+	// upload finished, but later updates of its attachment still apply.
+	const isCurrent = ( id: string ) =>
+		id === uploadId || id === finishedIdRef.current;
+
+	const handleChange = useEvent(
+		( id: string, attachment?: Record< string, unknown > ) => {
+			if ( ! isCurrent( id ) ) {
+				return;
+			}
+			if ( attachment && ! isBlobURL( attachment.url as string ) ) {
+				finishedIdRef.current = id;
+			}
+			onChange( attachment );
+		}
+	);
+	const handleError = useEvent( ( id: string, error: Error | string ) => {
+		if ( isCurrent( id ) ) {
+			onError( typeof error === 'string' ? error : error.message );
+		}
+	} );
+
+	const { isInterrupted, previewURL, finishedAttachment } = useSelect(
+		( select ) => {
+			if ( ! uploadId ) {
+				return {};
+			}
+			const { getInterruptedItems, getItem, getFinishedAttachment } =
+				unlock( select( uploadStore ) );
+			const interrupted = getInterruptedItems().find(
+				( { id }: { id: string } ) => id === uploadId
+			);
+			return {
+				isInterrupted: !! interrupted,
+				previewURL: ( interrupted ?? getItem( uploadId ) )?.attachment
+					?.url as string | undefined,
+				finishedAttachment: getFinishedAttachment( uploadId ),
+			};
+		},
+		[ uploadId ]
+	);
+
+	useEffect( () => {
+		const { isPreviewMode } = getSettings() as { isPreviewMode?: boolean };
+		if ( ! uploadId || isPreviewMode ) {
+			return;
+		}
+		if ( finishedAttachment ) {
+			handleChange( uploadId, finishedAttachment );
+			return;
+		}
+		if ( ! isInterrupted ) {
+			return;
+		}
+		unlock( registry.dispatch( uploadStore ) ).registerItemCallbacks(
+			uploadId,
+			{
+				onChange: ( [ attachment ]: Array<
+					Record< string, unknown >
+				> ) => handleChange( uploadId, attachment ),
+				onError: ( error: Error | string ) =>
+					handleError( uploadId, error ),
+			}
+		);
+	}, [
+		uploadId,
+		isInterrupted,
+		finishedAttachment,
+		registry,
+		getSettings,
+		handleChange,
+		handleError,
+	] );
+
+	return previewURL;
 }

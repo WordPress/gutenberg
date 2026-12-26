@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Keep uploads in progress in IndexedDB and offer to resume them after a reload or a browser crash. Set `uploadScope` to identify what is being edited, and pass `uploadId` to `addItems()` to find the upload again ([#79389](https://github.com/WordPress/gutenberg/pull/79389)).
+
 ## 0.47.0 (2026-12-16)
 
 ### Bug Fixes
