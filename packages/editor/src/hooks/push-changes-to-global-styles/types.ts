@@ -52,6 +52,13 @@ export interface BlockAttributesWithStyle {
 	[ key: string ]: unknown;
 }
 
+export interface SiblingBlock {
+	clientId: string;
+	attributes: BlockAttributesWithStyle | null | undefined;
+}
+
+export type ApplyScope = 'global' | 'siblings';
+
 export type BlockUserConfig = NonNullable<
 	NonNullable< GlobalStylesConfig[ 'styles' ] >[ 'blocks' ]
 >[ string ];
