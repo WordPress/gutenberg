@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `useView` remembers the selected density across layout changes until the view is reset ([#89099](https://github.com/WordPress/gutenberg/pull/89099)).
+
 ### Internal
 
 -   `useViewConfig`: Use the public `getViewConfig` selector of `@wordpress/core-data` when it is available, and the private one on older WordPress versions ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).

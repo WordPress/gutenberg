@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   DataViews and DataViewsPicker keep the selected density when switching layouts. Use `view.density` in place of the deprecated `view.layout.density` ([#89099](https://github.com/WordPress/gutenberg/pull/89099)).
 -   DataViews: Use the `--wpds-color-foreground-content-neutral-strong` token for group headings and item titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll ([#88729](https://github.com/WordPress/gutenberg/pull/88729)).
 
