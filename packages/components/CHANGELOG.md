@@ -6,6 +6,7 @@
 
 -   `FocalPointPicker`: Use standard vertical dragging for both position inputs ([#89002](https://github.com/WordPress/gutenberg/pull/89002)).
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   `Placeholder`: Use a lighter border and a larger corner radius ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
 
 ### Bug Fixes
 
@@ -35,6 +36,7 @@
 
 ### Bug Fixes
 
+-   `BorderBoxControl`: Keep the split border controls and their preview on the correct physical side in RTL ([#88063](https://github.com/WordPress/gutenberg/pull/88063)).
 -   `ColorPalette`: Preserve the custom color button's selected color fill and border in forced-colors mode ([#88096](https://github.com/WordPress/gutenberg/pull/88096)).
 -   `Snackbar`: Draw the focus ring inside the snackbar, so it keeps its contrast over any background ([#87996](https://github.com/WordPress/gutenberg/pull/87996)).
 -   `ResizableBox`: Fix handles of a nested `ResizableBox` showing even when `showHandle` is `false` ([#87952](https://github.com/WordPress/gutenberg/pull/87952)).

@@ -13,12 +13,13 @@
 
 ### Bug Fixes
 
+-   Notes: Truncate a collapsed long note so that text and links behind "Show more" are hidden from keyboard and screen reader users, and announce whether the note is expanded ([#81459](https://github.com/WordPress/gutenberg/pull/81459)).
 -   Saving: Fail a save or autosave that gets no response within 60 seconds, instead of staying on "Saving" until the page is reloaded ([#88708](https://github.com/WordPress/gutenberg/pull/88708)).
 -   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).
 -   Post schedule label: Show the full date instead of "Today" or "Tomorrow" when the user's and site's UTC offsets differ on the scheduled date, and show the site's timezone abbreviation for that date ([#88780](https://github.com/WordPress/gutenberg/pull/88780)).
 -   Start page options: Don't open the "Choose a pattern" modal while a welcome guide is showing. The guide introduces the editor itself, so it now takes precedence, and the pattern modal opens once the guide is dismissed ([#81276](https://github.com/WordPress/gutenberg/pull/81276)).
 -   Post transform panel and start-template modal: Don't crash the Template tab of the sidebar or the "Choose a pattern" modal for a new template when they render before the active theme has loaded ([#88990](https://github.com/WordPress/gutenberg/pull/88990)).
--   Notes: Truncate a collapsed long note so that text and links behind "Show more" are hidden from keyboard and screen reader users, and announce whether the note is expanded ([#81459](https://github.com/WordPress/gutenberg/pull/81459)).
+-   Revisions slider: Point the arrows of the older and newer revisions buttons the right way in right-to-left languages ([#89072](https://github.com/WordPress/gutenberg/pull/89072)).
 
 ## 16.4.0 (2026-12-16)
 
