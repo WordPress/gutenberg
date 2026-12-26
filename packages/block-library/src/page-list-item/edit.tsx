@@ -69,7 +69,8 @@ export default function PageListItemEdit( {
 				// Submenus that open on click can unfold inline, unless a viewport changes the menu orientation.
 				'open-inline':
 					openOnClick &&
-					context.submenuDisplay === 'inline' &&
+					( context.submenuDisplay === 'inline' ||
+						context.submenuDisplay === 'row' ) &&
 					hasFixedOrientation,
 				// Must check hover mode explicitly to match PHP elseif structure (index.php:212)
 				'open-on-hover-click':

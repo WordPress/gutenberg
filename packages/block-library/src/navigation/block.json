@@ -54,7 +54,7 @@
 		},
 		"submenuDisplay": {
 			"type": "string",
-			"enum": [ "dropdown", "inline" ],
+			"enum": [ "dropdown", "inline", "row" ],
 			"default": "dropdown"
 		},
 		"overlayMenu": {

@@ -234,7 +234,8 @@ export default function NavigationSubmenuEdit( {
 			// Submenus that open on click can unfold inline, unless a viewport changes the menu orientation.
 			'open-inline':
 				submenuVisibility === 'click' &&
-				context.submenuDisplay === 'inline' &&
+				( context.submenuDisplay === 'inline' ||
+					context.submenuDisplay === 'row' ) &&
 				hasFixedOrientation,
 		} ),
 		style: {

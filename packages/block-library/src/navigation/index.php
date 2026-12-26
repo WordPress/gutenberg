@@ -60,6 +60,23 @@ function block_core_navigation_get_viewport_media_queries() {
 }
 
 /**
+ * Checks whether a Navigation block lays its open submenus out as rows.
+ *
+ * Only menus that are horizontal on every viewport lay submenus out as rows.
+ * A vertical menu with the Row display unfolds its submenus inline instead.
+ *
+ * @since 7.3.0
+ *
+ * @param array $attributes Navigation block attributes.
+ * @return bool Whether open submenus are rows.
+ */
+function block_core_navigation_has_submenu_rows( $attributes ) {
+	return 'row' === ( $attributes['submenuDisplay'] ?? null ) &&
+		'vertical' !== ( $attributes['layout']['orientation'] ?? null ) &&
+		WP_Navigation_Block_Renderer::has_inline_submenus( $attributes );
+}
+
+/**
  * Returns the custom properties used by the Navigation block for a layout.
  *
  * @since 7.1.0
@@ -157,6 +174,7 @@ class WP_Navigation_Block_Renderer {
 	 * Only submenus that open on click can unfold inline, and only in a menu
 	 * whose orientation is the same on every viewport. A vertical menu unfolds
 	 * them under their parent, and a horizontal menu as a column under it.
+	 * Both the Inline and the Row display unfold them inline.
 	 *
 	 * @since 7.3.0
 	 *
@@ -165,7 +183,7 @@ class WP_Navigation_Block_Renderer {
 	 */
 	public static function has_inline_submenus( $attributes ) {
 		if (
-			'inline' !== ( $attributes['submenuDisplay'] ?? null ) ||
+			! in_array( $attributes['submenuDisplay'] ?? null, array( 'inline', 'row' ), true ) ||
 			'click' !== block_core_navigation_get_submenu_visibility( $attributes )
 		) {
 			return false;
@@ -422,6 +440,10 @@ class WP_Navigation_Block_Renderer {
 
 			$tags              = new WP_HTML_Tag_Processor( $inner_blocks_html );
 			$inner_blocks_html = block_core_navigation_add_directives_to_submenu( $tags, $attributes );
+
+			if ( block_core_navigation_has_submenu_rows( $attributes ) ) {
+				$inner_blocks_html = block_core_navigation_add_submenu_row_directives( $inner_blocks_html );
+			}
 		}
 
 		return $inner_blocks_html;
@@ -753,6 +775,10 @@ class WP_Navigation_Block_Renderer {
 		}
 		if ( isset( $attributes['layout']['orientation'] ) && 'vertical' === $attributes['layout']['orientation'] ) {
 			$layout_class .= ' is-vertical';
+		}
+
+		if ( block_core_navigation_has_submenu_rows( $attributes ) ) {
+			$layout_class .= ' has-submenu-rows';
 		}
 
 		if ( isset( $attributes['layout']['flexWrap'] ) && 'nowrap' === $attributes['layout']['flexWrap'] ) {
@@ -1380,6 +1406,12 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 			'class_name' => 'has-child',
 		)
 	) ) {
+		// The items of a Navigation block nested in this one already have
+		// the directives of their own menu.
+		if ( null !== $tags->get_attribute( 'data-wp-interactive' ) ) {
+			continue;
+		}
+
 		// Add directives to the parent `<li>`.
 		$tags->set_attribute( 'data-wp-interactive', 'core/navigation' );
 		// An inline submenu that contains the current page starts open, so
@@ -1432,6 +1464,102 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 		// Iterate through subitems if exist.
 		block_core_navigation_add_directives_to_submenu( $tags, $block_attributes );
 	}
+	return $tags->get_updated_html();
+}
+
+/**
+ * Adds the directives of the Row submenu display to the submenus of a
+ * navigation block, after the other submenu directives.
+ *
+ * Each menu level keeps track of its open row, so that only one row per level
+ * shows at a time, and each submenu item gets an ID to tell whether it is the
+ * open row of its level. A Page List in a menu list renders as a list of its
+ * own, but its items are on the same level, so they share the menu list's
+ * open row. Navigation blocks nested in this one keep their own settings, so
+ * their markup is left as it is.
+ *
+ * @since 7.3.0
+ *
+ * @param string $html Inner blocks markup of the navigation block.
+ *
+ * @return string Markup with the row directives added.
+ */
+function block_core_navigation_add_submenu_row_directives( $html ) {
+	$tags = new WP_HTML_Tag_Processor( $html );
+	// How deep the processor is in Navigation blocks nested in this one.
+	$nested_depth = 0;
+	// For each menu level, whether a row of it starts open.
+	$levels = array();
+	// For each list the processor is in, its menu level, or null when it is
+	// not a menu list.
+	$lists = array();
+
+	while ( $tags->next_tag( array( 'tag_closers' => 'visit' ) ) ) {
+		$tag       = $tags->get_tag();
+		$is_closer = $tags->is_tag_closer();
+
+		if ( 'NAV' === $tag ) {
+			$nested_depth += $is_closer ? -1 : 1;
+			continue;
+		}
+		if ( $nested_depth > 0 ) {
+			continue;
+		}
+
+		if ( 'UL' === $tag ) {
+			if ( $is_closer ) {
+				array_pop( $lists );
+				continue;
+			}
+			$parent_level = empty( $lists ) ? null : end( $lists );
+			if ( $tags->has_class( 'wp-block-page-list' ) && null !== $parent_level ) {
+				// A Page List's items share the level of the menu list it is
+				// in, and its items inherit that list's open row.
+				$lists[] = $parent_level;
+			} elseif (
+				// Only menu lists, not the lists of other blocks in the menu.
+				$tags->has_class( 'wp-block-navigation__container' ) ||
+				$tags->has_class( 'wp-block-page-list' ) ||
+				$tags->has_class( 'wp-block-navigation__submenu-container' )
+			) {
+				$levels[] = false;
+				$lists[]  = count( $levels ) - 1;
+				$tags->set_attribute( 'data-wp-interactive', 'core/navigation' );
+				$tags->set_attribute( 'data-wp-context', '{ "openRow": null }' );
+			} else {
+				$lists[] = null;
+			}
+			continue;
+		}
+
+		if ( $is_closer || 'LI' !== $tag || ! $tags->has_class( 'has-child' ) ) {
+			continue;
+		}
+		$context = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true );
+		if ( ! is_array( $context ) ) {
+			continue;
+		}
+
+		// A row needs an ID to tell whether it is the open row of its level.
+		$context['rowId'] = wp_unique_id( 'submenu-row-' );
+		// Only one row of a level shows at a time, so when two submenus of
+		// one level contain the current page, only the first starts open.
+		$level = empty( $lists ) ? null : end( $lists );
+		if ( null !== $level && ! empty( $context['submenuOpenedBy']['click'] ) ) {
+			if ( $levels[ $level ] ) {
+				$context['submenuOpenedBy']['click'] = false;
+			}
+			$levels[ $level ] = true;
+		}
+		$tags->set_attribute( 'data-wp-context', wp_json_encode( $context ) );
+		// A row needs to know how much room it has in its list, already
+		// before it opens, so it never widens its item.
+		$tags->set_attribute( 'data-wp-init---submenu-row', 'callbacks.fitSubmenuRow' );
+		// Opening a row hides the open row of the same level, which then
+		// closes.
+		$tags->set_attribute( 'data-wp-watch---replaced-row', 'callbacks.closeReplacedRow' );
+	}
+
 	return $tags->get_updated_html();
 }
 

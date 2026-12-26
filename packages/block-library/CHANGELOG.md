@@ -13,6 +13,7 @@
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 -   Navigation: Add a Submenu Display setting to vertical menus, so submenus that open on click can unfold inline instead of floating over the items below them ([#87343](https://github.com/WordPress/gutenberg/pull/87343)).
 -   Navigation: Let horizontal menus unfold submenus inline, as a column under each parent item, and offer the Always submenu visibility for horizontal menus ([#88370](https://github.com/WordPress/gutenberg/pull/88370)).
+-   Navigation: Add a Row option to the Submenu Display setting of horizontal menus, which unfolds each submenu that opens on click as a row under the item that was clicked ([#88376](https://github.com/WordPress/gutenberg/pull/88376)).
 
 ### Bug Fixes
 
