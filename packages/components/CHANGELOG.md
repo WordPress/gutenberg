@@ -17,6 +17,10 @@
 
 -   `CustomGradientPicker`: Keep focus on the gradient bar when the last control point is removed with the "Remove Control Point" link ([#88906](https://github.com/WordPress/gutenberg/pull/88906)).
 
+### Bug Fixes
+
+-   `Tabs`: Draw the selection indicator with a border in both orientations, using the `--wpds-border-width-sm` token for its width, so it is now 2px thick at every screen resolution. It no longer shows as a dot in forced colors mode when no tab is selected, and no longer gets thicker in forced colors mode ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
