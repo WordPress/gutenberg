@@ -1,8 +1,7 @@
-import { useSelect } from '@wordpress/data';
 import { _x, _n, __, sprintf } from '@wordpress/i18n';
 import { count as wordCount } from '@wordpress/wordcount';
 import { createInterpolateElement } from '@wordpress/element';
-import { store as editorStore } from '../../store';
+import usePostContentForStats from '../../hooks/use-post-content-for-stats';
 
 /**
  * Average reading rate - based on average taken from
@@ -17,11 +16,7 @@ const AVERAGE_READING_RATE = 189;
  * @return The rendered TimeToRead component.
  */
 export default function TimeToRead() {
-	const content = useSelect(
-		( select ) =>
-			select( editorStore ).getEditedPostAttribute( 'content' ) as string,
-		[]
-	);
+	const content = usePostContentForStats();
 
 	/*
 	 * translators: If your word count is based on single characters (e.g. East Asian characters),
