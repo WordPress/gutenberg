@@ -1,5 +1,8 @@
 import { getBlockType, store as blocksStore } from '@wordpress/blocks';
-import { PanelBody } from '@wordpress/components';
+import {
+	__experimentalToolsPanel as ToolsPanel,
+	__experimentalToolsPanelItem as ToolsPanelItem,
+} from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { useContext, useMemo } from '@wordpress/element';
@@ -9,6 +12,7 @@ import { useBlockEditingMode } from '../components/block-editing-mode';
 import { store as blockEditorStore } from '../store';
 import { unlock } from '../lock-unlock';
 import BlockContext from '../components/block-context';
+import { useToolsPanelDropdownMenuProps } from '../components/global-styles/utils';
 import { generateFieldsFromAttributes } from './generate-fields-from-attributes';
 import type { AutoGenerateAttribute, AutoRegisterControlsProps } from './types';
 
@@ -46,6 +50,7 @@ function AutoRegisterControls( {
 	setAttributes,
 }: AutoRegisterControlsProps ) {
 	const blockEditingMode = useBlockEditingMode();
+	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const blockContext = useContext( BlockContext );
 
@@ -83,11 +88,11 @@ function AutoRegisterControls( {
 	// The autoGenerateControl marker excludes block support attributes
 	// (which have their own UI) and internal state (role: 'local').
 	// Memoized since blockType.attributes don't change after registration.
-	const { fields, form } = useMemo( () => {
+	const fields = useMemo( () => {
 		if ( ! blockType?.attributes ) {
-			return { fields: [], form: { fields: [] } };
+			return [];
 		}
-		return generateFieldsFromAttributes( blockType.attributes );
+		return generateFieldsFromAttributes( blockType.attributes ).fields;
 	}, [ blockType?.attributes ] );
 
 	if ( blockEditingMode !== 'default' ) {
@@ -100,15 +105,47 @@ function AutoRegisterControls( {
 
 	return (
 		<InspectorControls>
-			<PanelBody title={ __( 'Settings' ) }>
-				<DataForm
-					// The controls only render for a block in the store.
-					data={ attributes! }
-					fields={ fields }
-					form={ form }
-					onChange={ setAttributes }
-				/>
-			</PanelBody>
+			<ToolsPanel
+				label={ __( 'Settings' ) }
+				resetAll={ () => {
+					setAttributes(
+						Object.fromEntries(
+							fields.map( ( field ) => [
+								field.id,
+								blockType?.attributes?.[ field.id ]?.default,
+							] )
+						)
+					);
+				} }
+				dropdownMenuProps={ dropdownMenuProps }
+			>
+				{ fields.map( ( field ) => (
+					<ToolsPanelItem
+						key={ field.id }
+						label={ field.label ?? field.id }
+						hasValue={ () =>
+							attributes?.[ field.id ] !==
+							blockType?.attributes?.[ field.id ]?.default
+						}
+						isShownByDefault
+						onDeselect={ () =>
+							setAttributes( {
+								[ field.id ]:
+									blockType?.attributes?.[ field.id ]
+										?.default,
+							} )
+						}
+					>
+						<DataForm
+							// The controls only render for a block in the store.
+							data={ attributes! }
+							fields={ fields }
+							form={ { fields: [ field.id ] } }
+							onChange={ setAttributes }
+						/>
+					</ToolsPanelItem>
+				) ) }
+			</ToolsPanel>
 		</InspectorControls>
 	);
 }
