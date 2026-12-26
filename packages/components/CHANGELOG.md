@@ -17,6 +17,10 @@
 
 -   `CustomGradientPicker`: Keep focus on the gradient bar when the last control point is removed with the "Remove Control Point" link ([#88906](https://github.com/WordPress/gutenberg/pull/88906)).
 
+### Bug Fixes
+
+-   `Button`: Keep the icon and text of buttons without a hover background visible on hover in Firefox in forced-colors mode ([#88722](https://github.com/WordPress/gutenberg/pull/88722)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
