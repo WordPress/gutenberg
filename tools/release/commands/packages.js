@@ -80,6 +80,7 @@ class NpmReleaseVerificationPendingError extends Error {}
  * @property {SemVer}      minimumVersionBump      The selected minimum version bump.
  * @property {string}      npmReleaseBranch        The selected branch for npm release.
  * @property {ReleaseType} releaseType             The selected release type.
+ * @property {boolean}     [resuming]              Whether the release uses prepared state.
  */
 
 /**
@@ -1252,45 +1253,39 @@ async function deleteNpmReleasePreparedCommit(
 		.split( '\n' )
 		.map( ( line ) => line.trim().split( /\s+/ )[ 1 ] )
 		.filter( Boolean );
-	const tagRefs = preparedRefs.filter( ( ref ) =>
-		ref.startsWith( `${ refs.tags }/` )
+	const isTagRef = ( ref ) => ref.startsWith( `${ refs.tags }/` );
+	const tagRefs = preparedRefs.filter( isTagRef );
+	const stateRefs = preparedRefs.filter( ( ref ) => ! isTagRef( ref ) );
+	/*
+	 * A resume needs the commit ref, the route refs and at least one tag ref,
+	 * so delete them together in the last push.
+	 */
+	const lastTagCount = Math.max(
+		1,
+		NPM_RELEASE_TAG_PUSH_BATCH_SIZE - stateRefs.length
 	);
-	const preparedCommitRef = preparedRefs.find(
-		( ref ) => ref === refs.commit
-	);
-	const refsDeletedWithTags = new Set( tagRefs );
-	const tagRefChunks = chunk(
-		tagRefs,
-		NPM_RELEASE_TAG_PUSH_BATCH_SIZE - ( preparedCommitRef ? 1 : 0 )
-	);
-	for ( const [ index, tagRefChunk ] of tagRefChunks.entries() ) {
-		const refChunk =
-			index === 0 && preparedCommitRef
-				? [ preparedCommitRef, ...tagRefChunk ]
-				: tagRefChunk;
+	for ( const tagRefChunk of chunk(
+		tagRefs.slice( 0, -lastTagCount ),
+		NPM_RELEASE_TAG_PUSH_BATCH_SIZE
+	) ) {
 		await git.raw(
 			'push',
 			'--atomic',
 			'--no-follow-tags',
 			'origin',
 			'--delete',
-			...refChunk
+			...tagRefChunk
 		);
-		if ( index === 0 && preparedCommitRef ) {
-			refsDeletedWithTags.add( preparedCommitRef );
-		}
 	}
-	const stateRefs = preparedRefs.filter(
-		( ref ) => ! refsDeletedWithTags.has( ref )
-	);
-	if ( stateRefs.length ) {
+	const lastRefs = [ ...tagRefs.slice( -lastTagCount ), ...stateRefs ];
+	if ( lastRefs.length ) {
 		await git.raw(
 			'push',
 			'--atomic',
 			'--no-follow-tags',
 			'origin',
 			'--delete',
-			...stateRefs
+			...lastRefs
 		);
 	}
 }
@@ -1950,9 +1945,16 @@ async function finalizePreparedNpmRelease(
 	}
 
 	const commits = [ changelogCommit, publishCommit ].filter( Boolean );
-	await backportCommitsToBranchFn( 'trunk', commits, config );
+	const branches = [ 'trunk' ];
 	if ( config.releaseType === 'latest' && pluginReleaseBranch ) {
-		await backportCommitsToBranchFn( pluginReleaseBranch, commits, config );
+		branches.push( pluginReleaseBranch );
+	}
+	for ( const [ index, branchName ] of branches.entries() ) {
+		await backportCommitsToBranchFn( branchName, commits, {
+			...config,
+			publishCommit,
+			pendingBranches: branches.slice( index + 1 ),
+		} );
 	}
 }
 
@@ -1991,16 +1993,156 @@ async function isEmptyCherryPick( repo ) {
 }
 
 /**
+ * Reports whether the destination contains the release commit or its backport.
+ *
+ * @param {Object} repo       Git client.
+ * @param {string} commitHash Release commit SHA.
+ *
+ * @return {Promise<boolean>} Whether the backport is present.
+ */
+async function isBackportedCommit( repo, commitHash ) {
+	const source = await repo.raw(
+		'log',
+		'-1',
+		'--format=%H',
+		'--extended-regexp',
+		`--grep=^\\(cherry picked from commit ${ commitHash }\\)$`,
+		'HEAD'
+	);
+	if ( source.trim() ) {
+		return true;
+	}
+
+	// Backports without a source hash can match by patch.
+	const result = await repo.raw(
+		'cherry',
+		'HEAD',
+		commitHash,
+		`${ commitHash }^`
+	);
+	return ! result.trim().startsWith( '+' );
+}
+
+/**
+ * Reads the package manifests committed at the destination tip.
+ *
+ * @param {Object} repo Git client.
+ *
+ * @return {Promise<Object[]>} Package manifests.
+ */
+async function readBackportDestinationManifests( repo ) {
+	const paths = await repo.raw(
+		'ls-tree',
+		'-r',
+		'-z',
+		'--name-only',
+		'HEAD',
+		'--',
+		'packages'
+	);
+	return Promise.all(
+		paths
+			.split( '\0' )
+			.filter( ( file ) =>
+				/^packages\/[^/]+\/package\.json$/.test( file )
+			)
+			.map( async ( file ) =>
+				JSON.parse( await repo.raw( 'show', `HEAD:${ file }` ) )
+			)
+	);
+}
+
+/**
+ * Checks the package names and versions at the destination tip.
+ *
+ * @param {Object} repo          Git client.
+ * @param {string} branchName    Destination branch.
+ * @param {string} publishCommit Prepared version commit SHA.
+ */
+async function verifyBackportedPackageVersions(
+	repo,
+	branchName,
+	publishCommit
+) {
+	const parent = `${ publishCommit }^`;
+	const manifestChanges = ( from, to ) =>
+		repo.diffSummary( [
+			'--name-status',
+			'--no-renames',
+			from,
+			to,
+			'--',
+			':(glob)packages/*/package.json',
+		] );
+	const published = await manifestChanges( parent, publishCommit );
+	const destination = await manifestChanges( publishCommit, 'HEAD' );
+	const differences = new Map(
+		destination.files.map( ( { file, status } ) => [ file, status ] )
+	);
+	let destinationManifests;
+
+	for ( const { file, status } of published.files ) {
+		if ( status === 'D' || ! differences.has( file ) ) {
+			continue;
+		}
+
+		const readManifest = async ( ref ) =>
+			JSON.parse( await repo.raw( 'show', `${ ref }:${ file }` ) );
+		const { name, version } = await readManifest( publishCommit );
+		if (
+			status !== 'A' &&
+			( await readManifest( parent ) ).version === version
+		) {
+			continue;
+		}
+
+		let actual;
+		if ( differences.get( file ) === 'D' ) {
+			destinationManifests ??=
+				await readBackportDestinationManifests( repo );
+			const matches = destinationManifests.filter(
+				( manifest ) => manifest.name === name
+			);
+			if ( matches.length > 1 ) {
+				throw new Error(
+					`Backport to "${ branchName }" expected ${ name }@${ version }, found multiple manifests for ${ name }.`
+				);
+			}
+			actual = matches[ 0 ];
+		} else {
+			actual = await readManifest( 'HEAD' );
+		}
+		if ( ! actual || actual.name !== name || actual.version !== version ) {
+			const found = actual
+				? `${ actual.name }@${ actual.version }`
+				: 'no package manifest';
+			throw new Error(
+				`Backport to "${ branchName }" expected ${ name }@${ version }, found ${ found }.`
+			);
+		}
+	}
+}
+
+/**
  * Backports commits from the release branch to the selected branch.
  *
- * @param {string}           branchName Selected branch name.
- * @param {string[]}         commits    The list of commits to backport.
- * @param {WPPackagesConfig} config     Command config.
+ * @param {string}                                                                   branchName Selected branch name.
+ * @param {string[]}                                                                 commits    Commits in cherry-pick order.
+ * @param {WPPackagesConfig & { publishCommit: ?string, pendingBranches: string[] }} config     Backport config.
  */
 async function backportCommitsToBranch(
 	branchName,
 	commits,
-	{ abortMessage, gitWorkingDirectoryPath, interactive }
+	{
+		abortMessage,
+		gitWorkingDirectoryPath,
+		interactive,
+		npmReleaseBranch,
+		pendingBranches = [],
+		publishCommit,
+		releaseType,
+		resuming,
+	}
 ) {
 	if ( commits.length === 0 ) {
 		return;
@@ -2018,30 +2160,58 @@ async function backportCommitsToBranch(
 
 	const repo = simpleGit( gitWorkingDirectoryPath );
 
-	/*
-	 * Reset any local changes and replace them with the origin branch's copy.
-	 *
-	 * Perform an additional fetch to ensure that when we push our changes that
-	 * it's very unlikely that new commits could have appeared at the origin
-	 * HEAD between when we started running this script and now when we're
-	 * pushing our changes back upstream.
-	 */
-	await repo.fetch().checkout( branchName ).pull( 'origin', branchName );
+	// Retry detection searches Git history for previous backports.
+	if (
+		resuming &&
+		( await repo.raw( 'rev-parse', '--is-shallow-repository' ) ).trim() ===
+			'true'
+	) {
+		await repo.fetch( 'origin', branchName, [
+			'--unshallow',
+			'--no-tags',
+		] );
+	} else {
+		await repo.fetch();
+	}
+	await repo.checkout( branchName ).pull( 'origin', branchName );
 
 	for ( const commitHash of commits ) {
-		try {
-			await repo.raw( 'cherry-pick', commitHash );
-		} catch ( error ) {
-			if ( ! ( await isEmptyCherryPick( repo ) ) ) {
-				throw error;
+		if ( ! (
+			resuming && ( await isBackportedCommit( repo, commitHash ) )
+		) ) {
+			try {
+				await repo.raw( 'cherry-pick', '-x', commitHash );
+				continue;
+			} catch ( error ) {
+				if ( ! ( await isEmptyCherryPick( repo ) ) ) {
+					throw error;
+				}
+				await repo.raw( 'cherry-pick', '--skip' );
 			}
-			await repo.raw( 'cherry-pick', '--skip' );
-			log(
-				`>> Commit ${ commitHash } is already backported to "${ branchName }".`
+		}
+		log(
+			`>> Commit ${ commitHash } is already backported to "${ branchName }".`
+		);
+	}
+
+	if ( resuming ) {
+		try {
+			await verifyBackportedPackageVersions(
+				repo,
+				branchName,
+				publishCommit
+			);
+		} catch ( error ) {
+			const { base } = getNpmReleasePreparedRefs( npmReleaseBranch );
+			const pending = pendingBranches.length
+				? ` Also check the remaining backport destinations (${ pendingBranches.join( ', ' ) }).`
+				: '';
+			throw new Error(
+				`${ error.message }\nPrepared release refs were retained. Inspect them with \`git ls-remote --refs origin "${ base }/*"\`. Compare origin/${ branchName } with the prepared version commit ${ publishCommit } and reconcile the backport.${ pending } Resume with release type "${ releaseType }".`,
+				{ cause: error }
 			);
 		}
 	}
-
 	const backportTip = await repo.revparse( [ 'HEAD' ] );
 	await repo.push( 'origin', branchName );
 	await repo.fetch( 'origin', branchName );
@@ -2115,6 +2285,7 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 	}
 
 	let releaseState = await resumePreparedNpmReleaseFn( config );
+	const resuming = Boolean( releaseState );
 	if ( ! releaseState ) {
 		releaseState = await prepareNpmReleaseFn( config );
 		releaseState.publishCommit = await publishPreparedPackagesToNpmFn(
@@ -2122,7 +2293,7 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 			releaseState
 		);
 	}
-	await finalizePreparedNpmReleaseFn( config, releaseState );
+	await finalizePreparedNpmReleaseFn( { ...config, resuming }, releaseState );
 	await deletePreparedCommitFn(
 		config.gitWorkingDirectoryPath,
 		config.npmReleaseBranch

@@ -1,7 +1,8 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 const require = createRequire( import.meta.url );
 const { simpleGit } = require( 'simple-git' );
@@ -223,10 +224,14 @@ describe( 'finalizePreparedNpmRelease', () => {
 			);
 
 			expect( backportCommitsToBranchFn.mock.calls ).toEqual(
-				expectedBranches.map( ( branch ) => [
+				expectedBranches.map( ( branch, index ) => [
 					branch,
 					commits,
-					config,
+					{
+						...config,
+						publishCommit: commits[ 1 ],
+						pendingBranches: expectedBranches.slice( index + 1 ),
+					},
 				] )
 			);
 		}
@@ -284,10 +289,10 @@ describe( 'runPackagesRelease', () => {
 			releaseState
 		);
 		expect( finalizePreparedNpmReleaseFn ).toHaveBeenCalledTimes( 1 );
-		expect( finalizePreparedNpmReleaseFn ).toHaveBeenCalledWith( config, {
-			changelogCommit: 'changelog-sha',
-			publishCommit: 'publish-sha',
-		} );
+		expect( finalizePreparedNpmReleaseFn ).toHaveBeenCalledWith(
+			{ ...config, resuming: false },
+			{ changelogCommit: 'changelog-sha', publishCommit: 'publish-sha' }
+		);
 		expect(
 			prepareNpmReleaseFn.mock.invocationCallOrder[ 0 ]
 		).toBeLessThan(
@@ -364,7 +369,7 @@ describe( 'runPackagesRelease', () => {
 		expect( prepareNpmReleaseFn ).not.toHaveBeenCalled();
 		expect( publishPreparedPackagesToNpmFn ).not.toHaveBeenCalled();
 		expect( finalizePreparedNpmReleaseFn ).toHaveBeenCalledWith(
-			config,
+			{ ...config, resuming: true },
 			releaseState
 		);
 		expect( deletePreparedCommitFn ).toHaveBeenCalledWith(
@@ -1736,6 +1741,7 @@ describe( 'prepared release refs', () => {
 			cleanup: () => rm( root, { recursive: true, force: true } ),
 			git,
 			remote: simpleGit( remotePath ),
+			remotePath,
 			repositoryPath,
 		};
 	}
@@ -1795,7 +1801,7 @@ describe( 'prepared release refs', () => {
 		);
 	} );
 
-	it( 'deletes the prepared commit marker with the first tag batch', async () => {
+	it( 'deletes the prepared commit marker in the last push with the route refs and a tag', async () => {
 		const refs = getNpmReleasePreparedRefs( 'wp/latest' );
 		const tagRef = `${ refs.tags }/@wordpress/a11y@4.54.0`;
 		const releaseTypeRef = `${ refs.releaseType }/latest`;
@@ -1809,20 +1815,59 @@ describe( 'prepared release refs', () => {
 						`prepared-sha\t${ releaseTypeRef }`,
 					].join( '\n' )
 				)
-				.mockResolvedValueOnce()
-				.mockRejectedValueOnce( new Error( 'state cleanup failed' ) ),
+				.mockResolvedValueOnce(),
 		};
 
 		await expect(
 			deleteNpmReleasePreparedCommit( '/repo', 'wp/latest', { git } )
-		).rejects.toThrow( 'state cleanup failed' );
+		).resolves.toBeUndefined();
 		expect( git.raw.mock.calls[ 1 ] ).toEqual(
-			expect.arrayContaining( [ refs.commit, tagRef ] )
+			expect.arrayContaining( [
+				'--atomic',
+				refs.commit,
+				tagRef,
+				releaseTypeRef,
+			] )
 		);
-		expect( git.raw.mock.calls[ 2 ] ).toEqual(
-			expect.arrayContaining( [ releaseTypeRef ] )
+		expect( git.raw ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'keeps the prepared commit marker and route refs when an earlier tag batch fails', async () => {
+		const refs = getNpmReleasePreparedRefs( 'wp/latest' );
+		const stateRefs = [
+			refs.commit,
+			`${ refs.pluginReleaseBranch }/release/23.9`,
+			`${ refs.releaseType }/latest`,
+		];
+		const tagRefs = Array.from(
+			{ length: 60 },
+			( _, index ) => `${ refs.tags }/tag-${ index }`
 		);
-		expect( git.raw.mock.calls[ 2 ] ).not.toContain( refs.commit );
+		const git = {
+			raw: vi
+				.fn()
+				.mockResolvedValueOnce(
+					[ ...stateRefs, ...tagRefs ]
+						.map( ( ref ) => `prepared-sha\t${ ref }` )
+						.join( '\n' )
+				)
+				.mockResolvedValueOnce()
+				.mockRejectedValueOnce( new Error( 'tag batch failed' ) ),
+		};
+
+		await expect(
+			deleteNpmReleasePreparedCommit( '/repo', 'wp/latest', { git } )
+		).rejects.toThrow( 'tag batch failed' );
+		const deletions = git.raw.mock.calls
+			.slice( 1 )
+			.map( ( call ) => call.slice( call.indexOf( '--delete' ) + 1 ) );
+		expect(
+			deletions.flat().filter( ( ref ) => stateRefs.includes( ref ) )
+		).toEqual( [] );
+		expect( deletions ).toHaveLength( 2 );
+		for ( const deleted of deletions ) {
+			expect( deleted.length ).toBeLessThanOrEqual( 25 );
+		}
 	} );
 
 	it( 'cleans annotated package tags from a real scratch remote', async () => {
@@ -1867,6 +1912,191 @@ describe( 'prepared release refs', () => {
 			await fixture.cleanup();
 		}
 	} );
+
+	it(
+		'resumes a release whose prepared ref cleanup failed part way',
+		{ timeout: 30_000 },
+		async () => {
+			const fixture = await createGitFixture();
+			const npmReleaseBranch = 'wp/latest';
+			// More package tags than one deletion push holds.
+			const packageTags = Array.from(
+				{ length: 30 },
+				( _, index ) => `@wordpress/package-${ index }@1.0.1`
+			);
+			const packagePath = 'packages/release-package';
+			const writePackageFile = async ( file, content ) => {
+				await writeFile(
+					join( fixture.repositoryPath, packagePath, file ),
+					content
+				);
+				await fixture.git.add( `${ packagePath }/${ file }` );
+			};
+			const writeVersion = ( version ) =>
+				writePackageFile(
+					'package.json',
+					JSON.stringify(
+						{ name: 'release-package', private: false, version },
+						null,
+						2
+					) + '\n'
+				);
+			const listPreparedRefs = async () =>
+				(
+					await fixture.remote.raw(
+						'for-each-ref',
+						'--format=%(refname)',
+						'refs/npm-release'
+					)
+				)
+					.split( '\n' )
+					.filter( Boolean );
+			const config = {
+				gitWorkingDirectoryPath: fixture.repositoryPath,
+				interactive: false,
+				npmReleaseBranch,
+				releaseType: 'bugfix',
+			};
+
+			try {
+				await fixture.git.raw( 'branch', '-M', 'trunk' );
+				await mkdir( join( fixture.repositoryPath, packagePath ), {
+					recursive: true,
+				} );
+				await writeVersion( '1.0.0' );
+				await fixture.git.commit( 'Base version' );
+				await fixture.git.push( 'origin', 'trunk' );
+
+				const deletionPushes = [];
+				const failSecondDeletionPush = {
+					raw: ( ...args ) => {
+						if (
+							args[ 0 ] === 'push' &&
+							args.includes( '--delete' )
+						) {
+							deletionPushes.push(
+								args.slice( args.indexOf( '--delete' ) + 1 )
+							);
+							if ( deletionPushes.length === 2 ) {
+								return Promise.reject(
+									new Error( 'deletion push failed' )
+								);
+							}
+						}
+						return fixture.git.raw( ...args );
+					},
+				};
+				await expect(
+					runPackagesRelease( config, [], {
+						deletePreparedCommitFn: ( ...args ) =>
+							deleteNpmReleasePreparedCommit( ...args, {
+								git: failSecondDeletionPush,
+							} ),
+						prepareNpmReleaseFn: async () => {
+							await fixture.git.checkoutLocalBranch(
+								npmReleaseBranch
+							);
+							await writePackageFile(
+								'CHANGELOG.md',
+								'## 1.0.1\n'
+							);
+							await fixture.git.commit(
+								'Update changelog files'
+							);
+							return {
+								changelogCommit:
+									await fixture.git.revparse( 'HEAD' ),
+							};
+						},
+						publishPreparedPackagesToNpmFn: async () => {
+							await writeVersion( '1.0.1' );
+							await fixture.git.commit(
+								'chore(release): publish'
+							);
+							const publishCommit =
+								await fixture.git.revparse( 'HEAD' );
+							for ( const tagName of packageTags ) {
+								await fixture.git.raw(
+									'tag',
+									'-a',
+									tagName,
+									'-m',
+									tagName
+								);
+							}
+							await pushNpmReleasePreparedCommit(
+								{
+									gitWorkingDirectoryPath:
+										fixture.repositoryPath,
+									npmReleaseBranch,
+									packageTags,
+									pluginReleaseBranch: null,
+									publishCommit,
+									releaseType: 'bugfix',
+								},
+								{ git: fixture.git }
+							);
+							await fixture.git.push( [
+								'origin',
+								npmReleaseBranch,
+								...packageTags.map( getTagRefspec ),
+							] );
+							return publishCommit;
+						},
+					} )
+				).rejects.toThrow( 'deletion push failed' );
+				expect( console ).toHaveLogged();
+
+				expect( deletionPushes ).toHaveLength( 2 );
+				for ( const deleted of deletionPushes ) {
+					expect( deleted.length ).toBeLessThanOrEqual( 25 );
+				}
+				await expect( listPreparedRefs() ).resolves.not.toEqual( [] );
+				const trunkTip =
+					await fixture.remote.revparse( 'refs/heads/trunk' );
+
+				const resumePath = join( fixture.repositoryPath, 'resume' );
+				await fixture.git.clone(
+					pathToFileURL( fixture.remotePath ).href,
+					resumePath,
+					{ '--depth': 1, '--branch': 'trunk' }
+				);
+				const resume = simpleGit( resumePath );
+				await resume.addConfig( 'user.name', 'Release test' );
+				await resume.addConfig(
+					'user.email',
+					'release-test@example.com'
+				);
+				const prepareNpmReleaseFn = vi
+					.fn()
+					.mockRejectedValue(
+						new Error( 'The retry prepared a new release.' )
+					);
+				await runPackagesRelease(
+					{ ...config, gitWorkingDirectoryPath: resumePath },
+					[],
+					{ prepareNpmReleaseFn }
+				);
+				expect( console ).toHaveLogged();
+
+				await expect( listPreparedRefs() ).resolves.toEqual( [] );
+				await expect(
+					fixture.remote.revparse( 'refs/heads/trunk' )
+				).resolves.toBe( trunkTip );
+				await expect(
+					fixture.remote.raw(
+						'log',
+						'--format=%s',
+						'refs/heads/trunk'
+					)
+				).resolves.toBe(
+					'chore(release): publish\nUpdate changelog files\nBase version\nInitial commit\n'
+				);
+			} finally {
+				await fixture.cleanup();
+			}
+		}
+	);
 
 	it( 'does not follow public tags while pushing scratch refs', async () => {
 		const fixture = await createGitFixture();
@@ -1966,6 +2196,421 @@ describe( 'prepared release refs', () => {
 			await fixture.cleanup();
 		}
 	} );
+
+	it(
+		'records source hashes on backports and skips them on a shallow retry',
+		{ timeout: 15_000 },
+		async () => {
+			const fixture = await createGitFixture();
+			const manifest = 'packages/release-package/package.json';
+			const manifestPath = join( fixture.repositoryPath, manifest );
+			const writeVersion = async (
+				version,
+				description = 'Test package'
+			) => {
+				await writeFile(
+					manifestPath,
+					JSON.stringify(
+						{
+							description,
+							name: 'release-package',
+							private: false,
+							version,
+						},
+						null,
+						2
+					) + '\n'
+				);
+				await fixture.git.add( manifest );
+			};
+
+			try {
+				await fixture.git.raw( 'branch', '-M', 'trunk' );
+				await mkdir( dirname( manifestPath ), { recursive: true } );
+				await writeVersion( '0.9.0' );
+				await fixture.git.commit( 'Base version' );
+				await fixture.git.checkoutLocalBranch( 'release-source' );
+				await writeVersion( '1.0.0' );
+				await fixture.git.commit( 'Version 1.0.0' );
+				const firstCommit = await fixture.git.revparse( 'HEAD' );
+				await writeVersion( '1.0.1' );
+				await fixture.git.commit( 'Version 1.0.1' );
+				const publishCommit = await fixture.git.revparse( 'HEAD' );
+				const releaseCommits = [ firstCommit, publishCommit ];
+				await fixture.git.push( 'origin', 'release-source' );
+
+				await fixture.git.checkout( 'trunk' );
+				await writeVersion( '0.9.0', 'Trunk description' );
+				await fixture.git.commit( 'Trunk description' );
+				const trunkBase = await fixture.git.revparse( 'HEAD' );
+				await fixture.git.push( 'origin', 'trunk' );
+
+				await backportCommitsToBranch( 'trunk', releaseCommits, {
+					gitWorkingDirectoryPath: fixture.repositoryPath,
+					interactive: false,
+				} );
+				expect( console ).toHaveLogged();
+
+				const remoteTrunk = 'refs/heads/trunk';
+				const trunkTip = await fixture.remote.revparse( remoteTrunk );
+				const messages = await fixture.remote.raw(
+					'log',
+					'--format=%B',
+					`${ trunkBase }..${ remoteTrunk }`
+				);
+				for ( const hash of releaseCommits ) {
+					expect( messages.split( '\n' ) ).toContain(
+						`(cherry picked from commit ${ hash })`
+					);
+				}
+				await expect(
+					fixture.git.raw( 'cherry', 'trunk', 'release-source' )
+				).resolves.toBe( `+ ${ firstCommit }\n+ ${ publishCommit }\n` );
+
+				const resumePath = join( fixture.repositoryPath, 'resume' );
+				await fixture.git.clone(
+					pathToFileURL( fixture.remotePath ).href,
+					resumePath,
+					{ '--depth': 1, '--branch': 'trunk' }
+				);
+				const resume = simpleGit( resumePath );
+				await resume.addConfig( 'grep.patternType', 'basic' );
+				await resume.addConfig( 'user.name', 'Release test' );
+				await resume.addConfig(
+					'user.email',
+					'release-test@example.com'
+				);
+				await resume.fetch( 'origin', 'release-source' );
+				await expect(
+					resume.revparse( '--is-shallow-repository' )
+				).resolves.toBe( 'true' );
+
+				await expect(
+					backportCommitsToBranch( 'trunk', releaseCommits, {
+						gitWorkingDirectoryPath: resumePath,
+						interactive: false,
+						publishCommit,
+						resuming: true,
+					} )
+				).resolves.toBeUndefined();
+				expect( console ).toHaveLogged();
+
+				await expect(
+					fixture.remote.revparse( remoteTrunk )
+				).resolves.toBe( trunkTip );
+				await expect(
+					fixture.remote.raw(
+						'log',
+						'--format=%s',
+						`${ trunkBase }..${ remoteTrunk }`
+					)
+				).resolves.toBe( 'Version 1.0.1\nVersion 1.0.0\n' );
+			} finally {
+				await fixture.cleanup();
+			}
+		}
+	);
+
+	it.each( [
+		{ scenario: 'one completed backport', backportedCount: 1 },
+		{
+			scenario: 'one completed backport with different patch context',
+			backportedCount: 1,
+			changedContext: true,
+		},
+		{
+			scenario: 'two completed backports without source hashes',
+			backportedCount: 2,
+		},
+		{
+			scenario: 'two completed backports with different patch context',
+			backportedCount: 2,
+			changedContext: true,
+		},
+		{
+			scenario: 'a conflicting version commit',
+			backportedCount: 1,
+			change: 'conflict',
+			expectedError: expect.any( String ),
+		},
+		{
+			scenario: 'a reverted version backport without a source hash',
+			backportedCount: 2,
+			change: 'revert',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found release-package@1.0.0.',
+		},
+		{
+			scenario: 'a reverted version backport with a source hash',
+			backportedCount: 2,
+			changedContext: true,
+			change: 'revert',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found release-package@1.0.0.',
+		},
+		{
+			scenario: 'a renamed package after both backports',
+			backportedCount: 2,
+			change: 'rename',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found renamed-package@1.0.1.',
+		},
+		{
+			scenario: 'a renamed package before the version backport',
+			backportedCount: 1,
+			change: 'rename',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found renamed-package@1.0.1.',
+		},
+		{
+			scenario: 'a deleted package manifest after both backports',
+			backportedCount: 2,
+			change: 'remove',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found no package manifest.',
+		},
+		{
+			scenario: 'a package moved before the version backport',
+			backportedCount: 1,
+			change: 'move',
+		},
+		{
+			scenario: 'a package moved after both backports',
+			backportedCount: 2,
+			changedContext: true,
+			change: 'move',
+		},
+		{
+			scenario: 'a moved package with a reverted version backport',
+			backportedCount: 2,
+			changedContext: true,
+			change: 'move-and-revert',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found release-package@1.0.0.',
+		},
+		{
+			scenario: 'multiple matches for a moved package',
+			backportedCount: 2,
+			change: 'ambiguous-move',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found multiple manifests for release-package.',
+		},
+	] )(
+		'resumes from a shallow checkout with $scenario',
+		{ timeout: 15_000 },
+		async ( {
+			backportedCount,
+			changedContext,
+			change,
+			expectedError,
+		} ) => {
+			const fixture = await createGitFixture();
+			const manifest = 'packages/release-package/package.json';
+			const manifestPath = join( fixture.repositoryPath, manifest );
+			const moved = [
+				'move',
+				'move-and-revert',
+				'ambiguous-move',
+			].includes( change );
+			const movedManifest = 'packages/moved-package/package.json';
+			const conflict = change === 'conflict';
+			const writeVersion = async (
+				version,
+				description = 'Test package',
+				name = 'release-package'
+			) => {
+				await writeFile(
+					manifestPath,
+					JSON.stringify(
+						{ description, name, private: false, version },
+						null,
+						2
+					) + '\n'
+				);
+				await fixture.git.add( manifest );
+			};
+			try {
+				await fixture.git.raw( 'branch', '-M', 'trunk' );
+				await mkdir( dirname( manifestPath ), {
+					recursive: true,
+				} );
+				await writeVersion( '0.9.0' );
+				await fixture.git.commit( 'Base version' );
+				await fixture.git.checkoutLocalBranch( 'release-source' );
+				const releaseCommits = [];
+				for ( const version of [ '1.0.0', '1.0.1' ] ) {
+					await writeVersion( version );
+					const { commit } = await fixture.git.commit(
+						`Version ${ version }`
+					);
+					releaseCommits.push( commit );
+				}
+				await fixture.git.push( 'origin', 'release-source' );
+				await fixture.git.checkout( 'trunk' );
+				if ( changedContext ) {
+					await writeVersion( '0.9.0', 'Trunk description' );
+				}
+				await writeFile(
+					join( fixture.repositoryPath, 'trunk.txt' ),
+					'trunk\n'
+				);
+				await fixture.git.add( 'trunk.txt' );
+				await fixture.git.commit( 'Trunk change' );
+				await fixture.git.raw(
+					'cherry-pick',
+					...( changedContext ? [ '-x' ] : [] ),
+					...releaseCommits.slice( 0, backportedCount )
+				);
+				if ( conflict ) {
+					await writeVersion( '1.0.2' );
+					await fixture.git.commit( 'Conflicting version' );
+				} else if ( change === 'revert' ) {
+					await fixture.git.raw( 'revert', '--no-edit', 'HEAD' );
+				} else if ( change === 'rename' ) {
+					await writeVersion(
+						backportedCount === 1 ? '1.0.0' : '1.0.1',
+						'Test package',
+						'renamed-package'
+					);
+					await fixture.git.commit( 'Rename package' );
+				} else if ( change === 'remove' ) {
+					await fixture.git.rm( manifest );
+					await fixture.git.commit( 'Remove package' );
+				} else if ( moved ) {
+					const versionBackport =
+						await fixture.git.revparse( 'HEAD' );
+					await mkdir(
+						join( fixture.repositoryPath, dirname( movedManifest ) )
+					);
+					await fixture.git.mv( manifest, movedManifest );
+					if ( change === 'ambiguous-move' ) {
+						const duplicate = 'packages/duplicate/package.json';
+						await mkdir(
+							join( fixture.repositoryPath, dirname( duplicate ) )
+						);
+						await writeFile(
+							join( fixture.repositoryPath, duplicate ),
+							await fixture.git.show( [ `HEAD:${ manifest }` ] )
+						);
+						await fixture.git.add( duplicate );
+					}
+					await fixture.git.commit( 'Move package' );
+					if ( change === 'move-and-revert' ) {
+						await fixture.git.raw(
+							'revert',
+							'--no-edit',
+							versionBackport
+						);
+					}
+				}
+				const trunkTip = await fixture.git.revparse( 'HEAD' );
+				await fixture.git.push( 'origin', 'trunk' );
+				const expectedCherry = releaseCommits.map( ( hash, index ) => {
+					const equivalent =
+						! changedContext && index < backportedCount;
+					return `${ equivalent ? '-' : '+' } ${ hash }\n`;
+				} );
+				await expect(
+					fixture.git.raw( 'cherry', 'trunk', 'release-source' )
+				).resolves.toBe( expectedCherry.join( '' ) );
+
+				const resumePath = join( fixture.repositoryPath, 'resume' );
+				await fixture.git.clone(
+					pathToFileURL( fixture.remotePath ).href,
+					resumePath,
+					{
+						'--depth': 1,
+						'--branch': 'trunk',
+					}
+				);
+				const resume = simpleGit( resumePath );
+				await resume.addConfig( 'user.name', 'Release test' );
+				await resume.addConfig(
+					'user.email',
+					'release-test@example.com'
+				);
+				await resume.fetch( 'origin', 'release-source' );
+				if ( change === 'move-and-revert' ) {
+					await writeFile(
+						join( resumePath, movedManifest ),
+						await fixture.git.show( [
+							`release-source:${ manifest }`,
+						] )
+					);
+				}
+
+				const retry = backportCommitsToBranch(
+					'trunk',
+					releaseCommits,
+					{
+						gitWorkingDirectoryPath: resumePath,
+						interactive: false,
+						npmReleaseBranch: 'wp/latest',
+						releaseType: 'latest',
+						resuming: true,
+						publishCommit: releaseCommits[ 1 ],
+						pendingBranches: [ 'release/23.5' ],
+					}
+				);
+				const error = await retry.catch( ( failure ) => failure );
+				expect( console ).toHaveLogged();
+				expect( error?.message.split( '\n' )[ 0 ] ).toEqual(
+					expectedError
+				);
+				const recoverySteps = [
+					'Prepared release refs were retained',
+					'git ls-remote --refs origin "refs/npm-release/wp-latest/*"',
+					'release/23.5',
+					'with release type "latest"',
+				];
+				expect(
+					recoverySteps.filter( ( step ) =>
+						error?.message.includes( step )
+					)
+				).toEqual( expectedError && ! conflict ? recoverySteps : [] );
+				expect( error?.message ?? '' ).not.toContain( '--delete' );
+				await expect(
+					resume.raw( 'diff', '--name-only', '--diff-filter=U' )
+				).resolves.toBe( conflict ? `${ manifest }\n` : '' );
+				const cherryPickHead = await resume
+					.revparse( [ 'CHERRY_PICK_HEAD' ] )
+					.catch( () => null );
+				expect( cherryPickHead ).toBe(
+					conflict ? releaseCommits[ 1 ] : null
+				);
+
+				const publishesVersion =
+					backportedCount === 1 && ! expectedError;
+				await expect(
+					fixture.remote.revparse( 'refs/heads/trunk' )
+				).resolves.toBe(
+					publishesVersion
+						? await resume.revparse( 'HEAD' )
+						: trunkTip
+				);
+				const subjects = await fixture.remote.raw(
+					'log',
+					'--format=%s',
+					`${ trunkTip }..refs/heads/trunk`
+				);
+				expect( subjects.trim() ).toBe(
+					publishesVersion ? 'Version 1.0.1' : ''
+				);
+				const actual = expectedError
+					? null
+					: JSON.parse(
+							await fixture.remote.show( [
+								`refs/heads/trunk:${ moved ? movedManifest : manifest }`,
+							] )
+						);
+				expect( actual && [ actual.name, actual.version ] ).toEqual(
+					expectedError ? null : [ 'release-package', '1.0.1' ]
+				);
+			} finally {
+				await fixture.cleanup();
+			}
+		}
+	);
 
 	it( 'rejects a prepared release created by a different route', async () => {
 		const git = { fetch: vi.fn(), checkout: vi.fn() };
