@@ -69,6 +69,10 @@ declare module './base-entity-records' {
 			 * Whether the theme is a block-based theme.
 			 */
 			is_block_theme: boolean;
+			/**
+			 * Whether the theme has a theme.json file.
+			 */
+			has_theme_json: boolean;
 		}
 
 		export type ThemeStatus = 'active' | 'inactive';

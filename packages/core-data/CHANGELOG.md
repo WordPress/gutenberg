@@ -8,6 +8,7 @@
 
 ### Enhancements
 
+-   Add the `has_theme_json` property to the `Theme` entity type ([#69857](https://github.com/WordPress/gutenberg/pull/69857)).
 -   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ## 9.4.0 (2026-12-16)
