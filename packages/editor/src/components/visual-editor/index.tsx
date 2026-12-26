@@ -8,7 +8,13 @@ import {
 	RecursionProvider,
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
-import { useEffect, useRef, useMemo, useState } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useMemo,
+	useState,
+} from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { parse, type Block } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
@@ -238,6 +244,14 @@ function VisualEditor( {
 	}, [] );
 
 	const localRef = useRef< HTMLElement >( null );
+	const [ dropZoneElement, setDropZoneElement ] = useState<
+		HTMLElement | undefined
+	>( undefined );
+	// Pass in the html element of the iframe so the drop zone extends to the
+	// edges of the iframe.
+	const dropZoneRef = useCallback( ( node: HTMLElement | null ) => {
+		setDropZoneElement( node?.parentElement ?? undefined );
+	}, [] );
 	const [ globalLayoutSettings ] = useSettings( 'layout' ) as [
 		Record< string, unknown > | undefined,
 	];
@@ -502,6 +516,7 @@ function VisualEditor( {
 	const typewriterRef = useTypewriter();
 	contentRef = useMergeRefs( [
 		localRef,
+		dropZoneRef,
 		contentRef,
 		renderingMode === 'post-only' ? typewriterRef : null,
 		useFlashEditableBlocks( {
@@ -617,13 +632,7 @@ function VisualEditor( {
 								}
 							) }
 							layout={ blockListLayout }
-							dropZoneElement={
-								// Pass in the html element of the iframe to
-								// ensure the drop zone extends to the edges of
-								// the iframe.
-								localRef.current?.parentNode as
-									HTMLElement | undefined
-							}
+							dropZoneElement={ dropZoneElement }
 							__unstableDisableDropZone={
 								// In template preview mode, disable drop zones at the root of the template.
 								renderingMode === 'template-locked'

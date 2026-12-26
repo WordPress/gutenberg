@@ -67,6 +67,21 @@
 		}
 	}
 
+	// Empty block lists skip BlockDropZonePopover, so the ghost block draws
+	// the matching theme-colored drop overlay itself.
+	.block-editor-block-list__block.is-drop-target::after {
+		content: "";
+		position: absolute;
+		z-index: 1;
+		pointer-events: none;
+		inset: 0;
+		background-color: var(--wp-admin-theme-color);
+		border-radius: var(--wpds-border-radius-sm);
+
+		// Show outline in high contrast mode.
+		outline: 2px solid transparent;
+	}
+
 	// Block highlight, and navigation mode, and focus, and hover where the
 	// grab cursor shows what a drag would take.
 	// This piece of code has gone back and forth between using a pseudo element
