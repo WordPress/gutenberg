@@ -492,7 +492,7 @@ class Tests_Notes_Followers extends WP_UnitTestCase {
 
 		try {
 			gutenberg_handle_note_unfollow();
-			$this->fail( 'Expected wp_die() confirmation.' );
+			self::fail( 'Expected wp_die() confirmation.' );
 		} catch ( WPDieException $e ) {
 			$this->assertStringContainsString( 'no longer be notified', $e->getMessage() );
 		} finally {
@@ -518,7 +518,7 @@ class Tests_Notes_Followers extends WP_UnitTestCase {
 
 		try {
 			gutenberg_handle_note_unfollow();
-			$this->fail( 'Expected wp_die() rejection.' );
+			self::fail( 'Expected wp_die() rejection.' );
 		} catch ( WPDieException $e ) {
 			$this->assertStringContainsString( 'not valid', $e->getMessage() );
 		} finally {
@@ -545,7 +545,7 @@ class Tests_Notes_Followers extends WP_UnitTestCase {
 
 		try {
 			gutenberg_handle_note_unfollow();
-			$this->fail( 'Expected wp_die() rejection.' );
+			self::fail( 'Expected wp_die() rejection.' );
 		} catch ( WPDieException $e ) {
 			$this->assertStringContainsString( 'not valid', $e->getMessage() );
 		} finally {
