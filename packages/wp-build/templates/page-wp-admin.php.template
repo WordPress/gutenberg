@@ -22,11 +22,13 @@ ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_menu_items = array();
 /**
  * Register a route for the {{PAGE_SLUG}}-wp-admin page.
  *
- * @param string      $path           Route path (e.g., '/types/$type/edit/$id').
- * @param string|null $content_module Script module ID for content (stage/inspector).
- * @param string|null $route_module   Script module ID for route lifecycle hooks.
+ * @param string                     $path           Route path (e.g., '/types/$type/edit/$id').
+ * @param string|null                $content_module Script module ID for content (stage/inspector).
+ * @param string|null                $route_module   Script module ID for route lifecycle hooks.
+ * @param string|array|callable|null $preload        Optional. Path to a PHP file returning preload paths (or a callable),
+ *                                                   an array of preload paths, or a callable receiving `$route_params`.
  */
-function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_route( $path, $content_module = null, $route_module = null ) {
+function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_route( $path, $content_module = null, $route_module = null, $preload = null ) {
 	global ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes;
 
 	$route = array( 'path' => $path );
@@ -35,6 +37,9 @@ function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_route( $path, $co
 	}
 	if ( ! empty( $route_module ) ) {
 		$route['route_module'] = $route_module;
+	}
+	if ( ! empty( $preload ) ) {
+		$route['preload'] = $preload;
 	}
 
 	${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes[] = $route;
@@ -98,6 +103,26 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_preload_data() {
 		array( '/wp/v2/settings', 'OPTIONS' ),
 	);
 
+	$routes = {{PREFIX}}_get_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes();
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated by {{PREFIX}}_match_route().
+	$current_path  = isset( $_GET['p'] ) && is_string( $_GET['p'] ) ? wp_unslash( $_GET['p'] ) : '/';
+	$route_match   = {{PREFIX}}_match_route( $routes, $current_path );
+	$matched_route = $route_match ? $route_match['route'] : null;
+	$route_params  = $route_match ? $route_match['params'] : array();
+
+	if ( is_array( $matched_route ) && ! empty( $matched_route['preload'] ) ) {
+		$route_preload = $matched_route['preload'];
+		if ( is_string( $route_preload ) && file_exists( $route_preload ) ) {
+			$route_preload = require $route_preload;
+		}
+		if ( is_callable( $route_preload ) ) {
+			$route_preload = $route_preload( $route_params );
+		}
+		if ( is_array( $route_preload ) ) {
+			$preload_paths = array_merge( $preload_paths, $route_preload );
+		}
+	}
+
 	/**
 	 * Filters the REST API paths preloaded for this page.
 	 *
@@ -106,9 +131,18 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_preload_data() {
 	 * them here so the responses are embedded in the initial HTML rather
 	 * than fetched over the network after hydration.
 	 *
-	 * @param array<string|string[]> $preload_paths Paths to preload.
+	 * @param array<string|string[]>    $preload_paths Paths to preload.
+	 * @param array<string, mixed>|null $matched_route Matched route definition, or null if no route matched.
+	 * @param array<string, string>     $route_params  Raw URL-decoded path parameters from the matched route. Callbacks
+	 *                                                 must validate or encode values (e.g. `rawurlencode()`,
+	 *                                                 `sanitize_key()`, `absint()`) before interpolating them into REST paths.
 	 */
-	$preload_paths = apply_filters( '{{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_preload_paths', $preload_paths );
+	$preload_paths = apply_filters(
+		'{{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_preload_paths',
+		$preload_paths,
+		$matched_route,
+		$route_params
+	);
 
 	// Use rest_preload_api_request to gather the preloaded data
 	$preload_data = array_reduce(
@@ -208,13 +242,20 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_enqueue_scripts( $hook_suf
 			}
 		}
 		JS;
+		$client_routes = array_map(
+			static function ( $route ) {
+				unset( $route['preload'] );
+				return $route;
+			},
+			$routes
+		);
 		wp_add_inline_script(
 			'{{PAGE_SLUG}}-wp-admin-prerequisites',
 			sprintf(
 				'( %s )( %s, %s, %s );',
 				$init_js_function,
 				wp_json_encode( '{{PAGE_SLUG}}-wp-admin-app', JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
-				wp_json_encode( $routes, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
+				wp_json_encode( $client_routes, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
 				wp_json_encode( $init_modules, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES )
 			)
 		);
