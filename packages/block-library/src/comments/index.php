@@ -41,6 +41,11 @@ function render_block_core_comments( $attributes, $content, $block ) {
 	// If this isn't the legacy block, we need to render the static version of this block.
 	$is_legacy = 'core/post-comments' === $block->name || ! empty( $attributes['legacy'] );
 	if ( ! $is_legacy ) {
+		// Return early if the post is password protected.
+		if ( post_password_required( $post_id ) ) {
+			return '';
+		}
+
 		return $block->render( array( 'dynamic' => false ) );
 	}
 
