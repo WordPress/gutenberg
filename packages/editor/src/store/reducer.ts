@@ -683,6 +683,28 @@ export function editorIntentPost(
 }
 
 /**
+ * Whether Suggest mode holds a suggestion that Undo would withdraw. Such a
+ * suggestion never reaches the core-data history (an attribute suggestion
+ * lives in the overlay while the block stays at its baseline), so history
+ * alone would leave the Undo button inert. Kept current by the suggestion
+ * undo guard.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ * @return Updated state.
+ */
+export function hasSuggestionUndo(
+	state: boolean = false,
+	action: EditorAction
+): boolean {
+	switch ( action.type ) {
+		case 'SET_HAS_SUGGESTION_UNDO':
+			return !! action.hasSuggestionUndo;
+	}
+	return state;
+}
+
+/**
  * Reducer returning the number of registered welcome guides. It is a count
  * because opening one guide closes another, and the new guide can register
  * before the old one unregisters.
@@ -734,6 +756,7 @@ export default combineReducers( {
 	selectedNote,
 	editorIntent,
 	editorIntentPost,
+	hasSuggestionUndo,
 	openWelcomeGuides,
 	dataviews: dataviewsReducer,
 } );
