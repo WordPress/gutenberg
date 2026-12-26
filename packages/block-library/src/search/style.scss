@@ -151,9 +151,13 @@ $button-spacing-y: math.div($grid-unit-15, 2); // 6px
 // a preset, `calc()` or `clamp()`, so every width is handled this way. The
 // block gets `--wp--block-search--width` whenever it has a width, except when
 // a Row sets it to Fill or Fixed, since the Row then decides the block's size.
+// The classic editor floats the block from an alignment wrapper instead of a
+// class on the block.
 :where(
 	.wp-block-search.alignleft,
 	.wp-block-search.alignright,
+	.wp-block[data-align="left"] > .wp-block-search,
+	.wp-block[data-align="right"] > .wp-block-search,
 	.is-layout-flex > .wp-block-search
 ) {
 	// Padding and borders count toward the percentage, so they can't push
@@ -163,7 +167,9 @@ $button-spacing-y: math.div($grid-unit-15, 2); // 6px
 	// Keeps the block's own minimum width, which is set on the inner wrapper.
 	// Without one, a small percentage still leaves room for the button and
 	// the field's minimum width, so the button doesn't spill out of the block.
-	min-width: var(--wp--block-search--min-width, min-content);
+	// The block only gets one when it has a width, so a theme's maximum width
+	// still holds for a block without one.
+	min-width: var(--wp--block-search--min-width, auto);
 	--wp--block-search--inner-width: 100%;
 
 	// A percentage width lets the field shrink to its minimum width when the

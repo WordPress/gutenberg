@@ -125,4 +125,29 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			$overlay
 		);
 	}
+
+	public function test_first_image_fallback_skips_password_protected_post() {
+		$content = '<!-- wp:image --><figure class="wp-block-image"><img src="https://example.org/first.jpg" alt=""/></figure><!-- /wp:image -->';
+		$render  = static function ( $post_id ) {
+			$block = new WP_Block(
+				array(
+					'blockName' => 'core/post-featured-image',
+					'attrs'     => array( 'useFirstImageFromPost' => true ),
+				),
+				array( 'postId' => $post_id )
+			);
+			return $block->render();
+		};
+
+		$open_post      = self::factory()->post->create( array( 'post_content' => $content ) );
+		$protected_post = self::factory()->post->create(
+			array(
+				'post_content'  => $content,
+				'post_password' => 'secret',
+			)
+		);
+
+		$this->assertStringContainsString( 'https://example.org/first.jpg', $render( $open_post ) );
+		$this->assertSame( '', $render( $protected_post ) );
+	}
 }

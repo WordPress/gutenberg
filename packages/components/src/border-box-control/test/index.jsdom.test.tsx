@@ -1,11 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useId } from '@wordpress/element';
+import { isRTL } from '@wordpress/i18n';
 import { BorderBoxControl } from '..';
 
 globalThis.wpVitest.mockMatchMedia();
+
+// Mock `isRTL` so the tests can switch direction without touching locale data.
+vi.mock( import( '@wordpress/i18n' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	isRTL: vi.fn( () => false ),
+} ) );
+const mockedIsRTL = vi.mocked( isRTL );
 
 const colors = [
 	{ name: 'Gray', color: '#f6f7f7' },
@@ -43,6 +51,10 @@ const props = {
 	} ),
 	value: undefined,
 };
+
+afterEach( () => {
+	mockedIsRTL.mockReturnValue( false );
+} );
 
 const toggleLabelRegex = /Border color( and style)* picker/;
 const colorPickerRegex = /Border color picker/;
@@ -396,6 +408,26 @@ describe( 'BorderBoxControl', () => {
 			expect( widthInputs[ 0 ].value ).toBe( '1' ); // Top.
 			expect( widthInputs[ 1 ].value ).toBe( '0.75' ); // Left.
 			expect( widthInputs[ 2 ].value ).toBe( '' ); // Right.
+			expect( widthInputs[ 3 ].value ).toBe( '2' ); // Bottom.
+		} );
+
+		it( 'should keep the left and right controls on their physical sides in RTL', () => {
+			mockedIsRTL.mockReturnValue( true );
+
+			render(
+				<TestBorderBoxControl { ...props } value={ mixedBorders } />
+			);
+
+			const widthInputs = screen.getAllByRole( 'spinbutton', {
+				name: 'Border width',
+			} ) as HTMLInputElement[];
+
+			// In RTL the grid places the first column on the right, so the
+			// right control comes first in the DOM to keep each control on
+			// the side its value is applied to.
+			expect( widthInputs[ 0 ].value ).toBe( '1' ); // Top.
+			expect( widthInputs[ 1 ].value ).toBe( '' ); // Right.
+			expect( widthInputs[ 2 ].value ).toBe( '0.75' ); // Left.
 			expect( widthInputs[ 3 ].value ).toBe( '2' ); // Bottom.
 		} );
 

@@ -42,16 +42,23 @@ export interface ImageEditorSetters {
  *                       Used by setters that need to read
  *                       the latest state to compute their
  *                       payload (focal-point zoom, flip toggle).
+ * @param getMaxZoom     Return the largest zoom the reducer accepts, so
+ *                       `setZoom` anchors its pan at the zoom it will get.
  * @return The named editor setters.
  */
 export function buildImageEditorSetters(
 	dispatchAction: ( action: ImageEditorAction ) => void,
-	getState: () => InternalImageEditorState
+	getState: () => InternalImageEditorState,
+	getMaxZoom?: () => number
 ): ImageEditorSetters {
 	return {
 		setPan: ( pan ) => dispatchAction( { type: 'SET_PAN', payload: pan } ),
 		setZoom: ( zoom ) => {
-			const action = buildFocalPointZoomAction( getState(), zoom );
+			const action = buildFocalPointZoomAction(
+				getState(),
+				zoom,
+				getMaxZoom?.()
+			);
 			if ( action ) {
 				dispatchAction( action );
 			}

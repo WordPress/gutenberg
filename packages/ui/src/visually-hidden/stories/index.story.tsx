@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId } from '@wordpress/element';
 import { VisuallyHidden } from '../';
+import { Text } from '../../text';
 
 const meta: Meta< typeof VisuallyHidden > = {
 	tags: [ 'manifest' ],
@@ -52,4 +53,23 @@ export const WithCustomElement: Story = {
 			</>
 		);
 	},
+};
+
+/**
+ * To hide another component that supports the `render` prop, keep
+ * `VisuallyHidden` as the host and pass the other component to `render`.
+ * Here, `Text` keeps its `<h2>` element, and `VisuallyHidden` only adds its
+ * hiding styles.
+ */
+export const WithComponent: Story = {
+	render: () => (
+		<>
+			<VisuallyHidden render={ <Text render={ <h2 /> } /> }>
+				Section heading
+			</VisuallyHidden>
+			<Text render={ <p /> }>
+				A screen reader announces the heading before this paragraph.
+			</Text>
+		</>
+	),
 };

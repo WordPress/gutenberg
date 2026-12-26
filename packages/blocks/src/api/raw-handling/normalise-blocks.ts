@@ -12,6 +12,16 @@ export default function normaliseBlocks(
 
 	decu.innerHTML = HTML;
 
+	// Inline content may only join the paragraph created here last. A paragraph
+	// from the source has ended, so what follows it was not on the same line.
+	let wrapper: Element | null = null;
+	const getWrapper = () => {
+		if ( ! wrapper || accu.lastChild !== wrapper ) {
+			wrapper = accu.appendChild( accuDoc.createElement( 'P' ) );
+		}
+		return wrapper;
+	};
+
 	while ( decu.firstChild ) {
 		const node = decu.firstChild;
 
@@ -20,28 +30,24 @@ export default function normaliseBlocks(
 			if ( isEmpty( node as Element ) ) {
 				decu.removeChild( node );
 			} else {
-				if ( ! accu.lastChild || accu.lastChild.nodeName !== 'P' ) {
-					accu.appendChild( accuDoc.createElement( 'P' ) );
-				}
-
-				accu.lastChild!.appendChild( node );
+				getWrapper().appendChild( node );
 			}
 			// Element nodes.
 		} else if ( node.nodeType === node.ELEMENT_NODE ) {
 			// BR nodes: create a new paragraph on double, or append to previous.
 			if ( node.nodeName === 'BR' ) {
 				if ( node.nextSibling && node.nextSibling.nodeName === 'BR' ) {
-					accu.appendChild( accuDoc.createElement( 'P' ) );
+					wrapper = accu.appendChild( accuDoc.createElement( 'P' ) );
 					decu.removeChild( node.nextSibling );
 				}
 
 				// Don't append to an empty paragraph.
 				if (
-					accu.lastChild &&
-					accu.lastChild.nodeName === 'P' &&
-					accu.lastChild.hasChildNodes()
+					wrapper &&
+					accu.lastChild === wrapper &&
+					wrapper.hasChildNodes()
 				) {
-					accu.lastChild.appendChild( node );
+					wrapper.appendChild( node );
 				} else {
 					decu.removeChild( node );
 				}
@@ -53,10 +59,7 @@ export default function normaliseBlocks(
 					accu.appendChild( node );
 				}
 			} else if ( isPhrasingContent( node as Element ) ) {
-				if ( ! accu.lastChild || accu.lastChild.nodeName !== 'P' ) {
-					accu.appendChild( accuDoc.createElement( 'P' ) );
-				}
-				accu.lastChild!.appendChild( node );
+				getWrapper().appendChild( node );
 			} else {
 				accu.appendChild( node );
 			}

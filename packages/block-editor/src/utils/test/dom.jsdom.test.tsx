@@ -176,6 +176,7 @@ describe( 'dom', () => {
 					y: 0,
 				} );
 				element.appendChild( childElement );
+				window.document.body.appendChild( element );
 
 				expect( getElementBounds( element ).toJSON() ).toEqual( {
 					left: 0,
@@ -187,6 +188,8 @@ describe( 'dom', () => {
 					x: 0,
 					y: 0,
 				} );
+
+				element.remove();
 			} );
 			it( 'should return the parent DOMRectReadOnly if the child is scrollable', () => {
 				const element = window.document.createElement( 'div' );
@@ -216,6 +219,7 @@ describe( 'dom', () => {
 					y: 0,
 				} );
 				element.appendChild( childElement );
+				window.document.body.appendChild( element );
 
 				expect( getElementBounds( element ).toJSON() ).toEqual( {
 					left: 0,
@@ -227,6 +231,8 @@ describe( 'dom', () => {
 					x: 0,
 					y: 0,
 				} );
+
+				element.remove();
 			} );
 			it( 'should return the parent DOMRectReadOnly object if the child element is not visible', () => {
 				const element = window.document.createElement( 'div' );
@@ -255,6 +261,7 @@ describe( 'dom', () => {
 				} );
 				childElement.style.display = 'none';
 				element.appendChild( childElement );
+				window.document.body.appendChild( element );
 
 				expect( getElementBounds( element ).toJSON() ).toEqual( {
 					left: 0,
@@ -266,6 +273,8 @@ describe( 'dom', () => {
 					x: 0,
 					y: 0,
 				} );
+
+				element.remove();
 			} );
 		} );
 	} );

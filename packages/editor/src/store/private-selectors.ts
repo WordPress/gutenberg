@@ -581,6 +581,17 @@ export function isNoteFocused( state: EditorState ): boolean {
 }
 
 /**
+ * Returns whether a welcome guide is on screen.
+ *
+ * @param state Global application state.
+ *
+ * @return Whether a welcome guide is on screen.
+ */
+export function isWelcomeGuideOpen( state: EditorState ): boolean {
+	return state.openWelcomeGuides > 0;
+}
+
+/**
  * Returns the previous revision (the one before the current revision).
  * Used for diffing between revisions.
  *

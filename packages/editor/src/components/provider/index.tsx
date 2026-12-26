@@ -581,7 +581,7 @@ export interface EditorProviderProps extends Omit<
  *
  * @return The rendered EditorProvider component.
  */
-export function EditorProvider( props: EditorProviderProps ) {
+function EditorProvider( props: EditorProviderProps ) {
 	return (
 		<ExperimentalEditorProvider
 			{ ...props }

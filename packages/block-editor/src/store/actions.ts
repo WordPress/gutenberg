@@ -19,6 +19,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { create, insert, remove, toHTMLString } from '@wordpress/rich-text';
 import deprecated from '@wordpress/deprecated';
+import warning from '@wordpress/warning';
 import type { Block, BlockType } from '@wordpress/blocks';
 import type { RichTextData } from '@wordpress/rich-text';
 import {
@@ -33,6 +34,7 @@ import {
 } from './private-actions';
 import { getSiblingBlockAttributes } from '../utils/sibling-block-attributes';
 import { unlock } from '../lock-unlock';
+import { extendSelectionKey } from './private-keys';
 import type {
 	BlockEditingMode,
 	BlockEditorThunkArgs,
@@ -173,13 +175,22 @@ export function updateBlockAttributes(
 
 /**
  * Action that updates the block with the specified client ID.
+ * Ignores `innerBlocks`; use `replaceInnerBlocks` instead.
  *
  * @param {string} clientId Block client ID.
- * @param {Object} updates  Block attributes to be merged.
+ * @param {Object} updates  Block properties to be merged.
  *
  * @return {Object} Action object.
  */
-export function updateBlock( clientId: string, updates: Partial< Block > ) {
+export function updateBlock(
+	clientId: string,
+	updates: Partial< Omit< Block, 'innerBlocks' > >
+) {
+	if ( updates && 'innerBlocks' in updates ) {
+		warning(
+			'Passing `innerBlocks` to `updateBlock` is not supported and will be ignored. Use `replaceInnerBlocks` instead.'
+		);
+	}
 	return {
 		type: 'UPDATE_BLOCK',
 		clientId,
@@ -293,6 +304,11 @@ export function stopMultiSelect() {
 	};
 }
 
+type MultiSelectOptions = {
+	initialPosition?: number | null;
+	[ extendSelectionKey ]?: boolean;
+};
+
 /**
  * Action that changes block multi-selection.
  *
@@ -304,7 +320,7 @@ export const multiSelect =
 	(
 		start: string,
 		end: string,
-		__experimentalInitialPosition: number | null = 0
+		__experimentalInitialPosition: number | null | MultiSelectOptions = 0
 	) =>
 	( { select, dispatch }: BlockEditorThunkArgs ) => {
 		const startBlockRootClientId = select.getBlockRootClientId( start );
@@ -315,11 +331,41 @@ export const multiSelect =
 			return;
 		}
 
+		const options: MultiSelectOptions =
+			__experimentalInitialPosition !== null &&
+			typeof __experimentalInitialPosition === 'object'
+				? __experimentalInitialPosition
+				: { initialPosition: __experimentalInitialPosition };
+		const { initialPosition = 0 } = options;
+		let rangeClientIds: string[] | undefined;
+		if (
+			options[ extendSelectionKey ] === true &&
+			select.hasPerBlockMultiSelection()
+		) {
+			if ( startBlockRootClientId === null ) {
+				return;
+			}
+			const blockOrder = select.getBlockOrder( startBlockRootClientId );
+			const startIndex = blockOrder.indexOf( start );
+			const endIndex = blockOrder.indexOf( end );
+			if ( startIndex === -1 || endIndex === -1 ) {
+				return;
+			}
+			rangeClientIds = blockOrder.slice(
+				Math.min( startIndex, endIndex ),
+				Math.max( startIndex, endIndex ) + 1
+			);
+			if ( startIndex > endIndex ) {
+				rangeClientIds.reverse();
+			}
+		}
+
 		dispatch( {
 			type: 'MULTI_SELECT',
 			start,
 			end,
-			initialPosition: __experimentalInitialPosition,
+			initialPosition,
+			...( rangeClientIds && { rangeClientIds } ),
 		} );
 
 		const blockCount = select.getSelectedBlockCount();
@@ -1379,9 +1425,33 @@ export const mergeBlocks =
 
 		const blockB = select.getBlock( clientIdB )!;
 
+		// An unmodified default block adds nothing to the merge. Neither
+		// does an empty text block of a different type, where merging would
+		// transform blockB into blockA's type instead (a paragraph deleted
+		// into an empty heading became a heading), so remove blockA in both
+		// cases. The merge function requirement keeps containers out: a
+		// columns block has no content attributes, so it would otherwise
+		// always count as empty and be removed on Backspace instead of
+		// selected.
+		const shouldRemoveBlockA =
+			isUnmodifiedDefaultBlock( blockA ) ||
+			( !! blockAType.merge &&
+				blockA.name !== blockB.name &&
+				isUnmodifiedBlock( blockA, 'content' ) );
+
+		// Merging removes blockB, so don't merge a block that is locked
+		// against removal. Removing an empty blockA above it is still fine.
+		if ( ! shouldRemoveBlockA && ! select.canRemoveBlock( clientIdB ) ) {
+			return;
+		}
+
+		// This branch moves blockB's inner blocks into blockA and then removes
+		// blockB, so skip it when blockB is locked. An empty blockA is then
+		// removed below instead.
 		if (
 			! blockAType.merge &&
-			getBlockSupport( blockA.name, '__experimentalOnMerge' )
+			getBlockSupport( blockA.name, '__experimentalOnMerge' ) &&
+			select.canRemoveBlock( clientIdB )
 		) {
 			// If there's no merge function defined, attempt merging inner
 			// blocks.
@@ -1449,20 +1519,7 @@ export const mergeBlocks =
 			return;
 		}
 
-		// An unmodified default block adds nothing to the merge. Neither
-		// does an empty text block of a different type, where merging would
-		// transform blockB into blockA's type instead (a paragraph deleted
-		// into an empty heading became a heading), so remove blockA in both
-		// cases. The merge function requirement keeps containers out: a
-		// columns block has no content attributes, so it would otherwise
-		// always count as empty and be removed on Backspace instead of
-		// selected.
-		if (
-			isUnmodifiedDefaultBlock( blockA ) ||
-			( !! blockAType.merge &&
-				blockA.name !== blockB.name &&
-				isUnmodifiedBlock( blockA, 'content' ) )
-		) {
+		if ( shouldRemoveBlockA ) {
 			const isASelected = select.isBlockSelected( clientIdA );
 
 			if ( isASelected ) {
@@ -1485,7 +1542,16 @@ export const mergeBlocks =
 		}
 
 		if ( ! blockAType.merge ) {
-			if ( isUnmodifiedBlock( blockB, 'content' ) ) {
+			// Only remove blockB when it is an empty text block. The merge
+			// function requirement keeps out blocks whose content isn't in
+			// content attributes: containers like List, Quote or Columns
+			// keep it in inner blocks, Table in its rows and Custom HTML in
+			// its static markup, so they would otherwise always count as
+			// empty and be deleted.
+			if (
+				getBlockType( blockB.name )?.merge &&
+				isUnmodifiedBlock( blockB, 'content' )
+			) {
 				dispatch.removeBlock(
 					clientIdB,
 					select.isBlockSelected( clientIdB )

@@ -1,5 +1,5 @@
 import { createBlock } from '@wordpress/blocks';
-import type { BlockTransform, BlockType } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
 import { isURL, getFilename } from '@wordpress/url';
 import type { ShortcodeAttrs, ShortcodeMatch } from '@wordpress/shortcode';
 import metadata from './block.json';
@@ -78,9 +78,7 @@ const transforms: BlockType< EmbedAttributes >[ 'transforms' ] = {
 				} );
 			},
 		},
-		// `BlockBlockTransform` passes `isMatch` an array of attributes, which
-		// only multi-block transforms receive.
-	] as BlockTransform[],
+	],
 };
 
 export default transforms;

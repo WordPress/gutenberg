@@ -234,13 +234,9 @@ const ResizableAvatar = ( {
 } ) => {
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
-	const doubledSizedSrc = addQueryArgs(
-		// @ts-expect-error `removeQueryArgs` takes the keys as rest arguments; the array works only because `delete` stringifies it.
-		removeQueryArgs( avatar?.src, [ 's' ] ),
-		{
-			s: attributes?.size * 2,
-		}
-	);
+	const doubledSizedSrc = addQueryArgs( removeQueryArgs( avatar?.src, 's' ), {
+		s: attributes?.size * 2,
+	} );
 	return (
 		<div { ...blockProps }>
 			<AvatarLinkWrapper isLink={ attributes.isLink }>

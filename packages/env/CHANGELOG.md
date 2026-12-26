@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add a `runtime` option to `.wp-env.json`, so the runtime (`docker`, `playground` or `php`) can be set without passing `--runtime` to `wp-env start` ([#77902](https://github.com/WordPress/gutenberg/pull/77902)).
+
+## 12.4.0 (2026-12-16)
+
 ### Bug Fixes
 
 -   Fix `wp-env` wrongly detecting that it is offline, by checking access to WordPress.org with `dns.lookup` instead of `dns.resolve` ([#85522](https://github.com/WordPress/gutenberg/pull/85522)).

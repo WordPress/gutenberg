@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import deepFreeze from 'deep-freeze';
+import { select } from '@wordpress/data';
 import type { BlockStoreState } from '../types';
 import { partial, type DeepPartial } from './fixtures/types';
 import {
 	getBlockKeyboardShortcuts,
 	getSupportedStyles,
 } from '../private-selectors';
+import { store as blocksStore } from '..';
+import { unlock } from '../../lock-unlock';
 
 const keyBlocksByName = (
 	blocks: Array< { name: string; [ key: string ]: unknown } >
@@ -456,6 +459,24 @@ describe( 'private selectors', () => {
 					} )
 				)
 			).toEqual( [] );
+		} );
+	} );
+
+	describe( 'getBlockBindingsSourceFieldsList', () => {
+		it( 'returns the current fields after they change', () => {
+			let fields = [ 'Before' ];
+			const source = { name: 'test/source', getFieldsList: () => fields };
+			const blockContext = {};
+			const { getBlockBindingsSourceFieldsList } = unlock(
+				select( blocksStore )
+			);
+
+			getBlockBindingsSourceFieldsList( source, blockContext );
+			fields = [ 'After' ];
+
+			expect(
+				getBlockBindingsSourceFieldsList( source, blockContext )
+			).toEqual( [ 'After' ] );
 		} );
 	} );
 } );

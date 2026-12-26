@@ -12,6 +12,7 @@ import {
 	store as blockEditorStore,
 	__experimentalGetElementClassName,
 	useSettings,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
@@ -30,6 +31,7 @@ import { speak } from '@wordpress/a11y';
 import { Path, SVG } from '@wordpress/primitives';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import { unlock } from '../lock-unlock';
 import type { SearchAttributes, SearchTagName } from './types';
 
 // Help text describing each wrapper element option. Kept local to the block
@@ -52,6 +54,89 @@ const TAG_NAME_ITEMS: Array< { label: string; value: SearchTagName } > = [
 	{ label: '<form>', value: 'form' },
 ];
 
+const { globalStylesDataKey } = unlock( blockEditorPrivateApis );
+
+const DIMENSION_PRESET_PREFIX = 'var:preset|dimension|';
+
+type DimensionSize = { slug?: string; size?: string };
+
+// A width or minimum width from an attribute or Global Styles, unless it is
+// one of the shapes `styles_for_block_core_search()` refuses: a non-string,
+// and the '0' the Width control's "None" step writes.
+const getDimension = ( value: unknown ) =>
+	typeof value === 'string' && value && '0' !== value ? value : undefined;
+
+// The block's own presets are only defined as CSS variables on the inner
+// wrapper, the element the block's `dimensions` selector names, so the block
+// itself needs the preset's size. Mirrors
+// `block_core_search_resolve_dimension_preset()`.
+const resolveDimensionPreset = (
+	value: string | undefined,
+	presets: unknown
+) => {
+	if ( ! value?.startsWith( DIMENSION_PRESET_PREFIX ) ) {
+		return value;
+	}
+	const slug = value.slice( DIMENSION_PRESET_PREFIX.length );
+	// The setting is a list, or a list for each origin, where a later origin
+	// overrides an earlier one with the same slug.
+	const lists: unknown[] = Array.isArray( presets )
+		? [ presets ]
+		: [ 'custom', 'theme', 'default' ].map(
+				( origin ) =>
+					( presets as Record< string, unknown > | undefined )?.[
+						origin
+					]
+			);
+	for ( const list of lists ) {
+		const preset = Array.isArray( list )
+			? ( list as DimensionSize[] ).find(
+					( candidate ) =>
+						candidate?.slug === slug &&
+						typeof candidate.size === 'string'
+				)
+			: undefined;
+		if ( preset ) {
+			return preset.size;
+		}
+	}
+	return `var(--wp--preset--dimension--${ slug
+		.replace( /([a-z])([A-Z0-9])/g, '$1-$2' )
+		.toLowerCase() })`;
+};
+
+// The padding and border a `border-box` block adds around the inner wrapper.
+const getHorizontalEdges = ( style: CSSStyleDeclaration ) =>
+	[
+		style.paddingLeft,
+		style.paddingRight,
+		style.borderLeftWidth,
+		style.borderRightWidth,
+	].reduce( ( sum, length ) => sum + parseFloat( length ), 0 );
+
+// The width to store for a dragged inner wrapper. A floated block or Row item
+// is sized from its parent (see style.scss), and the wrapper only fills its
+// content box, so the stored width has to include the block's padding and
+// border.
+const getDraggedWidth = ( overlay: HTMLElement ) => {
+	const wrapper = overlay.parentElement;
+	const block = wrapper?.parentElement;
+	const view = overlay.ownerDocument.defaultView!;
+	if (
+		! wrapper ||
+		! block ||
+		! view
+			.getComputedStyle( wrapper )
+			.getPropertyValue( '--wp--block-search--inner-width' )
+	) {
+		return overlay.offsetWidth;
+	}
+	return (
+		overlay.offsetWidth +
+		getHorizontalEdges( view.getComputedStyle( block ) )
+	);
+};
+
 // A Row child set to Fill or Fixed gets its width from the Row.
 const isSizedByParentLayout = ( selfStretch?: string ) =>
 	selfStretch === 'fill' ||
@@ -70,6 +155,73 @@ const searchBlockIcon = (
 		<Path d="M13 5c-3.3 0-6 2.7-6 6 0 1.4.5 2.7 1.3 3.7l-3.8 3.8 1.1 1.1 3.8-3.8c1 .8 2.3 1.3 3.7 1.3 3.3 0 6-2.7 6-6S16.3 5 13 5zm0 10.5c-2.5 0-4.5-2-4.5-4.5s2-4.5 4.5-4.5 4.5 2 4.5 4.5-2 4.5-4.5 4.5z" />
 	</SVG>
 );
+
+// The content box, which `clientWidth` overstates by the horizontal padding.
+const getContentWidth = ( element: HTMLElement, style: CSSStyleDeclaration ) =>
+	element.clientWidth -
+	parseFloat( style.paddingLeft ) -
+	parseFloat( style.paddingRight );
+
+// A computed `min-width` or `max-width` comes back in pixels for every unit
+// except a percentage, which stays a percentage.
+const toPixels = ( length: string, base: number ) =>
+	length.endsWith( '%' )
+		? ( parseFloat( length ) / 100 ) * base
+		: parseFloat( length );
+
+// The overlay has to mirror the limits the wrapper will honour, not just its
+// size, or a drag runs past them and the handle leaves the block. The resolved
+// `min-width` already covers both the editor's default floor and a smaller
+// minimum set on the block, and `max-width: 100%` caps the wrapper to the
+// block. ResizableBox cannot be handed a percentage as it is, because it
+// resolves one against the overlay's parent, which is the wrapper itself.
+function getWidthLimits( wrapper: HTMLElement ) {
+	const view = wrapper.ownerDocument.defaultView!;
+	const block = wrapper.parentElement;
+	const layoutParent = block?.parentElement;
+	if ( ! block || ! layoutParent ) {
+		return {};
+	}
+	const blockStyle = view.getComputedStyle( block );
+	const parentStyle = view.getComputedStyle( layoutParent );
+	const blockWidth = getContentWidth( block, blockStyle );
+
+	let maxWidth = blockWidth;
+	// A floated block, or a Row item that neither fills the Row nor has a fixed
+	// width, shrinks to fit the wrapper, so the block's width is no limit. The
+	// wrapper can grow into the room the block has in its own container, up to
+	// the block's `max-width`.
+	if (
+		blockStyle.float !== 'none' ||
+		( parentStyle.display.endsWith( 'flex' ) &&
+			blockStyle.flexGrow === '0' &&
+			blockStyle.flexBasis === 'auto' )
+	) {
+		const parentWidth = getContentWidth( layoutParent, parentStyle );
+		const edges = getHorizontalEdges( blockStyle );
+		maxWidth =
+			parentWidth -
+			parseFloat( blockStyle.marginLeft ) -
+			parseFloat( blockStyle.marginRight ) -
+			edges;
+		// A `border-box` maximum includes the padding and border.
+		const blockMaxWidth =
+			toPixels( blockStyle.maxWidth, parentWidth ) -
+			( blockStyle.boxSizing === 'border-box' ? edges : 0 );
+		if ( blockMaxWidth < maxWidth ) {
+			maxWidth = blockMaxWidth;
+		}
+	}
+
+	const minWidth = toPixels(
+		view.getComputedStyle( wrapper ).minWidth,
+		blockWidth
+	);
+	return {
+		minWidth: Number.isNaN( minWidth ) ? undefined : minWidth,
+		maxWidth: Number.isNaN( maxWidth ) ? undefined : maxWidth,
+	};
+}
 
 export default function SearchEdit( {
 	className,
@@ -163,55 +315,25 @@ export default function SearchEdit( {
 	const [ wrapperBox, setWrapperBox ] = useState< {
 		width: number;
 		height: number;
+		borderTop: number;
+		borderInlineStart: number;
 		minWidth?: number;
 		maxWidth?: number;
 	} | null >( null );
 	const observeWrapper = useResizeObserver(
 		( [ entry ] ) => {
 			const wrapper = entry.target as HTMLElement;
-			const { offsetWidth, offsetHeight, parentElement } = wrapper;
-			const view = wrapper.ownerDocument.defaultView!;
-			// The width a percentage resolves against: the content box of the
-			// wrapper's containing block, which `clientWidth` overstates by the
-			// parent's horizontal padding.
-			// A floated block or Row item takes its width from its own parent
-			// (see style.scss), so a percentage resolves against that.
-			const container = view
-				.getComputedStyle( wrapper )
-				.getPropertyValue( '--wp--block-search--inner-width' )
-				? parentElement?.parentElement
-				: parentElement;
-			let containerWidth = NaN;
-			if ( container ) {
-				const { paddingLeft, paddingRight } =
-					view.getComputedStyle( container );
-				containerWidth =
-					container.clientWidth -
-					parseFloat( paddingLeft ) -
-					parseFloat( paddingRight );
-			}
-			// The overlay has to mirror the limits the wrapper will honour, not
-			// just its size, or a drag runs past them and the handle leaves the
-			// block. The resolved `min-width` already covers both the editor's
-			// default floor and a smaller minimum set on the block, and
-			// `max-width: 100%` caps the wrapper to its container.
-			//
-			// A computed `min-width` comes back in pixels for every unit except
-			// a percentage, which stays a percentage. ResizableBox cannot be
-			// handed that percentage as it is, because it resolves one against
-			// the overlay's parent, and here that parent is the very element
-			// being resized.
-			const computedMinWidth = view.getComputedStyle( wrapper ).minWidth;
-			const minWidth = computedMinWidth.endsWith( '%' )
-				? ( parseFloat( computedMinWidth ) / 100 ) * containerWidth
-				: parseFloat( computedMinWidth );
+			const { offsetWidth, offsetHeight } = wrapper;
+			const wrapperStyle =
+				wrapper.ownerDocument.defaultView!.getComputedStyle( wrapper );
 			setWrapperBox( {
 				width: offsetWidth,
 				height: offsetHeight,
-				minWidth: Number.isNaN( minWidth ) ? undefined : minWidth,
-				maxWidth: Number.isNaN( containerWidth )
-					? undefined
-					: containerWidth,
+				borderTop: parseFloat( wrapperStyle.borderTopWidth ),
+				borderInlineStart: parseFloat(
+					wrapperStyle.borderInlineStartWidth
+				),
+				...getWidthLimits( wrapper ),
 			} );
 		},
 		{ box: 'border-box' }
@@ -231,9 +353,34 @@ export default function SearchEdit( {
 			},
 		} );
 	};
-	const [ fluidTypographySettings, layout ] = useSettings(
+	const [ fluidTypographySettings, layout, dimensionSizes ] = useSettings(
 		'typography.fluid',
-		'layout'
+		'layout',
+		'dimensions.dimensionSizes'
+	);
+	const globalDimensions = useSelect(
+		( select ) =>
+			(
+				(
+					select( blockEditorStore ).getSettings() as Record<
+						string | symbol,
+						unknown
+					>
+				 )?.[ globalStylesDataKey ] as
+					| {
+							blocks?: Record<
+								string,
+								{
+									dimensions?: {
+										width?: unknown;
+										minWidth?: unknown;
+									};
+								}
+							>;
+					  }
+					| undefined
+			 )?.blocks?.[ 'core/search' ]?.dimensions,
+		[]
 	);
 	const typographyProps = useTypographyProps( attributes, {
 		typography: {
@@ -598,11 +745,26 @@ export default function SearchEdit( {
 	};
 
 	const width = temporaryWidth ?? widthStyle;
+	const isSizedByParent = isSizedByParentLayout( style?.layout?.selfStretch );
 	// Read by style.scss to size floated and Row blocks; see the comment there.
-	const blockWidth =
-		width && ! isSizedByParentLayout( style?.layout?.selfStretch )
-			? width
-			: undefined;
+	// Global Styles put their width on the inner wrapper too, where a floated
+	// or Row block can't resolve a percentage, so the block reads it as well.
+	const ownWidth = temporaryWidth ?? getDimension( rawWidth );
+	const blockWidth = isSizedByParent
+		? undefined
+		: resolveDimensionPreset(
+				ownWidth ?? getDimension( globalDimensions?.width ),
+				dimensionSizes
+			);
+	const blockMinWidth = blockWidth
+		? ( resolveDimensionPreset(
+				getDimension( style?.dimensions?.minWidth ) ??
+					( ownWidth
+						? undefined
+						: getDimension( globalDimensions?.minWidth ) ),
+				dimensionSizes
+			) ?? 'min-content' )
+		: undefined;
 
 	const blockProps = useBlockProps( {
 		className: getBlockClassNames(),
@@ -611,9 +773,7 @@ export default function SearchEdit( {
 			// Input opts out of text decoration.
 			textDecoration: undefined,
 			'--wp--block-search--width': blockWidth,
-			'--wp--block-search--min-width': blockWidth
-				? dimensionsProps.style?.minWidth
-				: undefined,
+			'--wp--block-search--min-width': blockMinWidth,
 		} as React.CSSProperties,
 	} );
 
@@ -670,19 +830,35 @@ export default function SearchEdit( {
 								height: wrapperBox.height,
 							} }
 							// re-resizable writes `position: relative` inline,
-							// so only an inline style can override it.
-							// Placement lives in the stylesheet, where it follows
-							// the writing direction.
-							style={ { position: 'absolute' } }
+							// so only an inline style can override it. An
+							// absolute box is placed from inside the wrapper's
+							// border, so step back over it to cover the wrapper.
+							style={ {
+								position: 'absolute',
+								top: -wrapperBox.borderTop,
+								insetInlineStart: -wrapperBox.borderInlineStart,
+							} }
 							minWidth={ wrapperBox.minWidth }
 							maxWidth={ wrapperBox.maxWidth }
 							enable={ getResizableSides() }
-							onResizeStart={ () => toggleSelection!( false ) }
+							onResizeStart={ ( event, direction, elt ) => {
+								toggleSelection!( false );
+								// The observer only sees the wrapper, so a
+								// container that grew around it left stale limits.
+								const limits = getWidthLimits(
+									elt.parentElement!
+								);
+								setWrapperBox(
+									( box ) => box && { ...box, ...limits }
+								);
+							} }
 							onResize={ ( event, direction, elt ) =>
-								setTemporaryWidth( `${ elt.offsetWidth }px` )
+								setTemporaryWidth(
+									`${ getDraggedWidth( elt ) }px`
+								)
 							}
 							onResizeStop={ ( event, direction, elt ) => {
-								setWidth( `${ elt.offsetWidth }px` );
+								setWidth( `${ getDraggedWidth( elt ) }px` );
 								setTemporaryWidth( null );
 								toggleSelection!( true );
 							} }

@@ -96,6 +96,22 @@ function render_block_core_search( $attributes ) {
 
 	if ( count( $query_params ) > 0 ) {
 		foreach ( $query_params as $param => $value ) {
+			// Array values, such as multiple post types, are sent as `param[]`
+			// so the query receives them as an array.
+			if ( is_array( $value ) ) {
+				foreach ( $value as $item ) {
+					if ( ! is_scalar( $item ) ) {
+						continue;
+					}
+					$query_params_markup .= sprintf(
+						'<input type="hidden" name="%s[]" value="%s" />',
+						esc_attr( $param ),
+						esc_attr( $item )
+					);
+				}
+				continue;
+			}
+
 			$query_params_markup .= sprintf(
 				'<input type="hidden" name="%s" value="%s" />',
 				esc_attr( $param ),
@@ -359,7 +375,8 @@ function apply_block_core_search_border_styles( $attributes, $property, &$wrappe
 }
 
 /**
- * Returns the CSS width for the search block, or null when no width is set.
+ * Returns the search block's width, or null when no width is set. A preset
+ * reference is returned as it is, for the style engine to resolve.
  *
  * The width lives in the `dimensions.width` block support. Content saved before
  * that support was adopted still carries the older `width` and `widthUnit`
@@ -370,18 +387,12 @@ function apply_block_core_search_border_styles( $attributes, $property, &$wrappe
  *
  * @param array $attributes The block attributes.
  *
- * @return string|null The CSS width, or null if none is set.
+ * @return string|null The width, or null if none is set.
  */
 function block_core_search_get_width( $attributes ) {
 	$width = $attributes['style']['dimensions']['width'] ?? null;
 
 	if ( is_string( $width ) && '' !== $width ) {
-		// Turn a preset reference such as `var:preset|dimension|50` into its CSS variable.
-		if ( str_starts_with( $width, 'var:preset|dimension|' ) ) {
-			$slug = _wp_to_kebab_case( substr( $width, strlen( 'var:preset|dimension|' ) ) );
-			return "var(--wp--preset--dimension--$slug)";
-		}
-
 		/*
 		 * The Width control's leftmost step is labelled "None" and writes the
 		 * string '0', meaning no width rather than a zero-width field. Either
@@ -392,12 +403,95 @@ function block_core_search_get_width( $attributes ) {
 		return '0' === $width ? null : $width;
 	}
 
-	// Fall back to the pre-block-support attributes.
-	if ( ! empty( $attributes['width'] ) && ! empty( $attributes['widthUnit'] ) ) {
-		return sprintf( '%d%s', $attributes['width'], $attributes['widthUnit'] );
+	/*
+	 * Fall back to the pre-block-support attributes. They are no longer
+	 * registered, so they reach the render callback without schema
+	 * validation and their types are checked here.
+	 */
+	$legacy_width      = $attributes['width'] ?? null;
+	$legacy_width_unit = $attributes['widthUnit'] ?? null;
+
+	if (
+		is_numeric( $legacy_width ) && ! empty( $legacy_width ) &&
+		is_string( $legacy_width_unit ) && '' !== $legacy_width_unit
+	) {
+		return sprintf( '%d%s', $legacy_width, $legacy_width_unit );
 	}
 
 	return null;
+}
+
+/**
+ * Returns the width and minimum width Global Styles set for the search block.
+ *
+ * @since 7.3.0
+ *
+ * @return array The `width` and `minWidth` strings that are set.
+ */
+function block_core_search_get_global_dimensions() {
+	/*
+	 * Reads global styles once per request. wp_get_global_styles() has no
+	 * cache of its own.
+	 */
+	static $dimensions = null;
+
+	if ( null === $dimensions ) {
+		$styles     = wp_get_global_styles( array( 'dimensions' ), array( 'block_name' => 'core/search' ) );
+		$dimensions = array();
+		foreach ( array( 'width', 'minWidth' ) as $property ) {
+			$value = is_array( $styles ) ? ( $styles[ $property ] ?? null ) : null;
+			if ( is_string( $value ) && '' !== $value && '0' !== $value ) {
+				$dimensions[ $property ] = $value;
+			}
+		}
+	}
+
+	return $dimensions;
+}
+
+/**
+ * Resolves a dimension preset reference to the preset's size.
+ *
+ * The block's own presets are only defined as CSS variables on the inner
+ * wrapper, the element the block's `dimensions` selector names, so the block
+ * itself can't read them. Other values, and presets the block doesn't define,
+ * are returned as CSS.
+ *
+ * @since 7.3.0
+ *
+ * @param string $value A dimension value, possibly a preset reference.
+ *
+ * @return string The CSS value.
+ */
+function block_core_search_resolve_dimension_preset( $value ) {
+	$prefix = 'var:preset|dimension|';
+
+	if ( ! str_starts_with( $value, $prefix ) ) {
+		return $value;
+	}
+
+	$slug  = substr( $value, strlen( $prefix ) );
+	$sizes = wp_get_global_settings( array( 'dimensions', 'dimensionSizes' ), array( 'block_name' => 'core/search' ) );
+
+	if ( is_array( $sizes ) ) {
+		// The setting is a list for each origin, where a later origin overrides
+		// an earlier one with the same slug.
+		$lists = wp_is_numeric_array( $sizes )
+			? array( $sizes )
+			: array( $sizes['custom'] ?? null, $sizes['theme'] ?? null, $sizes['default'] ?? null );
+		foreach ( $lists as $list ) {
+			if ( ! is_array( $list ) ) {
+				continue;
+			}
+			foreach ( $list as $preset ) {
+				if ( isset( $preset['slug'], $preset['size'] ) && $slug === $preset['slug'] && is_string( $preset['size'] ) ) {
+					return $preset['size'];
+				}
+			}
+		}
+	}
+
+	return 'var(--wp--preset--dimension--' . _wp_to_kebab_case( $slug ) . ')';
 }
 
 /**
@@ -423,37 +517,52 @@ function styles_for_block_core_search( $attributes ) {
 		'button-inside' === $attributes['buttonPosition'];
 	$show_label       = ( isset( $attributes['showLabel'] ) ) && false !== $attributes['showLabel'];
 
-	// Add minimum width and height styles.
+	$self_stretch       = $attributes['style']['layout']['selfStretch'] ?? null;
+	$is_sized_by_parent = in_array( $self_stretch, array( 'fill', 'fixed', 'fixedNoShrink' ), true );
+	$width              = block_core_search_get_width( $attributes );
+	$min_width          = $attributes['style']['dimensions']['minWidth'] ?? null;
+	$min_width          = is_string( $min_width ) && '' !== $min_width ? $min_width : null;
+
+	/*
+	 * Global Styles put their width on the inner wrapper too, where a floated
+	 * or Row block can't resolve a percentage. The block can only be sized
+	 * from its parent if it knows that width, so it is read here as well.
+	 */
+	$global_dimensions = null === $width && ! $is_sized_by_parent
+		? block_core_search_get_global_dimensions()
+		: array();
+	$block_width       = $width ?? $global_dimensions['width'] ?? null;
+
+	// Add minimum width and height styles, and the block's own width when a
+	// Row sets it to Fill or Fixed.
 	$dimensions_styles = wp_style_engine_get_styles(
 		array(
 			'dimensions' => array(
-				'minWidth'  => $attributes['style']['dimensions']['minWidth'] ?? null,
+				'width'     => $is_sized_by_parent ? $width : null,
+				'minWidth'  => $min_width,
 				'minHeight' => $attributes['style']['dimensions']['minHeight'] ?? null,
 			),
 		)
 	);
 
-	// Add width styles.
-	$width = block_core_search_get_width( $attributes );
-
-	if ( null !== $width ) {
+	if ( ! $is_sized_by_parent && null !== $block_width ) {
 		/*
 		 * Read by style.scss to size floated and Row blocks; see the comment
 		 * there. A Row child set to Fill or Fixed gets its size from the Row,
 		 * so its width stays on the inner wrapper only.
 		 */
-		$self_stretch       = $attributes['style']['layout']['selfStretch'] ?? null;
-		$is_sized_by_parent = in_array( $self_stretch, array( 'fill', 'fixed', 'fixedNoShrink' ), true );
+		$block_width = block_core_search_resolve_dimension_preset( $block_width );
+		$block_style = sprintf( '--wp--block-search--width: %s;', $block_width );
 
-		if ( $is_sized_by_parent ) {
-			$wrapper_styles[] = sprintf( 'width: %s;', esc_attr( $width ) );
-		} else {
-			$block_style = sprintf( '--wp--block-search--width: %s;', $width );
-			if ( ! empty( $dimensions_styles['declarations']['min-width'] ) ) {
-				$block_style .= sprintf( ' --wp--block-search--min-width: %s;', $dimensions_styles['declarations']['min-width'] );
-			}
-			$wrapper_styles[] = sprintf( 'width: var(--wp--block-search--inner-width, %s);', esc_attr( $width ) );
-		}
+		// Keeps a minimum width the block has, and otherwise leaves room for
+		// the button and the field's own minimum width.
+		$block_min_width = $min_width ?? $global_dimensions['minWidth'] ?? null;
+		$block_style    .= sprintf(
+			' --wp--block-search--min-width: %s;',
+			null === $block_min_width ? 'min-content' : block_core_search_resolve_dimension_preset( $block_min_width )
+		);
+
+		$wrapper_styles[] = sprintf( 'width: var(--wp--block-search--inner-width, %s);', esc_attr( $block_width ) );
 	}
 
 	if ( ! empty( $dimensions_styles['css'] ) ) {

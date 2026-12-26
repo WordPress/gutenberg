@@ -13,7 +13,14 @@ import type { GalleryAttributes } from './types';
 export default function saveWithInnerBlocks( {
 	attributes,
 }: BlockSaveProps< GalleryAttributes > ) {
-	const { caption, columns, imageCrop, dynamicContent, layout } = attributes;
+	const {
+		caption,
+		columns,
+		imageCrop,
+		gridImageCrop,
+		dynamicContent,
+		layout,
+	} = attributes;
 	const isFlexLayout = isGalleryFlexLayout( layout );
 
 	const captionElement = ! RichText.isEmpty( caption ) && (
@@ -39,7 +46,9 @@ export default function saveWithInnerBlocks( {
 	const className = clsx( 'has-nested-images', {
 		[ `columns-${ columns }` ]: isFlexLayout && columns !== undefined,
 		[ `columns-default` ]: isFlexLayout && columns === undefined,
-		'is-cropped': isFlexLayout && imageCrop,
+		'is-cropped': isFlexLayout
+			? imageCrop
+			: layout?.type === 'grid' && gridImageCrop,
 	} );
 	const blockProps = useBlockProps.save( { className } );
 	const innerBlocksProps = useInnerBlocksProps.save( blockProps );

@@ -78,10 +78,12 @@ export interface AccessibleDescriptionProps {
 
 export interface AccessibleMenuDescriptionProps {
 	id?: string;
+	menuTitle?: string;
 }
 
 export interface DeletedNavigationWarningProps {
 	onCreateNew: () => void;
+	canCreate?: boolean;
 	isNotice?: boolean;
 }
 
@@ -197,17 +199,34 @@ export interface NavigationViewStore {
 }
 
 export type NavigationCoreSelect = ( store: typeof coreStore ) => {
-	getEntityRecord: ( kind: string, name: string, key: number ) => unknown;
+	getEntityRecord: (
+		kind: string,
+		name: string,
+		key: number,
+		query?: Record< string, unknown >
+	) => unknown;
 	getEditedEntityRecord: (
 		kind: string,
 		name: string,
 		key: number
 	) => unknown;
 	hasFinishedResolution: (
-		selectorName: 'getEditedEntityRecord',
+		selectorName: 'getEditedEntityRecord' | 'getEntityRecord',
 		args?: unknown[]
 	) => boolean;
 };
+
+/**
+ * The Navigation Menu selected by a Navigation block, as returned by
+ * `useNavigationMenu`. `title` is a plain string: the raw title of a menu the
+ * user can edit, or the decoded rendered title of a read-only menu.
+ */
+export interface SelectedNavigationMenu {
+	id?: number;
+	status?: string;
+	title?: string;
+	[ key: string ]: unknown;
+}
 
 export interface CurrentThemeTemplatePartAreas {
 	stylesheet?: string;

@@ -683,6 +683,69 @@ describe( 'Menu', () => {
 		).not.toHaveAttribute( 'aria-labelledby' );
 	} );
 
+	it( 'matches the new tab notice of link items to their target and name', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<Menu.Root>
+				<Menu.Trigger>Actions</Menu.Trigger>
+				<Menu.Popup>
+					<Menu.LinkItem
+						aria-label="WordPress project"
+						href="https://make.wordpress.org"
+						openInNewTab
+					>
+						<Menu.ItemLabel>Make WordPress</Menu.ItemLabel>
+						<Menu.ItemDescription>
+							Contributor teams
+						</Menu.ItemDescription>
+					</Menu.LinkItem>
+					<Menu.LinkItem
+						aria-labelledby="developer-label"
+						href="https://developer.wordpress.org"
+						openInNewTab
+					>
+						<Menu.ItemLabel id="developer-label">
+							Developer resources
+						</Menu.ItemLabel>
+					</Menu.LinkItem>
+					<Menu.LinkItem
+						href="https://wordpress.org/documentation"
+						target="_self"
+						openInNewTab
+					>
+						<Menu.ItemLabel>Documentation</Menu.ItemLabel>
+					</Menu.LinkItem>
+				</Menu.Popup>
+			</Menu.Root>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Actions' } ) );
+
+		expect(
+			await screen.findByRole( 'menuitem', {
+				name: 'WordPress project',
+				description: 'Contributor teams (opens in a new tab)',
+			} )
+		).toBeVisible();
+		// The label includes the visual indicator, which must not repeat the
+		// notice in the name.
+		expect(
+			screen.getByRole( 'menuitem', {
+				name: 'Developer resources',
+				description: '(opens in a new tab)',
+			} )
+		).toBeVisible();
+		// `target` decides where the link opens, and so whether it says that
+		// it opens in a new tab.
+		expect(
+			screen.getByRole( 'menuitem', { name: 'Documentation' } )
+		).toHaveAttribute( 'target', '_self' );
+		expect(
+			screen.getAllByLabelText( '(opens in a new tab)' )
+		).toHaveLength( 2 );
+	} );
+
 	it( 'supports custom rendering for item labels and descriptions', async () => {
 		const user = userEvent.setup();
 

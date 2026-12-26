@@ -26,7 +26,8 @@
  * - `discussion`, for the post types supporting `comments` or `trackbacks`.
  * - `excerpt`, for the post types supporting `excerpt`.
  * - `featured_media`, for the post types supporting `thumbnail` when the
- *   theme supports post thumbnails for them.
+ *   theme supports post thumbnails for them, with their `featured_image`
+ *   and `set_featured_image` labels as its label and placeholder.
  * - `format`, for the post types supporting `post-formats` when the theme
  *   supports post formats.
  * - `last_edited_date`, for every post type.
@@ -39,7 +40,8 @@
  * - `publish_date`, for every post type but the design ones.
  * - `scheduled_date`, for every post type but the design ones.
  * - `slug`, for the viewable post types but the design ones.
- * - `status`, for every post type but the design ones.
+ * - `status`, for every post type but the design ones; patterns show it
+ *   read-only.
  * - `sticky`, for posts, the only post type with sticky posts.
  * - `template`, for every post type but the design ones.
  * - `title`, for the post types supporting `title`.
@@ -56,7 +58,7 @@
 function wp_register_core_post_type_supports_fields() {
 	$definitions = wp_get_entity_field_collection_fields( __DIR__ . '/post_type_supports' );
 
-	foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+	foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $post_type => $post_type_object ) {
 		// WordPress stores the arguments of a support as a list of argument
 		// arrays, and a support without arguments as `true`.
 		$editor = get_all_post_type_supports( $post_type )['editor'] ?? null;
@@ -85,7 +87,13 @@ function wp_register_core_post_type_supports_fields() {
 		);
 
 		// Keeps the alphabetical order of the folders.
-		$fields = array_values( array_intersect_key( $definitions, array_filter( $applies ) ) );
+		$fields = array_intersect_key( $definitions, array_filter( $applies ) );
+		if ( isset( $fields['featured_media'] ) ) {
+			$labels                                  = $post_type_object->labels;
+			$fields['featured_media']['label']       = $labels->featured_image;
+			$fields['featured_media']['placeholder'] = $labels->set_featured_image;
+		}
+		$fields = array_values( $fields );
 		if ( $fields ) {
 			wp_register_entity_fields( 'core', 'postType', $post_type, $fields, '@wordpress/core-fields/post_type_supports' );
 		}
@@ -120,8 +128,26 @@ function wp_register_core_field_collections() {
 	wp_register_entity_field_collection( __DIR__ . '/wp_template_part' );
 
 	// wp_block: unregister unwanted default fields, and register its own.
-	wp_unregister_entity_fields( 'postType', 'wp_block', array( 'date', 'excerpt', 'password', 'publish_date', 'scheduled_date', 'slug', 'status', 'template', 'title' ) );
+	wp_unregister_entity_fields( 'postType', 'wp_block', array( 'date', 'excerpt', 'password', 'publish_date', 'scheduled_date', 'slug', 'template', 'title' ) );
 	wp_register_entity_field_collection( __DIR__ . '/wp_block' );
+	// Patterns show their status, so a pattern that isn't published is
+	// visible as such, but can't change it: a pattern that isn't published
+	// leaves the Patterns screen and the inserter. The Patterns screen
+	// only lists published patterns, and theme patterns have no status, so
+	// it neither filters by status nor offers it as a column.
+	wp_update_entity_fields(
+		'core',
+		'postType',
+		'wp_block',
+		array(
+			array(
+				'id'           => 'status',
+				'readOnly'     => true,
+				'filterBy'     => false,
+				'enableHiding' => false,
+			),
+		)
+	);
 	// Patterns are sorted client-side, where the author's ID isn't a useful
 	// order, like the template authors.
 	if ( post_type_supports( 'wp_block', 'author' ) ) {

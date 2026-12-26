@@ -12,10 +12,16 @@ import { createHigherOrderComponent } from '@wordpress/compose';
 const EMPTY_OBJECT: FitTextBlockState = {};
 const MIN_FONT_SIZE_FOR_WARNING = 12;
 import { optimizeFitText } from '../utils/fit-text-utils';
+import { cleanEmptyObject } from './utils';
 import { store as blockEditorStore } from '../store';
 import { useBlockElement } from '../components/block-list/use-block-props/use-block-refs';
 import InspectorControls from '../components/inspector-controls';
 import FitTextSizeWarning from '../components/fit-text-size-warning';
+import { useBlockEditingMode } from '../components/block-editing-mode';
+import {
+	mayDisplayControlsKey,
+	useBlockEditContext,
+} from '../components/block-edit/context';
 import type { BlockAttributes } from '../store/types';
 import type {
 	BlockEditHookProps,
@@ -291,13 +297,13 @@ export function FitTextControl( {
 							updates.fontSize = undefined;
 						}
 						if ( style?.typography?.fontSize ) {
-							updates.style = {
+							updates.style = cleanEmptyObject( {
 								...style,
 								typography: {
 									...style?.typography,
 									fontSize: undefined,
 								},
-							};
+							} );
 						}
 					}
 
@@ -397,7 +403,13 @@ function FitTextFontSize( {
 	isSelected,
 }: FitTextFontSizeProps ) {
 	const { fontSize } = useFitText( { fitText, name, clientId } );
-	if ( isSelected && fontSize && fontSize < MIN_FONT_SIZE_FOR_WARNING ) {
+	const blockEditingMode = useBlockEditingMode();
+	if (
+		blockEditingMode === 'default' &&
+		isSelected &&
+		fontSize &&
+		fontSize < MIN_FONT_SIZE_FOR_WARNING
+	) {
 		return (
 			<InspectorControls group="typography">
 				<FitTextSizeWarning />
@@ -407,15 +419,37 @@ function FitTextFontSize( {
 	return null;
 }
 
+/**
+ * Fills the typography panel with the fit text control.
+ *
+ * @param props Component props, passed through to `FitTextControl`.
+ * @return The inspector controls fill, or null.
+ */
+function FitTextInspectorControl( props: FitTextControlProps ) {
+	const blockEditingMode = useBlockEditingMode();
+	if ( blockEditingMode !== 'default' ) {
+		return null;
+	}
+	return (
+		<InspectorControls group="typography">
+			<FitTextControl { ...props } />
+		</InspectorControls>
+	);
+}
+
 /*
  * Fit-text requires that layout calculations be done even when a block is not
  * currently selected. Therefore, the regular hooking approach using an
  * exported `edit` method is not enough, and we must use this HoC with the
  * `editor.BlockEdit` filter.
+ *
+ * The control stays here too: `edit` renders before the block's own controls,
+ * which would separate it from the font size warning.
  */
 const addFitTextControl = createHigherOrderComponent( ( BlockEdit ) => {
 	return function AddFitTextControl( props: BlockEditHookProps ) {
 		const { name, attributes, clientId, isSelected, setAttributes } = props;
+		const context = useBlockEditContext();
 		// The block attributes include the fit text attributes.
 		const { fitText } = attributes as FitTextAttributes;
 		const supportsFitText = hasBlockSupport( name, FIT_TEXT_SUPPORT_KEY );
@@ -425,8 +459,8 @@ const addFitTextControl = createHigherOrderComponent( ( BlockEdit ) => {
 		return (
 			<>
 				<BlockEdit { ...props } />
-				<InspectorControls group="typography">
-					<FitTextControl
+				{ context[ mayDisplayControlsKey ] && (
+					<FitTextInspectorControl
 						clientId={ clientId }
 						fitText={ fitText }
 						setAttributes={ setAttributes }
@@ -436,7 +470,7 @@ const addFitTextControl = createHigherOrderComponent( ( BlockEdit ) => {
 						}
 						style={ ( attributes as FitTextAttributes ).style }
 					/>
-				</InspectorControls>
+				) }
 				{ fitText && (
 					<FitTextFontSize
 						fitText={ fitText }

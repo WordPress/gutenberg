@@ -750,6 +750,9 @@ function ViewTable< Item >( {
 							data.map( ( item, index ) => {
 								const id =
 									getItemId( item ) || index.toString();
+								const { position: posinset } = item as {
+									position?: number;
+								};
 								return (
 									<TableRow
 										key={ getItemId( item ) }
@@ -778,7 +781,7 @@ function ViewTable< Item >( {
 										isItemClickable={ isItemClickable }
 										posinset={
 											isInfiniteScroll
-												? index + 1
+												? posinset
 												: undefined
 										}
 									/>

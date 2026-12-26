@@ -77,7 +77,8 @@ export interface LinkRowProps
 	 * arrow at the end of the row and the accessible new-tab notice.
 	 *
 	 * When both `target` and `openInNewTab` are set, `target` determines the
-	 * browsing context, and whether the row shows the arrow and the notice.
+	 * browsing context. `"_self"`, `"_parent"`, and `"_top"` never open a new
+	 * tab, so they also remove the arrow and the notice.
 	 */
 	target?: ComponentProps< 'a' >[ 'target' ];
 
@@ -91,8 +92,9 @@ export interface LinkRowProps
 	openInNewTab?: boolean;
 
 	/**
-	 * The parts of the row. Include an `Item.Label`, which names the link,
-	 * unless you pass `aria-label` or `aria-labelledby`.
+	 * The parts of the row, as direct children or inside fragments. Include
+	 * an `Item.Label`, which names the link, unless you pass `aria-label` or
+	 * `aria-labelledby`.
 	 */
 	children?: ReactNode;
 }
@@ -130,8 +132,9 @@ export interface ButtonRowProps
 	style?: CSSProperties;
 
 	/**
-	 * The parts of the row. Include an `Item.Label`, which names the button,
-	 * unless you pass `aria-label` or `aria-labelledby`.
+	 * The parts of the row, as direct children or inside fragments. Include
+	 * an `Item.Label`, which names the button, unless you pass `aria-label`
+	 * or `aria-labelledby`.
 	 */
 	children?: ReactNode;
 }
@@ -139,8 +142,8 @@ export interface ButtonRowProps
 export interface ContentRowProps
 	extends ComponentProps< 'div' >, StandaloneRowProps {
 	/**
-	 * The parts of the row. Only the controls in `Item.Actions` are
-	 * interactive.
+	 * The parts of the row, as direct children or inside fragments. Only the
+	 * controls in `Item.Actions` are interactive.
 	 */
 	children?: ReactNode;
 }

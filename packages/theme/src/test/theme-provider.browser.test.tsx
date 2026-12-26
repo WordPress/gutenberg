@@ -21,6 +21,7 @@ import '../../prebuilt/css/design-tokens.css';
 const BRAND_BG = '--wpds-color-background-interactive-brand-strong';
 const SURFACE_BG = '--wpds-color-background-surface-neutral';
 const CURSOR_CONTROL = '--wpds-cursor-control';
+const CONTENT_STRONG = '--wpds-color-foreground-content-neutral-strong';
 const BORDER_RADIUS_SM = '--wpds-border-radius-sm';
 const PRIMARY = '#007cba';
 const OTHER_PRIMARY = '#8e44ad';
@@ -129,6 +130,62 @@ describe( 'ThemeProvider', () => {
 		expect(
 			provider.style.getPropertyValue( '--wp-admin-theme-color' )
 		).toBe( '' );
+	} );
+
+	it( 'keeps heading text readable inside an older provider that does not define the strong token', async () => {
+		await render(
+			<>
+				{ /* The wrapper of a provider published before the strong token. */ }
+				<div
+					data-wpds-corner-radius="subtle"
+					style={
+						{
+							'--wpds-color-foreground-content-neutral':
+								'#f0f0f0',
+						} as React.CSSProperties
+					}
+				>
+					<span>older provider</span>
+				</div>
+				<ThemeProvider color={ { background: '#1e1e1e' } }>
+					<span>current provider</span>
+				</ThemeProvider>
+			</>
+		);
+
+		expect(
+			readProp( screen.getByText( 'older provider' ), CONTENT_STRONG )
+		).toBe( '#f0f0f0' );
+
+		// A provider that sets the token keeps its own value. The two tokens
+		// match by default, so give the normal one a different value.
+		const current = screen.getByText( 'current provider' );
+		const { style } = getScopingProvider( current );
+		style.setProperty(
+			'--wpds-color-foreground-content-neutral',
+			'#ff0000'
+		);
+		expect( readProp( current, CONTENT_STRONG ) ).toBe(
+			style.getPropertyValue( CONTENT_STRONG )
+		);
+	} );
+
+	it( 'keeps heading text readable outside an older root provider that only mirrors its colors', async () => {
+		const root = document.documentElement;
+		const CONTENT = '--wpds-color-foreground-content-neutral';
+
+		// Versions 1.0 to 1.2 mirror the color tokens, but not the preset
+		// attributes, onto the document root.
+		root.style.setProperty( CONTENT, '#f0f0f0' );
+		try {
+			await render( <span>portaled</span> );
+
+			expect(
+				readProp( screen.getByText( 'portaled' ), CONTENT_STRONG )
+			).toBe( '#f0f0f0' );
+		} finally {
+			root.style.removeProperty( CONTENT );
+		}
 	} );
 
 	it( 'does not report color warnings when no colors are calculated', async () => {

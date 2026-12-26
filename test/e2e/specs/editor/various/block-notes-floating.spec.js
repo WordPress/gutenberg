@@ -774,7 +774,7 @@ test.describe( 'Block Notes: floating notes', () => {
 			).toBe( true );
 
 			const replyForm = thread.getByRole( 'textbox', {
-				name: 'Reply to',
+				name: 'Reply or @ mention',
 			} );
 			await replyForm.scrollIntoViewIfNeeded();
 			await expect( replyForm ).toBeInViewport();

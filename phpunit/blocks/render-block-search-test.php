@@ -53,21 +53,78 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the inline style applied to the block's inside wrapper.
+	 * Returns the name and value of every hidden input in the rendered markup.
+	 *
+	 * @param string $markup Rendered block markup.
+	 * @return array[] List of `array( name, value )` pairs.
+	 */
+	private function get_hidden_inputs( string $markup ): array {
+		$inputs    = array();
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		while ( $processor->next_tag( 'INPUT' ) ) {
+			if ( 'hidden' === $processor->get_attribute( 'type' ) ) {
+				$inputs[] = array( $processor->get_attribute( 'name' ), $processor->get_attribute( 'value' ) );
+			}
+		}
+		return $inputs;
+	}
+
+	public function test_should_render_a_hidden_input_for_a_scalar_query_param(): void {
+		$rendered = do_blocks( '<!-- wp:search {"query":{"post_type":"page"}} /-->' );
+
+		$this->assertSame(
+			array( array( 'post_type', 'page' ) ),
+			$this->get_hidden_inputs( $rendered )
+		);
+	}
+
+	public function test_should_render_a_hidden_input_per_value_for_an_array_query_param(): void {
+		$rendered = do_blocks( '<!-- wp:search {"query":{"post_type":["post","page"]}} /-->' );
+
+		$this->assertSame(
+			array(
+				array( 'post_type[]', 'post' ),
+				array( 'post_type[]', 'page' ),
+			),
+			$this->get_hidden_inputs( $rendered )
+		);
+	}
+
+	public function test_should_skip_nested_array_values_in_query_params(): void {
+		$rendered = do_blocks( '<!-- wp:search {"query":{"post_type":["post",["page"]]}} /-->' );
+
+		$this->assertSame(
+			array( array( 'post_type[]', 'post' ) ),
+			$this->get_hidden_inputs( $rendered )
+		);
+	}
+
+	/**
+	 * Returns the `width` declared on the block's inside wrapper. `min-width`
+	 * and `border-width` are not matched.
 	 *
 	 * @param array $attributes The block attributes.
-	 * @return string The wrapper's style attribute markup.
+	 * @return string|null The width, or null when none is declared.
 	 */
-	private function get_wrapper_style( $attributes ) {
+	private function get_wrapper_width( $attributes ) {
 		$styles = gutenberg_styles_for_block_core_search( $attributes );
-		return $styles['wrapper'];
+		if ( preg_match( '/[";]\s*width:\s*([^;"]+)/', $styles['wrapper'], $matches ) ) {
+			$width = trim( $matches[1] );
+			// A width the stylesheet can override, for blocks it sizes from
+			// their parent.
+			if ( preg_match( '/^var\(--wp--block-search--inner-width,\s*(.+)\)$/', $width, $inner ) ) {
+				return trim( $inner[1] );
+			}
+			return $width;
+		}
+		return null;
 	}
 
 	/**
 	 * @covers ::gutenberg_styles_for_block_core_search
 	 */
 	public function test_no_width_renders_no_width_style() {
-		$this->assertStringNotContainsString( 'width: ', $this->get_wrapper_style( array() ) );
+		$this->assertNull( $this->get_wrapper_width( array() ) );
 	}
 
 	/**
@@ -82,13 +139,13 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			),
 		);
 
-		$this->assertStringContainsString( 'width: var(--wp--block-search--inner-width, 350px)', $this->get_wrapper_style( $attributes ) );
+		$this->assertSame( '350px', $this->get_wrapper_width( $attributes ) );
 	}
 
 	/**
 	 * @covers ::gutenberg_styles_for_block_core_search
 	 */
-	public function test_block_support_width_preset_becomes_a_css_variable() {
+	public function test_block_support_width_preset_is_resolved_to_its_size() {
 		$attributes = array(
 			'style' => array(
 				'dimensions' => array(
@@ -97,9 +154,11 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			),
 		);
 
-		$this->assertStringContainsString(
-			'width: var(--wp--block-search--inner-width, var(--wp--preset--dimension--50))',
-			$this->get_wrapper_style( $attributes )
+		// The block's own presets are only defined on the inner wrapper, so
+		// the block gets the preset's size.
+		$this->assertSame(
+			'50%',
+			$this->get_wrapper_width( $attributes )
 		);
 	}
 
@@ -119,8 +178,61 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			'widthUnit' => 'px',
 		);
 
-		$this->assertStringContainsString( 'width: var(--wp--block-search--inner-width, 50%)', $this->get_wrapper_style( $percentage ) );
-		$this->assertStringContainsString( 'width: var(--wp--block-search--inner-width, 350px)', $this->get_wrapper_style( $pixels ) );
+		$this->assertSame( '50%', $this->get_wrapper_width( $percentage ) );
+		$this->assertSame( '350px', $this->get_wrapper_width( $pixels ) );
+	}
+
+	/**
+	 * Legacy values of the wrong type are ignored rather than rendered.
+	 *
+	 * @dataProvider data_legacy_width_attributes_of_the_wrong_type
+	 *
+	 * @covers ::gutenberg_styles_for_block_core_search
+	 *
+	 * @param array $attributes The block attributes.
+	 */
+	public function test_legacy_width_attributes_of_the_wrong_type_are_ignored( $attributes ) {
+		$this->assertNull( $this->get_wrapper_width( $attributes ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_legacy_width_attributes_of_the_wrong_type() {
+		return array(
+			'width is an array'       => array(
+				array(
+					'width'     => array( 50 ),
+					'widthUnit' => '%',
+				),
+			),
+			'width is not numeric'    => array(
+				array(
+					'width'     => 'wide',
+					'widthUnit' => '%',
+				),
+			),
+			'unit is an array'        => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => array( '%' ),
+				),
+			),
+			'unit is a number'        => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => 1,
+				),
+			),
+			'unit is an empty string' => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => '',
+				),
+			),
+		);
 	}
 
 	/**
@@ -129,7 +241,7 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 	public function test_legacy_width_attribute_without_a_unit_is_ignored() {
 		$attributes = array( 'width' => 50 );
 
-		$this->assertStringNotContainsString( 'width: ', $this->get_wrapper_style( $attributes ) );
+		$this->assertNull( $this->get_wrapper_width( $attributes ) );
 	}
 
 	/**
@@ -147,7 +259,7 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			),
 		);
 
-		$this->assertStringNotContainsString( 'width: ', $this->get_wrapper_style( $attributes ) );
+		$this->assertNull( $this->get_wrapper_width( $attributes ) );
 	}
 
 	/**
@@ -167,7 +279,7 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			),
 		);
 
-		$this->assertStringNotContainsString( 'width: ', $this->get_wrapper_style( $attributes ) );
+		$this->assertNull( $this->get_wrapper_width( $attributes ) );
 	}
 
 	/**
@@ -184,10 +296,7 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			),
 		);
 
-		$style = $this->get_wrapper_style( $attributes );
-
-		$this->assertStringContainsString( 'width: var(--wp--block-search--inner-width, 350px)', $style );
-		$this->assertStringNotContainsString( '50%', $style );
+		$this->assertSame( '350px', $this->get_wrapper_width( $attributes ) );
 	}
 
 	/**
@@ -202,7 +311,7 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 		$html = do_blocks( '<!-- wp:search {"style":{"dimensions":{"width":"350px"}}} /-->' );
 
 		$this->assertMatchesRegularExpression(
-			'/<div class="wp-block-search__inside-wrapper"[^>]*style="[^"]*width: var\(--wp--block-search--inner-width, 350px\)/',
+			'/<div class="wp-block-search__inside-wrapper"[^>]*style="(?:[^"]*;)?\s*width:\s*var\(--wp--block-search--inner-width,\s*350px\)/',
 			$html
 		);
 		$this->assertDoesNotMatchRegularExpression(
@@ -259,17 +368,22 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 		return array(
 			'percentage'                      => array(
 				array( 'style' => array( 'dimensions' => array( 'width' => '25%' ) ) ),
-				'--wp--block-search--width: 25%',
+				'--wp--block-search--width: 25%; --wp--block-search--min-width: min-content',
 				'width: var(--wp--block-search--inner-width, 25%)',
 			),
 			'preset'                          => array(
 				array( 'style' => array( 'dimensions' => array( 'width' => 'var:preset|dimension|50' ) ) ),
-				'--wp--block-search--width: var(--wp--preset--dimension--50)',
-				'width: var(--wp--block-search--inner-width, var(--wp--preset--dimension--50))',
+				'--wp--block-search--width: 50%; --wp--block-search--min-width: min-content',
+				'width: var(--wp--block-search--inner-width, 50%)',
+			),
+			'unknown preset'                  => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => 'var:preset|dimension|unknown' ) ) ),
+				'--wp--block-search--width: var(--wp--preset--dimension--unknown); --wp--block-search--min-width: min-content',
+				'width: var(--wp--block-search--inner-width, var(--wp--preset--dimension--unknown))',
 			),
 			'clamp()'                         => array(
 				array( 'style' => array( 'dimensions' => array( 'width' => 'clamp(200px, 50%, 600px)' ) ) ),
-				'--wp--block-search--width: clamp(200px, 50%, 600px)',
+				'--wp--block-search--width: clamp(200px, 50%, 600px); --wp--block-search--min-width: min-content',
 				'width: var(--wp--block-search--inner-width, clamp(200px, 50%, 600px))',
 			),
 			'percentage with a minimum width' => array(
@@ -289,8 +403,18 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 					'width'     => 25,
 					'widthUnit' => '%',
 				),
-				'--wp--block-search--width: 25%',
+				'--wp--block-search--width: 25%; --wp--block-search--min-width: min-content',
 				'width: var(--wp--block-search--inner-width, 25%)',
+			),
+			'preset, Fill'                    => array(
+				array(
+					'style' => array(
+						'dimensions' => array( 'width' => 'var:preset|dimension|50' ),
+						'layout'     => array( 'selfStretch' => 'fill' ),
+					),
+				),
+				null,
+				'width: var(--wp--preset--dimension--50)',
 			),
 			'percentage, Fill'                => array(
 				array(

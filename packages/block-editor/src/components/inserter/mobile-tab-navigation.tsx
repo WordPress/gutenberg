@@ -56,8 +56,6 @@ export default function MobileTabNavigation< T extends InserterTabCategory >( {
 							key={ category.name }
 							path={ `/category/${ category.name }` }
 							as={ WCItem }
-							// @ts-expect-error TODO: `WCItem` has no `isAction` prop, so remove it.
-							isAction
 						>
 							<HStack>
 								<FlexBlock>{ category.label }</FlexBlock>

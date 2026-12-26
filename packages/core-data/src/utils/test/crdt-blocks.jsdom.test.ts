@@ -1254,6 +1254,170 @@ describe( 'crdt-blocks', () => {
 			expect( block2.has( 'originalContent' ) ).toBe( false );
 		} );
 
+		describe( 'when a saved post is loaded again', () => {
+			const createParagraph = (
+				content: string,
+				attributes: Block[ 'attributes' ] = {}
+			): Block => ( {
+				clientId: `stored-${ content }`,
+				name: 'core/paragraph',
+				isValid: true,
+				attributes: { content, ...attributes },
+				innerBlocks: [],
+			} );
+
+			// The parser gives a block a new clientId, sets `originalContent`
+			// and leaves out attributes without a value.
+			const reload = ( block: Block ): Block => ( {
+				...block,
+				clientId: `reloaded-${ block.clientId }`,
+				originalContent: `<p>${ block.attributes.content }</p>`,
+				attributes: Object.fromEntries(
+					Object.entries( block.attributes ).filter(
+						( [ , value ] ) => undefined !== value
+					)
+				),
+				innerBlocks: block.innerBlocks.map( reload ),
+			} );
+
+			const getContents = ( blocks: YBlocks ) =>
+				blocks
+					.toArray()
+					.map( ( block ) =>
+						String( block.get( 'attributes' )?.get( 'content' ) )
+					);
+
+			it( 'keeps the other blocks in place when a block is added', () => {
+				const stored = [ 'A', 'B', 'C', 'D' ].map( ( content ) =>
+					createParagraph( content )
+				);
+				mergeCrdtBlocks( yblocks, stored, null );
+				const [ a, b, c, d ] = yblocks.toArray();
+
+				const reloaded = stored.map( reload );
+				reloaded.splice( 1, 0, createParagraph( 'New' ) );
+				mergeCrdtBlocks( yblocks, reloaded, null );
+
+				const after = yblocks.toArray();
+				expect( getContents( yblocks ) ).toEqual( [
+					'A',
+					'New',
+					'B',
+					'C',
+					'D',
+				] );
+				expect( after[ 0 ] ).toBe( a );
+				expect( after[ 2 ] ).toBe( b );
+				expect( after[ 3 ] ).toBe( c );
+				expect( after[ 4 ] ).toBe( d );
+			} );
+
+			it( 'keeps the other blocks in place when an attribute was cleared before', () => {
+				const stored = [
+					createParagraph( 'A' ),
+					createParagraph( 'B' ),
+					createParagraph( 'C', { align: undefined } ),
+				];
+				mergeCrdtBlocks( yblocks, stored, null );
+				const [ , b, c ] = yblocks.toArray();
+
+				mergeCrdtBlocks(
+					yblocks,
+					stored.map( reload ).slice( 1 ),
+					null
+				);
+
+				expect( getContents( yblocks ) ).toEqual( [ 'B', 'C' ] );
+				expect( yblocks.get( 0 ) ).toBe( b );
+				expect( yblocks.get( 1 ) ).toBe( c );
+			} );
+
+			it( 'stores the new originalContent of blocks and inner blocks', () => {
+				const stored = [
+					{
+						...createParagraph( 'Outer' ),
+						innerBlocks: [ createParagraph( 'Inner' ) ],
+					},
+					{
+						...createParagraph( 'A' ),
+						originalContent: '<p>Old</p>',
+					},
+				];
+				mergeCrdtBlocks( yblocks, stored, null );
+				mergeCrdtBlocks( yblocks, stored.map( reload ), null );
+
+				const outer = yblocks.get( 0 );
+				expect( outer.get( 'originalContent' ) ).toBe( '<p>Outer</p>' );
+				expect(
+					outer
+						.get( 'innerBlocks' )
+						?.get( 0 )
+						.get( 'originalContent' )
+				).toBe( '<p>Inner</p>' );
+				expect( yblocks.get( 1 ).get( 'originalContent' ) ).toBe(
+					'<p>A</p>'
+				);
+			} );
+
+			it( 'does not treat invalid blocks with different originalContent as equal', () => {
+				// The content of an invalid block is its `originalContent`.
+				const createInvalid = ( originalContent: string ): Block => ( {
+					...createParagraph( '' ),
+					isValid: false,
+					originalContent,
+				} );
+				mergeCrdtBlocks(
+					yblocks,
+					[
+						createInvalid( '<b>1</b>' ),
+						createInvalid( '<b>2</b>' ),
+					],
+					null
+				);
+				const second = yblocks.get( 1 );
+
+				mergeCrdtBlocks(
+					yblocks,
+					[ createInvalid( '<b>2</b>' ) ],
+					null
+				);
+
+				expect( yblocks.length ).toBe( 1 );
+				expect( yblocks.get( 0 ) ).toBe( second );
+			} );
+
+			it( 'keeps the text of a collaborator when a block is removed at the same time', () => {
+				const stored = [ 'A', 'B', 'C', 'D' ].map( ( content ) =>
+					createParagraph( content )
+				);
+				mergeCrdtBlocks( yblocks, stored, null );
+
+				const otherDoc = new Y.Doc();
+				Y.applyUpdate( otherDoc, Y.encodeStateAsUpdate( doc ) );
+				const otherYBlocks = otherDoc.getArray< YBlock >();
+				const otherText = otherYBlocks
+					.get( 3 )
+					.get( 'attributes' )
+					?.get( 'content' ) as Y.Text;
+				otherText.insert( 1, ' typed' );
+
+				mergeCrdtBlocks(
+					yblocks,
+					stored.map( reload ).filter( ( _, index ) => 1 !== index ),
+					null
+				);
+
+				Y.applyUpdate( doc, Y.encodeStateAsUpdate( otherDoc ) );
+				Y.applyUpdate( otherDoc, Y.encodeStateAsUpdate( doc ) );
+
+				const expected = [ 'A', 'C', 'D typed' ];
+				expect( getContents( yblocks ) ).toEqual( expected );
+				expect( getContents( otherYBlocks ) ).toEqual( expected );
+
+				otherDoc.destroy();
+			} );
+		} );
+
 		it( 'deletes rich-text attributes when removed from block', () => {
 			const blocksWithRichText: Block[] = [
 				{

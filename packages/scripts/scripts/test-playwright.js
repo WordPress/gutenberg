@@ -69,7 +69,7 @@ const config =
 	! hasArgInCLI( '--config' ) &&
 	! hasProjectFile( 'playwright.config.ts' ) &&
 	! hasProjectFile( 'playwright.config.js' )
-		? [ '--config', fromConfigRoot( 'playwright.config.js' ) ]
+		? [ '--config', fromConfigRoot( 'playwright-fallback.config.js' ) ]
 		: [];
 
 // Set the default artifacts path.

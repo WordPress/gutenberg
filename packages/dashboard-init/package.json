@@ -29,6 +29,7 @@
 	"main": "build/index.cjs",
 	"module": "build-module/index.mjs",
 	"wpScriptModuleExports": "./build-module/index.mjs",
+	"types": "build-types",
 	"dependencies": {
 		"@wordpress/core-data": "file:../core-data",
 		"@wordpress/data": "file:../data",

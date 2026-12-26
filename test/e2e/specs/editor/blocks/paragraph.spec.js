@@ -222,6 +222,13 @@ test.describe( 'Paragraph', () => {
 		} );
 
 		test.describe( 'Dragging positions', () => {
+			test.beforeEach( async ( { editor } ) => {
+				// These tests drag to the exact edges of blocks, and the edges
+				// only sit on whole pixels while the settings sidebar is open.
+				// An earlier test can leave it closed in the saved preferences.
+				await editor.openDocumentSettingsSidebar();
+			} );
+
 			test( 'Only the first block is an empty paragraph block', async ( {
 				editor,
 				draggingUtils,
