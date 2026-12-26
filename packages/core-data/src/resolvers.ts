@@ -731,9 +731,10 @@ export const canUserEditEntityRecord =
  *
  * @param postType The type of the parent post.
  * @param postId   The id of the parent post.
+ * @param authorId Optional. Limits the request to this author's autosave.
  */
 export const getAutosaves =
-	( postType: string, postId: number ) =>
+	( postType: string, postId: number, authorId?: number ) =>
 	async ( { dispatch, resolveSelect }: CoreDataThunkArgs ) => {
 		if ( ! isSafeEntityKey( postId ) ) {
 			return;
@@ -750,7 +751,10 @@ export const getAutosaves =
 		}
 
 		const autosaves = await apiFetch< Array< unknown > >( {
-			path: `/${ restNamespace }/${ restBase }/${ postId }/autosaves?context=edit`,
+			path: addQueryArgs(
+				`/${ restNamespace }/${ restBase }/${ postId }/autosaves`,
+				{ context: 'edit', author: authorId }
+			),
 		} );
 
 		if ( autosaves && autosaves.length ) {
@@ -766,11 +770,14 @@ export const getAutosaves =
  *
  * @param postType The type of the parent post.
  * @param postId   The id of the parent post.
+ * @param authorId The id of the author. Nothing is requested without it.
  */
 export const getAutosave =
-	( postType: string, postId: number ) =>
+	( postType: string, postId: number, authorId?: number ) =>
 	async ( { resolveSelect }: CoreDataThunkArgs ) => {
-		await resolveSelect.getAutosaves( postType, postId );
+		if ( authorId !== undefined ) {
+			await resolveSelect.getAutosaves( postType, postId, authorId );
+		}
 	};
 
 export const __experimentalGetCurrentGlobalStylesId =

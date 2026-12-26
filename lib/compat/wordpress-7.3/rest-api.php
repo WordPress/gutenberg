@@ -70,3 +70,20 @@ function gutenberg_register_excerpt_length_collection_param() {
 	}
 }
 add_action( 'rest_api_init', 'gutenberg_register_excerpt_length_collection_param', 5 );
+
+/**
+ * Selects the 7.3 autosaves controller for post types using the default one.
+ *
+ * Runs after the real-time collaboration override, whose controller extends
+ * this one.
+ *
+ * @param array<string, mixed> $args Post type registration arguments.
+ * @return array<string, mixed> Filtered arguments.
+ */
+function gutenberg_override_autosaves_rest_controller_7_3( $args ) {
+	if ( empty( $args['autosave_rest_controller_class'] ) ) {
+		$args['autosave_rest_controller_class'] = 'Gutenberg_REST_Autosaves_Controller_7_3';
+	}
+	return $args;
+}
+add_filter( 'register_post_type_args', 'gutenberg_override_autosaves_rest_controller_7_3', 11 );

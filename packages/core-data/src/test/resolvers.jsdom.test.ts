@@ -1162,6 +1162,28 @@ describe( 'getAutosaves', () => {
 		);
 	} );
 
+	it( 'limits the request to the given author', async () => {
+		apiFetchMock.mockImplementation( () => SUCCESSFUL_RESPONSE );
+		const dispatch = Object.assign( vi.fn(), {
+			receiveAutosaves: vi.fn(),
+		} );
+		const resolveSelect = Object.assign( vi.fn(), {
+			getPostType: vi.fn( () => ( {
+				rest_base: 'posts',
+				supports: { autosave: true },
+			} ) ),
+		} );
+		await getAutosaves(
+			'post',
+			1,
+			7
+		)( thunkArgs( { dispatch, resolveSelect } ) );
+
+		expect( triggerFetch ).toHaveBeenCalledWith( {
+			path: '/wp/v2/posts/1/autosaves?context=edit&author=7',
+		} );
+	} );
+
 	it( 'yields undefined if no autosaves exist for the post', async () => {
 		const postType = 'post';
 		const postId = 1;
