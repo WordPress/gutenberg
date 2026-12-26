@@ -736,6 +736,7 @@ let navigateCallId = 0;
 let isLoadingAnnounced = false;
 
 let hasLoadedNavigationTextsData = false;
+let announcementId = 0;
 const navigationTexts = {
 	loading: 'Loading page, please wait.',
 	loaded: 'Page Loaded.',
@@ -1117,10 +1118,15 @@ function a11ySpeak( messageKey: keyof typeof navigationTexts ) {
 		}
 	}
 
+	const currentAnnouncementId = ++announcementId;
 	const message = navigationTexts[ messageKey ];
 
 	import( '@wordpress/a11y' ).then(
-		( { speak } ) => speak( message ),
+		( { speak } ) => {
+			if ( currentAnnouncementId === announcementId ) {
+				speak( message );
+			}
+		},
 		// Ignore failures to load the a11y module.
 		() => {}
 	);
