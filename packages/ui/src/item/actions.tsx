@@ -1,5 +1,5 @@
 import { mergeProps, useRender } from '@base-ui/react';
-import { forwardRef } from '@wordpress/element';
+import { forwardRef, useEffect } from '@wordpress/element';
 import styles from './style.module.css';
 import { useRowContext } from './context';
 import type { ActionsProps } from './types';
@@ -11,8 +11,9 @@ import type { ActionsProps } from './types';
  */
 export const Actions = forwardRef< HTMLDivElement, ActionsProps >(
 	function ItemActions( { render, ...props }, ref ) {
-		// Only checks that the actions are inside a row.
-		useRowContext( 'Actions' );
+		const register = useRowContext( 'Actions' )?.register;
+
+		useEffect( () => register?.( 'actions' ), [ register ] );
 
 		return useRender( {
 			// A `div`, so that it can hold block content, such as a field.

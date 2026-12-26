@@ -31,6 +31,10 @@
 			}
 		}
 
+		.title {
+			color: var(--wpds-color-foreground-content-neutral-strong);
+		}
+
 		/* Custom vertical gap between header and content */
 		.header + .content {
 			padding-block-start: 0;

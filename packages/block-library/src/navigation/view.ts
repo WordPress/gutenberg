@@ -358,6 +358,15 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 					ctx.firstFocusableElement = focusableElements[ 0 ];
 					ctx.lastFocusableElement =
 						focusableElements[ focusableElements.length - 1 ];
+					if (
+						ctx.type === 'submenu' &&
+						ctx.submenuOpenedBy?.click &&
+						! ctx.previousFocus
+					) {
+						ctx.previousFocus = ref!.querySelector< HTMLElement >(
+							'.wp-block-navigation-submenu__toggle'
+						);
+					}
 				}
 			},
 			closeReplacedRow() {

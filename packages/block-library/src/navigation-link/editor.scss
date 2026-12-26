@@ -40,9 +40,9 @@
 			overflow: visible !important;
 		}
 
-		// Always-open submenus are laid out inline rather than as a flyout,
+		// Always-open and inline submenus are laid out inline rather than as a flyout,
 		// so the flyout minimum width would only make them jump when selected.
-		&:not(.open-always) > .wp-block-navigation__submenu-container {
+		&:not(.open-always):not(.open-inline) > .wp-block-navigation__submenu-container {
 			min-width: 200px !important;
 		}
 	}

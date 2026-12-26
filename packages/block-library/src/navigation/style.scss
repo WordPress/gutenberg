@@ -17,8 +17,6 @@ $navigation-icon-size: 24px;
 // part. A submenu item follows the settings of its nearest Navigation block,
 // so these guards keep an outer menu's settings from reaching an inner one's
 // items. They add no specificity.
-// The item's nearest menu unfolds submenus inline.
-$navigation-in-own-inline-menu: ":where(:not(.has-inline-submenus .wp-block-navigation:not(.has-inline-submenus) *))";
 // The item's nearest menu lays submenus out as rows.
 $navigation-in-own-row-menu: ":where(:not(.has-submenu-rows .wp-block-navigation:not(.has-submenu-rows) *))";
 // The item's nearest menu is horizontal.
@@ -42,6 +40,8 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 	.wp-block-navigation__submenu-container {
 		gap: var(--wp--style--block-gap, 2em);
 		padding-inline: var(--wp--style--block-gap, 2em);
+		// Flyouts stack above the content. Inline submenus are part of the flow.
+		z-index: auto;
 
 		// Padding reset
 		.wp-block-navigation-item__content {
@@ -58,11 +58,17 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 		flex-basis: 100%;
 		position: static;
 		border: none;
+		// Clears the default flyout background only. Submenu colors set on the block still apply.
 		background-color: transparent;
 		color: inherit;
 		// Has to be !important to override the inline instance style.
 		box-shadow: none !important;
 	}
+}
+
+// Use (0, 0, 2) specificity so padding-left: 0 beats theme ul rules (0, 0, 1) while losing to Global Styles (0, 1, 0).
+:is(nav, div):where(.wp-block-navigation) ul {
+	padding-left: 0;
 }
 
 .wp-block-navigation {
@@ -73,7 +79,6 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 		margin-top: 0;
 		margin-bottom: 0;
 		margin-left: 0;
-		padding-left: 0;
 	}
 
 	ul,
@@ -188,21 +193,10 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 
 		// Flyout submenus are separate panels, so they keep their own
 		// alignment rather than following the parent menu's justification.
-		// open-always submenus render inline as part of the same vertical
-		// stack instead, so they should keep following it.
-		.wp-block-navigation-item:not(.open-always) > .wp-block-navigation__submenu-container {
+		// open-always and open-inline submenus render inline as part of the
+		// same vertical stack instead, so they should keep following it.
+		.wp-block-navigation-item:not(.open-always):not(.open-inline) > .wp-block-navigation__submenu-container {
 			text-align: initial;
-		}
-
-		// An open inline submenu widens its item, so keep the label in place.
-		&.has-inline-submenus .has-child#{$navigation-in-own-inline-menu} {
-			justify-content: var(--navigation-layout-align, initial);
-
-			// Unlike a flyout panel (see above), an inline submenu is part of
-			// the same stack, so it follows the menu's alignment.
-			> .wp-block-navigation__submenu-container {
-				text-align: inherit;
-			}
 		}
 	}
 
@@ -255,10 +249,9 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 // These are separated out with reduced specificity to allow better inheritance from Global Styles.
 .wp-block-navigation .has-child {
 	.wp-block-navigation__submenu-container {
-		background-color: inherit;
-		color: inherit;
 		position: absolute;
-		z-index: 2;
+		// Needed so it renders on top of sticky and fixed blocks which have z-index: 10.
+		z-index: 11;
 		display: flex;
 		flex-direction: column;
 		align-items: normal;
@@ -354,6 +347,11 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 	// Show submenus on click.
 	&:not(.open-always) .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
 		@include show-submenu;
+	}
+
+	// Flyouts get a minimum width. Inline submenus don't, as it would overflow a narrow column.
+	&:not(.open-on-click):not(.open-on-hover-click):not(.open-always):focus-within > .wp-block-navigation__submenu-container,
+	&:not(.open-always):not(.open-inline) .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
 		min-width: 200px;
 	}
 
@@ -371,46 +369,48 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 			@include show-submenu;
 		}
 	}
-}
 
-// Inline submenus unfold within the menu and push the items after them out
-// of the way, instead of floating over them. These rules come after the
-// dropdown styles above so that they win over them.
-.wp-block-navigation.has-inline-submenus .has-child#{$navigation-in-own-inline-menu} {
-	@include inline-submenu;
-	flex-wrap: wrap;
+	// Inline submenus push the items after them down. Items get the class
+	// when their menu opens submenus on click and displays them inline.
+	&.open-inline {
+		@include inline-submenu;
+		flex-wrap: wrap;
+		// Keep the label in place when an open submenu widens the item.
+		justify-content: var(--navigation-layout-align, initial);
 
-	// Only an open submenu joins the flow, so a closed one takes no space.
-	> .wp-block-navigation__submenu-container {
-		position: absolute;
-	}
+		> .wp-block-navigation__submenu-container {
+			// Let the submenu shrink with a narrow column.
+			min-width: 0;
+			text-align: inherit;
+			// Only an open submenu joins the flow, so a closed one takes no space.
+			position: absolute;
+		}
 
-	.wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
-		position: static;
-		// The flyout minimum width would overflow a narrow column, and would
-		// move the items after a horizontal menu's column further than needed.
-		min-width: 0;
-	}
+		.wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+			position: static;
+		}
 
-	// Space a submenu from its parent like the items around it.
-	> .wp-block-navigation__submenu-container > :first-child {
-		margin-block-start: var(--wp--style--block-gap, 2em);
-	}
+		// Inline submenus stay open until toggled, so one nested in a closed
+		// submenu would otherwise stay visible and reachable by keyboard.
+		.wp-block-navigation-submenu__toggle[aria-expanded="false"] ~ .wp-block-navigation__submenu-container .wp-block-navigation__submenu-container {
+			visibility: hidden;
+		}
 
-	// Keep room for the arrow, which overlaps the end of the toggle.
-	.wp-block-navigation__submenu-container .wp-block-navigation-submenu__toggle {
-		padding-inline-end: 0.6em + 0.25em;
-	}
+		// Keep room for the arrow, which overlaps the end of the toggle.
+		.wp-block-navigation__submenu-container .wp-block-navigation-submenu__toggle {
+			padding-inline-end: 0.6em + 0.25em;
+		}
 
-	// Nested submenus unfold downwards, so their arrow points down.
-	.wp-block-navigation__submenu-icon svg {
-		transform: none;
-	}
+		// Nested submenus unfold downwards, so their arrow points down.
+		.wp-block-navigation__submenu-icon svg {
+			transform: none;
+		}
 
-	.wp-block-navigation-submenu__toggle[aria-expanded="true"] {
-		+ .wp-block-navigation__submenu-icon > svg,
-		> svg {
-			transform: rotate(180deg);
+		.wp-block-navigation-submenu__toggle[aria-expanded="true"] {
+			+ .wp-block-navigation__submenu-icon > svg,
+			> svg {
+				transform: rotate(180deg);
+			}
 		}
 	}
 }
@@ -418,14 +418,14 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 // In a horizontal menu, a submenu that unfolds inline becomes a column under
 // its parent item. With "Always", every column shows at once, like a site map.
 // The default overlay menu shows submenus its own way, so these rules skip it.
-$navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-overlay) *):is(.has-inline-submenus *#{$navigation-in-own-inline-menu}, .open-always)#{$navigation-in-own-horizontal-menu}";
+$navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-overlay) *):is(.open-inline, .open-always)#{$navigation-in-own-horizontal-menu}";
 
 .wp-block-navigation:not(.is-vertical) {
 	// While a column is open, line the items up by their labels, so the column
 	// doesn't move the other labels down. While every submenu is closed, the
 	// items stay centred, e.g. next to a Site Logo. The low specificity lets
 	// the overlay menu win.
-	&:is(.has-inline-submenus, :has(.open-always)) :where(.wp-block-navigation__container, .wp-block-page-list):where(:has(> .open-always, > .has-child > .wp-block-navigation-submenu__toggle[aria-expanded="true"]))#{$navigation-in-own-horizontal-menu} {
+	:where(.wp-block-navigation__container, .wp-block-page-list):where(:has(> .open-always, > .open-inline > .wp-block-navigation-submenu__toggle[aria-expanded="true"]))#{$navigation-in-own-horizontal-menu} {
 		align-items: baseline;
 	}
 
@@ -510,7 +510,7 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 	}
 }
 
-button.wp-block-navigation-item__content {
+:where(button).wp-block-navigation-item__content {
 	background-color: transparent;
 	border: none;
 	color: currentColor;
@@ -633,7 +633,7 @@ button.wp-block-navigation-item__content {
 }
 
 // Default background and font color.
-.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container {
+:where(.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container) {
 	// Set a background color for submenus so that they're not transparent.
 	// NOTE TO DEVS - if refactoring this code, please double-check that
 	// submenus have a default background color, this feature has regressed
@@ -643,17 +643,13 @@ button.wp-block-navigation-item__content {
 }
 
 // If we do have a background color selected, inherit it from the navigation block
-.wp-block-navigation.has-background {
-	.wp-block-navigation__submenu-container {
-		background-color: inherit;
-	}
+:where(.wp-block-navigation.has-background .wp-block-navigation__submenu-container) {
+	background-color: inherit;
 }
 
-.wp-block-navigation:not(.has-text-color) {
-	.wp-block-navigation__submenu-container {
-		// Set a default color for submenu text if none is selected
-		color: #000;
-	}
+:where(.wp-block-navigation:not(.has-text-color) .wp-block-navigation__submenu-container) {
+	// Set a default color for submenu text if none is selected
+	color: #000;
 }
 
 // Navigation block inner container.
@@ -679,6 +675,26 @@ button.wp-block-navigation-item__content {
 .wp-block-navigation__container:only-child,
 .wp-block-page-list:only-child {
 	flex-grow: 1;
+}
+
+/**
+ * Z-index
+ */
+
+// Sticky and fixed blocks get `z-index: 10` from the position block support.
+// While a submenu or the overlay menu is open inside one, lift it above the
+// others, so that a later sticky block doesn't cover the menu.
+//
+// Limit: the class is present at every width, and `11` overwrites whatever
+// z-index is actually set (mobile-only sticky, or a theme value like `100`).
+// See discussion in https://github.com/WordPress/gutenberg/pull/87262.
+:is(.is-position-sticky, .is-position-fixed):has(
+	.wp-block-navigation .has-child:hover,
+	.wp-block-navigation .has-child:focus-within,
+	.wp-block-navigation-submenu__toggle[aria-expanded="true"],
+	.wp-block-navigation__responsive-container.is-menu-open
+) {
+	z-index: 11;
 }
 
 

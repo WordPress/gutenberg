@@ -116,6 +116,7 @@ export default function PostRevisionsTimeline() {
 					<Stack direction="row" align="center" gap="sm">
 						<Text
 							variant="heading-sm"
+							className="editor-post-revisions-timeline__date"
 							render={ <time dateTime={ item.date } /> }
 						>
 							{ getDisplayDate( item.date ) }

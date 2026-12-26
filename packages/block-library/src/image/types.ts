@@ -2,6 +2,7 @@ import type { __experimentalUseBorderProps as useBorderProps } from '@wordpress/
 import type { BlockEditProps } from '@wordpress/blocks';
 import type { RichTextData } from '@wordpress/rich-text';
 import type { CSSProperties, ReactNode } from 'react';
+import type { ImageCaptionPosition } from '../utils/image-caption-position';
 
 export interface WindowWithWp {
 	wp?: {
@@ -46,6 +47,7 @@ export interface ImageAttributes extends Record< string, unknown > {
 	url?: string;
 	alt: string;
 	caption?: string | RichTextData;
+	captionPosition?: ImageCaptionPosition;
 	lightbox?: ImageLightbox;
 	title?: string;
 	href?: string;
@@ -138,11 +140,6 @@ export type ImageEditProps = BlockEditProps< ImageAttributes > & {
 	};
 };
 
-export interface ImageResizeDelta {
-	width: number;
-	height: number;
-}
-
 export interface ImagePixelSize {
 	width?: number;
 	height?: number;
@@ -231,6 +228,7 @@ export interface ContentOnlyControlsProps {
 export interface ImageComponentProps {
 	temporaryURL?: string;
 	isSideloading: boolean;
+	isCaptionForcedOutside: boolean;
 	attributes: ImageAttributes;
 	setAttributes: BlockEditProps< ImageAttributes >[ 'setAttributes' ];
 	isSingleSelected: boolean;
@@ -245,6 +243,8 @@ export interface ImageComponentProps {
 	blockEditingMode?: string | null;
 	parentLayoutType?: string;
 	maxContentWidth?: number | null;
+	resizeSize: Required< ImagePixelSize > | null;
+	setResizeSize: ( size: Required< ImagePixelSize > | null ) => void;
 }
 
 export interface ImageSizeOption {

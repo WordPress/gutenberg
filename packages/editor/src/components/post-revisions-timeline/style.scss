@@ -47,6 +47,10 @@
 	min-height: 0;
 }
 
+.editor-post-revisions-timeline__date {
+	color: var(--wpds-color-foreground-content-neutral-strong);
+}
+
 .editor-post-revisions-timeline__author-avatar {
 	flex-shrink: 0;
 	overflow: hidden;

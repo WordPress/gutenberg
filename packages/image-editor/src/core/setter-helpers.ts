@@ -20,14 +20,16 @@ import { getMinZoom, restrictPanZoom } from './containment';
  *
  * @param state         The current editor state.
  * @param requestedZoom The zoom value the caller asked for.
+ * @param maxZoom       The largest zoom the reducer will accept.
  * @return A `SET_ZOOM_AT_POINT` action, or `null` if no change is required.
  */
 export function buildFocalPointZoomAction(
 	state: InternalImageEditorState,
-	requestedZoom: number
+	requestedZoom: number,
+	maxZoom: number = MAX_ZOOM
 ): ImageEditorAction | null {
 	const clampedZoom = Math.min(
-		MAX_ZOOM,
+		maxZoom,
 		Math.max( getMinZoom( state ), requestedZoom )
 	);
 	if ( clampedZoom === state.zoom ) {

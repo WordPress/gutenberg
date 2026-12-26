@@ -39,6 +39,13 @@ const NPM_RELEASE_TAG_PUSH_BATCH_SIZE = 25;
  * not on npm yet.
  */
 const NPM_RELEASE_PREPARED_REF_PREFIX = 'refs/npm-release';
+/*
+ * WordPress `X.Y` releases have no branch sync step, so without this the first
+ * push of the prepared commit is a batch of scratch tag refs, which GitHub has
+ * rejected with "Timed out validating the rule." Pushing the commit to a
+ * long-lived staging branch first sends it in a single, ordinary branch push.
+ */
+const NPM_RELEASE_STAGING_BRANCH_PREFIX = 'publish-npm-packages';
 
 class NpmReleaseVerificationPendingError extends Error {}
 
@@ -95,6 +102,12 @@ async function checkoutNpmReleaseBranch( {
 	 */
 	await simpleGit( gitWorkingDirectoryPath )
 		.fetch( 'origin', npmReleaseBranch, [ '--depth=999' ] )
+		// A destination ref lets Git follow tags for Lerna.
+		// A separate fetch keeps --depth from applying to each tag.
+		.fetch(
+			'origin',
+			`refs/heads/${ npmReleaseBranch }:refs/remotes/origin/${ npmReleaseBranch }`
+		)
 		.checkout( npmReleaseBranch );
 	log(
 		'>> The local npm release branch ' +
@@ -965,6 +978,21 @@ function getNpmReleasePreparedRefs( npmReleaseBranch ) {
 }
 
 /**
+ * Builds the staging branch name for a WordPress `X.Y` release.
+ *
+ * The branch is kept between releases. Each release force-pushes its prepared
+ * commit there, which is the release branch tip plus the version commit, so
+ * after a completed release it matches the release branch.
+ *
+ * @param {string} npmReleaseBranch Npm release branch, e.g. `wp/7.1`.
+ *
+ * @return {string} Staging branch name, e.g. `publish-npm-packages/wp/7.1`.
+ */
+function getNpmReleaseStagingBranch( npmReleaseBranch ) {
+	return `${ NPM_RELEASE_STAGING_BRANCH_PREFIX }/${ npmReleaseBranch }`;
+}
+
+/**
  * Returns safe inspection and cleanup guidance for a prepared release.
  *
  * @param {string} npmReleaseBranch Npm release branch.
@@ -983,6 +1011,10 @@ function getNpmReleasePreparedStateRecoveryInstructions( npmReleaseBranch ) {
  * release set from the tags Lerna left at `HEAD`, so a resumed runner without
  * them sees an empty release, skips publishing, pushes no tags, and reports
  * success.
+ *
+ * WordPress `X.Y` releases first force-push the commit to the
+ * `publish-npm-packages/wp/X.Y` staging branch, the only ref this writes outside
+ * `refs/npm-release`.
  *
  * @param {Object}   options                         Options.
  * @param {string}   options.gitWorkingDirectoryPath Git working directory path.
@@ -1008,6 +1040,21 @@ async function pushNpmReleasePreparedCommit(
 	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
 	log( '>> Persisting the prepared release state before publishing.' );
+	if ( releaseType === 'wp' ) {
+		const stagingBranch = getNpmReleaseStagingBranch( npmReleaseBranch );
+		log( `>> Pushing the prepared commit to "${ stagingBranch }".` );
+		/*
+		 * Force, because a release abandoned before finishing leaves a commit
+		 * here that the release branch never received.
+		 */
+		await git.raw(
+			'push',
+			'--no-follow-tags',
+			'--force',
+			'origin',
+			`${ publishCommit }:refs/heads/${ stagingBranch }`
+		);
+	}
 	for ( const packageTagChunk of chunk(
 		packageTags,
 		NPM_RELEASE_TAG_PUSH_BATCH_SIZE
@@ -1325,18 +1372,22 @@ async function isNpmReleaseGitMetadataPublished(
  *
  * @param {Object}   options                         Options.
  * @param {string}   options.gitWorkingDirectoryPath Git working directory path.
+ * @param {boolean}  [options.legacyPeerDeps]        Whether to install with `--legacy-peer-deps`.
  * @param {Object}   deps                            Dependencies.
  * @param {Function} deps.commandFn                  Command runner.
  */
 async function installNpmReleaseDependencies(
-	{ gitWorkingDirectoryPath },
+	{ gitWorkingDirectoryPath, legacyPeerDeps = false },
 	deps = {}
 ) {
 	const { commandFn = runNpm } = deps;
 	log( '>> Installing npm packages.' );
-	await commandFn( [ 'ci' ], {
-		cwd: gitWorkingDirectoryPath,
-	} );
+	await commandFn(
+		[ 'ci', ...( legacyPeerDeps ? [ '--legacy-peer-deps' ] : [] ) ],
+		{
+			cwd: gitWorkingDirectoryPath,
+		}
+	);
 
 	log( '>> Current npm user:' );
 	await commandFn( [ 'whoami' ], {
@@ -1497,7 +1548,15 @@ async function resumePreparedNpmRelease( config, deps = {} ) {
 				git,
 			}
 		);
-		await installNpmReleaseDependencies( config, { commandFn } );
+		// The prepared commit of a `next` release has a lockfile that lerna
+		// wrote with `--legacy-peer-deps`, and `npm ci` needs the same flag.
+		await installNpmReleaseDependencies(
+			{
+				gitWorkingDirectoryPath,
+				legacyPeerDeps: releaseType === 'next',
+			},
+			{ commandFn }
+		);
 		await publishVersionedPackagesToNpmFn( {
 			distTag,
 			gitWorkingDirectoryPath,
@@ -1759,11 +1818,21 @@ async function publishPackagesToNpm(
 				`next.v.${ timestamp }`,
 				'--no-private',
 				'--no-push',
+				// npm never matches a prerelease version against a plain range,
+				// so peer dependencies between packages (e.g. `>=10.0.0`) would
+				// fail the lockfile update that lerna runs after the bump.
+				'--npm-client-args=--legacy-peer-deps',
 				...( yesFlag ? [ yesFlag ] : [] ),
 			],
 			{
 				cwd: gitWorkingDirectoryPath,
 				stdio: 'inherit',
+				// The version commit's hook runs `npm ls`, which rejects a
+				// lockfile written with `--legacy-peer-deps`.
+				env: {
+					...process.env,
+					GUTENBERG_VALIDATE_PACKAGE_LOCK: 'NEVER',
+				},
 			}
 		);
 	} else {
@@ -1789,6 +1858,11 @@ async function publishPackagesToNpm(
 		);
 	}
 
+	const afterCommitHash = await git.revparse( [ '--short', 'HEAD' ] );
+	if ( afterCommitHash === beforeCommitHash ) {
+		return;
+	}
+
 	await publishVersionedPackagesToNpmFn( {
 		distTag,
 		gitWorkingDirectoryPath,
@@ -1798,11 +1872,6 @@ async function publishPackagesToNpm(
 		releaseType,
 		yesFlag,
 	} );
-
-	const afterCommitHash = await git.revparse( [ '--short', 'HEAD' ] );
-	if ( afterCommitHash === beforeCommitHash ) {
-		return;
-	}
 
 	return afterCommitHash;
 }
@@ -2164,6 +2233,7 @@ module.exports = {
 	getNpmReleasePreparedPluginBranch,
 	getNpmReleasePreparedRefs,
 	getNpmReleasePreparedTagNames,
+	getNpmReleaseStagingBranch,
 	getNpmReleasePreparedState,
 	getNpmReleasePackages,
 	getNpmReleaseGitRecoveryCommands,

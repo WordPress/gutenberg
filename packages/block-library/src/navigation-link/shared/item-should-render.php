@@ -21,7 +21,9 @@ function block_core_shared_navigation_item_should_render( $attributes, $block ) 
 	$kind                   = $attributes['kind'] ?? null;
 	$type                   = $attributes['type'] ?? null;
 	$is_post_type           = 'post-type' === $kind || in_array( $type, array( 'post', 'page' ), true );
-	$is_taxonomy            = 'taxonomy' === $kind || in_array( $type, array( 'category', 'tag' ), true );
+	// Older links may have no `kind`, so fall back to `type` only then. A
+	// custom link may still carry the `type` of the term it used to link to.
+	$is_taxonomy = 'taxonomy' === $kind || ( empty( $kind ) && in_array( $type, array( 'category', 'tag' ), true ) );
 
 	// Don't render the block's subtree if it is a draft or if the ID does not exist.
 	if ( $is_post_type && $navigation_link_has_id ) {

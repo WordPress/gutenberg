@@ -2,6 +2,14 @@
 
 The following guide is for setting up your local environment to contribute to the Gutenberg project. There is significant overlap between an environment to contribute and an environment used to extend the WordPress block editor. You can review the [Development Environment tutorial](/docs/getting-started/devenv/README.md) for additional setup information.
 
+## New contributors: set up with a desktop app
+
+If you haven't set up a development environment before, the [WordPress Contributor Toolkit](https://wordpress.github.io/contributor-toolkit/) can do it for you. It's a free desktop app from the WordPress project for macOS (Apple Silicon), Windows (x64) and Linux (x86_64). It downloads Gutenberg, builds it and runs it in a local WordPress site. You don't need to install Git, Node.js, npm or Docker.
+
+When your change is ready, you can open a pull request from the app with your GitHub account. The app makes its own copy of the code, so it can't use a clone you already have.
+
+To set up your environment by hand, follow the rest of this guide.
+
 ## Prerequisites
 
 -   Node.js

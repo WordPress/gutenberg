@@ -150,7 +150,7 @@ export function useHistory() {
 	);
 }
 
-export default function useMatch(
+function useMatch(
 	location: LocationWithQuery,
 	matcher: RouteRecognizer,
 	pathArg: string,

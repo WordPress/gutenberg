@@ -26,7 +26,8 @@
  * - `discussion`, for the post types supporting `comments` or `trackbacks`.
  * - `excerpt`, for the post types supporting `excerpt`.
  * - `featured_media`, for the post types supporting `thumbnail` when the
- *   theme supports post thumbnails for them.
+ *   theme supports post thumbnails for them, with their `featured_image`
+ *   and `set_featured_image` labels as its label and placeholder.
  * - `format`, for the post types supporting `post-formats` when the theme
  *   supports post formats.
  * - `last_edited_date`, for every post type.
@@ -56,7 +57,7 @@
 function wp_register_core_post_type_supports_fields() {
 	$definitions = wp_get_entity_field_collection_fields( __DIR__ . '/post_type_supports' );
 
-	foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+	foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $post_type => $post_type_object ) {
 		// WordPress stores the arguments of a support as a list of argument
 		// arrays, and a support without arguments as `true`.
 		$editor = get_all_post_type_supports( $post_type )['editor'] ?? null;
@@ -85,7 +86,13 @@ function wp_register_core_post_type_supports_fields() {
 		);
 
 		// Keeps the alphabetical order of the folders.
-		$fields = array_values( array_intersect_key( $definitions, array_filter( $applies ) ) );
+		$fields = array_intersect_key( $definitions, array_filter( $applies ) );
+		if ( isset( $fields['featured_media'] ) ) {
+			$labels                                  = $post_type_object->labels;
+			$fields['featured_media']['label']       = $labels->featured_image;
+			$fields['featured_media']['placeholder'] = $labels->set_featured_image;
+		}
+		$fields = array_values( $fields );
 		if ( $fields ) {
 			wp_register_entity_fields( 'core', 'postType', $post_type, $fields, '@wordpress/core-fields/post_type_supports' );
 		}

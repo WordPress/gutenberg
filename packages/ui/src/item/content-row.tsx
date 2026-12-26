@@ -8,14 +8,16 @@ import type { ContentRowProps } from './types';
  * interactive.
  */
 export const ContentRow = forwardRef< HTMLDivElement, ContentRowProps >(
-	function ItemContentRow( { density, render, ...props }, ref ) {
+	function ItemContentRow( { children, density, render, ...props }, ref ) {
 		const row = useRow( { isActivatable: false, density } );
 
 		const element = useRender( {
 			defaultTagName: 'div',
 			render,
 			ref,
-			props: mergeProps< 'div' >( { className: row.className }, props ),
+			props: mergeProps< 'div' >( { className: row.className }, props, {
+				children: row.layout( children ),
+			} ),
 		} );
 
 		return row.wrap( element );

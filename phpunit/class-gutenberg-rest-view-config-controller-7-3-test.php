@@ -21,12 +21,20 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 	protected static $editor_id;
 
 	/**
+	 * Administrator user id (has `edit_theme_options`, which templates need).
+	 *
+	 * @var int
+	 */
+	protected static $admin_id;
+
+	/**
 	 * Creates a shared user and the pages the view counts are made of.
 	 *
 	 * @param WP_UnitTest_Factory $factory Factory instance.
 	 */
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
 		self::$editor_id = $factory->user->create( array( 'role' => 'editor' ) );
+		self::$admin_id  = $factory->user->create( array( 'role' => 'administrator' ) );
 
 		$factory->post->create_many(
 			2,
@@ -73,16 +81,18 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 	 */
 	public static function wpTearDownAfterClass() {
 		self::delete_user( self::$editor_id );
+		self::delete_user( self::$admin_id );
 	}
 
 	/**
 	 * Returns a post type's view list from the view-config route, keyed by slug.
 	 *
-	 * @param string $post_type The post type whose view list to return.
+	 * @param string   $post_type The post type whose view list to return.
+	 * @param int|null $user_id   The user to request as. Defaults to the editor.
 	 * @return array The view list entries, keyed by slug.
 	 */
-	private function get_view_list( $post_type = 'page' ) {
-		wp_set_current_user( self::$editor_id );
+	private function get_view_list( $post_type = 'page', $user_id = null ) {
+		wp_set_current_user( $user_id ?? self::$editor_id );
 
 		$request = new WP_REST_Request( 'GET', self::ROUTE );
 		$request->set_param( 'kind', 'postType' );
@@ -116,7 +126,7 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 
 		$count = $schema['properties']['view_list']['items']['properties']['count'];
 
-		$this->assertSame( 'integer', $count['type'] );
+		$this->assertSame( array( 'integer', 'null' ), $count['type'] );
 		$this->assertTrue( $count['readonly'] );
 	}
 
@@ -139,8 +149,8 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 	}
 
 	/**
-	 * A view narrowed by more than its status gets no count, since a status
-	 * total would not describe it.
+	 * A view narrowed by more than its status gets a `null` count, since a
+	 * status total would not describe it.
 	 *
 	 * @covers ::get_items
 	 */
@@ -170,7 +180,7 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 		$view_list = $this->get_view_list();
 		remove_filter( 'get_entity_view_config_posttype_page', $narrow_drafts );
 
-		$this->assertArrayNotHasKey( 'count', $view_list['drafts'] );
+		$this->assertNull( $view_list['drafts']['count'] );
 		$this->assertSame( 1, $view_list['published']['count'], 'Views the filter leaves alone keep their count.' );
 	}
 
@@ -238,7 +248,7 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 		$view_list = $this->get_view_list();
 		remove_filter( 'get_entity_view_config_posttype_page', $filter_default_view );
 
-		$this->assertArrayNotHasKey( 'count', $view_list['all'] );
+		$this->assertNull( $view_list['all']['count'] );
 		$this->assertSame( 2, $view_list['drafts']['count'] );
 	}
 
@@ -272,7 +282,7 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 		$view_list = $this->get_view_list();
 		remove_filter( 'get_entity_view_config_posttype_page', $filter_table_layout );
 
-		$this->assertArrayNotHasKey( 'count', $view_list['all'] );
+		$this->assertNull( $view_list['all']['count'] );
 		$this->assertSame( 2, $view_list['drafts']['count'] );
 	}
 
@@ -306,7 +316,7 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 		$view_list = $this->get_view_list();
 		remove_filter( 'get_entity_view_config_posttype_page', $filter_table_layout );
 
-		$this->assertArrayNotHasKey( 'count', $view_list['all'] );
+		$this->assertNull( $view_list['all']['count'] );
 		$this->assertSame( 2, $view_list['drafts']['count'], 'Views with filters of their own keep their count in every layout.' );
 	}
 
@@ -478,18 +488,108 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 	}
 
 	/**
-	 * Only the `page` view list gets counts: the view list of another post type,
-	 * such as `post`, has none, even on its unfiltered "All" view.
+	 * The view list of another post type served by `WP_REST_Posts_Controller`,
+	 * such as `post`, is counted the same way.
 	 *
 	 * @covers ::get_items
+	 * @covers ::is_countable_post_type
 	 */
-	public function test_get_items_omits_counts_for_other_post_types() {
+	public function test_get_items_counts_views_of_other_post_types() {
 		$view_list = $this->get_view_list( 'post' );
 
-		$this->assertArrayHasKey( 'all', $view_list );
+		$this->assertSame( 1, $view_list['all']['count'] );
+	}
+
+	/**
+	 * A custom post type that keeps the default REST controller is counted.
+	 *
+	 * @covers ::get_items
+	 * @covers ::is_countable_post_type
+	 */
+	public function test_get_items_counts_views_of_custom_post_type() {
+		register_post_type(
+			'gb_view_count_cpt',
+			array(
+				'public'       => true,
+				'show_in_rest' => true,
+			)
+		);
+		self::factory()->post->create_many(
+			3,
+			array(
+				'post_type'   => 'gb_view_count_cpt',
+				'post_status' => 'publish',
+			)
+		);
+
+		$view_list = $this->get_view_list( 'gb_view_count_cpt' );
+		unregister_post_type( 'gb_view_count_cpt' );
+
+		$this->assertSame( 3, $view_list['all']['count'] );
+	}
+
+	/**
+	 * A post type with a REST controller of its own can list items that no
+	 * post count holds, so each of its views gets a `null` count.
+	 *
+	 * @dataProvider data_post_types_with_their_own_controller
+	 *
+	 * @covers ::get_items
+	 * @covers ::is_countable_post_type
+	 *
+	 * @param string $post_type The post type name.
+	 */
+	public function test_get_items_sets_null_counts_for_post_types_with_their_own_controller( $post_type ) {
+		$view_list = $this->get_view_list( $post_type, self::$admin_id );
+
+		$this->assertNotEmpty( $view_list );
 		foreach ( $view_list as $slug => $entry ) {
-			$this->assertArrayNotHasKey( 'count', $entry, "The `$slug` view should have no count." );
+			$this->assertArrayHasKey( 'count', $entry, "The `$slug` view should have a count." );
+			$this->assertNull( $entry['count'], "The `$slug` view should have a null count." );
 		}
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function data_post_types_with_their_own_controller() {
+		return array(
+			'patterns'       => array( 'wp_block' ),
+			'templates'      => array( 'wp_template' ),
+			'template parts' => array( 'wp_template_part' ),
+		);
+	}
+
+	/**
+	 * A custom post type whose REST controller was replaced gets `null` counts,
+	 * since the replacement may list other items than the stored posts.
+	 *
+	 * @covers ::get_items
+	 * @covers ::is_countable_post_type
+	 */
+	public function test_get_items_sets_null_counts_for_replaced_controller() {
+		register_post_type(
+			'gb_view_count_cpt',
+			array(
+				'public'                => true,
+				'show_in_rest'          => true,
+				'rest_controller_class' => 'WP_REST_Blocks_Controller',
+			)
+		);
+		self::factory()->post->create(
+			array(
+				'post_type'   => 'gb_view_count_cpt',
+				'post_status' => 'publish',
+			)
+		);
+
+		$view_list = $this->get_view_list( 'gb_view_count_cpt' );
+		unregister_post_type( 'gb_view_count_cpt' );
+
+		$this->assertArrayHasKey( 'count', $view_list['all'] );
+		$this->assertNull( $view_list['all']['count'] );
 	}
 
 	/**

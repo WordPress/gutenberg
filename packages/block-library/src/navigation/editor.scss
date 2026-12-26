@@ -6,6 +6,11 @@
  * Editor only CSS.
  */
 
+// Use (0, 0, 2) specificity so padding-left: 0 beats theme ul rules (0, 0, 1) while losing to Global Styles (0, 1, 0).
+:where(.editor-styles-wrapper) :is(nav, div):where(.wp-block-navigation) ul {
+	padding-left: 0;
+}
+
 // Undo default editor styles.
 // These need extra specificity.
 .editor-styles-wrapper .wp-block-navigation {
@@ -17,7 +22,6 @@
 		margin-top: 0;
 		margin-bottom: 0;
 		margin-left: 0;
-		padding-left: 0;
 	}
 
 	// Revert any margins.
@@ -56,10 +60,12 @@
 
 // Unfold inline submenus while the menu is selected, so the Submenu Display
 // setting has a visible effect in the canvas.
-.wp-block-navigation.has-inline-submenus {
+.wp-block-navigation {
 	&.is-selected,
 	&.has-child-selected {
-		.has-child > .wp-block-navigation__submenu-container {
+		.has-child.open-inline > .wp-block-navigation__submenu-container,
+		.has-child.open-inline .wp-block-navigation-submenu__toggle[aria-expanded="false"] ~ .wp-block-navigation__submenu-container .wp-block-navigation__submenu-container {
+			// Closed inline submenus are taken out of the flow on the front end.
 			position: static;
 			visibility: visible;
 			opacity: 1;
@@ -67,12 +73,6 @@
 			height: auto;
 			overflow: visible;
 		}
-	}
-
-	// Has to be !important, and at least as specific as the Submenu and Custom
-	// Link editor styles, to override the flyout minimum width of a selected submenu.
-	.wp-block-navigation-item.has-child:not(.open-always) > .wp-block-navigation__submenu-container {
-		min-width: 0 !important;
 	}
 }
 
@@ -121,6 +121,14 @@
 	}
 }
 
+// Keep the sticky or fixed parent lifted while a submenu stays open because
+// its item is selected, even after focus leaves the canvas.
+:is(.is-position-sticky, .is-position-fixed):has(
+	.wp-block-navigation .has-child:is(.is-selected, .has-child-selected)
+) {
+	z-index: 11;
+}
+
 // Show a submenu when generally dragging (is-dragging-components-draggable) if that
 // submenu has children (has-child) and is being dragged within (is-dragging-within).
 .is-dragging-components-draggable .has-child.is-dragging-within {
@@ -137,6 +145,14 @@
 // editor-only class that InnerBlocks adds to the container.
 .wp-block-navigation__container.block-editor-block-list__layout {
 	flex-grow: 1;
+}
+
+// The read-only preview of a menu needs a wrapper element to make its items
+// inert. Keep that wrapper out of the navigation's flex layout, and pass the
+// block gap through to the menu items, which inherit it.
+.wp-block-navigation__read-only-items {
+	display: contents;
+	gap: inherit;
 }
 
 // IE fix for submenu visibility on parent focus.

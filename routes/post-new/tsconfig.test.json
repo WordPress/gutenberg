@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json.schemastore.org/tsconfig.json",
+	"extends": "@wordpress/monorepo-tools/tsconfig/dev.base.json",
+	/* Route tests live beside the route sources, not under src. */
+	"compilerOptions": {
+		"rootDir": ".",
+		"composite": false,
+		"types": [ "gutenberg-vitest-test-env" ]
+	},
+	"include": [ "**/test/**/*.ts" ],
+	"exclude": [ "build", "node_modules" ],
+	"references": [
+		{ "path": "../../packages/core-data/tsconfig.build.json" },
+		{ "path": "../../packages/data/tsconfig.build.json" },
+		{ "path": "../../packages/i18n/tsconfig.build.json" },
+		{ "path": "../../packages/notices/tsconfig.build.json" },
+		{ "path": "../../packages/route/tsconfig.build.json" }
+	]
+}

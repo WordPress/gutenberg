@@ -467,3 +467,38 @@ it( 'keeps a grid item checkbox below the sticky toolbar after arrow navigation 
 		} )
 		.toBe( true );
 } );
+
+it( 'selects a grid item on a modifier click on the edge of its selection background', async () => {
+	function SelectableGrid() {
+		const [ selection, setSelection ] = useState< string[] >( [ '1' ] );
+		return (
+			<DataViews
+				data={ posts }
+				fields={ fields }
+				view={ { type: 'grid', titleField: 'title', fields: [] } }
+				onChangeView={ () => {} }
+				actions={ actions }
+				selection={ selection }
+				onChangeSelection={ setSelection }
+				paginationInfo={ { totalItems: posts.length, totalPages: 1 } }
+				defaultLayouts={ { grid: true } }
+			/>
+		);
+	}
+	await render( <SelectableGrid /> );
+	const checkbox = page.getByRole( 'checkbox', {
+		name: 'Select First post',
+		exact: true,
+	} );
+	await expect.element( checkbox ).toBeChecked();
+
+	// The background reaches past the card, so click just outside the card.
+	const card = checkbox.element().closest( '.dataviews-view-grid__card' )!;
+	const { height } = card.getBoundingClientRect();
+	await userEvent.click( card, {
+		position: { x: -2, y: height / 2 },
+		modifiers: [ 'ControlOrMeta' ],
+	} );
+
+	await expect.element( checkbox ).not.toBeChecked();
+} );

@@ -127,6 +127,7 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 					<!-- wp:navigation-submenu {"label":"Uncategorized","type":"category","id":1,"kind":"taxonomy"} -->
 					<!-- wp:navigation-link {"label":"Kittens","type":"tag","id":5} /-->
 					<!-- wp:navigation-link {"label":"Siamese","type":"breed","id":7,"kind":"taxonomy"} /-->
+					<!-- wp:navigation-link {"label":"Former tag","type":"tag","id":9,"kind":"custom","url":"https://example.com"} /-->
 					<!-- wp:navigation-link {"label":"Example","url":"https://example.com"} /-->
 					<!-- /wp:navigation-submenu -->
 					<!-- /wp:group -->'
@@ -476,61 +477,126 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Renders a Navigation block containing a submenu and returns whether its
-	 * wrapper has the `has-inline-submenus` class.
+	 * Renders a Navigation block containing a submenu and returns whether the
+	 * submenu's item has the `open-inline` class.
 	 *
 	 * @param string $attributes JSON-encoded Navigation block attributes.
-	 * @return bool Whether the wrapper has the class.
+	 * @return bool Whether the item has the class.
 	 */
-	private function has_inline_submenus_class( $attributes ) {
+	private function submenu_item_has_open_inline_class( $attributes ) {
 		$markup = do_blocks( '<!-- wp:navigation ' . $attributes . ' --><!-- wp:navigation-submenu {"label":"About","url":"/about","kind":"custom"} --><!-- wp:navigation-link {"label":"Team","url":"/team","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation -->' );
 
 		$processor = new WP_HTML_Tag_Processor( $markup );
-		$this->assertTrue( $processor->next_tag( 'nav' ) );
-		return (bool) $processor->has_class( 'has-inline-submenus' );
+		$this->assertTrue(
+			$processor->next_tag(
+				array(
+					'tag_name'   => 'LI',
+					'class_name' => 'has-child',
+				)
+			)
+		);
+		return (bool) $processor->has_class( 'open-inline' );
 	}
 
 	/**
-	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 * @covers ::render_block_core_navigation_submenu
 	 */
-	public function test_inline_submenus_class_added_for_vertical_click_menu() {
-		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	public function test_open_inline_class_added_for_vertical_click_menu() {
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
 	}
 
 	/**
-	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 * @covers ::render_block_core_navigation_submenu
 	 */
-	public function test_inline_submenus_class_not_added_for_hover() {
-		$this->assertFalse( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"hover","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	public function test_open_inline_class_not_added_for_hover() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"hover","layout":{"type":"flex","orientation":"vertical"}}' ) );
 	}
 
 	/**
-	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 * @covers ::render_block_core_navigation_submenu
 	 */
-	public function test_inline_submenus_class_added_for_horizontal_click_menu() {
-		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ) );
+	public function test_open_inline_class_added_for_horizontal_click_menu() {
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ) );
 	}
 
 	/**
-	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 * @covers ::render_block_core_navigation_submenu
 	 */
 	public function test_row_display_unfolds_submenus_inline() {
-		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click"}' ) );
-		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click"}' ) );
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
 	}
 
 	/**
-	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 * @covers ::render_block_core_navigation_submenu
 	 */
-	public function test_inline_submenus_class_not_added_for_always() {
-		$this->assertFalse( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"always"}' ) );
+	public function test_open_inline_class_not_added_for_always() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"always"}' ) );
 	}
 
 	/**
-	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 * @covers ::render_block_core_navigation_submenu
 	 */
-	public function test_inline_submenus_class_not_added_by_default() {
-		$this->assertFalse( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	public function test_open_inline_class_not_added_by_default() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	}
+
+	/**
+	 * The markup is the same on every viewport, so a menu that a viewport
+	 * turns horizontal can't have inline submenus.
+	 *
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::has_inline_submenus
+	 */
+	public function test_open_inline_class_not_added_when_a_viewport_is_horizontal() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@mobile":{"layout":{"orientation":"horizontal"}}}}' ) );
+	}
+
+	/**
+	 * The same goes for a horizontal menu that a viewport turns vertical.
+	 *
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::has_inline_submenus
+	 */
+	public function test_open_inline_class_not_added_when_a_viewport_is_vertical() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","style":{"@mobile":{"layout":{"orientation":"vertical"}}}}' ) );
+	}
+
+	/**
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::has_inline_submenus
+	 */
+	public function test_open_inline_class_added_when_a_viewport_keeps_the_orientation() {
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@mobile":{"layout":{"justifyContent":"center"}}}}' ) );
+	}
+
+	/**
+	 * @covers ::block_core_page_list_render_nested_page_list
+	 */
+	public function test_open_inline_class_added_to_page_list_items() {
+		$parent_id = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Parent',
+			)
+		);
+		self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_title'  => 'Child',
+				'post_parent' => $parent_id,
+			)
+		);
+
+		$markup = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}} --><!-- wp:page-list /--><!-- /wp:navigation -->' );
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue(
+			$processor->next_tag(
+				array(
+					'tag_name'   => 'LI',
+					'class_name' => 'has-child',
+				)
+			)
+		);
+		$this->assertTrue( $processor->has_class( 'open-inline' ) );
 	}
 
 	/**
@@ -615,11 +681,12 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 */
 	public function data_submenu_rows_not_applied() {
 		return array(
-			'inline display'   => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
-			'dropdown display' => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
-			'vertical menu'    => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ),
-			'always visible'   => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"always"}' ),
-			'hover visible'    => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"hover"}' ),
+			'inline display'               => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
+			'dropdown display'             => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
+			'vertical menu'                => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'always visible'               => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"always"}' ),
+			'hover visible'                => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"hover"}' ),
+			'a viewport turns it vertical' => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","style":{"@mobile":{"layout":{"orientation":"vertical"}}}}' ),
 		);
 	}
 
@@ -815,8 +882,25 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The server state that expands inline submenus is registered for every
-	 * interactive menu with submenus, so it must leave the others closed.
+	 * The server state that expands inline submenus is shared by every menu on
+	 * the page, so it must leave the menus that are not inline closed.
+	 *
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_dropdown_submenu_stays_closed_after_an_inline_menu_is_rendered() {
+		$this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+		$states = $this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+
+		$this->assertSame(
+			array( 'false', 'false' ),
+			wp_list_pluck( $states, 'aria_expanded' ),
+			'A dropdown menu rendered after an inline menu should start closed.'
+		);
+	}
+
+	/**
+	 * Only menus with inline submenus register the server state that expands
+	 * them, and the others must start closed.
 	 *
 	 * @dataProvider data_non_inline_submenu_attributes
 	 *
@@ -864,10 +948,11 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 */
 	public function data_non_inline_submenu_attributes() {
 		return array(
-			'horizontal, hover'        => array( '{"overlayMenu":"never"}' ),
-			'horizontal, click'        => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
-			'vertical, hover'          => array( '{"overlayMenu":"never","layout":{"type":"flex","orientation":"vertical"}}' ),
-			'inline ignored for hover' => array( '{"overlayMenu":"never","submenuDisplay":"inline","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'horizontal, hover'                            => array( '{"overlayMenu":"never"}' ),
+			'horizontal, click'                            => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
+			'vertical, hover'                              => array( '{"overlayMenu":"never","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'inline ignored for hover'                     => array( '{"overlayMenu":"never","submenuDisplay":"inline","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'inline ignored when a viewport is horizontal' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@tablet":{"layout":{"orientation":"horizontal"}}}}' ),
 		);
 	}
 
@@ -1006,5 +1091,24 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 			WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
 			$GLOBALS['wp_styles'] = $original_styles;
 		}
+	}
+
+	/**
+	 * @covers ::gutenberg_render_block_core_navigation
+	 */
+	public function test_ref_only_loads_navigation_posts() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Page as menu',
+				'post_content' => '<!-- wp:navigation-link {"label":"Link in a page","url":"https://example.org"} /-->',
+			)
+		);
+
+		$html = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","ref":' . $page_id . '} /-->' );
+
+		$this->assertStringNotContainsString( 'Link in a page', $html );
+		$this->assertStringNotContainsString( 'aria-label="Page as menu"', $html );
 	}
 }

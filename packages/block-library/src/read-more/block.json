@@ -4,7 +4,7 @@
 	"name": "core/read-more",
 	"title": "Read More",
 	"category": "theme",
-	"description": "Displays the link of a post, page, or any other content-type.",
+	"description": "Display the link of a post, page, or any other content-type.",
 	"textdomain": "default",
 	"attributes": {
 		"content": {

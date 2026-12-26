@@ -42,33 +42,34 @@ export default function BrowserURL() {
 	} );
 	const hasHandledInitialRevisionRef = useRef( false );
 
-	const { postId, postStatus, currentRevisionId } = useSelect( ( select ) => {
-		const { getCurrentPost } = select( editorStore );
-		const { getCurrentRevisionId } = unlock( select( editorStore ) );
-		const post = getCurrentPost();
-		let { id, status, type } = post;
-		const isTemplate = [ 'wp_template', 'wp_template_part' ].includes(
-			type!
-		);
-		if ( isTemplate ) {
-			id = post.wp_id;
-		}
+	const { postId, postStatus, currentRevisionId, isTemplate } = useSelect(
+		( select ) => {
+			const { getCurrentPost } = select( editorStore );
+			const { getCurrentRevisionId } = unlock( select( editorStore ) );
+			const post = getCurrentPost();
+			const { id, status, type } = post;
+			const _isTemplate = [ 'wp_template', 'wp_template_part' ].includes(
+				type!
+			);
 
-		return {
-			postId: id as number | undefined,
-			postStatus: status,
-			// `post.php` rejects templates because `show_ui` is false. Adding
-			// their revision ID to this URL would create a dead link.
-			currentRevisionId: isTemplate ? null : getCurrentRevisionId(),
-		};
-	}, [] );
+			return {
+				postId: id as number | undefined,
+				postStatus: status,
+				isTemplate: _isTemplate,
+				// `post.php` rejects templates because `show_ui` is false. Adding
+				// their revision ID to this URL would create a dead link.
+				currentRevisionId: _isTemplate ? null : getCurrentRevisionId(),
+			};
+		},
+		[]
+	);
 	const { openRevision } = unlock( useDispatch( editorStore ) );
 
 	const lastURLWriteTimeRef = useRef< number | null >( null );
 	const lastPostIdRef = useRef< number | null >( null );
 
 	useEffect( () => {
-		if ( ! postId ) {
+		if ( ! postId || isTemplate ) {
 			return;
 		}
 		if ( initialRevisionId && ! hasHandledInitialRevisionRef.current ) {
@@ -116,6 +117,7 @@ export default function BrowserURL() {
 		postId,
 		postStatus,
 		currentRevisionId,
+		isTemplate,
 		initialRevisionId,
 		openRevision,
 	] );

@@ -1,12 +1,70 @@
+// The tab panels scroll between the tab list and Reset view, so both stay in
+// view. Popover caps the height of its content with an inline max-height, which
+// the wrapper takes on, so every level down to the panels can shrink below its
+// content.
+.dataviews-config__popover-content-wrapper {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	max-height: inherit;
+}
+
 .dataviews-view-config {
 	width: 320px;
+	min-height: 0;
 	container-type: inline-size;
 	font-size: var(--wpds-typography-font-size-md);
 	line-height: var(--wpds-typography-line-height-sm);
 }
 
+.dataviews-view-config__tabs {
+	display: grid;
+	grid-template-areas:
+		"list"
+		"panel";
+	grid-template-rows: auto minmax(0, 1fr);
+	row-gap: var(--wpds-dimension-gap-lg);
+	min-height: 0;
+}
+
+.dataviews-view-config__tablist {
+	grid-area: list;
+	width: 100%;
+}
+
+// Share the width equally, whatever the length of each label.
+.dataviews-view-config__tab {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.dataviews-view-config__panel {
+	grid-area: panel;
+	min-width: 0;
+	overflow-y: auto;
+	// Leave room inside the scroll container for the focus rings of the
+	// controls at its edges, and for a range thumb at either end, without
+	// moving the controls.
+	margin-block: calc(-1 * var(--wpds-dimension-padding-xs));
+	margin-inline: calc(-1 * var(--wpds-dimension-padding-md));
+	padding-block: var(--wpds-dimension-padding-xs);
+	padding-inline: var(--wpds-dimension-padding-md);
+	scroll-padding-block: var(--wpds-dimension-padding-xs);
+
+	// Both panels stay mounted in the same grid cell, so the popover takes the
+	// height of the tallest one and Reset view stays put when switching tabs.
+	// Each panel scrolls on its own, so the shorter one doesn't scroll into the
+	// empty space. The inactive panel keeps its size but is hidden from view,
+	// the accessibility tree and the tab order.
+	&[hidden] {
+		display: block;
+		visibility: hidden;
+	}
+}
+
 .dataviews-config__popover.is-expanded .dataviews-config__popover-content-wrapper {
-	overflow-y: scroll;
+	// Without tabs, the whole content scrolls here.
+	overflow-y: auto;
 	height: 100%;
 	.dataviews-view-config {
 		width: auto;
@@ -61,6 +119,19 @@
 
 .dataviews-view-config__label {
 	text-wrap: nowrap;
+}
+
+.dataviews-view-config__footer {
+	// Bleed over the 16px content wrapper padding, so the divider spans the
+	// full width and the footer carries the bottom spacing itself.
+	margin-inline: calc(-1 * var(--wpds-dimension-padding-lg));
+	margin-block-end: calc(-1 * var(--wpds-dimension-padding-lg));
+	padding: var(--wpds-dimension-padding-lg);
+	border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+}
+
+.dataviews-view-config__reset-button {
+	width: 100%;
 }
 
 .dataviews-view-config__toggle-wrapper {

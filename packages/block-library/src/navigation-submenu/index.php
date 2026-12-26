@@ -92,7 +92,9 @@ function render_block_core_navigation_submenu( $attributes, $content, $block ) {
 	// Render inner blocks first to check if any menu items will actually display.
 	$inner_blocks_html = '';
 	foreach ( $block->inner_blocks as $inner_block ) {
-		$inner_blocks_html .= $inner_block->render();
+		// Wraps blocks from the Navigation's list of listable blocks, such as
+		// Login/out, in a list item, as the Navigation block does.
+		$inner_blocks_html .= WP_Navigation_Block_Renderer::get_markup_for_inner_block( $inner_block );
 	}
 	$has_submenu = ! empty( trim( $inner_blocks_html ) );
 
@@ -111,6 +113,8 @@ function render_block_core_navigation_submenu( $attributes, $content, $block ) {
 	$open_on_click           = 'click' === $computed_visibility;
 	$open_on_hover           = 'hover' === $computed_visibility;
 	$open_on_hover_and_click = $open_on_hover && $show_submenu_indicators;
+	// Submenus that open on click can unfold inline, unless a viewport changes the menu orientation.
+	$open_inline = $open_on_click && WP_Navigation_Block_Renderer::has_inline_submenus( $block->context );
 
 	$classes = array(
 		'wp-block-navigation-item',
@@ -121,6 +125,9 @@ function render_block_core_navigation_submenu( $attributes, $content, $block ) {
 	}
 	if ( $open_on_click ) {
 		$classes[] = 'open-on-click';
+	}
+	if ( $open_inline ) {
+		$classes[] = 'open-inline';
 	}
 	if ( $open_on_hover_and_click ) {
 		$classes[] = 'open-on-hover-click';

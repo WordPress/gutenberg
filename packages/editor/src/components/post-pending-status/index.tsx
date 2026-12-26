@@ -9,7 +9,7 @@ import { store as editorStore } from '../../store';
  *
  * @return {React.ReactNode} The rendered component.
  */
-export function PostPendingStatus() {
+function PostPendingStatus() {
 	const status = useSelect(
 		( select ) => select( editorStore ).getEditedPostAttribute( 'status' ),
 		[]

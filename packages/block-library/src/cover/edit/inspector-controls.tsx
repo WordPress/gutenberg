@@ -49,6 +49,7 @@ export default function CoverInspectorControls( {
 	toggleUseFeaturedImage,
 	updateDimRatio,
 	onClearMedia,
+	onSelectURL,
 	onOpenEmbedUrlInput,
 	featuredImage,
 	isSelected,
@@ -195,6 +196,7 @@ export default function CoverInspectorControls( {
 						}
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectMedia }
+						onSelectURL={ onSelectURL }
 						onError={ onUploadError }
 						onReset={ onClearMedia }
 						useFeaturedImage={ useFeaturedImage }

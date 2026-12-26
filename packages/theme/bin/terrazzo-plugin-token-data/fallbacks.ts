@@ -245,10 +245,21 @@ export function createTokenFallbackResolver(
 		'--wpds-border-width-focus': 'var(--wp-admin-border-width-focus, 2px)',
 	};
 
+	// An older `ThemeProvider` doesn't set these newer tokens. Fall back to the
+	// token each one replaced, so its color still follows the theme.
+	const replacedTokens: Record< string, string > = {
+		'--wpds-color-foreground-content-neutral-strong':
+			'--wpds-color-foreground-content-neutral',
+	};
+
 	return ( tokenName: string, css: string ): string => {
 		const fallback = brandTokens.has( tokenName )
 			? computeBrandFallback( css )
 			: css;
+
+		if ( replacedTokens[ tokenName ] ) {
+			return `var(${ replacedTokens[ tokenName ] }, ${ fallback })`;
+		}
 
 		return overrides[ tokenName ] ?? fallback;
 	};

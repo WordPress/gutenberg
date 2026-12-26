@@ -1,5 +1,4 @@
-import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
-import type { BlockType } from '@wordpress/blocks';
+import { getBlockSupport } from '@wordpress/blocks';
 import { useMemo, useCallback } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -9,7 +8,6 @@ import {
 	useHasTypographyPanel,
 } from '../components/global-styles/typography-panel';
 import { useResolvedStyle } from '../components/global-styles/inherited-value-context';
-import { LINE_HEIGHT_SUPPORT_KEY } from './line-height';
 import { FONT_FAMILY_SUPPORT_KEY } from './font-family';
 import { FONT_SIZE_SUPPORT_KEY } from './font-size';
 import { TEXT_ALIGN_SUPPORT_KEY } from './text-align';
@@ -40,6 +38,7 @@ function omit< T extends object >( object: T, keys: string[] ) {
 	) as Partial< T >;
 }
 
+const LINE_HEIGHT_SUPPORT_KEY = 'typography.lineHeight';
 const LETTER_SPACING_SUPPORT_KEY = 'typography.__experimentalLetterSpacing';
 const TEXT_TRANSFORM_SUPPORT_KEY = 'typography.__experimentalTextTransform';
 const TEXT_DECORATION_SUPPORT_KEY = 'typography.__experimentalTextDecoration';
@@ -393,9 +392,3 @@ export function TypographyPanel( {
 		/>
 	);
 }
-
-export const hasTypographySupport = ( blockName: string | BlockType ) => {
-	return TYPOGRAPHY_SUPPORT_KEYS.some( ( key ) =>
-		hasBlockSupport( blockName, key )
-	);
-};

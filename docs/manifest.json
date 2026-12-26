@@ -690,6 +690,24 @@
 		"parent": "core-blocks-media"
 	},
 	{
+		"title": "Description Detail",
+		"slug": "core-block-description-detail",
+		"markdown_source": "../packages/block-library/src/description-detail/README.md",
+		"parent": "core-blocks-text"
+	},
+	{
+		"title": "Description List",
+		"slug": "core-block-description-list",
+		"markdown_source": "../packages/block-library/src/description-list/README.md",
+		"parent": "core-blocks-text"
+	},
+	{
+		"title": "Description Term",
+		"slug": "core-block-description-term",
+		"markdown_source": "../packages/block-library/src/description-term/README.md",
+		"parent": "core-blocks-text"
+	},
+	{
 		"title": "Details",
 		"slug": "core-block-details",
 		"markdown_source": "../packages/block-library/src/details/README.md",
@@ -1158,7 +1176,7 @@
 		"parent": "core-blocks-theme"
 	},
 	{
-		"title": "Term Count",
+		"title": "Term Post Count",
 		"slug": "core-block-term-count",
 		"markdown_source": "../packages/block-library/src/term-count/README.md",
 		"parent": "core-blocks-theme"
@@ -2391,6 +2409,12 @@
 		"title": "@wordpress/date",
 		"slug": "packages-date",
 		"markdown_source": "../packages/date/README.md",
+		"parent": "packages"
+	},
+	{
+		"title": "@wordpress/dependency-extraction-rolldown-plugin",
+		"slug": "packages-dependency-extraction-rolldown-plugin",
+		"markdown_source": "../packages/dependency-extraction-rolldown-plugin/README.md",
 		"parent": "packages"
 	},
 	{

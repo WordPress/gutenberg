@@ -11,8 +11,11 @@
 	},
 	"references": [
 		{ "path": "../../packages/core-data/tsconfig.build.json" },
-		{ "path": "../../packages/data/tsconfig.build.json" }
+		{ "path": "../../packages/data/tsconfig.build.json" },
+		{ "path": "../../packages/i18n/tsconfig.build.json" },
+		{ "path": "../../packages/notices/tsconfig.build.json" },
+		{ "path": "../../packages/route/tsconfig.build.json" }
 	],
 	"include": [ "**/*.ts", "**/*.tsx" ],
-	"exclude": [ "build", "node_modules" ]
+	"exclude": [ "**/test/**", "build", "node_modules" ]
 }

@@ -4,6 +4,8 @@
 }
 
 .elevated {
-	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	// The shadow token draws the edge. The border is transparent, so it only
+	// shows in forced-colors mode, which draws it in `CanvasText`.
+	border: var(--wpds-border-width-xs) solid transparent;
 	box-shadow: var(--wpds-shadow-outer-xs);
 }

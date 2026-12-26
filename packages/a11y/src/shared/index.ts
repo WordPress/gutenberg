@@ -5,6 +5,10 @@ import filterMessage from './filter-message';
  * Allows you to easily announce dynamic interface updates to screen readers using ARIA live regions.
  * This module is inspired by the `speak` function in `wp-a11y.js`.
  *
+ * The message is announced as text. `speak()` removes HTML comments and HTML tags from it. Text in angle brackets counts as a tag in three cases: the tag is self-closing (`<br/>`), the message has both the opening and the closing tag (`<strong>` and `</strong>`), or the name is a void element (`<br>`, `<img>`). Other text in angle brackets is announced as written, so `report <draft>.pdf` keeps `<draft>`.
+ *
+ * To name an HTML element in a message, write the name without angle brackets, as in "the search element". A name in angle brackets is removed when it is a void element or when the message also has its closing tag.
+ *
  * @param message    The message to be announced by assistive technologies.
  * @param [ariaLive] The politeness level for aria-live; default: 'polite'.
  *

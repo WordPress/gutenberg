@@ -65,6 +65,7 @@ export default function useClipboardHandler() {
 		__unstableIsSelectionMergeable,
 		__unstableGetSelectedBlocksWithPartialSelection,
 		canInsertBlockType,
+		canRemoveBlocks,
 		getBlockRootClientId,
 		getBlockAttributes,
 		getSelectionStart,
@@ -153,6 +154,15 @@ export default function useClipboardHandler() {
 				! shouldHandleWholeBlocks && ! isSelectionMergeable;
 			event.preventDefault();
 
+			// Cutting can't remove locked blocks, so leave the blocks and the
+			// clipboard as they are.
+			if (
+				event.type === 'cut' &&
+				! canRemoveBlocks( selectedBlockClientIds )
+			) {
+				return;
+			}
+
 			if ( selectedBlockClientIds.length === 1 ) {
 				flashBlock( selectedBlockClientIds[ 0 ] );
 			}
@@ -193,7 +203,8 @@ export default function useClipboardHandler() {
 				! isMultiSelection &&
 				isBlockEntirelySelected( ownerDocument, clientId );
 			const isFullySelected = __unstableIsFullySelected();
-			const mode = isFullySelected ? 'BLOCKS' : 'AUTO';
+			const mode =
+				isFullySelected || isMultiSelection ? 'BLOCKS' : 'AUTO';
 
 			// Paste and drop events carry readable data.
 			const clipboardData = (
@@ -202,7 +213,7 @@ export default function useClipboardHandler() {
 					: event.clipboardData
 			)!;
 			const isInternal = clipboardData.getData( 'rich-text' ) === 'true';
-			if ( isInternal ) {
+			if ( isInternal && ! isMultiSelection ) {
 				return { type: 'native' };
 			}
 			const { plainText, html, files } = getPasteEventData( {
