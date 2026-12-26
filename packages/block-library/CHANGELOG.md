@@ -12,6 +12,7 @@
 -   Search: Move the block's own Width setting to the `dimensions.width` block support, so width is set from the Dimensions panel and can be set in Global Styles. Existing `width` and `widthUnit` attributes keep rendering and migrate when a post is re-saved ([#82224](https://github.com/WordPress/gutenberg/pull/82224)).
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 -   Navigation: Add a Submenu Display setting to vertical menus, so submenus that open on click can unfold inline instead of floating over the items below them ([#87343](https://github.com/WordPress/gutenberg/pull/87343)).
+-   Navigation: Let horizontal menus unfold submenus inline, as a column under each parent item, and offer the Always submenu visibility for horizontal menus ([#88370](https://github.com/WordPress/gutenberg/pull/88370)).
 
 ### Bug Fixes
 

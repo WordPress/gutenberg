@@ -13,6 +13,13 @@
 // Size of burger and close icons.
 $navigation-icon-size: 24px;
 
+// A Navigation block can hold another one, e.g. in a custom overlay template
+// part. A submenu item follows the settings of its nearest Navigation block,
+// so these guards keep an outer menu's settings from reaching an inner one's
+// items. They add no specificity.
+// The item's nearest menu is horizontal.
+$navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-vertical) .wp-block-navigation.is-vertical *))";
+
 // Lays submenus out as part of the menu rather than as flyouts.
 // Include it from the menu item that holds the submenu.
 @mixin inline-submenu {
@@ -362,7 +369,7 @@ $navigation-icon-size: 24px;
 	}
 
 	// Inline submenus push the items after them down. Items get the class
-	// when their vertical menu opens submenus on click and displays them inline.
+	// when their menu opens submenus on click and displays them inline.
 	&.open-inline {
 		@include inline-submenu;
 		flex-wrap: wrap;
@@ -373,6 +380,12 @@ $navigation-icon-size: 24px;
 			// Let the submenu shrink with a narrow column.
 			min-width: 0;
 			text-align: inherit;
+			// Only an open submenu joins the flow, so a closed one takes no space.
+			position: absolute;
+		}
+
+		.wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+			position: static;
 		}
 
 		// Inline submenus stay open until toggled, so one nested in a closed
@@ -397,6 +410,52 @@ $navigation-icon-size: 24px;
 				transform: rotate(180deg);
 			}
 		}
+	}
+}
+
+// In a horizontal menu, a submenu that unfolds inline becomes a column under
+// its parent item. With "Always", every column shows at once, like a site map.
+// The default overlay menu shows submenus its own way, so these rules skip it.
+$navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-overlay) *):is(.open-inline, .open-always)#{$navigation-in-own-horizontal-menu}";
+
+.wp-block-navigation:not(.is-vertical) {
+	// While a column is open, line the items up by their labels, so the column
+	// doesn't move the other labels down. While every submenu is closed, the
+	// items stay centred, e.g. next to a Site Logo. The low specificity lets
+	// the overlay menu win.
+	:where(.wp-block-navigation__container, .wp-block-page-list):where(:has(> .open-always, > .open-inline > .wp-block-navigation-submenu__toggle[aria-expanded="true"]))#{$navigation-in-own-horizontal-menu} {
+		align-items: baseline;
+	}
+
+	#{$navigation-column-item} {
+		// A grid puts the label and arrow on the first row and the column
+		// under them, and sizes the item to the widest of the two. A wrapping
+		// flex row doesn't size the item to the column reliably.
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		column-gap: 0;
+
+		> .wp-block-navigation__submenu-container {
+			grid-column: 1 / -1;
+			padding-inline-end: 0;
+
+			// Line the items up with their parent's label, whatever the
+			// menu's justification.
+			> .wp-block-navigation-item {
+				justify-content: flex-start;
+
+				> .wp-block-navigation-item__content {
+					padding-inline-start: 0;
+				}
+			}
+		}
+	}
+
+	// The first level of a column starts right under its parent's label, and
+	// nested levels keep their indent.
+	:is(.wp-block-navigation__container, .wp-block-page-list) > #{$navigation-column-item} > .wp-block-navigation__submenu-container {
+		padding-inline-start: 0;
 	}
 }
 

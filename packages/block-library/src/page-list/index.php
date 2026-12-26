@@ -342,7 +342,7 @@ function render_block_core_page_list( $attributes, $content, $block ) {
 
 	$wrapper_markup = $is_nested ? '%2$s' : '<ul %1$s>%2$s</ul>';
 
-	// Submenus that open on click can unfold inline, but only in a vertical menu.
+	// Submenus that open on click can unfold inline, unless a viewport changes the menu orientation.
 	$open_inline = 'click' === $submenu_visibility && WP_Navigation_Block_Renderer::has_inline_submenus( $block->context );
 
 	$items_markup = block_core_page_list_render_nested_page_list( $submenu_visibility, $show_submenu_icons, $is_navigation_child, $nested_pages, $is_nested, $active_page_ancestor_ids, $colors, 0, $open_inline );

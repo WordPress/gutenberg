@@ -39,7 +39,7 @@ import {
 	getNavigationChildBlockProps,
 } from '../navigation/edit/utils';
 import { DEFAULT_BLOCK } from '../navigation/constants';
-import useIsVerticalOnEveryViewport from '../navigation/edit/use-is-vertical-on-every-viewport';
+import useHasFixedOrientation from '../navigation/edit/use-has-fixed-orientation';
 import type { NavigationSubmenuEditProps } from './types';
 
 const ALLOWED_BLOCKS = [
@@ -61,7 +61,7 @@ export default function NavigationSubmenuEdit( {
 	const { label, url, description, kind, type, id } = attributes;
 
 	const { showSubmenuIcon, maxNestingLevel, submenuVisibility } = context;
-	const isVerticalOnEveryViewport = useIsVerticalOnEveryViewport(
+	const hasFixedOrientation = useHasFixedOrientation(
 		context.layout,
 		context.style
 	);
@@ -231,11 +231,11 @@ export default function NavigationSubmenuEdit( {
 			) as string ]: !! backgroundColor,
 			'open-on-click': openSubmenusOnClick,
 			'open-always': submenuVisibility === 'always',
-			// Submenus that open on click can unfold inline in a vertical menu.
+			// Submenus that open on click can unfold inline, unless a viewport changes the menu orientation.
 			'open-inline':
 				submenuVisibility === 'click' &&
 				context.submenuDisplay === 'inline' &&
-				isVerticalOnEveryViewport,
+				hasFixedOrientation,
 		} ),
 		style: {
 			color: ( ! textColor && customTextColor ) as string | undefined,

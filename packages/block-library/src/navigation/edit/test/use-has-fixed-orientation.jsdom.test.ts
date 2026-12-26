@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import useIsVerticalOnEveryViewport from '../use-is-vertical-on-every-viewport';
+import useHasFixedOrientation from '../use-has-fixed-orientation';
 
 vi.mock( import( '@wordpress/block-editor' ), ( () => ( {
 	useSettings: vi.fn( () => [ undefined ] ),
@@ -19,9 +19,9 @@ vi.mock( import( '../../../lock-unlock' ), ( () => ( {
 	} ),
 } ) ) as never );
 
-describe( 'useIsVerticalOnEveryViewport', () => {
+describe( 'useHasFixedOrientation', () => {
 	it.each( [
-		[ 'a horizontal menu', undefined, undefined, false ],
+		[ 'a horizontal menu', undefined, undefined, true ],
 		[ 'a vertical menu', { orientation: 'vertical' }, undefined, true ],
 		[
 			'a viewport that turns the menu horizontal',
@@ -42,6 +42,12 @@ describe( 'useIsVerticalOnEveryViewport', () => {
 			true,
 		],
 		[
+			'a viewport that resets the orientation of a horizontal menu',
+			undefined,
+			{ '@tablet': { layout: { orientation: null } } },
+			true,
+		],
+		[
 			'a viewport that turns a horizontal menu vertical',
 			{ orientation: 'horizontal' },
 			{ '@mobile': { layout: { orientation: 'vertical' } } },
@@ -49,7 +55,7 @@ describe( 'useIsVerticalOnEveryViewport', () => {
 		],
 	] )( 'handles %s', ( _description, layout, style, expected ) => {
 		const { result } = renderHook( () =>
-			useIsVerticalOnEveryViewport( layout, style )
+			useHasFixedOrientation( layout, style )
 		);
 
 		expect( result.current ).toBe( expected );

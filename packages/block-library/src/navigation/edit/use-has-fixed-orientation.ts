@@ -6,21 +6,29 @@ import type { NavigationLayoutConfig } from '../types';
 const { getResponsiveMediaQueries } = unlock( globalStylesEnginePrivateApis );
 
 /**
- * Checks whether a Navigation block is vertical on every viewport, as a
- * viewport can override the orientation of the base layout.
+ * Returns a menu orientation, which is horizontal unless set to vertical.
+ *
+ * @param layout Layout configuration.
+ * @return The orientation.
+ */
+function getOrientation( layout?: NavigationLayoutConfig ) {
+	return layout?.orientation === 'vertical' ? 'vertical' : 'horizontal';
+}
+
+/**
+ * Checks whether a Navigation block has the same orientation on every
+ * viewport, as a viewport can override the orientation of the base layout.
  *
  * @param layout Base layout configuration.
  * @param style  Block style attribute.
- * @return Whether the menu is vertical on every viewport.
+ * @return Whether the menu has the same orientation on every viewport.
  */
-export default function useIsVerticalOnEveryViewport(
+export default function useHasFixedOrientation(
 	layout?: NavigationLayoutConfig,
 	style?: object
 ): boolean {
 	const [ viewportSettings ] = useSettings( 'viewport' );
-	if ( layout?.orientation !== 'vertical' ) {
-		return false;
-	}
+	const orientation = getOrientation( layout );
 
 	const viewportStyles = style as
 		Record< string, { layout?: unknown } | undefined > | undefined;
@@ -31,8 +39,8 @@ export default function useIsVerticalOnEveryViewport(
 				! viewportLayout ||
 				typeof viewportLayout !== 'object' ||
 				! Object.hasOwn( viewportLayout, 'orientation' ) ||
-				( viewportLayout as NavigationLayoutConfig ).orientation ===
-					'vertical'
+				getOrientation( viewportLayout as NavigationLayoutConfig ) ===
+					orientation
 			);
 		}
 	);

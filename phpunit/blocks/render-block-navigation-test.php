@@ -515,8 +515,15 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	/**
 	 * @covers ::render_block_core_navigation_submenu
 	 */
-	public function test_open_inline_class_not_added_for_horizontal_menu() {
-		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ) );
+	public function test_open_inline_class_added_for_horizontal_click_menu() {
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_navigation_submenu
+	 */
+	public function test_open_inline_class_not_added_for_always() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"always"}' ) );
 	}
 
 	/**
@@ -534,6 +541,15 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 */
 	public function test_open_inline_class_not_added_when_a_viewport_is_horizontal() {
 		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@mobile":{"layout":{"orientation":"horizontal"}}}}' ) );
+	}
+
+	/**
+	 * The same goes for a horizontal menu that a viewport turns vertical.
+	 *
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::has_inline_submenus
+	 */
+	public function test_open_inline_class_not_added_when_a_viewport_is_vertical() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","style":{"@mobile":{"layout":{"orientation":"vertical"}}}}' ) );
 	}
 
 	/**
@@ -624,10 +640,14 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @dataProvider data_inline_submenu_attributes
+	 *
 	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
 	 */
-	public function test_inline_submenu_containing_current_page_starts_open() {
-		$states = $this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+	public function test_inline_submenu_containing_current_page_starts_open( $attributes ) {
+		$states = $this->get_submenu_states_on_child_page( $attributes );
 
 		$this->assertSame(
 			array(
@@ -724,13 +744,24 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 *
 	 * @return array[]
 	 */
+	public function data_inline_submenu_attributes() {
+		return array(
+			'vertical'   => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'horizontal' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
+		);
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
 	public function data_non_inline_submenu_attributes() {
 		return array(
 			'horizontal, hover'                            => array( '{"overlayMenu":"never"}' ),
 			'horizontal, click'                            => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
 			'vertical, hover'                              => array( '{"overlayMenu":"never","layout":{"type":"flex","orientation":"vertical"}}' ),
 			'inline ignored for hover'                     => array( '{"overlayMenu":"never","submenuDisplay":"inline","layout":{"type":"flex","orientation":"vertical"}}' ),
-			'inline ignored in horizontal menu'            => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
 			'inline ignored when a viewport is horizontal' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@tablet":{"layout":{"orientation":"horizontal"}}}}' ),
 		);
 	}

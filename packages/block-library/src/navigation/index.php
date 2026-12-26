@@ -154,8 +154,9 @@ class WP_Navigation_Block_Renderer {
 	/**
 	 * Checks whether the submenus of a Navigation block unfold inline.
 	 *
-	 * Only submenus that open on click can unfold inline, and only in a menu that
-	 * is vertical on every viewport.
+	 * Only submenus that open on click can unfold inline, and only in a menu
+	 * whose orientation is the same on every viewport. A vertical menu unfolds
+	 * them under their parent, and a horizontal menu as a column under it.
 	 *
 	 * @since 7.3.0
 	 *
@@ -165,7 +166,6 @@ class WP_Navigation_Block_Renderer {
 	public static function has_inline_submenus( $attributes ) {
 		if (
 			'inline' !== ( $attributes['submenuDisplay'] ?? null ) ||
-			'vertical' !== ( $attributes['layout']['orientation'] ?? null ) ||
 			'click' !== block_core_navigation_get_submenu_visibility( $attributes )
 		) {
 			return false;
@@ -176,15 +176,17 @@ class WP_Navigation_Block_Renderer {
 			return true;
 		}
 
-		// The markup is the same on every viewport, so a viewport that overrides
-		// the orientation would get inline submenus in a horizontal menu.
+		// The markup is the same on every viewport, but the styles of an inline
+		// submenu depend on the orientation. A viewport that changes it would
+		// get the styles meant for the other orientation.
+		$orientation = 'vertical' === ( $attributes['layout']['orientation'] ?? null ) ? 'vertical' : 'horizontal';
 		foreach ( array_keys( block_core_navigation_get_viewport_media_queries() ) as $viewport ) {
 			$viewport_layout = $style[ $viewport ]['layout'] ?? null;
-			if (
-				is_array( $viewport_layout ) &&
-				array_key_exists( 'orientation', $viewport_layout ) &&
-				'vertical' !== $viewport_layout['orientation']
-			) {
+			if ( ! is_array( $viewport_layout ) || ! array_key_exists( 'orientation', $viewport_layout ) ) {
+				continue;
+			}
+			$viewport_orientation = 'vertical' === $viewport_layout['orientation'] ? 'vertical' : 'horizontal';
+			if ( $viewport_orientation !== $orientation ) {
 				return false;
 			}
 		}

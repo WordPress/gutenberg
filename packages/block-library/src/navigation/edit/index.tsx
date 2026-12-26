@@ -69,7 +69,7 @@ import { unlock } from '../../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
 import { isWithinNavigationOverlay } from '../../utils/is-within-overlay';
 import useLayoutCustomProperties from './use-layout-custom-properties';
-import useIsVerticalOnEveryViewport from './use-is-vertical-on-every-viewport';
+import useHasFixedOrientation from './use-has-fixed-orientation';
 import {
 	DEFAULT_BLOCK,
 	NAVIGATION_OVERLAY_TEMPLATE_PART_AREA,
@@ -295,8 +295,8 @@ function Navigation( {
 	} = attributes;
 
 	const ref = attributes.ref;
-	// Inline submenus need the menu to be vertical on every viewport.
-	const isVerticalOnEveryViewport = useIsVerticalOnEveryViewport(
+	// Inline submenus need the menu to keep its orientation on every viewport.
+	const hasFixedOrientation = useHasFixedOrientation(
 		attributes.layout,
 		attributes.style
 	);
@@ -387,25 +387,6 @@ function Navigation( {
 		selectBlock,
 		__unstableMarkNextChangeAsNotPersistent,
 	} = useDispatch( blockEditorStore );
-
-	// Reset submenuVisibility to default if orientation changes to horizontal
-	// while "always" is selected, but only when the Navigation block or one
-	// of its inner blocks is being edited. Rendering related template parts
-	// should not mark them dirty.
-	useEffect( () => {
-		if ( orientation === 'horizontal' && submenuVisibility === 'always' ) {
-			__unstableMarkNextChangeAsNotPersistent();
-			setAttributes( {
-				submenuVisibility: 'hover',
-				showSubmenuIcon: true,
-			} );
-		}
-	}, [
-		orientation,
-		submenuVisibility,
-		setAttributes,
-		__unstableMarkNextChangeAsNotPersistent,
-	] );
 
 	// Use a ref to store whether we've confirmed a page-list has submenus.
 	// Once confirmed, we don't need to keep checking the page-list blocks.
@@ -925,16 +906,14 @@ function Navigation( {
 											value="click"
 											label={ __( 'Click' ) }
 										/>
-										{ orientation === 'vertical' && (
-											<ToggleGroupControlOption
-												value="always"
-												label={ __( 'Always' ) }
-											/>
-										) }
+										<ToggleGroupControlOption
+											value="always"
+											label={ __( 'Always' ) }
+										/>
 									</ToggleGroupControl>
 								</ToolsPanelItem>
 
-								{ isVerticalOnEveryViewport &&
+								{ hasFixedOrientation &&
 									submenuVisibility === 'click' && (
 										<ToolsPanelItem
 											hasValue={ () =>
