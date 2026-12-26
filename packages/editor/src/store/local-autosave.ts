@@ -1,8 +1,34 @@
 import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
 import { unlock } from '../lock-unlock';
-import type { LocalAutosaveBackup } from './utils/types';
+import type { LocalAutosave, LocalAutosaveBackup } from './utils/types';
 
 const { CRDT_AUTOSAVE_SNAPSHOT_KEY } = unlock( coreDataPrivateApis );
+
+let hasStorageSupport: boolean | undefined;
+
+/**
+ * Function which returns true if the current environment supports browser
+ * sessionStorage, or false otherwise. The result of this function is cached and
+ * reused in subsequent invocations.
+ */
+export function hasSessionStorageSupport(): boolean {
+	if ( hasStorageSupport !== undefined ) {
+		return hasStorageSupport;
+	}
+
+	try {
+		// Private Browsing in Safari 10 and earlier will throw an error when
+		// attempting to set into sessionStorage. The test here is intentional in
+		// causing a thrown error as condition bailing from local autosave.
+		window.sessionStorage.setItem( '__wpEditorTestSessionStorage', '' );
+		window.sessionStorage.removeItem( '__wpEditorTestSessionStorage' );
+		hasStorageSupport = true;
+	} catch {
+		hasStorageSupport = false;
+	}
+
+	return hasStorageSupport;
+}
 
 /**
  * Function returning a sessionStorage key to set or retrieve a given post's
@@ -24,11 +50,42 @@ function postKey( postId: number | string, isPostNew: boolean ): string {
 	}`;
 }
 
+/**
+ * Returns the browser backup of a post.
+ *
+ * @param postId    Post ID.
+ * @param isPostNew Whether post new.
+ *
+ * @return The backup, or null when there is none or it can't be parsed.
+ */
 export function localAutosaveGet(
 	postId: number | string,
 	isPostNew: boolean
-) {
-	return window.sessionStorage.getItem( postKey( postId, isPostNew ) );
+): LocalAutosave | null {
+	const item = window.sessionStorage.getItem( postKey( postId, isPostNew ) );
+	if ( ! item ) {
+		return null;
+	}
+
+	let backup: LocalAutosaveBackup | null;
+	try {
+		backup = JSON.parse( item );
+	} catch {
+		return null;
+	}
+
+	if ( ! backup ) {
+		return null;
+	}
+
+	return {
+		title: backup.post_title,
+		content: backup.content,
+		excerpt: backup.excerpt,
+		time: backup.time,
+		crdtSnapshot: backup[ CRDT_AUTOSAVE_SNAPSHOT_KEY ] as
+			string | undefined,
+	};
 }
 
 export function localAutosaveSet(
@@ -69,20 +126,6 @@ export function localAutosaveSet(
 		delete backup[ CRDT_AUTOSAVE_SNAPSHOT_KEY ];
 		window.sessionStorage.setItem( key, JSON.stringify( backup ) );
 	}
-}
-
-/**
- * Returns the CRDT snapshot recorded in a parsed local autosave backup, if any.
- *
- * @param backup Parsed local autosave backup.
- *
- * @return Base64-encoded snapshot, or undefined when the
- *         backup does not record one.
- */
-export function localAutosaveGetSnapshot(
-	backup: LocalAutosaveBackup | null | undefined
-): string | undefined {
-	return backup?.[ CRDT_AUTOSAVE_SNAPSHOT_KEY ] as string | undefined;
 }
 
 export function localAutosaveClear(

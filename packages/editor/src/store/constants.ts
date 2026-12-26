@@ -15,6 +15,10 @@ export const PERMALINK_POSTNAME_REGEX = /%(?:postname|pagename)%/;
 export const ONE_MINUTE_IN_MS = 60 * 1000;
 export const AUTOSAVE_PROPERTIES = [ 'title', 'excerpt', 'content' ];
 /**
+ * ID of the notice about a more recent autosave on the server.
+ */
+export const AUTOSAVE_NOTICE_ID = 'autosave-exists';
+/**
  * ID of the notice that offers the browser backup.
  */
 export const BROWSER_BACKUP_NOTICE_ID = 'wpEditorAutosaveRestore';

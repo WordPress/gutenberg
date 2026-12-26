@@ -4,6 +4,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
+import { useEvent } from '@wordpress/compose';
 import { useRegistry, useSelect } from '@wordpress/data';
 import {
 	store as coreStore,
@@ -66,16 +67,12 @@ export default function useEntityContainsSnapshot( {
 	const [ snapshotStatus, setSnapshotStatus ] =
 		useState< SnapshotStatus >( 'pending' );
 
-	// Whether the decision is still waiting for a signal from the shared
-	// document. Only set for collaborative posts.
-	const isPendingRef = useRef( false );
-
-	// Whether the decision has waited long enough for the shared document
-	// to sync.
-	const [ hasWaitExpired, setHasWaitExpired ] = useState( false );
+	// Whether collaboration was enabled while the decision was pending. If it
+	// never was, the shared document is not consulted.
+	const wasCollaborativeRef = useRef( false );
 
 	// Selected values used to re-run the decision effect below. The effect
-	// reads fresh store values when it runs.
+	// reads fresh store values, because on mount these predate `setupEditor`.
 	const { syncStatus, isCollaborationEnabledForPost } = useSelect(
 		( select ) => {
 			if ( ! snapshot ) {
@@ -99,92 +96,65 @@ export default function useEntityContainsSnapshot( {
 		[ postType, postId, snapshot ]
 	);
 
+	// Not safe to call during render: the check flushes deferred sync updates.
+	const containsSnapshot = useEvent( () =>
+		entityContainsSnapshot( 'postType', postType, postId, snapshot )
+	);
+
 	useLayoutEffect( () => {
-		const canDefer =
-			snapshot &&
-			unlock(
-				registry.select( editorStore )
-			).isCollaborationEnabledForCurrentPost();
-
-		// Without a snapshot to check, or outside real-time collaboration,
-		// the shared document can never confirm the snapshot. Fail open
-		// right away.
-		if ( ! canDefer ) {
-			setSnapshotStatus( 'missing' );
+		if ( 'pending' !== snapshotStatus ) {
 			return;
 		}
-
-		// Defer the decision until the shared document confirms the snapshot,
-		// sync fails, or the wait deadline below expires (see the decision
-		// effect below).
-		isPendingRef.current = true;
-
-		const timeoutId = setTimeout( () => {
-			setHasWaitExpired( true );
-		}, SNAPSHOT_STATUS_SYNC_WAIT_MS );
-
-		return () => clearTimeout( timeoutId );
-
-		// The decision is initiated once, on mount.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [] );
-
-	// Deferred snapshot status decision for collaborative posts. See the
-	// hook docblock for the full decision rules.
-	useEffect( () => {
-		if ( ! isPendingRef.current ) {
-			return;
-		}
-
-		const containsSnapshot = entityContainsSnapshot(
-			'postType',
-			postType,
-			postId,
-			snapshot
-		);
 
 		const isCollaborationEnabled = unlock(
 			registry.select( editorStore )
 		).isCollaborationEnabledForCurrentPost();
+
+		if ( isCollaborationEnabled ) {
+			wasCollaborativeRef.current = true;
+		}
+
+		// Checked first, because a document that holds the snapshot settles
+		// the decision even if collaboration was since disabled (e.g.
+		// incompatible metaboxes were detected) or the connection failed.
+		if ( snapshot && wasCollaborativeRef.current && containsSnapshot() ) {
+			setSnapshotStatus( 'present' );
+			return;
+		}
+
 		const connectionStatus = unlock(
 			registry.select( coreStore )
 		).getEntitySyncConnectionStatus( 'postType', postType, postId );
 
-		let nextSnapshotStatus: SnapshotStatus;
+		if (
+			! snapshot ||
+			! isCollaborationEnabled ||
+			'disconnected' === connectionStatus?.status
+		) {
+			setSnapshotStatus( 'missing' );
+		}
+	}, [
+		snapshotStatus,
+		syncStatus,
+		isCollaborationEnabledForPost,
+		registry,
+		postType,
+		postId,
+		snapshot,
+		containsSnapshot,
+	] );
 
-		if ( containsSnapshot ) {
-			nextSnapshotStatus = 'present';
-		} else if ( ! isCollaborationEnabled ) {
-			// Collaboration was disabled after mount (e.g. incompatible
-			// metaboxes were detected). Sync will never connect.
-			nextSnapshotStatus = 'missing';
-		} else if ( 'disconnected' === connectionStatus?.status ) {
-			// The connection failed before it was established, so the
-			// shared document may be missing the snapshotted content.
-			nextSnapshotStatus = 'missing';
-		} else if ( hasWaitExpired ) {
-			// The document did not confirm the snapshot in time. Treat the
-			// snapshotted content as missing from the shared document.
-			nextSnapshotStatus = 'missing';
-		} else {
-			// Keep waiting for a definitive signal.
+	useEffect( () => {
+		if ( 'pending' !== snapshotStatus ) {
 			return;
 		}
 
-		isPendingRef.current = false;
-		setSnapshotStatus( nextSnapshotStatus );
+		const timeoutId = setTimeout( () => {
+			setSnapshotStatus( containsSnapshot() ? 'present' : 'missing' );
+		}, SNAPSHOT_STATUS_SYNC_WAIT_MS );
 
-		// The decision must run at most once. `snapshot` is stable for the
-		// lifetime of the caller; the values below only trigger
-		// re-evaluation.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [
-		syncStatus,
-		hasWaitExpired,
-		isCollaborationEnabledForPost,
-		postType,
-		postId,
-	] );
+		return () => clearTimeout( timeoutId );
+	}, [ snapshotStatus, containsSnapshot ] );
 
 	return snapshotStatus;
 }
