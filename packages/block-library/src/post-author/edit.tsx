@@ -106,10 +106,8 @@ function AuthorCombobox( {
 	return (
 		<ComboboxControl
 			label={ __( 'Author' ) }
-			options={
-				authorOptions as unknown as { value: string; label: string }[]
-			}
-			value={ value?.id as string | undefined }
+			options={ authorOptions }
+			value={ value?.id }
 			onFilterValueChange={ debounce(
 				setFilterValue as ( ...args: unknown[] ) => void,
 				300

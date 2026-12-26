@@ -1,5 +1,5 @@
 export interface AvatarAttributes {
-	userId?: number;
+	userId?: number | null;
 	size: number;
 	isLink: boolean;
 	linkTarget: string;

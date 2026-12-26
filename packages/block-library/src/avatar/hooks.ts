@@ -53,7 +53,7 @@ export function useUserAvatar( {
 	postId,
 	postType,
 }: {
-	userId?: number;
+	userId?: number | null;
 	postId?: number;
 	postType?: string;
 } ): AvatarData {

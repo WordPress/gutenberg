@@ -76,9 +76,9 @@ If this property is added, a help text will be generated using help property as 
 
 #### options
 
-The options that can be chosen from.
+The options that can be chosen from. Option values can be strings or numbers, such as post IDs. The `value` and `onChange` props use the same type as the option values.
 
--   Type: `Array<{ value: string, label: string, disabled?: boolean }>`
+-   Type: `Array<{ value: string | number, label: string, disabled?: boolean }>`
 -   Required: Yes
 
 #### onFilterValueChange
@@ -92,14 +92,14 @@ Function called when the control's search input value changes. The argument cont
 
 Function called when the selected value changes.
 
--   Type: `( value: string | null ) => void`
+-   Type: `( value: string | number | null ) => void`
 -   Required: No
 
 #### value
 
 The current value of the control.
 
--   Type: `string | null`
+-   Type: `string | number | null`
 -   Required: No
 
 #### expandOnFocus
