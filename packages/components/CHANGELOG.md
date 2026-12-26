@@ -13,6 +13,10 @@
 
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 
+### Bug Fixes
+
+-   `Placeholder`: Announce `instructions` to screen readers the first time focus reaches the placeholder, instead of on mount ([#88710](https://github.com/WordPress/gutenberg/pull/88710)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
