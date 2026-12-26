@@ -10,4 +10,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Check whether a script and all its dependencies are registered.
+ *
+ * WordPress doesn't print a script when a dependency is missing at any level.
+ *
+ * @param string $handle Script handle.
+ * @return bool Whether other scripts can safely depend on the script.
+ */
+function {{PREFIX}}_is_script_loadable( $handle ) {
+	$registered = wp_scripts()->registered;
+	$checked    = array();
+	$pending    = array( $handle );
+
+	while ( $pending ) {
+		$current = array_pop( $pending );
+		if ( isset( $checked[ $current ] ) ) {
+			continue;
+		}
+		if ( ! isset( $registered[ $current ] ) ) {
+			return false;
+		}
+		$checked[ $current ] = true;
+		$pending             = array_merge( $pending, $registered[ $current ]->deps );
+	}
+
+	return true;
+}
+
 {{PAGE_INCLUDES}}
