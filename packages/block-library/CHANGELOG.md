@@ -50,6 +50,7 @@
 
 ### Bug Fixes
 
+-   Gallery: Keep the lightbox on images that get their attachment after the gallery is set to "Enlarge on click", such as external images uploaded from the pre-publish panel ([#88441](https://github.com/WordPress/gutenberg/pull/88441)).
 -   Latest Posts: Keep lazy-loaded featured images at their size instead of stretching them to the full column width ([#88628](https://github.com/WordPress/gutenberg/pull/88628)).
 -   Cover, Video: Keep the poster image when transforming a Video block into a Cover block or a Cover block into a Video block ([#88562](https://github.com/WordPress/gutenberg/pull/88562)).
 -   Page List: Apply the Navigation block's submenu and overlay colors to the submenu container instead of to each submenu item, matching the Navigation Submenu block, so the dropdown panel itself takes the overlay background ([#87675](https://github.com/WordPress/gutenberg/pull/87675)).
