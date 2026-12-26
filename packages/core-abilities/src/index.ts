@@ -16,7 +16,39 @@ const ABILITIES_ENDPOINT = `${ API_BASE }/abilities`;
 const CATEGORIES_ENDPOINT = `${ API_BASE }/categories`;
 
 /**
+ * Runs an ability through the REST API with the given HTTP method.
+ *
+ * @param name   The ability name.
+ * @param method The HTTP method.
+ * @param input  The ability input.
+ * @return The ability output.
+ */
+function runAbility(
+	name: string,
+	method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+	input: AbilityInput
+): Promise< AbilityOutput > {
+	const path = `${ ABILITIES_ENDPOINT }/${ name }/run`;
+
+	if ( input === null || input === undefined ) {
+		return apiFetch< AbilityOutput >( { path, method } );
+	}
+
+	// GET and DELETE send the input as query parameters, POST and PUT in the body.
+	if ( method === 'GET' || method === 'DELETE' ) {
+		return apiFetch< AbilityOutput >( {
+			path: addQueryArgs( path, { input } ),
+			method,
+		} );
+	}
+
+	return apiFetch< AbilityOutput >( { path, method, data: { input } } );
+}
+
+/**
  * Creates a serverCallback function for a WordPress REST API ability.
+ *
+ * Input and output validation happens on the server side for these abilities.
  *
  * @param ability The ability to create a callback for.
  * @return The serverCallback function.
@@ -25,45 +57,31 @@ function createServerCallback(
 	ability: Ability
 ): ( input: AbilityInput ) => Promise< AbilityOutput > {
 	return async ( input: AbilityInput ) => {
-		// Determine HTTP method based on ability annotations
-		let method = 'POST';
-		if ( !! ability.meta?.annotations?.readonly ) {
-			method = 'GET';
-		} else if (
-			!! ability.meta?.annotations?.destructive &&
-			!! ability.meta?.annotations?.idempotent
-		) {
-			method = 'DELETE';
+		// Determine HTTP method based on ability annotations.
+		const { readonly, destructive, idempotent } =
+			ability.meta?.annotations ?? {};
+
+		if ( readonly ) {
+			return runAbility( ability.name, 'GET', input );
 		}
 
-		let path = `${ ABILITIES_ENDPOINT }/${ ability.name }/run`;
-		const options: {
-			method: string;
-			data?: { input: AbilityInput };
-		} = {
-			method,
-		};
-
-		if (
-			[ 'GET', 'DELETE' ].includes( method ) &&
-			input !== null &&
-			input !== undefined
-		) {
-			// For GET and DELETE requests, pass the input as query parameters.
-			path = addQueryArgs( path, { input } );
-		} else if (
-			method === 'POST' &&
-			input !== null &&
-			input !== undefined
-		) {
-			options.data = { input };
+		if ( ! destructive || ! idempotent ) {
+			return runAbility( ability.name, 'POST', input );
 		}
 
-		// Input and output validation happens on the server side for these abilities.
-		return apiFetch< AbilityOutput >( {
-			path,
-			...options,
-		} );
+		try {
+			return await runAbility( ability.name, 'PUT', input );
+		} catch ( error ) {
+			// WordPress versions before 7.3 accept only DELETE for these abilities.
+			// They check the method before they run the ability, so it runs only once.
+			if (
+				( error as { code?: string } | undefined )?.code !==
+				'rest_ability_invalid_method'
+			) {
+				throw error;
+			}
+			return runAbility( ability.name, 'DELETE', input );
+		}
 	};
 }
 
