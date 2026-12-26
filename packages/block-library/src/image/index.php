@@ -196,6 +196,20 @@ function render_block_core_image( $attributes, $content, $block ) {
 		}
 	}
 
+	/*
+	 * A pattern override stores the URL picked at the pattern's resolution at
+	 * that time. Resolve it again, as the resolution can change later.
+	 */
+	$url_source = $attributes['metadata']['bindings']['url']['source'] ?? null;
+	if ( 'core/pattern-overrides' === $url_source && ! empty( $attributes['sizeSlug'] ) ) {
+		$override    = $block->context['pattern/overrides'][ $attributes['metadata']['name'] ?? '' ] ?? null;
+		$override_id = $override['id'] ?? null;
+		$resized_url = ! empty( $override['url'] ) && is_numeric( $override_id ) ? wp_get_attachment_image_url( (int) $override_id, $attributes['sizeSlug'] ) : false;
+		if ( $resized_url ) {
+			$processor->set_attribute( 'src', $resized_url );
+		}
+	}
+
 	// For backwards compatibility, the data-id html attribute is only set for
 	// image blocks nested in a gallery. Detect if the image is in a gallery by
 	// checking the data-id attribute.

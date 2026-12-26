@@ -212,4 +212,66 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 		$metadata = wp_interactivity_state( 'core/image' )['metadata'];
 		$this->assertSame( 'https://example.com/override.jpg', end( $metadata )['uploadedSrc'] );
 	}
+
+	/**
+	 * Renders an image with pattern overrides, saved at the given resolution.
+	 *
+	 * @param string $size_slug Resolution set on the pattern's image block.
+	 * @param array  $overrides Override values of the pattern instance.
+	 * @return string Source of the rendered image.
+	 */
+	private function get_overridden_image_src( $size_slug, $overrides ) {
+		$parsed_blocks = parse_blocks( '<!-- wp:image {"id":123,"sizeSlug":"' . $size_slug . '","metadata":{"name":"Image","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><figure class="wp-block-image"><img src="original.jpg" alt=""/></figure><!-- /wp:image -->' );
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => array( 'Image' => $overrides ) ) );
+		$processor     = new WP_HTML_Tag_Processor( $block->render() );
+		$processor->next_tag( 'img' );
+
+		return $processor->get_attribute( 'src' );
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_overridden_image_should_use_pattern_resolution() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$overrides     = array(
+			'id'  => $attachment_id,
+			'url' => wp_get_attachment_image_url( $attachment_id, 'thumbnail' ),
+		);
+
+		$this->assertSame( wp_get_attachment_url( $attachment_id ), $this->get_overridden_image_src( 'full', $overrides ) );
+		$this->assertSame( wp_get_attachment_image_url( $attachment_id, 'medium' ), $this->get_overridden_image_src( 'medium', $overrides ) );
+	}
+
+	/**
+	 * An image overridden with a URL has an empty id, so there is no other size to use.
+	 *
+	 * @covers ::render_block_core_image
+	 */
+	public function test_overridden_image_without_id_should_keep_url() {
+		$overrides = array(
+			'id'  => '',
+			'url' => 'https://example.com/override.jpg',
+		);
+
+		$this->assertSame( 'https://example.com/override.jpg', $this->get_overridden_image_src( 'full', $overrides ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_overridden_image_without_url_override_should_keep_original_url() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+
+		$this->assertSame( 'original.jpg', $this->get_overridden_image_src( 'full', array( 'id' => $attachment_id ) ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_image
+	 */
+	public function test_overridden_image_url_without_id_override_should_keep_url() {
+		$overrides = array( 'url' => 'https://example.com/override.jpg' );
+
+		$this->assertSame( 'https://example.com/override.jpg', $this->get_overridden_image_src( 'full', $overrides ) );
+	}
 }
