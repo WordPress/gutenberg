@@ -113,7 +113,13 @@ export function pasteHandler( {
 		// Check plain text if there is no HTML.
 		const content = HTML ? HTML : plainText;
 
-		if ( content.indexOf( '<!-- wp:' ) !== -1 ) {
+		// Plain text is block markup only if it starts with a block, so
+		// Markdown that shows block markup in code stays Markdown.
+		if (
+			HTML
+				? HTML.indexOf( '<!-- wp:' ) !== -1
+				: plainText.trimStart().startsWith( '<!-- wp:' )
+		) {
 			const parseResult = parse( content );
 			const isSingleFreeFormBlock =
 				parseResult.length === 1 &&
