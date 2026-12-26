@@ -17,6 +17,7 @@ import { VStack } from '../v-stack';
 import { Truncate } from '../truncate';
 import { Heading } from '../heading';
 import DropdownContentWrapper from '../dropdown/dropdown-content-wrapper';
+import { useColorPreview, useColorPreviews } from '../utils/color-preview';
 import styles from './style.module.scss';
 import type {
 	ColorObject,
@@ -46,9 +47,15 @@ function SinglePalette( {
 	presentation,
 	...additionalProps
 }: SinglePaletteProps ) {
+	const colorValues = useMemo(
+		() => colors.map( ( { color } ) => color ),
+		[ colors ]
+	);
+	const previews = useColorPreviews( colorValues );
 	const colorOptions = useMemo( () => {
 		return colors.map( ( { color, name, slug }, index ) => {
-			const colordColor = colord( color );
+			const previewColor = previews?.get( color ) ?? color;
+			const colordColor = colord( previewColor );
 			// When a non-empty selectedSlug is provided, selection is decided
 			// strictly by slug — entries without a slug or with a different slug
 			// are not selected, even when their color value matches `value`.
@@ -79,7 +86,10 @@ function SinglePalette( {
 						// translators: %s: color hex code e.g: "#f00".
 						sprintf( __( 'Color code: %s' ), color )
 					}
-					style={ { backgroundColor: color, color } }
+					style={ {
+						backgroundColor: previewColor,
+						color: previewColor,
+					} }
 					onClick={
 						isSelected
 							? clearColor
@@ -88,7 +98,15 @@ function SinglePalette( {
 				/>
 			);
 		} );
-	}, [ colors, value, selectedSlug, onChange, clearColor, presentation ] );
+	}, [
+		colors,
+		previews,
+		value,
+		selectedSlug,
+		onChange,
+		clearColor,
+		presentation,
+	] );
 
 	return (
 		<CircularOptionPicker.OptionGroup
@@ -208,15 +226,23 @@ function UnforwardedColorPalette(
 		...additionalProps
 	} = props;
 	warnIfCircularOptionPickerAsButtonsIsSet( 'ColorPalette', asButtons );
-	const [ normalizedColorValue, setNormalizedColorValue ] = useState( value );
+	const preview = useColorPreview( value );
+	const previewColor = preview ? colord( preview ) : undefined;
+	const displayedColor = previewColor?.isValid()
+		? previewColor.toHex()
+		: ( preview ?? value );
+	const [ normalizedColorValue, setNormalizedColorValue ] =
+		useState( displayedColor );
 
 	const clearColor = useCallback( () => onChange( undefined ), [ onChange ] );
 
 	const customColorPaletteCallbackRef = useCallback(
 		( node: HTMLElement | null ) => {
-			setNormalizedColorValue( normalizeColorValue( value, node ) );
+			setNormalizedColorValue(
+				normalizeColorValue( displayedColor, node )
+			);
 		},
-		[ value ]
+		[ displayedColor ]
 	);
 
 	const hasMultipleColorOrigins = isMultiplePaletteArray( colors );
@@ -240,10 +266,10 @@ function UnforwardedColorPalette(
 			/>
 		</DropdownContentWrapper>
 	);
-	const isHex = value?.startsWith( '#' );
+	const isHex = displayedColor?.startsWith( '#' );
 
 	// Leave hex values as-is. Remove the `var()` wrapper from CSS vars.
-	const displayValue = value?.replace( /^var\((.+)\)$/, '$1' );
+	const displayValue = displayedColor?.replace( /^var\((.+)\)$/, '$1' );
 	const customColorAccessibleLabel = !! displayValue
 		? sprintf(
 				// translators: 1: The name of the color e.g: "vivid red". 2: The color's hex code e.g: "#f00".
@@ -306,7 +332,7 @@ function UnforwardedColorPalette(
 								onClick={ onToggle }
 								aria-label={ customColorAccessibleLabel }
 								style={ {
-									background: value,
+									background: preview ?? value,
 								} }
 								type="button"
 							/>

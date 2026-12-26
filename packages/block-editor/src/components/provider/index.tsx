@@ -20,6 +20,7 @@ import BlockKeyboardShortcuts from '../block-keyboard-shortcuts';
 import useMediaUploadSettings from './use-media-upload-settings';
 import { mediaUploadOnSuccessKey } from '../../store/private-keys';
 import { SelectionContext } from './selection-context';
+import CanvasColorPreviewProvider from './canvas-color-preview-provider';
 import type { Settings } from '../../store/types';
 import type {
 	BlockEditorProviderProps,
@@ -435,7 +436,15 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 						<BlockKeyboardShortcuts />
 					</>
 				) }
-				<BlockRefsProvider>{ props.children }</BlockRefsProvider>
+				<BlockRefsProvider>
+					{ settings?.isPreviewMode ? (
+						props.children
+					) : (
+						<CanvasColorPreviewProvider>
+							{ props.children }
+						</CanvasColorPreviewProvider>
+					) }
+				</BlockRefsProvider>
 			</SlotFillProvider>
 		);
 

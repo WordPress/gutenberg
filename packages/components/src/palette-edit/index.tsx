@@ -30,6 +30,7 @@ import { VisuallyHidden } from '../visually-hidden';
 import styles from './style.module.scss';
 import { DEFAULT_GRADIENT } from '../custom-gradient-picker/constants';
 import CustomGradientPicker from '../custom-gradient-picker';
+import { useColorPreview } from '../utils/color-preview';
 import type {
 	Color,
 	ColorPickerPopoverProps,
@@ -316,6 +317,8 @@ function ColorPickerPopover< T extends PaletteElement >( {
 	popoverProps: receivedPopoverProps,
 	onClose = () => {},
 }: ColorPickerPopoverProps< T > ) {
+	const color = variant === 'color' ? element.color : undefined;
+	const preview = useColorPreview( color );
 	const dismissButton = (
 		<VisuallyHidden
 			as="button"
@@ -363,7 +366,7 @@ function ColorPickerPopover< T extends PaletteElement >( {
 			{ dismissButton }
 			{ variant === 'color' && (
 				<ColorPicker
-					color={ element.color }
+					color={ preview ?? color }
 					enableAlpha
 					onChange={ ( newColor ) => {
 						onChange( {
