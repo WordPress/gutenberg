@@ -77,16 +77,24 @@
 	/*rtl:end:ignore*/
 }
 
-.wp-block-media-text__media a {
-	display: block;
-}
+.wp-block-media-text__media {
+	a {
+		display: block;
+	}
 
-.wp-block-media-text__media img,
-.wp-block-media-text__media video {
-	height: auto;
-	max-width: unset;
-	width: 100%;
-	vertical-align: middle;
+	img,
+	video {
+		height: auto;
+		max-width: unset;
+		width: 100%;
+		vertical-align: middle;
+	}
+
+	// Paired with the aspect ratio so media is cropped rather than stretched,
+	// whether the ratio comes from the block or from Global Styles.
+	&.is-aspect-ratio-aware :where(img, video) {
+		object-fit: cover;
+	}
 }
 
 /* `is-image-fill` is deprecated and the styles are kept for backwards compatibility. */

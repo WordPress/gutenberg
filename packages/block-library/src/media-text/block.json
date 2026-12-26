@@ -81,6 +81,10 @@
 			"type": "boolean",
 			"default": true
 		},
+		"isAspectRatioAware": {
+			"type": "boolean",
+			"default": true
+		},
 		"verticalAlignment": {
 			"type": "string"
 		},
@@ -128,8 +132,10 @@
 			}
 		},
 		"dimensions": {
+			"aspectRatio": true,
 			"minHeight": true,
-			"minWidth": true
+			"minWidth": true,
+			"__experimentalSkipSerialization": [ "aspectRatio" ]
 		},
 		"spacing": {
 			"margin": true,
@@ -158,6 +164,9 @@
 		"allowedBlocks": true
 	},
 	"selectors": {
+		"dimensions": {
+			"aspectRatio": ".wp-block-media-text__media.is-aspect-ratio-aware img, .wp-block-media-text__media.is-aspect-ratio-aware video"
+		},
 		"filter": {
 			"duotone": ".wp-block-media-text > .wp-block-media-text__media img, .wp-block-media-text > .wp-block-media-text__media video"
 		}

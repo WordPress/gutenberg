@@ -1,0 +1,33 @@
+[
+	{
+		"blockName": "core/media-text",
+		"attrs": {
+			"mediaType": "image",
+			"imageFill": true,
+			"focalPoint": {
+				"x": 0.2,
+				"y": 0.3
+			},
+			"style": {
+				"dimensions": {
+					"aspectRatio": "4/3"
+				}
+			}
+		},
+		"innerBlocks": [
+			{
+				"blockName": "core/paragraph",
+				"attrs": {},
+				"innerBlocks": [],
+				"innerHTML": "\n<p>Text</p>\n",
+				"innerContent": [ "\n<p>Text</p>\n" ]
+			}
+		],
+		"innerHTML": "\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media is-aspect-ratio-aware\"><img src=\"https://example.com/a.jpg\" alt=\"\" class=\"has-aspect-ratio\" style=\"aspect-ratio:4/3;object-position:20% 30%\"/></figure><div class=\"wp-block-media-text__content\"></div></div>\n",
+		"innerContent": [
+			"\n<div class=\"wp-block-media-text is-stacked-on-mobile\"><figure class=\"wp-block-media-text__media is-aspect-ratio-aware\"><img src=\"https://example.com/a.jpg\" alt=\"\" class=\"has-aspect-ratio\" style=\"aspect-ratio:4/3;object-position:20% 30%\"/></figure><div class=\"wp-block-media-text__content\">",
+			null,
+			"</div></div>\n"
+		]
+	}
+]

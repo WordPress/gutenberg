@@ -1,0 +1,182 @@
+[
+	{
+		"name": "core/media-text",
+		"isValid": true,
+		"attributes": {
+			"align": "wide",
+			"mediaAlt": "",
+			"mediaPosition": "right",
+			"mediaId": 12,
+			"mediaUrl": "https://example.com/a.jpg",
+			"mediaType": "image",
+			"mediaWidth": 50,
+			"isStackedOnMobile": true,
+			"imageFill": true,
+			"focalPoint": {
+				"x": 0.2,
+				"y": 0.8
+			},
+			"useFeaturedImage": false,
+			"isAspectRatioAware": false,
+			"backgroundColor": "black",
+			"textColor": "white",
+			"fontSize": "small",
+			"anchor": "all",
+			"style": {
+				"background": {
+					"backgroundImage": {
+						"url": "https://example.com/bg.jpg"
+					},
+					"backgroundSize": "contain"
+				},
+				"dimensions": {
+					"minHeight": "400px",
+					"minWidth": "10rem"
+				},
+				"shadow": "var:preset|shadow|deep",
+				"border": {
+					"radius": "4px",
+					"width": "1px",
+					"color": "#999",
+					"style": "solid"
+				},
+				"spacing": {
+					"padding": "1rem"
+				},
+				"color": {
+					"duotone": "var:preset|duotone|midnight"
+				},
+				"elements": {
+					"button": {
+						"color": {
+							"background": "#222"
+						}
+					},
+					"link": {
+						"color": {
+							"text": "#f0f"
+						}
+					}
+				}
+			}
+		},
+		"innerBlocks": [
+			{
+				"name": "core/paragraph",
+				"isValid": true,
+				"attributes": {
+					"content": "Text",
+					"dropCap": false
+				},
+				"innerBlocks": []
+			}
+		]
+	},
+	{
+		"name": "core/media-text",
+		"isValid": true,
+		"attributes": {
+			"align": "wide",
+			"mediaAlt": "",
+			"mediaPosition": "left",
+			"mediaId": 5,
+			"mediaUrl": "https://example.com/a.mp4",
+			"mediaType": "video",
+			"mediaWidth": 70,
+			"isStackedOnMobile": true,
+			"useFeaturedImage": false,
+			"isAspectRatioAware": false,
+			"backgroundColor": "black",
+			"textColor": "white",
+			"fontSize": "small",
+			"anchor": "all",
+			"style": {
+				"background": {
+					"backgroundImage": {
+						"url": "https://example.com/bg.jpg"
+					},
+					"backgroundSize": "contain"
+				},
+				"dimensions": {
+					"minHeight": "400px",
+					"minWidth": "10rem"
+				},
+				"shadow": "var:preset|shadow|deep",
+				"border": {
+					"radius": "4px",
+					"width": "1px",
+					"color": "#999",
+					"style": "solid"
+				},
+				"spacing": {
+					"padding": "1rem"
+				},
+				"color": {
+					"duotone": "var:preset|duotone|midnight"
+				},
+				"elements": {
+					"button": {
+						"color": {
+							"background": "#222"
+						}
+					},
+					"link": {
+						"color": {
+							"text": "#f0f"
+						}
+					}
+				}
+			}
+		},
+		"innerBlocks": [
+			{
+				"name": "core/paragraph",
+				"isValid": true,
+				"attributes": {
+					"content": "Text",
+					"dropCap": false
+				},
+				"innerBlocks": []
+			}
+		]
+	},
+	{
+		"name": "core/media-text",
+		"isValid": true,
+		"attributes": {
+			"align": "none",
+			"mediaAlt": "",
+			"mediaPosition": "left",
+			"mediaId": 3,
+			"mediaUrl": "https://example.com/a.jpg",
+			"linkDestination": "custom",
+			"linkTarget": "_blank",
+			"href": "https://wordpress.org",
+			"rel": "noopener",
+			"linkClass": "custom-link",
+			"mediaType": "image",
+			"mediaWidth": 50,
+			"isStackedOnMobile": true,
+			"verticalAlignment": "bottom",
+			"useFeaturedImage": false,
+			"isAspectRatioAware": false,
+			"style": {
+				"dimensions": {
+					"minHeight": "50vh",
+					"minWidth": "20rem"
+				}
+			}
+		},
+		"innerBlocks": [
+			{
+				"name": "core/paragraph",
+				"isValid": true,
+				"attributes": {
+					"content": "Text",
+					"dropCap": false
+				},
+				"innerBlocks": []
+			}
+		]
+	}
+]

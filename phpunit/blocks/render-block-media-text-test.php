@@ -172,4 +172,145 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 		$rendered = gutenberg_render_block_core_media_text( $attributes, $content );
 		$this->assertStringContainsString( '<img alt="" src="' . wp_get_attachment_image_url( self::$attachment_id, 'full' ) . '"', $rendered );
 	}
+	/**
+	 * Test gutenberg_render_block_core_media_text when the media wrapper carries
+	 * the `is-aspect-ratio-aware` class added by the current block version.
+	 */
+	public function test_render_block_core_media_text_featured_image_aspect_ratio_aware() {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringContainsString( '<img alt="" src="' . wp_get_attachment_image_url( self::$attachment_id, 'full' ) . '"', $rendered );
+
+		// The class must survive so the paired `object-fit` still applies.
+		$this->assertStringContainsString( 'is-aspect-ratio-aware', $rendered );
+	}
+
+	/**
+	 * Test that a focal point reaches the injected featured image when the
+	 * ratio can come from Global Styles, and only for blocks saved with the
+	 * aspect ratio support.
+	 */
+	public function test_render_block_core_media_text_featured_image_focal_point_without_block_aspect_ratio() {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'focalPoint'       => array(
+				'x' => 0.25,
+				'y' => 0.75,
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringContainsString( 'object-position:25% 75%', $rendered );
+		$this->assertStringNotContainsString( 'aspect-ratio:', $rendered );
+
+		// Without a focal point no empty style attribute is added.
+		unset( $attributes['focalPoint'] );
+		$rendered = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringNotContainsString( 'style=', $rendered );
+
+		// Older markup without the class is left alone.
+		$attributes['focalPoint'] = array(
+			'x' => 0.25,
+			'y' => 0.75,
+		);
+		$legacy_content           = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+		$rendered                 = gutenberg_render_block_core_media_text( $attributes, $legacy_content );
+		$this->assertStringNotContainsString( 'object-position', $rendered );
+	}
+
+	/**
+	 * Test that an aspect ratio set on the block reaches the injected featured image.
+	 */
+	public function test_render_block_core_media_text_featured_image_aspect_ratio() {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'style'            => array(
+				'dimensions' => array(
+					'aspectRatio' => '16/9',
+				),
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringContainsString( 'aspect-ratio:16/9', $rendered );
+		$this->assertStringContainsString( 'has-aspect-ratio', $rendered );
+
+		// A focal point is carried alongside the ratio, matching the JS `save`.
+		$attributes['focalPoint'] = array(
+			'x' => 0.25,
+			'y' => 0.75,
+		);
+		$rendered                 = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringContainsString( 'object-position:25% 75%', $rendered );
+
+		// The default ratio adds nothing.
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'style'            => array(
+				'dimensions' => array(
+					'aspectRatio' => 'auto',
+				),
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		// Note `is-aspect-ratio-aware` on the wrapper contains "aspect-ratio",
+		// so match on the declaration and the media class instead.
+		$this->assertStringNotContainsString( 'aspect-ratio:', $rendered );
+		$this->assertStringNotContainsString( 'has-aspect-ratio', $rendered );
+	}
+
+	/**
+	 * Test that an aspect ratio turns "Crop image to fill" off, as in the JS `save`.
+	 */
+	public function test_render_block_core_media_text_featured_image_aspect_ratio_with_image_fill() {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'imageFill'        => true,
+			'style'            => array(
+				'dimensions' => array(
+					'aspectRatio' => '4/3',
+				),
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringContainsString( 'aspect-ratio:4/3', $rendered );
+		$this->assertStringNotContainsString( 'is-image-fill-element', $rendered );
+	}
+
+	/**
+	 * Test that an aspect ratio that isn't a string is ignored.
+	 */
+	public function test_render_block_core_media_text_featured_image_invalid_aspect_ratio() {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'style'            => array(
+				'dimensions' => array(
+					'aspectRatio' => array( '16/9' ),
+				),
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringNotContainsString( 'aspect-ratio:', $rendered );
+		$this->assertStringNotContainsString( 'has-aspect-ratio', $rendered );
+	}
 }
