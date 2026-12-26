@@ -58,7 +58,6 @@ export default function FocalPointPickerControls( {
 							'x'
 						) ) as UnitControlOnChangeCallback
 				}
-				dragDirection="e"
 			/>
 			<FocalPointUnitControl
 				label={ __( 'Top' ) }
@@ -71,7 +70,6 @@ export default function FocalPointPickerControls( {
 							'y'
 						) ) as UnitControlOnChangeCallback
 				}
-				dragDirection="s"
 			/>
 		</Flex>
 	);

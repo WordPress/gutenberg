@@ -8,6 +8,7 @@
  *   page ground        background-surface-neutral-weak
  *   card/table surface background-surface-neutral-strong
  *   container borders  stroke-surface-neutral
+ *   headings           foreground-content-neutral-strong
  *   primary text       foreground-content-neutral
  *   secondary text     foreground-content-neutral-weak
  *
@@ -88,10 +89,13 @@
 	/* Core sets a colour on these, so they do not inherit from body. */
 
 	.form-table th,
-	.form-wrap label,
+	.form-wrap label {
+		color: var(--wpds-color-foreground-content-neutral);
+	}
+
 	.wrap h1,
 	.wrap h2 {
-		color: var(--wpds-color-foreground-content-neutral);
+		color: var(--wpds-color-foreground-content-neutral-strong);
 	}
 
 	/* Secondary text */

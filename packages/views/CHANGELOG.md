@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   `useViewConfig`: Use the public `getViewConfig` selector of `@wordpress/core-data` when it is available, and the private one on older WordPress versions ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
+
 ## 3.4.0 (2026-12-16)
 
 ## 3.3.0 (2026-12-02)

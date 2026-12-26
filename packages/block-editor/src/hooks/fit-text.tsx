@@ -18,6 +18,10 @@ import { useBlockElement } from '../components/block-list/use-block-props/use-bl
 import InspectorControls from '../components/inspector-controls';
 import FitTextSizeWarning from '../components/fit-text-size-warning';
 import { useBlockEditingMode } from '../components/block-editing-mode';
+import {
+	mayDisplayControlsKey,
+	useBlockEditContext,
+} from '../components/block-edit/context';
 import type { BlockAttributes } from '../store/types';
 import type {
 	BlockEditHookProps,
@@ -438,10 +442,14 @@ function FitTextInspectorControl( props: FitTextControlProps ) {
  * currently selected. Therefore, the regular hooking approach using an
  * exported `edit` method is not enough, and we must use this HoC with the
  * `editor.BlockEdit` filter.
+ *
+ * The control stays here too: `edit` renders before the block's own controls,
+ * which would separate it from the font size warning.
  */
 const addFitTextControl = createHigherOrderComponent( ( BlockEdit ) => {
 	return function AddFitTextControl( props: BlockEditHookProps ) {
 		const { name, attributes, clientId, isSelected, setAttributes } = props;
+		const context = useBlockEditContext();
 		// The block attributes include the fit text attributes.
 		const { fitText } = attributes as FitTextAttributes;
 		const supportsFitText = hasBlockSupport( name, FIT_TEXT_SUPPORT_KEY );
@@ -451,14 +459,18 @@ const addFitTextControl = createHigherOrderComponent( ( BlockEdit ) => {
 		return (
 			<>
 				<BlockEdit { ...props } />
-				<FitTextInspectorControl
-					clientId={ clientId }
-					fitText={ fitText }
-					setAttributes={ setAttributes }
-					name={ name }
-					fontSize={ ( attributes as FitTextAttributes ).fontSize }
-					style={ ( attributes as FitTextAttributes ).style }
-				/>
+				{ context[ mayDisplayControlsKey ] && (
+					<FitTextInspectorControl
+						clientId={ clientId }
+						fitText={ fitText }
+						setAttributes={ setAttributes }
+						name={ name }
+						fontSize={
+							( attributes as FitTextAttributes ).fontSize
+						}
+						style={ ( attributes as FitTextAttributes ).style }
+					/>
+				) }
 				{ fitText && (
 					<FitTextFontSize
 						fitText={ fitText }

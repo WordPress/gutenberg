@@ -13,6 +13,7 @@
 - Template field: Disable the field for the front page and the posts page, whose template comes from the reading settings ([#87541](https://github.com/WordPress/gutenberg/pull/87541)).
 - Featured image field: Use the post type's `featured_image` and `set_featured_image` labels as the field's label and placeholder on the server ([#88610](https://github.com/WordPress/gutenberg/pull/88610)).
 - Author fields: Show initials when the author's profile image is unavailable ([#85208](https://github.com/WordPress/gutenberg/pull/85208)).
+- Status field: Show the status of patterns as read-only ([#84938](https://github.com/WordPress/gutenberg/pull/84938)).
 
 ### Bug Fixes
 
@@ -25,3 +26,4 @@
 - Parent field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the parent change ([#88570](https://github.com/WordPress/gutenberg/pull/88570)).
 - Slug field: Link the permalink to the post URL, so the link no longer 404s for drafts ([#88472](https://github.com/WordPress/gutenberg/pull/88472)).
 - Discussion field: Save "Closed" as `closed`, so the setting stays closed on WordPress versions that register `open` as its default ([#88759](https://github.com/WordPress/gutenberg/pull/88759)).
+- Publish date label: Show the full date instead of "Today" or "Tomorrow" when the user's and site's UTC offsets differ on the scheduled date, and show the site's timezone abbreviation for that date ([#88780](https://github.com/WordPress/gutenberg/pull/88780)).

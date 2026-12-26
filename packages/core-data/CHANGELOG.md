@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the public `getViewConfig( kind, name, options )` selector, which returns the view configuration of an entity. It was a private selector before ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
+
+### Enhancements
+
+-   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ### Bug Fixes
 
 -   Collaborator awareness: No longer report other browsers as Safari because their user agent string includes "Safari" ([#88444](https://github.com/WordPress/gutenberg/pull/88444)).

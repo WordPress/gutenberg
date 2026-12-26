@@ -41,6 +41,26 @@ const primaryColorGroups = [
 	},
 ];
 
+/**
+ * Print the ramp on one line, so that regenerating the snapshots changes one
+ * line per ramp instead of one line per color.
+ *
+ * @param result      Generated ramp and its metadata.
+ * @param result.ramp Colors by step name.
+ */
+function toSnapshotOutput( {
+	ramp,
+	...metadata
+}: ReturnType< typeof buildRamp > ) {
+	return {
+		...metadata,
+		ramp: Object.entries( ramp )
+			.map( ( [ step, color ] ) => `${ step }: ${ color }` )
+			.sort()
+			.join( ', ' ),
+	};
+}
+
 function expectAccessibleFillStates( ramp: ReturnType< typeof buildRamp > ) {
 	const restingLuminance = getLuminance( ramp.ramp.bgFill1 );
 	const activeLuminance = getLuminance( ramp.ramp.bgFill2 );
@@ -183,7 +203,7 @@ describe( 'buildRamps', () => {
 							seedComputed,
 							seedUnchanged: seedOriginal === seedComputed,
 						},
-						output: ramp,
+						output: toSnapshotOutput( ramp ),
 					};
 				} )
 			).toMatchSnapshot();
@@ -253,7 +273,7 @@ describe( 'buildRamps', () => {
 								seedUnchanged: seedOriginal === seedComputed,
 								bgInfo: o,
 							},
-							output: ramp,
+							output: toSnapshotOutput( ramp ),
 						};
 					} )
 				)

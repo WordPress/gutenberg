@@ -507,17 +507,14 @@ const getPageContentFocusCommands = () =>
 			canEditTemplate,
 		} = useSelect( ( select ) => {
 			const {
-				getRenderingMode,
 				getEditorSettings: _getEditorSettings,
 				getCurrentTemplateId,
 			} = unlock( select( editorStore ) );
 			const editorSettings = _getEditorSettings();
 			const _templateId = getCurrentTemplateId();
 			return {
-				isTemplateHidden: getRenderingMode() === 'post-only',
 				onNavigateToEntityRecord:
 					editorSettings.onNavigateToEntityRecord,
-				getEditorSettings: _getEditorSettings,
 				goBack: editorSettings.onNavigateToPreviousEntityRecord,
 				templateId: _templateId,
 				isPreviewMode: editorSettings.isPreviewMode,

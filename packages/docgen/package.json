@@ -20,7 +20,7 @@
 		"url": "https://github.com/WordPress/gutenberg/issues"
 	},
 	"engines": {
-		"node": ">=22.13.0"
+		"node": ">=24.18.0"
 	},
 	"files": [
 		"bin",
@@ -37,9 +37,8 @@
 		"@babel/types": "^7.29.7",
 		"comment-parser": "^1.1.1",
 		"mdast-util-inject": "^1.1.0",
-		"remark": "^10.0.1",
-		"remark-parse": "^6.0.3",
-		"unified": "^7.1.0"
+		"remark": "^15.0.1",
+		"remark-gfm": "^4.0.1"
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.2",

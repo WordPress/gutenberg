@@ -101,14 +101,15 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 	/**
 	 * Returns the attributes derived from the preview, merged with the current attributes.
 	 *
+	 * @param currentAttributes The block or upgraded variation attributes.
 	 * @return Merged attributes.
 	 */
-	const getMergedAttributes = () =>
+	const getMergedAttributes = ( currentAttributes = attributes ) =>
 		getMergedAttributesWithPreview(
-			attributes,
+			currentAttributes,
 			preview,
 			title,
-			responsive
+			currentAttributes.responsive
 		);
 
 	function toggleResponsive( newAllowResponsive: boolean ) {
@@ -163,10 +164,17 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 			);
 
 			if ( upgradedBlock ) {
+				const { className, type } = getMergedAttributes(
+					upgradedBlock.attributes
+				);
 				// Mutate via setAttributes; onReplace would remount the
 				// block and clear the URL textbox on undo.
 				__unstableMarkNextChangeAsNotPersistent();
-				setAttributes( upgradedBlock.attributes );
+				setAttributes( {
+					...upgradedBlock.attributes,
+					className,
+					type,
+				} );
 				return;
 			}
 		}

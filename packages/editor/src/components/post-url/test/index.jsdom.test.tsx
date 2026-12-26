@@ -30,8 +30,6 @@ function setupUseSelectMock( overrides: Partial< typeof DEFAULTS > = {} ) {
 				link: data.postLink,
 				_links: { 'wp:action-publish': true },
 			} ),
-			getCurrentPostType: () => 'post',
-			getPostType: () => ( { labels: { view_item: 'View Post' } } ),
 			getEntityRecord: () => ( { home: window.location.origin } ),
 			getPermalinkParts: () => ( {
 				prefix: data.permalinkPrefix,

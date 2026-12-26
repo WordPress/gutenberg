@@ -164,6 +164,20 @@ describe( 'getSliderValueFromPreset', () => {
 		).toBe( NaN );
 	} );
 
+	it( 'should match numeric preset slugs', () => {
+		const numericPresets = [
+			{ slug: 20, size: '8px' },
+			{ slug: 30, size: '24px' },
+		];
+		expect(
+			getSliderValueFromPreset(
+				'var:preset|spacing|30',
+				numericPresets,
+				'spacing'
+			)
+		).toBe( 1 );
+	} );
+
 	it( 'should return NaN for non-preset values', () => {
 		expect(
 			getSliderValueFromPreset( '10px', mockPresets, 'spacing' )

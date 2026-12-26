@@ -36,7 +36,7 @@ import { data, fields, type SpaceObject } from './fixtures';
  * start. Each part takes a `className`, so placing it anywhere else is done
  * from the consumer's own stylesheet rather than by the picker.
  */
-export const FreeCompositionComponent = ( {
+const FreeCompositionComponent = ( {
 	pagination = 'page-select',
 }: {
 	/**

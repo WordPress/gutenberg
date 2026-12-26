@@ -51,6 +51,23 @@ describe( 'block.json schema', () => {
 		expect( result ).toBe( true );
 	} );
 
+	// Block titles use title case, see
+	// https://developer.wordpress.org/block-editor/explanations/user-interface/block-design/#block-identification
+	const minorWords = [ 'a', 'an', 'and', 'of', 'or', 'the', 'to' ];
+
+	test.each( jsonFiles )( 'uses title case for `%s`', ( filepath ) => {
+		const { title } = JSON.parse( readFileSync( filepath, 'utf8' ) );
+		// Ignore a trailing note such as "(deprecated)".
+		const words = title.replace( /\s*\(.*\)$/, '' ).split( /\s+/ );
+		const lowercaseWords = words.filter(
+			( word, index ) =>
+				/^[a-z]/.test( word ) &&
+				( index === 0 || ! minorWords.includes( word ) )
+		);
+
+		expect( lowercaseWords ).toEqual( [] );
+	} );
+
 	test.each( invalidFiles )(
 		'rejects invalid block metadata in `%s`',
 		( filepath ) => {

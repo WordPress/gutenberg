@@ -26,8 +26,8 @@ export interface PrivateBlockToolbarProps {
 	/** Called when the index of the focused toolbar item changes. */
 	__experimentalOnIndexChange?: ( index: number ) => void;
 	/**
-	 * Style variant of the toolbar: `toolbar` for the floating surface,
-	 * `unstyled` for a flat bar.
+	 * Style variant of the toolbar: `toolbar` for a toolbar with its own
+	 * surface, `unstyled` for a flat bar.
 	 */
 	variant?: BlockToolbarVariant;
 	/**
@@ -35,6 +35,13 @@ export interface PrivateBlockToolbarProps {
 	 * mover, disabled.
 	 */
 	showPlaceholder?: boolean;
+	/**
+	 * For the toolbar that floats next to the block: show the parent selector
+	 * before the toolbar, on its own surface.
+	 */
+	isFloating?: boolean;
+	/** Receives the toolbar box, which follows the parent selector. */
+	toolbarRef?: RefObject< HTMLDivElement | null >;
 }
 
 export interface BlockToolbarProps {

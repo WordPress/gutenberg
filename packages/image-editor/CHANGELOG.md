@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Remove unused internal re-exports ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
 ## 0.3.0 (2026-12-16)
 
 ### New Features

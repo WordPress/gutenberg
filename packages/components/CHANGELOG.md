@@ -2,14 +2,34 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `ColorPalette`, `GradientPicker`, and `DuotonePicker`: Mark the selected swatch with a ring and an inner gap, instead of a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).
+-   `FocalPointPicker`: Use standard vertical dragging for both position inputs ([#89002](https://github.com/WordPress/gutenberg/pull/89002)).
+-   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   `Placeholder`: Use a lighter border and a larger corner radius ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
+
+### Bug Fixes
+
+-   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
+
+### Bug Fixes
+
+-   `CustomGradientPicker`: Keep focus on the gradient bar when the last control point is removed with the "Remove Control Point" link ([#88906](https://github.com/WordPress/gutenberg/pull/88906)).
+
+### Internal
+
+-   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements
 
 -   `PanelBody`: Type the `title` prop as `ReactNode`, which it already renders. Pass only text or inline elements ([#88153](https://github.com/WordPress/gutenberg/pull/88153)).
+-   `CustomSelectControl`, `Menu`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`, `Toolbar`, `ToolbarGroup`, and `Tooltip`: Hide the stroke, and let the `--wpds-shadow-outer-*` tokens draw the edge. The border or outline still shows in forced-colors mode. `FormToggle` keeps the border on its thumb and `ResizableBox` keeps the accent ring on its handles, each with a static shadow ([#88013](https://github.com/WordPress/gutenberg/pull/88013)).
 -   `AlignmentMatrixControl`, `Badge`, `BorderControl`, `Button`, `ButtonGroup`, `ColorPalette`, `CustomGradientPicker`, `CustomSelectControl`, `DropZone`, `FocalPointPicker`, `FormTokenField`, `InputControl`, `PaletteEdit`, `Placeholder`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`, `Toolbar`, and `UnitControl`: Use the `--wpds-border-radius-*` tokens for their corner radii, so they follow the `cornerRadius` setting of `ThemeProvider` ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
 -   `ComboboxControl`, `DropdownMenu`, `DropZone`, `FormTokenField`, `Placeholder`, `RadioControl`, `ResizableBox`, `Snackbar`, `TextareaControl`, `TextControl`, `ToolbarButton`, and `Tooltip`: Use the `--wpds-typography-font-family-body` token for their font family ([#87490](https://github.com/WordPress/gutenberg/pull/87490)).
--   `Tooltip` and `Snackbar`: Use the theme's surface, text, and stroke colors, like `Popover`, instead of a dark background. Both now have a stroke, and the `Snackbar` action uses the theme's link color. Tooltips use the root theme by default ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+-   `Tooltip` and `Snackbar`: Use the theme's surface, text, and stroke colors, like `Popover`, instead of a dark background. The `Snackbar` action uses the theme's link color. Tooltips use the root theme by default ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   `RangeControl` and `ResizableBox`: Show the value and size tooltips in the theme's surface, text, and stroke colors, like `Tooltip`, instead of a dark background. Legacy `--wp-components-color-*` overrides no longer affect the `ResizableBox` size tooltip ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
 -   `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength to the `ThemeProvider` background ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
@@ -21,6 +41,7 @@
 
 ### Bug Fixes
 
+-   `BorderBoxControl`: Keep the split border controls and their preview on the correct physical side in RTL ([#88063](https://github.com/WordPress/gutenberg/pull/88063)).
 -   `ColorPalette`: Preserve the custom color button's selected color fill and border in forced-colors mode ([#88096](https://github.com/WordPress/gutenberg/pull/88096)).
 -   `Snackbar`: Draw the focus ring inside the snackbar, so it keeps its contrast over any background ([#87996](https://github.com/WordPress/gutenberg/pull/87996)).
 -   `ResizableBox`: Fix handles of a nested `ResizableBox` showing even when `showHandle` is `false` ([#87952](https://github.com/WordPress/gutenberg/pull/87952)).

@@ -128,7 +128,7 @@ function inputControlStateReducer(
  * @param stateReducer    An external state reducer.
  * @param initialState    The initial state for the reducer.
  * @param onChangeHandler A handler for the onChange event.
- * @return State, dispatch, and a collection of actions.
+ * @return State and a collection of actions.
  */
 export function useInputControlStateReducer(
 	stateReducer: StateReducer = initialStateReducer,
@@ -225,7 +225,6 @@ export function useInputControlStateReducer(
 	return {
 		change,
 		commit,
-		dispatch,
 		drag,
 		dragEnd,
 		dragStart,

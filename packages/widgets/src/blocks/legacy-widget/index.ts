@@ -5,7 +5,7 @@ import edit from './edit';
 import transforms from './transforms';
 import type { LegacyWidgetAttributes } from './types';
 
-export type { LegacyWidgetAttributes, RawInstance } from './types';
+export type { LegacyWidgetAttributes } from './types';
 
 const { name } = metadata;
 export { metadata, name };

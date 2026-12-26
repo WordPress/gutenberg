@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Sidebar: Use the `--wpds-color-foreground-content-neutral-strong` token for headings ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Bug Fixes
+
+-   Navigation: Keep special characters such as `&` in the name of a duplicated navigation menu, instead of saving HTML entities like `&#038;` ([#88919](https://github.com/WordPress/gutenberg/pull/88919)).
+
 ## 8.4.0 (2026-12-16)
 
 ### Enhancements
