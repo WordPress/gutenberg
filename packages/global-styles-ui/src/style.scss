@@ -147,6 +147,12 @@
 	line-height: 1.9 !important;
 }
 
+// A long screen description must not squeeze the options menu out of narrow
+// panels.
+.global-styles-ui-preset-edit-header__menu {
+	flex-shrink: 0;
+}
+
 .global-styles-ui-subtitle {
 	// Need to override the too specific styles for complementary areas.
 	margin-bottom: 0 !important;
