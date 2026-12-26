@@ -988,10 +988,46 @@ test.describe( 'Client-side media processing', () => {
 		await expect
 			.poll( () => editor.getEditedPostContent() )
 			.not.toContain( 'uploadId' );
+		await expect( publishButton ).toBeEnabled();
+		await editor.saveDraft();
 		await expect
 			.poll( () => mediaProcessingUtils.countPersistedUploads() )
 			.toBe( 0 );
-		await expect( publishButton ).toBeEnabled();
+	} );
+
+	test( 'keeps a resumed image when the page reloads before the post is saved', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		await mediaProcessingUtils.interruptUpload( 'core/image' );
+		await page
+			.getByRole( 'button', { name: 'Resume', exact: true } )
+			.click();
+
+		const image = editor.canvas
+			.getByRole( 'document', { name: 'Block: Image' } )
+			.getByRole( 'img' );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 60_000,
+		} );
+		await mediaProcessingUtils.waitForUploadQueueEmpty();
+
+		await page.reload();
+
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\// );
+		await expect(
+			page.getByRole( 'button', { name: 'Resume', exact: true } )
+		).toBeHidden();
+
+		// The saved post has the image, so its upload is forgotten.
+		await editor.saveDraft();
+		await expect
+			.poll( () => editor.getEditedPostContent() )
+			.not.toContain( 'uploadId' );
+		await expect
+			.poll( () => mediaProcessingUtils.countPersistedUploads() )
+			.toBe( 0 );
 	} );
 
 	test( 'discards an interrupted upload when the user declines to resume', async ( {

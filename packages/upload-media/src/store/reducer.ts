@@ -19,6 +19,7 @@ import {
 	type RetryItemAction,
 	type RevokeBlobUrlsAction,
 	type ScheduleRetryAction,
+	type SetFinishedAction,
 	type SetInterruptedAction,
 	type State,
 	Type,
@@ -39,6 +40,7 @@ const noop = () => {};
 const DEFAULT_STATE: State = {
 	queue: [],
 	interrupted: [],
+	finished: [],
 	queueStatus: 'active',
 	blobUrls: {},
 	settings: {
@@ -72,6 +74,7 @@ type Action =
 	| UpdateItemAction
 	| UpdateProgressAction
 	| UpdateSettingsAction
+	| SetFinishedAction
 	| SetInterruptedAction
 	| RegisterCallbacksAction
 	| UnknownAction;
@@ -367,6 +370,9 @@ function reducer(
 
 		case Type.SetInterrupted:
 			return { ...state, interrupted: action.items };
+
+		case Type.SetFinished:
+			return { ...state, finished: action.uploads };
 
 		case Type.RegisterCallbacks: {
 			return {

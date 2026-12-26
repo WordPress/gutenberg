@@ -89,6 +89,11 @@ export interface State {
 	 * user chooses to resume them.
 	 */
 	interrupted: QueueItem[];
+	/**
+	 * Uploads that finished in a previous session, after the post was last
+	 * saved.
+	 */
+	finished: FinishedUpload[];
 	queueStatus: QueueStatus;
 	blobUrls: Record< QueueItemId, string[] >;
 	settings: Settings;
@@ -133,6 +138,7 @@ export enum Type {
 	AddWarning = 'ADD_WARNING',
 	UpdateSettings = 'UPDATE_SETTINGS',
 	SetInterrupted = 'SET_INTERRUPTED',
+	SetFinished = 'SET_FINISHED',
 	RegisterCallbacks = 'REGISTER_CALLBACKS',
 	UpdateItem = 'UPDATE_ITEM',
 }
@@ -238,8 +244,25 @@ export type PersistedQueueItem = Pick<
 	sessionId: string;
 	// Wall-clock time the record was written, for stale pruning.
 	persistedAt: number;
+	isFinished?: false;
 };
 
+/**
+ * What is stored of a finished upload until the post is saved.
+ */
+export type FinishedUpload = Pick<
+	QueueItem,
+	'id' | 'scope' | 'attachment'
+> & {
+	isFinished: true;
+	sessionId: string;
+	persistedAt: number;
+};
+
+export type SetFinishedAction = Action<
+	Type.SetFinished,
+	{ uploads: FinishedUpload[] }
+>;
 export type SetInterruptedAction = Action<
 	Type.SetInterrupted,
 	{ items: QueueItem[] }

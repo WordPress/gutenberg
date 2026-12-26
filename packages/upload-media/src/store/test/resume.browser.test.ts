@@ -122,6 +122,44 @@ describe( 'resuming interrupted uploads', () => {
 		await expect.poll( getStoredIds ).toEqual( [] );
 	} );
 
+	it( 'remembers the attachment of a finished upload until the post is saved', async () => {
+		const attachment = { id: 1, url: 'https://example.org/image.jpg' };
+		const { actions } = createSession();
+		actions.addItem( { id: 'done', file: createFile() } );
+		actions.finishOperation( 'done', { attachment } );
+		actions.removeItem( 'done', true );
+		await expect
+			.poll( async () => ( await getAllItems() )[ 0 ]?.isFinished )
+			.toBe( true );
+
+		const { actions: nextActions, selectors } = createSession();
+		await nextActions.loadInterruptedUploads();
+
+		expect( selectors.getInterruptedItems() ).toEqual( [] );
+		expect( selectors.getFinishedAttachment( 'done' ) ).toMatchObject(
+			attachment
+		);
+
+		await nextActions.forgetFinishedUploads( Date.now() + 1 );
+
+		await expect.poll( getStoredIds ).toEqual( [] );
+		expect( selectors.getFinishedAttachment( 'done' ) ).toBeUndefined();
+	} );
+
+	it( 'remembers an upload that finished while the post was being saved', async () => {
+		const savedAt = Date.now();
+		const { actions } = createSession();
+		actions.addItem( { id: 'done', file: createFile() } );
+		actions.removeItem( 'done', true );
+		await expect
+			.poll( async () => ( await getAllItems() )[ 0 ]?.isFinished )
+			.toBe( true );
+
+		await actions.forgetFinishedUploads( savedAt );
+
+		expect( await getStoredIds() ).toEqual( [ 'done' ] );
+	} );
+
 	it( 'loads an interrupted upload with a new preview', async () => {
 		const { selectors } = await createSessionAfterCrash();
 

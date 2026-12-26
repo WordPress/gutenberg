@@ -6,7 +6,7 @@ import {
 	pruneStale,
 } from '../persistence';
 import { ItemStatus } from '../../types';
-import type { QueueItem } from '../../types';
+import type { PersistedQueueItem, QueueItem } from '../../types';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -43,7 +43,7 @@ describe( 'upload queue persistence', () => {
 	it( 'keeps the contents of the file', async () => {
 		await persistItem( createItem() );
 
-		const [ stored ] = await getAllItems();
+		const [ stored ] = ( await getAllItems() ) as PersistedQueueItem[];
 		expect( stored.file.name ).toBe( 'image.jpg' );
 		expect( await stored.file.text() ).toBe( 'x'.repeat( 10 ) );
 	} );
@@ -52,7 +52,7 @@ describe( 'upload queue persistence', () => {
 		await persistItem( createItem( { retryCount: 1 } ) );
 		await persistItem( createItem( { retryCount: 2 } ) );
 
-		const stored = await getAllItems();
+		const stored = ( await getAllItems() ) as PersistedQueueItem[];
 		expect( stored ).toHaveLength( 1 );
 		expect( stored[ 0 ].retryCount ).toBe( 2 );
 	} );
