@@ -357,6 +357,7 @@ export interface OverlayPanelProps {
 	isResponsive?: boolean;
 	currentTheme?: string;
 	hasOverlays?: boolean;
+	navigationAttributes?: NavigationMenuBlockAttributes;
 }
 
 export interface OverlayPreviewProps {
@@ -373,6 +374,7 @@ export interface OverlayTemplatePartSelectorProps {
 	) => void;
 	isCreatingOverlay?: boolean;
 	setIsCreatingOverlay?: ( isCreating: boolean ) => void;
+	navigationAttributes?: NavigationMenuBlockAttributes;
 }
 
 export interface PlaceholderPreviewProps {
