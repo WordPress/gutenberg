@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { dispatch } from '@wordpress/data';
 import {
 	getBlockType,
 	registerBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import dimensions from '../dimensions';
+import { unlock } from '../../lock-unlock';
+import { store as blockEditorStore } from '../../store';
+import { globalStylesDataKey } from '../../store/private-keys';
 import { getDimensionsClassesAndStyles } from '../use-dimensions-props';
 
 describe( 'getDimensionsClassesAndStyles', () => {
@@ -138,6 +143,13 @@ describe( 'useBlockProps', () => {
 		if ( getBlockType( blockName ) ) {
 			unregisterBlockType( blockName );
 		}
+
+		act( () => {
+			unlock( dispatch( blockEditorStore ) ).__experimentalUpdateSettings(
+				{ [ globalStylesDataKey ]: undefined },
+				{ stripExperimentalSettings: false }
+			);
+		} );
 	} );
 
 	const registerDimensionsBlock = () =>
@@ -156,7 +168,7 @@ describe( 'useBlockProps', () => {
 	it( 'unsets height styles when aspect ratio is explicit', () => {
 		registerDimensionsBlock();
 
-		expect(
+		const { result } = renderHook( () =>
 			dimensions.useBlockProps( {
 				name: blockName,
 				style: {
@@ -165,7 +177,9 @@ describe( 'useBlockProps', () => {
 					},
 				},
 			} )
-		).toEqual( {
+		);
+
+		expect( result.current ).toEqual( {
 			className: 'has-aspect-ratio',
 			style: {
 				minHeight: 'unset',
@@ -177,7 +191,7 @@ describe( 'useBlockProps', () => {
 	it( 'does not unset height styles when aspect ratio is the default', () => {
 		registerDimensionsBlock();
 
-		expect(
+		const { result } = renderHook( () =>
 			dimensions.useBlockProps( {
 				name: blockName,
 				style: {
@@ -186,9 +200,72 @@ describe( 'useBlockProps', () => {
 					},
 				},
 			} )
-		).toEqual( {
+		);
+
+		expect( result.current ).toEqual( {
 			className: '',
 			style: {},
+		} );
+	} );
+
+	it( 'does not unset aspect ratio when only min height is set', () => {
+		registerDimensionsBlock();
+
+		const { result } = renderHook( () =>
+			dimensions.useBlockProps( {
+				name: blockName,
+				minHeight: '300px',
+				style: {
+					dimensions: {
+						minHeight: '300px',
+					},
+				},
+			} )
+		);
+
+		expect( result.current ).toEqual( {
+			className: '',
+			style: {},
+		} );
+	} );
+
+	it( 'unsets a global aspect ratio when minimum height is set', () => {
+		registerDimensionsBlock();
+
+		act( () => {
+			unlock( dispatch( blockEditorStore ) ).__experimentalUpdateSettings(
+				{
+					[ globalStylesDataKey ]: {
+						blocks: {
+							[ blockName ]: {
+								dimensions: {
+									aspectRatio: '1/1',
+								},
+							},
+						},
+					},
+				},
+				{ stripExperimentalSettings: false }
+			);
+		} );
+
+		const { result } = renderHook( () =>
+			dimensions.useBlockProps( {
+				name: blockName,
+				minHeight: '180px',
+				style: {
+					dimensions: {
+						minHeight: '180px',
+					},
+				},
+			} )
+		);
+
+		expect( result.current ).toEqual( {
+			className: '',
+			style: {
+				aspectRatio: 'unset',
+			},
 		} );
 	} );
 } );
