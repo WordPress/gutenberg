@@ -100,6 +100,7 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	require __DIR__ . '/compat/wordpress-7.2/notes-mentions.php';
 	require __DIR__ . '/compat/wordpress-7.2/class-gutenberg-notes-notification-state.php';
 	require __DIR__ . '/compat/wordpress-7.2/notes-followers.php';
+	require __DIR__ . '/compat/wordpress-7.2/notes-followers-rest.php';
 
 	// WordPress 7.3 compat.
 	require __DIR__ . '/compat/wordpress-7.3/view-config-api.php';
