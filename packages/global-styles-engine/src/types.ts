@@ -190,6 +190,30 @@ export interface SizePreset extends BasePreset {
 }
 
 /**
+ * Fluid spacing settings for responsive spacing sizes
+ */
+export interface FluidSpacingConfig {
+	min?: string;
+	max?: string;
+}
+
+/**
+ * Global fluid spacing settings
+ */
+export interface FluidSpacingSettings {
+	maxViewportWidth?: string;
+	minViewportWidth?: string;
+}
+
+/**
+ * Spacing size preset definition as found in theme.json
+ */
+export interface SpacingSizePreset extends BasePreset {
+	size: string | number | null;
+	fluid?: boolean | FluidSpacingConfig;
+}
+
+/**
  * Spacing settings
  */
 export interface SpacingSettings {
@@ -210,7 +234,8 @@ export interface SpacingSettings {
 	/** Whether block gap is enabled; `null` also disables layout styles. */
 	blockGap?: boolean | null | string[] | { sides?: string[] } | string;
 	units?: string[];
-	spacingSizes?: SizePreset[] | Record< string, SizePreset[] >;
+	fluid?: boolean | FluidSpacingSettings;
+	spacingSizes?: SpacingSizePreset[] | Record< string, SpacingSizePreset[] >;
 	defaultSpacingSizes?: boolean;
 }
 
