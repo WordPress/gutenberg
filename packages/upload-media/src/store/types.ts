@@ -38,6 +38,9 @@ export interface QueueItem {
 	// non-animated-GIF items.
 	animatedGifFile?: File;
 	poster?: File;
+	// Whether to generate a poster for a video file. Set by uploaders that
+	// use one, such as the Video block.
+	generatePoster?: boolean;
 	attachment?: Partial< Attachment >;
 	status: ItemStatus;
 	additionalData: AdditionalData;
@@ -370,6 +373,9 @@ export enum OperationType {
 	Finalize = 'FINALIZE',
 	// UltraHDR operations
 	DetectUltraHdr = 'DETECT_ULTRAHDR',
+	// Video poster operations
+	AddPoster = 'ADD_POSTER',
+	UploadPoster = 'UPLOAD_POSTER',
 }
 
 /**

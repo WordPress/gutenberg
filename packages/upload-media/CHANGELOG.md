@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Generate a local poster image from a video's first frame during upload when `addItems()` is called with `generatePoster: true`, as the Video block does ([#79406](https://github.com/WordPress/gutenberg/pull/79406)).
+
 ## 0.47.0 (2026-12-16)
 
 ### Bug Fixes

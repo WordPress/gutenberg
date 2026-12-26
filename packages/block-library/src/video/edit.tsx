@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { speak } from '@wordpress/a11y';
 import { isBlobURL } from '@wordpress/blob';
 import {
 	Spinner as WCSpinner,
@@ -14,14 +15,16 @@ import {
 	MediaReplaceFlow,
 	useBlockProps,
 	useBlockEditingMode,
+	store as blockEditorStore,
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetDimensionsClassesAndStyles as getDimensionsClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { MediaUploadFunction } from '@wordpress/block-editor';
 import { useReducedMotion, useRefEffect } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { inertValue } from '@wordpress/react-inert-value';
-import { useDispatch } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { video as icon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { getFilename, prependHTTPS } from '@wordpress/url';
@@ -42,6 +45,19 @@ import type { MediaVideo, VideoAttributes } from './types';
 import { MediaControl } from '../utils/media-control';
 
 const ALLOWED_MEDIA_TYPES = [ 'video' ];
+
+/**
+ * Whether a media selection callback received files to upload rather than
+ * media.
+ *
+ * @param media Selected media or files.
+ * @return Whether `media` is a list of files.
+ */
+function isFileList(
+	media: MediaVideo | ArrayLike< File >
+): media is ArrayLike< File > {
+	return media instanceof FileList || Array.isArray( media );
+}
 
 function VideoEdit( {
 	isSelected: isSingleSelected,
@@ -85,9 +101,12 @@ function VideoEdit( {
 	const hasNonContentControls = blockEditingMode === 'default';
 	const prefersReducedMotion = useReducedMotion();
 
+	const { getSettings } = useSelect( blockEditorStore );
+
 	useUploadMediaFromBlobURL( {
 		url: temporaryURL,
 		allowedTypes: ALLOWED_MEDIA_TYPES,
+		generatePoster: true,
 		onChange: onSelectVideo,
 		onError: onUploadError,
 	} );
@@ -122,11 +141,54 @@ function VideoEdit( {
 			blob: undefined,
 			src: media.url,
 			id: media.id,
+			// `media.poster` is set by the upload pipeline (e.g. a locally
+			// generated poster); `media.image.src` comes from the media
+			// library model.
 			poster:
-				media.image?.src !== media.icon ? media.image?.src : undefined,
+				media.poster ||
+				( media.image?.src !== media.icon
+					? media.image?.src
+					: undefined ),
 			caption: media.caption,
 		} );
 		setTemporaryURL( undefined );
+	}
+
+	// The block uploads files itself so it can ask for a generated poster.
+	function uploadVideoFiles( files: ArrayLike< File > ) {
+		const { mediaUpload } = getSettings() as {
+			mediaUpload?: MediaUploadFunction;
+		};
+		mediaUpload?.( {
+			allowedTypes: ALLOWED_MEDIA_TYPES,
+			filesList: files,
+			generatePoster: true,
+			onFileChange: ( [ media ] ) => onSelectVideo( media as MediaVideo ),
+			onError: onUploadError,
+			multiple: false,
+		} );
+	}
+
+	function onSelectVideoOrFiles( media: MediaVideo | ArrayLike< File > ) {
+		if ( isFileList( media ) ) {
+			uploadVideoFiles( media );
+			return;
+		}
+		onSelectVideo( media );
+	}
+
+	function onReplaceVideo( media: MediaVideo | FileList ) {
+		if ( isFileList( media ) ) {
+			uploadVideoFiles( media );
+			// `MediaReplaceFlow` only announces media it uploads itself.
+			speak(
+				src
+					? __( 'The media file has been replaced' )
+					: __( 'The media file has been added' )
+			);
+			return;
+		}
+		onSelectVideo( media );
 	}
 
 	function onResetVideo() {
@@ -212,7 +274,8 @@ function VideoEdit( {
 				mediaURL={ src }
 				allowedTypes={ ALLOWED_MEDIA_TYPES }
 				accept="video/*"
-				onSelect={ onSelectVideo }
+				handleUpload={ false }
+				onSelect={ onReplaceVideo }
 				onSelectURL={ onSelectURL }
 				onError={ onUploadError }
 				onReset={ onResetVideo }
@@ -241,6 +304,7 @@ function VideoEdit( {
 						filename={ getFilename( src ) }
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectVideo }
+						onFilesUpload={ uploadVideoFiles }
 						onSelectURL={ onSelectURL }
 						onError={ onUploadError }
 						onReset={ onResetVideo }
@@ -260,7 +324,8 @@ function VideoEdit( {
 				<div { ...blockProps }>
 					<MediaPlaceholder
 						icon={ <BlockIcon icon={ icon } /> }
-						onSelect={ onSelectVideo }
+						handleUpload={ false }
+						onSelect={ onSelectVideoOrFiles }
 						onSelectURL={ onSelectURL }
 						accept="video/*"
 						allowedTypes={ ALLOWED_MEDIA_TYPES }

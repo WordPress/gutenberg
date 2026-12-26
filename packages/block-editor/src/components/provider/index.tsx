@@ -176,6 +176,7 @@ function shouldEnableHeicCanvasProcessing(): boolean {
  * @param $3.onSuccess      Function called once a file has completely finished uploading, including thumbnails.
  * @param $3.onBatchSuccess Function called once all files in a group have completely finished uploading, including thumbnails.
  * @param $3.multiple       Whether the caller accepts more than one file.
+ * @param $3.generatePoster Whether to generate a poster image for video files.
  */
 function mediaUpload(
 	registry: DataRegistry,
@@ -189,6 +190,7 @@ function mediaUpload(
 		onSuccess,
 		onBatchSuccess,
 		multiple = true,
+		generatePoster,
 	}: MediaUploadOptions
 ) {
 	if ( refuseExtraFiles( filesList, multiple, onError ) ) {
@@ -213,6 +215,7 @@ function mediaUpload(
 			),
 		additionalData,
 		allowedTypes,
+		generatePoster,
 	} );
 }
 
