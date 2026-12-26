@@ -321,6 +321,47 @@ const MIGRATION_PATHS = {
 	gradient: [ [ 'gradient' ], [ 'style', 'color', 'gradient' ] ],
 };
 
+const NAMED_COLOR_ATTRIBUTES = [ 'backgroundColor', 'textColor', 'gradient' ];
+
+/**
+ * Leaves out the named color attributes that do not hold a color slug.
+ *
+ * A block can use the attribute name for its own value, such as a `gradient`
+ * boolean. The type of the value tells them apart, not the color support of the
+ * block: the Cover block has a gradient slug and no gradient support.
+ *
+ * @param block The block to read the colors from.
+ * @return The block with only slugs in its named color attributes.
+ */
+function omitNonSlugColors( block: Block ): Block {
+	return {
+		...block,
+		attributes: Object.fromEntries(
+			Object.entries( block.attributes ?? {} ).filter(
+				( [ key, value ] ) =>
+					! NAMED_COLOR_ATTRIBUTES.includes( key ) ||
+					typeof value === 'string'
+			)
+		),
+	};
+}
+
+/**
+ * Copies the color attributes of the source blocks to a transformed block.
+ *
+ * A background color and a gradient are one background setting: the color
+ * panel clears one when the other is set. So when the transform already gave
+ * the block one of them, the other is not copied from the source. Otherwise
+ * the block would get both, for example when a Cover block with a gradient is
+ * changed to the Group block inside it, which has its own background color.
+ * An attribute counts only when the block supports that color feature.
+ *
+ * @param result  The transformed block.
+ * @param source  The original blocks.
+ * @param index   Index of the transformed block in the results.
+ * @param results All the blocks that resulted from the transformation.
+ * @return The transformed block with the copied color attributes.
+ */
 export function addTransforms(
 	result: Block,
 	source: Block[],
@@ -328,17 +369,31 @@ export function addTransforms(
 	results: Block[]
 ) {
 	const destinationBlockType = result.name;
+	const attributes = result.attributes as ColorAttributes | undefined;
+	const supportsBackgroundColor =
+		!! hasBackgroundColorSupport( destinationBlockType );
+	const supportsGradient = hasGradientSupport( destinationBlockType );
+	// A block without the support can use the attribute name for its own
+	// value, such as a `gradient` boolean, so only a supported value counts.
+	const hasBackgroundColor =
+		supportsBackgroundColor &&
+		!! (
+			attributes?.backgroundColor || attributes?.style?.color?.background
+		);
+	const hasGradient =
+		supportsGradient &&
+		!! ( attributes?.gradient || attributes?.style?.color?.gradient );
 	const activeSupports = {
 		linkColor: hasLinkColorSupport( destinationBlockType ),
 		textColor: hasTextColorSupport( destinationBlockType ),
-		backgroundColor: hasBackgroundColorSupport( destinationBlockType ),
-		gradient: hasGradientSupport( destinationBlockType ),
+		backgroundColor: supportsBackgroundColor && ! hasGradient,
+		gradient: supportsGradient && ! hasBackgroundColor,
 	};
 	return transformStyles(
 		activeSupports,
 		MIGRATION_PATHS,
 		result,
-		source,
+		source.map( omitNonSlugColors ),
 		index,
 		results
 	);
