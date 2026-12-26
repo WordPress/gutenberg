@@ -7,11 +7,12 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useRef,
 	useSyncExternalStore,
 } from '@wordpress/element';
 import type { RefObject } from 'react';
 import { useEvent } from '@wordpress/compose';
-import { getBlockType } from '@wordpress/blocks';
+import { getBlockType, serialize } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
 import type { Comment } from '@wordpress/core-data';
@@ -47,6 +48,7 @@ import {
 	pickNoteForCaret,
 } from './utils/note-selection';
 import { focusNoteThread } from './utils/dom';
+import { findNoteAnchors } from './find-note-anchors';
 import { getThreadLayout } from './utils/layout';
 import type {
 	BlockAttributes,
@@ -82,14 +84,45 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 		per_page: -1,
 	};
 
-	const { records: threads } = useEntityRecords< Comment< 'edit' > >(
-		'root',
-		'comment',
-		queryArgs,
-		{ enabled: !! postId && typeof postId === 'number' }
-	);
+	const { records: threads, hasResolved } = useEntityRecords<
+		Comment< 'edit' >
+	>( 'root', 'comment', queryArgs, {
+		enabled: !! postId && typeof postId === 'number',
+	} );
 
 	const { getBlockAttributes } = useSelect( blockEditorStore );
+
+	// Once the notes have loaded, re-attach those whose anchor was never
+	// saved with the post, without an undo level like the original edit.
+	const registry = useRegistry();
+	const hasReattachedRef = useRef( false );
+	useEffect( () => {
+		if ( ! hasResolved || hasReattachedRef.current ) {
+			return;
+		}
+		hasReattachedRef.current = true;
+		const attributesByClientId = findNoteAnchors(
+			( threads ?? [] ) as Parameters< typeof findNoteAnchors >[ 0 ],
+			registry.select( blockEditorStore ).getBlocks() as Parameters<
+				typeof findNoteAnchors
+			>[ 1 ]
+		);
+		const reattachedClientIds = Object.keys( attributesByClientId );
+		if ( ! reattachedClientIds.length ) {
+			return;
+		}
+		const {
+			__unstableMarkNextChangeAsNotPersistent,
+			__unstableMarkLastChangeAsPersistent,
+			updateBlockAttributes,
+		} = registry.dispatch( blockEditorStore );
+		__unstableMarkNextChangeAsNotPersistent( { history: 'ignore' } );
+		updateBlockAttributes( reattachedClientIds, attributesByClientId, {
+			uniqueByBlock: true,
+		} );
+		__unstableMarkLastChangeAsPersistent();
+	}, [ registry, threads, hasResolved ] );
+
 	const hasThreads = !! threads?.length;
 
 	/*
@@ -252,9 +285,12 @@ export function useNoteActions() {
 	const { saveEntityRecord, deleteEntityRecord } = useDispatch( coreStore );
 	const { getCurrentPostId } = useSelect( editorStore );
 	const {
+		getBlock,
 		getBlockAttributes,
 		getBlockCount,
+		getBlockIndex,
 		getBlockName,
+		getBlockParents,
 		getSelectedBlockClientIds,
 		getSelectionStart,
 		getSelectionEnd,
@@ -430,6 +466,25 @@ export function useNoteActions() {
 		} );
 	};
 
+	// The note's blocks as they stand, with the draft marker of an inline
+	// note. The anchor written below only persists with the post, so this
+	// lets a later load re-attach the note if the post isn't saved.
+	const getNoteAnchorSnapshot = ( clientIds: string[] ) =>
+		clientIds.flatMap( ( clientId ) => {
+			const block = getBlock( clientId );
+			return block
+				? [
+						{
+							path: [
+								...getBlockParents( clientId ),
+								clientId,
+							].map( getBlockIndex ),
+							content: serialize( block ),
+						},
+					]
+				: [];
+		} );
+
 	const onCreate = async ( {
 		content,
 		parent,
@@ -451,6 +506,11 @@ export function useNoteActions() {
 					status: 'hold',
 					type: 'note',
 					parent: parent || 0,
+					...( clientIds.length && {
+						meta: {
+							_wp_note_anchor: getNoteAnchorSnapshot( clientIds ),
+						},
+					} ),
 				},
 				{ throwOnError: true }
 			) ) as Comment< 'edit' > | undefined;
