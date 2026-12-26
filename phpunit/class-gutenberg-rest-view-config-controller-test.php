@@ -1,10 +1,10 @@
 <?php
 /**
- * Unit tests covering Gutenberg_REST_View_Config_Controller_7_1 functionality.
+ * Unit tests covering Gutenberg_REST_View_Config_Controller_7_2 functionality.
  *
  * @package gutenberg
  *
- * @coversDefaultClass Gutenberg_REST_View_Config_Controller_7_1
+ * @coversDefaultClass Gutenberg_REST_View_Config_Controller_7_2
  */
 class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 
@@ -271,7 +271,7 @@ class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( 'postType', $data['kind'] );
 		$this->assertSame( 'page', $data['name'] );
-		$this->assertSame( Gutenberg_View_Config_Data::LATEST_VERSION, $data['version'] );
+		$this->assertSame( WP_View_Config_Data::LATEST_VERSION, $data['version'] );
 		$this->assertArrayHasKey( 'default_view', $data );
 		$this->assertArrayHasKey( 'default_layouts', $data );
 		$this->assertArrayHasKey( 'view_list', $data );
@@ -279,7 +279,7 @@ class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 	}
 
 	/**
-	 * The response body matches gutenberg_get_entity_view_config() for the entity.
+	 * The response body matches wp_get_entity_view_config() for the entity.
 	 *
 	 * @covers ::get_items
 	 */
@@ -290,11 +290,11 @@ class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 		// Normalize through JSON to compare what a client actually receives:
 		// the response's object casts collapse back to the source arrays.
 		$data   = json_decode( wp_json_encode( $response->get_data() ), true );
-		$config = gutenberg_get_entity_view_config( 'postType', 'page' );
+		$config = wp_get_entity_view_config( 'postType', 'page' );
 
 		$this->assertSame( $config['default_view'], $data['default_view'] );
 		$this->assertSame( $config['default_layouts'], $data['default_layouts'] );
-		// The 7.3 controller adds item counts to the `page` view list; they are
+		// The 7.3 controller adds item counts to the view list; they are
 		// covered by its own tests, so leave them out of this comparison.
 		$view_list = array_map(
 			static function ( $entry ) {
@@ -436,7 +436,7 @@ class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 	 * @covers ::get_item_schema
 	 */
 	public function test_get_item_schema() {
-		$controller = new Gutenberg_REST_View_Config_Controller_7_1();
+		$controller = new Gutenberg_REST_View_Config_Controller_7_2();
 		$schema     = $controller->get_item_schema();
 
 		$this->assertSame( 'view-config', $schema['title'] );
@@ -453,7 +453,7 @@ class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 	 * @covers ::get_item_schema
 	 */
 	public function test_get_item_schema_excludes_url_managed_view_properties() {
-		$controller = new Gutenberg_REST_View_Config_Controller_7_1();
+		$controller = new Gutenberg_REST_View_Config_Controller_7_2();
 		$schema     = $controller->get_item_schema();
 
 		$views = array(

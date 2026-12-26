@@ -126,9 +126,13 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 			future: __(
 				'Scheduling failed because you were offline. Please verify your connection and try again.'
 			),
-			default: __(
-				'Updating failed because you were offline. Please verify your connection and try again.'
-			),
+			default: isPublished
+				? __(
+						'Updating failed because you were offline. Please verify your connection and try again.'
+					)
+				: __(
+						'Saving failed because you were offline. Please verify your connection and try again.'
+					),
 		};
 
 		let noticeMessage =
@@ -153,9 +157,11 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 		future: __(
 			'Scheduling failed. Keep this page open and try scheduling again.'
 		),
-		default: __(
-			'Updating failed. Keep this page open and try updating again.'
-		),
+		default: isPublished
+			? __(
+					'Updating failed. Keep this page open and try updating again.'
+				)
+			: __( 'Saving failed. Keep this page open and try saving again.' ),
 	};
 
 	let noticeMessage =
@@ -165,7 +171,7 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 
 	if ( options?.isAutosave ) {
 		noticeMessage =
-			error.code === 'fetch_error'
+			error.code === 'fetch_error' || error.code === 'timeout_error'
 				? AUTO_SAVE_NO_RESPONSE_FAILURE_NOTICE
 				: AUTO_SAVE_FAILURE_NOTICE;
 	}

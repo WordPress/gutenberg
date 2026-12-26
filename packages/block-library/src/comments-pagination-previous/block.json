@@ -5,7 +5,7 @@
 	"title": "Comments Previous Page",
 	"category": "theme",
 	"parent": [ "core/comments-pagination" ],
-	"description": "Displays the previous comment's page link.",
+	"description": "Display the previous comment's page link.",
 	"textdomain": "default",
 	"attributes": {
 		"label": {

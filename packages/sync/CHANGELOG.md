@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Resume HTTP polling after the user logs in again, instead of stopping sync until a page reload ([#88639](https://github.com/WordPress/gutenberg/pull/88639)).
+-   Retry HTTP polling after a 403 with an HTML error page, instead of stopping sync until a page reload ([#88639](https://github.com/WordPress/gutenberg/pull/88639)).
+
+## 3.4.0 (2026-12-16)
+
 ## 3.3.0 (2026-12-02)
 
 ### Enhancements

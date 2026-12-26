@@ -274,11 +274,6 @@
 			"count": 5
 		}
 	},
-	"packages/block-library/src/gallery/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 2
-		}
-	},
 	"packages/block-library/src/icon/editor.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 1
@@ -591,7 +586,7 @@
 	},
 	"packages/components/src/circular-option-picker/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 2
+			"count": 1
 		}
 	},
 	"packages/components/src/color-palette/style.scss": {
@@ -882,7 +877,7 @@
 	},
 	"packages/block-editor/src/components/block-tools/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 18
+			"count": 11
 		}
 	},
 	"packages/block-editor/src/components/block-toolbar/style.scss": {
@@ -918,7 +913,7 @@
 	},
 	"packages/block-editor/src/components/default-block-appender/content.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 5
+			"count": 4
 		}
 	},
 	"packages/block-editor/src/components/global-styles/style.scss": {
@@ -954,7 +949,7 @@
 			"count": 2
 		},
 		"logical-css/require-logical-properties": {
-			"count": 6
+			"count": 3
 		},
 		"declaration-property-max-values": {
 			"count": 3
@@ -1458,11 +1453,6 @@
 	},
 	"packages/editor/src/components/collaborators-presence/avatar/styles.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/collaborators-presence/styles/collaborators-list.scss": {
-		"declaration-property-max-values": {
 			"count": 1
 		}
 	}

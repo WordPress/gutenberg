@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Legacy Widget: "Convert to blocks" changes blocks that are not allowed into allowed ones ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
+
+## 5.4.0 (2026-12-16)
+
+### Enhancements
+
+-   Legacy Widget: Show "Loading preview…" next to the spinner while the widget preview loads ([#70517](https://github.com/WordPress/gutenberg/pull/70517)).
+
 ## 5.3.0 (2026-12-02)
 
 ### New Features

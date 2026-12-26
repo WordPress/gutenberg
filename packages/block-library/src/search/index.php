@@ -96,6 +96,22 @@ function render_block_core_search( $attributes ) {
 
 	if ( count( $query_params ) > 0 ) {
 		foreach ( $query_params as $param => $value ) {
+			// Array values, such as multiple post types, are sent as `param[]`
+			// so the query receives them as an array.
+			if ( is_array( $value ) ) {
+				foreach ( $value as $item ) {
+					if ( ! is_scalar( $item ) ) {
+						continue;
+					}
+					$query_params_markup .= sprintf(
+						'<input type="hidden" name="%s[]" value="%s" />',
+						esc_attr( $param ),
+						esc_attr( $item )
+					);
+				}
+				continue;
+			}
+
 			$query_params_markup .= sprintf(
 				'<input type="hidden" name="%s" value="%s" />',
 				esc_attr( $param ),
@@ -356,6 +372,53 @@ function apply_block_core_search_border_styles( $attributes, $property, &$wrappe
 }
 
 /**
+ * Returns the search block's width, or null when no width is set. A preset
+ * reference is returned as it is, for the style engine to resolve.
+ *
+ * The width lives in the `dimensions.width` block support. Content saved before
+ * that support was adopted still carries the older `width` and `widthUnit`
+ * attributes, and only moves to the new location once the post is re-opened and
+ * re-saved in the editor, so both locations are read here indefinitely.
+ *
+ * @since 7.3.0
+ *
+ * @param array $attributes The block attributes.
+ *
+ * @return string|null The width, or null if none is set.
+ */
+function block_core_search_get_width( $attributes ) {
+	$width = $attributes['style']['dimensions']['width'] ?? null;
+
+	if ( is_string( $width ) && '' !== $width ) {
+		/*
+		 * The Width control's leftmost step is labelled "None" and writes the
+		 * string '0', meaning no width rather than a zero-width field. Either
+		 * way the block support has answered, so a block that still carries the
+		 * legacy attributes does not fall back to them and resurrect a width
+		 * the user has just cleared.
+		 */
+		return '0' === $width ? null : $width;
+	}
+
+	/*
+	 * Fall back to the pre-block-support attributes. They are no longer
+	 * registered, so they reach the render callback without schema
+	 * validation and their types are checked here.
+	 */
+	$legacy_width      = $attributes['width'] ?? null;
+	$legacy_width_unit = $attributes['widthUnit'] ?? null;
+
+	if (
+		is_numeric( $legacy_width ) && ! empty( $legacy_width ) &&
+		is_string( $legacy_width_unit ) && '' !== $legacy_width_unit
+	) {
+		return sprintf( '%d%s', $legacy_width, $legacy_width_unit );
+	}
+
+	return null;
+}
+
+/**
  * Builds an array of inline styles for the search block.
  *
  * The result will contain one entry for shared styles such as those for the
@@ -377,21 +440,11 @@ function styles_for_block_core_search( $attributes ) {
 		'button-inside' === $attributes['buttonPosition'];
 	$show_label       = ( isset( $attributes['showLabel'] ) ) && false !== $attributes['showLabel'];
 
-	// Add width styles.
-	$has_width = ! empty( $attributes['width'] ) && ! empty( $attributes['widthUnit'] );
-
-	if ( $has_width ) {
-		$wrapper_styles[] = sprintf(
-			'width: %d%s;',
-			esc_attr( $attributes['width'] ),
-			esc_attr( $attributes['widthUnit'] )
-		);
-	}
-
-	// Add minimum width and height styles.
+	// Add width and minimum width and height styles.
 	$dimensions_styles = wp_style_engine_get_styles(
 		array(
 			'dimensions' => array(
+				'width'     => block_core_search_get_width( $attributes ),
 				'minWidth'  => $attributes['style']['dimensions']['minWidth'] ?? null,
 				'minHeight' => $attributes['style']['dimensions']['minHeight'] ?? null,
 			),

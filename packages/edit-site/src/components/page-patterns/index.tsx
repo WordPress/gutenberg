@@ -23,13 +23,11 @@ import PatternsActions from './actions';
 import { useEditPostAction } from '../dataviews-actions';
 import { previewField } from './fields';
 import usePatternCategories from '../sidebar-navigation-screen-patterns/use-pattern-categories';
-import type { PatternItem } from './types';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
 const { useLocation, useHistory } = unlock( routerPrivateApis );
 
-const EMPTY_ARRAY: PatternItem[] = [];
 const VIEW_CONFIG_FIELDS = [ 'default_view', 'default_layouts' ];
 
 function usePagePatternsHeader( type: string, categoryId: string ) {
@@ -45,7 +43,7 @@ function usePagePatternsHeader( type: string, categoryId: string ) {
 		const templatePartArea = templatePartAreas.find(
 			( area: TemplatePartArea ) => area.area === categoryId
 		);
-		title = templatePartArea?.label || __( 'All Template Parts' );
+		title = templatePartArea?.label || __( 'All template parts' );
 		description =
 			templatePartArea?.description ||
 			__( 'Includes every template part defined for any area.' );
@@ -163,7 +161,7 @@ export default function DataviewsPatterns() {
 					paginationInfo={ paginationInfo }
 					fields={ fields }
 					actions={ actions }
-					data={ dataWithPermissions || EMPTY_ARRAY }
+					data={ dataWithPermissions }
 					getItemId={ ( item ) => ( item.name ?? item.id ) as string }
 					isLoading={ isResolving }
 					isItemClickable={ ( item ) =>

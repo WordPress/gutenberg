@@ -76,9 +76,6 @@ export default function useData< Item >( {
 	// Infinite scroll state.
 	const [ visibleEntries, setVisibleEntries ] = useState< number[] >( [] );
 
-	// Track the mapping of item IDs to their positions in the full dataset
-	const positionMapRef = useRef< Map< string, number > >( new Map() );
-
 	// Store accumulated records in a ref for persistence across renders
 	const allLoadedRecordsRef = useRef< Item[] >( [] );
 
@@ -136,15 +133,13 @@ export default function useData< Item >( {
 		};
 
 		if ( shouldReset ) {
-			// Reset - clear position map and replace all data
-			positionMapRef.current.clear();
+			// Reset - replace all data
 			// Reset scroll direction to prevent stale directional filtering
 			scrollDirectionRef.current = undefined;
 			// Use the view's startPosition if defined, otherwise default to 1
 			const startPosition = view.search ? 1 : ( view.startPosition ?? 1 );
 			const records = shownData.map( ( record, index ) => {
 				const position = startPosition + index;
-				positionMapRef.current.set( getItemId( record ), position );
 				return {
 					...record,
 					position,
@@ -167,23 +162,10 @@ export default function useData< Item >( {
 		// When there's an active search, always start from position 1 since
 		// search results are a filtered subset, not a paginated view.
 		const basePosition = view.search ? 1 : ( view.startPosition ?? 1 );
-		const newRecords = shownData.map( ( record, index ) => {
-			const itemId = getItemId( record );
-			const position = view.infiniteScrollEnabled
-				? basePosition + index
-				: undefined;
-
-			// Always update the position map with the correct position
-			// based on the current query's startPosition
-			if ( position !== undefined ) {
-				positionMapRef.current.set( itemId, position );
-			}
-
-			return {
-				...record,
-				position,
-			};
-		} );
+		const newRecords = shownData.map( ( record, index ) => ( {
+			...record,
+			position: basePosition + index,
+		} ) );
 
 		if ( newRecords.length === 0 ) {
 			return prev;

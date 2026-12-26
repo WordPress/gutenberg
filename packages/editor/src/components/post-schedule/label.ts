@@ -1,5 +1,10 @@
 import { __, _x, sprintf, isRTL } from '@wordpress/i18n';
-import { getSettings, getDate, dateI18n } from '@wordpress/date';
+import {
+	getSettings,
+	getDate,
+	dateI18n,
+	date as formatDate,
+} from '@wordpress/date';
 import { useSelect } from '@wordpress/data';
 import { store as editorStore } from '../../store';
 
@@ -45,7 +50,7 @@ export function getFullPostScheduleLabel(
 ) {
 	const date = getDate( dateAttribute );
 
-	const timezoneAbbreviation = getTimezoneAbbreviation();
+	const timezoneAbbreviation = getTimezoneAbbreviation( date );
 	const formattedDate = dateI18n(
 		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
 		_x( 'F j, Y g:i\xa0a', 'post schedule full date format' ),
@@ -67,13 +72,17 @@ export function getPostScheduleLabel(
 		return __( 'Immediately' );
 	}
 
+	const date = getDate( dateAttribute );
+
 	// If the user timezone does not equal the site timezone then using words
-	// like 'tomorrow' is confusing, so show the full date.
-	if ( ! isTimezoneSameAsSiteTimezone( now ) ) {
+	// like 'tomorrow' is confusing, so show the full date. Check both dates,
+	// since two timezones can share an offset now and differ after a DST change.
+	if (
+		! isTimezoneSameAsSiteTimezone( now ) ||
+		! isTimezoneSameAsSiteTimezone( date )
+	) {
 		return getFullPostScheduleLabel( dateAttribute );
 	}
-
-	const date = getDate( dateAttribute );
 
 	if ( isSameDay( date, now ) ) {
 		return sprintf(
@@ -111,8 +120,21 @@ export function getPostScheduleLabel(
 	);
 }
 
-function getTimezoneAbbreviation() {
+function getTimezoneAbbreviation( date: Date ) {
 	const { timezone } = getSettings();
+
+	// The settings hold the site's abbreviation and offset for today, which a
+	// DST change makes wrong for some dates. Read the abbreviation on the date
+	// in that case. This is only as accurate as `@wordpress/date`, whose
+	// timezone data ends in 2030 and can lack a timezone, and it misses an
+	// abbreviation that changes without the offset.
+	if ( getSiteOffset( date ) !== Number( timezone.offset ) * 60 ) {
+		const abbreviation = dateI18n( 'T', date );
+		// A numeric abbreviation, such as "-03", is an offset.
+		return /^[+-]/.test( abbreviation )
+			? `UTC${ abbreviation }`
+			: abbreviation;
+	}
 
 	if ( timezone.abbr && isNaN( Number( timezone.abbr ) ) ) {
 		return timezone.abbr;
@@ -123,11 +145,28 @@ function getTimezoneAbbreviation() {
 }
 
 function isTimezoneSameAsSiteTimezone( date: Date ) {
+	return getSiteOffset( date ) === -date.getTimezoneOffset();
+}
+
+/**
+ * The site's UTC offset on a date.
+ *
+ * @param date The date.
+ * @return The offset in minutes, or NaN if it can't be read.
+ */
+function getSiteOffset( date: Date ) {
 	const { timezone } = getSettings();
 
-	const siteOffset = Number( timezone.offset );
-	const dateOffset = -1 * ( date.getTimezoneOffset() / 60 );
-	return siteOffset === dateOffset;
+	// A manual UTC offset never changes, so it needs no formatting.
+	if ( ! timezone.string ) {
+		return Number( timezone.offset ) * 60;
+	}
+
+	// PHP's "Z" format is the site's UTC offset in seconds on that date. The
+	// unlocalized formatter still follows Moment's global locale, which can
+	// translate the digits. The NaN that results makes callers treat the
+	// timezones as different.
+	return Number( formatDate( 'Z', date ) ) / 60;
 }
 
 function isSameDay( left: Date, right: Date ) {

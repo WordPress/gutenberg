@@ -30,6 +30,23 @@ test.describe( 'Preformatted', () => {
 		expect( await editor.getEditedPostContent() ).toMatchSnapshot();
 	} );
 
+	test( 'should turn backticks into inline code', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/preformatted' } );
+		await page.keyboard.type( 'Use `x` here' );
+
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/preformatted',
+				attributes: {
+					content: 'Use <code>x</code> here',
+				},
+			},
+		] );
+	} );
+
 	test( 'should preserve white space when merging', async ( {
 		editor,
 		page,
