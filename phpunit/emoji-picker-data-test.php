@@ -31,4 +31,16 @@ class Emoji_Picker_Data_Test extends WP_UnitTestCase {
 			$this->assertArrayNotHasKey( 'noteEmojibaseUrl', $settings );
 		}
 	}
+
+	/**
+	 * A plugin filtering the settings earlier can return anything.
+	 *
+	 * @covers ::gutenberg_add_emojibase_settings
+	 */
+	public function test_emojibase_settings_replace_non_array_settings(): void {
+		$expected = gutenberg_add_emojibase_settings( array() );
+
+		$this->assertSame( $expected, gutenberg_add_emojibase_settings( null ) );
+		$this->assertSame( $expected, gutenberg_add_emojibase_settings( 'invalid' ) );
+	}
 }

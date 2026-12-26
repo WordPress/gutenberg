@@ -17,13 +17,15 @@
  *
  * @since 7.3.0
  *
- * @param array $settings Existing block editor settings.
- * @return array Updated block editor settings.
- *
- * @phpstan-param array<string, mixed> $settings
- * @phpstan-return array<string, mixed>
+ * @param array<string, mixed> $settings Existing block editor settings.
+ * @return array<string, mixed> Updated block editor settings.
  */
 function gutenberg_add_emojibase_settings( $settings ): array {
+	// Another filter callback may return something other than an array.
+	if ( ! is_array( $settings ) ) {
+		$settings = array();
+	}
+
 	// Without the copied data the picker would 404 on every open.
 	if ( is_dir( gutenberg_dir_path() . 'build/emojibase-data' ) ) {
 		$settings['noteEmojibaseUrl'] = gutenberg_url( 'build/emojibase-data' );
