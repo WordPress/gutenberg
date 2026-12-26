@@ -3,13 +3,7 @@ import { _x, _n, __, sprintf } from '@wordpress/i18n';
 import { count as wordCount } from '@wordpress/wordcount';
 import { createInterpolateElement } from '@wordpress/element';
 import { store as editorStore } from '../../store';
-
-/**
- * Average reading rate - based on average taken from
- * https://irisreading.com/average-reading-speed-in-various-languages/
- * (Characters/minute used for Chinese rather than words).
- */
-const AVERAGE_READING_RATE = 189;
+import { getAverageReadingRate } from '../../utils/reading-rate';
 
 /**
  * Component for showing Time To Read in Content.
@@ -33,7 +27,7 @@ export default function TimeToRead() {
 		'Word count type. Do not translate!'
 	) as Parameters< typeof wordCount >[ 1 ];
 	const minutesToRead = Math.round(
-		wordCount( content, wordCountType ) / AVERAGE_READING_RATE
+		wordCount( content, wordCountType ) / getAverageReadingRate()
 	);
 	const minutesToReadString =
 		minutesToRead === 0
