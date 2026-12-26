@@ -9,6 +9,7 @@
 ### Bug Fixes
 
 -   Use the `custom-` prefix for new shadows and text shadows and skip theme slugs when adding custom shadows, text shadows or font sizes ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
+-   Keep custom presets, such as colors, fonts, font sizes and shadows, when applying a style variation, color palette or typeset ([#85185](https://github.com/WordPress/gutenberg/pull/85185)).
 
 ## 2.4.0 (2026-12-16)
 
