@@ -384,7 +384,7 @@ jobs:
             # dependency versions are installed and cached.
             ##
             - name: Set up PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   php-version: '${{ matrix.php }}'
                   ini-file: development
@@ -480,7 +480,7 @@ jobs:
                   persist-credentials: false
 
             - name: Set up PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   php-version: '7.4'
                   coverage: none
@@ -538,7 +538,7 @@ jobs:
             # The PHP versions to analyze for are set by `phpVersion` in tools/phpstan/base.neon,
             # so the version PHPStan runs on does not affect the results.
             - name: Set up PHP
-              uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
               with:
                   php-version: '8.4'
                   coverage: none
