@@ -62,7 +62,7 @@ export default function TemplatePartSelectionModal( {
 		createSuccessNotice(
 			sprintf(
 				/* translators: %s: template part title. */
-				__( 'Template Part "%s" inserted.' ),
+				__( 'Template part "%s" inserted.' ),
 				templatePart.title?.rendered || templatePart.slug
 			),
 			{
