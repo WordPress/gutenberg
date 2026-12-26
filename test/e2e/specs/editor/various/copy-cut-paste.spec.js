@@ -1536,6 +1536,9 @@ Paragra‸</code></pre>
 			attributes: { content: 'Locked', lock: { remove: true } },
 		} );
 		await pageUtils.pressKeys( 'primary+x' );
+		await expect( page.getByTestId( 'snackbar' ) ).toHaveText(
+			'"Paragraph" can’t be removed, so it wasn’t cut.'
+		);
 
 		// Pasting shows whether the block was written to the clipboard.
 		await editor.insertBlock( { name: 'core/paragraph' } );
@@ -1547,9 +1550,6 @@ Paragra‸</code></pre>
 				{ attributes: { content: 'Locked' } },
 				{ attributes: { content: '' } },
 			] );
-		await expect(
-			page.getByTestId( 'snackbar' ).filter( { hasText: 'Moved' } )
-		).toBeHidden();
 	} );
 
 	test( 'should cut text selected inside a removal-locked block', async ( {
@@ -1605,6 +1605,9 @@ Paragra‸</code></pre>
 			)
 			.toBe( 3 );
 		await pageUtils.pressKeys( 'primary+x' );
+		await expect( page.getByTestId( 'snackbar' ) ).toHaveText(
+			'Not all selected blocks can be removed, so nothing was cut.'
+		);
 
 		await expect
 			.poll( editor.getBlocks )

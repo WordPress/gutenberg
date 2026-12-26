@@ -880,6 +880,7 @@ test.describe( 'List View', () => {
 
 	test( 'should not cut a removal-locked block', async ( {
 		editor,
+		page,
 		pageUtils,
 		listViewUtils,
 	} ) => {
@@ -891,6 +892,9 @@ test.describe( 'List View', () => {
 		const listView = await listViewUtils.openListView();
 		await listView.getByRole( 'link', { name: 'Group' } ).click();
 		await pageUtils.pressKeys( 'primary+x' );
+		await expect( page.getByTestId( 'snackbar' ) ).toHaveText(
+			'"Group" can’t be removed, so it wasn’t cut.'
+		);
 		// Pasting on a Group adds the clipboard contents to it, which shows
 		// whether the block was written to the clipboard.
 		await pageUtils.pressKeys( 'primary+v' );

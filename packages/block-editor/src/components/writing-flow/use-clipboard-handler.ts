@@ -12,7 +12,10 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
-import { useNotifyCopy } from '../../utils/use-notify-copy';
+import {
+	useNotifyCopy,
+	useNotifyCutBlocked,
+} from '../../utils/use-notify-copy';
 import {
 	getBlocksFromFiles,
 	setClipboardBlocks,
@@ -86,6 +89,7 @@ export default function useClipboardHandler() {
 		selectionChange,
 	} = useDispatch( blockEditorStore );
 	const notifyCopy = useNotifyCopy();
+	const notifyCutBlocked = useNotifyCutBlocked();
 
 	return useRefEffect< HTMLElement >( ( node ) => {
 		const { ownerDocument } = node;
@@ -166,6 +170,7 @@ export default function useClipboardHandler() {
 				event.type === 'cut' &&
 				! canRemoveBlocks( selectedBlockClientIds )
 			) {
+				notifyCutBlocked( selectedBlockClientIds );
 				return;
 			}
 
