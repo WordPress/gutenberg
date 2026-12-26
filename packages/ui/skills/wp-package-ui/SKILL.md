@@ -1,11 +1,13 @@
 ---
 name: wp-package-ui
-description: "Use when creating or changing an interface with the WordPress Design System components from `@wordpress/ui`: choosing, composing and styling components."
+description: "Use when creating or changing an interface with the WordPress Design System components from `@wordpress/ui` (choosing, composing and styling components), or when replacing `@wordpress/components` components with `@wordpress/ui` ones or deciding whether to."
 ---
 
 # Build interfaces with `@wordpress/ui`
 
 This skill ships with the `@wordpress/ui` package and matches the installed version. Check the installed package for the exports and props you use.
+
+To replace a `@wordpress/components` component, or to decide whether to, read the [migration reference](references/migration.md) and follow it.
 
 For design tokens, read the **Design Tokens** section of the `README.md` in the installed `@wordpress/theme` package, which `@wordpress/ui` depends on.
 
