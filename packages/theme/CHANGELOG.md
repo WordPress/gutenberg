@@ -4,7 +4,11 @@
 
 ### New Features
 
--   Add `--wpds-color-foreground-content-neutral-strong` for headings and other high-emphasis text. It currently matches `--wpds-color-foreground-content-neutral`, which is also its build-time fallback and its value inside a `ThemeProvider` from an older version of the package. If you bundle this package, update `@wordpress/ui` too: inside a `ThemeProvider` from this version, popups from `@wordpress/ui` versions before 0.22 can show headings in an unreadable color ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Add `--wpds-color-foreground-content-neutral-strong` for headings and other high-emphasis text. Inside a `ThemeProvider` from an older version of the package, it matches `--wpds-color-foreground-content-neutral`. If you bundle this package, update `@wordpress/ui` too: inside a `ThemeProvider` from this version, popups from `@wordpress/ui` versions before 0.22 can show headings in an unreadable color ([#88926](https://github.com/WordPress/gutenberg/pull/88926), [#82294](https://github.com/WordPress/gutenberg/pull/82294)).
+
+### Enhancements
+
+-   Generate color ramps with more even steps in light, dark, and tinted themes. Body text and neutral resting controls are softer, headings and neutral active controls are stronger, and brand and status text keep more of their color on dark and tinted surfaces. The `step` of an `onColorWarnings` ramp warning can now be `fgSurface5`, so add it to any TypeScript code that lists every step ([#82294](https://github.com/WordPress/gutenberg/pull/82294)).
 
 ### Internal
 

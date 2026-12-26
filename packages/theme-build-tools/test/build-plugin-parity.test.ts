@@ -213,6 +213,20 @@ describe( 'design token fallback build plugin parity', () => {
 		}
 	);
 
+	it( 'keeps the fallback of a token that another token falls back to in Lightning CSS', () => {
+		const token = '--wpds-color-foreground-content-neutral';
+
+		expect( tokenFallbacks![ `${ token }-strong` ] ).toContain(
+			`var(${ token },`
+		);
+		expect(
+			transformWithLightningcss(
+				`.fixture { color: var(${ token }); }`,
+				'styles.css'
+			)
+		).toContain( `var(${ token }, ${ tokenFallbacks![ token ] })` );
+	} );
+
 	it( 'isolates injected fallbacks from changes by composed Lightning CSS visitors', () => {
 		const source = '.fixture { gap: var(--wpds-dimension-gap-sm); }';
 		const result = lightningcssTransform( {

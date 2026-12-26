@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+	contrastAPCA,
+	deltaEOK2,
 	get,
 	getLuminance,
 	serialize,
 	to,
 	HSL,
 	OKLCH,
+	OKLrab,
 	sRGB,
 } from 'colorjs.io/fn';
 import { buildAccentRamp, buildBgRamp } from '..';
@@ -24,6 +27,7 @@ import {
 	sortByDependency,
 	stepsForStep,
 } from '../lib/utils';
+import { getUnmetContrastTargets } from './utils/get-unmet-contrast-targets';
 
 const lStops = [ 100, 90, 80, 70, 60, 50, 40, 30, 20, 10 ];
 const sStops = [ 100, 80, 60, 40, 20, 0 ];
@@ -81,6 +85,61 @@ function expectAccessibleFillStates( ramp: ReturnType< typeof buildRamp > ) {
 	).toBeGreaterThanOrEqual( 4.5 );
 }
 
+const foregroundSteps = [
+	'fgSurface2',
+	'fgSurface3',
+	'fgSurface4',
+	'fgSurface5',
+] as const;
+
+const MINIMUM_INTERACTION_STATE_APCA_INTERVAL = 10;
+const MAXIMUM_ALTERNATE_POLARITY_DELTA_E_DRIFT = 0.02;
+
+const perceptualSampleCombinations = [
+	{
+		background: DEFAULT_SEED_COLORS.background,
+		primary: DEFAULT_SEED_COLORS.primary,
+	},
+	{ background: '#1e1e1e', primary: DEFAULT_SEED_COLORS.primary },
+	{ background: '#4f386e', primary: '#608010' },
+	{ background: '#777777', primary: '#d63638' },
+	{ background: '#fcfcfc', primary: '#ffd700' },
+	{ background: '#1e1e1e', primary: '#00ffff' },
+] as const;
+
+function getPerceptualContrastMagnitude(
+	background: string,
+	foreground: string
+) {
+	return Math.abs( contrastAPCA( background, foreground ) );
+}
+
+function getForegroundConstraintReferences(
+	stepIndex: number,
+	ramp: ReturnType< typeof buildBgRamp >,
+	backgroundRamp: ReturnType< typeof buildBgRamp >
+) {
+	let surfaceNames: readonly ( keyof typeof ramp.ramp )[];
+	if ( stepIndex === 0 ) {
+		surfaceNames = [ 'surface3' ];
+	} else if ( stepIndex === 1 ) {
+		surfaceNames = [ 'surface1', 'surface2', 'surface3' ];
+	} else {
+		surfaceNames = [
+			'surface1',
+			'surface2',
+			'surface3',
+			'surface4',
+			'surface5',
+		];
+	}
+
+	return [
+		...surfaceNames.map( ( name ) => ramp.ramp[ name ] ),
+		...surfaceNames.map( ( name ) => backgroundRamp.ramp[ name ] ),
+	];
+}
+
 describe( 'buildRamps', () => {
 	it( 'retains the richer background treatment instead of imposing a seed ceiling', () => {
 		// The global seed ceiling changed this step to #8d5d5d.
@@ -108,22 +167,25 @@ describe( 'buildRamps', () => {
 			'rgb(0 10.6 0)',
 			{
 				...BG_RAMP_CONFIG,
-				fgSurface3: {
-					contrast: {
-						reference: 'seed',
-						followDirection: 'lighter',
-						target,
+				steps: {
+					...BG_RAMP_CONFIG.steps,
+					fgFill: {
+						contrast: {
+							reference: 'seed',
+							followDirection: 'lighter',
+							target,
+						},
+						lightness: () => 1,
 					},
-					lightness: () => 1,
 				},
 			},
 			{ rescaleToFitContrastTargets: false }
 		);
-		const contrast = getContrast( ramp.surface2, ramp.fgSurface3 );
+		const contrast = getContrast( ramp.surface2, ramp.fgFill );
 
 		expect( contrast ).toBeGreaterThanOrEqual( target );
 		expect( contrast ).toBeLessThan( adjustContrastTarget( target ) );
-		expect( warnings ?? [] ).not.toContain( 'fgSurface3' );
+		expect( warnings ?? [] ).not.toContain( 'fgFill' );
 	} );
 
 	it( 'warns when emitted colors miss the configured target', () => {
@@ -131,22 +193,25 @@ describe( 'buildRamps', () => {
 			'rgb(0 10.6 0)',
 			{
 				...BG_RAMP_CONFIG,
-				fgSurface3: {
-					contrast: {
-						reference: 'seed',
-						followDirection: 'lighter',
-						target: 20.05,
+				steps: {
+					...BG_RAMP_CONFIG.steps,
+					fgFill: {
+						contrast: {
+							reference: 'seed',
+							followDirection: 'lighter',
+							target: 20.05,
+						},
+						lightness: () => 1,
 					},
-					lightness: () => 1,
 				},
 			},
 			{ rescaleToFitContrastTargets: false }
 		);
 
-		expect( getContrast( ramp.surface2, ramp.fgSurface3 ) ).toBeLessThan(
+		expect( getContrast( ramp.surface2, ramp.fgFill ) ).toBeLessThan(
 			20.05
 		);
-		expect( warnings ).toContain( 'fgSurface3' );
+		expect( warnings ).toContain( 'fgFill' );
 	} );
 
 	it( 'restores the weak intent background colors', () => {
@@ -349,6 +414,455 @@ describe( 'buildRamps', () => {
 		expect( result.warnings ).toBeUndefined();
 	} );
 
+	it( 'keeps the serialized Blue stroke contrast at 3:1', () => {
+		const result = buildBgRamp( '#3876a8' );
+
+		expect(
+			getContrast( result.ramp.surface3, result.ramp.stroke3 )
+		).toBeGreaterThanOrEqual( 3 );
+	} );
+
+	it( 'keeps a feasible interaction-state interval after color serialization', () => {
+		expect(
+			BG_RAMP_CONFIG.foregroundScale.perceptualTargets.normalToActive
+		).toBe( MINIMUM_INTERACTION_STATE_APCA_INTERVAL );
+
+		// Rounding #fdfdfd leaves the interval just short of the target.
+		const { ramp } = buildBgRamp( '#454545' );
+		const normalContrast = getPerceptualContrastMagnitude(
+			ramp.surface2,
+			ramp.fgSurface4
+		);
+
+		expect( ramp.fgSurface5 ).toBe( '#fefefe' );
+		expect(
+			getPerceptualContrastMagnitude( ramp.surface2, '#fefefe' ) -
+				normalContrast
+		).toBeGreaterThanOrEqual( MINIMUM_INTERACTION_STATE_APCA_INTERVAL );
+		expect(
+			getPerceptualContrastMagnitude( ramp.surface2, '#fdfdfd' ) -
+				normalContrast
+		).toBeLessThan( MINIMUM_INTERACTION_STATE_APCA_INTERVAL );
+	} );
+
+	it( 'preserves the largest legal interaction-state interval when both targets cannot fit', () => {
+		const backgroundRamp = buildRamp( '#777777', BG_RAMP_CONFIG, {
+			mainDirection: 'darker',
+		} );
+		const normal = backgroundRamp.ramp.fgSurface4;
+		const active = backgroundRamp.ramp.fgSurface5;
+
+		expect( normal ).not.toBe( active );
+		expect(
+			getPerceptualContrastMagnitude(
+				backgroundRamp.ramp.surface2,
+				active
+			) -
+				getPerceptualContrastMagnitude(
+					backgroundRamp.ramp.surface2,
+					normal
+				)
+		).toBeGreaterThan( 0 );
+
+		for ( const reference of getForegroundConstraintReferences(
+			3,
+			backgroundRamp,
+			backgroundRamp
+		) ) {
+			expect( getContrast( reference, normal ) ).toBeGreaterThanOrEqual(
+				4.5
+			);
+		}
+	} );
+
+	it( 'uses the alternate middle-gray polarity when it improves interaction spacing within the seed drift bound', () => {
+		const seed = '#777777';
+		const preferredRamp = buildRamp( seed, BG_RAMP_CONFIG, {
+			mainDirection: 'darker',
+		} );
+		const selectedRamp = buildBgRamp( seed );
+
+		expect( selectedRamp.direction ).toBe( 'lighter' );
+		expect( selectedRamp.warnings ).toBeUndefined();
+		expect( getUnmetContrastTargets( selectedRamp.ramp ) ).toEqual( [] );
+		expect(
+			deltaEOK2( seed, selectedRamp.ramp.surface2 )
+		).toBeLessThanOrEqual(
+			deltaEOK2( seed, preferredRamp.ramp.surface2 ) +
+				MAXIMUM_ALTERNATE_POLARITY_DELTA_E_DRIFT
+		);
+		expect(
+			getPerceptualContrastMagnitude(
+				selectedRamp.ramp.surface2,
+				selectedRamp.ramp.fgSurface5
+			) -
+				getPerceptualContrastMagnitude(
+					selectedRamp.ramp.surface2,
+					selectedRamp.ramp.fgSurface4
+				)
+		).toBeGreaterThanOrEqual( MINIMUM_INTERACTION_STATE_APCA_INTERVAL );
+	} );
+
+	it( 'keeps the preferred polarity when the alternate would distort the seed', () => {
+		const seed = '#a0a0a0';
+		const preferredRamp = buildRamp( seed, BG_RAMP_CONFIG, {
+			mainDirection: 'darker',
+		} );
+		const alternateRamp = buildRamp( seed, BG_RAMP_CONFIG, {
+			mainDirection: 'lighter',
+		} );
+		const selectedRamp = buildBgRamp( seed );
+
+		expect(
+			deltaEOK2( seed, alternateRamp.ramp.surface2 ) -
+				deltaEOK2( seed, preferredRamp.ramp.surface2 )
+		).toBeGreaterThan( MAXIMUM_ALTERNATE_POLARITY_DELTA_E_DRIFT );
+		expect( selectedRamp.direction ).toBe( 'darker' );
+		expect( selectedRamp.ramp.surface2 ).toBe(
+			preferredRamp.ramp.surface2
+		);
+	} );
+
+	it( 'derives the strongest foreground without consuming the gamut endpoint', () => {
+		const backgroundRamp = buildBgRamp( DEFAULT_SEED_COLORS.background );
+		const ramps = [
+			backgroundRamp,
+			buildAccentRamp(
+				'primary',
+				DEFAULT_SEED_COLORS.primary,
+				backgroundRamp
+			),
+			buildAccentRamp(
+				'error',
+				DEFAULT_SEED_COLORS.error,
+				backgroundRamp
+			),
+		];
+		const endpointContrast = getPerceptualContrastMagnitude(
+			backgroundRamp.ramp.surface2,
+			'#000'
+		);
+
+		for ( const ramp of ramps ) {
+			const foregroundContrast = getPerceptualContrastMagnitude(
+				backgroundRamp.ramp.surface2,
+				ramp.ramp.fgSurface5
+			);
+
+			expect( ramp.ramp.fgSurface5 ).not.toBe( '#000' );
+			expect( endpointContrast - foregroundContrast ).toBeGreaterThan(
+				0
+			);
+			expect( endpointContrast - foregroundContrast ).toBeLessThan( 4.5 );
+		}
+	} );
+
+	it.each( [
+		{ background: '#fcfcfc', primary: '#3858e9' },
+		{ background: '#1e1e1e', primary: '#3858e9' },
+		{ background: '#5b534d', primary: '#916745' }, // WP Admin "coffee"
+		{ background: '#933330', primary: '#ad631e' }, // WP Admin "sunrise"
+	] )(
+		'keeps colored controls tinted and their active state visible for $background and $primary',
+		( { background, primary } ) => {
+			const backgroundRamp = buildBgRamp( background );
+			for ( const accentRamp of [
+				buildAccentRamp( 'primary', primary, backgroundRamp ),
+				buildAccentRamp(
+					'error',
+					DEFAULT_SEED_COLORS.error,
+					backgroundRamp
+				),
+			] ) {
+				const { fgSurface3, fgSurface4 } = accentRamp.ramp;
+				const interval =
+					getPerceptualContrastMagnitude(
+						backgroundRamp.ramp.surface2,
+						fgSurface4
+					) -
+					getPerceptualContrastMagnitude(
+						backgroundRamp.ramp.surface2,
+						fgSurface3
+					);
+
+				expect( interval ).toBeGreaterThan( 17 );
+				expect( interval ).toBeLessThan( 19 );
+				expect(
+					get( to( fgSurface3, OKLCH ), [ OKLCH, 'c' ] )
+				).toBeGreaterThan( 0.06 );
+				expect(
+					get( to( fgSurface4, OKLCH ), [ OKLCH, 'c' ] )
+				).toBeGreaterThan( 0.02 );
+			}
+		}
+	);
+
+	it.each( [
+		'#5b534d', // WP Admin "coffee"
+		'#5f787f', // WP Admin "ocean"
+		'#24567e', // WP Admin "blue"
+		'#933330', // WP Admin "sunrise"
+	] )(
+		'keeps resting colored controls readable on hovered rows for %s',
+		( background ) => {
+			const backgroundRamp = buildBgRamp( background );
+			for ( const tone of [ 'primary', 'error' ] as const ) {
+				const { ramp } = buildAccentRamp(
+					tone,
+					DEFAULT_SEED_COLORS[ tone ],
+					backgroundRamp
+				);
+				expect(
+					getContrast( backgroundRamp.ramp.surface4, ramp.fgSurface3 )
+				).toBeGreaterThanOrEqual( 4.5 );
+			}
+		}
+	);
+
+	it( 'keeps colored controls tinted on light middle-gray backgrounds', () => {
+		const { ramp } = buildAccentRamp(
+			'primary',
+			DEFAULT_SEED_COLORS.primary,
+			buildBgRamp( '#c0c0c0' )
+		);
+
+		expect(
+			get( to( ramp.fgSurface4, OKLCH ), [ OKLCH, 'c' ] )
+		).toBeGreaterThan( 0.1 );
+	} );
+
+	it( 'keeps a visible active state for colored controls when the preferred intervals cannot fit', () => {
+		const backgroundRamp = buildBgRamp( '#a8a8a8' );
+		const { ramp } = buildAccentRamp(
+			'primary',
+			DEFAULT_SEED_COLORS.primary,
+			backgroundRamp
+		);
+
+		expect(
+			getPerceptualContrastMagnitude(
+				backgroundRamp.ramp.surface2,
+				ramp.fgSurface4
+			) -
+				getPerceptualContrastMagnitude(
+					backgroundRamp.ramp.surface2,
+					ramp.fgSurface3
+				)
+		).toBeGreaterThan( 8 );
+	} );
+
+	it( 'raises weak emphasis above its WCAG floor on dark backgrounds', () => {
+		const { weakContrast } =
+			BG_RAMP_CONFIG.foregroundScale.perceptualTargets;
+		const backgroundRamp = buildBgRamp( '#1e1e1e' );
+
+		for ( const { ramp } of [
+			backgroundRamp,
+			buildAccentRamp(
+				'primary',
+				DEFAULT_SEED_COLORS.primary,
+				backgroundRamp
+			),
+		] ) {
+			expect(
+				getPerceptualContrastMagnitude(
+					backgroundRamp.ramp.surface2,
+					ramp.fgSurface3
+				)
+			).toBeCloseTo( weakContrast, 0 );
+		}
+	} );
+
+	it( 'keeps neutral normal emphasis at the preferred contrast', () => {
+		for ( const background of [ '#fcfcfc', '#1e1e1e' ] ) {
+			const backgroundRamp = buildBgRamp( background );
+
+			expect(
+				getPerceptualContrastMagnitude(
+					backgroundRamp.ramp.surface2,
+					backgroundRamp.ramp.fgSurface4
+				)
+			).toBeCloseTo( 90, 0 );
+		}
+	} );
+
+	it( 'separates weak, normal, and strong neutral foregrounds', () => {
+		const { ramp } = buildBgRamp( DEFAULT_SEED_COLORS.background );
+		const [ weak, normal, strong ] = [
+			ramp.fgSurface3,
+			ramp.fgSurface4,
+			ramp.fgSurface5,
+		].map( ( color ) =>
+			getPerceptualContrastMagnitude( ramp.surface2, color )
+		);
+
+		expect( normal - weak ).toBeGreaterThanOrEqual( 12 );
+		expect( strong - normal ).toBeGreaterThanOrEqual(
+			MINIMUM_INTERACTION_STATE_APCA_INTERVAL
+		);
+	} );
+
+	it.each( perceptualSampleCombinations )(
+		'orders retained foreground steps and keeps their WCAG floors for $background and $primary',
+		( { background, primary } ) => {
+			const backgroundRamp = buildBgRamp( background );
+			const ramps = [
+				backgroundRamp,
+				buildAccentRamp( 'primary', primary, backgroundRamp ),
+				buildAccentRamp(
+					'error',
+					DEFAULT_SEED_COLORS.error,
+					backgroundRamp
+				),
+			];
+			const contrastTargets = [ 3, 4.5, 4.5, 4.5 ];
+
+			for ( const ramp of ramps ) {
+				const perceptualContrasts = foregroundSteps.map( ( step ) =>
+					getPerceptualContrastMagnitude(
+						backgroundRamp.ramp.surface2,
+						ramp.ramp[ step ]
+					)
+				);
+
+				expect( perceptualContrasts ).toEqual(
+					[ ...perceptualContrasts ].sort( ( a, b ) => a - b )
+				);
+
+				foregroundSteps.forEach( ( step, stepIndex ) => {
+					for ( const reference of getForegroundConstraintReferences(
+						stepIndex,
+						ramp,
+						backgroundRamp
+					) ) {
+						expect(
+							getContrast( reference, ramp.ramp[ step ] )
+						).toBeGreaterThanOrEqual(
+							contrastTargets[ stepIndex ]
+						);
+					}
+				} );
+			}
+		}
+	);
+
+	it.each( perceptualSampleCombinations )(
+		'keeps elevation and emphasis surfaces in semantic order for $background and $primary',
+		( { background, primary } ) => {
+			const backgroundRamp = buildBgRamp( background );
+			const ramps = [
+				backgroundRamp,
+				buildAccentRamp( 'primary', primary, backgroundRamp ),
+				buildAccentRamp(
+					'error',
+					DEFAULT_SEED_COLORS.error,
+					backgroundRamp
+				),
+			];
+
+			for ( const ramp of ramps ) {
+				const lightness = ( step: keyof typeof ramp.ramp ) =>
+					get( ramp.ramp[ step ], [ OKLrab, 'l' ] );
+				const orderedSteps =
+					ramp.direction === 'lighter'
+						? [
+								'surface1',
+								'surface2',
+								'surface3',
+								'surface4',
+								'surface5',
+								'surface6',
+							]
+						: [
+								'surface6',
+								'surface5',
+								'surface4',
+								'surface1',
+								'surface2',
+								'surface3',
+							];
+				const lightnesses = orderedSteps.map( ( step ) =>
+					lightness( step as keyof typeof ramp.ramp )
+				);
+
+				for ( let index = 1; index < lightnesses.length; index++ ) {
+					expect( lightnesses[ index ] ).toBeGreaterThan(
+						lightnesses[ index - 1 ]
+					);
+				}
+
+				const lowerGap =
+					lightness( 'surface2' ) - lightness( 'surface1' );
+				const upperGap =
+					lightness( 'surface3' ) - lightness( 'surface2' );
+				const elevationGap = Math.max( lowerGap, upperGap );
+				// Gaps stay balanced unless black or white clips one side.
+				expect(
+					Math.abs(
+						lowerGap -
+							Math.min( elevationGap, lightness( 'surface2' ) )
+					)
+				).toBeLessThan( 0.004 );
+				expect(
+					Math.abs(
+						upperGap -
+							Math.min(
+								elevationGap,
+								1 - lightness( 'surface2' )
+							)
+					)
+				).toBeLessThan( 0.004 );
+				expect(
+					Math.abs(
+						lightness( 'surface5' ) -
+							( lightness( 'surface4' ) +
+								lightness( 'surface6' ) ) /
+								2
+					)
+				).toBeLessThan( 0.004 );
+			}
+		}
+	);
+
+	it.each( perceptualSampleCombinations )(
+		'keeps stroke strength ordered and ST3 accessible for $background and $primary',
+		( { background, primary } ) => {
+			const backgroundRamp = buildBgRamp( background );
+			const ramps = [
+				backgroundRamp,
+				buildAccentRamp( 'primary', primary, backgroundRamp ),
+				buildAccentRamp(
+					'error',
+					DEFAULT_SEED_COLORS.error,
+					backgroundRamp
+				),
+			];
+
+			for ( const ramp of ramps ) {
+				const strokeContrasts = [
+					'stroke1',
+					'stroke2',
+					'stroke3',
+					'stroke4',
+				].map( ( step ) =>
+					Math.abs(
+						contrastAPCA(
+							ramp.ramp.surface3,
+							ramp.ramp[ step as keyof typeof ramp.ramp ]
+						)
+					)
+				);
+
+				expect( strokeContrasts ).toEqual(
+					[ ...strokeContrasts ].sort( ( a, b ) => a - b )
+				);
+				expect(
+					getContrast( ramp.ramp.surface3, ramp.ramp.stroke3 )
+				).toBeGreaterThanOrEqual( 3 );
+			}
+		}
+	);
+
 	it.each( [
 		{
 			background: DEFAULT_SEED_COLORS.background,
@@ -398,7 +912,7 @@ describe( 'buildRamps', () => {
 	} );
 
 	it( 'orders every contrast reference before its dependent step', () => {
-		const sortedSteps = sortByDependency( ACCENT_RAMP_CONFIG );
+		const sortedSteps = sortByDependency( ACCENT_RAMP_CONFIG.steps );
 
 		expect( sortedSteps.indexOf( 'bgFill1' ) ).toBeLessThan(
 			sortedSteps.indexOf( 'fgFill' )
@@ -423,20 +937,23 @@ describe( 'buildRamps', () => {
 	it( 'checks every contrast reference before reusing a ramp color', () => {
 		const config = {
 			...ACCENT_RAMP_CONFIG,
-			fgFill: {
-				...ACCENT_RAMP_CONFIG.fgFill,
-				sameAsIfPossible: 'fgSurface4' as const,
+			steps: {
+				...ACCENT_RAMP_CONFIG.steps,
+				fgFill: {
+					...ACCENT_RAMP_CONFIG.steps.fgFill,
+					sameAsIfPossible: 'bgFillInverted1' as const,
+				},
 			},
 		};
 		const ramp = buildRamp( '#1fad1f', config );
 
 		expect(
-			getContrast( ramp.ramp.bgFill1, ramp.ramp.fgSurface4 )
+			getContrast( ramp.ramp.bgFill1, ramp.ramp.bgFillInverted1 )
 		).toBeGreaterThanOrEqual( 4.5 );
 		expect(
-			getContrast( ramp.ramp.bgFill2, ramp.ramp.fgSurface4 )
+			getContrast( ramp.ramp.bgFill2, ramp.ramp.bgFillInverted1 )
 		).toBeLessThan( 4.5 );
-		expect( ramp.ramp.fgFill ).not.toBe( ramp.ramp.fgSurface4 );
+		expect( ramp.ramp.fgFill ).not.toBe( ramp.ramp.bgFillInverted1 );
 		expect(
 			getContrast( ramp.ramp.bgFill2, ramp.ramp.fgFill )
 		).toBeGreaterThanOrEqual( 4.5 );
@@ -450,7 +967,7 @@ describe( 'buildRamps', () => {
 			buildBgRamp( DEFAULT_SEED_COLORS.background )
 		);
 
-		expect( stepsForStep( 'fgFill', ACCENT_RAMP_CONFIG ) ).toEqual(
+		expect( stepsForStep( 'fgFill', ACCENT_RAMP_CONFIG.steps ) ).toEqual(
 			expect.arrayContaining( [ 'bgFill1', 'bgFill2' ] )
 		);
 		expect( ramp.ramp.bgFill1 ).not.toBe( seed );

@@ -56,7 +56,7 @@ describe( 'token fallback generation', () => {
 		expect(
 			fallbacks[ '--wpds-color-foreground-content-neutral-strong' ]
 		).toBe(
-			`var(--wpds-color-foreground-content-neutral, ${ source[ 'wpds-color' ].primitive.bg.fgSurface4.$value.hex })`
+			`var(--wpds-color-foreground-content-neutral, ${ source[ 'wpds-color' ].primitive.bg.fgSurface5.$value.hex })`
 		);
 	} );
 } );

@@ -44,7 +44,9 @@ const ACCENT_SURFACE_TAPER_CHROMA: TaperChromaOptions = {
 	radiusLight: 0.01,
 };
 
-const fgSurface4Config: RampStepConfig = {
+// Keep the existing inverted active-fill behavior independent from the new
+// foreground endpoint policy.
+const highContrastInvertedFillConfig: RampStepConfig = {
 	contrast: {
 		reference: 'surface3',
 		followDirection: 'main',
@@ -55,7 +57,77 @@ const fgSurface4Config: RampStepConfig = {
 	taperChromaOptions: FG_TAPER_CHROMA,
 };
 
-const BASE_RAMP_CONFIG: RampConfig = {
+// These are design targets, not accessibility thresholds. WCAG ratios remain
+// the hard gates for every surface on which a foreground can appear.
+const FOREGROUND_PERCEPTUAL_TARGETS = {
+	// WCAG overstates the contrast of light text on dark backgrounds, so its
+	// floor alone would leave weak text dim there.
+	weakContrast: 60,
+	// Let strong content and interaction states approach black or white.
+	// WCAG remains a hard floor.
+	endpointReserve: 1,
+	// Separate weak supporting content from normal content.
+	weakToNormal: 12,
+};
+const NEUTRAL_FOREGROUND_PERCEPTUAL_TARGETS = {
+	...FOREGROUND_PERCEPTUAL_TARGETS,
+	// Prefer strong normal text, but lower it when that is necessary to preserve
+	// a visible active state before the gamut endpoint.
+	getNormalContrast: () => 90,
+	normalToActive: 10,
+};
+const ACCENT_FOREGROUND_PERCEPTUAL_TARGETS = {
+	...FOREGROUND_PERCEPTUAL_TARGETS,
+	// Colored controls rest at weak emphasis and move to normal emphasis when
+	// active. Near black or white, sRGB has little room for chroma, so a fixed
+	// distance keeps the active color both visible and recognizably colored.
+	getNormalContrast: ( weakContrast: number ) => weakContrast + 18,
+	// No control moves from normal to strong emphasis, so give weak and normal
+	// emphasis all the available range.
+	normalToActive: 0,
+};
+
+const FOREGROUND_SCALE_STEPS = [
+	{
+		name: 'fgSurface2',
+		contrast: { references: [ 'surface3' ], target: 3 },
+	},
+	{
+		name: 'fgSurface3',
+		contrast: {
+			references: [ 'surface1', 'surface2', 'surface3' ],
+			target: 4.5,
+		},
+	},
+	{
+		name: 'fgSurface4',
+		contrast: {
+			references: [
+				'surface1',
+				'surface2',
+				'surface3',
+				'surface4',
+				'surface5',
+			],
+			target: 4.5,
+		},
+	},
+	{
+		name: 'fgSurface5',
+		contrast: {
+			references: [
+				'surface1',
+				'surface2',
+				'surface3',
+				'surface4',
+				'surface5',
+			],
+			target: 4.5,
+		},
+	},
+] as const;
+
+const BASE_RAMP_STEPS: RampConfig[ 'steps' ] = {
 	// Surface
 	surface1: {
 		contrast: {
@@ -128,7 +200,7 @@ const BASE_RAMP_CONFIG: RampConfig = {
 			target: 1.2,
 		},
 	},
-	bgFillInverted2: fgSurface4Config,
+	bgFillInverted2: highContrastInvertedFillConfig,
 	bgFillDark: {
 		contrast: {
 			reference: 'surface3',
@@ -173,15 +245,6 @@ const BASE_RAMP_CONFIG: RampConfig = {
 		taperChromaOptions: STROKE_TAPER_CHROMA,
 	},
 	// fgSurface
-	fgSurface1: {
-		contrast: {
-			reference: 'surface3',
-			followDirection: 'main',
-			target: 2,
-			preferLighter: true,
-		},
-		taperChromaOptions: FG_TAPER_CHROMA,
-	},
 	fgSurface2: {
 		contrast: {
 			reference: 'surface3',
@@ -201,7 +264,6 @@ const BASE_RAMP_CONFIG: RampConfig = {
 		lightness: lightnessConstraintForegroundMediumContrast,
 		taperChromaOptions: FG_TAPER_CHROMA,
 	},
-	fgSurface4: fgSurface4Config,
 	// fgFill
 	fgFill: {
 		contrast: {
@@ -251,85 +313,111 @@ const withNearGrayChromaLimit = ( step: RampStepConfig ): RampStepConfig =>
 
 // Carry faint tints at close to their seed chroma. The quadratic allowance
 // releases the bound for richer backgrounds; accent ramps retain their treatment.
-export const BG_RAMP_CONFIG = Object.fromEntries(
-	Object.entries( BASE_RAMP_CONFIG ).map( ( [ stepName, step ] ) => [
-		stepName,
-		withNearGrayChromaLimit( step ),
-	] )
-) as RampConfig;
+export const BG_RAMP_CONFIG: RampConfig = {
+	steps: Object.fromEntries(
+		Object.entries( BASE_RAMP_STEPS ).map( ( [ stepName, step ] ) => [
+			stepName,
+			withNearGrayChromaLimit( step ),
+		] )
+	) as RampConfig[ 'steps' ],
+	foregroundScale: {
+		seed: 'surface2',
+		perceptualReference: 'surface2',
+		perceptualTargets: NEUTRAL_FOREGROUND_PERCEPTUAL_TARGETS,
+		taperChromaOptions: {
+			...FG_TAPER_CHROMA,
+			preserveNearGrayTint: true,
+		},
+		steps: FOREGROUND_SCALE_STEPS,
+	},
+};
 
 // BG_RAMP: seed => surface2 => {bgFill, surface3 => all other tokens}
 // ACCENT_RAMP: seed => bgFill1 => surface2 => surface3 => all other tokens
 export const ACCENT_RAMP_CONFIG: RampConfig = {
-	...BASE_RAMP_CONFIG,
-	surface1: {
-		...BASE_RAMP_CONFIG.surface1,
-		taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
-	},
-	surface2: {
-		contrast: {
-			reference: 'bgFill1',
-			followDirection: 'opposite',
-			target: BASE_RAMP_CONFIG.bgFill1.contrast.target,
-			ignoreWhenAdjustingSeed: true,
+	steps: {
+		...BASE_RAMP_STEPS,
+		surface1: {
+			...BASE_RAMP_STEPS.surface1,
+			taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
 		},
-		taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
-	},
-	surface3: {
-		...BASE_RAMP_CONFIG.surface3,
-		taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
-	},
-	surface4: {
-		...BASE_RAMP_CONFIG.surface4,
-		taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
-	},
-	surface5: {
-		...BASE_RAMP_CONFIG.surface5,
-		taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
-	},
-	surface6: {
-		...BASE_RAMP_CONFIG.surface6,
-		taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
-	},
-	bgFill1: {
-		contrast: {
-			reference: 'seed',
-			followDirection: 'main',
-			target: 1,
+		surface2: {
+			contrast: {
+				reference: 'bgFill1',
+				followDirection: 'opposite',
+				target: BASE_RAMP_STEPS.bgFill1.contrast.target,
+				ignoreWhenAdjustingSeed: true,
+			},
+			taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
+		},
+		surface3: {
+			...BASE_RAMP_STEPS.surface3,
+			taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
+		},
+		surface4: {
+			...BASE_RAMP_STEPS.surface4,
+			taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
+		},
+		surface5: {
+			...BASE_RAMP_STEPS.surface5,
+			taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
+		},
+		surface6: {
+			...BASE_RAMP_STEPS.surface6,
+			taperChromaOptions: ACCENT_SURFACE_TAPER_CHROMA,
+		},
+		bgFill1: {
+			contrast: {
+				reference: 'seed',
+				followDirection: 'main',
+				target: 1,
+			},
+		},
+		stroke1: {
+			...BASE_RAMP_STEPS.stroke1,
+		},
+		stroke2: {
+			...BASE_RAMP_STEPS.stroke2,
+		},
+		stroke3: {
+			...BASE_RAMP_STEPS.stroke3,
+			sameAsIfPossible: 'fgSurface3',
+			taperChromaOptions: undefined,
+		},
+		stroke4: {
+			...BASE_RAMP_STEPS.stroke4,
+			taperChromaOptions: undefined,
+		},
+		// fgSurface: do not de-saturate
+		fgSurface2: {
+			...BASE_RAMP_STEPS.fgSurface2,
+			taperChromaOptions: undefined,
+		},
+		fgSurface3: {
+			...BASE_RAMP_STEPS.fgSurface3,
+			taperChromaOptions: undefined,
+			sameAsIfPossible: 'bgFill1',
 		},
 	},
-	stroke1: {
-		...BASE_RAMP_CONFIG.stroke1,
-	},
-	stroke2: {
-		...BASE_RAMP_CONFIG.stroke2,
-	},
-	stroke3: {
-		...BASE_RAMP_CONFIG.stroke3,
-		sameAsIfPossible: 'fgSurface3',
-		taperChromaOptions: undefined,
-	},
-	stroke4: {
-		...BASE_RAMP_CONFIG.stroke4,
-		taperChromaOptions: undefined,
-	},
-	// fgSurface: do not de-saturate
-	fgSurface1: {
-		...BASE_RAMP_CONFIG.fgSurface1,
-		taperChromaOptions: undefined,
-	},
-	fgSurface2: {
-		...BASE_RAMP_CONFIG.fgSurface2,
-		taperChromaOptions: undefined,
-	},
-	fgSurface3: {
-		...BASE_RAMP_CONFIG.fgSurface3,
-		taperChromaOptions: undefined,
-		sameAsIfPossible: 'bgFill1',
-	},
-	fgSurface4: {
-		...BASE_RAMP_CONFIG.fgSurface4,
-		taperChromaOptions: undefined,
+	foregroundScale: {
+		seed: 'bgFill1',
+		perceptualReference: 'surface2',
+		perceptualTargets: ACCENT_FOREGROUND_PERCEPTUAL_TARGETS,
+		steps: FOREGROUND_SCALE_STEPS.map( ( step ) =>
+			step.name === 'fgSurface3'
+				? {
+						...step,
+						contrast: {
+							...step.contrast,
+							// Colored controls at rest can sit on a hovered row.
+							references: [
+								...step.contrast.references,
+								'surface4',
+							],
+						},
+					}
+				: step
+		),
 	},
 };
 
@@ -368,42 +456,42 @@ function createPrimaryRampConfig(
 		};
 	};
 
+	const { steps } = ACCENT_RAMP_CONFIG;
 	return {
 		...ACCENT_RAMP_CONFIG,
-		surface2: {
-			...ACCENT_RAMP_CONFIG.surface2,
-			contrast: {
-				...ACCENT_RAMP_CONFIG.surface2.contrast,
-				reference: 'seed',
-			},
-		},
-		bgFill1: withSurfaceTargets(
-			{
-				sameAsIfPossible: 'seed',
+		steps: {
+			...steps,
+			surface2: {
+				...steps.surface2,
 				contrast: {
-					reference: 'neutralSurface',
-					target: MINIMUM_NON_TEXT_CONTRAST,
-					followDirection: 'main',
+					...steps.surface2.contrast,
+					reference: 'seed',
 				},
 			},
-			MINIMUM_NON_TEXT_CONTRAST
-		),
-		bgFill2: withSurfaceTargets(
-			ACCENT_RAMP_CONFIG.bgFill2,
-			MINIMUM_NON_TEXT_CONTRAST
-		),
-		stroke3: withSurfaceTargets(
-			ACCENT_RAMP_CONFIG.stroke3,
-			MINIMUM_NON_TEXT_CONTRAST
-		),
-		fgSurface3: withSurfaceTargets(
-			ACCENT_RAMP_CONFIG.fgSurface3,
-			MINIMUM_TEXT_CONTRAST
-		),
-		fgSurface4: withSurfaceTargets(
-			ACCENT_RAMP_CONFIG.fgSurface4,
-			MINIMUM_TEXT_CONTRAST
-		),
+			bgFill1: withSurfaceTargets(
+				{
+					sameAsIfPossible: 'seed',
+					contrast: {
+						reference: 'neutralSurface',
+						target: MINIMUM_NON_TEXT_CONTRAST,
+						followDirection: 'main',
+					},
+				},
+				MINIMUM_NON_TEXT_CONTRAST
+			),
+			bgFill2: withSurfaceTargets(
+				steps.bgFill2,
+				MINIMUM_NON_TEXT_CONTRAST
+			),
+			stroke3: withSurfaceTargets(
+				steps.stroke3,
+				MINIMUM_NON_TEXT_CONTRAST
+			),
+			fgSurface3: withSurfaceTargets(
+				steps.fgSurface3,
+				MINIMUM_TEXT_CONTRAST
+			),
+		},
 	};
 }
 
