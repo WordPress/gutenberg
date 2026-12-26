@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getErrorMessage } from '../error-messages';
+import { getErrorMessage, getIncompleteUploadMessage } from '../error-messages';
 import { ErrorCode } from '../upload-error';
 
 describe( 'getErrorMessage', () => {
@@ -39,5 +39,37 @@ describe( 'getErrorMessage', () => {
 
 		expect( fallback ).toEqual( general );
 		expect( fallback.description ).toContain( 'photo.jpg' );
+	} );
+} );
+
+describe( 'getIncompleteUploadMessage', () => {
+	it( 'should explain that the site is out of storage space', () => {
+		expect(
+			getIncompleteUploadMessage(
+				ErrorCode.STORAGE_LIMIT_REACHED,
+				'photo.jpg'
+			)
+		).toBe(
+			'"photo.jpg" was uploaded, but some of the image sizes could not be saved because this site is out of storage space.'
+		);
+	} );
+
+	it( 'should explain that the sizes are above the upload limit', () => {
+		expect(
+			getIncompleteUploadMessage(
+				ErrorCode.SIZE_ABOVE_LIMIT,
+				'photo.jpg'
+			)
+		).toBe(
+			'"photo.jpg" was uploaded, but some of the image sizes could not be saved because they are larger than this site’s upload limit.'
+		);
+	} );
+
+	it( 'should fall back to a generic message for another code', () => {
+		expect(
+			getIncompleteUploadMessage( ErrorCode.GENERAL, 'photo.jpg' )
+		).toBe(
+			'"photo.jpg" was uploaded, but some of the image sizes could not be saved.'
+		);
 	} );
 } );

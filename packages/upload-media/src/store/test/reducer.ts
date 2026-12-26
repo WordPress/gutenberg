@@ -807,6 +807,9 @@ describe( 'reducer', () => {
 		const storageError = Object.assign( new Error( 'No space' ), {
 			code: 'STORAGE_LIMIT_REACHED',
 		} );
+		const sizeError = Object.assign( new Error( 'Too large' ), {
+			code: 'SIZE_ABOVE_LIMIT',
+		} );
 		const networkError = new Error( 'Network request failed' );
 
 		const reduce = ( subSizeError: Error | undefined, error: Error ) =>
@@ -848,6 +851,22 @@ describe( 'reducer', () => {
 
 		it( 'keeps a storage limit error over a later error', () => {
 			expect( reduce( storageError, networkError ) ).toBe( storageError );
+		} );
+
+		it( 'prefers an upload limit error over an earlier error', () => {
+			expect( reduce( networkError, sizeError ) ).toBe( sizeError );
+		} );
+
+		it( 'keeps an upload limit error over a later error', () => {
+			expect( reduce( sizeError, networkError ) ).toBe( sizeError );
+		} );
+
+		it( 'prefers a storage limit error over an upload limit error', () => {
+			expect( reduce( sizeError, storageError ) ).toBe( storageError );
+		} );
+
+		it( 'keeps a storage limit error over a later upload limit error', () => {
+			expect( reduce( storageError, sizeError ) ).toBe( storageError );
 		} );
 	} );
 

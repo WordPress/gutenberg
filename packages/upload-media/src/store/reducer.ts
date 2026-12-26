@@ -24,7 +24,7 @@ import {
 	type UpdateProgressAction,
 	type UpdateSettingsAction,
 } from './types';
-import { isStorageLimitError } from '../upload-error';
+import { isSizeAboveLimitError, isStorageLimitError } from '../upload-error';
 import {
 	DEFAULT_MAX_CONCURRENT_UPLOADS,
 	DEFAULT_MAX_CONCURRENT_IMAGE_PROCESSING,
@@ -32,6 +32,25 @@ import {
 } from './constants';
 
 const noop = () => {};
+
+/**
+ * Ranks how much an error explains the other sub-size failures, so the
+ * reducer can keep the most specific cause instead of whichever arrived
+ * first. A storage limit error outranks an upload limit error, which in
+ * turn outranks a generic failure.
+ *
+ * @param error The recorded or incoming sub-size error.
+ * @return Higher number means more specific.
+ */
+function subSizeErrorRank( error: unknown ): number {
+	if ( isStorageLimitError( error ) ) {
+		return 2;
+	}
+	if ( isSizeAboveLimitError( error ) ) {
+		return 1;
+	}
+	return 0;
+}
 
 const DEFAULT_STATE: State = {
 	queue: [],
@@ -320,12 +339,14 @@ function reducer(
 					if ( item.id !== action.id ) {
 						return item;
 					}
-					// A storage limit error explains the other failures
-					// too, so it replaces an earlier error of another kind.
+					// A more specific cause explains the vaguer failures
+					// too, so it replaces an earlier, less specific one.
+					// Storage stays on top: it alone explains why the
+					// original-size variants failed.
 					const keepsCurrent =
 						item.subSizeError &&
-						( isStorageLimitError( item.subSizeError ) ||
-							! isStorageLimitError( action.error ) );
+						subSizeErrorRank( action.error ) <=
+							subSizeErrorRank( item.subSizeError );
 					return keepsCurrent
 						? item
 						: { ...item, subSizeError: action.error };
