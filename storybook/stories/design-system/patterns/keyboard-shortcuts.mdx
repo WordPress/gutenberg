@@ -1,0 +1,100 @@
+import { Canvas, Markdown, Meta, Source } from '@storybook/addon-docs/blocks';
+import * as MenuStories from './keyboard-shortcut-menu.story';
+import * as IconButtonStories from './keyboard-shortcut-icon-button.story';
+import * as KeycapsStories from './keyboard-shortcut-keycaps.story';
+import * as WpAdminStories from './keyboard-shortcut-wp-admin.story';
+import MenuSource from './keyboard-shortcut-menu.tsx?raw';
+import IconButtonSource from './keyboard-shortcut-icon-button.tsx?raw';
+import KeycapsSource from './keyboard-shortcut-keycaps.tsx?raw';
+import KeycapsStyles from './keyboard-shortcut-keycaps.module.css?raw';
+import WpAdminSource from './keyboard-shortcut-wp-admin.tsx?raw';
+
+<Meta title="Design System/Patterns/Keyboard Shortcuts" tags={ [ 'manifest' ] } />
+
+# Keyboard Shortcuts
+
+Show a keyboard shortcut next to the action it triggers, and describe it to assistive technology. Pass a `shortcut` to the `@wordpress/ui` components that support one, and draw keys as nested `<kbd>` elements when a shortcut appears in running text or a reference list.
+
+## Choosing where to show a shortcut
+
+<Markdown>{ `
+| Context | What to use | Appearance |
+| --- | --- | --- |
+| Menu item | \`shortcut\` prop on \`Menu.Item\`, \`Menu.CheckboxItem\`, \`Menu.RadioItem\`, or \`Menu.LinkItem\` | Muted text after the label |
+| Icon-only button | \`shortcut\` prop on \`IconButton\` | Text after the label in the tooltip |
+| Running text, help screens, and shortcut lists | Nested \`<kbd>\` elements with keycap styles | One keycap per key |
+` }</Markdown>
+
+Menus and tooltips show the shortcut as plain text, such as "⌘Z". The text is a reminder next to an action the person already found, so it doesn't need to stand out. Use keycaps where the shortcut itself is the subject, such as a tip that says which keys to press, or the keyboard shortcuts help screen.
+
+The `shortcut` prop only shows and describes the shortcut. It doesn't listen for key presses. Register the shortcut with `useShortcut` from `@wordpress/keyboard-shortcuts`, or with your own key handler, and keep it in sync with the control: when the control is disabled, the shortcut must do nothing too.
+
+## Building the shortcut value
+
+The components take a `WPKeyboardShortcut` object from `@wordpress/keycodes`. Build each of its fields with the matching `@wordpress/keycodes` helper, so the symbols, the attribute value, and the spoken label all match the person's platform.
+
+<Markdown>{ `
+| Field | Helper | macOS | Windows and Linux |
+| --- | --- | --- | --- |
+| \`displayShortcut\` | \`displayShortcut.primary( 'z' )\` | ⌘Z | Ctrl+Z |
+| \`ariaKeyShortcut\` | \`ariaKeyShortcut.primary( 'z' )\` | Meta+Z | Control+Z |
+| \`label\` | \`shortcutAriaLabel.primary( 'z' )\` | Command + Z | Control + Z |
+` }</Markdown>
+
+Each helper is a map of modifier sets, such as `primary`, `primaryShift`, `primaryAlt`, `secondary`, `access`, `ctrl`, `alt`, and `shift`. `primary` is ⌘ on macOS and Ctrl elsewhere. `displayShortcutList` returns the same keys as an array, such as `[ '⌘', 'Z' ]`, which you need to draw one keycap per key. Each helper also takes an optional second argument that decides the platform, which is useful for showing both platforms side by side. Don't write the symbols by hand: "⌘" is wrong for most people outside macOS.
+
+## In a menu
+
+<Canvas
+	of={ MenuStories.InMenu }
+	source={ { code: MenuSource, language: 'tsx', type: 'code' } }
+/>
+
+The item lines the shortcut up after the label, in a weak foreground color, and hides it from assistive technology. It adds `aria-keyshortcuts` to the item and a hidden "Keyboard shortcut: Command + Z" description, so screen reader users hear the shortcut once, in words. Don't put the shortcut in `suffix` or in the label: it would be read as part of the item's name, symbols included.
+
+## In an icon button tooltip
+
+<Canvas
+	of={ IconButtonStories.InIconButton }
+	source={ { code: IconButtonSource, language: 'tsx', type: 'code' } }
+/>
+
+`IconButton` adds the shortcut to its tooltip after the label, and describes it to assistive technology in the same way as a menu item. The tooltip only appears on hover and focus, so don't rely on it as the only place a shortcut is documented: list it in the screen's keyboard shortcuts help as well.
+
+## Styled keycaps
+
+<Canvas
+	of={ KeycapsStories.Keycaps }
+	source={ { code: KeycapsSource, language: 'tsx', type: 'code' } }
+/>
+
+The keycap styles:
+
+<Source code={ KeycapsStyles } language="css" />
+
+Mark up keys with the [`<kbd>` element](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/kbd). A `<kbd>` nested in another `<kbd>` represents one key of a larger input, so wrap each key in its own `<kbd>`. The outer `<kbd>` is optional in HTML, but keep it to hold `dir="ltr"` and the hidden label. Keep the "+" that `displayShortcutList` adds on Windows and Linux as plain text between keycaps. On macOS it adds no separator.
+
+Set `dir="ltr"` on the outer element. Otherwise, on a right-to-left screen the keys inherit the page's direction and render in reverse order, such as "Z ⌘ ⇧". The `shortcut` prop handles this for you. Hide the symbols from assistive technology with `aria-hidden="true"` and add the `shortcutAriaLabel` text in a `VisuallyHidden` element instead. Screen readers announce "⌘" and "⇧" inconsistently, and some skip them.
+
+A border carries the key shape into Windows high contrast mode, where backgrounds and shadows are removed. Don't use a shadow alone to draw the key edge.
+
+### WordPress admin styles
+
+[`wp-admin/css/common.css`](https://github.com/WordPress/wordpress-develop/blob/trunk/src/wp-admin/css/common.css) styles every `kbd` and `code` element with `padding: 3px 5px 2px`, `margin: 0 1px`, a translucent grey background (`rgba(0, 0, 0, 0.07)`), and `font-size: 13px`. It's an element selector, so any class overrides it, but only for the properties that class sets. Set `padding`, `margin`, `background`, and `font-size` on every keycap and on the outer combination element, or the admin values leak in. The outer element in the example resets them, so the grey background doesn't show behind the whole combination.
+
+This is how wp-admin draws `<kbd>` elements that have no styles of their own. In a nested combination, the grey background stacks: the outer `<kbd>` shades the whole combination, and each key is darker.
+
+<Canvas
+	of={ WpAdminStories.WpAdmin }
+	source={ { code: WpAdminSource, language: 'tsx', type: 'code' } }
+/>
+
+## Guidance
+
+- **Use the `shortcut` prop where one exists.** It handles the visible text, `aria-keyshortcuts`, and the spoken description together.
+- **Build shortcut values with `@wordpress/keycodes`.** Don't hard-code "⌘" or "Ctrl".
+- **Keep shortcuts in menus and tooltips as plain text.** Save keycaps for text and lists where the keys are the subject.
+- **Mark up keys with nested `<kbd>` elements.** Use one element per key, inside one for the combination.
+- **Describe shortcuts in words.** Hide the symbols from assistive technology and provide the `shortcutAriaLabel` text.
+- **Use wp-admin's `kbd` styles, or fully replace them.** wp-admin's `common.css` already styles `kbd`. If you add your own keycap styles, also set padding, margin, background, and font size, so the admin values don't mix in.
+- **Register the shortcut separately.** Showing a shortcut doesn't make it work.

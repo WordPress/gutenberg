@@ -1,0 +1,10 @@
+/*
+ * A copy of the `kbd` rule in wp-admin/css/common.css:
+ * https://github.com/WordPress/wordpress-develop/blob/trunk/src/wp-admin/css/common.css
+ */
+.wp-admin kbd {
+	padding: 3px 5px 2px;
+	margin: 0 1px;
+	background: rgba(0, 0, 0, 0.07);
+	font-size: 13px;
+}
