@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Use `layout.wideSize` as the default max viewport width for fluid font sizes when only a font size preset enables fluid typography ([#89030](https://github.com/WordPress/gutenberg/pull/89030)).
+
 ## 2.4.0 (2026-12-16)
 
 ## 2.3.0 (2026-12-02)
