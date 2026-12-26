@@ -1,0 +1,1 @@
+import{n as e,o as t}from"./rolldown-runtime-DDVpxlJp.js";import{t as n}from"./react-R8h7RUe6.js";import{f as r,l as i}from"./useRenderElement-BaJ4i1TZ.js";function useOnMount(e){a.useEffect(e,i)}var a;function init_useOnMount(){return(init_useOnMount=e((()=>{a=t(n(),1),r()})))()}export{useOnMount as n,init_useOnMount as t};

@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DDVpxlJp.js";var t,n,r,i,a,o;function init_full_bleed_module(){return(init_full_bleed_module=e((()=>{t=`_container_npo6s_8`,n=`_frame_npo6s_21`,r=`_joined_npo6s_45`,i=`_item_npo6s_45`,a=`_row_npo6s_45`,o={container:t,frame:n,joined:r,item:i,row:a}})))()}export{init_full_bleed_module as n,o as t};
