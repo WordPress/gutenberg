@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Show the "View" item of a published post in the admin bar of the site editor, and of the post editor right after a new post is published ([#89051](https://github.com/WordPress/gutenberg/pull/89051)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the titles in the publish panel, the collaborators popover, the revisions list, the resolved notes, and the error screen, and for the "Most used" terms heading ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 
