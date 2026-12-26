@@ -107,9 +107,21 @@ function block_core_gallery_is_valid_aspect_ratio( $value ) {
 }
 
 /**
+ * Returns whether a caption position is supported by the Gallery.
+ *
+ * @since 7.2.0
+ *
+ * @param mixed $value Caption position to validate.
+ * @return bool Whether the value is a valid caption position.
+ */
+function block_core_gallery_is_valid_caption_position( $value ) {
+	return 'overlay' === $value || 'outside' === $value;
+}
+
+/**
  * Returns Gallery-specific responsive aspect ratio rules for a viewport.
  *
- * Unlike the column and crop rules, these are not scoped to the Flex layout:
+ * Unlike the layout-specific column and crop rules,
  * the aspect ratio applies to the images in every Gallery layout. They also
  * cover dynamic galleries, whose images are rendered by the Gallery rather than
  * carrying their own block attributes.
@@ -233,8 +245,8 @@ function block_core_gallery_get_responsive_flex_style_rules( $selector, $viewpor
 		'declarations' => $image_crop
 			? array(
 				'width'      => '100% !important',
-				'flex'       => '1 0 0% !important',
-				'height'     => '100% !important',
+				'flex'       => 'var(--wp--gallery-image-crop-flex, 1 0 0%) !important',
+				'height'     => 'var(--wp--gallery-image-crop-height, 100%) !important',
 				'object-fit' => 'cover !important',
 			)
 			: array(
@@ -480,6 +492,7 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 	$layout         = is_array( $attributes['layout'] ?? null ) ? $attributes['layout'] : array();
 	$layout_type    = $layout['type'] ?? null;
 	$is_flex_layout = ! is_string( $layout_type ) || '' === $layout_type || 'flex' === $layout_type;
+	$is_grid_layout = 'grid' === $layout_type;
 
 	// In dynamic mode the gallery's images are resolved at render time instead of
 	// being authored as inner blocks, so `save.jsx` persists at most the
@@ -541,6 +554,8 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 			if ( $attributes['imageCrop'] ?? true ) {
 				$gallery_classes .= ' is-cropped';
 			}
+		} elseif ( $is_grid_layout && ( $attributes['gridImageCrop'] ?? false ) ) {
+			$gallery_classes .= ' is-cropped';
 		}
 		$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => $gallery_classes ) );
 
@@ -553,6 +568,16 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 
 	$processed_content = new WP_HTML_Tag_Processor( $content );
 	$processed_content->next_tag();
+	$has_nested_images = $processed_content->has_class( 'has-nested-images' );
+
+	// Keep caption placement on the gallery wrapper and out of saved HTML.
+	if ( $has_nested_images && 'outside' === ( $attributes['captionPosition'] ?? null ) ) {
+		$existing_style = $processed_content->get_attribute( 'style' );
+		$processed_content->set_attribute(
+			'style',
+			'--wp--gallery-caption-position:outside;' . ( is_string( $existing_style ) ? $existing_style : '' )
+		);
+	}
 
 	$style_attr = is_array( $attributes['style'] ?? null )
 		? $attributes['style']
@@ -561,37 +586,45 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 	$global_settings          = wp_get_global_settings();
 	$viewport_settings        = $global_settings['viewport'] ?? null;
 	$responsive_media_queries = array();
-	foreach ( array( 'WP_Theme_JSON_Gutenberg', 'WP_Theme_JSON' ) as $theme_json_class_name ) {
-		if ( method_exists( $theme_json_class_name, 'get_viewport_media_queries' ) ) {
-			$responsive_media_queries = $theme_json_class_name::get_viewport_media_queries( $viewport_settings );
-			break;
+	if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+		$responsive_media_queries = wp_get_viewport_media_queries( $viewport_settings );
+	} else {
+		if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+			$responsive_media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
 		}
 	}
 
-	// Columns and cropping are Flex-only, but the aspect ratio applies in every
-	// layout, so a Gallery with a viewport aspect ratio needs the per-instance
-	// stylesheet (and the class scoping it) even when it isn't a Flex Gallery.
-	$has_viewport_aspect_ratio = false;
+	// Aspect ratio, caption position, and Grid cropping can require instance styles.
+	$has_viewport_aspect_ratio  = false;
+	$viewport_caption_positions = array();
+	$viewport_grid_image_crop   = array();
 	foreach ( $responsive_media_queries as $breakpoint => $media_query ) {
 		$viewport_style = $style_attr[ $breakpoint ] ?? null;
-		if (
-			is_array( $viewport_style ) &&
-			block_core_gallery_is_valid_aspect_ratio( $viewport_style['aspectRatio'] ?? null )
-		) {
+		if ( ! is_array( $viewport_style ) ) {
+			continue;
+		}
+		if ( block_core_gallery_is_valid_aspect_ratio( $viewport_style['aspectRatio'] ?? null ) ) {
 			$has_viewport_aspect_ratio = true;
-			break;
+		}
+		$caption_position = $viewport_style['captionPosition'] ?? null;
+		if ( $has_nested_images && block_core_gallery_is_valid_caption_position( $caption_position ) ) {
+			$viewport_caption_positions[ $breakpoint ] = $caption_position;
+		}
+		$grid_image_crop = $viewport_style['gridImageCrop'] ?? null;
+		if ( $is_grid_layout && $has_nested_images && is_bool( $grid_image_crop ) ) {
+			$viewport_grid_image_crop[ $breakpoint ] = $grid_image_crop;
 		}
 	}
 
 	/*
 	 * Only generate the gap styles — and, when nothing else needs it, the unique
 	 * classname that exists solely to scope them — if the theme has not opted out
-	 * of layout styles. The responsive aspect ratio rules are not layout styles,
-	 * so they keep rendering either way.
+	 * of layout styles. Aspect ratio, caption position, and Grid cropping
+	 * still apply.
 	 */
 	$should_generate_gap_styles = $is_flex_layout && ! current_theme_supports( 'disable-layout-styles' );
 
-	if ( $should_generate_gap_styles || $has_viewport_aspect_ratio ) {
+	if ( $should_generate_gap_styles || $has_viewport_aspect_ratio || $viewport_caption_positions || $viewport_grid_image_crop ) {
 		$unique_gallery_classname = wp_unique_id( 'wp-block-gallery-' );
 		$processed_content->add_class( $unique_gallery_classname );
 		$gallery_styles = array();
@@ -606,7 +639,7 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 			$fallback_gap = 'var( --wp--style--gallery-gap-default, var( --gallery-block--gutter-size, var( --wp--style--block-gap, 0.5em ) ) )';
 
 			if ( null === $global_styles ) {
-				$global_styles = function_exists( 'wp_get_global_styles' ) ? wp_get_global_styles() : array();
+				$global_styles = wp_get_global_styles();
 			}
 
 			$global_gallery_styles = $global_styles['blocks']['core/gallery'] ?? array();
@@ -679,6 +712,22 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 					$media_query
 				)
 			);
+
+			if ( isset( $viewport_caption_positions[ $breakpoint ] ) ) {
+				$gallery_styles[] = array(
+					'selector'     => ".{$unique_gallery_classname}.wp-block-gallery.has-nested-images",
+					'declarations' => array( '--wp--gallery-caption-position' => "{$viewport_caption_positions[ $breakpoint ]} !important" ),
+					'rules_group'  => $media_query,
+				);
+			}
+
+			if ( isset( $viewport_grid_image_crop[ $breakpoint ] ) ) {
+				$gallery_styles[] = array(
+					'selector'     => ".{$unique_gallery_classname}.wp-block-gallery.has-nested-images:where(.is-layout-grid)",
+					'declarations' => array( '--wp--gallery-grid-image-crop' => $viewport_grid_image_crop[ $breakpoint ] ? 'true !important' : 'false !important' ),
+					'rules_group'  => $media_query,
+				);
+			}
 		}
 
 		wp_style_engine_get_stylesheet_from_css_rules(

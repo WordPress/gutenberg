@@ -11,11 +11,12 @@ import {
 	PlainText,
 } from '@wordpress/block-editor';
 import {
-	PanelBody,
 	TextControl,
 	TextareaControl as WCTextareaControl,
 	BaseControl,
 	Spinner as WCSpinner,
+	__experimentalToolsPanel as ToolsPanel,
+	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { Link } from '@wordpress/ui';
 import { useDispatch } from '@wordpress/data';
@@ -26,7 +27,11 @@ import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { getFilename } from '@wordpress/url';
 import { PlaylistContext } from '../playlist/context';
 import { getTrackAttributes, getTrackImageAttributes } from '../playlist/utils';
-import { useUploadMediaFromBlobURL } from '../utils/hooks';
+import {
+	useTemporaryURL,
+	useToolsPanelDropdownMenuProps,
+	useUploadMediaFromBlobURL,
+} from '../utils/hooks';
 import { MediaControl } from '../utils/media-control';
 import type { MediaTrack, MediaTrackImage } from '../playlist/types';
 import type { PlaylistTrackEditProps, UploadErrorOptions } from './types';
@@ -43,7 +48,7 @@ const PlaylistTrackEdit = ( {
 }: PlaylistTrackEditProps ) => {
 	const { id, src, album, artist, image, imageAlt, length, title } =
 		attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
 	// Temporary object URL while a track image upload is in progress. Matches
@@ -59,6 +64,7 @@ const PlaylistTrackEdit = ( {
 	const { currentTrackClientId, setCurrentTrackClientId, removeTrack } =
 		useContext( PlaylistContext );
 	const { createErrorNotice } = useDispatch( noticesStore );
+	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	/**
 	 * Handle audio upload errors.
@@ -132,6 +138,23 @@ const PlaylistTrackEdit = ( {
 		setTemporaryURL( undefined );
 	}
 
+	function onResetTrack() {
+		// Everything below comes from the audio file, so it goes with it, and
+		// the track returns to its placeholder.
+		setAttributes( {
+			blob: undefined,
+			id: undefined,
+			src: undefined,
+			album: undefined,
+			artist: undefined,
+			image: undefined,
+			imageAlt: undefined,
+			length: undefined,
+			title: undefined,
+		} );
+		setTemporaryURL( undefined );
+	}
+
 	function onSelectTrackImage( trackImage?: MediaTrackImage ) {
 		if ( ! trackImage ) {
 			// Failed uploads call onSelect( undefined ). Clear only the temporary
@@ -159,6 +182,18 @@ const PlaylistTrackEdit = ( {
 		setAttributes( { image: undefined, imageAlt: undefined } );
 	}
 
+	function onResetTrackDetails() {
+		setTemporaryImageURL( undefined );
+		setAttributes( {
+			// Title is only offered for a single selection.
+			...( isSelected && { title: undefined } ),
+			artist: undefined,
+			album: undefined,
+			image: undefined,
+			imageAlt: undefined,
+		} );
+	}
+
 	function onTrackImageUploadError( message: string ) {
 		/*
 		 * Match the Image block: long server messages stay until dismissed
@@ -171,113 +206,209 @@ const PlaylistTrackEdit = ( {
 		setTemporaryImageURL( undefined );
 	}
 
+	/*
+	 * Rendered whether or not the track has audio, so that a track in its
+	 * setup state can be given audio from the toolbar and the inspector as
+	 * well as from the placeholder. Only shown for a single selection.
+	 *
+	 * Keyed, so that the placeholder and the filled block share one toolbar and
+	 * one panel. Without a key, React matches them by position, which differs
+	 * between the two, and remounts them, losing focus when media is added or
+	 * reset.
+	 */
+	const mediaToolbar = isSelected && (
+		<BlockControls key="media-toolbar" group="other">
+			<MediaReplaceFlow
+				name={ src ? __( 'Replace' ) : __( 'Add audio' ) }
+				onSelect={ onSelectTrack }
+				accept="audio/*"
+				mediaId={ id }
+				mediaURL={ src }
+				allowedTypes={ ALLOWED_MEDIA_TYPES }
+				onError={ onUploadError }
+				onReset={ onResetTrack }
+			/>
+		</BlockControls>
+	);
+
+	const mediaInspectorPanel = isSelected && (
+		<InspectorControls key="media-inspector-panel" group="content">
+			<ToolsPanel
+				label={ __( 'Media' ) }
+				resetAll={ onResetTrack }
+				dropdownMenuProps={ dropdownMenuProps }
+			>
+				<ToolsPanelItem
+					label={ __( 'Audio' ) }
+					hasValue={ () => !! src }
+					onDeselect={ onResetTrack }
+					isShownByDefault
+				>
+					<MediaControl
+						mediaId={ id }
+						mediaUrl={ src }
+						mediaType="audio"
+						filename={ src ? getFilename( src ) : undefined }
+						allowedTypes={ ALLOWED_MEDIA_TYPES }
+						onSelect={ onSelectTrack }
+						onError={ onUploadError }
+						onReset={ onResetTrack }
+						isUploading={ !! temporaryURL }
+						emptyLabel={ __( 'Add audio' ) }
+					/>
+				</ToolsPanelItem>
+			</ToolsPanel>
+		</InspectorControls>
+	);
+
 	if ( ! hasTrackSource ) {
 		return (
-			<div { ...blockProps }>
-				<MediaPlaceholder
-					icon={ <BlockIcon icon={ icon } /> }
-					labels={ {
-						title: __( 'Track' ),
-						instructions: __(
-							'Upload an audio file or pick one from your media library.'
-						),
-					} }
-					onSelect={ onSelectTrack }
-					accept="audio/*"
-					allowedTypes={ ALLOWED_MEDIA_TYPES }
-					value={ attributes }
-					onError={ onUploadError }
-				/>
-			</div>
+			<>
+				{ mediaToolbar }
+				{ mediaInspectorPanel }
+				<div { ...blockProps }>
+					<MediaPlaceholder
+						icon={ <BlockIcon icon={ icon } /> }
+						labels={ {
+							title: __( 'Track' ),
+							instructions: __(
+								'Upload an audio file or pick one from your media library.'
+							),
+						} }
+						onSelect={ onSelectTrack }
+						accept="audio/*"
+						allowedTypes={ ALLOWED_MEDIA_TYPES }
+						value={ attributes }
+						onError={ onUploadError }
+					/>
+				</div>
+			</>
 		);
 	}
 
 	return (
 		<>
-			{ /* Only show if this is a single selection (not multiselect) */ }
-			{ isSelected && (
-				<BlockControls group="other">
-					<MediaReplaceFlow
-						name={ __( 'Replace' ) }
-						onSelect={ onSelectTrack }
-						accept="audio/*"
-						mediaId={ id }
-						mediaURL={ src }
-						allowedTypes={ ALLOWED_MEDIA_TYPES }
-						onError={ onUploadError }
-					/>
-				</BlockControls>
-			) }
-			<InspectorControls>
-				<PanelBody title={ __( 'Settings' ) }>
+			{ mediaToolbar }
+			{ mediaInspectorPanel }
+			<InspectorControls group="content">
+				<ToolsPanel
+					label={ __( 'Settings' ) }
+					resetAll={ onResetTrackDetails }
+					dropdownMenuProps={ dropdownMenuProps }
+				>
 					{ /* Only show if this is a single selection (not multiselect) */ }
 					{ isSelected && (
-						<TextControl
+						<ToolsPanelItem
 							label={ __( 'Title' ) }
-							value={ title ? stripHTML( title ) : '' }
-							onChange={ ( titleValue ) => {
-								setAttributes( { title: titleValue } );
+							hasValue={ () => !! title }
+							onDeselect={ () =>
+								setAttributes( { title: undefined } )
+							}
+							isShownByDefault
+						>
+							<TextControl
+								label={ __( 'Title' ) }
+								value={ title ? stripHTML( title ) : '' }
+								onChange={ ( titleValue ) => {
+									setAttributes( { title: titleValue } );
+								} }
+							/>
+						</ToolsPanelItem>
+					) }
+					<ToolsPanelItem
+						label={ __( 'Artist' ) }
+						hasValue={ () => !! artist }
+						onDeselect={ () =>
+							setAttributes( { artist: undefined } )
+						}
+						isShownByDefault
+					>
+						<TextControl
+							label={ __( 'Artist' ) }
+							value={ artist ? stripHTML( artist ) : '' }
+							onChange={ ( artistValue ) => {
+								setAttributes( { artist: artistValue } );
 							} }
 						/>
-					) }
-					<TextControl
-						label={ __( 'Artist' ) }
-						value={ artist ? stripHTML( artist ) : '' }
-						onChange={ ( artistValue ) => {
-							setAttributes( { artist: artistValue } );
-						} }
-					/>
-					<TextControl
+					</ToolsPanelItem>
+					<ToolsPanelItem
 						label={ __( 'Album' ) }
-						value={ album ? stripHTML( album ) : '' }
-						onChange={ ( albumValue ) => {
-							setAttributes( { album: albumValue } );
-						} }
-					/>
+						hasValue={ () => !! album }
+						onDeselect={ () =>
+							setAttributes( { album: undefined } )
+						}
+						isShownByDefault
+					>
+						<TextControl
+							label={ __( 'Album' ) }
+							value={ album ? stripHTML( album ) : '' }
+							onChange={ ( albumValue ) => {
+								setAttributes( { album: albumValue } );
+							} }
+						/>
+					</ToolsPanelItem>
 					<MediaUploadCheck>
-						<BaseControl>
-							<BaseControl.VisualLabel>
-								{ __( 'Track image' ) }
-							</BaseControl.VisualLabel>
-							<MediaControl
-								mediaUrl={ image }
-								filename={
-									image ? getFilename( image ) : undefined
-								}
-								allowedTypes={ TRACK_IMAGE_ALLOWED_MEDIA_TYPES }
-								onSelect={ onSelectTrackImage }
-								onError={ onTrackImageUploadError }
-								onReset={ onRemoveTrackImage }
-								isUploading={ !! temporaryImageURL }
-								emptyLabel={ __( 'Add image' ) }
-							/>
-						</BaseControl>
+						<ToolsPanelItem
+							label={ __( 'Track image' ) }
+							hasValue={ () => !! image }
+							onDeselect={ onRemoveTrackImage }
+							isShownByDefault
+						>
+							<BaseControl>
+								<BaseControl.VisualLabel>
+									{ __( 'Track image' ) }
+								</BaseControl.VisualLabel>
+								<MediaControl
+									mediaUrl={ image }
+									filename={
+										image ? getFilename( image ) : undefined
+									}
+									allowedTypes={
+										TRACK_IMAGE_ALLOWED_MEDIA_TYPES
+									}
+									onSelect={ onSelectTrackImage }
+									onError={ onTrackImageUploadError }
+									onReset={ onRemoveTrackImage }
+									isUploading={ !! temporaryImageURL }
+									emptyLabel={ __( 'Add image' ) }
+								/>
+							</BaseControl>
+						</ToolsPanelItem>
 					</MediaUploadCheck>
 					{ !! image && (
-						<WCTextareaControl
+						<ToolsPanelItem
 							label={ __( 'Alternative text' ) }
-							value={ imageAlt || '' }
-							onChange={ ( value ) =>
-								setAttributes( { imageAlt: value } )
+							hasValue={ () => !! imageAlt }
+							onDeselect={ () =>
+								setAttributes( { imageAlt: undefined } )
 							}
-							help={
-								<Link
-									openInNewTab
-									href={
-										// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
-										__(
-											'https://www.w3.org/WAI/tutorials/images/decision-tree/'
-										)
-									}
-								>
-									{ __(
-										'Describe the purpose of the image.'
-									) }
-								</Link>
-							}
-						/>
+							isShownByDefault
+						>
+							<WCTextareaControl
+								label={ __( 'Alternative text' ) }
+								value={ imageAlt || '' }
+								onChange={ ( value ) =>
+									setAttributes( { imageAlt: value } )
+								}
+								help={
+									<Link
+										openInNewTab
+										href={
+											// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
+											__(
+												'https://www.w3.org/WAI/tutorials/images/decision-tree/'
+											)
+										}
+									>
+										{ __(
+											'Describe the purpose of the image.'
+										) }
+									</Link>
+								}
+							/>
+						</ToolsPanelItem>
 					) }
-				</PanelBody>
+				</ToolsPanel>
 			</InspectorControls>
 			<li { ...blockProps }>
 				<button

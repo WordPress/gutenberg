@@ -22,10 +22,10 @@ import { useDispatch } from '@wordpress/data';
 import { audio as icon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { useState } from '@wordpress/element';
 import { getFilename } from '@wordpress/url';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import {
+	useTemporaryURL,
 	useUploadMediaFromBlobURL,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
@@ -64,7 +64,7 @@ function AudioEdit( {
 	insertBlocksAfter,
 }: BlockEditProps< AudioAttributes > ) {
 	const { id, autoplay, loop, preload, src } = attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
 	const blockEditingMode = useBlockEditingMode();
@@ -153,9 +153,14 @@ function AudioEdit( {
 	 * Rendered whether or not audio has been set, so that an audio block in its
 	 * setup state can be given media from the toolbar and the inspector as well
 	 * as from the placeholder.
+	 *
+	 * Keyed, so that the placeholder and the filled block share one toolbar and
+	 * one panel. Without a key, React matches them by position, which differs
+	 * between the two, and remounts them, losing focus when media is added or
+	 * reset.
 	 */
 	const mediaToolbar = isSingleSelected && (
-		<BlockControls group="other">
+		<BlockControls key="media-toolbar" group="other">
 			<MediaReplaceFlow
 				mediaId={ id }
 				mediaURL={ src }
@@ -171,7 +176,7 @@ function AudioEdit( {
 	);
 
 	const mediaInspectorPanel = isSingleSelected && (
-		<InspectorControls group="content">
+		<InspectorControls key="media-inspector-panel" group="content">
 			<ToolsPanel
 				label={ __( 'Media' ) }
 				resetAll={ onResetAudio }

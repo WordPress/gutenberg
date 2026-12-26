@@ -18,7 +18,6 @@ import {
 	__experimentalGetDimensionsClassesAndStyles as getDimensionsClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
-import { useState } from '@wordpress/element';
 import { useReducedMotion, useRefEffect } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { inertValue } from '@wordpress/react-inert-value';
@@ -30,6 +29,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import type { ReactNode } from 'react';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import {
+	useTemporaryURL,
 	useUploadMediaFromBlobURL,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
@@ -77,7 +77,7 @@ function VideoEdit( {
 		...getShadowClassesAndStyles( attributes ).style,
 		...borderProps.style,
 	};
-	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -199,9 +199,14 @@ function VideoEdit( {
 	 * Rendered whether or not a video has been set, so that a video block in its
 	 * setup state can be given media from the toolbar and the inspector as well
 	 * as from the placeholder.
+	 *
+	 * Keyed, so that the placeholder and the filled block share one toolbar and
+	 * one panel. Without a key, React matches them by position, which differs
+	 * between the two, and remounts them, losing focus when media is added or
+	 * reset.
 	 */
 	const mediaToolbar = isSingleSelected && (
-		<BlockControls group="other">
+		<BlockControls key="media-toolbar" group="other">
 			<MediaReplaceFlow
 				mediaId={ id }
 				mediaURL={ src }
@@ -217,7 +222,7 @@ function VideoEdit( {
 	);
 
 	const mediaInspectorPanel = isSingleSelected && (
-		<InspectorControls group="content">
+		<InspectorControls key="media-inspector-panel" group="content">
 			<ToolsPanel
 				label={ __( 'Media' ) }
 				resetAll={ onResetVideo }

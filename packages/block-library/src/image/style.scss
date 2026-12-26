@@ -1,3 +1,4 @@
+@use "@wordpress/base-styles/colors" as *;
 @use "@wordpress/base-styles/mixins" as *;
 @use "@wordpress/base-styles/variables" as *;
 
@@ -144,17 +145,104 @@
 	margin: 0;
 }
 
+:where(figure.wp-block-image, .wp-block-image > figure) {
+	--wp--image-caption-position: var(--wp--gallery-caption-position, outside);
+
+	// Keep the overlay grid below more specific layout rules.
+	display: var(--wp--image-caption-display, revert-layer);
+	grid-template: "wp-image-caption" auto / minmax(0, max-content);
+}
+
+// Keep the overlay attached to the image when another Grid item makes the row taller.
+:where(.is-layout-grid > figure.wp-block-image:has(> figcaption)) {
+	align-self: start;
+}
+
+@container style(--wp--image-caption-position: overlay) {
+	// Keep the original specificity of Gallery overlays.
+	:is(figure.wp-block-image, .wp-block-image > figure),
+	.wp-block-gallery.has-nested-images figure.wp-block-image {
+		// Position the caption and scrim at the bottom of the image.
+		&:has(> figcaption)::before,
+		> figcaption {
+			position: absolute;
+			grid-area: wp-image-caption;
+			bottom: 0;
+			inset-inline: 0;
+			width: var(--wp--image-caption-width, auto);
+			max-width: 100%;
+			max-height: 100%;
+		}
+
+		&:has(> figcaption)::before {
+			content: "";
+			height: 100%;
+			max-height: 3em;
+			pointer-events: none;
+			backdrop-filter: blur(3px);
+			mask-image: linear-gradient(0deg, $black 20%, transparent 100%);
+		}
+
+		> figcaption {
+			color: $white;
+			text-shadow: 0 0 1.5px $black;
+			font-size: 13px;
+			margin: 0;
+			overflow: auto;
+			padding: 1em;
+			text-align: center;
+			box-sizing: border-box;
+			@include custom-scrollbars-on-hover(transparent, rgba($white, 0.8));
+			background: linear-gradient(0deg, rgba($color: $black, $alpha: 0.4) 0%, transparent 100%);
+
+			img {
+				display: inline;
+			}
+
+			a {
+				color: inherit;
+			}
+		}
+
+		&.is-style-rounded,
+		&.has-custom-border {
+			> div,
+			> a {
+				flex: 1 1 auto;
+			}
+
+			> figcaption {
+				flex: initial;
+				background: none;
+				color: inherit;
+				margin: 0;
+				padding: 10px 10px 9px;
+				position: relative;
+				text-shadow: none;
+			}
+
+			&::before {
+				content: none;
+			}
+		}
+	}
+}
+
 .wp-lightbox-container {
 	position: relative;
-	display: flex;
+	display: var(--wp--image-caption-display, flex);
 	flex-direction: column;
 
 	img {
 		cursor: zoom-in;
 	}
 
-	&:has(img:hover) button {
-		opacity: 1;
+	// Prevents iOS from treating the first tap as a hover.
+	@media (hover: hover) {
+		&:has(img:hover) button,
+		button:hover {
+			opacity: 1;
+		}
 	}
 
 	button {
@@ -187,7 +275,6 @@
 
 		&:hover {
 			cursor: pointer;
-			opacity: 1;
 		}
 
 		&:focus {
@@ -210,7 +297,9 @@
 	z-index: 100000;
 	overflow: hidden;
 	width: 100%;
-	height: 100vh;
+	// Follows the visible area, so browser toolbars don't cover the image or
+	// the navigation buttons.
+	height: 100dvh;
 	box-sizing: border-box;
 	visibility: hidden;
 	cursor: zoom-out;
@@ -370,6 +459,18 @@
 		opacity: 0.9;
 	}
 
+	// Faded in by `view.ts` after a swipe. Uses opacity, not visibility, so it
+	// stays hidden with the overlay when the lightbox closes.
+	.wp-lightbox-loading-indicator {
+		position: absolute;
+		inset: 0;
+		z-index: 2000000;
+		margin: auto;
+		overflow: visible;
+		opacity: 0;
+		pointer-events: none;
+	}
+
 	// A separate layer lets long captions scroll over the clipped image.
 	.wp-lightbox-caption-scroll {
 		position: absolute;
@@ -390,7 +491,7 @@
 	// Start the caption half an image height below the viewport midpoint,
 	// at the bottom edge of the centered image.
 	.wp-lightbox-caption-spacer {
-		height: calc(50vh + var(--wp--lightbox-container-height, 0px) / 2);
+		height: calc(50dvh + var(--wp--lightbox-container-height, 0px) / 2);
 	}
 
 	.wp-lightbox-caption-panel {
@@ -525,7 +626,7 @@
 @keyframes lightbox-zoom-in {
 	0% {
 		clip-path: var(--wp--lightbox-initial-clip);
-		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50vh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
+		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50dvh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
 	}
 	100% {
 		clip-path: inset(0);
@@ -545,6 +646,6 @@
 	100% {
 		visibility: hidden;
 		clip-path: var(--wp--lightbox-initial-clip);
-		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50vh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
+		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50dvh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
 	}
 }
