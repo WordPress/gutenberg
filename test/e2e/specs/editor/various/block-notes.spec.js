@@ -1095,38 +1095,61 @@ test.describe( 'Block Notes', () => {
 			await expect( reactionPill ).toBeEnabled();
 		} );
 
-		test( 'the add-reaction trigger is revealed on hover and focus', async ( {
+		test( 'the add-reaction trigger stays visible and moves after the first reaction', async ( {
 			page,
 			blockNoteUtils,
 		} ) => {
 			await blockNoteUtils.insertBlockWithNote( {
-				content: 'Testing the hover trigger',
-				note: 'Test comment for the hover trigger',
+				content: 'Testing the add-reaction trigger',
+				note: 'Test comment for the add-reaction trigger',
 			} );
 
 			const trigger = page.getByRole( 'button', {
 				name: 'Add reaction',
 			} );
-			// The reply composer shares the note class, so match only notes
-			// that carry a reaction trigger.
-			const note = page
-				.locator( '.editor-collab-sidebar-panel__note' )
-				.filter( { has: trigger } );
+			const header = page.locator(
+				'.editor-collab-sidebar-panel__note-actions'
+			);
+			const reactionsRow = page.locator(
+				'.editor-collab-sidebar-panel__reactions'
+			);
+			const menu = page.getByRole( 'menu', { name: 'Add reaction' } );
+			const pickFirstEmoji = async () => {
+				await page.keyboard.press( 'Enter' );
+				await expect( menu ).toBeVisible();
+				await expect(
+					menu.getByRole( 'menuitemcheckbox' ).first()
+				).toBeFocused();
+				await page.keyboard.press( 'Enter' );
+			};
 
-			// Park the pointer outside the sidebar: adding the note leaves it
-			// over the thread, which would hold the trigger open.
+			// A screen reader's reading cursor can land on it without moving
+			// focus, so it must never be hidden while it is reachable.
 			await page.mouse.move( 0, 0 );
-			await expect( trigger ).toHaveCSS( 'opacity', '0' );
-
-			await note.hover();
 			await expect( trigger ).toHaveCSS( 'opacity', '1' );
+			await expect(
+				header.getByRole( 'button', {
+					name: 'Add reaction',
+				} )
+			).toBeVisible();
 
-			// Keyboard reaches it too: the reveal hangs off the trigger, not
-			// the thread, which stays focused for as long as it is selected.
-			await page.mouse.move( 0, 0 );
-			await expect( trigger ).toHaveCSS( 'opacity', '0' );
+			// Picking the first reaction moves the trigger after the pills,
+			// and focus goes with it.
 			await trigger.focus();
-			await expect( trigger ).toHaveCSS( 'opacity', '1' );
+			await pickFirstEmoji();
+			await expect(
+				reactionsRow.getByRole( 'button', { name: 'Add reaction' } )
+			).toBeFocused();
+			await expect(
+				header.getByRole( 'button', { name: 'Add reaction' } )
+			).toHaveCount( 0 );
+
+			// Removing the last reaction moves it back to the header.
+			await pickFirstEmoji();
+			await expect(
+				header.getByRole( 'button', { name: 'Add reaction' } )
+			).toBeFocused();
+			await expect( reactionsRow ).toHaveCount( 0 );
 		} );
 	} );
 

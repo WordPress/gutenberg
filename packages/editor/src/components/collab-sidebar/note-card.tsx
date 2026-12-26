@@ -23,7 +23,12 @@ export function NoteCard( {
 			className={ clsx( 'editor-collab-sidebar-panel__note', className ) }
 			{ ...props }
 		>
-			<Stack direction="row" align="center" justify="flex-start" gap="md">
+			<Stack
+				direction="row"
+				align="flex-start"
+				justify="flex-start"
+				gap="md"
+			>
 				<NoteByline
 					avatar={ note?.author_avatar_urls?.[ 48 ] }
 					name={ note?.author_name }
