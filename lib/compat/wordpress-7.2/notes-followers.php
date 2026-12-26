@@ -794,7 +794,7 @@ if ( ! function_exists( 'gutenberg_send_note_follower_notification' ) ) {
 			restore_previous_locale();
 		}
 
-		/** This action is documented in lib/compat/wordpress-7.1/notes-mentions.php */
+		/** This action is documented in lib/compat/wordpress-7.2/notes-mentions.php */
 		do_action( 'wp_note_notification_sent', $user->ID, $comment, 'follower', $sent );
 
 		return $sent;

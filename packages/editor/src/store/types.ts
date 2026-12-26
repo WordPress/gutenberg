@@ -125,6 +125,7 @@ export interface EditorState {
 	revisionPage: number;
 	showRevisionDiff: boolean;
 	selectedNote: SelectedNoteState;
+	openWelcomeGuides: number;
 	dataviews: ReturnType< typeof dataviewsReducer >;
 }
 
@@ -238,6 +239,9 @@ export type EditorAction =
 			type: 'SELECT_NOTE';
 			noteId?: number;
 			options?: Record< string, unknown >;
+	  }
+	| {
+			type: 'REGISTER_WELCOME_GUIDE' | 'UNREGISTER_WELCOME_GUIDE';
 	  }
 	| {
 			type: string;
