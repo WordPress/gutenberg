@@ -5,6 +5,7 @@ import { hasViewportBlockStyleState } from '../../hooks/block-style-state';
 import { isPlainObject } from '../../utils/object';
 import type { ChildLayoutBlockStyle } from '../../hooks/types';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
+import { getOverlappingGridItems } from './utils';
 import type { GridDropBlock, GridDropPlacement } from './types';
 
 type ManualGridDropItem = GridDropBlock & GridDropPlacement;
@@ -17,6 +18,8 @@ type ManualGridDropItem = GridDropBlock & GridDropPlacement;
  * For default viewport drops, it places dropped blocks among existing siblings
  * by starting row, then by starting column, so the DOM follows the grid's
  * reading order. The existing siblings keep their relative order.
+ * Blocks dropped within the same grid keep their order if any of them overlaps
+ * another item, because block order is also the stacking order.
  *
  * @param gridClientId Client ID of the destination grid.
  * @param numColumns   Number of columns in the destination grid.
@@ -152,16 +155,28 @@ export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 		const hasViewportPlacement = items.some( ( { selectedState } ) =>
 			hasViewportBlockStyleState( selectedState )
 		);
-		const reorderSelection = ! hasViewportPlacement && items.length > 1;
 		registry.batch( () => {
 			updateBlockAttributes( clientIds, updates, {
 				uniqueByBlock: true,
 			} );
+			const keepOrder =
+				hasViewportPlacement ||
+				( sourceRootClientId === gridClientId &&
+					items.some(
+						( { clientId, rect } ) =>
+							getOverlappingGridItems(
+								{ getBlockAttributes, getBlockOrder },
+								gridClientId,
+								clientId,
+								rect
+							).length > 0
+					) );
+			const reorderSelection = ! keepOrder && items.length > 1;
 			// Reparent the whole selection together, so move permissions are
 			// checked against the same source and destination state.
 			if (
 				sourceRootClientId !== gridClientId ||
-				( ! hasViewportPlacement && ! reorderSelection )
+				( ! keepOrder && ! reorderSelection )
 			) {
 				const firstRect = items.reduce(
 					( first, { rect } ) =>

@@ -8,7 +8,7 @@ import {
 	chevronDown,
 	chevronRight,
 } from '@wordpress/icons';
-import { useDispatch } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { useInstanceId } from '@wordpress/compose';
 import BlockControls from '../block-controls';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
@@ -19,6 +19,7 @@ import {
 	hasViewportBlockStyleState,
 } from '../../hooks/block-style-state';
 import { isPlainObject } from '../../utils/object';
+import { getOverlappingGridItems, GridRect } from './utils';
 import type { ChildLayoutBlockStyle } from '../../hooks/types';
 import type { GridItemMoverProps, GridItemMoversProps } from './types';
 
@@ -61,9 +62,55 @@ export function GridItemMovers( {
 		// Items move only within a grid with a column count.
 		columnCount!
 	);
+	const selectors = useSelect( blockEditorStore );
+	const { canMove, siblingBehind, siblingInFront } = useSelect(
+		( select ) => {
+			const { canMoveBlocks, getBlockIndex } = select( blockEditorStore );
+			const index = getBlockIndex( blockClientId );
+			const overlappingItems = getOverlappingGridItems(
+				select( blockEditorStore ),
+				gridClientId,
+				blockClientId,
+				new GridRect( { columnStart, rowStart, columnSpan, rowSpan } )
+			);
+			return {
+				canMove: canMoveBlocks( [ blockClientId ] ),
+				siblingBehind: overlappingItems.findLast(
+					( clientId ) => getBlockIndex( clientId ) < index
+				),
+				siblingInFront: overlappingItems.find(
+					( clientId ) => getBlockIndex( clientId ) > index
+				),
+			};
+		},
+		[
+			gridClientId,
+			blockClientId,
+			columnStart,
+			rowStart,
+			columnSpan,
+			rowSpan,
+		]
+	);
 	function moveToCell( column: number, row: number ) {
 		// Block order is shared by all viewports.
 		if ( hasViewportState ) {
+			return;
+		}
+		// Block order is also the stacking order of overlapping items.
+		if (
+			getOverlappingGridItems(
+				selectors,
+				gridClientId,
+				blockClientId,
+				new GridRect( {
+					columnStart: column,
+					rowStart: row,
+					columnSpan,
+					rowSpan,
+				} )
+			).length
+		) {
 			return;
 		}
 		__unstableMarkNextChangeAsNotPersistent();
@@ -72,6 +119,14 @@ export function GridItemMovers( {
 			gridClientId,
 			gridClientId,
 			getNumberOfBlocksBeforeCell( column, row )
+		);
+	}
+	function movePastSibling( siblingClientId: string ) {
+		moveBlocksToPosition(
+			[ blockClientId ],
+			gridClientId,
+			gridClientId,
+			selectors.getBlockIndex( siblingClientId )
 		);
 	}
 
@@ -141,6 +196,24 @@ export function GridItemMovers( {
 					/>
 				</div>
 			</ToolbarGroup>
+			{ ! hasViewportState && (
+				<ToolbarGroup>
+					<ToolbarButton
+						onClick={ () => movePastSibling( siblingInFront! ) }
+						disabled={ ! canMove || ! siblingInFront }
+						accessibleWhenDisabled
+					>
+						{ __( 'Bring forward' ) }
+					</ToolbarButton>
+					<ToolbarButton
+						onClick={ () => movePastSibling( siblingBehind! ) }
+						disabled={ ! canMove || ! siblingBehind }
+						accessibleWhenDisabled
+					>
+						{ __( 'Send backward' ) }
+					</ToolbarButton>
+				</ToolbarGroup>
+			) }
 		</BlockControls>
 	);
 }
