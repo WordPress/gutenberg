@@ -58,17 +58,22 @@ function Root( { className, ...settings }: BlockListProps ) {
 		isOutlineMode,
 		isFocusMode,
 		isPreviewMode,
+		showBlockBoundaries,
 		editedContentOnlySection,
 		deviceType,
 		viewportSettings,
 	} = useSelect( ( select ) => {
-		const { getSettings, isTyping, getEditedContentOnlySection } = unlock(
-			select( blockEditorStore )
-		);
+		const {
+			getSettings,
+			isTyping,
+			isZoomOut,
+			getEditedContentOnlySection,
+		} = unlock( select( blockEditorStore ) );
 		const editorSettings = getSettings();
 		const {
 			outlineMode,
 			focusMode,
+			showBlockBoundaries: _showBlockBoundaries,
 			isPreviewMode: _isPreviewMode,
 		} = editorSettings;
 		const _editedContentOnlySection = getEditedContentOnlySection();
@@ -83,6 +88,8 @@ function Root( { className, ...settings }: BlockListProps ) {
 				! _isPreviewMode &&
 				( focusMode || !! _editedContentOnlySection ),
 			isPreviewMode: _isPreviewMode,
+			showBlockBoundaries:
+				! _isPreviewMode && ! isZoomOut() && _showBlockBoundaries,
 			editedContentOnlySection: _editedContentOnlySection,
 			deviceType:
 				editorSettings[ deviceTypeKey ]?.toLowerCase() || 'desktop',
@@ -150,6 +157,7 @@ function Root( { className, ...settings }: BlockListProps ) {
 				'is-outline-mode': isOutlineMode,
 				'is-focus-mode': isFocusMode,
 				'is-preview-mode': isPreviewMode,
+				'show-block-boundaries': showBlockBoundaries,
 			} ),
 		},
 		settings
