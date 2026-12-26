@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Export `sideloadMedia`, previously only available as a private API ([#84988](https://github.com/WordPress/gutenberg/pull/84988)).
+
 ## 6.4.0 (2026-12-16)
 
 ### Bug Fixes
