@@ -55,12 +55,14 @@ describe( 'DateEdit', () => {
 			/>
 		);
 		fireEvent.click(
-			await screen.findByRole( 'button', { name: 'Reset' } )
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} )
 		);
 		expect( onChange ).toHaveBeenCalledWith( { date: null } );
 	} );
 
-	it( 'lets a draft reset its date, without a note', async () => {
+	it( 'disables the reset of a draft whose date floats, without a note', async () => {
 		render(
 			<DateEdit
 				data={ {
@@ -72,7 +74,28 @@ describe( 'DateEdit', () => {
 				onChange={ () => {} }
 			/>
 		);
-		const reset = await screen.findByRole( 'button', { name: 'Reset' } );
+		const reset = await screen.findByRole( 'button', {
+			name: 'Reset to current time',
+		} );
+		expect( reset ).toHaveAttribute( 'aria-disabled', 'true' );
+		expect( reset ).not.toHaveAccessibleDescription();
+	} );
+
+	it( 'lets a draft with a picked date reset it, without a note', async () => {
+		render(
+			<DateEdit
+				data={ {
+					status: 'draft',
+					date: '2026-12-31T10:00:00',
+					modified: '2026-10-20T10:00:00',
+				} }
+				field={ field }
+				onChange={ () => {} }
+			/>
+		);
+		const reset = await screen.findByRole( 'button', {
+			name: 'Reset to current time',
+		} );
 		expect( reset ).not.toHaveAttribute( 'aria-disabled', 'true' );
 		expect( reset ).not.toHaveAccessibleDescription();
 	} );
@@ -94,7 +117,9 @@ describe( 'DateEdit', () => {
 			</RegistryProvider>
 		);
 		expect(
-			await screen.findByRole( 'button', { name: 'Reset' } )
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} )
 		).toHaveAccessibleDescription( 'Publishes immediately.' );
 	} );
 
@@ -115,7 +140,9 @@ describe( 'DateEdit', () => {
 			</RegistryProvider>
 		);
 		expect(
-			await screen.findByRole( 'button', { name: 'Reset' } )
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} )
 		).toHaveAccessibleDescription( 'Publishes immediately.' );
 	} );
 
@@ -136,7 +163,9 @@ describe( 'DateEdit', () => {
 			</RegistryProvider>
 		);
 		expect(
-			await screen.findByRole( 'button', { name: 'Reset' } )
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} )
 		).not.toHaveAccessibleDescription();
 	} );
 
@@ -152,7 +181,9 @@ describe( 'DateEdit', () => {
 				onChange={ () => {} }
 			/>
 		);
-		const reset = await screen.findByRole( 'button', { name: 'Reset' } );
+		const reset = await screen.findByRole( 'button', {
+			name: 'Reset to current time',
+		} );
 		expect( reset ).toHaveAttribute( 'aria-disabled', 'true' );
 		expect( reset ).not.toHaveAccessibleDescription();
 	} );
@@ -170,7 +201,9 @@ describe( 'DateEdit', () => {
 			/>
 		);
 		expect(
-			await screen.findByRole( 'button', { name: 'Reset' } )
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} )
 		).toHaveAccessibleDescription( 'Publishes immediately.' );
 	} );
 
@@ -187,7 +220,9 @@ describe( 'DateEdit', () => {
 			/>
 		);
 		expect(
-			await screen.findByRole( 'button', { name: 'Reset' } )
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} )
 		).toHaveAccessibleDescription( 'Publishes immediately.' );
 	} );
 
@@ -204,7 +239,9 @@ describe( 'DateEdit', () => {
 			/>
 		);
 		expect(
-			await screen.findByRole( 'button', { name: 'Reset' } )
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} )
 		).not.toHaveAccessibleDescription();
 	} );
 
@@ -373,7 +410,9 @@ describe( 'DateEdit', () => {
 					/>
 				</RegistryProvider>
 			);
-			await screen.findByRole( 'button', { name: 'Reset' } );
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} );
 			expect( queriedMonths.at( -1 ) ).toEqual( {
 				after: '2026-09-30T23:59:59',
 				before: '2026-11-01T00:00:00',
@@ -393,7 +432,9 @@ describe( 'DateEdit', () => {
 					/>
 				</RegistryProvider>
 			);
-			await screen.findByRole( 'button', { name: 'Reset' } );
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} );
 			expect( queriedMonths.at( -1 ) ).toEqual( {
 				after: '2026-07-31T23:59:59',
 				before: '2026-09-01T00:00:00',
@@ -407,7 +448,9 @@ describe( 'DateEdit', () => {
 					/>
 				</RegistryProvider>
 			);
-			await screen.findByRole( 'button', { name: 'Reset' } );
+			await screen.findByRole( 'button', {
+				name: 'Reset to current time',
+			} );
 			expect( queriedMonths.at( -1 ) ).toEqual( {
 				after: '2026-09-30T23:59:59',
 				before: '2026-11-01T00:00:00',

@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- Date field: Disable the reset button, now labelled "Reset to current time", while a draft's date floats, since there is nothing to reset ([#88948](https://github.com/WordPress/gutenberg/pull/88948)).
 - Slug field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the slug change ([#88567](https://github.com/WordPress/gutenberg/pull/88567)).
 - Only register the parent field for hierarchical post types supporting page attributes ([#85679](https://github.com/WordPress/gutenberg/pull/85679)).
 - Password field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the password change ([#88568](https://github.com/WordPress/gutenberg/pull/88568)).

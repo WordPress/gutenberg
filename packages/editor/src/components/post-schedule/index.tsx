@@ -205,7 +205,7 @@ export function PrivatePostSchedule( {
 				accessibleWhenDisabled
 				onClick={ () => onUpdateDate( null ) }
 			>
-				{ __( 'Reset' ) }
+				{ __( 'Reset to current time' ) }
 			</WCButton>
 		</>
 	);
