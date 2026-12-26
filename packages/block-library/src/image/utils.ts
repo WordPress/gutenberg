@@ -5,6 +5,7 @@ import {
 	LINK_DESTINATION_CUSTOM,
 	LINK_DESTINATION_MEDIA,
 	LINK_DESTINATION_NONE,
+	MIN_SIZE,
 } from './constants';
 import type { ImageMediaDetails, WindowWithWp } from './types';
 
@@ -43,6 +44,26 @@ export function evalAspectRatio( value: string ): number {
 	const [ width, height = 1 ] = value.split( '/' ).map( Number );
 	const aspectRatio = width / height;
 	return aspectRatio === Infinity || aspectRatio === 0 ? NaN : aspectRatio;
+}
+
+/**
+ * Returns the smallest size an image can be resized to. The shorter side keeps
+ * at least half of MIN_SIZE and the longer side at least MIN_SIZE, so the image
+ * stays easy to click and select.
+ *
+ * @param ratio Image aspect ratio (width / height).
+ * @return Minimum width and height in pixels.
+ */
+export function getMinSize( ratio: number ): {
+	minWidth: number;
+	minHeight: number;
+} {
+	const longRatio = Math.max( ratio, 1 / ratio );
+	const shortSide = Math.max( MIN_SIZE / 2, MIN_SIZE / longRatio );
+	const longSide = Math.ceil( shortSide * longRatio );
+	return ratio < 1
+		? { minWidth: Math.ceil( shortSide ), minHeight: longSide }
+		: { minWidth: longSide, minHeight: Math.ceil( shortSide ) };
 }
 
 export function removeNewTabRel( currentRel?: string ): string | undefined {
