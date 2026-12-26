@@ -49,6 +49,18 @@ const FORM_CONTROLS: FormControls = {
 	toggleGroup,
 };
 
+// Built-in controls only read the item through their field's `getValue`,
+// `setValue` and `isDisabled`, which lets `FieldControl` skip re-rendering them.
+const BUILT_IN_CONTROLS = new WeakSet< object >(
+	Object.values( FORM_CONTROLS )
+);
+
+export function isBuiltInControl(
+	control: ComponentType< DataFormControlProps< any > > | null
+): boolean {
+	return !! control && BUILT_IN_CONTROLS.has( control );
+}
+
 function isEditConfig( value: any ): value is EditConfig {
 	return (
 		value && typeof value === 'object' && typeof value.control === 'string'
@@ -62,11 +74,13 @@ function createConfiguredControl( config: EditConfig ) {
 		return null;
 	}
 
-	return function ConfiguredControl< Item >(
+	const ConfiguredControl = function < Item >(
 		props: DataFormControlProps< Item >
 	) {
 		return <BaseControlType { ...props } config={ controlConfig } />;
 	};
+	BUILT_IN_CONTROLS.add( ConfiguredControl );
+	return ConfiguredControl;
 }
 
 export function getControl< Item >(
