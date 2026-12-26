@@ -1,5 +1,5 @@
 import { getScrollContainer } from '@wordpress/dom';
-import { getNoteAnchorRect } from './utils/dom';
+import { getHiddenBlockAnchorTop, getNoteAnchorRect } from './utils/dom';
 import type { NoteId } from './utils/types';
 
 export interface BoardSnapshot {
@@ -54,6 +54,7 @@ function isSameHeights(
 export function createBoardStore() {
 	const listeners = new Set< () => void >();
 	const blockRefs = new Map< NoteId, HTMLElement | null >();
+	const clientIds = new Map< NoteId, string | null | undefined >();
 	const floatingRefs = new Map< NoteId, HTMLElement >();
 	const idByElement = new WeakMap< Element, NoteId >();
 	const heights: Record< NoteId, number > = {};
@@ -62,6 +63,7 @@ export function createBoardStore() {
 	let frameEl: Element | null = null;
 	let observer: ResizeObserver | null = null;
 	let styleObserver: MutationObserver | null = null;
+	let blockOrder: string[] = [];
 	let snapshot = EMPTY_SNAPSHOT;
 
 	function measure() {
@@ -70,9 +72,16 @@ export function createBoardStore() {
 		const scrollTop = canvas?.scrollTop ?? 0;
 		const anchorRects: Record< NoteId, { top: number } > = {};
 		for ( const [ id, blockEl ] of blockRefs ) {
-			if ( blockEl ) {
-				const rect = getNoteAnchorRect( id, blockEl );
-				anchorRects[ id ] = { top: rect.top + scrollTop };
+			// A hidden block has no element once it is deselected.
+			const top = blockEl
+				? getNoteAnchorRect( id, blockEl ).top
+				: getHiddenBlockAnchorTop(
+						clientIds.get( id ) ?? undefined,
+						blockOrder,
+						rootEl?.ownerDocument
+					);
+			if ( top !== null ) {
+				anchorRects[ id ] = { top: top + scrollTop };
 			}
 		}
 
@@ -151,6 +160,16 @@ export function createBoardStore() {
 		}
 	}
 
+	// With every noted block hidden there is no block to climb from. The
+	// canvas is iframed unless something (e.g. meta boxes) prevents it.
+	function findCanvasRoot() {
+		const doc = [ ...floatingRefs.values() ][ 0 ]?.ownerDocument;
+		const canvasDoc =
+			doc?.querySelector( 'iframe[name="editor-canvas"]' )
+				?.contentDocument ?? doc;
+		return canvasDoc?.querySelector( '.is-root-container' ) ?? null;
+	}
+
 	// Watch the block-list root, so editing, adding or removing any block
 	// re-anchors the threads after it. Climbing to the root also keeps nested
 	// scroll containers (e.g. a Group with overflow:auto) from shadowing the
@@ -158,7 +177,9 @@ export function createBoardStore() {
 	function syncRoot() {
 		const blockEl = [ ...blockRefs.values() ].find( Boolean );
 		const nextRootEl =
-			blockEl?.closest( '.is-root-container' ) ?? blockEl ?? null;
+			blockEl?.closest( '.is-root-container' ) ??
+			blockEl ??
+			findCanvasRoot();
 		if ( nextRootEl === rootEl ) {
 			return;
 		}
@@ -233,12 +254,19 @@ export function createBoardStore() {
 
 		requestMeasure,
 
+		// Document order of every block, to place the threads of hidden blocks.
+		setBlockOrder( orderedClientIds: string[] ) {
+			blockOrder = orderedClientIds;
+		},
+
 		registerThread(
 			id: NoteId,
 			blockEl: HTMLElement | null,
-			floatingEl: HTMLElement
+			floatingEl: HTMLElement,
+			clientId?: string | null
 		) {
 			blockRefs.set( id, blockEl );
+			clientIds.set( id, clientId );
 			if ( floatingRefs.get( id ) !== floatingEl ) {
 				untrackFloating( id );
 				floatingRefs.set( id, floatingEl );
@@ -251,6 +279,7 @@ export function createBoardStore() {
 
 		unregisterThread( id: NoteId ) {
 			blockRefs.delete( id );
+			clientIds.delete( id );
 			untrackFloating( id );
 			delete heights[ id ];
 			syncRoot();

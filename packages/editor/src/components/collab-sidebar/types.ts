@@ -6,7 +6,8 @@ export interface FloatingBoardProps {
 	registerThread: (
 		id: NoteId,
 		blockEl: HTMLElement | null,
-		floatingEl: HTMLElement
+		floatingEl: HTMLElement,
+		clientId?: string | null
 	) => void;
 	unregisterThread: ( id: NoteId ) => void;
 }
