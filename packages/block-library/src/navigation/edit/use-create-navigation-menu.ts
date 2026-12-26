@@ -4,6 +4,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
 import { useState, useCallback } from '@wordpress/element';
 import useGenerateDefaultNavigationTitle from './use-generate-default-navigation-title';
+import getUniqueNavigationMenuSlug from './get-unique-navigation-menu-slug';
 import {
 	getNavigationMenusBySlugArgs,
 	SELECT_NAVIGATION_MENUS_ARGS,
@@ -77,9 +78,17 @@ export default function useCreateNavigationMenu( clientId?: string ) {
 			};
 
 			// A block referencing its menu by slug needs the created menu to
-			// adopt that slug, so that the reference resolves to it.
-			if ( options.slug ) {
-				record.slug = options.slug;
+			// adopt that slug, so that the reference resolves to it. Otherwise
+			// a block that is going to reference the new menu by slug needs
+			// one picked now, since WordPress gives a draft none.
+			const slug =
+				options.slug ??
+				( options.assignUniqueSlug
+					? await getUniqueNavigationMenuSlug( title ?? '' )
+					: undefined );
+
+			if ( slug ) {
+				record.slug = slug;
 			}
 
 			// Return affords ability to await on this function directly
@@ -98,14 +107,14 @@ export default function useCreateNavigationMenu( clientId?: string ) {
 					// collection, and against a query for the slug when that
 					// collection does not match. Both have to be refetched
 					// for a newly created menu to be resolvable.
-					if ( options.slug ) {
+					if ( slug ) {
 						invalidateResolution(
 							'getEntityRecords',
 							SELECT_NAVIGATION_MENUS_ARGS
 						);
 						invalidateResolution(
 							'getEntityRecords',
-							getNavigationMenusBySlugArgs( options.slug )
+							getNavigationMenusBySlugArgs( slug )
 						);
 					}
 
