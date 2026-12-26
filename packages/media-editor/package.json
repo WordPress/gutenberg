@@ -72,6 +72,7 @@
 		"@wordpress/private-apis": "file:../private-apis",
 		"@wordpress/react-inert-value": "file:../react-inert-value",
 		"@wordpress/ui": "file:../ui",
+		"@wordpress/upload-media": "file:../upload-media",
 		"@wordpress/warning": "file:../warning",
 		"clsx": "^2.1.1",
 		"fast-deep-equal": "^3.1.3"
