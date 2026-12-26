@@ -13,6 +13,18 @@ const mockUserAgent = ( userAgent: string ) => {
 		value: userAgent,
 		configurable: true,
 	} );
+	// Safari and the other browsers built on WebKit report this vendor, and
+	// Chromium browsers report Google's. Firefox reports an empty string.
+	let vendor = '';
+	if ( /Chrome/.test( userAgent ) ) {
+		vendor = 'Google Inc.';
+	} else if ( /AppleWebKit/.test( userAgent ) ) {
+		vendor = 'Apple Computer, Inc.';
+	}
+	Object.defineProperty( window.navigator, 'vendor', {
+		value: vendor,
+		configurable: true,
+	} );
 };
 
 describe( 'Awareness Utils', () => {
@@ -227,6 +239,17 @@ describe( 'Awareness Utils', () => {
 			const collaboratorInfo = generateCollaboratorInfo( user, 9 );
 
 			expect( collaboratorInfo.browserType ).toBe( 'Safari' );
+		} );
+
+		test( 'should not report another browser as Safari because its user agent string includes "Safari"', () => {
+			// DuckDuckGo on iOS.
+			mockUserAgent(
+				'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1 Ddg/26.0'
+			);
+			const user = createMockUser();
+			const collaboratorInfo = generateCollaboratorInfo( user, 9 );
+
+			expect( collaboratorInfo.browserType ).toBe( 'Unknown' );
 		} );
 
 		test( 'should detect Internet Explorer browser (MSIE)', () => {
