@@ -1,18 +1,26 @@
 import { __ } from '@wordpress/i18n';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
-import type { Form } from '@wordpress/dataviews';
+import type { Field, Form } from '@wordpress/dataviews';
 import {
 	Button as WCButton,
 	Modal,
 	Popover as WCPopover,
 } from '@wordpress/components';
-import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
+import {
+	createPortal,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { Stack } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
+import { withPickedValue, getEditsFromPickedValues } from './picked-values';
+import type { PickedValues } from './picked-values';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 
@@ -72,14 +80,23 @@ export function QuickEditModal( {
 	);
 	const { editEntityRecord, saveEditedEntityRecord } =
 		useDispatch( coreDataStore );
+	const registry = useRegistry();
+	const pickedValues = useRef< PickedValues >( new Map() );
 
-	const fields = usePostFields( { postType } );
+	const _fields = usePostFields( { postType } );
+	const fields = useMemo(
+		() =>
+			_fields?.map( ( field: Field< Post > ) =>
+				withPickedValue( field, pickedValues.current )
+			),
+		[ _fields ]
+	);
 
-	const form = useMemo( (): Form => {
-		if ( ! quickEditForm ) {
-			return { layout: { type: 'panel' }, fields: [] };
-		}
-		if ( ! isBulk ) {
+	// A bulk edit keeps only the form entries that support it. Filter the
+	// form, not the fields: an entry such as `discussion` is a group whose
+	// members (`comment_status`, `ping_status`) carry other ids.
+	const form = useMemo( (): Form | undefined => {
+		if ( ! quickEditForm || ! isBulk ) {
 			return quickEditForm;
 		}
 		return {
@@ -97,22 +114,34 @@ export function QuickEditModal( {
 	};
 	useEffect( () => {
 		setLocalEdits( {} );
+		pickedValues.current.clear();
 	}, [ postId ] );
 
-	const onSave = async () => {
-		for ( const id of postId ) {
-			editEntityRecord( 'postType', postType, id, localEdits );
+	const getEditsFor = async ( id: string ) => {
+		const post = await registry
+			.resolveSelect( coreDataStore )
+			.getEditedEntityRecord( 'postType', postType, id )
+			// Without the post there's nothing to replay the picks against,
+			// and its save reports the error.
+			.catch( () => undefined );
+		if ( ! post ) {
+			return localEdits;
 		}
+		return getEditsFromPickedValues( pickedValues.current, post );
+	};
 
-		if ( isBulk ) {
-			await Promise.allSettled(
-				postId.map( ( id ) =>
-					saveEditedEntityRecord( 'postType', postType, id )
-				)
-			);
-		} else {
-			await saveEditedEntityRecord( 'postType', postType, postId[ 0 ] );
-		}
+	const onSave = async () => {
+		// Compute every post's edits individually, then apply them.
+		const edits = await Promise.all( postId.map( getEditsFor ) );
+		postId.forEach( ( id, index ) => {
+			editEntityRecord( 'postType', postType, id, edits[ index ] );
+		} );
+
+		await Promise.allSettled(
+			postId.map( ( id ) =>
+				saveEditedEntityRecord( 'postType', postType, id )
+			)
+		);
 		onSaved?.();
 		closeModal?.();
 	};
@@ -134,7 +163,7 @@ export function QuickEditModal( {
 				/>
 			</div>
 			<div className="dataviews-action-modal__quick-edit-content">
-				{ hasFinishedResolution && (
+				{ hasFinishedResolution && form && (
 					<DataForm
 						data={ { ...record, ...localEdits } }
 						fields={ fields }
