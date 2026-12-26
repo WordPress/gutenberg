@@ -2,6 +2,10 @@ import { __ } from '@wordpress/i18n';
 import { useMediaEditor } from '../../state';
 import { useCropGestureHandlers } from '../../hooks/use-crop-gesture-handlers';
 import RotationRuler from '../rotation-ruler';
+import {
+	getFineRotationOffset,
+	getRotationForOffset,
+} from '../../utils/fine-rotation';
 
 export interface MediaEditorFineRotationProps {
 	/** Signal that a placement-oriented control is being adjusted. */
@@ -36,25 +40,22 @@ export default function MediaEditorFineRotation( {
 		commitOnKeyUp: false,
 	} );
 
-	// `setRotation` is an absolute-angle setter. When a single flip is active
-	// the visual direction inverts, so slider input must flip sign to match
-	// what the user sees. `snapRotate90` already handles this internally.
-	const baseAngle = Math.round( state.rotation / 90 ) * 90;
-	const singleFlip = state.flip.horizontal !== state.flip.vertical;
-	const visualDir = singleFlip ? -1 : 1;
-	const fineOffset = ( state.rotation - baseAngle ) * visualDir;
+	const fineOffset = getFineRotationOffset(
+		state.rotation,
+		state.flip,
+		maxRotationOffset
+	);
 
 	const handleRotationSlider = ( value: number ) => {
-		// Clamp strictly inside [-MAX, MAX). Exactly ±MAX lands state on a
-		// 90° midpoint and flips the derived baseAngle on the next render,
-		// causing subsequent events to spiral.
-		const EPS = 0.01;
-		const clamped = Math.max(
-			-maxRotationOffset + EPS,
-			Math.min( maxRotationOffset - EPS, value )
-		);
 		onPlacementControlInteraction?.();
-		setRotation( baseAngle + clamped * visualDir );
+		setRotation(
+			getRotationForOffset(
+				state.rotation,
+				state.flip,
+				value,
+				maxRotationOffset
+			)
+		);
 	};
 
 	return (

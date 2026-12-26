@@ -18,6 +18,7 @@ import type {
 } from '../hooks/use-image-editor';
 import { getImageFit, getRotatedBBox, getViewScale } from '../../core/camera';
 import { getImageCropBounds } from '../../core/containment';
+import { getCropRectForEditCrop } from '../../core/edit-crop';
 import { getOutputSize } from '../../get-output-size';
 import {
 	MAX_VIEW_SCALE,
@@ -37,6 +38,7 @@ import {
 	snapCropRectToSourcePixelGrid,
 	snapCropRectToSourcePixels,
 } from '../../core/source-region';
+import { CropPreviewOverlay } from './overlays/crop-preview-overlay';
 import { ViewportProvider, useViewport } from './viewport-provider';
 import { VISUALLY_HIDDEN_STYLE } from '../visually-hidden-style';
 
@@ -81,6 +83,16 @@ export interface ImageEditorCanvasProps {
 	 * centred, and the image pans and zooms under it.
 	 */
 	freeformCrop?: boolean;
+	/**
+	 * A proposed crop to show instead of the one in the state, in
+	 * fractions of the rotated image as in `ImageEdit.crop`. The dimming,
+	 * the grid and an outline are drawn there, and the crop area's own
+	 * outline and handles are hidden, so it reads as the crop having moved
+	 * rather than as a second thing drawn over it. The canvas only draws
+	 * it: it does not fit it to the image, apply it or clear it. Pass
+	 * `null` or leave it out to show the crop in the state.
+	 */
+	previewCrop?: NormalizedRect | null;
 	/** Focus the crop area when it mounts. Defaults to `false`. */
 	focusOnMount?: boolean;
 	/**
@@ -121,6 +133,7 @@ export interface ImageEditorCanvasProps {
  * @param root0.showDimming    Show dimming overlay outside crop.
  * @param root0.showDimensions Show live dimensions tooltip during resize.
  * @param root0.freeformCrop   Enable resize handles.
+ * @param root0.previewCrop    A proposed crop to show instead.
  * @param root0.focusOnMount   Focus the crop area on mount.
  * @param root0.disabled       Ignore all crop interaction.
  * @param root0.onImageLoaded  Image load callback.
@@ -138,6 +151,7 @@ function ImageEditorCanvasInner(
 		showDimming = true,
 		showDimensions = true,
 		freeformCrop = true,
+		previewCrop = null,
 		focusOnMount = false,
 		disabled = false,
 		onImageLoaded,
@@ -160,6 +174,13 @@ function ImageEditorCanvasInner(
 	} = controller;
 	// The controller owns the locked ratio (`setAspectRatio`).
 	const { aspectRatio } = state;
+	// The preview arrives as fractions of the rotated image; the overlays
+	// draw in the frame the state's own crop area is in.
+	const previewCropRect = useMemo(
+		() =>
+			previewCrop ? getCropRectForEditCrop( state, previewCrop ) : null,
+		[ previewCrop, state ]
+	);
 	const {
 		viewport: viewportState,
 		setViewportPan,
@@ -968,6 +989,7 @@ function ImageEditorCanvasInner(
 						'wp-image-editor__canvas--grid-interactive',
 					showInteractiveGrid && 'wp-image-editor__canvas--show-grid',
 					settling && 'wp-image-editor__canvas--settling',
+					previewCropRect && 'wp-image-editor__canvas--previewing',
 					// Marks the canvas as in keyboard-interaction mode.
 					// CSS uses :focus on the canvas to show the stencil
 					// outline and :focus on a handle to show its ring,
@@ -1018,10 +1040,13 @@ function ImageEditorCanvasInner(
 						draggable={ false }
 					/>
 
-					{ /* Dimming overlay outside the crop area */ }
+					{ /* Dimming overlay outside the crop area. Follows the
+					     preview rect when one is active so the framed area
+					     reads as "the crop moved" rather than a separate
+					     overlay on top of the still-framed original. */ }
 					{ showDimming && (
 						<DimmingOverlay
-							cropRect={ state.cropRect }
+							cropRect={ previewCropRect ?? state.cropRect }
 							containerSize={ canvasSize }
 							imageSize={ scaledVisualSize }
 							transition={ settleStencilTransition }
@@ -1038,7 +1063,7 @@ function ImageEditorCanvasInner(
 						onResizeEnd={ handleResizeEnd }
 						onEscape={ handleEscape }
 						aspectRatio={ aspectRatio }
-						freeformCrop={ freeformCrop }
+						freeformCrop={ previewCropRect ? false : freeformCrop }
 						isResizeDisabled={ isTouchPinching || disabled }
 						stencilTransition={ settleStencilTransition }
 						cropBounds={ cropBounds }
@@ -1047,10 +1072,12 @@ function ImageEditorCanvasInner(
 						keyboardResizeStep={ keyboardResizeStep }
 					/>
 
-					{ /* Rule-of-thirds grid */ }
+					{ /* Rule-of-thirds grid. Follows the preview rect when
+					     one is active so the framing reads as "the crop
+					     moved" together with the dimming overlay. */ }
 					{ ( showGrid === true || isInteractiveGrid ) && (
 						<GridOverlay
-							cropRect={ state.cropRect }
+							cropRect={ previewCropRect ?? state.cropRect }
 							containerSize={ canvasSize }
 							imageSize={ scaledVisualSize }
 						/>
@@ -1065,6 +1092,14 @@ function ImageEditorCanvasInner(
 							activeHandle={ activeHandle }
 							outputWidth={ outputSize.width }
 							outputHeight={ outputSize.height }
+						/>
+					) }
+
+					{ previewCropRect && (
+						<CropPreviewOverlay
+							cropRect={ previewCropRect }
+							containerSize={ canvasSize }
+							imageSize={ scaledVisualSize }
 						/>
 					) }
 				</div>

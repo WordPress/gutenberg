@@ -4,6 +4,7 @@ import { Icon, getAspectRatioIcon } from '@wordpress/icons';
 import type { AspectRatioPreset } from '../../state/aspect-ratio-presets';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorImageControls from '../media-editor-image-controls';
+import CropAdvancedPanel from './crop-advanced-panel';
 
 export interface MediaEditorCropPanelProps {
 	/**
@@ -14,6 +15,8 @@ export interface MediaEditorCropPanelProps {
 	aspectRatioValue: string;
 	/** Setter for the aspect-ratio preset value. */
 	onAspectRatioChange: ( value: string ) => void;
+	/** Signal that a placement-oriented control is being adjusted. */
+	onPlacementControlInteraction?: () => void;
 	/** Aspect-ratio presets to display in the selector. */
 	aspectRatioOptions: AspectRatioPreset[];
 	/** Disable every control in the panel while the edit is saving. */
@@ -27,12 +30,14 @@ export interface MediaEditorCropPanelProps {
  * @param props
  * @param props.aspectRatioValue
  * @param props.onAspectRatioChange
+ * @param props.onPlacementControlInteraction
  * @param props.aspectRatioOptions
  * @param props.disabled
  */
 export default function MediaEditorCropPanel( {
 	aspectRatioValue,
 	onAspectRatioChange,
+	onPlacementControlInteraction,
 	aspectRatioOptions,
 	disabled = false,
 }: MediaEditorCropPanelProps ) {
@@ -103,6 +108,10 @@ export default function MediaEditorCropPanel( {
 					</SelectControl.Item>
 				) ) }
 			</SelectControl>
+			<CropAdvancedPanel
+				onPlacementControlInteraction={ onPlacementControlInteraction }
+				disabled={ disabled }
+			/>
 		</Stack>
 	);
 }
