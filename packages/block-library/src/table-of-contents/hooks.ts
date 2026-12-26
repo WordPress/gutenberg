@@ -13,18 +13,39 @@ const EMPTY_ARRAY: HeadingData[] = [];
  * Flattens a block tree in document order, the same order the server walks
  * the post content in.
  *
+ * Blocks omitted from the published content are left out with their inner
+ * blocks.
+ *
  * @param blocks Blocks to flatten.
  *
  * @return Flat list of blocks.
  */
 function flattenBlocks( blocks: Block[] ): Block[] {
-	return blocks.flatMap( ( block ) => [
-		block,
-		...flattenBlocks( block.innerBlocks ?? [] ),
-	] );
+	return blocks.flatMap( ( block ) => {
+		const metadata = block.attributes?.metadata as
+			{ blockVisibility?: unknown } | undefined;
+
+		if ( metadata?.blockVisibility === false ) {
+			return [];
+		}
+
+		return [ block, ...flattenBlocks( block.innerBlocks ?? [] ) ];
+	} );
 }
 
-function getLatestHeadings(
+/**
+ * Returns the headings to list from a block tree.
+ *
+ * @param blocks                         Blocks of the post.
+ * @param clientId                       Table of Contents block client ID.
+ * @param permalink                      Post permalink.
+ * @param options
+ * @param options.onlyIncludeCurrentPage Whether to only include headings from the current page.
+ * @param options.maxLevel               Maximum heading level to include.
+ *
+ * @return Heading data.
+ */
+export function getLatestHeadings(
 	blocks: Block[],
 	clientId: string,
 	permalink: unknown,
