@@ -13,6 +13,10 @@
 
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 
+### Bug Fixes
+
+-   Type declarations: Stop inlining React DOM attribute types into the published declarations of component hooks and polymorphic components, so they no longer reference React 19-only types ([#84526](https://github.com/WordPress/gutenberg/pull/84526)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).

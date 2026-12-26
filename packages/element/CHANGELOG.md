@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `RawHTML`: Declare the return type as `React.ReactElement`, so the published type declarations no longer inline the `div` attribute types of the `@types/react` version used at build time ([#84526](https://github.com/WordPress/gutenberg/pull/84526)).
+
 ## 10.4.0 (2026-12-16)
 
 ## 10.3.0 (2026-12-02)
