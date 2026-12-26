@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { BlockEditorKeyboardShortcuts } from '@wordpress/block-editor';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { isAppleOS } from '@wordpress/keycodes';
+import { useCanSuggest } from '../suggestion-mode/gate';
 
 /**
  * Component for registering editor keyboard shortcuts.
@@ -12,7 +13,9 @@ import { isAppleOS } from '@wordpress/keycodes';
  */
 function EditorKeyboardShortcutsRegister() {
 	// Registering the shortcuts.
-	const { registerShortcut } = useDispatch( keyboardShortcutsStore );
+	const { registerShortcut, unregisterShortcut } = useDispatch(
+		keyboardShortcutsStore
+	);
 	useEffect( () => {
 		registerShortcut( {
 			name: 'core/editor/toggle-mode',
@@ -152,6 +155,48 @@ function EditorKeyboardShortcutsRegister() {
 			],
 		} );
 	}, [ registerShortcut ] );
+
+	/*
+	 * The intent shortcuts follow the same gate as the Mode menu and the
+	 * shortcut handlers. Registration is what lists a shortcut in the
+	 * Keyboard Shortcuts help modal, so a post type without notes support,
+	 * such as `wp_template`, must not register them.
+	 *
+	 * The cleanup matters because the shortcuts store outlives this
+	 * component: a registration left behind would keep advertising the
+	 * shortcuts to whatever mounts next.
+	 */
+	const canSuggest = useCanSuggest();
+	useEffect( () => {
+		if ( ! canSuggest ) {
+			return;
+		}
+
+		registerShortcut( {
+			name: 'core/editor/intent-edit',
+			category: 'global',
+			description: __( 'Switch to Editing.' ),
+			keyCombination: {
+				modifier: 'secondary',
+				character: 'z',
+			},
+		} );
+
+		registerShortcut( {
+			name: 'core/editor/intent-suggest',
+			category: 'global',
+			description: __( 'Switch to Suggesting.' ),
+			keyCombination: {
+				modifier: 'secondary',
+				character: 'x',
+			},
+		} );
+
+		return () => {
+			unregisterShortcut( 'core/editor/intent-edit' );
+			unregisterShortcut( 'core/editor/intent-suggest' );
+		};
+	}, [ canSuggest, registerShortcut, unregisterShortcut ] );
 
 	return <BlockEditorKeyboardShortcuts.Register />;
 }

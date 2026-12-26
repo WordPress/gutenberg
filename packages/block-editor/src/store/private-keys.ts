@@ -18,6 +18,8 @@ export const isNavigationPostEditorKey = Symbol( 'isNavigationPostEditor' );
 export const mediaUploadOnSuccessKey = Symbol( 'mediaUploadOnSuccess' );
 export const mediaSideloadFromUrlKey = Symbol( 'mediaSideloadFromUrl' );
 export const openMediaEditorModalKey = Symbol( 'openMediaEditorModal' );
+export const prepareCopiedBlocksKey = Symbol( 'prepareCopiedBlocks' );
+export const isSuggestingKey = Symbol( 'isSuggesting' );
 
 /** Extends the range of a per-block selection while keeping selected blocks outside it. */
 export const extendSelectionKey = Symbol( 'extendSelection' );

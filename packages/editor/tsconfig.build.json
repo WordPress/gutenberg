@@ -10,6 +10,7 @@
 	},
 	"references": [
 		{ "path": "../a11y/tsconfig.build.json" },
+		{ "path": "../annotations/tsconfig.build.json" },
 		{ "path": "../api-fetch/tsconfig.build.json" },
 		{ "path": "../blob/tsconfig.build.json" },
 		{ "path": "../block-editor/tsconfig.build.json" },

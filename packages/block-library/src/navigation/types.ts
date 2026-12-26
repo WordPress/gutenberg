@@ -493,6 +493,7 @@ export interface NavigationBlockContextValue {
 }
 
 export interface UnsavedInnerBlocksSelectResult {
+	isSuggesting?: boolean;
 	isSaving?: boolean;
 	hasResolvedAllNavigationMenus?: boolean;
 }
