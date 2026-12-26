@@ -18,6 +18,7 @@
 
 ### Internal
 
+-   Keep the `string` value types of the internal `ValidatedComboboxControl` with the generic `ComboboxControl` types ([#88253](https://github.com/WordPress/gutenberg/pull/88253)).
 -   Remove unused internal hooks, components, constants, re-exports and refs ([#88776](https://github.com/WordPress/gutenberg/pull/88776)).
 
 ## 22.3.0 (2026-12-16)
