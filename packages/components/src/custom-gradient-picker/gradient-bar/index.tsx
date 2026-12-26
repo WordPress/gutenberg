@@ -5,6 +5,7 @@ import ControlPoints from './control-points';
 import { getHorizontalRelativeGradientPosition } from './utils';
 import { MINIMUM_DISTANCE_BETWEEN_INSERTER_AND_POINT } from './constants';
 import type {
+	ControlPoint,
 	CustomGradientBarProps,
 	CustomGradientBarReducerState,
 	CustomGradientBarReducerAction,
@@ -32,10 +33,10 @@ const customGradientBarReducer = (
 			}
 			break;
 		case 'OPEN_INSERTER':
-			if ( state.id === 'MOVING_INSERTER' ) {
+			if ( state.id === 'IDLE' || state.id === 'MOVING_INSERTER' ) {
 				return {
 					id: 'INSERTING_CONTROL_POINT',
-					insertPosition: state.insertPosition,
+					insertPosition: action.insertPosition,
 				};
 			}
 			break;
@@ -66,6 +67,28 @@ const customGradientBarReducer = (
 const customGradientBarReducerInitialState: CustomGradientBarIdleState = {
 	id: 'IDLE',
 };
+
+// Without a pointer, use the widest gap that allows the same clearance
+// as the hover inserter. The two ends of the bar need no clearance.
+function getKeyboardInsertPosition( points: ControlPoint[] ) {
+	const distance = MINIMUM_DISTANCE_BETWEEN_INSERTER_AND_POINT;
+	const positions = points
+		.map( ( point ) => point.position )
+		.sort( ( a, b ) => a - b );
+	let start = 0;
+	let widest = -1;
+	let position;
+	for ( const stop of [ ...positions, 100 + distance ] ) {
+		const end = Math.min( 100, stop - distance );
+		const gap = end - start;
+		if ( gap >= 0 && gap > widest ) {
+			widest = gap;
+			position = Math.round( ( start + end ) / 2 );
+		}
+		start = Math.max( 0, stop + distance );
+	}
+	return position;
+}
 
 export default function CustomGradientBar( {
 	background,
@@ -120,12 +143,21 @@ export default function CustomGradientBar( {
 	const isMovingInserter = gradientBarState.id === 'MOVING_INSERTER';
 	const isInsertingControlPoint =
 		gradientBarState.id === 'INSERTING_CONTROL_POINT';
+	let insertPosition: number | undefined;
+	if ( isMovingInserter || isInsertingControlPoint ) {
+		insertPosition = gradientBarState.insertPosition;
+	} else if ( gradientBarState.id === 'IDLE' && ! disableInserter ) {
+		insertPosition = getKeyboardInsertPosition( controlPoints );
+	}
 
 	return (
 		<div
 			className={ clsx(
 				'components-custom-gradient-picker__gradient-bar',
-				{ 'has-gradient': hasGradient }
+				{
+					'has-gradient': hasGradient,
+					'is-idle': gradientBarState.id === 'IDLE',
+				}
 			) }
 			onMouseEnter={ onMouseEnterAndMove }
 			onMouseMove={ onMouseEnterAndMove }
@@ -142,28 +174,28 @@ export default function CustomGradientBar( {
 				ref={ gradientMarkersContainerDomRef }
 				className="components-custom-gradient-picker__markers-container"
 			>
-				{ ! disableInserter &&
-					( isMovingInserter || isInsertingControlPoint ) && (
-						<ControlPoints.InsertPoint
-							__experimentalIsRenderedInSidebar={
-								__experimentalIsRenderedInSidebar
-							}
-							disableAlpha={ disableAlpha }
-							insertPosition={ gradientBarState.insertPosition }
-							value={ controlPoints }
-							onChange={ onChange }
-							onOpenInserter={ () => {
-								gradientBarStateDispatch( {
-									type: 'OPEN_INSERTER',
-								} );
-							} }
-							onCloseInserter={ () => {
-								gradientBarStateDispatch( {
-									type: 'CLOSE_INSERTER',
-								} );
-							} }
-						/>
-					) }
+				{ ! disableInserter && insertPosition !== undefined && (
+					<ControlPoints.InsertPoint
+						__experimentalIsRenderedInSidebar={
+							__experimentalIsRenderedInSidebar
+						}
+						disableAlpha={ disableAlpha }
+						insertPosition={ insertPosition }
+						value={ controlPoints }
+						onChange={ onChange }
+						onOpenInserter={ () => {
+							gradientBarStateDispatch( {
+								type: 'OPEN_INSERTER',
+								insertPosition,
+							} );
+						} }
+						onCloseInserter={ () => {
+							gradientBarStateDispatch( {
+								type: 'CLOSE_INSERTER',
+							} );
+						} }
+					/>
+				) }
 				<ControlPoints
 					__experimentalIsRenderedInSidebar={
 						__experimentalIsRenderedInSidebar

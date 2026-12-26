@@ -1,6 +1,10 @@
 import clsx from 'clsx';
 import { colord } from 'colord';
-import { useInstanceId, useIsomorphicLayoutEffect } from '@wordpress/compose';
+import {
+	useInstanceId,
+	useIsomorphicLayoutEffect,
+	usePrevious,
+} from '@wordpress/compose';
 import {
 	forwardRef,
 	useEffect,
@@ -190,6 +194,32 @@ function ControlPoints( {
 	}, [] );
 
 	const buttonsRef = useRef< ( HTMLButtonElement | null )[] >( [] );
+	// When the picker closes the inserted point replaces the inserter.
+	// Leave focus alone if the user moved to another control.
+	const insertedPosition = usePrevious( ignoreMarkerPosition );
+	useIsomorphicLayoutEffect( () => {
+		if (
+			insertedPosition === undefined ||
+			ignoreMarkerPosition !== undefined
+		) {
+			return;
+		}
+		const index = controlPoints.findIndex(
+			( point ) => point.position === insertedPosition
+		);
+		const button = buttonsRef.current[ index ];
+		const doc = button?.ownerDocument;
+		if (
+			doc &&
+			( doc.activeElement === doc.body ||
+				doc.activeElement?.closest(
+					'.components-custom-gradient-picker__inserter'
+				) )
+		) {
+			button?.focus();
+		}
+	}, [ controlPoints, ignoreMarkerPosition, insertedPosition ] );
+
 	const keyboardMoveRef = useRef<
 		| { button: HTMLButtonElement; index: number; position: number }
 		| undefined
@@ -416,6 +446,7 @@ function InsertPoint( {
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<Button
 					__next40pxDefaultSize
+					aria-label={ __( 'Add control point' ) }
 					aria-expanded={ isOpen }
 					aria-haspopup="true"
 					onClick={ () => {
