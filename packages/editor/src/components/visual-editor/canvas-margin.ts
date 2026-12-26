@@ -9,7 +9,7 @@ export const CanvasMargin = createSlotFill( Symbol( 'EditorCanvasMargin' ) );
 // Reserved widths by the minimum canvas width that fits them. Keep in sync
 // with `style.scss`.
 export const FULL_TIER = { minCanvasWidth: 880, width: 280 };
-const COMPACT_TIER = { minCanvasWidth: 482, width: 82 };
+export const COMPACT_TIER = { minCanvasWidth: 482, width: 82 };
 
 /**
  * Returns the CSS that reserves the margin inside the canvas, so it gets the
