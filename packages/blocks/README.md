@@ -538,6 +538,7 @@ _Parameters_
     - 'INLINE': Always handle as inline content, and return string.
     - 'BLOCKS': Always handle as blocks, and return array of blocks.
 - _options.tagName_ `RawHandlerOptions[ 'tagName' ]`: The tag into which content will be inserted.
+- _options.convertMarkdown_ `RawHandlerOptions[ 'convertMarkdown' ]`: Whether to convert Markdown in plain text. Default true.
 
 _Returns_
 
