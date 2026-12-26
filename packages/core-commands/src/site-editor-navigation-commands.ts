@@ -124,6 +124,7 @@ const getNavigationCommandLoaderPerPostType = (
 ): CommandLoaderHook =>
 	function useNavigationCommandLoader( { search } ) {
 		const history = useHistory();
+		const isClassicSiteEditor = isInClassicSiteEditor();
 		const { isBlockBasedTheme, canCreateTemplate } = useSelect(
 			( select ) => {
 				return {
@@ -202,29 +203,34 @@ const getNavigationCommandLoaderPerPostType = (
 					};
 				}
 
-				const isSiteEditor = isInSiteEditor();
+				const classicPath = `/${ postType }/${ record.id }`;
 
 				return {
 					...command,
 					callback: ( { close } ) => {
-						if ( isSiteEditor ) {
-							history.navigate(
-								`/${ postType }/${ record.id }?canvas=edit`
-							);
+						if ( isClassicSiteEditor ) {
+							history.navigate( `${ classicPath }?canvas=edit` );
 						} else {
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
-								{
-									p: `/${ postType }/${ record.id }`,
-									canvas: 'edit',
-								}
+								window.__experimentalExtensibleSiteEditor
+									? {
+											p: `/types/${ postType }/edit/${ record.id }`,
+										}
+									: { p: classicPath, canvas: 'edit' }
 							);
 						}
 						close();
 					},
 				};
 			} );
-		}, [ canCreateTemplate, records, isBlockBasedTheme, history ] );
+		}, [
+			canCreateTemplate,
+			records,
+			isBlockBasedTheme,
+			history,
+			isClassicSiteEditor,
+		] );
 
 		return {
 			commands,
