@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { select } from '@wordpress/data';
 import getNavigationMenuLabel from '../get-navigation-menu-label';
+import { getNavigationMenusBySlugArgs } from '../constants';
 
 vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -10,6 +11,8 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 describe( 'getNavigationMenuLabel', () => {
 	const getEntityRecord = vi.fn();
 	const getEditedEntityRecord = vi.fn();
+	const getEntityRecords = vi.fn();
+	const hasStartedResolution = vi.fn();
 	const canUser = vi.fn();
 
 	beforeEach( () => {
@@ -18,6 +21,8 @@ describe( 'getNavigationMenuLabel', () => {
 			canUser,
 			getEntityRecord,
 			getEditedEntityRecord,
+			getEntityRecords,
+			hasStartedResolution,
 		} as unknown as ReturnType< typeof select > );
 	} );
 
@@ -73,5 +78,78 @@ describe( 'getNavigationMenuLabel', () => {
 			'update',
 			expect.anything()
 		);
+	} );
+
+	describe( 'slug references', () => {
+		const slugWindow = window as Window & {
+			__experimentalNavigationMenuSlugs?: boolean;
+		};
+
+		const encodedMenu = {
+			id: 12,
+			slug: '%e4%bd%a0%e5%a5%bd',
+			status: 'publish',
+			title: { rendered: 'Saved title' },
+		};
+
+		beforeEach( () => {
+			slugWindow.__experimentalNavigationMenuSlugs = true;
+			canUser.mockImplementation( ( action ) => action === 'create' );
+		} );
+
+		afterEach( () => {
+			delete slugWindow.__experimentalNavigationMenuSlugs;
+		} );
+
+		it( 'labels a menu that only the server resolved', () => {
+			const slugQueryArgs =
+				getNavigationMenusBySlugArgs( '\u4f60\u597d' );
+			hasStartedResolution.mockReturnValue( true );
+			// The loaded menus cannot match the percent encoded slug.
+			getEntityRecords.mockImplementation( ( ...args ) =>
+				JSON.stringify( args ) === JSON.stringify( slugQueryArgs )
+					? [ encodedMenu ]
+					: []
+			);
+			getEditedEntityRecord.mockReturnValue( { title: 'Saved title' } );
+
+			expect( getNavigationMenuLabel( { slug: '\u4f60\u597d' } ) ).toBe(
+				'Saved title'
+			);
+			expect( getEditedEntityRecord ).toHaveBeenCalledWith(
+				'postType',
+				'wp_navigation',
+				encodedMenu.id
+			);
+		} );
+
+		it( 'does not ask the server for the slug itself', () => {
+			hasStartedResolution.mockReturnValue( false );
+			getEntityRecords.mockReturnValue( [] );
+
+			expect(
+				getNavigationMenuLabel( { slug: '\u4f60\u597d' } )
+			).toBeUndefined();
+			expect( getEntityRecords ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'uses the edited title of the menu the slug resolves to', () => {
+			hasStartedResolution.mockReturnValue( false );
+			getEntityRecords.mockReturnValue( [
+				{
+					id: 5,
+					slug: 'header',
+					status: 'publish',
+					title: { rendered: 'Saved title' },
+				},
+			] );
+			getEditedEntityRecord.mockReturnValue( {
+				title: 'Unsaved &amp; renamed',
+			} );
+
+			expect( getNavigationMenuLabel( { slug: 'header' } ) ).toBe(
+				'Unsaved & renamed'
+			);
+		} );
 	} );
 } );

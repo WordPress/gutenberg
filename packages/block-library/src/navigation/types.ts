@@ -57,6 +57,7 @@ export interface UseNavigationNoticeOptions {
 
 export interface NavigationMenuRecord {
 	id: number;
+	slug?: string;
 	status?: string;
 	title?: {
 		raw?: string;
@@ -65,10 +66,19 @@ export interface NavigationMenuRecord {
 	[ key: string ]: unknown;
 }
 
+export interface CreateNavigationMenuOptions {
+	/**
+	 * The slug the created Navigation Menu should adopt, so that a block
+	 * referencing its menu by slug resolves to it.
+	 */
+	slug?: string;
+}
+
 export type CreateNavigationMenuFn = (
 	title?: string | null,
 	blocks?: Block[],
-	postStatus?: string
+	postStatus?: string,
+	options?: CreateNavigationMenuOptions
 ) => Promise< NavigationMenuRecord >;
 
 export interface AccessibleDescriptionProps {
