@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useState, memo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -99,6 +100,7 @@ const getCommentsPlaceholder = ( {
  * @param props.firstCommentId     - ID of the first comment in the array.
  * @param props.blocks             - Array of blocks returned from
  *                                 getBlocks() in parent .
+ * @param props.layoutClassNames   - Layout classes to repeat on reply lists.
  * @return Inner blocks of the Comment Template
  */
 function CommentTemplateInnerBlocks( {
@@ -107,8 +109,12 @@ function CommentTemplateInnerBlocks( {
 	setActiveCommentId,
 	firstCommentId,
 	blocks,
+	layoutClassNames,
 }: CommentTemplateInnerBlocksProps ) {
-	const { children, ...innerBlocksProps } = useInnerBlocksProps( {} );
+	const { children, ...innerBlocksProps } = useInnerBlocksProps(
+		{},
+		{ __unstableDisableLayoutClassNames: true }
+	);
 
 	return (
 		<li { ...innerBlocksProps }>
@@ -134,6 +140,13 @@ function CommentTemplateInnerBlocks( {
 			{ comment?.children?.length! > 0 ? (
 				<CommentsList
 					comments={ comment.children! }
+					blockProps={ {
+						className: clsx(
+							'wp-block-comment-template__replies',
+							layoutClassNames
+						),
+					} }
+					layoutClassNames={ layoutClassNames }
 					activeCommentId={ activeCommentId }
 					setActiveCommentId={ setActiveCommentId }
 					blocks={ blocks }
@@ -192,6 +205,7 @@ const MemoizedCommentTemplatePreview = memo( CommentTemplatePreview );
  * @param props.blocks             - Array of blocks returned from getBlocks() in parent.
  * @param props.firstCommentId     - The ID of the first comment in the array of
  *                                 comment objects.
+ * @param props.layoutClassNames   - Layout classes to repeat on reply lists.
  * @return List of comments.
  */
 const CommentsList = ( {
@@ -201,6 +215,7 @@ const CommentsList = ( {
 	setActiveCommentId,
 	blocks,
 	firstCommentId,
+	layoutClassNames,
 }: CommentsListProps ) => (
 	<ol { ...blockProps }>
 		{ comments &&
@@ -222,6 +237,7 @@ const CommentsList = ( {
 						setActiveCommentId={ setActiveCommentId }
 						blocks={ blocks }
 						firstCommentId={ firstCommentId }
+						layoutClassNames={ layoutClassNames }
 					/>
 				</BlockContextProvider>
 			) ) }
@@ -231,10 +247,12 @@ const CommentsList = ( {
 export default function CommentTemplateEdit( {
 	clientId,
 	context: { postId },
+	__unstableLayoutClassNames: layoutClassNames,
 }: BlockEditProps< Record< string, unknown > > & {
 	context: CommentTemplateBlockContext;
+	__unstableLayoutClassNames?: string;
 } ) {
-	const blockProps = useBlockProps();
+	const blockProps = useBlockProps( { className: layoutClassNames } );
 
 	const [ activeCommentId, setActiveCommentId ] = useState<
 		number | undefined
@@ -309,6 +327,7 @@ export default function CommentTemplateEdit( {
 		<CommentsList
 			comments={ commentTree! }
 			blockProps={ blockProps }
+			layoutClassNames={ layoutClassNames }
 			blocks={ blocks }
 			activeCommentId={ activeCommentId }
 			setActiveCommentId={ setActiveCommentId }
