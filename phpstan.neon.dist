@@ -182,14 +182,6 @@ parameters:
 			message: '#^Action callback returns .+ but should not return anything\.$#'
 			identifier: return.void
 			reportUnmatched: false
-
-		# wp_get_color_classes_and_styles() is new in WordPress Core: https://github.com/WordPress/wordpress-develop/pull/14094
-		# Remove this entry once the WordPress stubs are generated from a Core revision that includes it.
-		-
-			message: '#^Function wp_get_color_classes_and_styles not found\.$#'
-			identifier: function.notFound
-			path: packages/block-library/src/calendar/index.php
-
 		# wp_get_shadow_classes_and_styles() is new in WordPress Core: https://github.com/WordPress/wordpress-develop/pull/14094
 		# Remove this entry once the WordPress stubs are generated from a Core revision that includes it.
 		-
@@ -256,6 +248,10 @@ parameters:
 			message: '#^Function wp_get_block_supports_classes_and_styles not found\.$#'
 			identifier: function.notFound
 			path: packages/block-library/src/avatar/index.php
+		-
+			message: '#^Function wp_get_block_supports_classes_and_styles not found\.$#'
+			identifier: function.notFound
+			path: packages/block-library/src/calendar/index.php
 		-
 			message: '#^Function wp_get_block_supports_classes_and_styles not found\.$#'
 			identifier: function.notFound
