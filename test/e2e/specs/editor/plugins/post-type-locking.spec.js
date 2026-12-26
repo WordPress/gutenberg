@@ -337,7 +337,7 @@ test.describe( 'Post-type locking', () => {
 			// Verify the block switcher exists.
 			await expect( blockSwitcher ).toHaveAttribute(
 				'aria-haspopup',
-				'true'
+				'menu'
 			);
 
 			// Verify the correct block transforms appear.
@@ -346,10 +346,14 @@ test.describe( 'Post-type locking', () => {
 				page
 					.getByRole( 'menu', { name: 'Paragraph', exact: true } )
 					.getByRole( 'menuitem' )
+			).toHaveText( [ 'Heading', 'List', 'Quote', 'More…' ] );
+
+			await page.getByRole( 'menuitem', { name: 'More…' } ).click();
+			await expect(
+				page
+					.getByRole( 'menu', { name: 'More…', exact: true } )
+					.getByRole( 'menuitem' )
 			).toHaveText( [
-				'Heading',
-				'List',
-				'Quote',
 				'Buttons',
 				'Code',
 				'Columns',
