@@ -1,5 +1,11 @@
 export interface PostContentAttributes {
 	tagName: string;
+	dropCap?: boolean;
+	style?: {
+		typography?: {
+			textAlign?: string;
+		};
+	};
 	[ key: string ]: unknown;
 }
 
