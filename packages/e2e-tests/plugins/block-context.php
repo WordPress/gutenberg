@@ -40,6 +40,26 @@ function gutenberg_test_register_context_blocks() {
 	);
 
 	register_block_type(
+		'gutenberg/test-post-context-provider',
+		array(
+			'attributes'            => array(
+				'postId'   => array(
+					'type' => 'number',
+				),
+				'postType' => array(
+					'type'    => 'string',
+					'default' => 'post',
+				),
+			),
+			'provides_context'      => array(
+				'postId'   => 'postId',
+				'postType' => 'postType',
+			),
+			'editor_script_handles' => array( 'gutenberg-test-block-context' ),
+		)
+	);
+
+	register_block_type(
 		'gutenberg/test-context-consumer',
 		array(
 			'uses_context'          => array(

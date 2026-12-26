@@ -264,16 +264,10 @@ async function pinAsideOffScreen( page ) {
 
 // Two Template Parts backed by different entities are two inner block
 // controllers. An undo that reverts an edit in one of them while the caret sits
-// in the other should bring the caret back to the reverted block, the way it
-// does for blocks at the root of the document.
-//
-// It does not yet: a nested controller only restores the selection recorded
-// on the root record, which an undo of its own entity never changes. This is
-// unrelated to duplicated containers and predates
-// https://github.com/WordPress/gutenberg/pull/82706, which documents it as out
-// of scope. Once that is fixed, the guard that pull request adds would still
-// stop the restore: it counts two Template Parts as copies of each other
-// whatever their slugs, so it would also need to tell them apart.
+// in the other brings the caret back to the reverted block, the way it does for
+// blocks at the root of the document. An undo of a Template Part's own entity
+// never changes the selection recorded on the root record, so the Template Part
+// restores the selection it recorded when it sent the edit out.
 test.describe( 'undo across containers of different entities', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
@@ -294,7 +288,7 @@ test.describe( 'undo across containers of different entities', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
-	test.fixme( 'returns the caret to the reverted container', async ( {
+	test( 'returns the caret to the reverted container', async ( {
 		admin,
 		editor,
 		page,
@@ -335,32 +329,29 @@ test.describe( 'undo across containers of different entities', () => {
 			.poll( containerTexts )
 			.toEqual( [ 'Part A text-a', 'Part B text' ] );
 
+		// Only click into the second container: typing there too is not
+		// recorded as an undo level of its own, on trunk as here, which is a
+		// separate bug in the undo history.
 		await editor.canvas
 			.getByRole( 'document', { name: 'Block: Part B' } )
 			.click();
 		await partB.click();
-		await pageUtils.pressKeys( 'End' );
-		await page.keyboard.type( '-b' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const { getSelectedBlockClientId, getBlockAttributes } =
+						window.wp.data.select( 'core/block-editor' );
+					return getBlockAttributes(
+						getSelectedBlockClientId()
+					)?.content?.toString?.();
+				} )
+			)
+			.toBe( 'Part B text' );
+
+		await pageUtils.pressKeys( 'primary+z' );
 		await expect
 			.poll( containerTexts )
-			.toEqual( [ 'Part A text-a', 'Part B text-b' ] );
-
-		// Typing coalesces into undo levels on a timer, so the number of
-		// levels the two edits produce is not fixed. Undo until the first
-		// container's edit is gone rather than assuming a count.
-		let reverted = false;
-		for ( let i = 0; i < 8 && ! reverted; i++ ) {
-			await pageUtils.pressKeys( 'primary+z' );
-			try {
-				await expect
-					.poll( containerTexts, { timeout: 1000 } )
-					.toEqual( [ 'Part A text', 'Part B text' ] );
-				reverted = true;
-			} catch {
-				// Not there yet; undo again.
-			}
-		}
-		expect( reverted ).toBe( true );
+			.toEqual( [ 'Part A text', 'Part B text' ] );
 
 		// The caret was in the second container and has to follow the undo
 		// into the first one.
@@ -373,6 +364,146 @@ test.describe( 'undo across containers of different entities', () => {
 				: null;
 		} );
 		expect( selected ).toBe( 'Part A text' );
+
+		// The first container's field has focus, with the caret where the
+		// undone typing started rather than at the start of the paragraph.
+		await page.keyboard.type( '!' );
+		await expect
+			.poll( containerTexts )
+			.toEqual( [ 'Part A text!', 'Part B text' ] );
+	} );
+
+	test( 'keeps focus on the Undo button when it moves the selection to another container', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await insertParts( { admin, editor } );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part A' } )
+			.click();
+		await editor.canvas.getByText( 'Part A text' ).click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( '-a' );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part B' } )
+			.click();
+		await editor.canvas.getByText( 'Part B text' ).click();
+
+		const undoButton = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Undo' } );
+		await undoButton.focus();
+		await page.keyboard.press( 'Enter' );
+		await expect(
+			editor.canvas.getByText( 'Part A text', { exact: true } )
+		).toBeVisible();
+
+		// A keyboard user can press the button again.
+		await expect( undoButton ).toBeFocused();
+	} );
+
+	test( 'returns the caret to the edited field of a block with several fields', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		requestUtils,
+	} ) => {
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/template-parts/emptytheme//part-a',
+			data: {
+				content:
+					'<!-- wp:paragraph --><p>Part A text</p><!-- /wp:paragraph -->' +
+					'<!-- wp:pullquote --><figure class="wp-block-pullquote"><blockquote><p>Quote text</p><cite>Citation text</cite></blockquote></figure><!-- /wp:pullquote -->',
+			},
+		} );
+		await insertParts( { admin, editor } );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part A' } )
+			.click();
+		await editor.canvas.getByText( 'Citation text' ).click();
+		await pageUtils.pressKeys( 'End' );
+		await page.keyboard.type( '-c' );
+		await expect(
+			editor.canvas.getByText( 'Citation text-c' )
+		).toBeVisible();
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part B' } )
+			.click();
+		await editor.canvas.getByText( 'Part B text' ).click();
+
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect(
+			editor.canvas.getByText( 'Citation text', { exact: true } )
+		).toBeVisible();
+
+		// The caret goes back to the citation, where the edit was made,
+		// not to the quote text.
+		await page.keyboard.type( '!' );
+		await expect(
+			editor.canvas.getByText( 'Citation text!', { exact: true } )
+		).toBeVisible();
+		await expect(
+			editor.canvas.getByText( 'Quote text', { exact: true } )
+		).toBeVisible();
+	} );
+
+	test( 'returns the caret to where a redone edit ended after Backspace', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await insertParts( { admin, editor } );
+
+		const partA = editor.canvas.getByText( 'Part A text' );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part A' } )
+			.click();
+		await partA.click();
+		await pageUtils.pressKeys( 'End' );
+		// Removing an empty paragraph with Backspace leaves an edge
+		// position of -1 in the store, which the next edit records.
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.press( 'Backspace' );
+		await pageUtils.pressKeys( 'Home' );
+		await pageUtils.pressKeys( 'ArrowRight', { times: 4 } );
+		await page.keyboard.type( 'Q' );
+		await expect(
+			editor.canvas.getByText( 'PartQ A text', { exact: true } )
+		).toBeVisible();
+
+		const partB = editor.canvas.getByText( 'Part B text' );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part B' } )
+			.click();
+		await partB.click();
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect(
+			editor.canvas.getByText( 'Part A text', { exact: true } )
+		).toBeVisible();
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part B' } )
+			.click();
+		await partB.click();
+		await pageUtils.pressKeys( 'primary+shift+z' );
+		await expect(
+			editor.canvas.getByText( 'PartQ A text', { exact: true } )
+		).toBeVisible();
+
+		// The caret goes back to where the redone edit ended, after the
+		// "Q", not to the end of the paragraph.
+		await page.keyboard.type( '!' );
+		await expect(
+			editor.canvas.getByText( 'PartQ! A text', { exact: true } )
+		).toBeVisible();
 	} );
 
 	test( 'keeps typing in the container an undo returns the caret to', async ( {
