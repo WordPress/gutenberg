@@ -6,6 +6,10 @@
 
 -   Clear the command palette search when the palette closes, so it no longer shows the previous search after running a command ([#88417](https://github.com/WordPress/gutenberg/pull/88417)).
 
+### Internal
+
+-   Replace the `cmdk` dependency with the `Autocomplete` primitive from `@wordpress/ui` to resolve accessibility issues ([#83263](https://github.com/WordPress/gutenberg/pull/83263)).
+
 ## 2.4.0 (2026-12-16)
 
 ## 2.3.0 (2026-12-02)
