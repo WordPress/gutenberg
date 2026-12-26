@@ -31,6 +31,32 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
+	public function test_preset_slugs_are_kebab_cased_in_class_names() {
+		$output = gutenberg_render_block_core_search(
+			array(
+				'label'           => 'Search',
+				'buttonText'      => 'Search',
+				'buttonPosition'  => 'button-outside',
+				'placeholder'     => '',
+				'textColor'       => 'brand1',
+				'backgroundColor' => 'brand2',
+				'gradient'        => 'brand3',
+				'borderColor'     => 'brand4',
+				'fontSize'        => 'size5',
+				'fontFamily'      => 'font6',
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'button' ) );
+		$this->assertTrue( $processor->has_class( 'has-brand-1-color' ) );
+		$this->assertTrue( $processor->has_class( 'has-brand-2-background-color' ) );
+		$this->assertTrue( $processor->has_class( 'has-brand-3-gradient-background' ) );
+		$this->assertTrue( $processor->has_class( 'has-brand-4-border-color' ) );
+		$this->assertTrue( $processor->has_class( 'has-size-5-font-size' ) );
+		$this->assertTrue( $processor->has_class( 'has-font-6-font-family' ) );
+	}
+
 	public function test_shadow_follows_border_on_the_input_and_button() {
 		$output = gutenberg_render_block_core_search(
 			array(
