@@ -10,7 +10,12 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useViewportMatch } from '@wordpress/compose';
-import { useState, useCallback, useLayoutEffect } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useState,
+} from '@wordpress/element';
 import type { ReactNode, Ref } from 'react';
 import { decodeEntities } from '@wordpress/html-entities';
 import { InlineNotices } from '@wordpress/notices';
@@ -146,6 +151,15 @@ export default function EditorInterface( {
 			showDiff: isShowingRevisionDiff(),
 		};
 	}, [] );
+
+	const [ previousMode, setPreviousMode ] = useState( mode );
+	const shouldAutoFocusTextEditor =
+		mode === 'text' && previousMode !== mode && autoFocus !== false;
+
+	useEffect( () => {
+		setPreviousMode( mode );
+	}, [ mode, setPreviousMode ] );
+
 	const { setShowRevisionDiff } = unlock( useDispatch( editorStore ) );
 	const { setIsListViewOpened } = useDispatch( editorStore );
 	const registry = useRegistry();
@@ -260,9 +274,8 @@ export default function EditorInterface( {
 						<>
 							{ ! isPreviewMode && mode === 'text' && (
 								<TextEditor
-									// We should auto-focus the canvas (title) on load.
-									// eslint-disable-next-line jsx-a11y/no-autofocus
-									autoFocus={ autoFocus }
+									// eslint-disable-next-line jsx-a11y/no-autofocus -- Focus follows an explicit mode switch.
+									autoFocus={ shouldAutoFocusTextEditor }
 								/>
 							) }
 							{ ! isPreviewMode &&
