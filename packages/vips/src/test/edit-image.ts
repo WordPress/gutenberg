@@ -15,6 +15,8 @@ const { MockVipsImage, mockState, mockWriteToBuffer } = vi.hoisted( () => {
 		calls: [] as string[],
 		removed: [] as string[],
 		hasPalette: false,
+		hasAlpha: false,
+		interpretation: 'srgb',
 		orientation: 1,
 		size: { width: 100, height: 50 },
 		gainmap: null as null | { calls: string[] },
@@ -34,6 +36,9 @@ const { MockVipsImage, mockState, mockWriteToBuffer } = vi.hoisted( () => {
 		height: number;
 		bands = 3;
 		format = 'uchar';
+		get interpretation() {
+			return state.interpretation;
+		}
 		onProgress = () => {};
 		kill = false;
 		gainmap?: ImageMock;
@@ -70,10 +75,17 @@ const { MockVipsImage, mockState, mockWriteToBuffer } = vi.hoisted( () => {
 			[ this.width, this.height ] = [ this.height, this.width ];
 			return this;
 		} );
+		rotate = vi.fn( ( angle: number, options: unknown ) => {
+			this.calls.push(
+				`rotate(${ angle },${ JSON.stringify( options ) })`
+			);
+			return this;
+		} );
 		copy = vi.fn( () => this );
 		setImage = vi.fn( ( name: string, value: unknown ) => {
 			state.setImageCalls.push( [ name, value ] );
 		} );
+		hasAlpha = vi.fn( () => state.hasAlpha );
 		remove = vi.fn( ( field: string ) => {
 			state.removed.push( field );
 			return true;
@@ -140,6 +152,10 @@ const flip = (
 	type: 'flip',
 	args: { flip: { horizontal, vertical } },
 } );
+const rotate = ( angle: number ): ImageEditModifier => ( {
+	type: 'rotate',
+	args: { angle },
+} );
 
 describe( 'editImage', () => {
 	beforeEach( () => {
@@ -147,6 +163,8 @@ describe( 'editImage', () => {
 		mockState.removed.length = 0;
 		mockState.setImageCalls.length = 0;
 		mockState.hasPalette = false;
+		mockState.hasAlpha = false;
+		mockState.interpretation = 'srgb';
 		mockState.orientation = 1;
 		mockState.size = { width: 100, height: 50 };
 		mockState.gainmap = null;
@@ -156,15 +174,70 @@ describe( 'editImage', () => {
 		vi.clearAllMocks();
 	} );
 
+	it( 'applies modifiers in order: flip, then rotate', async () => {
+		const result = await editImage( 'item', buffer, 'image/jpeg', [
+			flip( true, false ),
+			rotate( 90 ),
+		] );
+
+		expect( mockState.calls ).toEqual( [ 'flipHor', 'rot90' ] );
+		expect( result ).toEqual( {
+			buffer: expect.any( ArrayBuffer ),
+			width: 50,
+			height: 100,
+		} );
+	} );
+
 	it( 'flips along both axes', async () => {
 		await editImage( 'item', buffer, 'image/jpeg', [ flip( true, true ) ] );
 
 		expect( mockState.calls ).toEqual( [ 'flipHor', 'flipVer' ] );
 	} );
 
+	it.each( [
+		[ 90, 'rot90' ],
+		[ 180, 'rot180' ],
+		[ 270, 'rot270' ],
+		[ -90, 'rot270' ],
+		[ 450, 'rot90' ],
+	] )( 'uses the exact rotation for a %i° angle', async ( angle, call ) => {
+		await editImage( 'item', buffer, 'image/jpeg', [ rotate( angle ) ] );
+
+		expect( mockState.calls ).toEqual( [ call ] );
+	} );
+
+	it( 'rotates by an arbitrary angle onto a white canvas', async () => {
+		await editImage( 'item', buffer, 'image/jpeg', [ rotate( 30 ) ] );
+
+		expect( mockState.calls ).toEqual( [
+			'rotate(30,{"background":[255,255,255]})',
+		] );
+	} );
+
+	it( 'rotates by an arbitrary angle onto a transparent canvas when the image has alpha', async () => {
+		mockState.hasAlpha = true;
+
+		await editImage( 'item', buffer, 'image/png', [ rotate( 30 ) ] );
+
+		expect( mockState.calls ).toEqual( [
+			'rotate(30,{"background":[0,0,0]})',
+		] );
+	} );
+
+	it( 'rotates a CMYK image by an arbitrary angle onto a no-ink canvas', async () => {
+		mockState.interpretation = 'cmyk';
+
+		await editImage( 'item', buffer, 'image/jpeg', [ rotate( 30 ) ] );
+
+		expect( mockState.calls ).toEqual( [
+			'rotate(30,{"background":[0,0,0]})',
+		] );
+	} );
+
 	it( 'skips identity modifiers', async () => {
 		const result = await editImage( 'item', buffer, 'image/jpeg', [
 			flip( false, false ),
+			rotate( 360 ),
 		] );
 
 		expect( mockState.calls ).toEqual( [] );

@@ -61,7 +61,7 @@ _Parameters_
 
 ### editImage
 
-Applies a list of edits to an image. Throws on an edit it does not support, which for now is anything but a flip.
+Applies a list of edits to an image. Throws on an edit it does not support, which for now is a crop.
 
 Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on the server: any pending EXIF orientation is applied first, so the edits run in the upright frame the user previewed, then the modifiers are applied in order. The full-size result keeps its metadata (EXIF, ICC profile), except the now stale EXIF thumbnail, and, for UltraHDR JPEGs, its gain map, which is transformed in step with the base image.
 
@@ -207,7 +207,7 @@ _Parameters_
 
 ### vipsEditImage
 
-Applies a list of edits to an image. Throws on an edit it does not support, which for now is anything but a flip.
+Applies a list of edits to an image. Throws on an edit it does not support, which for now is a crop.
 
 Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on the server: any pending EXIF orientation is applied first, so the edits run in the upright frame the user previewed, then the modifiers are applied in order. The full-size result keeps its metadata (EXIF, ICC profile), except the now stale EXIF thumbnail, and, for UltraHDR JPEGs, its gain map, which is transformed in step with the base image.
 
