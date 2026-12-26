@@ -2,7 +2,6 @@ import { useMemo, useCallback } from '@wordpress/element';
 import {
 	mergeGlobalStyles,
 	getStyle,
-	getSetting,
 	type GlobalStylesConfig,
 } from '@wordpress/global-styles-engine';
 import { store as coreStore } from '@wordpress/core-data';
@@ -228,21 +227,6 @@ export function useStyle( path: string, blockName?: string ) {
 	const { merged } = useGlobalStyles();
 	return useMemo(
 		() => getStyle( merged, path, blockName ),
-		[ merged, path, blockName ]
-	);
-}
-
-/**
- * Hook to get a setting value from global styles
- *
- * @param path      Setting path (e.g., 'spacing.blockGap')
- * @param blockName Optional block name
- * @return Setting value
- */
-export function useSetting( path: string, blockName?: string ) {
-	const { merged } = useGlobalStyles();
-	return useMemo(
-		() => getSetting( merged, path, blockName ),
 		[ merged, path, blockName ]
 	);
 }

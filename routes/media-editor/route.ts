@@ -71,7 +71,7 @@ export const route = {
 			unlock( resolveSelect( editorStore ) )
 				.getEntityFields( 'postType', 'attachment' )
 				.catch( () => {} ),
-			unlock( resolveSelect( coreStore ) )
+			resolveSelect( coreStore )
 				.getViewConfig( 'postType', 'attachment', {
 					fields: VIEW_CONFIG_FIELDS,
 				} )

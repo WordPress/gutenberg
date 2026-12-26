@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Preferences modal: Use the `--wpds-color-foreground-content-neutral-strong` token for the section title on small screens ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+## 5.4.0 (2026-12-16)
+
 ### Bug Fixes
 
 -   Preferences modal: In a short window, the tabs scroll instead of overflowing the modal, so moving focus no longer scrolls the modal header out of view ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).

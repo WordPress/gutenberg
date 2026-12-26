@@ -1,5 +1,5 @@
-const remark = require( 'remark' );
 const getSymbolTagsByName = require( '../get-symbol-tags-by-name' );
+const { createProcessor } = require( './processor' );
 
 const cleanSpaces = ( paragraph ) =>
 	paragraph
@@ -100,23 +100,20 @@ const formatDeprecated = ( tags, docs ) => {
 	}
 };
 
+const normalizeDescription = ( node ) => {
+	node.children?.forEach( normalizeDescription );
+	if ( node.type === 'text' && node.value ) {
+		// Replace line breaks with spaces and remove line-ending hyphens.
+		node.value = node.value
+			.replace( /([A-Za-z])-\n([A-Za-z])/g, '$1$2' )
+			.replace( /\n/g, ' ' );
+	}
+};
+
 const formatDescription = ( description, docs ) => {
-	const processor = remark().use( () => {
-		return function transformer( tree ) {
-			tree.children.forEach( function ( node ) {
-				if ( node.children ) {
-					transformer( node );
-				}
-				if ( node.type === 'text' && node.value ) {
-					// Replace line breaks with spaces and remove line-ending hyphens.
-					node.value = node.value
-						.replace( /([A-Za-z])-\n([A-Za-z])/g, '$1$2' )
-						.replace( /\n/g, ' ' );
-				}
-			} );
-		};
-	} );
-	const processedDescription = processor.processSync( description );
+	const processedDescription = createProcessor()
+		.use( () => ( tree ) => normalizeDescription( tree ) )
+		.processSync( description );
 
 	docs.push( '\n' );
 	docs.push( '\n' );
@@ -128,10 +125,13 @@ const getHeading = ( index, text ) => {
 };
 
 const getTypeOutput = ( tag ) => {
+	// Types are copied from the doc comment as written, so `{ Foo }` keeps its
+	// inner whitespace. Trim it so the code span does not carry it.
+	const type = tag.type?.trim();
 	if ( tag.optional ) {
-		return `\`[${ tag.type }]\``;
+		return `\`[${ type }]\``;
 	}
-	return `\`${ tag.type }\``;
+	return `\`${ type }\``;
 };
 
 module.exports = (

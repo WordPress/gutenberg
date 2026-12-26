@@ -153,6 +153,7 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 		$sticky_top_0  = preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}' );
 		$sticky_top_2  = preg_quote( '{top:calc(2rem + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}' );
 		$fixed_top_0   = preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:fixed;z-index:10;}' );
+		$sticky_bottom = preg_quote( '{top:auto;bottom:10px;position:sticky;z-index:10;}' );
 		$mobile_query  = preg_quote( '@media (width <= 480px){' );
 		$tablet_query  = preg_quote( '@media (480px < width <= 782px){' );
 		$desktop_query = preg_quote( '@media (width > 782px){' );
@@ -256,6 +257,25 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 				),
 				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-sticky">Content<\/div>$/',
 				'expected_styles'   => '/^' . $block . $sticky_top_0 . $tablet_query . $block . $sticky_top_2 . $end_media . $mobile_query . $template_part . $sticky_top_0 . $end_media . $tablet_query . $template_part . $sticky_top_2 . $end_media . $desktop_query . $template_part . $sticky_top_0 . $end_media . '$/',
+			),
+			'viewport position style outputs an auto top without the admin bar offset' => array(
+				'theme_name'        => 'block-theme-child-with-fluid-typography',
+				'block_name'        => 'test/position-rules-are-output',
+				'position_settings' => true,
+				'style_attribute'   => array(
+					'position' => array(
+						'type' => 'sticky',
+						'top'  => '0px',
+					),
+					'@mobile'  => array(
+						'position' => array(
+							'top'    => 'auto',
+							'bottom' => '10px',
+						),
+					),
+				),
+				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-sticky">Content<\/div>$/',
+				'expected_styles'   => '/^' . $block . $sticky_top_0 . $mobile_query . $block . $sticky_bottom . $end_media . $mobile_query . $template_part . $sticky_bottom . $end_media . $tablet_query . $template_part . $sticky_top_0 . $end_media . $desktop_query . $template_part . $sticky_top_0 . $end_media . '$/',
 			),
 			'viewport position style is not applied if theme does not support it' => array(
 				'theme_name'        => 'default',

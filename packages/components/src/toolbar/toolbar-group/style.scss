@@ -77,7 +77,8 @@
 	position: relative;
 	min-height: $block-toolbar-height;
 	margin: 0;
-	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	// Like `.components-accessible-toolbar`, the shadow token draws the edge.
+	border: var(--wpds-border-width-xs) solid transparent;
 	border-radius: var(--wpds-border-radius-md);
 	background-color: $components-color-background;
 	// Same shadow as `.components-accessible-toolbar`.

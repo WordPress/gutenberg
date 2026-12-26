@@ -152,4 +152,4 @@ export default function GlobalStylesUIWrapper( {
 	);
 }
 
-export { useGlobalStyles, useStyle, useSetting } from './hooks';
+export { useGlobalStyles, useStyle } from './hooks';

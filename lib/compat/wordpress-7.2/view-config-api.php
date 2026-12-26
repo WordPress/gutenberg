@@ -1,7 +1,7 @@
 <?php
 /**
  * Entity view configuration additions, layered on top of the base
- * configurations in `lib/compat/wordpress-7.1/view-config-api.php`.
+ * configurations in `lib/compat/wordpress-7.2/view-config-api-base.php`.
  *
  * @package gutenberg
  */
@@ -14,8 +14,8 @@
  * date. Keep it in sync with the list built in
  * _gutenberg_get_entity_view_config_posttype_wp_template().
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_add_reading_settings_to_wp_template_view_config( $data ) {
 	return $data->replace(
@@ -73,8 +73,8 @@ function _gutenberg_add_reading_settings_to_wp_template_view_config( $data ) {
  * They were rendered by the template activation experiment, which has been
  * removed. No field with those ids is registered for templates anymore.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_remove_stale_fields_from_wp_template_view_config( $data ) {
 	return $data->remove(
@@ -96,8 +96,8 @@ function _gutenberg_remove_stale_fields_from_wp_template_view_config( $data ) {
  * column of the table layout is aligned to the start, like on pages, because
  * the integer field would otherwise align its header to the end.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_update_wp_block_view_config_for_author( $data ) {
 	return $data->merge(
@@ -130,8 +130,8 @@ function _gutenberg_update_wp_block_view_config_for_author( $data ) {
  * Core has no callback for this post type, so this is a base definition
  * rather than a layer on top of one.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_get_entity_view_config_posttype_wp_navigation( $data ) {
 	$default_layouts = array(
@@ -169,13 +169,13 @@ function _gutenberg_get_entity_view_config_posttype_wp_navigation( $data ) {
  * The site settings are a singleton record edited through a form (the site
  * editor's Identity screen) rather than listed in a view, so only the `form`
  * is defined here. The generic `default_view`, `default_layouts`, and
- * `view_list` built by gutenberg_get_entity_view_config() are left untouched.
+ * `view_list` built by wp_get_entity_view_config() are left untouched.
  *
  * Core has no callback for this entity, so this is a base definition rather
  * than a layer on top of one.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_get_entity_view_config_root_site( $data ) {
 	return $data->set(
@@ -204,13 +204,13 @@ function _gutenberg_get_entity_view_config_root_site( $data ) {
  * nothing with the default post type form, so the `form` is replaced: the
  * editable fields first, in a regular layout, then the metadata and the file
  * information, in panels. The generic `default_view`, `default_layouts`, and
- * `view_list` built by gutenberg_get_entity_view_config() are left untouched.
+ * `view_list` built by wp_get_entity_view_config() are left untouched.
  *
  * Core has no callback for this entity, so this is a base definition rather
  * than a layer on top of one.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_get_entity_view_config_posttype_attachment( $data ) {
 	$regular_layout = array(
@@ -271,8 +271,8 @@ const GUTENBERG_VIEW_CONFIG_POST_TYPES_WITH_OWN_FORM = array( 'attachment', 'wp_
  * declared through `layout.summary` instead. The patch merges into the existing
  * group members by id, leaving the rest of the form untouched.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_add_group_summaries_to_default_posttype_form( $data ) {
 	return $data->merge(
@@ -333,8 +333,8 @@ add_action( 'registered_post_type', 'gutenberg_register_default_posttype_form_su
  * but the panel row then showed only its label. The patch merges into the
  * existing `excerpt` member by id, leaving the rest of its layout untouched.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_update_excerpt_layout_in_view_config( $data ) {
 	return $data->merge(
@@ -386,8 +386,8 @@ add_action( 'registered_post_type', 'gutenberg_register_excerpt_layout_7_2' );
  * Shows the placeholder of the `author` field in its panel row when the post
  * has no author, as the post summary did before it moved to the form.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_update_author_layout_in_view_config( $data ) {
 	return $data->merge(
@@ -445,8 +445,8 @@ add_action( 'registered_post_type', 'gutenberg_register_author_layout_7_2' );
  * "Immediately" since a floating date is still a date there. The patch merges
  * into the existing `date` member by id, leaving the rest of the form untouched.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_update_date_summary_in_view_config( $data ) {
 	return $data->merge(

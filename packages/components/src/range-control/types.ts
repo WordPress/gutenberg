@@ -237,31 +237,14 @@ export type InputRangeProps = {
 	value?: number | '';
 };
 
-export type WrapperProps = {
-	color?: CSSProperties[ 'color' ];
-	marks?: RangeMarks;
-};
-
-export type ThumbProps = {
-	isFocused?: boolean;
-	disabled?: boolean;
-};
-
 export type TooltipProps = {
 	show?: boolean;
-	placement?: string;
 	inputRef?: RefObject< HTMLElement | null >;
 	tooltipPlacement?: string;
 	value?: ControlledRangeValue;
 	renderTooltipContent?: (
 		value?: ControlledRangeValue
 	) => string | number | null | undefined;
-	zIndex?: number;
-};
-
-export type TrackProps = {
-	disabled: boolean;
-	trackColor: CSSProperties[ 'color' ];
 };
 
 export type UseControlledRangeValueArgs = {

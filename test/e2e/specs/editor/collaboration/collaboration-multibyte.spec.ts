@@ -7,13 +7,24 @@ test.describe( 'Collaboration - Multi-byte character encoding', () => {
 	// causing a mismatch with the Delta engine's UTF-16 code-unit counting.
 	// This results in split surrogate pairs rendering as U+FFFD (�).
 
-	test( 'syncs emoji between two users without corruption', async ( {
+	test( 'syncs supplementary plane characters between two users without corruption', async ( {
 		collaborationUtils,
 		requestUtils,
 		editor,
 	} ) => {
+		const blocks = [
+			'Hello 😀 World',
+			'😀 hello 🎉 world 🚀',
+			// 𠮷 (U+20BB7) is used in Japanese names.
+			'𠮷野家は美味しい',
+			// 𝐀 (U+1D400), Mathematical Bold Capital A.
+			'Let 𝐀 be a matrix',
+		].map( ( content ) => ( {
+			name: 'core/paragraph',
+			attributes: { content },
+		} ) );
 		const post = await requestUtils.createPost( {
-			title: 'Emoji Sync Test',
+			title: 'Multi-byte Sync Test',
 			status: 'draft',
 			date_gmt: new Date().toISOString(),
 		} );
@@ -22,55 +33,13 @@ test.describe( 'Collaboration - Multi-byte character encoding', () => {
 
 		const { editor2 } = collaborationUtils;
 
-		// User 1: Insert a paragraph with emoji.
-		await editor.insertBlock( {
-			name: 'core/paragraph',
-			attributes: { content: 'Hello 😀 World' },
-		} );
+		// User 1: Insert a paragraph for each string.
+		for ( const block of blocks ) {
+			await editor.insertBlock( block );
+		}
 
-		// User 2: Verify the emoji survived the sync.
-		await expect( async () => {
-			const blocks = await editor2.getBlocks();
-			expect( blocks ).toMatchObject( [
-				{
-					name: 'core/paragraph',
-					attributes: { content: 'Hello 😀 World' },
-				},
-			] );
-			expect( blocks[ 0 ].attributes.content ).not.toContain( '\uFFFD' );
-		} ).toPass( { timeout: 5000 } );
-	} );
-
-	test( 'syncs multiple emoji between users', async ( {
-		collaborationUtils,
-		requestUtils,
-		editor,
-	} ) => {
-		const post = await requestUtils.createPost( {
-			title: 'Multi-Emoji Sync Test',
-			status: 'draft',
-			date_gmt: new Date().toISOString(),
-		} );
-
-		await collaborationUtils.openCollaborativeSession( post.id );
-
-		const { editor2 } = collaborationUtils;
-
-		await editor.insertBlock( {
-			name: 'core/paragraph',
-			attributes: { content: '😀 hello 🎉 world 🚀' },
-		} );
-
-		await expect( async () => {
-			const blocks = await editor2.getBlocks();
-			expect( blocks ).toMatchObject( [
-				{
-					name: 'core/paragraph',
-					attributes: { content: '😀 hello 🎉 world 🚀' },
-				},
-			] );
-			expect( blocks[ 0 ].attributes.content ).not.toContain( '\uFFFD' );
-		} ).toPass( { timeout: 5000 } );
+		// User 2: Verify every string survived the sync.
+		await expect.poll( editor2.getBlocks ).toMatchObject( blocks );
 	} );
 
 	test( 'syncs emoji inserted by a collaborator', async ( {
@@ -108,73 +77,6 @@ test.describe( 'Collaboration - Multi-byte character encoding', () => {
 				{
 					name: 'core/paragraph',
 					attributes: { content: 'Hello 😀 World' },
-				},
-			] );
-			expect( blocks[ 0 ].attributes.content ).not.toContain( '\uFFFD' );
-		} ).toPass( { timeout: 5000 } );
-	} );
-
-	test( 'syncs CJK Extension B characters (rare kanji) between users', async ( {
-		collaborationUtils,
-		requestUtils,
-		editor,
-	} ) => {
-		// 𠮷 (U+20BB7) is used in Japanese names like 𠮷野家 (Yoshinoya).
-		// It's a supplementary plane character (.length === 2, surrogate pair).
-		const post = await requestUtils.createPost( {
-			title: 'CJK Extension B Sync Test',
-			status: 'draft',
-			date_gmt: new Date().toISOString(),
-		} );
-
-		await collaborationUtils.openCollaborativeSession( post.id );
-
-		const { editor2 } = collaborationUtils;
-
-		await editor.insertBlock( {
-			name: 'core/paragraph',
-			attributes: { content: '𠮷野家は美味しい' },
-		} );
-
-		await expect( async () => {
-			const blocks = await editor2.getBlocks();
-			expect( blocks ).toMatchObject( [
-				{
-					name: 'core/paragraph',
-					attributes: { content: '𠮷野家は美味しい' },
-				},
-			] );
-			expect( blocks[ 0 ].attributes.content ).not.toContain( '\uFFFD' );
-		} ).toPass( { timeout: 5000 } );
-	} );
-
-	test( 'syncs mathematical symbols from supplementary plane between users', async ( {
-		collaborationUtils,
-		requestUtils,
-		editor,
-	} ) => {
-		// 𝐀 (U+1D400, Mathematical Bold Capital A) — .length === 2
-		const post = await requestUtils.createPost( {
-			title: 'Math Symbol Sync Test',
-			status: 'draft',
-			date_gmt: new Date().toISOString(),
-		} );
-
-		await collaborationUtils.openCollaborativeSession( post.id );
-
-		const { editor2 } = collaborationUtils;
-
-		await editor.insertBlock( {
-			name: 'core/paragraph',
-			attributes: { content: 'Let 𝐀 be a matrix' },
-		} );
-
-		await expect( async () => {
-			const blocks = await editor2.getBlocks();
-			expect( blocks ).toMatchObject( [
-				{
-					name: 'core/paragraph',
-					attributes: { content: 'Let 𝐀 be a matrix' },
 				},
 			] );
 			expect( blocks[ 0 ].attributes.content ).not.toContain( '\uFFFD' );

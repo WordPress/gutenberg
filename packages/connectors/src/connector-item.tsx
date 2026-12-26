@@ -41,6 +41,7 @@ export function ConnectorItem( {
 							<WCText
 								weight="var(--wpds-typography-font-weight-emphasis)"
 								size={ 15 }
+								color="var(--wpds-color-foreground-content-neutral-strong)"
 								id={ headingId }
 								as="h2"
 							>

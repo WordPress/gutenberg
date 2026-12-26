@@ -5,7 +5,7 @@ import { useRef, useLayoutEffect } from '@wordpress/element';
 /**
  * Context object for the `onUpdate` callback of `useOnValueUpdate`.
  */
-export type ValueUpdateContext< T > = {
+type ValueUpdateContext< T > = {
 	previousValue: T;
 };
 

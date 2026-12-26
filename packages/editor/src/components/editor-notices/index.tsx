@@ -7,7 +7,7 @@ import TemplateValidationNotice from '../template-validation-notice';
 /**
  * @deprecated since 7.0, use `wp.notices.InlineNotices` instead.
  */
-export function EditorNotices() {
+function EditorNotices() {
 	deprecated( 'wp.editor.EditorNotices', {
 		since: '7.0',
 		version: '7.2',

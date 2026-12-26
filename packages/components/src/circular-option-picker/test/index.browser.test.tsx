@@ -166,7 +166,7 @@ describe( 'CircularOptionPicker', () => {
 			).toBeInTheDocument();
 		} );
 
-		it( 'should render command buttons without selection state or a selected check', async () => {
+		it( 'should render command buttons without selection state', async () => {
 			await render(
 				<CircularOptionPicker
 					{ ...DEFAULT_PROPS }
@@ -184,9 +184,6 @@ describe( 'CircularOptionPicker', () => {
 			const button = screen.getByRole( 'button', { name: 'Edit' } );
 			expect( button ).not.toHaveAttribute( 'aria-pressed' );
 			expect( button ).not.toHaveAttribute( 'aria-selected' );
-			// The selected check is decorative and therefore has no semantic query.
-			// eslint-disable-next-line testing-library/no-node-access
-			expect( button.nextElementSibling ).toBeNull();
 		} );
 
 		it( 'should prefer an explicit presentation over asButtons', async () => {

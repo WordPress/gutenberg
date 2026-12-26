@@ -90,12 +90,7 @@ function NoteReply( {
 						'approved' === note.status
 							? __( 'Reopen & Reply' )
 							: __( 'Reply' ),
-					input: sprintf(
-						// translators: %1$s: note identifier, %2$s: author name
-						__( 'Reply to note %1$s by %2$s' ),
-						note.id as unknown as string,
-						note.author_name
-					),
+					input: __( 'Reply or @ mention' ),
 					placeholder: __( 'Reply or @ mention' ),
 				} }
 			/>
