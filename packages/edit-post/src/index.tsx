@@ -19,7 +19,9 @@ import {
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
 import apiFetch from '@wordpress/api-fetch';
+import { getQueryArg } from '@wordpress/url';
 import Layout from './components/layout';
+import { store as editPostStore } from './store';
 import { unlock } from './lock-unlock';
 import type { EditPostSettings } from './components/layout/types';
 
@@ -82,6 +84,13 @@ export function initializeEditor(
 			requireApproval: true,
 			optimizeOnUpload: true,
 		} );
+	}
+
+	// Linked from the unseen notes indicator on the posts list.
+	if ( getQueryArg( window.location.href, 'notes' ) === 'open' ) {
+		dispatch( editPostStore ).openGeneralSidebar(
+			'edit-post/collab-history-sidebar'
+		);
 	}
 
 	dispatch( blocksStore ).reapplyBlockTypeFilters();

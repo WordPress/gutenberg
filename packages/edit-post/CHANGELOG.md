@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Open the "All notes" sidebar when the editor loads with the `notes=open` query arg, as linked from the unseen notes indicator on the posts list ([#84620](https://github.com/WordPress/gutenberg/pull/84620)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements

@@ -148,6 +148,7 @@ if ( ! function_exists( '_block_bindings_parse_bound_inner_blocks' ) ) {
 	require __DIR__ . '/compat/wordpress-7.3/block-bindings.php';
 }
 require __DIR__ . '/compat/wordpress-7.3/seen-objects.php';
+require __DIR__ . '/compat/wordpress-7.3/notes-post-list.php';
 
 // Experimental features.
 require __DIR__ . '/experimental/block-editor-settings-mobile.php';
