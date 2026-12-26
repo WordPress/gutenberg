@@ -70,3 +70,17 @@ function gutenberg_register_excerpt_length_collection_param() {
 	}
 }
 add_action( 'rest_api_init', 'gutenberg_register_excerpt_length_collection_param', 5 );
+
+/**
+ * Registers the comments REST API routes.
+ *
+ * Replaces the 7.2 registration so the routes are served by the 7.3 controller.
+ *
+ * @return void
+ */
+function gutenberg_register_comment_controller_7_3() {
+	$controller = new Gutenberg_REST_Comment_Controller_7_3();
+	$controller->register_routes();
+}
+remove_action( 'rest_api_init', 'gutenberg_register_comment_controller_7_2' );
+add_action( 'rest_api_init', 'gutenberg_register_comment_controller_7_3' );
