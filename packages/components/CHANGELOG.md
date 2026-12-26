@@ -13,9 +13,6 @@
 ### Bug Fixes
 
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
-
-### Bug Fixes
-
 -   `CustomGradientPicker`: Keep focus on the gradient bar when the last control point is removed with the "Remove Control Point" link ([#88906](https://github.com/WordPress/gutenberg/pull/88906)).
 
 ### Internal
