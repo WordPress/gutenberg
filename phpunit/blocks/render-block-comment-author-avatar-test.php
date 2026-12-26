@@ -84,4 +84,38 @@ class Tests_Blocks_Render_Comment_Author_Avatar extends WP_UnitTestCase {
 		$this->assertNull( $this->get_wrapper_style( array() ) );
 		$this->assertNull( $this->get_wrapper_style( array( 'style' => array( 'spacing' => array() ) ) ) );
 	}
+
+	/**
+	 * @dataProvider data_border_styles
+	 *
+	 * @param array  $border         Border attribute.
+	 * @param string $expected_style Expected image style.
+	 */
+	public function test_image_has_border_styles( $border, $expected_style ) {
+		$attributes   = array( 'style' => array( 'border' => $border ) );
+		$parsed_block = parse_blocks( '<!-- wp:comment-author-avatar ' . wp_json_encode( $attributes ) . ' /-->' )[0];
+		$block        = new WP_Block( $parsed_block, array( 'commentId' => self::$comment_id ) );
+
+		$processor = new WP_HTML_Tag_Processor( $block->render() );
+		$this->assertTrue( $processor->next_tag( 'img' ) );
+		$this->assertSame( $expected_style, $processor->get_attribute( 'style' ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array
+	 */
+	public function data_border_styles() {
+		return array(
+			'radius'                 => array(
+				'border'         => array( 'radius' => '10px' ),
+				'expected_style' => 'border-radius:10px;',
+			),
+			'radius with a fallback' => array(
+				'border'         => array( 'radius' => 'var(--wp--custom--avatar-radius, "10px")' ),
+				'expected_style' => 'border-radius:var(--wp--custom--avatar-radius, "10px");',
+			),
+		);
+	}
 }
