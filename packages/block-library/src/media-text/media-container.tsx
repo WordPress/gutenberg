@@ -5,10 +5,8 @@ import {
 	Placeholder,
 } from '@wordpress/components';
 import {
-	BlockControls,
 	BlockIcon,
 	MediaPlaceholder,
-	MediaReplaceFlow,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
@@ -52,35 +50,6 @@ const ResizableBoxContainer = forwardRef<
 		/>
 	);
 } );
-
-function ToolbarEditButton( {
-	mediaId,
-	mediaUrl,
-	onSelectMedia,
-	toggleUseFeaturedImage,
-	useFeaturedImage,
-}: {
-	mediaId?: number;
-	mediaUrl?: string;
-	onSelectMedia: ( media?: MediaTextMedia ) => void;
-	toggleUseFeaturedImage: () => void;
-	useFeaturedImage: boolean;
-} ) {
-	return (
-		<BlockControls group="other">
-			<MediaReplaceFlow
-				mediaId={ mediaId }
-				mediaURL={ mediaUrl }
-				allowedTypes={ ALLOWED_MEDIA_TYPES }
-				onSelect={ onSelectMedia }
-				onToggleFeaturedImage={ toggleUseFeaturedImage }
-				useFeaturedImage={ useFeaturedImage }
-				name={ mediaUrl ? __( 'Replace' ) : __( 'Add media' ) }
-				onReset={ () => onSelectMedia( undefined ) }
-			/>
-		</BlockControls>
-	);
-}
 
 function PlaceholderContainer( {
 	className,
@@ -144,10 +113,8 @@ function MediaContainer(
 		mediaType,
 		mediaUrl,
 		mediaWidth,
-		onSelectMedia,
 		onWidthChange,
 		enableResize,
-		toggleUseFeaturedImage,
 		useFeaturedImage,
 		featuredImageURL,
 		featuredImageAlt,
@@ -157,20 +124,6 @@ function MediaContainer(
 	const isTemporaryMedia = ! mediaId && isBlobURL( mediaUrl );
 
 	const { toggleSelection } = useDispatch( blockEditorStore );
-
-	const toolbarEditButton = (
-		<ToolbarEditButton
-			onSelectMedia={ onSelectMedia }
-			mediaUrl={
-				useFeaturedImage && featuredImageURL
-					? featuredImageURL
-					: mediaUrl
-			}
-			mediaId={ mediaId }
-			toggleUseFeaturedImage={ toggleUseFeaturedImage }
-			useFeaturedImage={ useFeaturedImage }
-		/>
-	);
 
 	if ( mediaUrl || featuredImageURL || useFeaturedImage ) {
 		const onResizeStart = () => {
@@ -249,7 +202,6 @@ function MediaContainer(
 				isStackedOnMobile={ isStackedOnMobile }
 				ref={ ref }
 			>
-				{ toolbarEditButton }
 				{ ( mediaTypeRenderers[ mediaType! ] || noop )() }
 				{ isTemporaryMedia && <WCSpinner /> }
 				{ ! useFeaturedImage && <PlaceholderContainer { ...props } /> }
@@ -264,12 +216,7 @@ function MediaContainer(
 		);
 	}
 
-	return (
-		<>
-			{ toolbarEditButton }
-			<PlaceholderContainer { ...props } />
-		</>
-	);
+	return <PlaceholderContainer { ...props } />;
 }
 
 export default forwardRef(
