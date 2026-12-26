@@ -1,8 +1,27 @@
 import readline from 'readline';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gte } from 'semver';
+
+interface SearchItem {
+	id: number;
+	number: number;
+	title: string;
+	pull_request?: { merged_at: string | null };
+}
+
+interface PullRequest {
+	number: number;
+	title: string;
+	mergeCommitHash: string;
+	/** Why the last attempt to cherry-pick it failed. */
+	error?: string;
+}
+
+interface CherryPickedPullRequest extends PullRequest {
+	cherryPickHash: string;
+}
 
 const REPO = 'WordPress/gutenberg';
 const { values, positionals } = parseArgs( {
@@ -124,12 +143,16 @@ async function main() {
 /**
  * Synchronously executes a CLI command and returns the result or throws an error on failure.
  *
- * @param {string}   command A command to execute.
- * @param {string[]} args    CLI args.
- * @param {boolean}  pipe    If true, pipes the output to this process's stdout and stderr.
- * @return {string} Command's output.
+ * @param command A command to execute.
+ * @param args    CLI args.
+ * @param pipe    If true, pipes the output to this process's stdout and stderr.
+ * @return Command's output.
  */
-function cli( command, args, pipe = false ) {
+function cli(
+	command: string,
+	args: ( string | number )[],
+	pipe = false
+): string {
 	const pipeOptions = {
 		cwd: process.cwd(),
 		env: process.env,
@@ -138,8 +161,9 @@ function cli( command, args, pipe = false ) {
 	};
 	const result = spawnSync(
 		command,
-		args,
-		...( pipe ? [ pipeOptions ] : [] )
+		// Node converts numbers to strings.
+		args as string[],
+		...( ( pipe ? [ pipeOptions ] : [] ) as [ SpawnSyncOptions? ] )
 	);
 	if ( result.status !== 0 ) {
 		throw new Error( result.stderr?.toString()?.trim() );
@@ -150,10 +174,10 @@ function cli( command, args, pipe = false ) {
 /**
  * Retrieves the details of PR we want to cherry-pick from GitHub API.
  *
- * @return {Promise<Object[]>} A list of relevant PR data objects.
+ * @return A list of relevant PR data objects.
  */
-async function fetchPRs() {
-	const { items } = await GitHubFetch(
+async function fetchPRs(): Promise< PullRequest[] > {
+	const { items } = await GitHubFetch< { items: SearchItem[] } >(
 		`/search/issues?per_page=100&q=is:pr state:closed sort:updated label:"${ LABEL }" repo:${ REPO }`
 	);
 	const PRs = items
@@ -169,8 +193,8 @@ async function fetchPRs() {
 		.filter( ( { pull_request } ) => !! pull_request?.merged_at )
 		.sort(
 			( a, b ) =>
-				new Date( a?.pull_request?.merged_at ) -
-				new Date( b?.pull_request?.merged_at )
+				new Date( a?.pull_request?.merged_at as string ).getTime() -
+				new Date( b?.pull_request?.merged_at as string ).getTime()
 		);
 
 	console.log(
@@ -181,14 +205,15 @@ async function fetchPRs() {
 	);
 	console.log( 'Fetching commit IDs...' );
 
-	const PRsWithMergeCommit = [];
+	const PRsWithMergeCommit: PullRequest[] = [];
 	for ( const PR of PRs ) {
-		const { merge_commit_sha: mergeCommitHash } = await GitHubFetch(
-			`/repos/${ REPO }/pulls/` + PR.number
-		);
+		const { merge_commit_sha: mergeCommitHash } = await GitHubFetch< {
+			merge_commit_sha: string | null;
+		} >( `/repos/${ REPO }/pulls/` + PR.number );
 		PRsWithMergeCommit.push( {
 			...PR,
-			mergeCommitHash,
+			// A missing hash throws right below.
+			mergeCommitHash: mergeCommitHash as string,
 		} );
 		if ( ! mergeCommitHash ) {
 			throw new Error(
@@ -207,10 +232,10 @@ async function fetchPRs() {
 /**
  * A utility function for GET requesting GitHub API.
  *
- * @param {string} path The API path to request.
- * @return {Promise<Object>} Parsed response JSON.
+ * @param path The API path to request.
+ * @return Parsed response JSON.
  */
-async function GitHubFetch( path ) {
+async function GitHubFetch< Response >( path: string ): Promise< Response > {
 	const token = getGitHubAuthToken();
 	const response = await fetch( 'https://api.github.com' + path, {
 		headers: {
@@ -218,15 +243,15 @@ async function GitHubFetch( path ) {
 			Authorization: `Bearer ${ token }`,
 		},
 	} );
-	return await response.json();
+	return ( await response.json() ) as Response;
 }
 
 /**
  * Retrieves the GitHub authentication token using `gh auth token`.
  *
- * @return {string} The GitHub authentication token.
+ * @return The GitHub authentication token.
  */
-function getGitHubAuthToken() {
+function getGitHubAuthToken(): string {
 	return cli( 'gh', [ 'auth', 'token' ] );
 }
 
@@ -236,14 +261,17 @@ function getGitHubAuthToken() {
  * Retries failed cherry-picks if any other PR got successfully cherry-picked
  * success since the last attempt.
  *
- * @param {Object[]} PRs The list of PRs to cherry-pick.
- * @param {string}   cwd The repository directory.
- * @return {Array} A two-tuple containing a list of successful cherry-picks and a list of failed ones.
+ * @param PRs The list of PRs to cherry-pick.
+ * @param cwd The repository directory.
+ * @return A two-tuple containing a list of successful cherry-picks and a list of failed ones.
  */
-function cherryPickAll( PRs, cwd = process.cwd() ) {
+function cherryPickAll(
+	PRs: PullRequest[],
+	cwd = process.cwd()
+): [ CherryPickedPullRequest[], PullRequest[] ] {
 	let remainingPRs = [ ...PRs ];
 	let i = 1;
-	let allSuccesses = [];
+	let allSuccesses: CherryPickedPullRequest[] = [];
 	while ( remainingPRs.length ) {
 		console.log( `Cherry-picking round ${ i++ }: ` );
 		const [ successes, failures ] = cherryPickRound( remainingPRs, cwd );
@@ -264,16 +292,19 @@ function cherryPickAll( PRs, cwd = process.cwd() ) {
  *
  * Processes every PR once.
  *
- * @param {Object[]} PRs The list of PRs to cherry-pick.
- * @param {string}   cwd The repository directory.
- * @return {Array} A two-tuple containing a list of successful cherry-picks and a list of failed ones.
+ * @param PRs The list of PRs to cherry-pick.
+ * @param cwd The repository directory.
+ * @return A two-tuple containing a list of successful cherry-picks and a list of failed ones.
  */
-function cherryPickRound( PRs, cwd ) {
+function cherryPickRound(
+	PRs: PullRequest[],
+	cwd: string
+): [ CherryPickedPullRequest[], PullRequest[] ] {
 	const stack = [ ...PRs ];
-	const successes = [];
-	const failures = [];
+	const successes: CherryPickedPullRequest[] = [];
+	const failures: PullRequest[] = [];
 	while ( stack.length ) {
-		const PR = stack.shift();
+		const PR = stack.shift() as PullRequest;
 		try {
 			const cherryPickHash = cherryPickOne( PR.mergeCommitHash, cwd );
 			successes.push( {
@@ -291,7 +322,7 @@ function cherryPickRound( PRs, cwd ) {
 		} catch ( e ) {
 			failures.push( {
 				...PR,
-				error: e.toString(),
+				error: ( e as Error ).toString(),
 			} );
 			console.log( indent( `❌  ${ prToString( PR ) }` ) );
 		}
@@ -302,25 +333,29 @@ function cherryPickRound( PRs, cwd ) {
 /**
  * Identity function
  *
- * @param {*} x Input.
- * @return {*} Input
+ * @param x Input.
+ * @return Input
  */
-const identity = ( x ) => x;
+const identity = < T, >( x: T ): T => x;
 
 /**
  * Formats a PR object in a human readable way.
  *
- * @param {Object}  PR                  PR details.
- * @param {number}  PR.number
- * @param {string}  PR.mergeCommitHash
- * @param {string}  PR.title
- * @param {boolean} withMergeCommitHash Should include the commit hash in the output?
- * @return {string} Formatted text
+ * @param PR                  PR details.
+ * @param PR.number
+ * @param PR.mergeCommitHash
+ * @param PR.title
+ * @param withMergeCommitHash Should include the commit hash in the output?
+ * @return Formatted text
  */
 function prToString(
-	{ number, mergeCommitHash, title },
+	{
+		number,
+		mergeCommitHash,
+		title,
+	}: Pick< PullRequest, 'number' | 'title' > & Partial< PullRequest >,
 	withMergeCommitHash = true
-) {
+): string {
 	return [
 		`#${ number }`,
 		withMergeCommitHash ? mergeCommitHash?.substr( 0, 20 ) : '',
@@ -333,11 +368,11 @@ function prToString(
 /**
  * Indents a block of text with {width} spaces
  *
- * @param {string} text  The text to indent.
- * @param {number} width Number of spaces to use.
- * @return {string} Indented text.
+ * @param text  The text to indent.
+ * @param width Number of spaces to use.
+ * @return Indented text.
  */
-function indent( text, width = 3 ) {
+function indent( text: string, width = 3 ): string {
 	const _indent = ' '.repeat( width );
 	return text
 		.split( '\n' )
@@ -348,11 +383,11 @@ function indent( text, width = 3 ) {
 /**
  * Attempts to cherry-pick a given commit into the current branch,
  *
- * @param {string} commit A commit hash.
- * @param {string} cwd    The repository directory.
- * @return {string} Branch name.
+ * @param commit A commit hash.
+ * @param cwd    The repository directory.
+ * @return Branch name.
  */
-function cherryPickOne( commit, cwd = process.cwd() ) {
+function cherryPickOne( commit: string, cwd = process.cwd() ): string {
 	const headBeforeCherryPick = spawnSync( 'git', [ 'rev-parse', 'HEAD' ], {
 		cwd,
 	} )
@@ -397,10 +432,13 @@ function cherryPickOne( commit, cwd = process.cwd() ) {
  * When the cherry-picking phase is over, this function outputs the stats
  * and informs about the next steps to take.
  *
- * @param {Array} successes Successful cherry-picks.
- * @param {Array} failures  Failed cherry-picks.
+ * @param successes Successful cherry-picks.
+ * @param failures  Failed cherry-picks.
  */
-function reportSummaryNextSteps( successes, failures ) {
+function reportSummaryNextSteps(
+	successes: CherryPickedPullRequest[],
+	failures: PullRequest[]
+) {
 	console.log( 'Summary:' );
 	console.log(
 		indent( `✅  ${ successes.length } PRs got cherry-picked cleanly` )
@@ -414,7 +452,7 @@ function reportSummaryNextSteps( successes, failures ) {
 	);
 	console.log( '' );
 
-	const nextSteps = [];
+	const nextSteps: string[] = [];
 	if ( DRY_RUN && successes.length ) {
 		nextSteps.push( 'Run again without --dry-run to apply these changes' );
 	}
@@ -436,9 +474,9 @@ function reportSummaryNextSteps( successes, failures ) {
  *
  * Uses the `gh` CLI utility.
  *
- * @param {Object} pr PR details.
+ * @param pr PR details.
  */
-function GHcommentAndRemoveLabel( pr ) {
+function GHcommentAndRemoveLabel( pr: CherryPickedPullRequest ) {
 	const { number, cherryPickHash } = pr;
 	const comment = prComment( cherryPickHash );
 	const repo = [ '--repo', REPO ];
@@ -484,12 +522,16 @@ function GHcommentAndRemoveLabel( pr ) {
 /**
  * When cherry-pick succeeds, this function outputs the manual next steps to take.
  *
- * @param {Object} PR                PR details.
- * @param {number} PR.number
- * @param {string} PR.title
- * @param {string} PR.cherryPickHash
+ * @param PR                PR details.
+ * @param PR.number
+ * @param PR.title
+ * @param PR.cherryPickHash
  */
-function reportSuccessManual( { number, title, cherryPickHash } ) {
+function reportSuccessManual( {
+	number,
+	title,
+	cherryPickHash,
+}: CherryPickedPullRequest ) {
 	console.log( indent( prUrl( number ) ) );
 	console.log( indent( `#${ number } ${ title }` ) );
 	console.log( indent( prComment( cherryPickHash ) ) );
@@ -499,13 +541,18 @@ function reportSuccessManual( { number, title, cherryPickHash } ) {
 /**
  * When cherry-pick fails, this function outputs the details.
  *
- * @param {Object} PR                 PR details.
- * @param {number} PR.number
- * @param {string} PR.title
- * @param {string} PR.error
- * @param {string} PR.mergeCommitHash
+ * @param PR                 PR details.
+ * @param PR.number
+ * @param PR.title
+ * @param PR.error
+ * @param PR.mergeCommitHash
  */
-function reportFailure( { number, title, error, mergeCommitHash } ) {
+function reportFailure( {
+	number,
+	title,
+	error,
+	mergeCommitHash,
+}: PullRequest ) {
 	console.log( indent( prUrl( number ) ) );
 	console.log( indent( `#${ number } ${ title }` ) );
 	console.log( indent( `git cherry-pick ${ mergeCommitHash }`, 6 ) );
@@ -517,10 +564,10 @@ function reportFailure( { number, title, error, mergeCommitHash } ) {
 /**
  * Returns the URL of the Gutenberg PR given its number.
  *
- * @param {number} number
- * @return {string} PR URL.
+ * @param number
+ * @return PR URL.
  */
-function prUrl( number ) {
+function prUrl( number: number ): string {
 	return `https://github.com/${ REPO }/pull/${ number } `;
 }
 
@@ -528,10 +575,10 @@ function prUrl( number ) {
  * Returns the comment informing that a PR was just cherry-picked to the
  * release branch.
  *
- * @param {string} cherryPickHash
- * @return {string} Comment contents.
+ * @param cherryPickHash
+ * @return Comment contents.
  */
-function prComment( cherryPickHash ) {
+function prComment( cherryPickHash: string ): string {
 	return `I just cherry-picked this PR to the ${ BRANCH } branch to get it included in the next release: ${ cherryPickHash }`;
 }
 
@@ -540,9 +587,9 @@ function prComment( cherryPickHash ) {
  *
  * For example, "release/22.7" becomes "Gutenberg 22.7".
  *
- * @return {string|null} Milestone name, or null if the branch doesn't match.
+ * @return Milestone name, or null if the branch doesn't match.
  */
-function getMilestoneFromBranch() {
+function getMilestoneFromBranch(): string | null {
 	const match = BRANCH.match( /release\/(\d+\.\d+)/ );
 	return match ? `Gutenberg ${ match[ 1 ] }` : null;
 }
@@ -550,19 +597,19 @@ function getMilestoneFromBranch() {
 /**
  * Extracts the version from the output of `gh --version`.
  *
- * @param {string} output Raw command output.
- * @return {string|null} Version string such as "2.73.0", or null if not found.
+ * @param output Raw command output.
+ * @return Version string such as "2.73.0", or null if not found.
  */
-function parseGhVersion( output ) {
+function parseGhVersion( output: string ): string | null {
 	return output.match( /gh version (\d+\.\d+\.\d+)/ )?.[ 1 ] || null;
 }
 
 /**
  * Returns the installed `gh` version.
  *
- * @return {string|null} Version string such as "2.73.0", or null if unavailable.
+ * @return Version string such as "2.73.0", or null if unavailable.
  */
-function getGhVersion() {
+function getGhVersion(): string | null {
 	return parseGhVersion(
 		spawnSync( 'gh', [ '--version' ] )?.stdout?.toString() || ''
 	);
@@ -571,19 +618,19 @@ function getGhVersion() {
 /**
  * Checks whether a `gh` version meets the minimum this script requires.
  *
- * @param {string|null} version The installed version.
- * @return {boolean} Whether the version is supported.
+ * @param version The installed version.
+ * @return Whether the version is supported.
  */
-function isGhVersionSupported( version ) {
+function isGhVersionSupported( version: string | null ): boolean {
 	return !! version && gte( version, MINIMUM_GH_VERSION );
 }
 
 /**
  * Returns the current git branch.
  *
- * @return {string} Branch name.
+ * @return Branch name.
  */
-function getCurrentBranch() {
+function getCurrentBranch(): string {
 	return spawnSync( 'git', [ 'rev-parse', '--abbrev-ref', 'HEAD' ] )
 		.stdout.toString()
 		.trim();
@@ -592,17 +639,15 @@ function getCurrentBranch() {
 /**
  * Asks a CLI prompt whether the user wants to proceed.
  * Exits if not.
- *
- * @return {Promise<void>}
  */
-async function promptDoYouWantToProceed() {
+async function promptDoYouWantToProceed(): Promise< void > {
 	const rl = readline.createInterface( {
 		input: process.stdin,
 		output: process.stdout,
 	} );
 
-	const question = ( prompt ) =>
-		new Promise( ( resolve ) => rl.question( prompt, resolve ) );
+	const question = ( prompt: string ) =>
+		new Promise< string >( ( resolve ) => rl.question( prompt, resolve ) );
 	do {
 		const answer = await question( 'Do you want to proceed? (Y/n)' );
 		if ( ! answer || answer === 'Y' ) {

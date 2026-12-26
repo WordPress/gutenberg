@@ -1,9 +1,27 @@
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import nodePath, { dirname } from 'path';
-import { Octokit } from '@octokit/rest';
+import { Octokit, type RestEndpointMethodTypes } from '@octokit/rest';
 
-function getArg( argName ) {
+type Repos = RestEndpointMethodTypes[ 'repos' ];
+type CommitListItem = Repos[ 'listCommits' ][ 'response' ][ 'data' ][ number ];
+type PullRequest =
+	Repos[ 'listPullRequestsAssociatedWithCommit' ][ 'response' ][ 'data' ][ number ];
+
+type Commit = Repos[ 'getCommit' ][ 'response' ][ 'data' ] & {
+	pullRequest: {
+		url: string;
+		creator: string;
+		labels: PullRequest[ 'labels' ];
+	};
+};
+
+/** Commits by the path of the files they change, one level per path segment. */
+interface CommitTree {
+	[ pathSegment: string ]: CommitTree | Commit[];
+}
+
+function getArg( argName: string ) {
 	const arg = process.argv.find( ( _arg ) =>
 		_arg.startsWith( `--${ argName }=` )
 	);
@@ -85,7 +103,7 @@ async function main() {
 	let commits = await fetchAllCommitsFromPaths( since, paths );
 
 	// Remove identical commits based on sha
-	commits = commits.reduce( ( acc, current ) => {
+	commits = commits.reduce< CommitListItem[] >( ( acc, current ) => {
 		const x = acc.find( ( item ) => item.sha === current.sha );
 		if ( ! x ) {
 			return acc.concat( [ current ] );
@@ -155,7 +173,7 @@ async function main() {
 	);
 }
 
-function validateDate( sinceArg ) {
+function validateDate( sinceArg: string ) {
 	const sinceDate = new Date( sinceArg );
 	const maxPreviousDate = new Date();
 	maxPreviousDate.setMonth(
@@ -165,11 +183,18 @@ function validateDate( sinceArg ) {
 	return sinceDate >= maxPreviousDate;
 }
 
-async function octokitPaginate( method, params ) {
-	return octokitRequest( method, params, { paginate: true } );
+async function octokitPaginate< Data >(
+	method: string,
+	params: Record< string, unknown >
+) {
+	return octokitRequest< Data >( method, params, { paginate: true } );
 }
 
-async function octokitRequest( method = '', params = {}, settings = {} ) {
+async function octokitRequest< Data >(
+	method = '',
+	params: Record< string, unknown > = {},
+	settings: { paginate?: boolean } = {}
+): Promise< Data > {
 	const octokit = new Octokit( { auth: authToken } );
 	params.owner = OWNER;
 	params.repo = REPO;
@@ -177,22 +202,29 @@ async function octokitRequest( method = '', params = {}, settings = {} ) {
 	const requestType = settings?.paginate ? 'paginate' : 'request';
 
 	try {
-		const result = await octokit[ requestType ]( method, params );
+		const result = await (
+			octokit[ requestType ] as (
+				route: string,
+				parameters: Record< string, unknown >
+			) => Promise< unknown >
+		 )( method, params );
 
 		if ( requestType === 'paginate' ) {
-			return result;
+			return result as Data;
 		}
-		return result.data;
+		return ( result as { data: Data } ).data;
 	} catch ( error ) {
 		console.error(
-			`Error making request to ${ method }: ${ error.message }`
+			`Error making request to ${ method }: ${
+				( error as Error ).message
+			}`
 		);
 		process.exit( 1 );
 	}
 }
 
-async function fetchAllCommitsFromPaths( since, paths ) {
-	let commits = [];
+async function fetchAllCommitsFromPaths( since: string, paths: string[] ) {
+	let commits: CommitListItem[] = [];
 
 	for ( const path of paths ) {
 		const pathCommits = await fetchAllCommits( since, path );
@@ -202,7 +234,7 @@ async function fetchAllCommitsFromPaths( since, paths ) {
 	return commits;
 }
 
-function buildPRURL( commit ) {
+function buildPRURL( commit: CommitListItem ) {
 	const prIdMatch = commit.commit.message.match( /\(#(\d+)\)/ );
 	const prId = prIdMatch ? prIdMatch[ 1 ] : null;
 	return prId
@@ -210,13 +242,13 @@ function buildPRURL( commit ) {
 		: `[Commit](${ commit.html_url })`;
 }
 
-function sortLevels( data ) {
-	function processLevel( levelData ) {
-		const processedData = {};
+function sortLevels( data: CommitTree ) {
+	function processLevel( levelData: CommitTree ) {
+		const processedData: CommitTree = {};
 
 		// Separate directories and files
-		const directories = {};
-		const files = {};
+		const directories: CommitTree = {};
+		const files: CommitTree = {};
 
 		for ( const [ key, value ] of Object.entries( levelData ) ) {
 			if ( key.endsWith( '.php' ) ) {
@@ -239,9 +271,9 @@ function sortLevels( data ) {
 	return processLevel( data );
 }
 
-function removeEmptyLevels( data ) {
-	function processLevel( levelData ) {
-		const processedData = {};
+function removeEmptyLevels( data: CommitTree ) {
+	function processLevel( levelData: CommitTree ) {
+		const processedData: CommitTree = {};
 
 		for ( const [ key, value ] of Object.entries( levelData ) ) {
 			if ( Array.isArray( value ) ) {
@@ -262,10 +294,10 @@ function removeEmptyLevels( data ) {
 	return processLevel( data );
 }
 
-function dedupePRsPerLevel( data ) {
-	function processLevel( levelData ) {
-		const processedData = {};
-		const prSet = new Set();
+function dedupePRsPerLevel( data: CommitTree ) {
+	function processLevel( levelData: CommitTree ) {
+		const processedData: CommitTree = {};
+		const prSet = new Set< string >();
 
 		for ( const [ key, value ] of Object.entries( levelData ) ) {
 			if ( Array.isArray( value ) ) {
@@ -287,9 +319,9 @@ function dedupePRsPerLevel( data ) {
 	return processLevel( data );
 }
 
-function reduceNesting( data ) {
-	function processLevel( levelData, level = 1 ) {
-		const processedData = {};
+function reduceNesting( data: CommitTree ) {
+	function processLevel( levelData: CommitTree, level = 1 ) {
+		const processedData: CommitTree = {};
 
 		for ( const [ key, value ] of Object.entries( levelData ) ) {
 			if ( Array.isArray( value ) ) {
@@ -304,8 +336,8 @@ function reduceNesting( data ) {
 		return processedData;
 	}
 
-	function flattenData( nestedData ) {
-		let flatData = [];
+	function flattenData( nestedData: CommitTree ) {
+		let flatData: Commit[] = [];
 
 		for ( const value of Object.values( nestedData ) ) {
 			if ( Array.isArray( value ) ) {
@@ -321,8 +353,8 @@ function reduceNesting( data ) {
 	return processLevel( data );
 }
 
-function processCommits( commits ) {
-	const result = {};
+function processCommits( commits: ( Commit | null )[] ) {
+	const result: CommitTree = {};
 
 	// This dir should be ignored, since whatever is in there is already in core.
 	// It exists to provide compatibility for older releases, because we have to
@@ -335,7 +367,7 @@ function processCommits( commits ) {
 		if ( ! commit?.pullRequest ) {
 			return;
 		}
-		commit.files.forEach( ( file ) => {
+		commit.files!.forEach( ( file ) => {
 			// Skip files that are not PHP files.
 			if ( ! file.filename.endsWith( '.php' ) ) {
 				return;
@@ -354,13 +386,16 @@ function processCommits( commits ) {
 
 			const parts = file.filename.split( '/' );
 
-			let current = result;
+			let current: CommitTree = result;
 
 			// If the file is under 'phpunit', always add it to the 'phpunit' key
 			// as it's helpful to have a full list of commits that modify tests.
 			if ( parts.includes( 'phpunit' ) ) {
 				current.phpunit = current.phpunit || [];
-				current.phpunit = [ ...current.phpunit, commit ];
+				current.phpunit = [
+					...( current.phpunit as Commit[] ),
+					commit,
+				];
 			}
 
 			for ( let i = 0; i < parts.length; i++ ) {
@@ -368,10 +403,13 @@ function processCommits( commits ) {
 
 				if ( i === parts.length - 1 ) {
 					current[ part ] = current[ part ] || [];
-					current[ part ] = [ ...current[ part ], commit ];
+					current[ part ] = [
+						...( current[ part ] as Commit[] ),
+						commit,
+					];
 				} else {
 					current[ part ] = current[ part ] || {};
-					current = current[ part ];
+					current = current[ part ] as CommitTree;
 				}
 			}
 		} );
@@ -380,16 +418,16 @@ function processCommits( commits ) {
 	return result;
 }
 
-function formatPRLine( { pullRequest: pr } ) {
+function formatPRLine( { pullRequest: pr }: Commit ) {
 	return `- [ ] ${ pr.url } - @${ pr.creator } | Trac ticket | Core backport PR \n`;
 }
 
-function formatHeading( level, key ) {
+function formatHeading( level: number, key: string ) {
 	const emoji = key.endsWith( '.php' ) ? '📄' : '📁';
 	return `${ '#'.repeat( level ) } ${ emoji } ${ key }\n\n`;
 }
 
-function generateIssueContent( result, level = 1 ) {
+function generateIssueContent( result: CommitTree, level = 1 ) {
 	let issueContent = '';
 	let isFirstSection = true;
 
@@ -415,22 +453,29 @@ function generateIssueContent( result, level = 1 ) {
 	return issueContent;
 }
 
-async function fetchAllCommits( since, path ) {
-	return octokitPaginate( 'GET /repos/{owner}/{repo}/commits', {
-		since,
-		per_page: 30,
-		path,
-	} );
+async function fetchAllCommits( since: string, path: string ) {
+	return octokitPaginate< CommitListItem[] >(
+		'GET /repos/{owner}/{repo}/commits',
+		{
+			since,
+			per_page: 30,
+			path,
+		}
+	);
 }
 
-async function fetchCommit( sha ) {
-	return octokitRequest( 'GET /repos/{owner}/{repo}/commits/{sha}', {
-		sha,
-	} );
+async function fetchCommit( sha: string ) {
+	// `main` adds `pullRequest` right after fetching.
+	return octokitRequest< Commit >(
+		'GET /repos/{owner}/{repo}/commits/{sha}',
+		{
+			sha,
+		}
+	);
 }
 
-async function getPullRequestDataForCommit( commitSha ) {
-	const pullRequests = await octokitRequest(
+async function getPullRequestDataForCommit( commitSha: string ) {
+	const pullRequests = await octokitRequest< PullRequest[] >(
 		'GET /repos/{owner}/{repo}/commits/{commit_sha}/pulls',
 		{
 			commit_sha: commitSha,
@@ -447,8 +492,13 @@ async function getPullRequestDataForCommit( commitSha ) {
 }
 
 const pipe =
-	( ...fns ) =>
-	( x ) =>
-		fns.reduce( ( v, f ) => f( v ), x );
+	< Input, Output >(
+		...fns: [ ( x: Input ) => Output, ...Array< ( x: Output ) => Output > ]
+	) =>
+	( x: Input ) =>
+		( fns as Array< ( x: unknown ) => unknown > ).reduce(
+			( v, f ) => f( v ),
+			x as unknown
+		) as Output;
 
 main();
