@@ -7,7 +7,6 @@ import type { ConnectionStatus } from '@wordpress/sync';
 import { STORE_NAME } from './name';
 import { getEntitySyncManager } from './entity-sync';
 import { createSyncUndoLevelRecord } from './utils/sync-undo-levels';
-import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
 import type {
 	ActionOf,
 	CoreDataThunkArgs,
@@ -15,7 +14,12 @@ import type {
 	MediaEdits,
 	SaveDirtyEntitiesOptions,
 } from './private-types';
-import type { DeleteEntityRecordOptions, EntityConfig } from './types';
+import type {
+	DeleteEntityRecordOptions,
+	EntityActionsConfig,
+	EntityConfig,
+	EntityFieldsConfig,
+} from './types';
 import isSafeEntityKey from './utils/is-safe-entity-key';
 
 /**
@@ -223,7 +227,7 @@ export function receiveViewConfig(
 export function receiveFieldsConfig(
 	kind: string,
 	name: string,
-	config: FieldsConfig
+	config: EntityFieldsConfig
 ): ActionOf< 'RECEIVE_FIELDS_CONFIG' > {
 	return {
 		type: 'RECEIVE_FIELDS_CONFIG',

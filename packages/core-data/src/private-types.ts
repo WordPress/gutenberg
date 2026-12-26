@@ -6,14 +6,19 @@ import type { ThunkArgs } from '@wordpress/data';
 import type { ConnectionStatus } from '@wordpress/sync';
 import type { HistoryRecord } from '@wordpress/undo-manager';
 import type * as ET from './entity-types';
-import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
 import type {
 	ItemId,
 	QueriedDataState,
 	ReceiveItemsAction,
 	RemoveItemsAction,
 } from './queried-data/types';
-import type { EntityConfig, EntityProviderProps, RestRecord } from './types';
+import type {
+	EntityActionsConfig,
+	EntityConfig,
+	EntityFieldsConfig,
+	EntityProviderProps,
+	RestRecord,
+} from './types';
 
 /**
  * The IDs of the provided entities, by kind and name, and their revisions
@@ -121,7 +126,7 @@ export type Action =
 			type: 'RECEIVE_FIELDS_CONFIG';
 			kind: string;
 			name: string;
-			config: FieldsConfig;
+			config: EntityFieldsConfig;
 	  }
 	| ( Omit< ReceiveItemsAction, 'type' > &
 			EntityActionTarget & {

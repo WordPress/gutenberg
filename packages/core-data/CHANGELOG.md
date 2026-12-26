@@ -5,6 +5,7 @@
 ### New Features
 
 -   Add the public `getViewConfig( kind, name, options )` selector, which returns the view configuration of an entity. It was a private selector before ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
+-   Add the public `getEntityFieldsConfig( kind, name )` and `getEntityActionsConfig( kind, name )` selectors, which return the fields and actions registered on the server for an entity. They were private selectors before, the first one named `getFieldsConfig` ([#88934](https://github.com/WordPress/gutenberg/pull/88934)).
 
 ### Enhancements
 

@@ -9,7 +9,7 @@ import {
 	canUser,
 	getAutosaves,
 	getCurrentUser,
-	getFieldsConfig,
+	getEntityFieldsConfig,
 	getEntityActionsConfig,
 	getViewConfig,
 } from '../resolvers';
@@ -1211,7 +1211,7 @@ describe( 'getCurrentUser', () => {
 	} );
 } );
 
-describe( 'getFieldsConfig', () => {
+describe( 'getEntityFieldsConfig', () => {
 	it( 'requests the fields of the entity and receives them', async () => {
 		const config = {
 			kind: 'postType',
@@ -1224,7 +1224,7 @@ describe( 'getFieldsConfig', () => {
 		} );
 		apiFetchMock.mockResolvedValue( config );
 
-		await getFieldsConfig(
+		await getEntityFieldsConfig(
 			'postType',
 			'page'
 		)( thunkArgs( { dispatch } ) );
@@ -1247,7 +1247,10 @@ describe( 'getFieldsConfig', () => {
 		apiFetchMock.mockRejectedValue( error );
 
 		await expect(
-			getFieldsConfig( 'postType', 'page' )( thunkArgs( { dispatch } ) )
+			getEntityFieldsConfig(
+				'postType',
+				'page'
+			)( thunkArgs( { dispatch } ) )
 		).rejects.toBe( error );
 		expect( dispatch.receiveFieldsConfig ).not.toHaveBeenCalled();
 	} );
