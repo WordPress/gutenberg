@@ -37,6 +37,11 @@ export interface QueueItem {
 	// (recorded in attachment metadata as `animated_video`). Not set for
 	// non-animated-GIF items.
 	animatedGifFile?: File;
+	// Original video, kept separately so it can be transcoded to a web-safe
+	// format and sideloaded as a companion file of the video attachment
+	// (recorded in attachment metadata as `optimized_video`). Not set for
+	// videos that do not need transcoding.
+	videoCompanionFile?: File;
 	poster?: File;
 	attachment?: Partial< Attachment >;
 	status: ItemStatus;
@@ -284,9 +289,12 @@ export interface Settings {
 	// When enabled, animated GIFs are transcoded to video for smaller file sizes.
 	// Default is true.
 	gifConvert?: boolean;
-	// Output format for GIF-to-video conversion.
+	// Output format for GIF-to-video conversion and video transcoding.
 	// Accepts 'video/mp4' or 'video/webm'. Default is 'video/mp4'.
 	videoOutputFormat?: 'video/mp4' | 'video/webm';
+	// Whether to transcode uploaded videos to a web-safe format (MP4/WebM)
+	// during upload. Default is false while the feature is experimental.
+	videoConvert?: boolean;
 	// Retry settings for automatic retry on failure.
 	retry?: RetrySettings;
 	// Function for deleting an attachment from the server. Used to clean up
@@ -366,6 +374,8 @@ export enum OperationType {
 	Rotate = 'ROTATE',
 	TranscodeImage = 'TRANSCODE_IMAGE',
 	TranscodeGif = 'TRANSCODE_GIF',
+	TranscodeVideo = 'TRANSCODE_VIDEO',
+	GenerateVideoCompanion = 'GENERATE_VIDEO_COMPANION',
 	ThumbnailGeneration = 'THUMBNAIL_GENERATION',
 	Finalize = 'FINALIZE',
 	// UltraHDR operations
@@ -437,6 +447,10 @@ export interface OperationArgs {
 		 * Defaults to the `@wordpress/video-conversion` package default.
 		 */
 		maxTotalPixels?: number;
+	};
+	[ OperationType.TranscodeVideo ]: {
+		/** Video output format: 'mp4' or 'webm'. */
+		outputFormat: 'mp4' | 'webm';
 	};
 }
 

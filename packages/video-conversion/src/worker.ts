@@ -6,7 +6,12 @@
  * communication with the main thread.
  */
 import { expose } from '@wordpress/worker-threads';
-import { cancelOperations, convertGifToVideo } from './index.ts';
+import {
+	cancelOperations,
+	convertGifToVideo,
+	getVideoCodec,
+	transcodeVideo,
+} from './index.ts';
 
 /**
  * The API object that exposes the video conversion functions to the main thread.
@@ -14,6 +19,8 @@ import { cancelOperations, convertGifToVideo } from './index.ts';
 const api = {
 	cancelOperations,
 	convertGifToVideo,
+	getVideoCodec,
+	transcodeVideo,
 };
 
 expose( api );

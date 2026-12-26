@@ -71,7 +71,41 @@ export async function convertGifToVideo(
 }
 
 /**
- * Cancels all ongoing GIF-to-video conversions for a given item ID.
+ * Reads the codec of a video file's primary video track using the worker.
+ *
+ * @param source Video file as a Blob/File or ArrayBuffer.
+ * @return The codec (e.g. 'avc', 'vp9'), or null if unknown.
+ */
+export async function getVideoCodec(
+	source: ArrayBuffer | Blob
+): Promise< string | null > {
+	const api = getWorkerAPI();
+	return api.getVideoCodec( source );
+}
+
+/**
+ * Transcodes a video to a web-safe format using the worker pipeline.
+ *
+ * @param id             Item ID.
+ * @param source         Video file as a Blob/File or ArrayBuffer.
+ * @param outputMimeType Output MIME type ('video/mp4' or 'video/webm').
+ * @param maxDimensions  Maximum longest edge in pixels; larger videos are
+ *                       downscaled.
+ * @return Video file buffer.
+ */
+export async function transcodeVideo(
+	id: ItemId,
+	source: ArrayBuffer | Blob,
+	outputMimeType: string,
+	maxDimensions?: number
+): Promise< ArrayBuffer > {
+	const api = getWorkerAPI();
+	return api.transcodeVideo( id, source, outputMimeType, maxDimensions );
+}
+
+/**
+ * Cancels all ongoing video conversions (GIF-to-video or transcode) for a
+ * given item ID.
  *
  * @param id Item ID.
  * @return Whether any operation was cancelled.

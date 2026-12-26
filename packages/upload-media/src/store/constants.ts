@@ -55,3 +55,59 @@ export const HEIC_MIME_TYPES: readonly string[] = [
 	'image/heic',
 	'image/heif',
 ] as const;
+
+/**
+ * Video MIME types eligible for client-side transcoding.
+ *
+ * Includes MP4 and WebM, which may still hold a codec that needs converting for
+ * broad browser playback. AVI, MPEG and Ogg are left out because mediabunny
+ * cannot read video from them.
+ */
+export const TRANSCODABLE_VIDEO_MIME_TYPES: readonly string[] = [
+	'video/mp4',
+	'video/webm',
+	'video/quicktime',
+	'video/x-matroska',
+	'video/3gpp',
+	'video/x-m4v',
+] as const;
+
+/**
+ * Web-safe video MIME types.
+ *
+ * A video already in one of these containers, with a web-safe codec, skips
+ * transcoding.
+ */
+export const WEB_SAFE_VIDEO_MIME_TYPES: readonly string[] = [
+	'video/mp4',
+	'video/webm',
+] as const;
+
+/**
+ * Web-safe video codecs (mediabunny codec identifiers) that do not require
+ * re-encoding for browser compatibility.
+ */
+export const WEB_SAFE_VIDEO_CODECS: readonly string[] = [
+	'avc',
+	'vp9',
+	'vp8',
+] as const;
+
+/**
+ * Maximum dimension (longest edge) in pixels for transcoded videos. A
+ * larger video is downscaled when it is converted, but its size alone is no
+ * reason to convert it.
+ */
+export const VIDEO_SIZE_THRESHOLD = 1920;
+
+/**
+ * Sideload sizes that are optional companions of an already-uploaded
+ * attachment: the animated-GIF video and its poster, and the web-safe
+ * transcode of a video. The parent attachment is complete without them, so a
+ * failed companion must never be treated as a failure of the parent.
+ */
+export const OPTIONAL_COMPANION_IMAGE_SIZES: readonly string[] = [
+	'animated_video',
+	'animated_video_poster',
+	'optimized_video',
+];
