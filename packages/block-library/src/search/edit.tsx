@@ -12,6 +12,7 @@ import {
 	store as blockEditorStore,
 	__experimentalGetElementClassName,
 	useSettings,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
@@ -30,6 +31,7 @@ import { speak } from '@wordpress/a11y';
 import { Path, SVG } from '@wordpress/primitives';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import { unlock } from '../lock-unlock';
 import type { SearchAttributes, SearchTagName } from './types';
 
 // Help text describing each wrapper element option. Kept local to the block
@@ -51,6 +53,95 @@ const TAG_NAME_ITEMS: Array< { label: string; value: SearchTagName } > = [
 	{ label: '<search>', value: 'search' },
 	{ label: '<form>', value: 'form' },
 ];
+
+const { globalStylesDataKey } = unlock( blockEditorPrivateApis );
+
+const DIMENSION_PRESET_PREFIX = 'var:preset|dimension|';
+
+type DimensionSize = { slug?: string; size?: string };
+
+// A width or minimum width from an attribute or Global Styles, unless it is
+// one of the shapes `styles_for_block_core_search()` refuses: a non-string,
+// and the '0' the Width control's "None" step writes.
+const getDimension = ( value: unknown ) =>
+	typeof value === 'string' && value && '0' !== value ? value : undefined;
+
+// The block's own presets are only defined as CSS variables on the inner
+// wrapper, the element the block's `dimensions` selector names, so the block
+// itself needs the preset's size. Mirrors
+// `block_core_search_resolve_dimension_preset()`.
+const resolveDimensionPreset = (
+	value: string | undefined,
+	presets: unknown
+) => {
+	if ( ! value?.startsWith( DIMENSION_PRESET_PREFIX ) ) {
+		return value;
+	}
+	const slug = value.slice( DIMENSION_PRESET_PREFIX.length );
+	// The setting is a list, or a list for each origin, where a later origin
+	// overrides an earlier one with the same slug.
+	const lists: unknown[] = Array.isArray( presets )
+		? [ presets ]
+		: [ 'custom', 'theme', 'default' ].map(
+				( origin ) =>
+					( presets as Record< string, unknown > | undefined )?.[
+						origin
+					]
+			);
+	for ( const list of lists ) {
+		const preset = Array.isArray( list )
+			? ( list as DimensionSize[] ).find(
+					( candidate ) =>
+						candidate?.slug === slug &&
+						typeof candidate.size === 'string'
+				)
+			: undefined;
+		if ( preset ) {
+			return preset.size;
+		}
+	}
+	return `var(--wp--preset--dimension--${ slug
+		.replace( /([a-z])([A-Z0-9])/g, '$1-$2' )
+		.toLowerCase() })`;
+};
+
+// The padding and border a `border-box` block adds around the inner wrapper.
+const getHorizontalEdges = ( style: CSSStyleDeclaration ) =>
+	[
+		style.paddingLeft,
+		style.paddingRight,
+		style.borderLeftWidth,
+		style.borderRightWidth,
+	].reduce( ( sum, length ) => sum + parseFloat( length ), 0 );
+
+// The width to store for a dragged inner wrapper. A floated block or Row item
+// is sized from its parent (see style.scss), and the wrapper only fills its
+// content box, so the stored width has to include the block's padding and
+// border.
+const getDraggedWidth = ( overlay: HTMLElement ) => {
+	const wrapper = overlay.parentElement;
+	const block = wrapper?.parentElement;
+	const view = overlay.ownerDocument.defaultView!;
+	if (
+		! wrapper ||
+		! block ||
+		! view
+			.getComputedStyle( wrapper )
+			.getPropertyValue( '--wp--block-search--inner-width' )
+	) {
+		return overlay.offsetWidth;
+	}
+	return (
+		overlay.offsetWidth +
+		getHorizontalEdges( view.getComputedStyle( block ) )
+	);
+};
+
+// A Row child set to Fill or Fixed gets its width from the Row.
+const isSizedByParentLayout = ( selfStretch?: string ) =>
+	selfStretch === 'fill' ||
+	selfStretch === 'fixed' ||
+	selfStretch === 'fixedNoShrink';
 
 // Used to calculate border radius adjustment to avoid "fat" corners when
 // button is placed inside wrapper.
@@ -107,12 +198,7 @@ function getWidthLimits( wrapper: HTMLElement ) {
 			blockStyle.flexBasis === 'auto' )
 	) {
 		const parentWidth = getContentWidth( layoutParent, parentStyle );
-		const edges = [
-			blockStyle.paddingLeft,
-			blockStyle.paddingRight,
-			blockStyle.borderLeftWidth,
-			blockStyle.borderRightWidth,
-		].reduce( ( sum, length ) => sum + parseFloat( length ), 0 );
+		const edges = getHorizontalEdges( blockStyle );
 		maxWidth =
 			parentWidth -
 			parseFloat( blockStyle.marginLeft ) -
@@ -267,9 +353,34 @@ export default function SearchEdit( {
 			},
 		} );
 	};
-	const [ fluidTypographySettings, layout ] = useSettings(
+	const [ fluidTypographySettings, layout, dimensionSizes ] = useSettings(
 		'typography.fluid',
-		'layout'
+		'layout',
+		'dimensions.dimensionSizes'
+	);
+	const globalDimensions = useSelect(
+		( select ) =>
+			(
+				(
+					select( blockEditorStore ).getSettings() as Record<
+						string | symbol,
+						unknown
+					>
+				 )?.[ globalStylesDataKey ] as
+					| {
+							blocks?: Record<
+								string,
+								{
+									dimensions?: {
+										width?: unknown;
+										minWidth?: unknown;
+									};
+								}
+							>;
+					  }
+					| undefined
+			 )?.blocks?.[ 'core/search' ]?.dimensions,
+		[]
 	);
 	const typographyProps = useTypographyProps( attributes, {
 		typography: {
@@ -633,13 +744,37 @@ export default function SearchEdit( {
 		return styles;
 	};
 
+	const width = temporaryWidth ?? widthStyle;
+	const isSizedByParent = isSizedByParentLayout( style?.layout?.selfStretch );
+	// Read by style.scss to size floated and Row blocks; see the comment there.
+	// Global Styles put their width on the inner wrapper too, where a floated
+	// or Row block can't resolve a percentage, so the block reads it as well.
+	const ownWidth = temporaryWidth ?? getDimension( rawWidth );
+	const blockWidth = isSizedByParent
+		? undefined
+		: resolveDimensionPreset(
+				ownWidth ?? getDimension( globalDimensions?.width ),
+				dimensionSizes
+			);
+	const blockMinWidth = blockWidth
+		? ( resolveDimensionPreset(
+				getDimension( style?.dimensions?.minWidth ) ??
+					( ownWidth
+						? undefined
+						: getDimension( globalDimensions?.minWidth ) ),
+				dimensionSizes
+			) ?? 'min-content' )
+		: undefined;
+
 	const blockProps = useBlockProps( {
 		className: getBlockClassNames(),
 		style: {
 			...typographyProps.style,
 			// Input opts out of text decoration.
 			textDecoration: undefined,
-		},
+			'--wp--block-search--width': blockWidth,
+			'--wp--block-search--min-width': blockMinWidth,
+		} as React.CSSProperties,
 	} );
 
 	const labelClassnames = clsx(
@@ -682,7 +817,9 @@ export default function SearchEdit( {
 					style={ {
 						...getWrapperStyles(),
 						...dimensionsProps.style,
-						width: temporaryWidth ?? widthStyle,
+						width: blockWidth
+							? `var(--wp--block-search--inner-width, ${ blockWidth })`
+							: width,
 					} }
 				>
 					{ isSelected && wrapperBox && (
@@ -716,10 +853,12 @@ export default function SearchEdit( {
 								);
 							} }
 							onResize={ ( event, direction, elt ) =>
-								setTemporaryWidth( `${ elt.offsetWidth }px` )
+								setTemporaryWidth(
+									`${ getDraggedWidth( elt ) }px`
+								)
 							}
 							onResizeStop={ ( event, direction, elt ) => {
-								setWidth( `${ elt.offsetWidth }px` );
+								setWidth( `${ getDraggedWidth( elt ) }px` );
 								setTemporaryWidth( null );
 								toggleSelection!( true );
 							} }

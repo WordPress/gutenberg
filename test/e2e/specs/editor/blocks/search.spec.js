@@ -31,7 +31,15 @@ test.describe( 'Search', () => {
 			'.wp-block-search__inside-wrapper'
 		);
 
-		await expect( wrapper ).toHaveAttribute( 'style', /width:\s*20em/ );
+		// The block also carries the width, so the stylesheet can size a
+		// floated or Row block from it. Otherwise the wrapper falls back to it.
+		await expect( wrapper ).toHaveAttribute(
+			'style',
+			/width:\s*var\(--wp--block-search--inner-width,\s*20em\)/
+		);
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Search' } )
+		).toHaveAttribute( 'style', /--wp--block-search--width:\s*20em/ );
 	} );
 
 	test( 'leaves the width alone when the block has none set', async ( {
@@ -396,7 +404,8 @@ test.describe( 'Search', () => {
 		editor,
 	} ) => {
 		// With `border-box`, the block's 290px `max-width` includes its 40px of
-		// padding, so the wrapper can only reach 250px.
+		// padding, so the wrapper can only reach 250px. A floated block is sized
+		// from the stored width, so it includes the padding.
 		await editor.insertBlock( {
 			name: 'core/search',
 			attributes: {
@@ -432,7 +441,11 @@ test.describe( 'Search', () => {
 		await page.mouse.up();
 
 		const [ block ] = await editor.getBlocks();
-		expect( block.attributes.style.dimensions.width ).toBe( '250px' );
+		expect( block.attributes.style.dimensions.width ).toBe( '290px' );
+		const wrapperBox = await editor.canvas
+			.locator( '.wp-block-search__inside-wrapper' )
+			.boundingBox();
+		expect( Math.round( wrapperBox.width ) ).toBe( 250 );
 	} );
 
 	test( 'drags wider in a Row', async ( { page, editor } ) => {
