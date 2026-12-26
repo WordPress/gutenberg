@@ -138,6 +138,7 @@ require __DIR__ . '/compat/plugin/connectors.php';
 require __DIR__ . '/compat/wordpress-7.2/kses.php';
 require __DIR__ . '/compat/wordpress-7.2/media.php';
 require __DIR__ . '/compat/wordpress-7.2/post.php';
+require __DIR__ . '/compat/wordpress-7.2/notes-notifications.php';
 
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/admin-color-schemes.php';
