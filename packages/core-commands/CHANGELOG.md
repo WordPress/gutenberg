@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Fix the "Go to: Templates" and "Go to: Patterns" commands in the classic Site Editor when the Extensible Site Editor experiment is enabled ([#88526](https://github.com/WordPress/gutenberg/pull/88526)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Enhancements
