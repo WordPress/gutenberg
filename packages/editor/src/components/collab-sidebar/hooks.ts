@@ -9,10 +9,11 @@ import {
 	useMemo,
 	useSyncExternalStore,
 } from '@wordpress/element';
-import type { RefObject } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { useEvent } from '@wordpress/compose';
 import { getBlockType } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
+import apiFetch from '@wordpress/api-fetch';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
 import type { Comment } from '@wordpress/core-data';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
@@ -48,6 +49,7 @@ import {
 } from './utils/note-selection';
 import { focusNoteThread } from './utils/dom';
 import { getThreadLayout } from './utils/layout';
+import { getUnseenNoteIds } from './utils/unseen';
 import type {
 	BlockAttributes,
 	BlockSelection,
@@ -64,6 +66,8 @@ export interface ThreadRecord extends Omit< Comment< 'edit' >, 'status' > {
 	reply: ThreadRecord[];
 	blockClientIds: string[];
 	blockClientId: string | null;
+	// Whether the current user has seen the note. Missing where it is not tracked.
+	seen?: boolean;
 	_links?: Record< string, unknown >;
 }
 
@@ -73,6 +77,30 @@ export interface ThreadRecord extends Omit< Comment< 'edit' >, 'status' > {
 export const NoteDraftsContext = createContext< Map< NoteId, string > >(
 	new Map()
 );
+
+/**
+ * `useState` pair holding the notes and replies marked as seen this editor session.
+ */
+export type SeenNotesState = [
+	Set< NoteId >,
+	Dispatch< SetStateAction< Set< NoteId > > >,
+];
+
+/**
+ * The notes and replies the current user has not seen, and a way to mark a thread's as seen.
+ */
+export const UnseenNotesContext = createContext< {
+	unseenNoteIds: Set< NoteId >;
+	markNoteSeen: ( noteId: NoteId ) => void;
+} >( {
+	unseenNoteIds: new Set(),
+	markNoteSeen: () => {},
+} );
+
+// The ids of a thread's first note and its replies.
+function getThreadNoteIds( thread: ThreadRecord ): NoteId[] {
+	return [ thread, ...( thread.reply ?? [] ) ].map( ( note ) => note.id );
+}
 
 export function useNoteThreads( postId: number | string | null | undefined ) {
 	const queryArgs = {
@@ -245,6 +273,78 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 		notes,
 		unresolvedNotes,
 	};
+}
+
+/**
+ * Returns the notes and replies by others in open threads that the current
+ * user has not seen, and a callback that marks a thread as seen.
+ *
+ * The server stores which notes each user has seen. Notes marked this session
+ * are also kept locally, since the loaded records are not refetched.
+ *
+ * @param options
+ * @param options.notes     Every note thread loaded for the post.
+ * @param options.seenNotes `useState` pair holding the ids marked as seen.
+ * @return Value for `UnseenNotesContext`.
+ */
+export function useUnseenNotes( {
+	notes,
+	seenNotes,
+}: {
+	notes: ThreadRecord[];
+	seenNotes: SeenNotesState;
+} ) {
+	const [ seenNoteIds, setSeenNoteIds ] = seenNotes;
+	const currentUserId = useSelect(
+		( select ) => select( coreStore ).getCurrentUser()?.id,
+		[]
+	);
+
+	// Not `unresolvedNotes`, which drops threads whose block was deleted.
+	const unseenNoteIds = useMemo(
+		() =>
+			new Set< NoteId >(
+				getUnseenNoteIds(
+					notes.filter( ( thread ) => thread.status === 'hold' ),
+					currentUserId
+				).filter( ( id ) => ! seenNoteIds.has( id ) )
+			),
+		[ notes, currentUserId, seenNoteIds ]
+	);
+
+	const markNoteSeen = useEvent( ( threadId: NoteId ) => {
+		const thread = notes.find( ( { id } ) => id === threadId );
+		const ids = thread
+			? getThreadNoteIds( thread ).filter( ( id ) =>
+					unseenNoteIds.has( id )
+				)
+			: [];
+		if ( ! ids.length ) {
+			return;
+		}
+		setSeenNoteIds( ( current ) => new Set( [ ...current, ...ids ] ) );
+
+		const requests = ids.map( ( id ) =>
+			apiFetch( {
+				path: `/wp/v2/comments/${ id }`,
+				method: 'POST',
+				data: { seen: true },
+			} )
+		);
+		// The notes stay unseen on the server, so flag them again.
+		Promise.all( requests ).catch( () =>
+			setSeenNoteIds( ( current ) => {
+				const next = new Set( current );
+				ids.forEach( ( id ) => next.delete( id ) );
+				return next;
+			} )
+		);
+	} );
+
+	return useMemo(
+		() => ( { unseenNoteIds, markNoteSeen } ),
+		[ unseenNoteIds, markNoteSeen ]
+	);
 }
 
 export function useNoteActions() {
