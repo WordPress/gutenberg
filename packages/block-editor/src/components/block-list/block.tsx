@@ -718,7 +718,10 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 
 				getSettings,
 				getEditedContentOnlySection,
+				getSelectedPatternSection,
 				getBlockEditingMode,
+				getSelectedBlockClientId,
+				showsOwnToolsInPattern,
 				getBlockName,
 				isFirstMultiSelectedBlock,
 				getMultiSelectedBlockClientIds,
@@ -819,10 +822,22 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 			// Without a section block there is nothing for the deep check to
 			// match, and it walks the parents of every selected block to find
 			// that out.
+			// Selecting a single inner block narrows the section's controls
+			// down to that block's own.
+			const selectedClientId = getSelectedBlockClientId();
+			const isAnotherInnerBlockSelected =
+				!! selectedClientId &&
+				selectedClientId !== clientId &&
+				selectedClientId !== sectionBlockClientId &&
+				showsOwnToolsInPattern( selectedClientId );
 			const isSelectionWithinCurrentSection =
-				isBlockSelected( sectionBlockClientId ) ||
-				( !! sectionBlockClientId &&
-					hasSelectedInnerBlock( sectionBlockClientId, checkDeep ) );
+				! isAnotherInnerBlockSelected &&
+				( isBlockSelected( sectionBlockClientId ) ||
+					( !! sectionBlockClientId &&
+						hasSelectedInnerBlock(
+							sectionBlockClientId,
+							checkDeep
+						) ) );
 
 			const multiple = hasBlockSupport( blockName, 'multiple', true );
 
@@ -843,6 +858,12 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				isSectionBlock,
 				isWithinSectionBlock: !! sectionBlockClientId,
 				isSelectionWithinCurrentSection,
+				// POC: in pattern editing mode, a pattern keeps its outline
+				// while a block inside it is selected, both as a section and
+				// while it is being edited.
+				isSectionWithSelectedChild:
+					isAncestorOfSelectedBlock &&
+					getSelectedPatternSection() === clientId,
 				blockType,
 				canRemove,
 				canMove,
@@ -953,6 +974,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isSectionBlock,
 		isWithinSectionBlock,
 		isSelectionWithinCurrentSection,
+		isSectionWithSelectedChild,
 		isEditingDisabled,
 		hasEditableOutline,
 		className,
@@ -993,6 +1015,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isSectionBlock,
 		isWithinSectionBlock,
 		isSelectionWithinCurrentSection,
+		isSectionWithSelectedChild,
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,

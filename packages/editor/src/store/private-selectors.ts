@@ -295,6 +295,17 @@ export const getDefaultRenderingMode = createRegistrySelector(
 			return postTypeDefaultMode;
 		}
 
+		// POC: pattern editing shows a page inside its template by default.
+		// A saved preference and the post type's own default still win, and
+		// switching to block editing goes back to the regular default.
+		if (
+			postType === 'page' &&
+			currentTheme?.is_block_theme &&
+			! getEditorSettings( state ).disableContentOnlyForUnsyncedPatterns
+		) {
+			return 'template-locked';
+		}
+
 		const settingsDefaultMode =
 			getEditorSettings( state ).defaultRenderingMode;
 

@@ -367,6 +367,12 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
+// Pattern previews are tall, so they scroll to keep the button below in view.
+.block-editor-inserter__quick-inserter.has-patterns-only .block-editor-inserter__quick-inserter-patterns {
+	max-height: $grid-unit-10 * 25;
+	overflow-y: auto;
+}
+
 .block-editor-inserter__quick-inserter-separator {
 	border-block-start: $border-width solid var(--wpds-color-stroke-surface-neutral);
 }

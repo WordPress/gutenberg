@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import {
 	InspectorControls,
@@ -8,6 +9,7 @@ import {
 	Warning,
 	privateApis as blockEditorPrivateApis,
 	__experimentalUseBlockPreview as useBlockPreview,
+	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { parse } from '@wordpress/blocks';
 import type { Block, BlockEditProps } from '@wordpress/blocks';
@@ -133,7 +135,21 @@ function EditableContent( {
 		[ postType, postId ]
 	);
 
-	const blockProps = useBlockProps( { className: 'entry-content' } );
+	// POC: in pattern editing mode the content never shows the hover or
+	// selection outline. Patterns do not show a hover outline, so hovering
+	// one would otherwise outline the whole content around it.
+	const isPatternEditing = useSelect(
+		( select ) =>
+			! select( blockEditorStore ).getSettings()
+				.disableContentOnlyForUnsyncedPatterns,
+		[]
+	);
+
+	const blockProps = useBlockProps( {
+		className: clsx( 'entry-content', {
+			'remove-outline': isPatternEditing,
+		} ),
+	} );
 
 	if ( ! hasLoadedRecord ) {
 		return <TagName { ...blockProps } />;

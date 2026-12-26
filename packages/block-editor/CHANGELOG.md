@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   POC: In pattern editing, the in-canvas inserter offers patterns only, a selected block shows its own inspector tools, blocks in unsynced patterns can switch style variations, a selected pattern has an inserter button above and below it, and it can be aligned ([#88977](https://github.com/WordPress/gutenberg/pull/88977)).
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
 -   Block List: Make Select All more responsive in long posts by deferring the rendering of off-screen selected blocks ([#88947](https://github.com/WordPress/gutenberg/pull/88947)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).

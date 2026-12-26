@@ -10,6 +10,7 @@ import type { PatternsExplorerProps } from '../types';
 function PatternsExplorer( {
 	initialCategory,
 	rootClientId,
+	insertionIndex,
 	onModalClose,
 }: PatternsExplorerProps ) {
 	const [ searchValue, setSearchValue ] = useState( '' );
@@ -43,6 +44,7 @@ function PatternsExplorer( {
 						selectedCategory={ name }
 						patternCategories={ patternCategories }
 						rootClientId={ rootClientId }
+						insertionIndex={ insertionIndex }
 						onModalClose={ onModalClose }
 					/>
 				</Tabs.Panel>

@@ -29,12 +29,17 @@ function PatternList( {
 	selectedCategory,
 	patternCategories,
 	rootClientId,
+	insertionIndex,
 	onModalClose,
 }: PatternListProps ) {
 	const container = useRef< HTMLDivElement >( null );
 	const debouncedSpeak = useDebounce( speak, 500 );
 	const [ destinationRootClientId, onInsertBlocks ] = useInsertionPoint( {
 		rootClientId,
+		insertionIndex,
+		// POC: with an explicit position, insert exactly there. Otherwise an
+		// empty paragraph that happens to be selected would be replaced.
+		isAppender: insertionIndex !== undefined,
 		shouldFocusBlock: true,
 	} );
 	const onInsertPattern: InsertPattern = useCallback(

@@ -34,6 +34,7 @@ import {
 	isSectionBlock,
 	isSyncedBlock,
 	getParentSectionBlock,
+	getSelectedPatternSection,
 	isSelectedBlockStyleStateShownOnCanvas,
 	shouldRenderBlockListView,
 	getStyleOverrides,
@@ -2700,6 +2701,126 @@ describe( 'private selectors', () => {
 			expect( getParentSectionBlock( state, 'inner-block' ) ).toBe(
 				'pattern-a'
 			);
+		} );
+	} );
+
+	describe( 'getSelectedPatternSection', () => {
+		const createState = ( {
+			selected,
+			sectionName = 'core/group',
+			sectionAttributes = { metadata: { patternName: 'my-pattern' } },
+			settings = {},
+			editedContentOnlySection,
+		}: {
+			selected?: string;
+			sectionName?: string;
+			sectionAttributes?: Record< string, unknown >;
+			settings?: Record< string, unknown >;
+			editedContentOnlySection?: string;
+		} = {} ) =>
+			partial< State >( {
+				blocks: {
+					byClientId: new Map( [
+						[ 'section', { name: sectionName } ],
+						[ 'inner', { name: 'core/paragraph' } ],
+						[ 'loose', { name: 'core/paragraph' } ],
+					] ),
+					attributes: new Map< string, Record< string, unknown > >( [
+						[ 'section', sectionAttributes ],
+						[ 'inner', {} ],
+						[ 'loose', {} ],
+					] ),
+					parents: new Map( [
+						[ 'section', '' ],
+						[ 'inner', 'section' ],
+						[ 'loose', '' ],
+					] ),
+				},
+				blockListSettings: new Map(),
+				settings,
+				editedContentOnlySection,
+				selection: {
+					selectionStart: selected ? { clientId: selected } : {},
+					selectionEnd: selected ? { clientId: selected } : {},
+				},
+			} );
+
+		it( 'returns undefined when nothing is selected', () => {
+			expect(
+				getSelectedPatternSection( createState() )
+			).toBeUndefined();
+		} );
+
+		it( 'returns the selected pattern', () => {
+			expect(
+				getSelectedPatternSection(
+					createState( { selected: 'section' } )
+				)
+			).toBe( 'section' );
+		} );
+
+		it( 'returns the pattern that holds the selected block', () => {
+			expect(
+				getSelectedPatternSection(
+					createState( { selected: 'inner' } )
+				)
+			).toBe( 'section' );
+		} );
+
+		it( 'returns a synced pattern', () => {
+			expect(
+				getSelectedPatternSection(
+					createState( {
+						selected: 'section',
+						sectionName: 'core/block',
+						sectionAttributes: { ref: 1 },
+					} )
+				)
+			).toBe( 'section' );
+		} );
+
+		it( 'returns the pattern while it is being edited', () => {
+			expect(
+				getSelectedPatternSection(
+					createState( {
+						selected: 'inner',
+						editedContentOnlySection: 'section',
+					} )
+				)
+			).toBe( 'section' );
+		} );
+
+		it( 'returns undefined for a block outside a pattern', () => {
+			expect(
+				getSelectedPatternSection(
+					createState( { selected: 'loose' } )
+				)
+			).toBeUndefined();
+		} );
+
+		it( 'returns undefined for a template part', () => {
+			expect(
+				getSelectedPatternSection(
+					createState( {
+						selected: 'inner',
+						sectionName: 'core/template-part',
+						sectionAttributes: {},
+					} )
+				)
+			).toBeUndefined();
+		} );
+
+		it( 'returns undefined when patterns are edited as blocks', () => {
+			expect(
+				getSelectedPatternSection(
+					createState( {
+						selected: 'inner',
+						settings: {
+							disableContentOnlyForUnsyncedPatterns: true,
+						},
+					} )
+				)
+			).toBeUndefined();
 		} );
 	} );
 

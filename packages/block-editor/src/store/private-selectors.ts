@@ -20,6 +20,7 @@ import {
 	getBlockAttributes,
 	getBlock,
 	canEditBlock,
+	getSelectedBlockClientId,
 } from './selectors';
 import {
 	checkAllowListRecursive,
@@ -962,6 +963,68 @@ export function isWithinEditedContentOnlySection(
 }
 
 /**
+ * POC: whether a block is a pattern, synced or not.
+ *
+ * @param state    Global application state.
+ * @param clientId Client ID of the block.
+ */
+function isPatternBlock( state: State, clientId: string ) {
+	return (
+		getBlockName( state, clientId ) === 'core/block' ||
+		!! getBlockAttributes( state, clientId )?.metadata?.patternName
+	);
+}
+
+/**
+ * POC: whether a selected block inside a pattern shows its own inspector
+ * tools instead of the pattern's. Other sections, such as content-only locked
+ * groups and template parts, keep showing theirs.
+ *
+ * @param state    Global application state.
+ * @param clientId Client ID of the block.
+ */
+export function showsOwnToolsInPattern( state: State, clientId: string ) {
+	const section = getParentSectionBlock( state, clientId );
+	return (
+		!! section &&
+		isPatternBlock( state, section ) &&
+		getBlockEditingMode( state, clientId ) !== 'disabled'
+	);
+}
+
+/**
+ * POC: returns the pattern that holds the selection while patterns are edited
+ * as sections: the selected pattern, the pattern the selected block belongs
+ * to, or the pattern being edited. Patterns can be synced or not; other
+ * sections, such as template parts, are left out.
+ *
+ * @param state Global application state.
+ *
+ * @return The client ID of the pattern, if the selection is in one.
+ */
+export function getSelectedPatternSection( state: State ) {
+	const settings = getSettings( state );
+	const selectedClientId = getSelectedBlockClientId( state );
+	if (
+		! selectedClientId ||
+		settings.isPreviewMode ||
+		settings.disableContentOnlyForUnsyncedPatterns
+	) {
+		return undefined;
+	}
+
+	let section: string | undefined;
+	if ( isWithinEditedContentOnlySection( state, selectedClientId ) ) {
+		section = getEditedContentOnlySection( state );
+	} else if ( isSectionBlock( state, selectedClientId ) ) {
+		section = selectedClientId;
+	} else {
+		section = getParentSectionBlock( state, selectedClientId );
+	}
+	return section && isPatternBlock( state, section ) ? section : undefined;
+}
+
+/**
  * Returns the style attributes of multiple blocks.
  *
  * @param state     Global application state.
@@ -1496,4 +1559,36 @@ export function isSelectedBlockStyleStateShownOnCanvas(
 	}
 
 	return state.selectedBlockStyleState.showStateOnCanvas ?? true;
+}
+
+/**
+ * Returns whether a block inside a pattern can switch between its style
+ * variations while the pattern's structure stays locked.
+ *
+ * Only unsynced patterns qualify: their blocks are saved with the post. A
+ * synced pattern's instance saves content overrides only, so the choice
+ * would be lost.
+ *
+ * @param state    Global application state.
+ * @param clientId Client ID of the block.
+ *
+ * @return Whether the block's style variation can be changed.
+ */
+export function canEditBlockStyleVariationInPattern(
+	state: State,
+	clientId: string
+) {
+	if ( getBlockEditingMode( state, clientId ) !== 'contentOnly' ) {
+		return false;
+	}
+	const parents = getBlockParents( state, clientId );
+	return (
+		parents.some(
+			( id: string ) =>
+				getBlockAttributes( state, id )?.metadata?.patternName
+		) &&
+		! parents.some(
+			( id: string ) => getBlockName( state, id ) === 'core/block'
+		)
+	);
 }

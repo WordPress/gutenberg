@@ -4,6 +4,7 @@ import {
 } from '@wordpress/components';
 import warning from '@wordpress/warning';
 import { useEffect, useContext, useMemo } from '@wordpress/element';
+import { useSelect } from '@wordpress/data';
 import {
 	useBlockEditContext,
 	mayDisplayControlsKey,
@@ -11,6 +12,8 @@ import {
 	isInListViewBlockSupportTreeKey,
 } from '../block-edit/context';
 import groups from './groups';
+import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import {
 	scopeResetAllFilterToState,
 	useBlockStyleState,
@@ -33,6 +36,20 @@ export default function InspectorControlsFill( {
 	const isSelectedBlock = context[ mayDisplayControlsKey ];
 	const isPatternEditing = context[ mayDisplayPatternEditingControlsKey ];
 	const isInListViewTree = context[ isInListViewBlockSupportTreeKey ];
+
+	// When inside a section with a parent that has ListView block support,
+	// content controls are rendered as part of the ListView via a popover.
+	// POC: except for a block that the inspector shows on its own.
+	const rendersInListView = useSelect(
+		( select ) =>
+			group === 'content' &&
+			!! isPatternEditing &&
+			!! isInListViewTree &&
+			! unlock( select( blockEditorStore ) ).showsOwnToolsInPattern(
+				context.clientId
+			),
+		[ group, isPatternEditing, isInListViewTree, context.clientId ]
+	);
 
 	const Fill = groups[ group ]?.Fill;
 	if ( ! Fill ) {
@@ -60,11 +77,6 @@ export default function InspectorControlsFill( {
 		// Outside pattern editing, use the standard rules for displaying controls.
 		return null;
 	}
-
-	// When inside a section with a parent that has ListView block support,
-	// content controls are rendered as part of the ListView via a popover.
-	const rendersInListView =
-		group === 'content' && isPatternEditing && isInListViewTree;
 
 	// When using the ListView fill, only render controls for the selected
 	// block. Other blocks return `null`.

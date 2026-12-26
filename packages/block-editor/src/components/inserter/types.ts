@@ -18,6 +18,7 @@ import type {
 	InserterItem,
 	ParsedBlockPattern,
 } from '../../store/types';
+import type { onlyPatternsKey } from './only-patterns-key';
 
 /**
  * Props the inserter passes to its toggle, or to `renderToggle`.
@@ -180,6 +181,8 @@ export interface PatternsFilterProps {
 export interface PatternsExplorerProps {
 	initialCategory?: PatternCategory | null;
 	rootClientId?: string | null;
+	/** Explicit index to insert the chosen pattern at. */
+	insertionIndex?: number;
 	onModalClose: () => void;
 }
 
@@ -194,6 +197,7 @@ export interface PatternListProps {
 	selectedCategory: string;
 	patternCategories: PatternCategory[];
 	rootClientId?: string | null;
+	insertionIndex?: number;
 	onModalClose: () => void;
 }
 
@@ -266,9 +270,13 @@ export interface QuickInserterProps {
 	isAppender?: boolean;
 	selectBlockOnInsert?: boolean;
 	hasSearch?: boolean;
+	/** Offers patterns only, and browses them in the patterns modal. */
+	onlyPatterns?: boolean;
 }
 
 export interface InserterProps {
+	/** POC: makes the quick inserter offer patterns only. Private. */
+	[ onlyPatternsKey ]?: boolean;
 	clientId?: string | null;
 	rootClientId?: string | null;
 	disabled?: boolean;

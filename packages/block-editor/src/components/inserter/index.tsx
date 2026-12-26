@@ -14,6 +14,7 @@ import { plus } from '@wordpress/icons';
 import type { BlockType } from '@wordpress/blocks';
 import InserterMenu from './menu';
 import QuickInserter from './quick-inserter';
+import { onlyPatternsKey } from './only-patterns-key';
 import { store as blockEditorStore } from '../../store';
 import { getSiblingBlockAttributes } from '../../utils/sibling-block-attributes';
 import { getAppenderLabel } from './get-appender-label';
@@ -96,6 +97,7 @@ const UnforwardedInserter = (
 		// This prop is experimental to give some time for the quick inserter to mature
 		// Feel free to make them stable after a few releases.
 		__experimentalIsQuick: isQuick,
+		[ onlyPatternsKey ]: onlyPatterns,
 		onSelectOrClose,
 		onToggle,
 		renderToggle: renderToggleProp,
@@ -333,6 +335,7 @@ const UnforwardedInserter = (
 					clientId={ clientId }
 					isAppender={ isAppender }
 					selectBlockOnInsert={ selectBlockOnInsert }
+					onlyPatterns={ onlyPatterns }
 				/>
 			);
 		}
@@ -351,7 +354,7 @@ const UnforwardedInserter = (
 		);
 	}
 
-	if ( hasSingleBlockType || blockToInsert ) {
+	if ( ! onlyPatterns && ( hasSingleBlockType || blockToInsert ) ) {
 		return renderToggle( { onToggle: insertOnlyAllowedBlock } );
 	}
 
@@ -364,7 +367,9 @@ const UnforwardedInserter = (
 			popoverProps={ { position, shift: true } }
 			onToggle={ onToggle }
 			expandOnMobile
-			headerTitle={ __( 'Add a block' ) }
+			headerTitle={
+				onlyPatterns ? __( 'Add pattern' ) : __( 'Add a block' )
+			}
 			renderToggle={ renderToggle }
 			renderContent={ renderContent }
 			onClose={ onSelectOrClose }

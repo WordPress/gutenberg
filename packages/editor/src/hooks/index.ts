@@ -2,6 +2,7 @@ import './custom-sources-backwards-compatibility';
 import './default-autocompleters';
 import './media-upload';
 import './pattern-overrides';
+import './post-content-edit-template';
 import './navigation-link-view-button';
 import './template-part-navigation-edit-button';
 import './push-changes-to-global-styles';
