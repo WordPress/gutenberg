@@ -2,10 +2,9 @@
 @use "@wordpress/base-styles/mixins" as *;
 @use "@wordpress/base-styles/variables" as *;
 @use "@wordpress/base-styles/colors" as *;
-@use "@wordpress/base-styles/default-custom-properties" as *;
 
 // Here we extend the modal styles to be tighter, and to the center. Because the palette uses the modal as a container.
-.workflows-workflow-menu {
+.modal {
 	border-radius: $grid-unit-05;
 	width: calc(100% - #{$grid-unit-40});
 	margin: auto;
@@ -17,18 +16,18 @@
 		top: calc(10% + #{$header-height});
 	}
 
-	.components-modal__content {
+	:global(.components-modal__content) {
 		margin: 0;
 		padding: 0;
 	}
 }
 
-.workflows-workflow-menu__overlay {
+.overlay {
 	display: block;
 	align-items: start;
 }
 
-.workflows-workflow-menu__container {
+.container {
 	// the style here is a hack to force safari to repaint to avoid a style glitch
 	will-change: transform;
 
@@ -37,19 +36,19 @@
 	}
 }
 
-.workflows-workflow-menu__input {
+.input {
 	margin: $grid-unit-10;
 }
 
-.workflows-workflow-menu__list {
+.list {
 	max-height: 376px; // Specific to not have workflows overflow oddly.
 }
 
-.workflows-workflow-menu__list-body {
+.list-body {
 	padding: 0 $grid-unit-10 $grid-unit-10;
 }
 
-.workflows-workflow-menu__item-label {
+.item-label {
 	// Ensure workflows do not run off the edge (great for post titles).
 	display: inline-block;
 	overflow: hidden;
@@ -57,17 +56,17 @@
 	white-space: nowrap;
 }
 
-.workflows-workflow-menu__item mark {
+.item mark {
 	color: inherit;
 	background: unset;
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
 
-.workflows-workflow-menu__output {
+.output {
 	padding: $grid-unit-20;
 }
 
-.workflows-workflow-menu__output-header {
+.output-header {
 	margin-bottom: $grid-unit-20;
 	border-bottom: 1px solid $gray-300;
 	padding-bottom: $grid-unit-10;
@@ -80,13 +79,13 @@
 	}
 }
 
-.workflows-workflow-menu__output-hint {
+.output-hint {
 	margin: 0;
 	font-size: 12px;
 	color: $gray-700;
 }
 
-.workflows-workflow-menu__output-content {
+.output-content {
 	max-height: 400px;
 	overflow: auto;
 
@@ -103,7 +102,7 @@
 	}
 }
 
-.workflows-workflow-menu__output-error {
+.output-error {
 	padding: $grid-unit-15;
 	background: $gray-200;
 	border: 1px solid #{color.adjust( $alert-red, $lightness: -10% )};
@@ -116,8 +115,8 @@
 	}
 }
 
-.workflows-workflow-menu__empty:not(:empty),
-.workflows-workflow-menu__executing:not(:empty) {
+.empty:not(:empty),
+.executing:not(:empty) {
 	justify-content: center;
 	padding: $grid-unit-10 0 $grid-unit-20;
 }
