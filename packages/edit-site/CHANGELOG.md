@@ -9,7 +9,7 @@
 ### Bug Fixes
 
 -   Navigation: Keep special characters such as `&` in the name of a duplicated navigation menu, instead of saving HTML entities like `&#038;` ([#88919](https://github.com/WordPress/gutenberg/pull/88919)).
--   Site editor: Don't let the preview cover the content next to it on tablet widths ([#00000](https://github.com/WordPress/gutenberg/pull/00000)).
+-   Site editor: Don't let the preview cover the content next to it on tablet widths ([#89105](https://github.com/WordPress/gutenberg/pull/89105)).
 
 ## 8.4.0 (2026-12-16)
 
