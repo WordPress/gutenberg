@@ -2,14 +2,13 @@ import { settingIdToWidgetId } from '../../utils';
 import type {
 	CustomizeAPI,
 	CustomizeSetting,
-	CustomizeWindow,
 	SidebarWidget,
 	SidebarWidgetUpdate,
 	WidgetInstance,
 } from '../../types';
 import type { WidgetsSubscriber } from './types';
 
-const { wp } = window as CustomizeWindow;
+const { wp } = window;
 
 function parseWidgetId( widgetId: string ) {
 	const matches = widgetId.match( /^(.+)-(\d+)$/ );

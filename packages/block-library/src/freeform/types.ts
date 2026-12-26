@@ -48,15 +48,16 @@ declare global {
 				} ) => void;
 			};
 		};
-		wp?: {
-			oldEditor: {
-				initialize: (
-					id: string,
-					options: Record< string, unknown >
-				) => void;
-				remove: ( id: string ) => void;
-				getContent: ( id: string ) => string;
-			};
+		wp: WPGlobal;
+	}
+	interface WPGlobal {
+		oldEditor: {
+			initialize: (
+				id: string,
+				options: Record< string, unknown >
+			) => void;
+			remove: ( id: string ) => void;
+			getContent: ( id: string ) => string;
 		};
 	}
 }

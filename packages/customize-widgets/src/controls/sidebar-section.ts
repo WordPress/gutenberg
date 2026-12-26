@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import getInspectorSection from './inspector-section';
-import type { CustomizeWindow, ExpandArgs } from '../types';
+import type { ExpandArgs } from '../types';
 import type { InspectorSectionInstance } from './types';
 
 const getInspectorSectionId = ( sidebarId: string ) =>
@@ -9,7 +9,7 @@ const getInspectorSectionId = ( sidebarId: string ) =>
 export default function getSidebarSection() {
 	const {
 		wp: { customize },
-	} = window as CustomizeWindow;
+	} = window;
 
 	const reduceMotionMediaQuery = window.matchMedia(
 		'(prefers-reduced-motion: reduce)'
