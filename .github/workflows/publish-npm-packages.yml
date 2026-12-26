@@ -1,5 +1,14 @@
 name: Publish npm packages
 
+run-name: >-
+    Release - ${{
+        github.event.inputs.release_type == 'wp' && format( 'WordPress {0}', github.event.inputs.wp_version || '(no version given)' ) ||
+        github.event.inputs.release_type == 'development' && 'Development (next)' ||
+        github.event.inputs.release_type == 'latest' && 'Latest Gutenberg plugin' ||
+        github.event.inputs.release_type == 'bugfix' && 'Bug fixes' ||
+        github.event.inputs.release_type
+    }}
+
 on:
     workflow_dispatch:
         inputs:
@@ -31,7 +40,7 @@ permissions: {}
 
 jobs:
     release:
-        name: Release - ${{ github.event.inputs.release_type }}
+        name: Publish to npm (${{ github.event.inputs.release_type == 'wp' && format( 'wp-{0}', github.event.inputs.wp_version || 'X.Y' ) || github.event.inputs.release_type == 'development' && 'next' || 'latest' }})
         runs-on: 'ubuntu-24.04'
         permissions:
             contents: read
