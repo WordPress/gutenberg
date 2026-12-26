@@ -9,6 +9,7 @@
 ### Bug Fixes
 
 -   Use the `custom-` prefix for new shadows and text shadows and skip theme slugs when adding custom shadows, text shadows or font sizes ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
+-   Font Library: Install a font as its own family when another installed family has the same slug, for example when the names differ only in non-Latin letters ([#88711](https://github.com/WordPress/gutenberg/pull/88711)).
 
 ## 2.4.0 (2026-12-16)
 
