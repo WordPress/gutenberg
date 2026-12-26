@@ -3,6 +3,7 @@
 		"name": "core/navigation",
 		"isValid": true,
 		"attributes": {
+			"controlled": true,
 			"showSubmenuIcon": true,
 			"submenuVisibility": "hover",
 			"overlayMenu": "mobile",

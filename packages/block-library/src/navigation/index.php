@@ -552,6 +552,21 @@ class WP_Navigation_Block_Renderer {
 	}
 
 	/**
+	 * Returns whether the inner blocks are controlled by a `wp_navigation` post.
+	 *
+	 * Inner blocks are controlled by default. When the `controlled` attribute is
+	 * `false` they are ordinary inner blocks saved in the post content.
+	 *
+	 * @since 7.x.0
+	 *
+	 * @param array $attributes The block attributes.
+	 * @return bool Returns whether the inner blocks are controlled.
+	 */
+	private static function is_controlled( $attributes ) {
+		return ! isset( $attributes['controlled'] ) || false !== $attributes['controlled'];
+	}
+
+	/**
 	 * Gets the inner blocks for the navigation block.
 	 *
 	 * @since 6.5.0
@@ -562,6 +577,13 @@ class WP_Navigation_Block_Renderer {
 	 */
 	private static function get_inner_blocks( $attributes, $block ) {
 		$inner_blocks = $block->inner_blocks;
+
+		// When the inner blocks are not controlled by a `wp_navigation` post
+		// they are ordinary inner blocks: render them as they are, without
+		// loading a menu or falling back to one.
+		if ( ! self::is_controlled( $attributes ) ) {
+			return self::prepare_inner_blocks( $inner_blocks );
+		}
 
 		// Ensure that blocks saved with the legacy ref attribute name (navigationMenuId) continue to render.
 		if ( array_key_exists( 'navigationMenuId', $attributes ) ) {
@@ -593,6 +615,18 @@ class WP_Navigation_Block_Renderer {
 			$inner_blocks = self::get_inner_blocks_from_fallback( $attributes );
 		}
 
+		return self::prepare_inner_blocks( $inner_blocks );
+	}
+
+	/**
+	 * Filters the inner blocks and primes the caches for the posts and terms they link to.
+	 *
+	 * @since 7.x.0
+	 *
+	 * @param WP_Block_List $inner_blocks The inner blocks to render.
+	 * @return WP_Block_List Returns the filtered inner blocks.
+	 */
+	private static function prepare_inner_blocks( $inner_blocks ) {
 		/**
 		 * Filter navigation block $inner_blocks.
 		 * Allows modification of a navigation block menu items.
@@ -1105,6 +1139,12 @@ class WP_Navigation_Block_Renderer {
 		}
 
 		unset( $attributes['rgbTextColor'], $attributes['rgbBackgroundColor'] );
+
+		// Uncontrolled inner blocks are not tied to a `wp_navigation` post, so
+		// ignore any menu reference, for example when naming the navigation.
+		if ( ! self::is_controlled( $attributes ) ) {
+			unset( $attributes['ref'], $attributes['navigationMenuId'] );
+		}
 
 		// Submenu detection is memoized while a navigation block renders. Reset it so
 		// the result of a previously rendered navigation block is not reused for this one.
