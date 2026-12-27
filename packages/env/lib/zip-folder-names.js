@@ -26,20 +26,28 @@ async function saveZipFolderName( source, folderName ) {
  * @param {WPConfig} config The wp-env config object. Its sources are updated.
  */
 async function applyZipFolderNames( config ) {
-	for ( const { pluginSources = [], themeSources = [] } of Object.values(
-		config.env
-	) ) {
-		await applyNames( pluginSources );
-		await applyNames( themeSources );
+	for ( const {
+		pluginSources = [],
+		themeSources = [],
+		mappings = {},
+	} of Object.values( config.env ) ) {
+		await applyNames( pluginSources, '/wp-content/plugins', mappings );
+		await applyNames( themeSources, '/wp-content/themes', mappings );
 	}
 }
 
 /**
  * Names the sources that are installed in the same folder.
  *
- * @param {WPSource[]} sources The plugins or the themes of an environment.
+ * @param {WPSource[]}               sources   The plugins or the themes of an environment.
+ * @param {string}                   directory The folder they are installed in.
+ * @param {Object<string, WPSource>} mappings  The mappings of the environment.
  */
-async function applyNames( sources ) {
+async function applyNames( sources, directory, mappings ) {
+	const mappedNames = Object.keys( mappings )
+		.map( ( wpPath ) => path.posix.join( '/', wpPath ) )
+		.filter( ( wpPath ) => path.posix.dirname( wpPath ) === directory )
+		.map( ( wpPath ) => path.posix.basename( wpPath ) );
 	const candidates = await Promise.all(
 		sources.map( async ( source ) => ( {
 			source,
@@ -51,11 +59,13 @@ async function applyNames( sources ) {
 		} ) )
 	);
 	for ( const { source, defaultName, folderName } of candidates ) {
-		// Two sources with the same name would replace each other.
-		const isTaken = candidates.some(
-			( other ) =>
-				other.source.path !== source.path &&
-				[ other.defaultName, other.folderName ].includes( folderName )
+		// Sources with the same name would replace each other. Some file systems
+		// ignore case.
+		const otherNames = candidates
+			.filter( ( other ) => other.source.path !== source.path )
+			.flatMap( ( other ) => [ other.defaultName, other.folderName ] );
+		const isTaken = [ ...mappedNames, ...otherNames ].some(
+			( name ) => name?.toLowerCase() === folderName?.toLowerCase()
 		);
 		source.basename = folderName && ! isTaken ? folderName : defaultName;
 	}

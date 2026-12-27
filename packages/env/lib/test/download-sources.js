@@ -170,12 +170,16 @@ describe( 'ZIP downloads', () => {
 		}
 	} );
 
-	it( 'keeps the names from the URLs when two ZIP files have the same folder', async () => {
+	it( 'keeps the names from the URLs when folder names conflict', async () => {
 		const root = await mkdtemp( path.join( tmpdir(), 'wp-env-fetch-' ) );
 		try {
-			const sources = [ 'stable', 'nightly' ].map( ( name ) => ( {
+			const sources = Object.entries( {
+				stable: 'my-theme',
+				nightly: 'My-Theme',
+				release: 'mapped-theme',
+			} ).map( ( [ name, folder ] ) => ( {
 				type: 'zip',
-				url: `${ base }/entries/my-theme%2Ffile.txt`,
+				url: `${ base }/entries/${ folder }%2Ffile.txt`,
 				path: path.join( root, name ),
 			} ) );
 			for ( const source of sources ) {
@@ -186,12 +190,17 @@ describe( 'ZIP downloads', () => {
 			}
 			await applyZipFolderNames( {
 				env: {
-					development: { pluginSources: [], themeSources: sources },
+					development: {
+						pluginSources: [],
+						themeSources: sources,
+						mappings: { 'wp-content/themes/mapped-theme': {} },
+					},
 				},
 			} );
 			expect( sources.map( ( { basename } ) => basename ) ).toEqual( [
 				'stable',
 				'nightly',
+				'release',
 			] );
 		} finally {
 			await rm( root, { recursive: true, force: true } );
