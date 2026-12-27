@@ -38,7 +38,10 @@ function buildBlueprint( config ) {
 			blueprint.steps.push( {
 				step: 'installPlugin',
 				pluginData: { resource: 'url', url: plugin.url },
-				options: { activate: true },
+				options: {
+					activate: true,
+					targetFolderName: plugin.basename,
+				},
 			} );
 		} else {
 			throw new Error(

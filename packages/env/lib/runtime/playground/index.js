@@ -120,7 +120,7 @@ class PlaygroundRuntime {
 			);
 		}
 
-		// The downloads can change the folder names used in the mounts.
+		// The downloads can change the folder names used in the blueprint and mounts.
 		await applyZipFolderNames( config );
 
 		// Build and save blueprint
