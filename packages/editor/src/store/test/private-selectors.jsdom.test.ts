@@ -200,7 +200,7 @@ describe( 'getDefaultRenderingMode', () => {
 			} );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'post-only' },
-			} as unknown as EditorState;
+			} as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'template-locked'
@@ -215,7 +215,7 @@ describe( 'getDefaultRenderingMode', () => {
 			} );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'post-only' },
-			} as unknown as EditorState;
+			} as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'post-only'
@@ -228,7 +228,7 @@ describe( 'getDefaultRenderingMode', () => {
 			setupRegistry( { renderingModes: null } );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'template-locked' },
-			} as unknown as EditorState;
+			} as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'template-locked'
@@ -244,7 +244,7 @@ describe( 'getDefaultRenderingMode', () => {
 			} );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'post-only' },
-			} as unknown as EditorState;
+			} as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'template-locked'
@@ -255,7 +255,7 @@ describe( 'getDefaultRenderingMode', () => {
 			setupRegistry( { renderingModes: null } );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'post-only' },
-			} as unknown as EditorState;
+			} as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'post-only'

@@ -25,12 +25,18 @@ describe( 'core/pattern', () => {
 		it( 'catches self-referencing patterns', () => {
 			const pattern = {
 				name: 'test/evil-pattern',
-				blocks: [ { name: 'core/pattern', slug: 'test/evil-pattern' } ],
+				blocks: [
+					{
+						name: 'core/pattern',
+						attributes: { slug: 'test/evil-pattern' },
+					},
+				],
 			};
 			expect( () => {
-				// @ts-expect-error Bug: `slug` belongs in `attributes`, so this throws a `TypeError`, not the cycle error.
 				parsePatternDependencies( deps, pattern );
-			} ).toThrow();
+			} ).toThrow(
+				'Pattern test/evil-pattern has a circular dependency and cannot be rendered.'
+			);
 		} );
 	} );
 

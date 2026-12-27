@@ -233,9 +233,10 @@ final class SelectionTests: XCTestCase {
 		editor.focus( at: below.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		app.typeText( "A" )
 
-		// Back up to the quote: the caret is now far below, out of view.
+		// Back up to the quote, clear of the block toolbar: the caret is now
+		// far below, out of view.
 		let caretBlock = editor.block( title: "Paragraph", content: "Far below hereA" )
-		scroll( to: quote, between: 150, and: 300 )
+		scroll( to: quote, between: 200, and: 300 )
 		XCTAssertGreaterThan( stableFrame( of: caretBlock ).minY, app.windows.firstMatch.frame.maxY, "The caret's paragraph is still on screen" )
 
 		// The paragraph is wider than its text: the caret goes to the end,

@@ -15,9 +15,7 @@ export default function separatorSave( {
 		style as { color?: { background?: string } } | undefined
 	 )?.color?.background;
 	const colorProps = getColorClassesAndStyles(
-		attributes as unknown as Parameters<
-			typeof getColorClassesAndStyles
-		>[ 0 ]
+		attributes as Parameters< typeof getColorClassesAndStyles >[ 0 ]
 	);
 	// The hr support changing color using border-color, since border-color
 	// is not yet supported in the color palette, we use background-color.

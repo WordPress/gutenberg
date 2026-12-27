@@ -53,7 +53,6 @@ export interface PrivateBlockContextValue {
 	isEditingDisabled?: boolean;
 	hasEditableOutline?: boolean;
 	isEditingContentOnlySection?: boolean;
-	defaultClassName?: string;
 	mayDisplayControls?: boolean;
 	mayDisplayParentControls?: boolean;
 	/**
@@ -206,6 +205,8 @@ export interface BlockListBlockProviderProps {
 	rootClientId?: string | null;
 	/** The default block shown before the user inserts it. */
 	ghostBlock?: Block;
+	/** The attributes the ghost block renders with. */
+	ghostAttributes?: Block[ 'attributes' ];
 }
 
 /**

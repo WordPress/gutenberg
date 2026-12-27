@@ -13,6 +13,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { filterURLForDisplay } from '@wordpress/url';
+import type { DataFormControlProps } from '@wordpress/dataviews';
 import type { PostWithParent } from './types';
 import { getTitleWithFallbackName } from './utils';
 import styles from './style.module.css';
@@ -273,13 +274,7 @@ export const ParentEdit = ( {
 	data,
 	field,
 	onChange,
-}: {
-	data: PostWithParent;
-	field: { id: string };
-	onChange: ( value: Record< string, number | undefined > ) => void;
-} ) => {
-	const { id } = field;
-
+}: DataFormControlProps< PostWithParent > ) => {
 	const homeUrl = useSelect( ( select ) => {
 		return select( coreStore ).getEntityRecord< {
 			home: string;
@@ -288,10 +283,8 @@ export const ParentEdit = ( {
 
 	const onChangeControl = useCallback(
 		( newValue?: number ) =>
-			onChange( {
-				[ id ]: newValue,
-			} ),
-		[ id, onChange ]
+			onChange( field.setValue( { item: data, value: newValue } ) ),
+		[ field, data, onChange ]
 	);
 
 	return (

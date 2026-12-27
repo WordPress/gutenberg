@@ -15,6 +15,7 @@ export default function HighlightedColors( {
 	return highlightedColors.map( ( { slug, color }, index ) => (
 		<motion.div
 			key={ `${ slug }-${ index }` }
+			className="global-styles-ui-preview__highlighted-color"
 			style={ {
 				height: scaledSwatchSize,
 				width: scaledSwatchSize,

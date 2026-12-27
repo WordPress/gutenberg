@@ -6,8 +6,7 @@
 			"gutenberg-env",
 			"style-imports",
 			"react-css-custom-properties"
-		],
-		"checkJs": false
+		]
 	},
 	"references": [
 		{ "path": "../a11y/tsconfig.build.json" },

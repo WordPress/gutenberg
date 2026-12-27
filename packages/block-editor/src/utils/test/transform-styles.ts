@@ -465,6 +465,26 @@ describe( 'transformStyles', () => {
 		} );
 	} );
 
+	it( 'should remove only the leading byte order mark from inline styles', () => {
+		const css = ':root { --label: "a\uFEFFb"; }';
+		const output = transformStyles( [ { css: '\uFEFF' + css } ] );
+
+		expect( output ).toEqual( [ css ] );
+	} );
+
+	it( 'should keep the first rule free of a byte order mark when rewriting URLs', () => {
+		const output = transformStyles( [
+			{
+				css: '\uFEFF:root { --image: url(bg.png); }',
+				baseURL: 'http://wp-site.local/themes/gut/',
+			},
+		] );
+
+		expect( output ).toEqual( [
+			':root { --image: url(http://wp-site.local/themes/gut/bg.png); }',
+		] );
+	} );
+
 	it( 'should not break with data urls', () => {
 		const input = `.wp-block-group {
 			background-image: url("data:image/svg+xml,%3Csvg%3E.b%7Bclip-path:url(test);%7D%3C/svg%3E");

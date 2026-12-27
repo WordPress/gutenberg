@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	__experimentalConfirmDialog as ConfirmDialog,
 } from '@wordpress/components';
 import { store as coreStore, useEntityId } from '@wordpress/core-data';
@@ -18,7 +18,7 @@ export default function NavigationMenuDeleteControl( {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				className="wp-block-navigation-delete-menu-button"
 				variant="secondary"
@@ -28,7 +28,7 @@ export default function NavigationMenuDeleteControl( {
 				} }
 			>
 				{ __( 'Delete menu' ) }
-			</Button>
+			</WCButton>
 			{ isConfirmDialogVisible && (
 				<ConfirmDialog
 					isOpen

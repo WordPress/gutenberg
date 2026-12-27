@@ -2,7 +2,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	Placeholder,
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
@@ -82,17 +82,17 @@ export default function TemplatePartPlaceholder( {
 
 			{ ! isResolving &&
 				!! ( templateParts.length || blockPatterns.length ) && (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ onOpenSelectionModal }
 					>
 						{ __( 'Choose' ) }
-					</Button>
+					</WCButton>
 				) }
 
 			{ ! isResolving && isBlockBasedTheme && canCreateTemplatePart && (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ () => {
@@ -100,7 +100,7 @@ export default function TemplatePartPlaceholder( {
 					} }
 				>
 					{ __( 'Start blank' ) }
-				</Button>
+				</WCButton>
 			) }
 			{ showTitleModal && (
 				<TitleModal

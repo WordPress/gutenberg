@@ -33,6 +33,6 @@ const transforms = {
 				),
 		},
 	],
-} as unknown as BlockType< TextColumnsAttributes >[ 'transforms' ];
+} as BlockType< TextColumnsAttributes >[ 'transforms' ];
 
 export default transforms;

@@ -114,17 +114,6 @@ export type SearchableChipSelectProps = Omit<
 		 *
 		 * The chip is named from its content. Pass `aria-label` when that
 		 * content is not a usable name.
-		 *
-		 * ```jsx
-		 * chipsContent={ ( value ) =>
-		 *   value.map( ( item ) => (
-		 *     <SearchableChipSelect.ChipWithRemove key={ item.value }>
-		 *       <Icon icon={ wordpress } />
-		 *       { item.label }
-		 *     </SearchableChipSelect.ChipWithRemove>
-		 *   ) )
-		 * }
-		 * ```
 		 */
 		chipsContent?: ( value: Item[] ) => ReactNode;
 		/**

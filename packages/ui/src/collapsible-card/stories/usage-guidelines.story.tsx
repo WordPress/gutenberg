@@ -56,18 +56,26 @@ export const HeaderWithStatus: Story = {
 };
 
 /**
- * Explanations and links go at the start of the content, not in the header.
+ * One line in `HeaderDescription` says what the section is for. The longer
+ * explanation and its link go at the start of the content.
  */
 export const IntroductionInContent: Story = {
 	render: () => (
 		<CollapsibleCard.Root defaultOpen>
 			<CollapsibleCard.Header>
-				<Card.Title>Privacy</Card.Title>
+				<Stack direction="column" gap="xs">
+					<Card.Title>Privacy</Card.Title>
+					<CollapsibleCard.HeaderDescription>
+						Choose what data your site collects about visitors.
+					</CollapsibleCard.HeaderDescription>
+				</Stack>
 			</CollapsibleCard.Header>
 			<CollapsibleCard.Content>
 				<Stack direction="column" gap="md">
 					<Text render={ <p /> }>
-						Choose what data your site collects about visitors.{ ' ' }
+						Some of these settings affect what you need to say in
+						your privacy policy, and the laws that apply depend on
+						where your visitors live.{ ' ' }
 						<Link href="https://example.com" openInNewTab>
 							Learn more about privacy
 						</Link>

@@ -290,4 +290,41 @@ describe( 'PostPreviewButton', () => {
 		expect( documentTitle ).toHaveBeenCalledWith( previewText );
 		expect( documentClose ).toHaveBeenCalled();
 	} );
+
+	it( 'should navigate the preview window when a preview link is returned', async () => {
+		const user = userEvent.setup();
+		const previewUrl = 'https://wordpress.org/?preview=true';
+
+		mockUseSelect( {
+			getEditedPostPreviewLink: () => 'https://wordpress.org',
+			isEditedPostSaveable: () => true,
+		} );
+		( useDispatch as Mock ).mockImplementation( () => ( {
+			__unstableSaveForPreview: () => Promise.resolve( previewUrl ),
+		} ) );
+
+		render( <PostPreviewButton /> );
+
+		await user.click( screen.getByRole( 'link' ) );
+
+		expect( setLocation ).toHaveBeenCalledWith( previewUrl );
+	} );
+
+	it( 'should not navigate the preview window when the preview link is undefined', async () => {
+		const user = userEvent.setup();
+
+		mockUseSelect( {
+			getEditedPostPreviewLink: () => 'https://wordpress.org',
+			isEditedPostSaveable: () => true,
+		} );
+		( useDispatch as Mock ).mockImplementation( () => ( {
+			__unstableSaveForPreview: () => Promise.resolve( undefined ),
+		} ) );
+
+		render( <PostPreviewButton /> );
+
+		await user.click( screen.getByRole( 'link' ) );
+
+		expect( setLocation ).not.toHaveBeenCalled();
+	} );
 } );

@@ -6,6 +6,10 @@ $vertical-tabs-width: 160px;
 .preferences__tabs-tablist {
 	position: absolute !important;
 	top: $header-height + $grid-unit-30;
+	// Keep the tabs inside the modal frame, scrolling them in a short window.
+	// Tabs overflowing the frame would let focus scroll the frame itself,
+	// which moves the modal header out of view.
+	max-height: calc(100% - #{$header-height + $grid-unit-30 * 2});
 	// Aligns button text instead of button box.
 	left: $grid-unit-20;
 	width: $vertical-tabs-width;

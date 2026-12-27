@@ -3,7 +3,7 @@ import {
 	__experimentalHeading as Heading,
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
-	Button,
+	Button as WCButton,
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
@@ -96,7 +96,7 @@ export default function NavigationScreen( {
 				>
 					<HStack spacing={ 2 } className={ styles[ 'title-icon' ] }>
 						{ ! isRoot && (
-							<Button
+							<WCButton
 								ref={ backButtonRef }
 								icon={ icon }
 								onClick={ handleBackClick }

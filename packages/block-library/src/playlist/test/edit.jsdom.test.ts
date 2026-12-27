@@ -31,7 +31,7 @@ describe( 'Playlist block edit utilities', () => {
 			} );
 		} );
 
-		it( 'should use URL as id when attachment id is not available', () => {
+		it( 'should leave id undefined when attachment id is not available', () => {
 			const media = {
 				url: 'https://example.com/song.mp3',
 				title: 'My Song',
@@ -39,7 +39,7 @@ describe( 'Playlist block edit utilities', () => {
 
 			const result = getTrackAttributes( media );
 
-			expect( result.id ).toBe( 'https://example.com/song.mp3' );
+			expect( result.id ).toBeUndefined();
 			expect( result.image ).toBeUndefined();
 			expect( result.imageAlt ).toBeUndefined();
 		} );

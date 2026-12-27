@@ -16,7 +16,7 @@ vi.mock( import( '@wordpress/interactivity' ), () => ( {
 		return config;
 	} ) as unknown as typeof store,
 	getContext: ( () => mockCurrentContext ) as typeof getContext,
-	getElement: ( () => ( { ref: {} } ) ) as unknown as typeof getElement,
+	getElement: ( () => ( { ref: {} } ) ) as typeof getElement,
 } ) );
 
 describe( 'Accordion view script', () => {

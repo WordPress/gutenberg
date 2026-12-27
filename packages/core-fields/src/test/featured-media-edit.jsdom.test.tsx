@@ -16,8 +16,8 @@ globalThis.wpVitest.mockResizeObserver();
 const field = {
 	id: 'featured_media',
 	type: 'media',
-	label: 'Featured Image',
-	placeholder: 'Set featured image',
+	label: 'Cover image',
+	placeholder: 'Set cover image',
 	getValue: ( { item }: { item: { featured_media?: number } } ) =>
 		item.featured_media,
 	setValue: ( { value }: { value?: number } ) => ( {
@@ -25,13 +25,7 @@ const field = {
 	} ),
 } as any;
 
-const postType = {
-	slug: 'post',
-	labels: {
-		featured_image: 'Cover image',
-		set_featured_image: 'Set cover image',
-	},
-};
+const postType = { slug: 'post' };
 const attachments = [
 	{
 		id: 42,

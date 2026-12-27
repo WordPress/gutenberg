@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Internal
+
+-   Add `@wordpress/widgets` to the list of core modules allowed to use private APIs ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
+
+## 3.4.0 (2026-12-16)
+
 ## 3.3.0 (2026-12-02)
 
 ### Internal

@@ -1048,7 +1048,7 @@ describe( 'PaletteEdit', () => {
 		// Saved presets can lack a slug, even though the type requires one.
 		const slugless = colors.map(
 			( { slug, ...color } ) => color
-		) as unknown as Color[];
+		) as Color[];
 		const { rerender } = await render(
 			<PaletteEdit { ...defaultProps } colors={ slugless } />
 		);

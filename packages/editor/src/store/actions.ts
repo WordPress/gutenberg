@@ -58,6 +58,10 @@ const CLIENT_GENERATED_ERROR_CODES = [
 	'invalid_json',
 ];
 
+// How long to wait for a save request, in milliseconds. Browsers have no limit
+// of their own, and the post can't be saved again while a request is running.
+const SAVE_REQUEST_TIMEOUT = 60 * 1000;
+
 // Block-level elements whose end is a line break once markup is removed, so two
 // sentences in separate paragraphs don't run together.
 const LINE_BREAK_ELEMENTS = 'p, div, li, h1, h2, h3, h4, h5, h6, tr';
@@ -103,6 +107,41 @@ function getFailureDetails( message: string ): string {
 	}
 
 	return body.textContent.replace( /\n{3,}/g, '\n\n' ).trim();
+}
+
+/**
+ * Explains an `invalid_json` save failure from the response's HTTP status.
+ *
+ * @param {number}  [status]     HTTP status of the response.
+ * @param {boolean} [redirected] Whether the request was redirected.
+ *
+ * @return {string} The explanation.
+ */
+function getInvalidResponseDetails( status = 0, redirected = false ): string {
+	if ( status >= 200 && status < 300 ) {
+		return redirected
+			? __(
+					'You may have been logged out. Log in again in a new tab, then try again.'
+				)
+			: __(
+					'Your site’s response was cut off or had unexpected text in it.'
+				);
+	}
+
+	if ( status === 429 ) {
+		return __(
+			'Your site is receiving too many requests. Wait a moment, then try again.'
+		);
+	}
+	if ( status === 500 ) {
+		return __( 'Your site ran into an error. Try again.' );
+	}
+	if ( status >= 502 && status <= 504 ) {
+		return __(
+			'Your site is unavailable right now. Wait a moment, then try again.'
+		);
+	}
+	return __( 'Your site sent back a response the editor couldn’t read.' );
 }
 
 /**
@@ -318,7 +357,16 @@ export const savePost =
 						'postType',
 						previousRecord.type as string,
 						edits,
-						options
+						{
+							...options,
+							__unstableFetch: ( request ) =>
+								apiFetch( {
+									...request,
+									signal: AbortSignal.timeout(
+										SAVE_REQUEST_TIMEOUT
+									),
+								} ),
+						}
 					);
 			} catch ( err ) {
 				const errObj = err as SavePostError;
@@ -463,6 +511,12 @@ export const savePost =
 								/* translators: %d: HTTP status code, such as 500. */
 								__( 'Error code %d.' ),
 								status!
+							)
+						: '',
+					( error as SavePostError ).code === 'invalid_json'
+						? getInvalidResponseDetails(
+								status,
+								( error as SavePostError ).data?.redirected
 							)
 						: '',
 					message,
@@ -966,11 +1020,7 @@ export function setDeviceType( deviceType: string ) {
 			deviceType,
 			viewportSettings
 		);
-		dispatch(
-			setCanvasWidth( width ) as unknown as Parameters<
-				EditorThunkArgs[ 'dispatch' ]
-			>[ 0 ]
-		);
+		dispatch( setCanvasWidth( width ) );
 	};
 }
 

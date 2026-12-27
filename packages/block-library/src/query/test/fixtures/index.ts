@@ -17,5 +17,3 @@ export const terms = [
 		taxonomy: 'post_tag',
 	},
 ];
-
-export default { terms };

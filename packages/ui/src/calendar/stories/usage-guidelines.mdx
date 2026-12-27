@@ -58,6 +58,26 @@ const MyControlledCalendar = () => {
 
 The displayed month is a separate piece of state, controlled the same way through `month` / `defaultMonth` and `onMonthChange`.
 
+### Change Events
+
+`onValueChange` receives four arguments: the new value, the day that triggered the change, that day's modifiers, and the mouse or keyboard event.
+
+The modifiers object maps modifier names to booleans. Names include `selected`, `disabled`, `today`, `outside`, `focused`, and `hidden`. In `RangeCalendar`, they also include `range_start`, `range_middle`, and `range_end`.
+
+```jsx
+import { Calendar } from '@wordpress/ui';
+
+const MyCalendar = () => (
+	<Calendar
+		onValueChange={ ( value, triggerDate, modifiers, event ) => {
+			if ( modifiers.today ) {
+				console.log( 'Today was selected.' );
+			}
+		} }
+	/>
+);
+```
+
 ### Range Selection
 
 ```jsx

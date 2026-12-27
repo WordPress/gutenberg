@@ -1,6 +1,9 @@
 import clsx from 'clsx';
 import { speak } from '@wordpress/a11y';
-import { Button, Spinner as WCSpinner } from '@wordpress/components';
+import {
+	Button as WCButton,
+	Spinner as WCSpinner,
+} from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { useEffect, useState } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
@@ -118,7 +121,7 @@ function MediaPreviewFileActions( { mediaUrl }: { mediaUrl: string } ) {
 			 * offloaded to a CDN, and show the file instead. Open it in a new
 			 * tab so it doesn't replace the editor.
 			 */ }
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				variant="primary"
 				href={ mediaUrl }
@@ -127,16 +130,16 @@ function MediaPreviewFileActions( { mediaUrl }: { mediaUrl: string } ) {
 				icon={ download }
 			>
 				{ __( 'Download' ) }
-			</Button>
+			</WCButton>
 			{ /* The label stays the same, and the icon shows the result. */ }
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				variant="secondary"
 				ref={ ref }
 				icon={ COPY_RESULT_ICONS[ result ] }
 			>
 				{ __( 'Copy URL' ) }
-			</Button>
+			</WCButton>
 		</>
 	);
 }

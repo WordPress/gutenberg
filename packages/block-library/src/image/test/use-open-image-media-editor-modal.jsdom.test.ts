@@ -16,7 +16,7 @@ vi.mock(
 	() =>
 		( {
 			store: {},
-		} ) as unknown as typeof import( '@wordpress/core-data' )
+		} ) as typeof import( '@wordpress/core-data' )
 );
 
 vi.mock(
@@ -34,7 +34,7 @@ vi.mock(
 		( {
 			privateApis: {},
 			store: {},
-		} ) as unknown as typeof import( '@wordpress/block-editor' )
+		} ) as typeof import( '@wordpress/block-editor' )
 );
 
 vi.mock( import( '../../lock-unlock' ), ( () => ( {
@@ -871,7 +871,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 				alt: 'Original alt',
 				// Mimics the _RichTextData object set on a block whose
 				// caption has never been explicitly edited by the user.
-				caption: { toString: () => '' } as unknown as string,
+				caption: { toString: () => '' } as string,
 			},
 			registryOptions: {
 				getEditedEntityRecord: () => ( {

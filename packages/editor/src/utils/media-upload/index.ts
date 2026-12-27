@@ -104,6 +104,22 @@ export default function mediaUpload( {
 		trackStart( trackingFiles );
 	}
 	let lastCompletedCount = 0;
+	let failedCount = 0;
+	let hasPendingFiles = false;
+	let lastEntityFiles: Parameters< NonNullable< typeof onSuccess > >[ 0 ] =
+		[];
+	let hasCalledOnSuccess = false;
+	const maybeCallOnSuccess = () => {
+		if (
+			! hasCalledOnSuccess &&
+			! hasPendingFiles &&
+			lastEntityFiles.length > 0 &&
+			lastEntityFiles.length + failedCount >= filesList.length
+		) {
+			hasCalledOnSuccess = true;
+			onSuccess?.( lastEntityFiles );
+		}
+	};
 
 	uploadMedia( {
 		allowedTypes,
@@ -115,6 +131,8 @@ export default function mediaUpload( {
 			// After that the function is called again with the file as an entity.
 			// For core-data, we only care about receiving/invalidating entities.
 			const entityFiles = files.filter( ( _file ) => _file?.id );
+			hasPendingFiles = entityFiles.length !== files.length;
+			lastEntityFiles = entityFiles;
 			if ( entityFiles?.length ) {
 				const invalidateCache = true;
 				receiveEntityRecords(
@@ -139,15 +157,16 @@ export default function mediaUpload( {
 					lastCompletedCount = completedCount;
 				}
 			}
+
+			maybeCallOnSuccess();
 		},
-		// @ts-expect-error Bug: `uploadMedia` has no `onSuccess` option, so it is never called.
-		onSuccess,
 		additionalData: {
 			...postData,
 			...additionalData,
 		},
 		maxUploadFileSize,
 		onError: ( { message } ) => {
+			failedCount++;
 			if ( ! isTransportOnly ) {
 				clearSaveLock();
 				// Failed files still count as "done" for the snackbar, but are
@@ -156,6 +175,7 @@ export default function mediaUpload( {
 				trackFailure( 1 );
 			}
 			onError( message );
+			maybeCallOnSuccess();
 		},
 		wpAllowedMimeTypes,
 		multiple,
