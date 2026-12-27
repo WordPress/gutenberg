@@ -84,6 +84,42 @@ describe( 'parseSourceString', () => {
 				url: 'http://example.com/testing.zip',
 			} );
 		} );
+
+		it.each( [
+			[ 'https://example.com/v2/download?p=pro&k=1', 'download' ],
+			[ 'https://example.com/v2/download/?p=pro', 'download' ],
+			[ 'https://example.com/a:b%20c', 'a-b-20c' ],
+			[ 'http://example.com:8080?p=pro', 'example.com' ],
+		] )( 'should parse %s, which has no .zip extension', ( url, name ) => {
+			const source = parseSourceString( url, options );
+
+			expect( source ).toEqual( {
+				basename: expect.stringMatching(
+					new RegExp( `^${ name }-[0-9a-f]{8}$` )
+				),
+				path: `/test/cache/${ source.basename }`,
+				type: 'zip',
+				url,
+			} );
+		} );
+
+		it( 'should give URLs that only differ in the query different names', () => {
+			const [ first, second ] = [ 'one', 'two' ].map( ( id ) =>
+				parseSourceString(
+					`https://example.com/download?p=${ id }`,
+					options
+				)
+			);
+
+			expect( first.basename ).not.toBe( second.basename );
+			expect( first.path ).not.toBe( second.path );
+		} );
+
+		it( 'should throw when the URL is not valid', () => {
+			expect( () => parseSourceString( 'https://', options ) ).toThrow(
+				ValidationError
+			);
+		} );
 	} );
 
 	describe( 'Git SSH sources', () => {

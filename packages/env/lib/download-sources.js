@@ -154,7 +154,16 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 
 	log( 'Extracting to temporary directory.' );
 	const tempDir = `${ source.path }.temp`;
-	const zip = new AdmZip( zipName );
+	let zip;
+	try {
+		zip = new AdmZip( zipName );
+	} catch ( error ) {
+		await rimraf( zipName );
+		throw new Error(
+			`Download failed: ${ host }: The response is not a valid ZIP file.`,
+			{ cause: error }
+		);
+	}
 	await util.promisify( zip.extractAllToAsync.bind( zip ) )(
 		tempDir,
 		/* overwrite */ true,

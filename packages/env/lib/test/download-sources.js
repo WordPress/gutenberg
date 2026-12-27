@@ -43,6 +43,8 @@ beforeAll( async () => {
 			response.end();
 		} else if ( request.url === '/plugin.zip' ) {
 			response.end( data );
+		} else if ( request.url === '/page' ) {
+			response.end( '<html><body>Expired key</body></html>' );
 		} else if ( request.url === '/compressed.zip' ) {
 			response.writeHead( 200, { 'content-encoding': 'gzip' } );
 			response.end( gzipSync( data ) );
@@ -118,6 +120,12 @@ describe( 'ZIP downloads', () => {
 		).toBe( 'content' );
 		expect( requests.otherServer[ 0 ].authorization ).toBeUndefined();
 	} );
+	it( 'reports a response that is not a ZIP file', async () => {
+		await expect( download( `${ base }/page` ) ).rejects.toThrow(
+			`Download failed: ${ new URL( base ).host }: The response is not a valid ZIP file.`
+		);
+	} );
+
 	it( 'reports the responding host and HTTP status after a redirect', async () => {
 		await expect( download( base + '/missing.zip' ) ).rejects.toThrow(
 			`Download failed: 127.0.0.1:${ otherServer.address().port }: HTTP 404`
