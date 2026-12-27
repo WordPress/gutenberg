@@ -16,6 +16,7 @@
 
 ### Bug Fixes
 
+-   Query Pagination: Run the `paginate_links` filter on the Next Page and Previous Page links of a custom query, like the Page Numbers block ([#89112](https://github.com/WordPress/gutenberg/pull/89112)).
 -   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
 -   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
