@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `plugin-zip`: Include the `patterns` and `templates` folders by default ([#89109](https://github.com/WordPress/gutenberg/pull/89109)).
+
 ## 38.0.0 (2026-12-16)
 
 ### Breaking Changes
