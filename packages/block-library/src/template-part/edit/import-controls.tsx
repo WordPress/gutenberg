@@ -4,7 +4,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import { useMemo, useState } from '@wordpress/element';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	FlexBlock,
 	FlexItem,
 	__experimentalHStack as HStack,
@@ -168,7 +168,7 @@ export function TemplatePartImportControls( {
 						marginTop: 'auto',
 					} }
 				>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						type="submit"
@@ -176,7 +176,7 @@ export function TemplatePartImportControls( {
 						aria-disabled={ isBusy || ! selectedSidebar }
 					>
 						{ _x( 'Import', 'button label' ) }
-					</Button>
+					</WCButton>
 				</FlexItem>
 			</HStack>
 		</Spacer>

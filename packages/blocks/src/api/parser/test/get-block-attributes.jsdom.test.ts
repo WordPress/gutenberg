@@ -321,7 +321,7 @@ describe( 'attributes parsing', () => {
 					type: 'string',
 					source: 'meta',
 					meta: 'content',
-				} as unknown as BlockAttribute,
+				} as BlockAttribute,
 				chickenNode,
 				{},
 				undefined

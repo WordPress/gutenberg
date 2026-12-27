@@ -1,8 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
-import { STORE_NAME } from '../../name';
-import type { store as coreStore } from '../../';
+import { store as coreStore } from '../../';
 
 /**
  * Warns the user if there are unsaved changes before leaving the editor.
@@ -11,9 +10,7 @@ import type { store as coreStore } from '../../';
  * @return The component.
  */
 export default function UnsavedChangesWarning() {
-	const { __experimentalGetDirtyEntityRecords } = useSelect(
-		STORE_NAME as unknown as typeof coreStore
-	);
+	const { __experimentalGetDirtyEntityRecords } = useSelect( coreStore );
 
 	useEffect( () => {
 		/**

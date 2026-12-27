@@ -35,11 +35,31 @@ const primaryColorGroups = [
 		colors: [
 			'#437aa8', // WP Admin "blue" theme accent
 			'#916745', // WP Admin "coffee" theme accent
-			'#646c3e', // WP Admin "ectoplasm" theme accent
+			'#646c3e', // Former WP Admin "ectoplasm" theme accent
 			'#ad631e', // WP Admin "sunrise" theme accent
 		],
 	},
 ];
+
+/**
+ * Print the ramp on one line, so that regenerating the snapshots changes one
+ * line per ramp instead of one line per color.
+ *
+ * @param result      Generated ramp and its metadata.
+ * @param result.ramp Colors by step name.
+ */
+function toSnapshotOutput( {
+	ramp,
+	...metadata
+}: ReturnType< typeof buildRamp > ) {
+	return {
+		...metadata,
+		ramp: Object.entries( ramp )
+			.map( ( [ step, color ] ) => `${ step }: ${ color }` )
+			.sort()
+			.join( ', ' ),
+	};
+}
 
 function expectAccessibleFillStates( ramp: ReturnType< typeof buildRamp > ) {
 	const restingLuminance = getLuminance( ramp.ramp.bgFill1 );
@@ -68,7 +88,7 @@ describe( 'buildRamps', () => {
 	} );
 
 	it.each( [
-		{ scheme: 'Blue', background: '#3876a8' },
+		{ scheme: 'former Blue', background: '#3876a8' },
 		{ scheme: 'Ocean', background: '#5f787f' },
 	] )(
 		'keeps weak neutral text at 4.5:1 or higher in the $scheme scheme',
@@ -183,7 +203,7 @@ describe( 'buildRamps', () => {
 							seedComputed,
 							seedUnchanged: seedOriginal === seedComputed,
 						},
-						output: ramp,
+						output: toSnapshotOutput( ramp ),
 					};
 				} )
 			).toMatchSnapshot();
@@ -253,7 +273,7 @@ describe( 'buildRamps', () => {
 								seedUnchanged: seedOriginal === seedComputed,
 								bgInfo: o,
 							},
-							output: ramp,
+							output: toSnapshotOutput( ramp ),
 						};
 					} )
 				)
@@ -262,7 +282,7 @@ describe( 'buildRamps', () => {
 	);
 
 	it.each( [
-		// The "Modern" and "Light" admin backgrounds.
+		// The former "Modern" and the "Light" admin backgrounds.
 		'#222524',
 		'#eaeeed',
 		// Near-white seeds whose tint is barely perceptible.

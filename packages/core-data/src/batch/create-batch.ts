@@ -52,7 +52,7 @@ export default function createBatch< Input >(
 ): Batch< Input >;
 export default function createBatch< Input >(
 	// Only the overload without a processor leaves the inputs API requests.
-	processor = defaultProcessor as unknown as BatchProcessor< Input >
+	processor = defaultProcessor as BatchProcessor< Input >
 ): Batch< Input > {
 	let lastId = 0;
 	let queue: Array< {

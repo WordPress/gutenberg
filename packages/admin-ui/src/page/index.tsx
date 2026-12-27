@@ -38,6 +38,10 @@ function Page( {
 	 * A `Breadcrumbs` element from `@wordpress/admin-ui`, shown in place of
 	 * `title` on a page that is nested under another page. The last breadcrumb
 	 * is the page heading.
+	 *
+	 * `Breadcrumbs` links come from `@wordpress/route`, so if any items have a
+	 * a `to` value, the page must render inside its router. The page region
+	 * does not take its name from the breadcrumbs, so also set `ariaLabel`.
 	 */
 	breadcrumbs?: React.ReactNode;
 	/**

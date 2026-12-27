@@ -9,15 +9,47 @@
  * Controller which provides a REST endpoint for retrieving the default
  * view configuration for a given entity type.
  *
- * Extends the 7.1 controller to describe the table column styles in the
+ * Extends the core controller to describe the table column styles in the
  * item schema and to add the `showPlaceholderIfEmpty` option of the panel
  * form layout.
  *
  * @since 7.2.0
  *
- * @see Gutenberg_REST_View_Config_Controller_7_1
+ * @see WP_REST_View_Config_Controller
  */
-class Gutenberg_REST_View_Config_Controller_7_2 extends Gutenberg_REST_View_Config_Controller_7_1 {
+class Gutenberg_REST_View_Config_Controller_7_2 extends WP_REST_View_Config_Controller {
+
+	/**
+	 * Registers the routes for the controller, overriding the route registered
+	 * by core.
+	 */
+	public function register_routes() {
+		register_rest_route(
+			$this->namespace,
+			'/' . $this->rest_base,
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_items' ),
+					'permission_callback' => array( $this, 'get_items_permissions_check' ),
+					'args'                => array(
+						'kind' => array(
+							'description' => __( 'Entity kind.', 'gutenberg' ),
+							'type'        => 'string',
+							'required'    => true,
+						),
+						'name' => array(
+							'description' => __( 'Entity name.', 'gutenberg' ),
+							'type'        => 'string',
+							'required'    => true,
+						),
+					),
+				),
+				'schema' => array( $this, 'get_public_item_schema' ),
+			),
+			true // override existing route defined by core, if it exists
+		);
+	}
 
 	/**
 	 * Returns the schema for the ColumnStyle type.

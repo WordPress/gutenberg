@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import Warning from '../';
 
 const meta: Meta< typeof Warning > = {
@@ -65,9 +65,9 @@ export const WithActions: Story = {
 	args: {
 		...Default.args,
 		actions: [
-			<Button key="fix-issue" __next40pxDefaultSize variant="primary">
+			<WCButton key="fix-issue" __next40pxDefaultSize variant="primary">
 				{ __( 'Fix issue' ) }
-			</Button>,
+			</WCButton>,
 		],
 	},
 };

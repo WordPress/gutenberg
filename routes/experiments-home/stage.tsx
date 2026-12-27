@@ -30,7 +30,7 @@ function ExperimentsPage() {
 		editedRecord,
 		save: saveSettings,
 		edit,
-	} = useEntityRecord( 'root', 'site', undefined as unknown as string );
+	} = useEntityRecord( 'root', 'site' );
 	const siteSettings = editedRecord as Record< string, unknown > | undefined;
 
 	const { createSuccessNotice, createErrorNotice } =

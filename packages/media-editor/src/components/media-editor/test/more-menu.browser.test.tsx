@@ -125,9 +125,9 @@ describe( 'MoreMenu', () => {
 		} );
 
 		await openMoreMenu();
-		await userEvent.click(
-			screen.getByRole( 'menuitem', { name: 'View' } )
-		);
+		const viewItem = screen.getByRole( 'menuitem', { name: 'View' } );
+		expect( viewItem ).not.toHaveAttribute( 'aria-haspopup' );
+		await userEvent.click( viewItem );
 
 		expect( callback ).toHaveBeenCalledWith(
 			[ image ],
@@ -154,9 +154,9 @@ describe( 'MoreMenu', () => {
 		} );
 
 		await openMoreMenu();
-		await userEvent.click(
-			screen.getByRole( 'menuitem', { name: 'Delete…' } )
-		);
+		const deleteItem = screen.getByRole( 'menuitem', { name: 'Delete…' } );
+		expect( deleteItem ).toHaveAttribute( 'aria-haspopup', 'dialog' );
+		await userEvent.click( deleteItem );
 		const dialog = await screen.findByRole( 'dialog' );
 		expect( dialog ).toBeVisible();
 		expect(

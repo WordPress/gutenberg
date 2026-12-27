@@ -13,7 +13,7 @@ import {
 } from 'date-fns';
 import {
 	BaseControl,
-	Button,
+	Button as WCButton,
 	__experimentalInputControl as WCInputControl,
 } from '@wordpress/components';
 import { speak } from '@wordpress/a11y';
@@ -24,7 +24,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { __, isRTL } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { getDate, getSettings } from '@wordpress/date';
 import {
 	Calendar,
@@ -374,9 +374,17 @@ function CalendarDateControl< Item >( {
 
 	let displayLabel = label;
 	if ( isValid?.required && ! markWhenOptional ) {
-		displayLabel = `${ label } (${ __( 'Required' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Required)' ),
+			label
+		);
 	} else if ( ! isValid?.required && markWhenOptional ) {
-		displayLabel = `${ label } (${ __( 'Optional' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Optional)' ),
+			label
+		);
 	}
 
 	return (
@@ -405,7 +413,7 @@ function CalendarDateControl< Item >( {
 						{ DATE_PRESETS.map( ( preset ) => {
 							const isSelected = selectedPresetId === preset.id;
 							return (
-								<Button
+								<WCButton
 									className="dataviews-controls__date-preset"
 									key={ preset.id }
 									variant="tertiary"
@@ -418,10 +426,10 @@ function CalendarDateControl< Item >( {
 									}
 								>
 									{ preset.label }
-								</Button>
+								</WCButton>
 							);
 						} ) }
-						<Button
+						<WCButton
 							className="dataviews-controls__date-preset"
 							variant="tertiary"
 							isPressed={ ! selectedPresetId }
@@ -430,7 +438,7 @@ function CalendarDateControl< Item >( {
 							accessibleWhenDisabled
 						>
 							{ __( 'Custom' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 
 					{ /* Manual date input */ }
@@ -629,9 +637,17 @@ function CalendarDateRangeControl< Item >( {
 
 	let displayLabel = label;
 	if ( field.isValid?.required && ! markWhenOptional ) {
-		displayLabel = `${ label } (${ __( 'Required' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Required)' ),
+			label
+		);
 	} else if ( ! field.isValid?.required && markWhenOptional ) {
-		displayLabel = `${ label } (${ __( 'Optional' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Optional)' ),
+			label
+		);
 	}
 
 	return (
@@ -660,7 +676,7 @@ function CalendarDateRangeControl< Item >( {
 						{ DATE_RANGE_PRESETS.map( ( preset ) => {
 							const isSelected = selectedPresetId === preset.id;
 							return (
-								<Button
+								<WCButton
 									className="dataviews-controls__date-preset"
 									key={ preset.id }
 									variant="tertiary"
@@ -673,10 +689,10 @@ function CalendarDateRangeControl< Item >( {
 									}
 								>
 									{ preset.label }
-								</Button>
+								</WCButton>
 							);
 						} ) }
-						<Button
+						<WCButton
 							className="dataviews-controls__date-preset"
 							variant="tertiary"
 							isPressed={ ! selectedPresetId }
@@ -685,7 +701,7 @@ function CalendarDateRangeControl< Item >( {
 							disabled={ !! selectedPresetId || disabled }
 						>
 							{ __( 'Custom' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 
 					{ /* Manual date range inputs */ }

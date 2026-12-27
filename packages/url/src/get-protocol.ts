@@ -11,9 +11,10 @@
  *
  * @return  The protocol part of the URL.
  */
-export function getProtocol( url: string ): string | void {
+export function getProtocol( url: string ): string | undefined {
 	const matches = /^([^\s:]+:)/.exec( url );
 	if ( matches ) {
 		return matches[ 1 ];
 	}
+	return undefined;
 }

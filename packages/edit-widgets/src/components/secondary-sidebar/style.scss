@@ -26,4 +26,8 @@
 	height: $grid-unit-60;
 	padding-left: $grid-unit-20;
 	padding-right: $grid-unit-10;
+
+	> strong {
+		color: var(--wpds-color-foreground-content-neutral-strong);
+	}
 }

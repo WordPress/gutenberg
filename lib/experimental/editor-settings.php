@@ -7,6 +7,8 @@
 
 /**
  * Sets a global JS variable used to trigger the availability of each Gutenberg Experiment.
+ *
+ * @global string $pagenow The filename of the current screen.
  */
 function gutenberg_enable_experiments() {
 	global $pagenow;

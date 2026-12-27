@@ -16,7 +16,7 @@ import type {
 } from '@wordpress/dataviews';
 import { store as coreStore } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -239,6 +239,7 @@ function PatternListView( {
 		onActionPerformed: ( actionId: string, items: NormalizedPattern[] ) => {
 			// Clean up URL when delete actions are performed
 			if (
+				actionId === 'delete-post' ||
 				actionId === 'move-to-trash' ||
 				actionId === 'permanently-delete'
 			) {
@@ -285,13 +286,13 @@ function PatternListView( {
 				canCreateRecord && (
 					<>
 						<ImportPatternButton />
-						<Button
+						<WCButton
 							variant="primary"
 							onClick={ () => setShowPatternModal( true ) }
 							size="compact"
 						>
 							{ labels.add_new_item }
-						</Button>
+						</WCButton>
 					</>
 				)
 			}

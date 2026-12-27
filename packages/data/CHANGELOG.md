@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 11.4.0 (2026-12-16)
+
+## 11.3.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   `coreDataStore`: Type the `core/data` store descriptor with its runtime selectors and actions, allowing selectors such as `hasFinishedResolution` to accept `storeName` without casts ([#87190](https://github.com/WordPress/gutenberg/pull/87190)).

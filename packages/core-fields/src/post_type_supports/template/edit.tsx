@@ -142,10 +142,8 @@ export default function TemplateEdit( {
 }: TemplateEditProps ) {
 	const onChangeControl = useCallback(
 		( newValue: string ) =>
-			onChange( {
-				[ field.id ]: newValue,
-			} ),
-		[ field.id, onChange ]
+			onChange( field.setValue( { item: data, value: newValue } ) ),
+		[ field, data, onChange ]
 	);
 	const mode = useTemplateFieldMode( data );
 	if ( ! mode ) {

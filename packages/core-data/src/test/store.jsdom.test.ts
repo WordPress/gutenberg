@@ -426,8 +426,7 @@ describe( 'getRevisions', () => {
 		const allRevisions = registry
 			.select( coreDataStore )
 			.getRevisions( KIND, NAME, RECORD_KEY, { context: 'edit' } );
-		// @ts-expect-error Bug: `getRevisions` is typed as the revisions state, not the revisions it returns.
-		expect( allRevisions.map( ( r ) => r.id ) ).toEqual( [ 2, 3, 4 ] );
+		expect( allRevisions?.map( ( r ) => r.id ) ).toEqual( [ 2, 3, 4 ] );
 	} );
 } );
 

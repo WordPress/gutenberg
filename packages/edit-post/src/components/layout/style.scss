@@ -3,7 +3,7 @@
 @use "@wordpress/base-styles/variables" as *;
 
 .edit-post-meta-boxes-main {
-	filter: drop-shadow(0 -1px rgba($color: #000, $alpha: 0.133)); // 0.133 = $gray-200 but with alpha.
+	filter: drop-shadow(0 -1px var(--wpds-color-stroke-surface-neutral));
 	// Windows High Contrast mode will show this outline, but not the shadow.
 	outline: 1px solid transparent;
 	background-color: $white;
@@ -80,7 +80,7 @@
 			transform: translateX(-50%);
 			width: inherit;
 			height: $grid-unit-05;
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 			@media not (prefers-reduced-motion) {
 				transition: width 0.3s ease-out;
 			}

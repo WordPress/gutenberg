@@ -6,7 +6,7 @@
 		display: flow-root;
 	}
 	background: $white;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	border: $border-width solid $gray-900;
 	padding: $grid-unit-15 - $border-width;
 	max-height: calc(100vh - #{ $border-width } - #{ $border-width });
@@ -14,7 +14,7 @@
 
 	.wp-block-legacy-widget__edit-form-title {
 		color: $black;
-		font-family: $default-font;
+		font-family: var(--wpds-typography-font-family-body);
 		font-size: 14px;
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 		margin: 0 0 $grid-unit-15 0;
@@ -98,7 +98,7 @@
 	cursor: var(--wpds-cursor-control);
 
 	&:hover::after {
-		border-radius: $radius-small;
+		border-radius: var(--wpds-border-radius-sm);
 		border: $border-width solid $gray-600;
 		bottom: 0;
 		content: "";
@@ -125,7 +125,7 @@
 	&,
 	& h3,
 	& p {
-		font-family: $default-font;
+		font-family: var(--wpds-typography-font-family-body);
 		font-size: var(--wpds-typography-font-size-md);
 	}
 

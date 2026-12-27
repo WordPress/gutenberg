@@ -96,7 +96,11 @@ export interface MediaEditorSession {
 	 * default crop and crop options, no edits. Keeps the image.
 	 */
 	reset: () => void;
-	/** The named edits other than crop, keyed by edit name. */
+	/**
+	 * The named edits other than crop, keyed by edit name. Not an
+	 * extension API: undoable and cleared by `reset`, but not counted by
+	 * `hasOutputEdits` and not saved.
+	 */
 	edits: EditsSlice;
 	/**
 	 * Set a named edit, or remove it by passing `undefined`. Recorded
@@ -117,7 +121,8 @@ export interface MediaEditorSession {
 	isDirty: boolean;
 	/**
 	 * Whether the edits change the saved image, so saving has to
-	 * produce new image output rather than only metadata.
+	 * produce new image output rather than only metadata. Geometry
+	 * counts; named edits do not.
 	 */
 	hasOutputEdits: boolean;
 	/** Whether there's an undoable change in history. */

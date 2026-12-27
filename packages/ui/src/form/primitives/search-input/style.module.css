@@ -1,0 +1,23 @@
+@layer wp-ui {
+	@layer utilities, components, compositions, overrides;
+
+	@layer compositions {
+		.search-input input {
+			&::-webkit-search-cancel-button,
+			&::-webkit-search-decoration {
+				appearance: none;
+			}
+		}
+
+		/*
+		 * `:placeholder-shown` needs a `placeholder` attribute, even an empty
+		 * one, so `SearchInput` always sets it. `:disabled` also covers a field
+		 * disabled through `Field.Root`.
+		 */
+		.search-input:has(input:is(:placeholder-shown, :disabled, :read-only)) {
+			.clear-slot {
+				display: none;
+			}
+		}
+	}
+}

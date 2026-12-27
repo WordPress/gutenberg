@@ -88,15 +88,16 @@ describe( 'wasm-vips high-bit-depth AVIF decoding', () => {
 			( _label, file, depth ) => {
 				const buffer = readFileSync( getFixtureUrl( file ) );
 
-				// `thumbnail` flattens samples to 8-bit sRGB...
-				const flattened = vips.Image.thumbnailBuffer( buffer, 32, {
+				// Since libvips 8.19 (wasm-vips 0.0.20), `thumbnail` also keeps
+				// 16-bit samples instead of flattening them to 8-bit sRGB.
+				const thumbnail = vips.Image.thumbnailBuffer( buffer, 32, {
 					size: 'down',
 					height: 32,
 				} );
-				expect( flattened.format ).toBe( 'uchar' );
-				flattened.delete();
+				expect( thumbnail.format ).toBe( 'ushort' );
+				thumbnail.delete();
 
-				// ...while resizing the decoded 16-bit image keeps full precision.
+				// Resizing the decoded 16-bit image keeps full precision.
 				const resized =
 					vips.Image.newFromBuffer( buffer ).resize( 0.5 );
 				expect( resized.width ).toBe( 32 );

@@ -1,7 +1,6 @@
 import { useCallback, useContext } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { STORE_NAME } from '../name';
-import type { store as coreStore } from '../';
+import { store as coreStore } from '../';
 import { EntityContext } from '../entity-context';
 import useEntityId from './use-entity-id';
 import type { EntityPropResult } from './types';
@@ -61,10 +60,7 @@ export default function useEntityProp< Value = unknown, FullValue = unknown >(
 			if ( revisionRecord ? prop in revisionRecord : revisionId ) {
 				const revision =
 					revisionRecord ??
-					// The store is selected by name, which carries no store types.
-					select(
-						STORE_NAME as unknown as typeof coreStore
-					).getRevision(
+					select( coreStore ).getRevision(
 						kind,
 						name,
 						// Without an entity ID, this reads the record under `undefined`.
@@ -93,8 +89,7 @@ export default function useEntityProp< Value = unknown, FullValue = unknown >(
 			}
 
 			const { getEntityRecord, getEditedEntityRecord } =
-				// The store is selected by name, which carries no store types.
-				select( STORE_NAME as unknown as typeof coreStore );
+				select( coreStore );
 			const record = getEntityRecord( kind, name, id ); // Trigger resolver.
 			const editedRecord = getEditedEntityRecord( kind, name, id );
 			return record && editedRecord
@@ -112,10 +107,7 @@ export default function useEntityProp< Value = unknown, FullValue = unknown >(
 		},
 		[ kind, name, id, prop, revisionId, revisionRecord ]
 	);
-	// The store is selected by name, which carries no store types.
-	const { editEntityRecord } = useDispatch(
-		STORE_NAME as unknown as typeof coreStore
-	);
+	const { editEntityRecord } = useDispatch( coreStore );
 	const setValue = useCallback(
 		( newValue: Value ) => {
 			if ( isRevision ) {

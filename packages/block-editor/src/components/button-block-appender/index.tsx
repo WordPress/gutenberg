@@ -1,7 +1,7 @@
 import type { ForwardedRef } from 'react';
 import type { Block } from '@wordpress/blocks';
 import clsx from 'clsx';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { forwardRef } from '@wordpress/element';
 import { _x, sprintf } from '@wordpress/i18n';
 import { Icon, plus } from '@wordpress/icons';
@@ -60,7 +60,7 @@ function ButtonBlockAppender(
 				return (
 					// Disable reason: There shouldn't be a case where this button is disabled but not visually hidden.
 					// eslint-disable-next-line @wordpress/components-no-unsafe-button-disabled
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						ref={ ref }
 						onFocus={ onFocus }
@@ -77,7 +77,7 @@ function ButtonBlockAppender(
 						showTooltip
 					>
 						<Icon icon={ plus } />
-					</Button>
+					</WCButton>
 				);
 			} }
 			isAppender

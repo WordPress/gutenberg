@@ -1,7 +1,7 @@
+import { globSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { globSync } from 'glob';
 import { defineConfig } from 'vitest/config';
 import { createVitePlugins } from './config/vite-plugins.mjs';
 import { createPlaywrightProvider } from './config/playwright-provider.mjs';
@@ -64,13 +64,10 @@ process.env.TZ ||= 'UTC';
 
 const transpiledPackageNames = globSync(
 	'packages/*/src/index.{js,jsx,mjs,cjs,ts,tsx,mts,cts}',
-	{ cwd: ROOT_DIR, absolute: true }
+	{ cwd: ROOT_DIR }
 )
 	.sort()
-	.map( ( fileName ) => {
-		const relative = path.relative( ROOT_DIR, fileName );
-		return relative.split( path.sep )[ 1 ];
-	} );
+	.map( ( fileName ) => fileName.split( path.sep )[ 1 ] );
 
 export default defineConfig( {
 	root: ROOT_DIR,

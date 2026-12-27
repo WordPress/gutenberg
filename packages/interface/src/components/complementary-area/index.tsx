@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'react';
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	Panel,
 	Slot,
 	Fill,
@@ -348,7 +348,7 @@ function ComplementaryArea( {
 								{ title }
 							</h2>
 							{ isPinnable && ! isMobileViewport && (
-								<Button
+								<WCButton
 									className="interface-complementary-area__pin-unpin-item"
 									icon={ isPinned ? starFilled : starEmpty }
 									label={

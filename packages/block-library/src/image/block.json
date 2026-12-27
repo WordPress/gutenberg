@@ -43,6 +43,10 @@
 			"selector": "figcaption",
 			"role": "content"
 		},
+		"captionPosition": {
+			"type": "string",
+			"enum": [ "overlay", "outside" ]
+		},
 		"lightbox": {
 			"type": "object",
 			"enabled": {
@@ -139,6 +143,12 @@
 		},
 		"shadow": {
 			"__experimentalSkipSerialization": true
+		},
+		"transform": {
+			"rotate": true,
+			"translate": true,
+			"scale": true,
+			"fitContent": true
 		}
 	},
 	"selectors": {

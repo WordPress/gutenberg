@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from '@wordpress/element';
 import { useEvent, useIsomorphicLayoutEffect } from '@wordpress/compose';
 import { ThemeContext } from './context.ts';
+import { DEFAULT_THEME_SETTINGS } from './default-theme-settings.ts';
 import { useThemeProviderStyles } from './use-theme-provider-styles.ts';
 import { type ThemeProviderProps } from './types.ts';
 import styles from './style.module.css';
@@ -30,7 +31,8 @@ export const ThemeProvider = ( {
 			cornerRadius,
 		} );
 
-	const cornerRadiusPreset = resolvedSettings.cornerRadius ?? 'subtle';
+	const cornerRadiusPreset =
+		resolvedSettings.cornerRadius ?? DEFAULT_THEME_SETTINGS.cornerRadius;
 	const onColorWarningsEvent = useEvent( onColorWarnings );
 
 	const contextValue = useMemo(
