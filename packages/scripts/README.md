@@ -371,7 +371,11 @@ _Example:_
 }
 ```
 
-By default, it uses [Plugin Handbook best practices](https://developer.wordpress.org/plugins/plugin-basics/best-practices/#file-organization) to discover files.
+By default, it uses [Plugin Handbook best practices](https://developer.wordpress.org/plugins/plugin-basics/best-practices/#file-organization) to discover files. The zip file includes only the following, when they exist:
+
+-   The `admin`, `build`, `includes`, `languages`, `patterns`, `public` and `templates` folders.
+-   The main plugin file, named after the `name` field in `package.json`, and `uninstall.php`.
+-   `block.json`, and the changelog, license and readme files.
 
 #### Advanced information
 
