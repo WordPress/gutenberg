@@ -1,65 +1,54 @@
 import { Button as WCButton } from '@wordpress/components';
-import { useRef } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { useRef, useState } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
 import { useDispatch } from '@wordpress/data';
-import { store as noticesStore } from '@wordpress/notices';
 import { store as patternsStore } from '@wordpress/patterns';
 import { unlock } from '@wordpress/routes-lock-unlock';
 
 /**
- * Header trigger for importing a pattern from a JSON file, offered next to
- * the primary create button.
+ * Header trigger for importing patterns from JSON files, or from the zip
+ * archive that exporting several patterns creates, offered next to the primary
+ * create button.
  *
- * The file reading, validation and pattern creation live in the patterns
- * store action, shared with the classic site editor, so the two imports
- * cannot drift apart.
+ * The file reading, validation, pattern creation and notices live in the
+ * patterns store action, shared with the classic site editor, so the two
+ * imports cannot drift apart.
  */
 export default function ImportPatternButton() {
 	const inputRef = useRef< HTMLInputElement >( null );
-	const { createPatternFromFile } = unlock( useDispatch( patternsStore ) );
-	const { createSuccessNotice, createErrorNotice } =
-		useDispatch( noticesStore );
+	const [ isImporting, setIsImporting ] = useState( false );
+	const { importPatternFiles } = unlock( useDispatch( patternsStore ) );
 
 	return (
 		<>
 			<WCButton
 				variant="secondary"
 				size="compact"
+				isBusy={ isImporting }
+				disabled={ isImporting }
+				accessibleWhenDisabled
 				onClick={ () => inputRef.current?.click() }
 			>
-				{ __( 'Import pattern from JSON' ) }
+				{ __( 'Import patterns' ) }
 			</WCButton>
 			<input
 				type="file"
-				accept=".json"
+				accept=".json,.zip"
+				multiple
 				hidden
 				ref={ inputRef }
 				onChange={ async ( event ) => {
-					const file = event.target.files?.[ 0 ];
-					if ( ! file ) {
+					const files = Array.from( event.target.files ?? [] );
+					// Allow the same files to be picked again.
+					event.target.value = '';
+					if ( ! files.length ) {
 						return;
 					}
+					setIsImporting( true );
 					try {
-						const pattern = await createPatternFromFile( file );
-						createSuccessNotice(
-							sprintf(
-								// translators: %s: The imported pattern's title.
-								__( 'Imported "%s" from JSON.' ),
-								pattern.title.raw
-							),
-							{
-								type: 'snackbar',
-								id: 'import-pattern-success',
-							}
-						);
-					} catch ( err ) {
-						createErrorNotice( ( err as Error ).message, {
-							type: 'snackbar',
-							id: 'import-pattern-error',
-						} );
+						await importPatternFiles( files );
 					} finally {
-						// Allow the same file to be picked again.
-						event.target.value = '';
+						setIsImporting( false );
 					}
 				} }
 			/>
