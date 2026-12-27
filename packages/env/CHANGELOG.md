@@ -8,8 +8,8 @@
 
 ### Bug Fixes
 
--   Install plugins and themes from ZIP files in a folder with the same name as the folder inside the ZIP file, like WordPress does, instead of a name taken from the URL. For example, `gutenberg.latest-stable.zip` is now installed in `gutenberg`. Scripts that use the old folder name need to be updated.
--   Ignore the `__MACOSX` folder in ZIP files created on macOS, so that the plugin or theme is no longer installed one folder too deep.
+-   Install plugins and themes from ZIP files in a folder with the same name as the folder inside the ZIP file, like WordPress does, instead of a name taken from the URL. For example, `gutenberg.latest-stable.zip` is now installed in `gutenberg`. Scripts that use the old folder name need to be updated ([#89113](https://github.com/WordPress/gutenberg/pull/89113)).
+-   Ignore the `__MACOSX` folder in ZIP files created on macOS, so that the plugin or theme is no longer installed one folder too deep ([#89113](https://github.com/WordPress/gutenberg/pull/89113)).
 
 ## 12.4.0 (2026-12-16)
 
