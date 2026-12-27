@@ -6,6 +6,10 @@
 
 -   Add a `runtime` option to `.wp-env.json`, so the runtime (`docker`, `playground` or `php`) can be set without passing `--runtime` to `wp-env start` ([#77902](https://github.com/WordPress/gutenberg/pull/77902)).
 
+### Bug Fixes
+
+-   Support running `wp-env` with Docker as the root user, by allowing WP-CLI to run as root and running Apache as `www-data` ([#89108](https://github.com/WordPress/gutenberg/pull/89108)).
+
 ## 12.4.0 (2026-12-16)
 
 ### Bug Fixes
