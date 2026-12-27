@@ -280,7 +280,8 @@ export function useUploadId(
 }
 
 /**
- * Reconnects a block to its upload that was interrupted in a previous session.
+ * Reconnects a block to its upload that was interrupted, or that finished
+ * without the post being saved, in a previous session.
  *
  * @param options          Options.
  * @param options.uploadId ID of the upload, stored in the block's attributes.
@@ -324,14 +325,13 @@ export function useResumeUploadFromMarker( {
 		}
 	} );
 
-	const { isInterrupted, previewURL } = useSelect(
+	const { isInterrupted, previewURL, finishedAttachment } = useSelect(
 		( select ) => {
 			if ( ! uploadId ) {
 				return {};
 			}
-			const { getInterruptedItems, getItem } = unlock(
-				select( uploadStore )
-			);
+			const { getInterruptedItems, getItem, getFinishedAttachment } =
+				unlock( select( uploadStore ) );
 			const interrupted = getInterruptedItems().find(
 				( { id }: { id: string } ) => id === uploadId
 			);
@@ -339,6 +339,7 @@ export function useResumeUploadFromMarker( {
 				isInterrupted: !! interrupted,
 				previewURL: ( interrupted ?? getItem( uploadId ) )?.attachment
 					?.url as string | undefined,
+				finishedAttachment: getFinishedAttachment( uploadId ),
 			};
 		},
 		[ uploadId ]
@@ -346,7 +347,14 @@ export function useResumeUploadFromMarker( {
 
 	useEffect( () => {
 		const { isPreviewMode } = getSettings() as { isPreviewMode?: boolean };
-		if ( ! uploadId || ! isInterrupted || isPreviewMode ) {
+		if ( ! uploadId || isPreviewMode ) {
+			return;
+		}
+		if ( finishedAttachment ) {
+			handleChange( uploadId, finishedAttachment );
+			return;
+		}
+		if ( ! isInterrupted ) {
 			return;
 		}
 		unlock( registry.dispatch( uploadStore ) ).registerItemCallbacks(
@@ -362,6 +370,7 @@ export function useResumeUploadFromMarker( {
 	}, [
 		uploadId,
 		isInterrupted,
+		finishedAttachment,
 		registry,
 		getSettings,
 		handleChange,

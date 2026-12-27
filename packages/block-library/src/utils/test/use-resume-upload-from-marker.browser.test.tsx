@@ -130,6 +130,13 @@ describe( 'useResumeUploadFromMarker', () => {
 		expect( getItem( 'marker' ).isReconnectable ).toBe( true );
 	} );
 
+	it( 'passes an image that finished uploading in a previous session to the block', async () => {
+		uploads.setFinishedUploads( [ { id: 'finished', attachment: IMAGE } ] );
+		const { onChange } = await renderBlock( 'finished' );
+
+		expect( onChange ).toHaveBeenCalledWith( IMAGE );
+	} );
+
 	it( 'passes on why the upload failed', async () => {
 		uploads.updateSettings( { retry: undefined } );
 		const { onError, resume, fail } = await renderBlock();

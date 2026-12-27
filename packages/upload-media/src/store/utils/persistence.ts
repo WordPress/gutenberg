@@ -7,7 +7,14 @@
  * older environments) so the in-memory pipeline keeps working.
  */
 import { v4 as uuidv4 } from 'uuid';
-import type { PersistedQueueItem, QueueItem, QueueItemId } from '../types';
+import type {
+	FinishedUpload,
+	PersistedQueueItem,
+	QueueItem,
+	QueueItemId,
+} from '../types';
+
+type StoredRecord = PersistedQueueItem | FinishedUpload;
 
 const DB_NAME = 'wp-upload-media';
 const DB_VERSION = 1;
@@ -120,6 +127,10 @@ export async function persistItem(
 		sessionId: SESSION_ID,
 		persistedAt: Date.now(),
 	};
+	return putRecord( record );
+}
+
+async function putRecord( record: StoredRecord ): Promise< boolean > {
 	try {
 		await holdSessionLock();
 		await withStore( 'readwrite', ( store ) => store.put( record ) );
@@ -128,6 +139,43 @@ export async function persistItem(
 		// The disk is full, for example. The upload itself goes on.
 		return false;
 	}
+}
+
+/**
+ * Replaces the stored record of an upload with its attachment, for a block
+ * whose saved version still waits for the upload.
+ *
+ * @param item Finished queue item.
+ */
+export async function persistFinishedItem( item: QueueItem ): Promise< void > {
+	const isStored =
+		isPersistenceAvailable() &&
+		( await putRecord( {
+			id: item.id,
+			scope: item.scope,
+			attachment: item.attachment,
+			isFinished: true,
+			sessionId: SESSION_ID,
+			persistedAt: Date.now(),
+		} ) );
+	if ( ! isStored ) {
+		await deleteItem( item.id );
+	}
+}
+
+/**
+ * Reads the finished uploads of a scope.
+ *
+ * @param scope Scope to look in.
+ * @return The records of the finished uploads.
+ */
+export async function getFinishedItems(
+	scope: string
+): Promise< FinishedUpload[] > {
+	return ( await getAllItems() ).filter(
+		( record ): record is FinishedUpload =>
+			!! record.isFinished && record.scope === scope
+	);
 }
 
 /**
@@ -151,12 +199,12 @@ export async function deleteItem( id: QueueItemId ): Promise< void > {
  *
  * @return The stored records, or an empty array when storage is unavailable.
  */
-export async function getAllItems(): Promise< PersistedQueueItem[] > {
+export async function getAllItems(): Promise< StoredRecord[] > {
 	if ( ! isPersistenceAvailable() ) {
 		return [];
 	}
 	try {
-		return await withStore< PersistedQueueItem[] >( 'readonly', ( store ) =>
+		return await withStore< StoredRecord[] >( 'readonly', ( store ) =>
 			store.getAll()
 		);
 	} catch {
@@ -172,9 +220,9 @@ export async function getAllItems(): Promise< PersistedQueueItem[] > {
  */
 export async function pruneStale(
 	now = Date.now()
-): Promise< PersistedQueueItem[] > {
+): Promise< StoredRecord[] > {
 	const records = await getAllItems();
-	const isStale = ( { persistedAt }: PersistedQueueItem ) =>
+	const isStale = ( { persistedAt }: StoredRecord ) =>
 		now - persistedAt > MAX_AGE_MS;
 
 	await Promise.all(
@@ -207,7 +255,8 @@ export async function claimInterrupted(
 				const { held = [] } = await navigator.locks.query();
 				const heldNames = held.map( ( { name } ) => name );
 				const interrupted = ( await pruneStale() ).filter(
-					( record ) =>
+					( record ): record is PersistedQueueItem =>
+						! record.isFinished &&
 						record.scope === scope &&
 						( record.sessionId === SESSION_ID
 							? ! queueIds.includes( record.id )

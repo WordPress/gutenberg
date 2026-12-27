@@ -64,12 +64,14 @@ import type {
 	OperationFinishAction,
 	OperationStartAction,
 	PauseItemAction,
+	FinishedUpload,
 	PauseQueueAction,
 	QueueItem,
 	QueueItemId,
 	RegisterCallbacksAction,
 	ResumeQueueAction,
 	RevokeBlobUrlsAction,
+	SetFinishedAction,
 	SetInterruptedAction,
 	SideloadAdditionalData,
 	Settings,
@@ -82,7 +84,13 @@ import type {
 import { ItemStatus, OperationType, Type } from './types';
 import type { cancelItem, executeRetry } from './actions';
 import { clearRetryTimer } from './utils/retry';
-import { claimInterrupted, deleteItem, persistItem } from './utils/persistence';
+import {
+	claimInterrupted,
+	deleteItem,
+	getFinishedItems,
+	persistFinishedItem,
+	persistItem,
+} from './utils/persistence';
 
 const DEFAULT_OUTPUT_QUALITY = 0.82;
 
@@ -105,6 +113,7 @@ type ActionCreators = {
 	generateThumbnails: typeof generateThumbnails;
 	finalizeItem: typeof finalizeItem;
 	setInterruptedItems: typeof setInterruptedItems;
+	setFinishedUploads: typeof setFinishedUploads;
 	updateItem: typeof updateItem;
 	updateItemProgress: typeof updateItemProgress;
 	revokeBlobUrls: typeof revokeBlobUrls;
@@ -414,7 +423,7 @@ export function processItem( id: QueueItemId ) {
 					onSuccess?.( [ attachment ] );
 				}
 
-				dispatch.removeItem( id );
+				dispatch.removeItem( id, true );
 				dispatch.revokeBlobUrls( id );
 
 				if ( batchId && select.isBatchUploaded( batchId ) ) {
@@ -442,7 +451,7 @@ export function processItem( id: QueueItemId ) {
 					parentItem.onSuccess?.( [ attachment ] );
 				}
 
-				dispatch.removeItem( parentId );
+				dispatch.removeItem( parentId, true );
 				dispatch.revokeBlobUrls( parentId );
 
 				if (
@@ -590,9 +599,10 @@ export function pauseItem( id: QueueItemId ) {
 /**
  * Removes a specific item from the queue.
  *
- * @param id Item ID.
+ * @param id         Item ID.
+ * @param isFinished Whether the upload succeeded.
  */
-export function removeItem( id: QueueItemId ) {
+export function removeItem( id: QueueItemId, isFinished = false ) {
 	return async ( { select, dispatch }: ThunkArgs ) => {
 		const item = select.getItem( id );
 		if ( ! item ) {
@@ -601,7 +611,11 @@ export function removeItem( id: QueueItemId ) {
 
 		// Clear any pending retry timer for this item.
 		clearRetryTimer( id );
-		void deleteItem( id );
+		if ( isFinished && item.isReconnectable && item.scope ) {
+			void persistFinishedItem( item );
+		} else {
+			void deleteItem( id );
+		}
 
 		dispatch( {
 			type: Type.Remove,
@@ -2146,6 +2160,17 @@ export function setInterruptedItems(
 }
 
 /**
+ * Sets the uploads that finished after the post was last saved.
+ *
+ * @param uploads Uploads whose attachments the blocks still need.
+ */
+export function setFinishedUploads(
+	uploads: FinishedUpload[]
+): SetFinishedAction {
+	return { type: Type.SetFinished, uploads };
+}
+
+/**
  * Loads the uploads that a previous session left behind in the current scope.
  */
 export function loadInterruptedUploads() {
@@ -2154,6 +2179,7 @@ export function loadInterruptedUploads() {
 			dispatch.revokeBlobUrls( item.id );
 		}
 		dispatch.setInterruptedItems( [] );
+		dispatch.setFinishedUploads( [] );
 
 		const { uploadScope } = select.getSettings();
 		if ( ! uploadScope ) {
@@ -2163,6 +2189,7 @@ export function loadInterruptedUploads() {
 			uploadScope,
 			select.getAllItems().map( ( { id } ) => id )
 		);
+		const finished = await getFinishedItems( uploadScope );
 		if ( select.getSettings().uploadScope !== uploadScope ) {
 			return;
 		}
@@ -2190,6 +2217,29 @@ export function loadInterruptedUploads() {
 		} );
 
 		dispatch.setInterruptedItems( items );
+		dispatch.setFinishedUploads( finished );
+	};
+}
+
+/**
+ * Forgets the finished uploads whose attachments are in the saved post.
+ *
+ * @param savedAt When the content that was saved was read.
+ */
+export function forgetFinishedUploads( savedAt: number ) {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const { uploadScope } = select.getSettings();
+		if ( ! uploadScope ) {
+			return;
+		}
+		dispatch.setFinishedUploads( [] );
+		for ( const { id, persistedAt } of await getFinishedItems(
+			uploadScope
+		) ) {
+			if ( persistedAt < savedAt ) {
+				void deleteItem( id );
+			}
+		}
 	};
 }
 

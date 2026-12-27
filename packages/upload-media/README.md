@@ -175,4 +175,6 @@ Uploads in progress are mirrored to IndexedDB. After a reload or a browser crash
 
 A block that stores the `uploadId` it passed to `addItems` is reconnected to its upload, as long as the post was saved while the upload was in progress. Otherwise the file is only added to the Media Library.
 
+When an upload finishes, its attachment stays in IndexedDB until the post is saved. If the page goes away before that, the block gets the attachment the next time the post is opened, without asking the user.
+
 Uploads are only offered again where they started, which the `uploadScope` setting identifies. The post editor uses the site, the user, and the post. Without a scope, or without IndexedDB or the Web Locks API, uploads work as usual but cannot be resumed.

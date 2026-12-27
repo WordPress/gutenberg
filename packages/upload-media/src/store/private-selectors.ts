@@ -281,6 +281,21 @@ export function getInterruptedItems( state: State ): QueueItem[] {
 }
 
 /**
+ * Returns the attachment of an upload that finished in a previous session,
+ * after the post was last saved.
+ *
+ * @param state Upload state.
+ * @param id    Item ID.
+ * @return The attachment, or undefined.
+ */
+export function getFinishedAttachment(
+	state: State,
+	id: QueueItemId
+): QueueItem[ 'attachment' ] {
+	return state.finished.find( ( upload ) => upload.id === id )?.attachment;
+}
+
+/**
  * Determines whether a file in the queue would be lost with the page.
  *
  * An upload is recoverable when it is stored and a block can find it again.

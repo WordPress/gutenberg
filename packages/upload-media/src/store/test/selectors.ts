@@ -34,6 +34,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 3,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -57,6 +58,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings,
 				blobUrls: {},
 				settings: {
@@ -77,6 +79,7 @@ describe( 'selectors', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -107,6 +110,7 @@ describe( 'selectors', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -137,6 +141,7 @@ describe( 'selectors', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -169,6 +174,7 @@ describe( 'selectors', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -206,6 +212,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -247,6 +254,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -271,6 +279,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -304,6 +313,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -365,6 +375,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -394,6 +405,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -431,6 +443,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -465,6 +478,7 @@ describe( 'selectors', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -540,6 +554,7 @@ describe( 'selectors', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -568,6 +583,7 @@ describe( 'selectors', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {

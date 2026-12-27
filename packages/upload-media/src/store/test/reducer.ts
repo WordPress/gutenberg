@@ -15,6 +15,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -41,6 +42,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -68,6 +70,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -96,6 +99,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 1,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -122,6 +126,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -155,6 +160,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 2,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -180,6 +186,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -207,6 +214,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -230,6 +238,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -255,6 +264,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -282,6 +292,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -312,6 +323,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -342,6 +354,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -370,6 +383,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -397,6 +411,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -431,6 +446,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -460,6 +476,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -491,6 +508,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -522,6 +540,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -562,6 +581,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -592,6 +612,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -623,6 +644,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -661,6 +683,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -682,6 +705,7 @@ describe( 'reducer', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -703,6 +727,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: { '1': [ 'blob:foo' ] },
 				settings: {
@@ -732,6 +757,7 @@ describe( 'reducer', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -753,6 +779,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -774,6 +801,7 @@ describe( 'reducer', () => {
 				queueStatus: 'paused',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -807,6 +835,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [],
 				blobUrls: {},
 				settings: {
@@ -844,6 +873,7 @@ describe( 'reducer', () => {
 					queueStatus: 'active',
 					failureCount: 0,
 					interrupted: [],
+					finished: [],
 					warnings: [],
 					blobUrls: {},
 					settings: {
@@ -889,6 +919,7 @@ describe( 'reducer', () => {
 				queueStatus: 'active',
 				failureCount: 0,
 				interrupted: [],
+				finished: [],
 				warnings: [ first ],
 				blobUrls: {},
 				settings: {
