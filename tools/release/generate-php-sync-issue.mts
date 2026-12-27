@@ -202,17 +202,10 @@ async function octokitRequest< Data >(
 	const requestType = settings?.paginate ? 'paginate' : 'request';
 
 	try {
-		const result = await (
-			octokit[ requestType ] as (
-				route: string,
-				parameters: Record< string, unknown >
-			) => Promise< unknown >
-		 )( method, params );
-
 		if ( requestType === 'paginate' ) {
-			return result as Data;
+			return ( await octokit.paginate( method, params ) ) as Data;
 		}
-		return ( result as { data: Data } ).data;
+		return ( await octokit.request( method, params ) ).data as Data;
 	} catch ( error ) {
 		console.error(
 			`Error making request to ${ method }: ${
@@ -493,12 +486,10 @@ async function getPullRequestDataForCommit( commitSha: string ) {
 
 const pipe =
 	< Input, Output >(
-		...fns: [ ( x: Input ) => Output, ...Array< ( x: Output ) => Output > ]
+		first: ( x: Input ) => Output,
+		...rest: Array< ( x: Output ) => Output >
 	) =>
 	( x: Input ) =>
-		( fns as Array< ( x: unknown ) => unknown > ).reduce(
-			( v, f ) => f( v ),
-			x as unknown
-		) as Output;
+		rest.reduce( ( v, f ) => f( v ), first( x ) );
 
 main();

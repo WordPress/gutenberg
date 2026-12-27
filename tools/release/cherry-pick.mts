@@ -153,7 +153,7 @@ function cli(
 	args: ( string | number )[],
 	pipe = false
 ): string {
-	const pipeOptions = {
+	const pipeOptions: SpawnSyncOptions = {
 		cwd: process.cwd(),
 		env: process.env,
 		stdio: 'pipe',
@@ -163,7 +163,7 @@ function cli(
 		command,
 		// Node converts numbers to strings.
 		args as string[],
-		...( ( pipe ? [ pipeOptions ] : [] ) as [ SpawnSyncOptions? ] )
+		pipe ? pipeOptions : undefined
 	);
 	if ( result.status !== 0 ) {
 		throw new Error( result.stderr?.toString()?.trim() );
@@ -210,16 +210,12 @@ async function fetchPRs(): Promise< PullRequest[] > {
 		const { merge_commit_sha: mergeCommitHash } = await GitHubFetch< {
 			merge_commit_sha: string | null;
 		} >( `/repos/${ REPO }/pulls/` + PR.number );
-		PRsWithMergeCommit.push( {
-			...PR,
-			// A missing hash throws right below.
-			mergeCommitHash: mergeCommitHash as string,
-		} );
 		if ( ! mergeCommitHash ) {
 			throw new Error(
 				`Cannot fetch the merge commit sha for ${ prToString( PR ) }`
 			);
 		}
+		PRsWithMergeCommit.push( { ...PR, mergeCommitHash } );
 	}
 
 	console.log( 'Done!' );
