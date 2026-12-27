@@ -7,6 +7,7 @@ const { rimraf } = require( 'rimraf' );
 const { buildBlueprint, getMountArgs } = require( './blueprint-builder' );
 const { UnsupportedCommandError } = require( '../errors' );
 const { downloadSource } = require( '../../download-sources' );
+const { applyZipFolderNames } = require( '../../zip-folder-names' );
 
 /**
  * Playground runtime implementation for wp-env.
@@ -118,6 +119,9 @@ class PlaygroundRuntime {
 				)
 			);
 		}
+
+		// The downloads can change the folder names used in the mounts.
+		await applyZipFolderNames( config );
 
 		// Build and save blueprint
 		const blueprint = buildBlueprint( config );

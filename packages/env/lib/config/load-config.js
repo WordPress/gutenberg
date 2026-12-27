@@ -7,6 +7,7 @@ const { parseConfig, getConfigFilePath } = require( './parse-config' );
 const { ValidationError } = require( './validate-config' );
 const postProcessConfig = require( './post-process-config' );
 const { createPortResolver } = require( '../resolve-available-ports' );
+const { applyZipFolderNames } = require( '../zip-folder-names' );
 
 /**
  * @typedef {import('./parse-config').WPRootConfig} WPRootConfig
@@ -106,6 +107,7 @@ module.exports = async function loadConfig(
 	// may be needed before the config object is ready for
 	// consumption elsewhere in the tool.
 	config = await postProcessConfig( config, { portResolver } );
+	await applyZipFolderNames( config );
 
 	return {
 		name: path.basename( configDirectoryPath ),

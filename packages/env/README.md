@@ -679,6 +679,8 @@ Several types of strings can be passed into the `core`, `plugins`, `themes`, and
 
 Remote sources will be downloaded into a temporary directory located in `~/.wp-env`.
 
+A plugin or theme from a ZIP file is installed in a folder with the same name as the folder inside the ZIP file, like WordPress does. If the ZIP file has no single top-level folder, or the folder's name has characters other than letters, digits, `.`, `_` and `-`, the name comes from the URL instead.
+
 Additionally, the key `env` is available to override any of the above options on the development environment. For example, take the following `.wp-env.json` file:
 
 ```json

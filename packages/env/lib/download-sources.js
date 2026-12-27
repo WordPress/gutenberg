@@ -9,6 +9,7 @@ const AdmZip = require( 'adm-zip' );
 const { simpleGit } = require( 'simple-git' );
 const { rimraf } = require( 'rimraf' );
 const { requestURL } = require( './fetch' );
+const { saveZipFolderName } = require( './zip-folder-names' );
 
 const DECOMPRESSORS = new Map( [
 	[ 'gzip', zlib.createUnzip ],
@@ -160,6 +161,8 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 		/* overwrite */ true,
 		/* keepOriginalPermission */ false
 	);
+	// macOS adds this folder to the ZIP files it creates. WordPress skips it too.
+	await rimraf( path.join( tempDir, '__MACOSX' ) );
 
 	const files = (
 		await Promise.all( [
@@ -175,13 +178,14 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 	 * common approaches to where the content lives:
 	 * 1. The .zip is the direct container of the files. So after extraction, the
 	 *    extraction directory contains plugin contents.
-	 * 2. The .zip contains a directory with the same name which is the container.
+	 * 2. The .zip contains a single directory which is the container.
 	 *    So after extraction, the extraction directory contains another directory.
 	 *    That subdirectory is the actual container of the plugin contents.
 	 *
 	 * We support both situations with the following check.
 	 */
 	let pluginContainer = tempDir;
+	let folderName = null;
 	const firstSubItem = path.join( tempDir, files[ 0 ] );
 	if (
 		files.length === 1 &&
@@ -189,8 +193,10 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 	) {
 		// In this case, only one sub directory exists, so use that as the container.
 		pluginContainer = firstSubItem;
+		folderName = files[ 0 ];
 	}
 	await fs.promises.rename( pluginContainer, source.path );
+	await saveZipFolderName( source, folderName );
 	await rimraf( tempDir );
 
 	onProgress( 1 );

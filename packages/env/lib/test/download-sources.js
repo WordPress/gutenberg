@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 const require = createRequire( import.meta.url );
 const AdmZip = require( 'adm-zip' );
 const { downloadZipSource } = require( '../download-sources' );
+const { applyZipFolderNames } = require( '../zip-folder-names' );
 let server;
 let otherServer;
 let base;
@@ -43,6 +44,14 @@ beforeAll( async () => {
 			response.end();
 		} else if ( request.url === '/plugin.zip' ) {
 			response.end( data );
+		} else if ( request.url.startsWith( '/entries/' ) ) {
+			const entriesZip = new AdmZip();
+			decodeURIComponent( request.url.slice( '/entries/'.length ) )
+				.split( ',' )
+				.forEach( ( entry ) =>
+					entriesZip.addFile( entry, Buffer.from( 'content' ) )
+				);
+			response.end( entriesZip.toBuffer() );
 		} else if ( request.url === '/compressed.zip' ) {
 			response.writeHead( 200, { 'content-encoding': 'gzip' } );
 			response.end( gzipSync( data ) );
@@ -122,5 +131,37 @@ describe( 'ZIP downloads', () => {
 		await expect( download( base + '/missing.zip' ) ).rejects.toThrow(
 			`Download failed: 127.0.0.1:${ otherServer.address().port }: HTTP 404`
 		);
+	} );
+
+	it.each( [
+		[ 'the folder in the ZIP', 'my-plugin/file.txt', 'my-plugin' ],
+		[
+			'the folder in a ZIP made on macOS',
+			'my-plugin/file.txt,__MACOSX/my-plugin/._file.txt',
+			'my-plugin',
+		],
+		[ 'the URL without a folder in the ZIP', 'file.txt', 'from-url' ],
+		[ 'the URL for an unsafe folder', '$(id) x/file.txt', 'from-url' ],
+	] )( 'names the source after %s', async ( _, entries, expected ) => {
+		const root = await mkdtemp( path.join( tmpdir(), 'wp-env-fetch-' ) );
+		try {
+			const source = {
+				type: 'zip',
+				url: `${ base }/entries/${ encodeURIComponent( entries ) }`,
+				path: path.join( root, 'from-url' ),
+				// The folder name of an earlier download.
+				basename: 'old-name',
+			};
+			await downloadZipSource( source, {
+				onProgress: () => {},
+				debug: false,
+			} );
+			await applyZipFolderNames( {
+				env: { development: { pluginSources: [ source ] } },
+			} );
+			expect( source.basename ).toBe( expected );
+		} finally {
+			await rm( root, { recursive: true, force: true } );
+		}
 	} );
 } );

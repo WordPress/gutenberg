@@ -6,6 +6,11 @@
 
 -   Add a `runtime` option to `.wp-env.json`, so the runtime (`docker`, `playground` or `php`) can be set without passing `--runtime` to `wp-env start` ([#77902](https://github.com/WordPress/gutenberg/pull/77902)).
 
+### Bug Fixes
+
+-   Install plugins and themes from ZIP files in a folder with the same name as the folder inside the ZIP file, like WordPress does, instead of a name taken from the URL. For example, `gutenberg.latest-stable.zip` is now installed in `gutenberg`. Scripts that use the old folder name need to be updated.
+-   Ignore the `__MACOSX` folder in ZIP files created on macOS, so that the plugin or theme is no longer installed one folder too deep.
+
 ## 12.4.0 (2026-12-16)
 
 ### Bug Fixes

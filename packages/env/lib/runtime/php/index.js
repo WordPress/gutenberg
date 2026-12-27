@@ -10,6 +10,7 @@ const { parseSourceString } = require( '../../config/parse-source-string' );
 const { isPortAnswering } = require( '../../port-utils' );
 const addOrReplacePort = require( '../../config/add-or-replace-port' );
 const { didCacheChange, setCache } = require( '../../cache' );
+const { applyZipFolderNames } = require( '../../zip-folder-names' );
 const md5 = require( '../../md5' );
 
 // 3.1.0 or later, for DB_PATH.
@@ -98,7 +99,7 @@ class PhpRuntime {
 			);
 		}
 
-		const mappings = getMappings( config );
+		let mappings = getMappings( config );
 		for ( const wpPath of Object.keys( mappings ) ) {
 			// Setup replaces what is at the path, so it must stay in the site.
 			const relative = path.relative(
@@ -125,10 +126,11 @@ class PhpRuntime {
 
 		// Set up again when the sources change, like the Docker runtime.
 		const { workDirectoryPath } = config;
-		const setupHash = md5( { core: envConfig.coreSource, mappings } );
+		const getSetupHash = () =>
+			md5( { core: envConfig.coreSource, mappings } );
 		if (
 			update ||
-			( await didCacheChange( SETUP_CACHE_KEY, setupHash, {
+			( await didCacheChange( SETUP_CACHE_KEY, getSetupHash(), {
 				workDirectoryPath,
 			} ) )
 		) {
@@ -143,9 +145,12 @@ class PhpRuntime {
 						} )
 				)
 			);
+			// The downloads can change the folder names used in the mappings.
+			await applyZipFolderNames( config );
+			mappings = getMappings( config );
 			spinner.text = 'Setting up WordPress.';
 			await setUp( config, siteDir, mappings );
-			await setCache( SETUP_CACHE_KEY, setupHash, {
+			await setCache( SETUP_CACHE_KEY, getSetupHash(), {
 				workDirectoryPath,
 			} );
 		} else {

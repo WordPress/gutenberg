@@ -14,6 +14,7 @@ const { findDatabaseDowngrade } = require( './database-downgrade' );
 const { findMissingImages } = require( './missing-images' );
 const { DatabaseDowngradeError, MissingImageError } = require( '../errors' );
 const downloadSources = require( './download-sources' );
+const { applyZipFolderNames } = require( '../../zip-folder-names' );
 const downloadWPPHPUnit = require( './download-wp-phpunit' );
 const {
 	RUN_CONTAINERS,
@@ -204,6 +205,10 @@ class DockerRuntime {
 		] );
 
 		if ( shouldConfigureWp ) {
+			// The downloads can change the folder names used in the mounts.
+			await applyZipFolderNames( fullConfig );
+			await writeDockerFiles( fullConfig );
+
 			spinner.text = 'Setting up WordPress directories';
 
 			await setupWordPressDirectories( fullConfig );
@@ -324,7 +329,7 @@ class DockerRuntime {
 			await Promise.all( configTasks );
 
 			// Set the cache key once everything has been configured.
-			await setCache( CONFIG_CACHE_KEY, configHash, {
+			await setCache( CONFIG_CACHE_KEY, md5( fullConfig ), {
 				workDirectoryPath,
 			} );
 		}
