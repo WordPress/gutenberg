@@ -85,4 +85,4 @@ Leave undefined or 'horizontal' for horizontal orientation keyboard interactions
 
 ## Related components
 
--   Toolbar may contain [ToolbarGroup](/packages/components/src/toolbar-group/README.md), [ToolbarButton](/packages/components/src/toolbar-button/README.md) and [ToolbarItem](/packages/components/src/toolbar-Item/README.md) as children.
+-   Toolbar may contain [ToolbarGroup](/packages/components/src/toolbar/toolbar-group/README.md), [ToolbarButton](/packages/components/src/toolbar/toolbar-button/README.md) and [ToolbarItem](/packages/components/src/toolbar/toolbar-item/README.md) as children.
