@@ -9,8 +9,10 @@ const childProcess = require( 'child_process' );
 const AdmZip = require( 'adm-zip' );
 const yaml = require( 'js-yaml' );
 const { v2: dockerCompose } = require( 'docker-compose' );
-const { loadConfig } = require( '../config' );
 const wordpress = require( '../wordpress' );
+// The config binds this when it is loaded, and it needs the internet.
+wordpress.getLatestWordPressVersion = async () => '100.0.0';
+const { loadConfig } = require( '../config' );
 const dockerWordPress = require( '../runtime/docker/wordpress' );
 const runtimePath = require.resolve( '../runtime/docker' );
 const phpunitPath = require.resolve( '../runtime/docker/download-wp-phpunit' );
