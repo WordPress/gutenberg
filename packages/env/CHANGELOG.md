@@ -5,6 +5,7 @@
 ### New Features
 
 -   Add a `runtime` option to `.wp-env.json`, so the runtime (`docker`, `playground` or `php`) can be set without passing `--runtime` to `wp-env start` ([#77902](https://github.com/WordPress/gutenberg/pull/77902)).
+-   Support plugins, themes and other sources from ZIP URLs that don't end in `.zip`, such as `https://example.com/download?id=1` ([#89110](https://github.com/WordPress/gutenberg/pull/89110)).
 
 ## 12.4.0 (2026-12-16)
 
