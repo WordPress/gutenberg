@@ -117,14 +117,21 @@ function render_block_core_comment_template( $attributes, $content, $block ) {
 
 	// Get an array of comments for the current post.
 	$comments = $comment_query->get_comments();
-	if ( count( $comments ) === 0 ) {
-		return '';
-	}
 
 	$comment_order = get_option( 'comment_order' );
 
 	if ( 'desc' === $comment_order ) {
 		$comments = array_reverse( $comments );
+	}
+
+	/*
+	 * The comments are in display order. When comments are threaded, replies
+	 * are not in the array, but are available from their parent comment.
+	 */
+	/** This filter is documented in wp-includes/comment-template.php */
+	$comments = apply_filters( 'comments_array', $comments, (int) $block->context['postId'] );
+	if ( empty( $comments ) ) {
+		return '';
 	}
 
 	$wrapper_attributes = get_block_wrapper_attributes();

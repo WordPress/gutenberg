@@ -172,4 +172,60 @@ END;
 			"Inner block inserted by render_block_data isn't named as expected."
 		);
 	}
+
+	/**
+	 * Renders the Comment Template block for the test post.
+	 *
+	 * @return string The rendered block.
+	 */
+	private function render_comment_template() {
+		$parsed_blocks = parse_blocks(
+			'<!-- wp:comment-template --><!-- wp:comment-content /--><!-- /wp:comment-template -->'
+		);
+		$block         = new WP_Block(
+			$parsed_blocks[0],
+			array(
+				'postId' => self::$custom_post->ID,
+			)
+		);
+
+		return $block->render();
+	}
+
+	public function test_comments_array_filter_can_reorder_comments() {
+		$first_id  = self::$comment_ids[0];
+		$second_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => self::$custom_post->ID,
+				'comment_content' => 'Second comment',
+			)
+		);
+		$this->assertMatchesRegularExpression(
+			"/id=\"comment-$first_id\".*id=\"comment-$second_id\"/s",
+			$this->render_comment_template(),
+			'Comments should be in their default order without a filter.'
+		);
+
+		$filter = new MockAction();
+		add_filter( 'comments_array', array( $filter, 'filter' ), 10, 2 );
+		add_filter( 'comments_array', 'array_reverse' );
+
+		$this->assertMatchesRegularExpression(
+			"/id=\"comment-$second_id\".*id=\"comment-$first_id\"/s",
+			$this->render_comment_template(),
+			'Comments should be in the order returned by the filter.'
+		);
+		$this->assertSame( 1, $filter->get_call_count(), 'The filter should run once.' );
+		$this->assertSame(
+			self::$custom_post->ID,
+			$filter->get_args()[0][1],
+			'The filter should receive the post ID.'
+		);
+	}
+
+	public function test_comments_array_filter_can_remove_all_comments() {
+		add_filter( 'comments_array', '__return_empty_array' );
+
+		$this->assertSame( '', $this->render_comment_template() );
+	}
 }
