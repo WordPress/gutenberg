@@ -1436,7 +1436,11 @@ export function getAutosave< EntityRecord extends ET.EntityRecord< any > >(
 		return;
 	}
 
-	return getAutosaves( state, postType, postId, authorId )?.[ 0 ];
+	const autosaves = state.autosaves[ postId ];
+
+	return autosaves?.find(
+		( autosave: any ) => autosave.author === authorId
+	) as EntityRecord | undefined;
 }
 
 /**
