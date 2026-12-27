@@ -23,6 +23,7 @@ import {
 	setStyleForState,
 } from './block-style-state';
 import { VALID_BLOCK_PSEUDO_STATES } from './states';
+import { getBlockPseudoSelectorSuffix } from './state-utils';
 import { useSettings } from '../components/use-settings';
 import { store as blockEditorStore } from '../store';
 import { unlock } from '../lock-unlock';
@@ -122,11 +123,13 @@ function getCustomCSSStateEntries(
  *
  * @param entries      Entries from `getCustomCSSStateEntries()`.
  * @param baseSelector Selector scoping this block instance.
+ * @param blockName    Block name, which decides what a pseudo-state applies to.
  * @return Generated CSS, or undefined if there are no rules.
  */
 export function processCustomCSSStateEntries(
 	entries: CustomCSSStateEntry[],
-	baseSelector: string
+	baseSelector: string,
+	blockName: string = ''
 ) {
 	const rules: string[] = [];
 
@@ -136,7 +139,10 @@ export function processCustomCSSStateEntries(
 		}
 
 		const selector = pseudoState
-			? `${ baseSelector }${ pseudoState }`
+			? `${ baseSelector }${
+					getBlockPseudoSelectorSuffix( blockName, pseudoState )
+						.suffix
+				}`
 			: baseSelector;
 		const processed = processCSSNesting( css, selector );
 		if ( ! processed ) {
@@ -322,9 +328,10 @@ function useBlockProps( {
 		() =>
 			processCustomCSSStateEntries(
 				customCSSStateEntries,
-				customCSSSelector
+				customCSSSelector,
+				name
 			),
-		[ customCSSStateEntries, customCSSSelector ]
+		[ customCSSStateEntries, customCSSSelector, name ]
 	);
 
 	// Inject the CSS via style override. The type makes EditorStyles print

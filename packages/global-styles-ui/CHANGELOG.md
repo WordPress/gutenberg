@@ -9,6 +9,7 @@
 ### Bug Fixes
 
 -   Use the `custom-` prefix for new shadows and text shadows and skip theme slugs when adding custom shadows, text shadows or font sizes ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
+-   Offer the Hover, Focus, Focus-visible, and Active states for the Navigation Submenu block ([#87761](https://github.com/WordPress/gutenberg/pull/87761)).
 
 ## 2.4.0 (2026-12-16)
 

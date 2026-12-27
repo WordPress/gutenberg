@@ -751,6 +751,8 @@ export interface StateStylesCSSOptions {
 	baseSelector: string;
 	/** Optional pseudo-state, e.g. ":hover". */
 	state?: string;
+	/** Pseudo-state being previewed on the block, without a selector for it. */
+	previewState?: string;
 	/** Styles the state layers over. */
 	baseStyle?: PanelStyle;
 }

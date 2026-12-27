@@ -564,10 +564,16 @@ function gutenberg_get_block_state_style_rules( $state_styles, $block_type, $rul
 			continue;
 		}
 
-		foreach ( gutenberg_get_state_style_groups( $state_style, $block_selectors ) as $group ) {
+		// A retargeted state styles the block itself, so it has no feature selectors.
+		$selector_suffix = '' === $state
+			? $state
+			: WP_Theme_JSON_Gutenberg::get_block_pseudo_selector_suffix( $block_type->name, $state );
+		$state_selectors = $selector_suffix === $state ? $block_selectors : array();
+
+		foreach ( gutenberg_get_state_style_groups( $state_style, $state_selectors ) as $group ) {
 			gutenberg_add_block_state_style_rule(
 				$css_rules,
-				$state,
+				$selector_suffix === $state ? $state : $selector_suffix . WP_Theme_JSON_Gutenberg::get_block_pseudo_selector_target( $block_type->name ),
 				$group['selector'],
 				$group['style'],
 				$rules_group,

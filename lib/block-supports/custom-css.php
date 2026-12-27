@@ -96,9 +96,10 @@ function gutenberg_get_custom_css_state_entries( $style, $block_name, $responsiv
  *
  * @param array[] $state_entries Custom CSS state entries.
  * @param string  $selector      Selector scoping the block instance.
+ * @param string  $block_name    Optional. Block name, which decides what a pseudo-state applies to.
  * @return string Processed CSS.
  */
-function gutenberg_process_custom_css_state_entries( $state_entries, $selector ) {
+function gutenberg_process_custom_css_state_entries( $state_entries, $selector, $block_name = '' ) {
 	$processed_css = '';
 
 	foreach ( $state_entries as $entry ) {
@@ -107,7 +108,9 @@ function gutenberg_process_custom_css_state_entries( $state_entries, $selector )
 			continue;
 		}
 
-		$entry_selector = null !== $entry['pseudo'] ? $selector . $entry['pseudo'] : $selector;
+		$entry_selector = null !== $entry['pseudo']
+			? $selector . WP_Theme_JSON_Gutenberg::get_block_pseudo_selector_suffix( $block_name, $entry['pseudo'] )
+			: $selector;
 		$entry_css      = WP_Theme_JSON_Gutenberg::process_blocks_custom_css( $entry['css'], $entry_selector );
 
 		if ( empty( $entry_css ) ) {
@@ -164,7 +167,7 @@ function gutenberg_generate_custom_css_class_name( $parsed_block ) {
 
 	// Generate a unique class name for this block instance.
 	$class_name    = wp_unique_id_from_values( $parsed_block, 'wp-custom-css-' );
-	$processed_css = gutenberg_process_custom_css_state_entries( $state_entries, '.' . $class_name );
+	$processed_css = gutenberg_process_custom_css_state_entries( $state_entries, '.' . $class_name, $parsed_block['blockName'] );
 	if ( '' === $processed_css ) {
 		return null;
 	}

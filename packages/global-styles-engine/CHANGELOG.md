@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Render `:hover`, `:focus`, `:focus-visible`, and `:active` styles for `core/navigation-submenu` ([#87761](https://github.com/WordPress/gutenberg/pull/87761)).
+
 ## 2.4.0 (2026-12-16)
 
 ## 2.3.0 (2026-12-02)
