@@ -157,9 +157,42 @@ describe( 'ZIP downloads', () => {
 				debug: false,
 			} );
 			await applyZipFolderNames( {
-				env: { development: { pluginSources: [ source ] } },
+				env: {
+					development: {
+						pluginSources: [ source ],
+						themeSources: [],
+					},
+				},
 			} );
 			expect( source.basename ).toBe( expected );
+		} finally {
+			await rm( root, { recursive: true, force: true } );
+		}
+	} );
+
+	it( 'keeps the names from the URLs when two ZIP files have the same folder', async () => {
+		const root = await mkdtemp( path.join( tmpdir(), 'wp-env-fetch-' ) );
+		try {
+			const sources = [ 'stable', 'nightly' ].map( ( name ) => ( {
+				type: 'zip',
+				url: `${ base }/entries/my-theme%2Ffile.txt`,
+				path: path.join( root, name ),
+			} ) );
+			for ( const source of sources ) {
+				await downloadZipSource( source, {
+					onProgress: () => {},
+					debug: false,
+				} );
+			}
+			await applyZipFolderNames( {
+				env: {
+					development: { pluginSources: [], themeSources: sources },
+				},
+			} );
+			expect( sources.map( ( { basename } ) => basename ) ).toEqual( [
+				'stable',
+				'nightly',
+			] );
 		} finally {
 			await rm( root, { recursive: true, force: true } );
 		}
