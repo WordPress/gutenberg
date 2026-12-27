@@ -89,8 +89,8 @@ function FileEdit( {
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
-	const { setUploadId, setUploadIdFromPreview } =
-		useUploadId( setAttributes );
+	const { setUploadId, setUploadIdFromPreview, getUploadStatus } =
+		useUploadId( clientId, setAttributes );
 	const { media } = useSelect(
 		( select ) => ( {
 			media: !! id
@@ -112,7 +112,11 @@ function FileEdit( {
 	useUploadMediaFromBlobURL( {
 		url: temporaryURL,
 		onChange: onSelectFile,
-		onError: onUploadError,
+		onError: ( message ) => {
+			clearUpload();
+			setAttributes( { href: undefined } );
+			createErrorNotice( message, { type: 'snackbar' } );
+		},
 		onUploadStart: setUploadId,
 	} );
 
@@ -194,12 +198,14 @@ function FileEdit( {
 	}
 
 	function onUploadError( message: string ) {
-		setAttributes( {
-			href: undefined,
-			blob: undefined,
-			uploadId: undefined,
-		} );
-		setTemporaryURL( undefined );
+		// The error can be about another file than the one being uploaded.
+		const status = getUploadStatus();
+		if ( status !== 'pending' ) {
+			setAttributes( { href: undefined } );
+		}
+		if ( status === 'failed' ) {
+			clearUpload();
+		}
 		createErrorNotice( message, { type: 'snackbar' } );
 	}
 

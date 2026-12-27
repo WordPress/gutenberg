@@ -163,8 +163,8 @@ export function ImageEdit( {
 	const blockEditingMode = useBlockEditingMode();
 
 	const { createErrorNotice } = useDispatch( noticesStore );
-	const { setUploadId, setUploadIdFromPreview } =
-		useUploadId( setAttributes );
+	const { setUploadId, setUploadIdFromPreview, getUploadStatus } =
+		useUploadId( clientId, setAttributes );
 
 	function onUploadError( message: string ) {
 		/*
@@ -177,7 +177,9 @@ export function ImageEdit( {
 			explicitDismiss: true,
 		} );
 		setTemporaryURL( undefined );
-		setAttributes( { blob: undefined, uploadId: undefined } );
+		if ( getUploadStatus() !== 'pending' ) {
+			setAttributes( { blob: undefined, uploadId: undefined } );
+		}
 	}
 
 	function onFilesPreUpload( files: ArrayLike< File > ) {

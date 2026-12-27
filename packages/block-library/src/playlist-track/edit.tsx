@@ -53,8 +53,8 @@ const PlaylistTrackEdit = ( {
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
-	const { setUploadId, setUploadIdFromPreview } =
-		useUploadId( setAttributes );
+	const { setUploadId, setUploadIdFromPreview, getUploadStatus } =
+		useUploadId( clientId, setAttributes );
 	// Temporary object URL while a track image upload is in progress. Matches
 	// the Image block: never persist blob: URLs into attributes (they get
 	// revoked). MediaControl receives the persisted image URL only; this flag
@@ -90,10 +90,13 @@ const PlaylistTrackEdit = ( {
 
 		// Set temporaryURL back to default state
 		setTemporaryURL( undefined );
-		setAttributes( { blob: undefined, uploadId: undefined } );
+		if ( getUploadStatus() !== 'pending' ) {
+			setAttributes( { blob: undefined, uploadId: undefined } );
+		}
 	}
 
-	// A track whose resumed upload fails stays, so its file can be chosen again.
+	// A track whose resumed upload fails is not removed. If no track has a file
+	// left, the playlist goes back to its placeholder.
 	const resumePreviewURL = useResumeUploadFromMarker( {
 		uploadId: attributes.uploadId,
 		onChange: onSelectTrack,

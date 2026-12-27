@@ -46,6 +46,7 @@ import { MediaControl } from '../utils/media-control';
 const ALLOWED_MEDIA_TYPES = [ 'video' ];
 
 function VideoEdit( {
+	clientId,
 	isSelected: isSingleSelected,
 	attributes,
 	className,
@@ -82,8 +83,8 @@ function VideoEdit( {
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
-	const { setUploadId, setUploadIdFromPreview } =
-		useUploadId( setAttributes );
+	const { setUploadId, setUploadIdFromPreview, getUploadStatus } =
+		useUploadId( clientId, setAttributes );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const blockEditingMode = useBlockEditingMode();
 	const hasNonContentControls = blockEditingMode === 'default';
@@ -93,14 +94,14 @@ function VideoEdit( {
 		url: temporaryURL,
 		allowedTypes: ALLOWED_MEDIA_TYPES,
 		onChange: onSelectVideo,
-		onError: onUploadError,
+		onError: onOwnUploadError,
 		onUploadStart: setUploadId,
 	} );
 
 	const resumePreviewURL = useResumeUploadFromMarker( {
 		uploadId: attributes.uploadId,
 		onChange: onSelectVideo,
-		onError: onUploadError,
+		onError: onOwnUploadError,
 	} );
 
 	// Show the recreated preview while a resumed upload is pending.
@@ -182,6 +183,19 @@ function VideoEdit( {
 	const { createErrorNotice } = useDispatch( noticesStore );
 	function onUploadError( message: string ) {
 		createErrorNotice( message, { type: 'snackbar' } );
+		// The error can be about another file than the one being uploaded.
+		if ( getUploadStatus() === 'failed' ) {
+			clearUpload();
+		}
+	}
+
+	// For the upload that the block started or resumed itself.
+	function onOwnUploadError( message: string ) {
+		createErrorNotice( message, { type: 'snackbar' } );
+		clearUpload();
+	}
+
+	function clearUpload() {
 		setTemporaryURL( undefined );
 		setAttributes( { blob: undefined, uploadId: undefined } );
 	}

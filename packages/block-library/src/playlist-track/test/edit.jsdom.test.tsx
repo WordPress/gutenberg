@@ -106,6 +106,12 @@ vi.mock( import( '@wordpress/notices' ), () => ( {
 vi.mock( import( '../../utils/hooks' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	useUploadMediaFromBlobURL: vi.fn(),
+	// Needs a real block editor store, which is mocked here.
+	useUploadId: () => ( {
+		setUploadId: vi.fn(),
+		setUploadIdFromPreview: vi.fn(),
+		getUploadStatus: () => undefined,
+	} ),
 } ) );
 
 // The handler only forwards the message to a notice, so its text is

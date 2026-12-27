@@ -11,7 +11,12 @@ import {
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import apiFetch from '@wordpress/api-fetch';
-import { BlockEditorProvider, BlockList } from '@wordpress/block-editor';
+import { createBlobURL } from '@wordpress/blob';
+import {
+	BlockEditorProvider,
+	BlockList,
+	BlockToolbar,
+} from '@wordpress/block-editor';
 import {
 	createBlock,
 	getBlockTypes,
@@ -75,6 +80,8 @@ describe( 'Blocks with an interrupted upload', () => {
 				attachment: { url: URL.createObjectURL( FILE ) },
 				additionalData: {},
 				operations: [ 'UPLOAD' ],
+				// As the stored uploads are loaded.
+				abortController: new AbortController(),
 			},
 		] );
 	}
@@ -94,6 +101,7 @@ describe( 'Blocks with an interrupted upload', () => {
 					onChange={ update }
 					settings={ settings }
 				>
+					<BlockToolbar hideDragHandle />
 					<BlockList />
 				</BlockEditorProvider>
 			);
@@ -189,6 +197,172 @@ describe( 'Blocks with an interrupted upload', () => {
 				.toBe( item.id );
 			expect( getItem( item.id ).isReconnectable ).toBe( true );
 		} );
+	} );
+
+	describe.each( [
+		{ name: 'core/image', toggle: 'Add image' },
+		{ name: 'core/video', toggle: 'Add video' },
+		{ name: 'core/audio', toggle: 'Add audio' },
+		{ name: 'core/file', toggle: 'Add file' },
+	] )( '$name', ( { name, toggle } ) => {
+		async function rejectAnotherFile() {
+			interruptUpload();
+			const block = createBlock( name, { uploadId: UPLOAD_ID } );
+			const screen = await renderBlock( block, {
+				mediaUpload: ( {
+					onError,
+				}: {
+					onError: ( message: string ) => void;
+				} ) => onError( 'This file type is not supported.' ),
+			} );
+
+			return async () => {
+				// The editor has its own registry, so select by focusing.
+				screen.container
+					.querySelector< HTMLElement >(
+						`[data-block="${ block.clientId }"]`
+					)!
+					.focus();
+				await screen.getByRole( 'button', { name: toggle } ).click();
+				await userEvent.upload(
+					document.querySelector< HTMLInputElement >(
+						'.components-popover input[type="file"]'
+					)!,
+					new File( [ 'content' ], 'other.pdf' )
+				);
+			};
+		}
+
+		it( 'keeps its resumed upload when another file is rejected', async () => {
+			const reject = await rejectAnotherFile();
+			const { onSuccess } = await resume();
+
+			await reject();
+
+			expect( blocks[ 0 ].attributes.uploadId ).toBe( UPLOAD_ID );
+			onSuccess( [ UPLOADED ] );
+			await expect.poll( () => blocks[ 0 ].attributes.id ).toBe( 7 );
+		} );
+
+		it( 'keeps its interrupted upload when another file is rejected', async () => {
+			const reject = await rejectAnotherFile();
+
+			await reject();
+
+			expect( blocks[ 0 ].attributes.uploadId ).toBe( UPLOAD_ID );
+		} );
+	} );
+
+	// Without client-side media processing there is no upload ID to check.
+	it.each( [
+		{ name: 'core/video', toggle: 'Add video' },
+		{ name: 'core/audio', toggle: 'Add audio' },
+		{ name: 'core/file', toggle: 'Add file' },
+	] )(
+		'$name keeps a server upload when another file is rejected',
+		async ( { name, toggle } ) => {
+			const blob = createBlobURL( FILE );
+			const block = createBlock( name, { blob } );
+			const mediaUpload = vi
+				.fn()
+				// The first upload stays in progress.
+				.mockImplementationOnce( () => {} )
+				.mockImplementation( ( { onError } ) =>
+					onError( 'This file type is not supported.' )
+				);
+			const screen = await renderBlock( block, { mediaUpload } );
+			await expect.poll( () => mediaUpload.mock.calls.length ).toBe( 1 );
+
+			screen.container
+				.querySelector< HTMLElement >(
+					`[data-block="${ block.clientId }"]`
+				)!
+				.focus();
+			await screen.getByRole( 'button', { name: toggle } ).click();
+			await userEvent.upload(
+				document.querySelector< HTMLInputElement >(
+					'.components-popover input[type="file"]'
+				)!,
+				new File( [ 'content' ], 'other.pdf' )
+			);
+
+			expect( mediaUpload ).toHaveBeenCalledTimes( 2 );
+			expect(
+				screen.container.querySelector( '.is-transient' )
+			).not.toBeNull();
+		}
+	);
+
+	// The server path stores an ID that no upload in the queue has.
+	it.each( [ 'core/video', 'core/audio', 'core/file' ] )(
+		'%s goes back to its placeholder when its dropped file fails',
+		async ( name ) => {
+			await renderBlock(
+				createBlock( name, { blob: createBlobURL( FILE ) } ),
+				{
+					mediaUpload: ( {
+						onError,
+					}: {
+						onError: ( message: string ) => void;
+					} ) => onError( 'The file is too large.' ),
+				}
+			);
+
+			await expect
+				.poll( () => blocks[ 0 ].attributes.uploadId )
+				.toBeUndefined();
+			expect( document.querySelector( '.is-transient' ) ).toBeNull();
+		}
+	);
+
+	it( 'keeps the current file of a File block when a replacement is rejected', async () => {
+		const href = 'https://example.org/current.zip';
+		interruptUpload();
+		const block = createBlock( 'core/file', {
+			id: 1,
+			href,
+			uploadId: UPLOAD_ID,
+		} );
+		const screen = await renderBlock( block, {
+			mediaUpload: ( {
+				onError,
+			}: {
+				onError: ( message: string ) => void;
+			} ) => onError( 'This file type is not supported.' ),
+		} );
+		screen.container
+			.querySelector< HTMLElement >(
+				`[data-block="${ block.clientId }"]`
+			)!
+			.focus();
+		await screen.getByRole( 'button', { name: 'Replace' } ).click();
+		await userEvent.upload(
+			document.querySelector< HTMLInputElement >(
+				'.components-popover input[type="file"]'
+			)!,
+			new File( [ 'content' ], 'other.pdf' )
+		);
+
+		expect( blocks[ 0 ].attributes.href ).toBe( href );
+	} );
+
+	it( 'returns a playlist to its placeholder when its only track fails', async () => {
+		interruptUpload();
+		const screen = await renderBlock(
+			createBlock( 'core/playlist', {}, [
+				createBlock( 'core/playlist-track', { uploadId: UPLOAD_ID } ),
+			] ),
+			// Without it, the placeholder only says the user cannot upload.
+			{ mediaUpload: () => {} }
+		);
+
+		const { onError } = await resume();
+		onError( new Error( 'The file is too large.' ) );
+
+		await expect.poll( () => blocks[ 0 ].innerBlocks ).toHaveLength( 0 );
+		await expect
+			.element( screen.getByRole( 'button', { name: 'Upload' } ) )
+			.toBeVisible();
 	} );
 
 	it( 'does not remove the only track of a playlist before it is resumed', async () => {

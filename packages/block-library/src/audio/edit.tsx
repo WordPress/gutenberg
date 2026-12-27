@@ -48,6 +48,7 @@ const PRELOAD_ITEMS: AudioPreloadItem[] = [
  * Renders the `core/audio` block on the editor.
  *
  * @param props                   React props.
+ * @param props.clientId          Client ID of the block.
  * @param props.attributes        Block attributes: `blob`, `src`, `caption`, `id`, `autoplay`, `loop` and `preload`.
  * @param props.className         Class name generated for the block.
  * @param props.setAttributes     Callback for updating block attributes.
@@ -58,6 +59,7 @@ const PRELOAD_ITEMS: AudioPreloadItem[] = [
  * @return React element.
  */
 function AudioEdit( {
+	clientId,
 	attributes,
 	className,
 	setAttributes,
@@ -69,8 +71,8 @@ function AudioEdit( {
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
-	const { setUploadId, setUploadIdFromPreview } =
-		useUploadId( setAttributes );
+	const { setUploadId, setUploadIdFromPreview, getUploadStatus } =
+		useUploadId( clientId, setAttributes );
 	const blockEditingMode = useBlockEditingMode();
 	const hasNonContentControls = blockEditingMode === 'default';
 
@@ -78,14 +80,14 @@ function AudioEdit( {
 		url: temporaryURL,
 		allowedTypes: ALLOWED_MEDIA_TYPES,
 		onChange: onSelectAudio,
-		onError: onUploadError,
+		onError: onOwnUploadError,
 		onUploadStart: setUploadId,
 	} );
 
 	const resumePreviewURL = useResumeUploadFromMarker( {
 		uploadId: attributes.uploadId,
 		onChange: onSelectAudio,
-		onError: onUploadError,
+		onError: onOwnUploadError,
 	} );
 
 	// Show the recreated preview while a resumed upload is pending.
@@ -122,6 +124,19 @@ function AudioEdit( {
 	const { createErrorNotice } = useDispatch( noticesStore );
 	function onUploadError( message: string ) {
 		createErrorNotice( message, { type: 'snackbar' } );
+		// The error can be about another file than the one being uploaded.
+		if ( getUploadStatus() === 'failed' ) {
+			clearUpload();
+		}
+	}
+
+	// For the upload that the block started or resumed itself.
+	function onOwnUploadError( message: string ) {
+		createErrorNotice( message, { type: 'snackbar' } );
+		clearUpload();
+	}
+
+	function clearUpload() {
 		setTemporaryURL( undefined );
 		setAttributes( { blob: undefined, uploadId: undefined } );
 	}
