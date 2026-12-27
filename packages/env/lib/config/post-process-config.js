@@ -233,10 +233,14 @@ function deepCopyRootOptions( config ) {
 		rootConfig.mappings = Object.assign( {}, rootConfig.mappings );
 	}
 	if ( rootConfig.pluginSources !== undefined ) {
-		rootConfig.pluginSources = [ ...rootConfig.pluginSources ];
+		rootConfig.pluginSources = rootConfig.pluginSources.map(
+			( source ) => ( { ...source } )
+		);
 	}
 	if ( rootConfig.themeSources !== undefined ) {
-		rootConfig.themeSources = [ ...rootConfig.themeSources ];
+		rootConfig.themeSources = rootConfig.themeSources.map( ( source ) => ( {
+			...source,
+		} ) );
 	}
 
 	return rootConfig;
