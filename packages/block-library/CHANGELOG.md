@@ -12,6 +12,7 @@
 -   Search: Move the block's own Width setting to the `dimensions.width` block support, so width is set from the Dimensions panel and can be set in Global Styles. Existing `width` and `widthUnit` attributes keep rendering and migrate when a post is re-saved ([#82224](https://github.com/WordPress/gutenberg/pull/82224)).
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 -   Image, Gallery: Reconnect to an upload that a reload or a browser crash interrupted ([#79389](https://github.com/WordPress/gutenberg/pull/79389)).
+-   Video, Audio, File, Playlist: Reconnect to an upload that a reload or a browser crash interrupted ([#89079](https://github.com/WordPress/gutenberg/pull/89079)).
 
 ### Bug Fixes
 

@@ -32,6 +32,8 @@ import removeAnchorTag from '../utils/remove-anchor-tag';
 import {
 	useTemporaryURL,
 	useUploadMediaFromBlobURL,
+	useResumeUploadFromMarker,
+	useUploadId,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
 import type {
@@ -87,6 +89,8 @@ function FileEdit( {
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
+	const { setUploadId, setUploadIdFromPreview, getUploadStatus } =
+		useUploadId( clientId, setAttributes );
 	const { media } = useSelect(
 		( select ) => ( {
 			media: !! id
@@ -108,8 +112,38 @@ function FileEdit( {
 	useUploadMediaFromBlobURL( {
 		url: temporaryURL,
 		onChange: onSelectFile,
-		onError: onUploadError,
+		onError: ( message ) => {
+			clearUpload();
+			setAttributes( { href: undefined } );
+			createErrorNotice( message, { type: 'snackbar' } );
+		},
+		onUploadStart: setUploadId,
 	} );
+
+	// Unlike the handlers above, these keep the file that the block already has
+	// when the upload that would have replaced it is discarded or fails.
+	const resumePreviewURL = useResumeUploadFromMarker( {
+		uploadId: attributes.uploadId,
+		onChange: ( newMedia ) => {
+			if ( newMedia ) {
+				onSelectFile( newMedia );
+			} else {
+				clearUpload();
+			}
+		},
+		onError: ( message ) => {
+			clearUpload();
+			createErrorNotice( message, { type: 'snackbar' } );
+		},
+	} );
+
+	// Show the recreated preview while a resumed upload is pending.
+	const previewURL = temporaryURL || resumePreviewURL;
+
+	function clearUpload() {
+		setAttributes( { blob: undefined, uploadId: undefined } );
+		setTemporaryURL( undefined );
+	}
 
 	function onSelectFile( newMedia?: MediaFile ) {
 		if ( ! newMedia || ! newMedia.url ) {
@@ -123,6 +157,7 @@ function FileEdit( {
 				displayPreview: undefined,
 				previewHeight: undefined,
 				blob: undefined,
+				uploadId: undefined,
 			} );
 			setTemporaryURL( undefined );
 			return;
@@ -130,6 +165,7 @@ function FileEdit( {
 
 		if ( isBlobURL( newMedia.url ) ) {
 			setTemporaryURL( newMedia.url );
+			setUploadIdFromPreview( newMedia.url, attributes.uploadId );
 			return;
 		}
 
@@ -155,13 +191,21 @@ function FileEdit( {
 			id: newMedia.id,
 			fileId: `wp-block-file--media-${ clientId }`,
 			blob: undefined,
+			uploadId: undefined,
 			...pdfAttributes,
 		} );
 		setTemporaryURL( undefined );
 	}
 
 	function onUploadError( message: string ) {
-		setAttributes( { href: undefined } );
+		// The error can be about another file than the one being uploaded.
+		const status = getUploadStatus();
+		if ( status !== 'pending' ) {
+			setAttributes( { href: undefined } );
+		}
+		if ( status === 'failed' ) {
+			clearUpload();
+		}
 		createErrorNotice( message, { type: 'snackbar' } );
 	}
 
@@ -211,9 +255,9 @@ function FileEdit( {
 
 	const blockProps = useBlockProps( {
 		className: clsx(
-			!! temporaryURL && getAnimateClassName( { type: 'loading' } ),
+			!! previewURL && getAnimateClassName( { type: 'loading' } ),
 			{
-				'is-transient': !! temporaryURL,
+				'is-transient': !! previewURL,
 			}
 		),
 	} );
@@ -261,7 +305,7 @@ function FileEdit( {
 						onSelect={ onSelectFile }
 						onError={ onUploadError }
 						onReset={ () => onSelectFile( undefined ) }
-						isUploading={ !! temporaryURL }
+						isUploading={ !! previewURL }
 						emptyLabel={ __( 'Add file' ) }
 					/>
 				</ToolsPanelItem>
@@ -269,7 +313,7 @@ function FileEdit( {
 		</InspectorControls>
 	);
 
-	if ( ! href && ! temporaryURL ) {
+	if ( ! href && ! previewURL ) {
 		return (
 			<>
 				{ mediaToolbar }
@@ -296,7 +340,7 @@ function FileEdit( {
 		<>
 			<FileBlockInspector
 				hrefs={ {
-					href: href || temporaryURL!,
+					href: href || previewURL!,
 					textLinkHref,
 					attachmentPage,
 				} }

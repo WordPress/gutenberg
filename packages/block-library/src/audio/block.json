@@ -12,6 +12,9 @@
 			"type": "string",
 			"role": "local"
 		},
+		"uploadId": {
+			"type": "string"
+		},
 		"src": {
 			"type": "string",
 			"source": "attribute",

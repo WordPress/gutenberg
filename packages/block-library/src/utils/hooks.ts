@@ -232,6 +232,89 @@ export function useToolsPanelDropdownMenuProps() {
 }
 
 /**
+ * Stores the ID of a block's upload in the block's attributes, so that the
+ * block can be reconnected to the upload after a reload.
+ *
+ * @param clientId      Client ID of the block.
+ * @param setAttributes Callback for updating block attributes.
+ * @return Functions to store the ID and to get the upload's status.
+ */
+export function useUploadId(
+	clientId: string,
+	setAttributes: ( attributes: { uploadId: string } ) => void
+) {
+	const registry = useRegistry();
+
+	function setUploadId( uploadId: string ) {
+		/*
+		 * Storing the ID must not create its own undo level; otherwise
+		 * undoing a finished upload would restore the ID instead of the
+		 * pristine block.
+		 */
+		registry
+			.dispatch( blockEditorStore )
+			.__unstableMarkNextChangeAsNotPersistent();
+		setAttributes( { uploadId } );
+	}
+
+	/*
+	 * An upload started from a placeholder or a replace control bypasses
+	 * useUploadMediaFromBlobURL, so no ID was stored. Take it from the queue
+	 * item instead. Overwrites a stale ID (e.g. left behind by undoing a
+	 * previous upload) so the block always points at its current upload.
+	 */
+	function setUploadIdFromPreview(
+		previewURL: string,
+		currentUploadId: string | undefined
+	) {
+		const item = unlock(
+			registry.select( uploadStore )
+		).getItemByPreviewUrl( previewURL );
+		if ( item && item.id !== currentUploadId ) {
+			setUploadId( item.id );
+			unlock( registry.dispatch( uploadStore ) ).updateItem( item.id, {
+				isReconnectable: true,
+			} );
+		}
+	}
+
+	/*
+	 * The error handler of a block's media controls also receives errors for
+	 * other files, for example when a replacement is rejected. Those must not
+	 * disconnect the block from an upload that is running or can still be
+	 * resumed. A failed upload is aborted before its error handler runs. There
+	 * is no status when the upload is not in the queue, as when the server
+	 * does all of the processing. The attribute is read from the store because
+	 * upload callbacks can outlive a render.
+	 */
+	function getUploadStatus(): 'pending' | 'failed' | undefined {
+		const id = registry
+			.select( blockEditorStore )
+			.getBlockAttributes( clientId )?.uploadId;
+		if ( ! id ) {
+			return;
+		}
+		const { getItem, getInterruptedItems } = unlock(
+			registry.select( uploadStore )
+		);
+		const item = getItem( id );
+		if ( item ) {
+			return item.abortController?.signal.aborted ? 'failed' : 'pending';
+		}
+		if (
+			getInterruptedItems().some(
+				( interrupted: { id: string } ) => interrupted.id === id
+			)
+		) {
+			return 'pending';
+		}
+		return undefined;
+	}
+
+	return { setUploadId, setUploadIdFromPreview, getUploadStatus };
+}
+
+/**
  * Reconnects a block to its upload that was interrupted, or that finished
  * without the post being saved, in a previous session.
  *

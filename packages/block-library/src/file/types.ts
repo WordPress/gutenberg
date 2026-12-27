@@ -3,6 +3,7 @@ import type { RichTextData } from '@wordpress/rich-text';
 export type FileAttributes = {
 	id?: number;
 	blob?: string;
+	uploadId?: string;
 	href?: string;
 	fileId?: string;
 	fileName?: string | RichTextData;

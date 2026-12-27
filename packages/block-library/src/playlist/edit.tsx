@@ -158,10 +158,12 @@ const PlaylistEdit = ( {
 
 	// Create a list of tracks from the inner blocks,
 	// but skip blocks that do not have a source, such as the media placeholder.
+	// After a reload, a track with an interrupted upload only has its `uploadId`.
 	const validTracks = useMemo(
 		() =>
 			innerBlockTracks.filter(
-				( block ) => !! block.attributes.src || !! block.attributes.blob
+				( { attributes: { src, blob, uploadId } } ) =>
+					!! src || !! blob || !! uploadId
 			),
 		[ innerBlockTracks ]
 	);

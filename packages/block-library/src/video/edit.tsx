@@ -31,6 +31,8 @@ import { createUpgradedEmbedBlock } from '../embed/util';
 import {
 	useTemporaryURL,
 	useUploadMediaFromBlobURL,
+	useResumeUploadFromMarker,
+	useUploadId,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
 import VideoCommonSettings from './edit-common-settings';
@@ -44,6 +46,7 @@ import { MediaControl } from '../utils/media-control';
 const ALLOWED_MEDIA_TYPES = [ 'video' ];
 
 function VideoEdit( {
+	clientId,
 	isSelected: isSingleSelected,
 	attributes,
 	className,
@@ -80,6 +83,8 @@ function VideoEdit( {
 	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
+	const { setUploadId, setUploadIdFromPreview, getUploadStatus } =
+		useUploadId( clientId, setAttributes );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const blockEditingMode = useBlockEditingMode();
 	const hasNonContentControls = blockEditingMode === 'default';
@@ -89,8 +94,18 @@ function VideoEdit( {
 		url: temporaryURL,
 		allowedTypes: ALLOWED_MEDIA_TYPES,
 		onChange: onSelectVideo,
-		onError: onUploadError,
+		onError: onOwnUploadError,
+		onUploadStart: setUploadId,
 	} );
+
+	const resumePreviewURL = useResumeUploadFromMarker( {
+		uploadId: attributes.uploadId,
+		onChange: onSelectVideo,
+		onError: onOwnUploadError,
+	} );
+
+	// Show the recreated preview while a resumed upload is pending.
+	const previewURL = temporaryURL || resumePreviewURL;
 
 	// `autoPlay` only applies when the video loads, so reload it when reduced
 	// motion changes.
@@ -106,13 +121,14 @@ function VideoEdit( {
 		if ( ! media || ! media.url ) {
 			// The upload failed. Only clear the temporary blob URL, so a failed
 			// replacement leaves the current video, poster and caption intact.
-			setAttributes( { blob: undefined } );
+			setAttributes( { blob: undefined, uploadId: undefined } );
 			setTemporaryURL( undefined );
 			return;
 		}
 
 		if ( isBlobURL( media.url ) ) {
 			setTemporaryURL( media.url );
+			setUploadIdFromPreview( media.url, attributes.uploadId );
 			return;
 		}
 
@@ -120,6 +136,7 @@ function VideoEdit( {
 		// selected media.
 		setAttributes( {
 			blob: undefined,
+			uploadId: undefined,
 			src: media.url,
 			id: media.id,
 			poster:
@@ -136,6 +153,7 @@ function VideoEdit( {
 			poster: undefined,
 			caption: undefined,
 			blob: undefined,
+			uploadId: undefined,
 		} );
 		setTemporaryURL( undefined );
 	}
@@ -153,6 +171,7 @@ function VideoEdit( {
 			}
 			setAttributes( {
 				blob: undefined,
+				uploadId: undefined,
 				src: url,
 				id: undefined,
 				poster: undefined,
@@ -164,6 +183,21 @@ function VideoEdit( {
 	const { createErrorNotice } = useDispatch( noticesStore );
 	function onUploadError( message: string ) {
 		createErrorNotice( message, { type: 'snackbar' } );
+		// The error can be about another file than the one being uploaded.
+		if ( getUploadStatus() === 'failed' ) {
+			clearUpload();
+		}
+	}
+
+	// For the upload that the block started or resumed itself.
+	function onOwnUploadError( message: string ) {
+		createErrorNotice( message, { type: 'snackbar' } );
+		clearUpload();
+	}
+
+	function clearUpload() {
+		setTemporaryURL( undefined );
+		setAttributes( { blob: undefined, uploadId: undefined } );
 	}
 
 	// Much of this description is duplicated from MediaPlaceholder.
@@ -188,7 +222,7 @@ function VideoEdit( {
 	};
 
 	const classes = clsx( className, {
-		'is-transient': !! temporaryURL,
+		'is-transient': !! previewURL,
 	} );
 
 	const blockProps = useBlockProps( {
@@ -239,7 +273,7 @@ function VideoEdit( {
 						onSelectURL={ onSelectURL }
 						onError={ onUploadError }
 						onReset={ onResetVideo }
-						isUploading={ !! temporaryURL }
+						isUploading={ !! previewURL }
 						emptyLabel={ __( 'Add video' ) }
 					/>
 				</ToolsPanelItem>
@@ -247,7 +281,7 @@ function VideoEdit( {
 		</InspectorControls>
 	);
 
-	if ( ! src && ! temporaryURL ) {
+	if ( ! src && ! previewURL ) {
 		return (
 			<>
 				{ mediaToolbar }
@@ -317,7 +351,7 @@ function VideoEdit( {
 					controls={ controls }
 					inert={ inertValue( ! isSingleSelected ) }
 					poster={ poster }
-					src={ src || temporaryURL }
+					src={ src || previewURL }
 					className={ borderProps.className }
 					ref={ videoRef }
 					autoPlay={ autoplay && ! prefersReducedMotion }
@@ -334,7 +368,7 @@ function VideoEdit( {
 				>
 					<Tracks tracks={ tracks } />
 				</video>
-				{ !! temporaryURL && <WCSpinner /> }
+				{ !! previewURL && <WCSpinner /> }
 				<Caption
 					attributes={ attributes }
 					setAttributes={ setAttributes }

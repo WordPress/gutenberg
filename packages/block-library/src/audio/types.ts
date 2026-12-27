@@ -2,6 +2,7 @@ import type { RichTextData } from '@wordpress/rich-text';
 
 export interface AudioAttributes extends Record< string, unknown > {
 	blob?: string;
+	uploadId?: string;
 	src?: string;
 	caption?: string | RichTextData;
 	id?: number;
