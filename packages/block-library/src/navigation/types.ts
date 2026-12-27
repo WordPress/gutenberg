@@ -93,12 +93,6 @@ export interface DeletedOverlayWarningProps {
 	isCreating?: boolean;
 }
 
-export interface ManageMenusButtonProps {
-	className?: string;
-	disabled?: boolean;
-	isMenuItem?: boolean;
-}
-
 export interface AddSubmenuItemProps {
 	clientId: string;
 	onClose: () => void;
@@ -119,8 +113,10 @@ export interface NavigationLinkUIProps {
 	allowedBlockNames?: string[];
 }
 
-export interface NavigationMenuDeleteControlProps {
-	onDelete: () => void;
+export interface NavigationMenuRenameModalProps {
+	menuTitle: string;
+	onClose: () => void;
+	onSave: ( title: string ) => void;
 }
 
 export interface WPNavMenuItem {
@@ -404,8 +400,8 @@ export interface NavigationMenuSelectorProps {
 		menu: ClassicMenuRecord
 	) => Promise< unknown > | void;
 	onCreateNew?: () => Promise< unknown > | void;
+	onDeleteNavigationMenu?: () => void;
 	actionLabel?: string;
-	isManageMenusButtonDisabled?: boolean;
 }
 
 export interface NavigationListViewHeaderProps {
@@ -417,7 +413,7 @@ export interface NavigationListViewHeaderProps {
 	) => Promise< unknown > | void;
 	onSelectNavigationMenu: ( menuId: number ) => void;
 	onCreateNew: () => Promise< unknown > | void;
-	isManageMenusButtonDisabled?: boolean;
+	onDeleteNavigationMenu?: () => void;
 }
 
 export interface MenuInspectorControlsProps {
@@ -427,8 +423,8 @@ export interface MenuInspectorControlsProps {
 	currentMenuId?: number | null;
 	isLoading?: boolean;
 	isNavigationMenuMissing?: boolean;
-	isManageMenusButtonDisabled?: boolean;
 	onCreateNew: () => Promise< unknown > | void;
+	onDeleteNavigationMenu?: () => void;
 	onSelectClassicMenu: (
 		menu: ClassicMenuRecord
 	) => Promise< unknown > | void;

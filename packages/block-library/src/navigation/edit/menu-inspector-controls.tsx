@@ -121,7 +121,7 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 		onCreateNew,
 		onSelectClassicMenu,
 		onSelectNavigationMenu,
-		isManageMenusButtonDisabled,
+		onDeleteNavigationMenu,
 		blockEditingMode,
 	} = props;
 
@@ -151,9 +151,7 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 						onSelectClassicMenu={ onSelectClassicMenu }
 						onSelectNavigationMenu={ onSelectNavigationMenu }
 						onCreateNew={ onCreateNew }
-						isManageMenusButtonDisabled={
-							isManageMenusButtonDisabled
-						}
+						onDeleteNavigationMenu={ onDeleteNavigationMenu }
 					/>
 					<MainContent
 						{ ...props }
@@ -178,10 +176,8 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 						onSelectClassicMenu={ onSelectClassicMenu }
 						onSelectNavigationMenu={ onSelectNavigationMenu }
 						onCreateNew={ onCreateNew }
+						onDeleteNavigationMenu={ onDeleteNavigationMenu }
 						actionLabel={ actionLabel }
-						isManageMenusButtonDisabled={
-							isManageMenusButtonDisabled
-						}
 					/>
 				) }
 				<MainContent { ...props } expandRevision={ expandRevision } />
