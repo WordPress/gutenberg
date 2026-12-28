@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { addFilter, removeFilter } from '@wordpress/hooks';
+import { addFilter, applyFilters, removeFilter } from '@wordpress/hooks';
 import {
 	getBlockTypes,
 	registerBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
-import type { BlockConfiguration } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import _fontSize from '../font-size';
 
 const noop = () => {};
@@ -172,5 +172,60 @@ describe( 'useBlockProps', () => {
 		expect( style!.fontSize ).toBe(
 			'clamp(17.905px, 1.119rem + ((1vw - 3.2px) * 0.789), 28px)'
 		);
+	} );
+} );
+
+describe( 'transformed block', () => {
+	const BLOCK_NAME = 'test/font-size-transform';
+	const customFontSize = { typography: { fontSize: '28px' } };
+
+	function makeBlock( name: string, attributes: Record< string, unknown > ) {
+		return {
+			clientId: name,
+			name,
+			isValid: true,
+			attributes,
+			innerBlocks: [],
+		} as unknown as Block;
+	}
+
+	afterEach( () => {
+		unregisterBlockType( BLOCK_NAME );
+	} );
+
+	it.each( [
+		[ 'copies a font size slug', { fontSize: 'larger' }, 'larger' ],
+		[
+			'does not copy a number that the source uses for its own setting',
+			{ fontSize: 20 },
+			undefined,
+		],
+	] )( '%s', ( _label, attributes, expected ) => {
+		// The test block needs no attributes or edit.
+		registerBlockType( BLOCK_NAME, {
+			apiVersion: 3,
+			title: 'Test block',
+			category: 'text',
+			save: () => null,
+			supports: { typography: { fontSize: true } },
+		} as unknown as BlockConfiguration );
+		const result = makeBlock( BLOCK_NAME, {} );
+		const source = [
+			makeBlock( 'test/source', {
+				...attributes,
+				style: customFontSize,
+			} ),
+		];
+
+		const transformed = applyFilters(
+			'blocks.switchToBlockType.transformedBlock',
+			result,
+			source,
+			0,
+			[ result ]
+		) as Block;
+
+		expect( transformed.attributes.fontSize ).toBe( expected );
+		expect( transformed.attributes.style ).toEqual( customFontSize );
 	} );
 } );

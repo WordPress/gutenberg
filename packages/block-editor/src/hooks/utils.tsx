@@ -106,7 +106,14 @@ export function transformStyles(
 					referenceBlockAttributes,
 					path
 				);
-				if ( styleValue ) {
+				// A top-level attribute holds a preset slug. A block can use the
+				// same name for its own value, such as a `gradient` boolean. The
+				// type of the value tells them apart, not the support of the
+				// source: the Cover block has a gradient slug and no gradient
+				// support.
+				const isOwnValue =
+					path.length === 1 && typeof styleValue !== 'string';
+				if ( styleValue && ! isOwnValue ) {
 					returnBlock = {
 						...returnBlock,
 						// Setting a path on the attributes object keeps it an object.
