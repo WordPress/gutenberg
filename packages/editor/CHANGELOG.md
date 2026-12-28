@@ -6,6 +6,7 @@
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the titles in the publish panel, the collaborators popover, the revisions list, the resolved notes, and the error screen, and for the "Most used" terms heading ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
+-   Template summary: Show a notice under "Posts per page" on the home and index templates when all their Query Loop blocks set their own "Items per page" ([#64527](https://github.com/WordPress/gutenberg/pull/64527)).
 
 ### Deprecations
 
