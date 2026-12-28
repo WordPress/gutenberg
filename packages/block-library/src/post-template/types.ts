@@ -27,6 +27,7 @@ export interface PostTemplateQuery {
 	pages?: number;
 	format?: string[];
 	excludeCurrent?: boolean | null;
+	matchCurrentPostType?: boolean;
 	[ key: string ]: unknown;
 }
 
@@ -34,5 +35,6 @@ export interface PostTemplateBlockContext {
 	query?: PostTemplateQuery;
 	templateSlug?: string;
 	previewPostType?: string;
+	postType?: string;
 	postId?: number;
 }

@@ -273,9 +273,9 @@ export function isControlAllowed(
 /**
  * Clones a pattern's blocks and then recurses over that list of blocks,
  * transforming them to retain some `query` attribute properties.
- * For now we retain the `postType` and `inherit` properties as they are
- * fundamental for the expected functionality of the block and don't affect
- * its design and presentation.
+ * For now we retain the `postType`, `inherit` and `matchCurrentPostType`
+ * properties as they are fundamental for the expected functionality of the
+ * block and don't affect its design and presentation.
  *
  * Returns the cloned/transformed blocks and array of existing Query Loop
  * client ids for further manipulation, in order to avoid multiple recursions.
@@ -289,7 +289,7 @@ export const getTransformedBlocksFromPattern = (
 	queryBlockAttributes: QueryAttributes
 ) => {
 	const {
-		query: { postType, inherit },
+		query: { postType, inherit, matchCurrentPostType },
 		namespace,
 	} = queryBlockAttributes;
 	const clonedBlocks = blocks.map( ( block ) => cloneBlock( block ) );
@@ -302,6 +302,9 @@ export const getTransformedBlocksFromPattern = (
 				...( block.attributes.query as Record< string, unknown > ),
 				postType,
 				inherit,
+				...( matchCurrentPostType !== undefined && {
+					matchCurrentPostType,
+				} ),
 			};
 			if ( namespace ) {
 				block.attributes.namespace = namespace;
@@ -521,4 +524,18 @@ export function getQueryContextFromTemplate( templateSlug?: string ) {
 	isSingular = singularTemplates.includes( templateType );
 
 	return { isSingular, templateType };
+}
+
+/**
+ * Whether a template can show a single item, so a query can match its post type.
+ *
+ * @param templateSlug Current template slug based on context.
+ * @return Whether the current post type can be matched.
+ */
+export function canMatchCurrentPostType( templateSlug?: string ) {
+	// `singular` is not part of `isSingular`, but it also shows single content.
+	return (
+		templateSlug === 'singular' ||
+		getQueryContextFromTemplate( templateSlug ).isSingular
+	);
 }
