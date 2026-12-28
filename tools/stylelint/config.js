@@ -3,12 +3,14 @@ const CSS_BASELINE_2024_FUNCTIONS = [ 'round', 'rem', 'mod' ];
 
 // Sass treats hyphens and underscores in identifiers as equivalent.
 const FONT_FAMILY_VARIABLE =
-	/\$(?:font[-_]family[-_](body|headings|mono)|default[-_]font)(?![\w-])/;
+	/\$(font[-_]family[-_](?:body|headings|mono)|default[-_]font|editor[-_]html[-_]font)(?![\w-])/;
 
 const FONT_FAMILY_VARIABLE_REPLACEMENTS = {
-	body: 'var(--wpds-typography-font-family-body)',
-	headings: 'var(--wpds-typography-font-family-heading)',
-	mono: 'var(--wpds-typography-font-family-mono)',
+	'font-family-body': 'var(--wpds-typography-font-family-body)',
+	'font-family-headings': 'var(--wpds-typography-font-family-heading)',
+	'font-family-mono': 'var(--wpds-typography-font-family-mono)',
+	'default-font': 'var(--wpds-typography-font-family-body)',
+	'editor-html-font': 'var(--wpds-typography-font-family-mono)',
 };
 
 const FONT_SIZE_VARIABLE =
@@ -119,13 +121,11 @@ module.exports = {
 							: 'Highlight';
 						return `Avoid the \`${ selectedItem }\` system color. Chromium does not map it to the forced colors palette (https://issues.chromium.org/issues/40857613). Use \`${ replacement }\` instead.`;
 					}
-					const fontFamilyMatch = value.match( FONT_FAMILY_VARIABLE );
-					if ( fontFamilyMatch ) {
-						const fontFamily = fontFamilyMatch[ 1 ];
-						const variable = fontFamily
-							? `$font-family-${ fontFamily }`
-							: '$default-font';
-						return `Avoid using the \`${ variable }\` Sass variable. Use \`${ FONT_FAMILY_VARIABLE_REPLACEMENTS[ fontFamily ?? 'body' ] }\` instead.`;
+					const [ , fontFamily ] =
+						value.match( FONT_FAMILY_VARIABLE ) ?? [];
+					if ( fontFamily ) {
+						const variable = fontFamily.replace( /_/g, '-' );
+						return `Avoid using the \`$${ variable }\` Sass variable. Use \`${ FONT_FAMILY_VARIABLE_REPLACEMENTS[ variable ] }\` instead.`;
 					}
 					const fontSizeMatch = value.match( FONT_SIZE_VARIABLE );
 					if ( fontSizeMatch ) {

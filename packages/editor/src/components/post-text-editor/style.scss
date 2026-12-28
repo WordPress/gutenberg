@@ -12,7 +12,7 @@ textarea.editor-post-text-editor {
 	resize: none;
 	field-sizing: content;
 	overflow: auto;
-	font-family: $editor-html-font;
+	font-family: var(--wpds-typography-font-family-mono);
 	line-height: 2.4;
 	min-height: 200px;
 

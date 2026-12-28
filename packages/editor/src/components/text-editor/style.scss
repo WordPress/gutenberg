@@ -17,7 +17,7 @@
 		max-width: none;
 		line-height: $default-line-height;
 
-		font-family: $editor-html-font;
+		font-family: var(--wpds-typography-font-family-mono);
 		font-size: 2.5em;
 		font-weight: 400;
 

@@ -127,7 +127,7 @@
 	margin-bottom: $grid-unit-20;
 
 	textarea {
-		font-family: $editor_html_font;
+		font-family: var(--wpds-typography-font-family-mono);
 		// CSS input is always LTR regardless of language.
 		/*rtl:ignore*/
 		direction: ltr;
