@@ -456,6 +456,47 @@ test.describe( 'Style Book notes', () => {
 		await expect( example ).toBeInViewport();
 	} );
 
+	test( 'keeps to the tab in use when an example is on more than one tab', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		// The Image example is on both the Overview and the Media tab.
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/comments',
+			data: {
+				post: await getGlobalStylesId( requestUtils ),
+				type: 'note',
+				status: 'hold',
+				content: 'Needs a caption.',
+				meta: { _wp_note_style_book_anchor: 'core/image' },
+			},
+		} );
+		await openStyleBook( { admin, page } );
+
+		const mediaTab = page.getByRole( 'tab', { name: 'Media' } );
+		await mediaTab.click();
+		await page
+			.getByRole( 'tabpanel', { name: 'Media' } )
+			.frameLocator( '[name="style-book-canvas"]' )
+			.getByRole( 'button', { name: '1 note on Image' } )
+			.click();
+		const thread = page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'treeitem', { name: /Note on Image/ } );
+		await expect( thread ).toBeVisible();
+		await expect( mediaTab ).toHaveAttribute( 'aria-selected', 'true' );
+
+		// From a tab without the example, selecting the note leads back to it.
+		await page.getByRole( 'tab', { name: 'Text' } ).click();
+		await styleBookFrame( page )
+			.getByRole( 'button', { name: 'Add note on Headings' } )
+			.click();
+		await thread.click();
+		await expect( mediaTab ).toHaveAttribute( 'aria-selected', 'true' );
+	} );
+
 	test( 'replies to, resolves and reopens a note', async ( {
 		admin,
 		page,

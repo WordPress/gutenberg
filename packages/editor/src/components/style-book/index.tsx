@@ -323,9 +323,9 @@ function StyleBook(
 	 * so without following the anchor to its tab, selecting such a note does
 	 * nothing the user can see.
 	 */
-	const anchorTab = useMemo( () => {
+	const anchorTabs = useMemo( () => {
 		if ( ! highlightedAnchor ) {
-			return undefined;
+			return [];
 		}
 
 		const hasAnchor = ( category?: CategoryExamples ): boolean =>
@@ -335,26 +335,39 @@ function StyleBook(
 			) ||
 				!! category.subcategories?.some( hasAnchor ) );
 
-		return tabs.find( ( tab ) => {
-			const categoryDefinition = getTopLevelStyleBookCategories().find(
-				( category ) => category.slug === tab.slug
-			);
-			return (
-				!! categoryDefinition &&
-				hasAnchor(
-					getExamplesByCategory( categoryDefinition, examples )
-				)
-			);
-		} )?.slug;
+		return tabs
+			.filter( ( tab ) =>
+				hasAnchor( getExamplesByCategory( tab, examples ) )
+			)
+			.map( ( tab ) => tab.slug );
 	}, [ highlightedAnchor, tabs, examples ] );
 
 	const [ activeTab, setActiveTab ] = useState< string >();
+	const currentTab = activeTab ?? tabs[ 0 ]?.slug;
 
+	// Overview repeats examples from other tabs: Image is there and on Media.
+	// Stay on the current tab if it has the example, else prefer its own tab.
+	const followedAnchorRef = useRef< string | null >( null );
 	useEffect( () => {
-		if ( anchorTab ) {
-			setActiveTab( anchorTab );
+		if ( ! highlightedAnchor ) {
+			followedAnchorRef.current = null;
+			return;
 		}
-	}, [ anchorTab ] );
+		// Follow each anchor once, so that changing tabs by hand still works.
+		if (
+			! anchorTabs.length ||
+			followedAnchorRef.current === highlightedAnchor
+		) {
+			return;
+		}
+		followedAnchorRef.current = highlightedAnchor;
+		if ( ! anchorTabs.includes( currentTab ) ) {
+			setActiveTab(
+				anchorTabs.find( ( slug ) => slug !== 'overview' ) ??
+					anchorTabs[ 0 ]
+			);
+		}
+	}, [ highlightedAnchor, anchorTabs, currentTab ] );
 
 	const examplesForSinglePageUse = getExamplesForSinglePageUse( examples );
 
@@ -400,7 +413,7 @@ function StyleBook(
 			{ showTabs ? (
 				<Tabs.Root
 					className="editor-style-book__tabs"
-					value={ activeTab ?? tabs[ 0 ]?.slug }
+					value={ currentTab }
 					onValueChange={ ( value ) => setActiveTab( value ) }
 				>
 					<div className="editor-style-book__tablist-container">
