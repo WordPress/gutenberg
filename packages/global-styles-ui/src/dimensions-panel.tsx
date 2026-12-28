@@ -1,5 +1,7 @@
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
-import { useMemo } from '@wordpress/element';
+import { useContext, useMemo } from '@wordpress/element';
+import { setSetting, setStyle } from '@wordpress/global-styles-engine';
+import { GlobalStylesContext } from './context';
 import { useStyle, useSetting } from './hooks';
 import { unlock } from './lock-unlock';
 
@@ -20,15 +22,12 @@ const DEFAULT_CONTROLS = {
 };
 
 export default function DimensionsPanel() {
+	const { user, onChange: onGlobalStylesChange } =
+		useContext( GlobalStylesContext );
 	const [ style ] = useStyle( '', undefined, 'user', false );
-	const [ inheritedStyle, setStyle ] = useStyle(
-		'',
-		undefined,
-		'merged',
-		false
-	);
+	const [ inheritedStyle ] = useStyle( '', undefined, 'merged', false );
 	const [ userSettings ] = useSetting( '', undefined, 'user' );
-	const [ rawSettings, setSettings ] = useSetting( '' );
+	const [ rawSettings ] = useSetting( '' );
 	const settings = useSettingsForBlockElement( rawSettings );
 
 	// These intermediary objects are needed because the "layout" property is stored
@@ -50,21 +49,23 @@ export default function DimensionsPanel() {
 	const onChange = ( newStyle: any ) => {
 		const updatedStyle = { ...newStyle };
 		delete updatedStyle.layout;
-		setStyle( updatedStyle );
+		// Build one user config so the style and layout updates do not
+		// overwrite each other.
+		let updatedUser = setStyle( user, '', updatedStyle );
 
 		if ( newStyle.layout !== userSettings.layout ) {
-			const updatedSettings = {
-				...userSettings,
-				layout: newStyle.layout,
-			};
+			let updatedLayout = newStyle.layout;
 
 			// Ensure any changes to layout definitions are not persisted.
-			if ( updatedSettings.layout?.definitions ) {
-				delete updatedSettings.layout.definitions;
+			if ( updatedLayout?.definitions ) {
+				updatedLayout = { ...updatedLayout };
+				delete updatedLayout.definitions;
 			}
 
-			setSettings( updatedSettings );
+			updatedUser = setSetting( updatedUser, 'layout', updatedLayout );
 		}
+
+		onGlobalStylesChange( updatedUser );
 	};
 
 	return (
