@@ -6,15 +6,14 @@
  * `<mark class="wp-suggestion-<kind>" data-suggestion-id="N" data-suggestion-type="<kind>" data-author="A">…</mark>`,
  * one class per kind (`add`, `del`, `format`), so a suggestion survives edits
  * elsewhere in the block (offsets are derived from the marker on read, never
- * stored). This mirrors inline notes
- * (`lib/compat/wordpress-7.1/block-comments.php`) but the render-time strip is
- * type-aware.
+ * stored). This mirrors inline notes (`wp_strip_inline_note_markers()`) but the
+ * render-time strip is type-aware.
  *
  * This file also registers the comment meta that backs a suggested edit. A
  * note-type comment becomes a suggestion when it carries a `_wp_suggestion`
  * payload; `_wp_suggestion_status` tracks its apply/reject lifecycle. The base
  * note infrastructure graduated to WordPress 6.9 core, so only the
- * suggestion-specific additions live here in the 7.3 compat layer.
+ * suggestion-specific additions live here.
  *
  * @package gutenberg
  */
@@ -355,7 +354,7 @@ function gutenberg_sanitize_suggestion_format_delta( $delta ): ?array {
  * Registers the comment meta used by suggested edits.
  *
  * Notes ship in WordPress 6.9 core, which registers the base note meta
- * (`_wp_note_status`). Suggestions are a WordPress 7.3 feature layered on top,
+ * (`_wp_note_status`). Suggestions are an experimental feature layered on top,
  * so the suggestion-specific meta is registered here:
  *
  *   - `_wp_suggestion`        — proposed edit, JSON payload. Presence of this
@@ -369,7 +368,7 @@ function gutenberg_sanitize_suggestion_format_delta( $delta ): ?array {
  *                               `outdated` when someone else's save removed
  *                               the anchor before anyone decided. The final
  *                               values are written only by the server (see
- *                               `lib/compat/wordpress-7.3/suggestion-status.php`).
+ *                               `lib/experimental/suggestion-mode/suggestion-status.php`).
  *   - `_wp_suggestion_decided_by` / `_wp_suggestion_resolved_by` — read-only
  *                               provenance: who made the provisional decision,
  *                               and whose save finalized or outdated it.
@@ -2206,9 +2205,7 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 			$restoring                    = false;
 			// The note-marker strip may already have run on this block, so
 			// the swapped-in original gets its own pass.
-			if ( function_exists( 'gutenberg_strip_inline_note_markers' ) ) {
-				$text = gutenberg_strip_inline_note_markers( $text );
-			}
+			$text = wp_strip_inline_note_markers( $text );
 		}
 		if ( ! $balanced ) {
 			$edits[] = array( $marker['start'], $length, (string) $marker['enclosing_closers'] );
