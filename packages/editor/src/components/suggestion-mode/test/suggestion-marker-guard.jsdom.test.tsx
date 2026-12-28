@@ -41,8 +41,9 @@ const mark = ( id: number, inner: string ) =>
  * the note, to a REST error, or to nothing while the request is in flight.
  *
  * @param registry Registry.
+ * @param userId   The current user's id, if known.
  */
-function registerNotes( registry: any ) {
+function registerNotes( registry: any, userId?: number ) {
 	registry.registerStore( 'core', {
 		reducer: ( state: any = {}, action: any ) =>
 			action.type === 'SET' ? { ...state, ...action.lookups } : state,
@@ -60,7 +61,7 @@ function registerNotes( registry: any ) {
 				args[ 2 ] in state,
 			getResolutionError: ( state: any, _selector: any, args: any ) =>
 				state[ args[ 2 ] ]?.error,
-			getCurrentUser: () => undefined,
+			getCurrentUser: () => ( userId ? { id: userId } : undefined ),
 		},
 	} );
 	registry.registerStore( 'core/editor', {
@@ -69,11 +70,14 @@ function registerNotes( registry: any ) {
 	} );
 }
 
-function setup( html: string, { notes = false } = {} ) {
+function setup(
+	html: string,
+	{ notes = false, userId }: { notes?: boolean; userId?: number } = {}
+) {
 	const registry = createRegistry();
 	registry.register( blockEditorStore );
 	if ( notes ) {
-		registerNotes( registry );
+		registerNotes( registry, userId );
 	}
 	const block = createBlock( BLOCK, {
 		content: RichTextData.fromHTMLString( html ),
@@ -146,6 +150,25 @@ describe( 'SuggestionMarkerGuard', () => {
 		expect( findSuggestionText( content(), 9 ) ).toBe( 'yz' );
 		// The incoming write plus one correction.
 		expect( writes ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'leaves a correction to its elected peer when a sync replaces the block', async () => {
+		// User 21 deleted "bcd" and user 20 "def". The merge gave "ef" to
+		// user 21, and user 20 is the one to take it back.
+		const { registry } = setup( `a${ mark( 21, 'bcd' ) }ef`, {
+			notes: true,
+			userId: 21,
+		} );
+		const merged = `a${ mark( 21, `bc${ mark( 20, 'd' ) }ef` ) }`;
+		const block = createBlock( BLOCK, {
+			content: RichTextData.fromHTMLString( merged ),
+		} );
+		await act( async () => {
+			registry.dispatch( blockEditorStore ).resetBlocks( [ block ] );
+		} );
+		expect(
+			attributesOf( registry, block.clientId ).content.toHTMLString()
+		).toBe( merged );
 	} );
 
 	it( 'drops a peer marker once the server says its note does not exist', async () => {
