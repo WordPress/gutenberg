@@ -752,7 +752,8 @@ export function useSuggestionDecisions() {
 	 *
 	 * @param args           Reject arguments.
 	 * @param args.commentId Comment id of the rejected suggestion.
-	 * @param args.clientId  Target block clientId, if known.
+	 * @param args.clientId  Target block clientId, if known. Without one the
+	 *                       live tree is scanned by `metadata.noteId`.
 	 * @param args.payload   Parsed suggestion payload — inspected to detect
 	 *                       a structural op so the marker can be cleared on
 	 *                       the live block.
@@ -833,11 +834,13 @@ export function useSuggestionDecisions() {
 			// live-block change, so only the proposal on the marker is
 			// dropped.
 			const structuralOp = findStructuralOp( payload?.operations );
+			const targetClientId = resolveTarget( clientId, commentId );
 			return decide(
 				commentId,
 				'rejected',
 				() => {
-					if ( ! clientId ) {
+					if ( ! targetClientId ) {
+						// Rejecting is the only way to close the note.
 						return;
 					}
 					/*
@@ -846,7 +849,7 @@ export function useSuggestionDecisions() {
 					 * stay as they are, and the note is still rejected:
 					 * nothing else can close it.
 					 */
-					const attributes = selectBlockAttributes( clientId );
+					const attributes = selectBlockAttributes( targetClientId );
 					const marker = markerForNote( attributes, commentId );
 					if (
 						! marker ||
@@ -865,15 +868,15 @@ export function useSuggestionDecisions() {
 						? withoutMarkerEntry( attributes?.metadata, commentId )
 						: null;
 					if ( remaining ) {
-						requestInterceptorBypass( clientId );
-						updateBlockAttributes( clientId, {
+						requestInterceptorBypass( targetClientId );
+						updateBlockAttributes( targetClientId, {
 							metadata: remaining,
 						} );
 					} else if ( structuralOp ) {
 						runPlan(
 							planStructuralReject(
 								structuralOp,
-								clientId,
+								targetClientId,
 								registry.select( blockEditorStore )
 							)
 						);
@@ -887,8 +890,8 @@ export function useSuggestionDecisions() {
 						 */
 						const clear = clearProposedAttributes( attributes );
 						if ( clear ) {
-							requestInterceptorBypass( clientId );
-							updateBlockAttributes( clientId, clear );
+							requestInterceptorBypass( targetClientId );
+							updateBlockAttributes( targetClientId, clear );
 						}
 					}
 				},
@@ -899,6 +902,7 @@ export function useSuggestionDecisions() {
 			decide,
 			selectBlockAttributes,
 			resolveInlineTarget,
+			resolveTarget,
 			runPlan,
 			updateBlockAttributes,
 			requestInterceptorBypass,
