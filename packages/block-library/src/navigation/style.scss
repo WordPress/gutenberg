@@ -13,6 +13,11 @@
 // Size of burger and close icons.
 $navigation-icon-size: 24px;
 
+// Use (0, 0, 2) specificity so padding-left: 0 beats theme ul rules (0, 0, 1) while losing to Global Styles (0, 1, 0).
+:is(nav, div):where(.wp-block-navigation) ul {
+	padding-left: 0;
+}
+
 .wp-block-navigation {
 	position: relative;
 
@@ -21,7 +26,6 @@ $navigation-icon-size: 24px;
 		margin-top: 0;
 		margin-bottom: 0;
 		margin-left: 0;
-		padding-left: 0;
 	}
 
 	ul,
@@ -192,8 +196,6 @@ $navigation-icon-size: 24px;
 // These are separated out with reduced specificity to allow better inheritance from Global Styles.
 .wp-block-navigation .has-child {
 	.wp-block-navigation__submenu-container {
-		background-color: inherit;
-		color: inherit;
 		position: absolute;
 		// Needed so it renders on top of sticky and fixed blocks which have z-index: 10.
 		z-index: 11;
@@ -379,7 +381,7 @@ $navigation-icon-size: 24px;
 	}
 }
 
-button.wp-block-navigation-item__content {
+:where(button).wp-block-navigation-item__content {
 	background-color: transparent;
 	border: none;
 	color: currentColor;
@@ -502,7 +504,7 @@ button.wp-block-navigation-item__content {
 }
 
 // Default background and font color.
-.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container {
+:where(.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container) {
 	// Set a background color for submenus so that they're not transparent.
 	// NOTE TO DEVS - if refactoring this code, please double-check that
 	// submenus have a default background color, this feature has regressed
@@ -512,17 +514,13 @@ button.wp-block-navigation-item__content {
 }
 
 // If we do have a background color selected, inherit it from the navigation block
-.wp-block-navigation.has-background {
-	.wp-block-navigation__submenu-container {
-		background-color: inherit;
-	}
+:where(.wp-block-navigation.has-background .wp-block-navigation__submenu-container) {
+	background-color: inherit;
 }
 
-.wp-block-navigation:not(.has-text-color) {
-	.wp-block-navigation__submenu-container {
-		// Set a default color for submenu text if none is selected
-		color: #000;
-	}
+:where(.wp-block-navigation:not(.has-text-color) .wp-block-navigation__submenu-container) {
+	// Set a default color for submenu text if none is selected
+	color: #000;
 }
 
 // Navigation block inner container.

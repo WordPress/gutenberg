@@ -21,7 +21,7 @@ import getSidebarControl from './controls/sidebar-control';
 import './filters';
 import type { CustomizeWidgetsSettings, CustomizeWindow } from './types';
 
-const { wp } = window as unknown as CustomizeWindow;
+const { wp } = window as CustomizeWindow;
 
 const DISABLED_BLOCKS = [
 	'core/more',

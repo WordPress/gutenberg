@@ -2,11 +2,7 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { Button as WCButton, Flex, FlexItem } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import {
-	useCallback,
-	useRef,
-	createInterpolateElement,
-} from '@wordpress/element';
+import { useCallback, createInterpolateElement } from '@wordpress/element';
 import {
 	__experimentalUseDialog as useDialog,
 	useInstanceId,
@@ -81,7 +77,6 @@ export function EntitiesSavedStatesExtensible( {
 	variant = 'default',
 	successNoticeContent,
 }: EntitiesSavedStatesExtensibleProps ): ReactNode {
-	const saveButtonRef = useRef< HTMLButtonElement | undefined >( undefined );
 	const { saveDirtyEntities } = unlock( useDispatch( coreStore ) );
 	// To group entities by type.
 	const partitionedSavables = dirtyEntityRecords.reduce<
@@ -146,7 +141,6 @@ export function EntitiesSavedStatesExtensible( {
 			<FlexItem
 				isBlock={ isInline ? false : true }
 				as={ WCButton }
-				ref={ saveButtonRef }
 				variant="primary"
 				size={ isInline ? undefined : 'compact' }
 				disabled={ ! saveEnabled }

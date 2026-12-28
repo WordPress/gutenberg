@@ -20,6 +20,7 @@ import {
 	hasRevision,
 	hasUndo,
 	hasRedo,
+	getViewConfig,
 } from '../selectors';
 import { getEntitySyncManager } from '../entity-sync';
 import type { EntitySyncManager } from '../entity-sync';
@@ -33,8 +34,9 @@ type DeepPartial< T > = { [ K in keyof T ]?: DeepPartial< T[ K ] > };
  * by the `default` context and holds whole configs, which `State` does not
  * describe.
  */
-type StateFixture = DeepPartial< Omit< State, 'entities' > > & {
+type StateFixture = DeepPartial< Omit< State, 'entities' | 'viewConfigs' > > & {
 	entities?: { config?: Array< object >; records?: object };
+	viewConfigs?: State[ 'viewConfigs' ];
 };
 
 /**
@@ -1598,5 +1600,29 @@ describe( 'hasRevision', () => {
 				_fields: [ 'id', 'title.raw' ],
 			} )
 		).toBe( false );
+	} );
+} );
+
+describe( 'getViewConfig', () => {
+	it( 'returns the config received for the entity', () => {
+		const config = { default_view: { type: 'table' } };
+		const state = frozenState( {
+			viewConfigs: { 'postType/page': config },
+		} );
+
+		expect( getViewConfig( state, 'postType', 'page' ) ).toEqual( config );
+	} );
+
+	it( 'returns the same object with undefined properties until loaded', () => {
+		const state = frozenState( { viewConfigs: {} } );
+		const config = getViewConfig( state, 'postType', 'page' );
+
+		expect( config ).toStrictEqual( {
+			default_view: undefined,
+			default_layouts: undefined,
+			view_list: undefined,
+			form: undefined,
+		} );
+		expect( getViewConfig( state, 'postType', 'page' ) ).toBe( config );
 	} );
 } );

@@ -56,6 +56,8 @@ export interface UseBlockToolbarPopoverPropsOptions {
 	contentElement?: HTMLElement | null;
 	/** The clientId of the first selected block. */
 	clientId: string;
+	/** The toolbar box, which follows the parent selector in the popover. */
+	toolbarRef?: RefObject< HTMLElement | null >;
 }
 
 /**

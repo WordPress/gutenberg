@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   PHP style engine: leave out a declaration whose value contains a curly brace ([#89040](https://github.com/WordPress/gutenberg/pull/89040)).
+
 ## 3.4.0 (2026-12-16)
 
 ## 3.3.0 (2026-12-02)

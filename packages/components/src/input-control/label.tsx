@@ -11,8 +11,6 @@ export default function Label( {
 	hideLabelFromVision,
 	htmlFor,
 	className,
-	labelPosition: _labelPosition,
-	size: _size,
 	...props
 }: WordPressComponentProps< InputControlLabelProps, 'label', false > ) {
 	if ( ! children ) {
