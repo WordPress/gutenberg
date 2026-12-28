@@ -36,6 +36,7 @@ parameters:
 		- lib/compat/wordpress-7.1/block-comments.php
 		- lib/compat/wordpress-7.3
 		- lib/experimental/knowledge/class-gutenberg-knowledge-post-type.php
+		- lib/experimental/suggestion-mode
 		- packages/block-library/src/video
 		- packages/core-actions/src
 		- packages/core-fields/src

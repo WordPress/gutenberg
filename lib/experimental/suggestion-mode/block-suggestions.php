@@ -6,7 +6,7 @@
  * becomes a suggestion when it carries a `_wp_suggestion` payload;
  * `_wp_suggestion_status` tracks its apply/reject lifecycle. The base note
  * infrastructure graduated to WordPress 6.9 core, so only the
- * suggestion-specific additions live here in the 7.3 compat layer.
+ * suggestion-specific additions live here.
  *
  * @package gutenberg
  */
@@ -223,7 +223,7 @@ function gutenberg_sanitize_suggestion_payload( $value ) {
  * Registers the comment meta used by suggested edits.
  *
  * Notes ship in WordPress 6.9 core, which registers the base note meta
- * (`_wp_note_status`). Suggestions are a WordPress 7.3 feature layered on top,
+ * (`_wp_note_status`). Suggestions are an experimental feature layered on top,
  * so the suggestion-specific meta is registered here:
  *
  *   - `_wp_suggestion`        — proposed edit, JSON payload. Presence of this
