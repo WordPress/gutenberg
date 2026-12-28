@@ -4,17 +4,6 @@ import { mergeProps, useRender } from '@base-ui/react';
 import type { ComboboxListFooterProps } from './types';
 import itemPopupStyles from '../../../utils/css/item-popup.module.scss';
 
-const writeFooterBlockSizeToList: ResizeObserverCallback = ( [ entry ] ) => {
-	const blockSize = entry?.borderBoxSize?.[ 0 ]?.blockSize;
-	if ( blockSize === undefined ) {
-		return;
-	}
-	( entry.target.parentElement as HTMLElement | null )?.style.setProperty(
-		'--_wp-ui-list-footer-block-size',
-		`${ blockSize }px`
-	);
-};
-
 /**
  * A layout container for the footer row in the `List`,
  * for holding a single `Item` that triggers the creation of a new item.
@@ -22,8 +11,14 @@ const writeFooterBlockSizeToList: ResizeObserverCallback = ( [ entry ] ) => {
  */
 export const ListFooter = forwardRef< HTMLDivElement, ComboboxListFooterProps >(
 	function UnforwardedListFooter( { render, ...props }, ref ) {
-		const resizeObserverRef = useResizeObserver(
-			writeFooterBlockSizeToList
+		// The list reserves this height as scroll padding, so that highlighted
+		// items don't scroll under the footer.
+		const resizeObserverRef = useResizeObserver< HTMLDivElement >(
+			( [ { target, borderBoxSize } ] ) =>
+				target.parentElement?.style.setProperty(
+					'--_wp-ui-list-footer-block-size',
+					`${ borderBoxSize[ 0 ].blockSize }px`
+				)
 		);
 		const element = useRender( {
 			defaultTagName: 'div',
