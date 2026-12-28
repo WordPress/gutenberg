@@ -122,6 +122,8 @@ async function setup( {
 	currentUserId = 1,
 	extraOperations = [],
 	content = anchored ? MARKED : 'Hello world',
+	schemaVersion = 2,
+	marker,
 }: {
 	status?: string;
 	commentStatus?: string;
@@ -129,6 +131,8 @@ async function setup( {
 	currentUserId?: number;
 	extraOperations?: object[];
 	content?: string;
+	schemaVersion?: number;
+	marker?: object;
 } ) {
 	session.currentUserId = currentUserId;
 	const registry = createRegistry();
@@ -142,7 +146,10 @@ async function setup( {
 
 	const block = createBlock( BLOCK, {
 		content: RichTextData.fromHTMLString( content ),
-		metadata: { noteId: [ NOTE_ID ] },
+		metadata: {
+			noteId: [ NOTE_ID ],
+			...( marker && { suggestion: marker } ),
+		},
 	} );
 	registry.dispatch( blockEditorStore ).resetBlocks( [ block ] );
 
@@ -154,7 +161,7 @@ async function setup( {
 		blockClientId: block.clientId,
 		meta: {
 			_wp_suggestion: JSON.stringify( {
-				schemaVersion: 2,
+				schemaVersion,
 				operations: [
 					{
 						type: 'inline-suggestion',
@@ -238,6 +245,108 @@ describe( 'SuggestionActions states', () => {
 			screen.getByText( 'Rejecting also makes 1 suggestion outdated.' )
 		).toBeInTheDocument();
 		expect( screen.queryByText( /^Includes/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'decided but not saved: still warns what rejecting outdates', async () => {
+		await setup( {
+			status: 'applied-unsaved',
+			anchored: true,
+			content: `Hello <mark class="wp-suggestion-add" data-suggestion-id="8" data-suggestion-type="add" data-author="3"><mark class="wp-suggestion-add" data-suggestion-id="${ NOTE_ID }" data-suggestion-type="add" data-author="2">world</mark></mark>`,
+		} );
+
+		expect( button( 'Reject suggestion' ) ).not.toBeNull();
+		expect(
+			screen.getByText( 'Rejecting also makes 1 suggestion outdated.' )
+		).toBeInTheDocument();
+	} );
+
+	describe( 'a payload this editor cannot read', () => {
+		beforeEach( () => {
+			decisions.rejectSuggestion.mockClear();
+		} );
+
+		const rejectedOperations = () =>
+			( decisions.rejectSuggestion.mock.calls as any[] )[ 0 ][ 0 ].payload
+				.operations;
+
+		it( 'says so and offers only Reject', async () => {
+			await setup( { anchored: true, schemaVersion: 3 } );
+
+			expect(
+				screen.getByText( /made in a newer version of the editor/ )
+			).toBeInTheDocument();
+			expect( button( 'Accept suggestion' ) ).toBeNull();
+
+			// Rejected by what the content holds: the inline marker.
+			fireEvent.click( button( 'Reject suggestion' )! );
+			await waitFor( () =>
+				expect( decisions.rejectSuggestion ).toHaveBeenCalled()
+			);
+			expect( rejectedOperations() ).toEqual( [
+				{
+					type: 'inline-suggestion',
+					attribute: 'content',
+					suggestionType: 'add',
+				},
+			] );
+		} );
+
+		it( 'rejects a formatting change back to plain text', async () => {
+			await setup( {
+				anchored: true,
+				schemaVersion: 3,
+				content: `Hello <mark class="wp-suggestion-format" data-suggestion-id="${ NOTE_ID }" data-suggestion-type="format" data-author="2"><a href="https://example.com">a &lt; b</a></mark>`,
+			} );
+
+			fireEvent.click( button( 'Reject suggestion' )! );
+			await waitFor( () =>
+				expect( decisions.rejectSuggestion ).toHaveBeenCalled()
+			);
+			expect( rejectedOperations() ).toEqual( [
+				expect.objectContaining( {
+					suggestionType: 'format',
+					beforeHTML: 'a &lt; b',
+				} ),
+			] );
+		} );
+
+		it( 'rejects a block suggestion by its marker', async () => {
+			await setup( {
+				anchored: false,
+				schemaVersion: 3,
+				marker: { type: 'pending-insert', commentId: NOTE_ID },
+			} );
+
+			fireEvent.click( button( 'Reject suggestion' )! );
+			await waitFor( () =>
+				expect( decisions.rejectSuggestion ).toHaveBeenCalled()
+			);
+			expect( rejectedOperations() ).toEqual( [
+				expect.objectContaining( { type: 'block-insert-after' } ),
+			] );
+		} );
+
+		it( 'can be rejected again when the first time was not saved', async () => {
+			await setup( {
+				status: 'rejected-unsaved',
+				anchored: true,
+				schemaVersion: 3,
+			} );
+
+			expect( button( 'Reject suggestion' ) ).not.toBeNull();
+		} );
+
+		it( 'reads as rejected once its marker is gone', async () => {
+			await setup( {
+				status: 'rejected',
+				commentStatus: 'approved',
+				anchored: false,
+				schemaVersion: 3,
+			} );
+
+			expect( screen.getByText( 'Rejected' ) ).toBeInTheDocument();
+			expect( button( 'Reject suggestion' ) ).toBeNull();
+		} );
 	} );
 
 	it( 'pending, anchor absent: Accept is disabled, Reject stays', async () => {
