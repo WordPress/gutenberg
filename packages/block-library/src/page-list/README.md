@@ -72,6 +72,8 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 - `style`
 - `openSubmenusOnClick`
 - `submenuVisibility`
+- `submenuDisplay`
+- `layout`
 - `core/isInsideSubmenu`
 
 ## Block Markup

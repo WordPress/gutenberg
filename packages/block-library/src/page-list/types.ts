@@ -10,6 +10,8 @@ export interface PageListContext extends NavigationColorContext {
 	showSubmenuIcon?: boolean;
 	openSubmenusOnClick?: boolean;
 	submenuVisibility?: string;
+	submenuDisplay?: string;
+	layout?: { orientation?: string };
 	'core/isInsideSubmenu'?: boolean;
 }
 

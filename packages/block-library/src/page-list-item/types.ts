@@ -13,6 +13,8 @@ export interface PageListItemContext extends NavigationColorContext {
 	showSubmenuIcon?: boolean;
 	openSubmenusOnClick?: boolean;
 	submenuVisibility?: string;
+	submenuDisplay?: string;
+	layout?: { orientation?: string };
 }
 
 export type PageListItemEditProps = BlockEditProps< PageListItemAttributes > & {

@@ -477,6 +477,265 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Renders a Navigation block containing a submenu and returns whether the
+	 * submenu's item has the `open-inline` class.
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 * @return bool Whether the item has the class.
+	 */
+	private function submenu_item_has_open_inline_class( $attributes ) {
+		$markup = do_blocks( '<!-- wp:navigation ' . $attributes . ' --><!-- wp:navigation-submenu {"label":"About","url":"/about","kind":"custom"} --><!-- wp:navigation-link {"label":"Team","url":"/team","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- /wp:navigation -->' );
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue(
+			$processor->next_tag(
+				array(
+					'tag_name'   => 'LI',
+					'class_name' => 'has-child',
+				)
+			)
+		);
+		return (bool) $processor->has_class( 'open-inline' );
+	}
+
+	/**
+	 * @covers ::render_block_core_navigation_submenu
+	 */
+	public function test_open_inline_class_added_for_vertical_click_menu() {
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_navigation_submenu
+	 */
+	public function test_open_inline_class_not_added_for_hover() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"hover","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_navigation_submenu
+	 */
+	public function test_open_inline_class_not_added_for_horizontal_menu() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ) );
+	}
+
+	/**
+	 * @covers ::render_block_core_navigation_submenu
+	 */
+	public function test_open_inline_class_not_added_by_default() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	}
+
+	/**
+	 * The markup is the same on every viewport, so a menu that a viewport
+	 * turns horizontal can't have inline submenus.
+	 *
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::has_inline_submenus
+	 */
+	public function test_open_inline_class_not_added_when_a_viewport_is_horizontal() {
+		$this->assertFalse( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@mobile":{"layout":{"orientation":"horizontal"}}}}' ) );
+	}
+
+	/**
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::has_inline_submenus
+	 */
+	public function test_open_inline_class_added_when_a_viewport_keeps_the_orientation() {
+		$this->assertTrue( $this->submenu_item_has_open_inline_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@mobile":{"layout":{"justifyContent":"center"}}}}' ) );
+	}
+
+	/**
+	 * @covers ::block_core_page_list_render_nested_page_list
+	 */
+	public function test_open_inline_class_added_to_page_list_items() {
+		$parent_id = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Parent',
+			)
+		);
+		self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_title'  => 'Child',
+				'post_parent' => $parent_id,
+			)
+		);
+
+		$markup = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}} --><!-- wp:page-list /--><!-- /wp:navigation -->' );
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue(
+			$processor->next_tag(
+				array(
+					'tag_name'   => 'LI',
+					'class_name' => 'has-child',
+				)
+			)
+		);
+		$this->assertTrue( $processor->has_class( 'open-inline' ) );
+	}
+
+	/**
+	 * Renders a Navigation block with two submenus while viewing a page linked
+	 * from the first one, and returns the initial state of each submenu.
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 * @return array[] For each submenu, whether it starts opened by click, whether
+	 *                 it closes when focus leaves it, and the `aria-expanded`
+	 *                 value of its toggle.
+	 */
+	private function get_submenu_states_on_child_page( $attributes ) {
+		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$this->go_to( get_permalink( $page_id ) );
+
+		$markup = do_blocks(
+			'<!-- wp:navigation ' . $attributes . ' -->' .
+			'<!-- wp:navigation-submenu {"label":"About","url":"/about","kind":"custom"} --><!-- wp:navigation-link {"label":"Team","id":' . $page_id . ',"type":"page","kind":"post-type","url":"/team"} /--><!-- /wp:navigation-submenu -->' .
+			'<!-- wp:navigation-submenu {"label":"Services","url":"/services","kind":"custom"} --><!-- wp:navigation-link {"label":"Design","url":"/design","kind":"custom"} /--><!-- /wp:navigation-submenu -->' .
+			'<!-- /wp:navigation -->'
+		);
+
+		$states    = array();
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		while ( $processor->next_tag(
+			array(
+				'tag_name'   => 'LI',
+				'class_name' => 'has-child',
+			)
+		) ) {
+			$context            = json_decode( $processor->get_attribute( 'data-wp-context' ), true );
+			$closes_on_focusout = null !== $processor->get_attribute( 'data-wp-on--focusout' );
+			$this->assertTrue(
+				$processor->next_tag(
+					array(
+						'tag_name'   => 'BUTTON',
+						'class_name' => 'wp-block-navigation-submenu__toggle',
+					)
+				)
+			);
+			$states[] = array(
+				'opened_by_click'    => $context['submenuOpenedBy']['click'],
+				'closes_on_focusout' => $closes_on_focusout,
+				'aria_expanded'      => $processor->get_attribute( 'aria-expanded' ),
+			);
+		}
+
+		return $states;
+	}
+
+	/**
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_inline_submenu_containing_current_page_starts_open() {
+		$states = $this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+
+		$this->assertSame(
+			array(
+				array(
+					'opened_by_click'    => true,
+					'closes_on_focusout' => false,
+					'aria_expanded'      => 'true',
+				),
+				array(
+					'opened_by_click'    => false,
+					'closes_on_focusout' => false,
+					'aria_expanded'      => 'false',
+				),
+			),
+			$states,
+			'Only the inline submenu containing the current page should start open, and both should stay open when focus leaves them.'
+		);
+	}
+
+	/**
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_dropdown_submenu_containing_current_page_starts_closed() {
+		$states = $this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+
+		$this->assertSame(
+			array(
+				array(
+					'opened_by_click'    => false,
+					'closes_on_focusout' => true,
+					'aria_expanded'      => 'false',
+				),
+				array(
+					'opened_by_click'    => false,
+					'closes_on_focusout' => true,
+					'aria_expanded'      => 'false',
+				),
+			),
+			$states,
+			'Dropdown submenus should start closed.'
+		);
+	}
+
+	/**
+	 * The server state that expands inline submenus is shared by every menu on
+	 * the page, so it must leave the menus that are not inline closed.
+	 *
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_dropdown_submenu_stays_closed_after_an_inline_menu_is_rendered() {
+		$this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+		$states = $this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+
+		$this->assertSame(
+			array( 'false', 'false' ),
+			wp_list_pluck( $states, 'aria_expanded' ),
+			'A dropdown menu rendered after an inline menu should start closed.'
+		);
+	}
+
+	/**
+	 * Only menus with inline submenus register the server state that expands
+	 * them, and the others must start closed.
+	 *
+	 * @dataProvider data_non_inline_submenu_attributes
+	 *
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 */
+	public function test_non_inline_submenu_containing_current_page_starts_closed( $attributes ) {
+		$states = $this->get_submenu_states_on_child_page( $attributes );
+
+		$this->assertSame(
+			array(
+				array(
+					'opened_by_click'    => false,
+					'closes_on_focusout' => true,
+					'aria_expanded'      => 'false',
+				),
+				array(
+					'opened_by_click'    => false,
+					'closes_on_focusout' => true,
+					'aria_expanded'      => 'false',
+				),
+			),
+			$states,
+			'Submenus that are not inline should start closed and close when focus leaves them.'
+		);
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_non_inline_submenu_attributes() {
+		return array(
+			'horizontal, hover'                            => array( '{"overlayMenu":"never"}' ),
+			'horizontal, click'                            => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
+			'vertical, hover'                              => array( '{"overlayMenu":"never","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'inline ignored for hover'                     => array( '{"overlayMenu":"never","submenuDisplay":"inline","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'inline ignored in horizontal menu'            => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
+			'inline ignored when a viewport is horizontal' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"},"style":{"@tablet":{"layout":{"orientation":"horizontal"}}}}' ),
+		);
+	}
+
+	/**
 	 * @covers WP_Theme_JSON_Gutenberg::get_styles_for_block
 	 */
 	public function test_global_styles_custom_css_targets_only_the_navigation_wrapper() {

@@ -13,6 +13,50 @@
 // Size of burger and close icons.
 $navigation-icon-size: 24px;
 
+// Lays submenus out as part of the menu rather than as flyouts.
+// Include it from the menu item that holds the submenu.
+@mixin inline-submenu {
+	.wp-block-navigation-item {
+		justify-content: var(--navigation-layout-justify, initial);
+	}
+
+	// Reset the block padding so submenus can rely on consistent gap spacing between items.
+	&.wp-block-navigation-submenu,
+	.wp-block-navigation__submenu-container,
+	.wp-block-navigation-item {
+		padding-block: 0;
+	}
+
+	// Space the items by the gap, and indent submenus by it too.
+	.wp-block-navigation__submenu-container {
+		gap: var(--wp--style--block-gap, 2em);
+		padding-inline: var(--wp--style--block-gap, 2em);
+		// Flyouts stack above the content. Inline submenus are part of the flow.
+		z-index: auto;
+
+		// Padding reset
+		.wp-block-navigation-item__content {
+			padding: 0;
+		}
+	}
+
+	> .wp-block-navigation-item__content,
+	.wp-block-navigation__submenu-container > .wp-block-navigation-item > .wp-block-navigation-item__content {
+		flex-grow: 0;
+	}
+
+	> .wp-block-navigation__submenu-container {
+		flex-basis: 100%;
+		position: static;
+		border: none;
+		// Clears the default flyout background only. Submenu colors set on the block still apply.
+		background-color: transparent;
+		color: inherit;
+		// Has to be !important to override the inline instance style.
+		box-shadow: none !important;
+	}
+}
+
 // Use (0, 0, 2) specificity so padding-left: 0 beats theme ul rules (0, 0, 1) while losing to Global Styles (0, 1, 0).
 :is(nav, div):where(.wp-block-navigation) ul {
 	padding-left: 0;
@@ -140,9 +184,9 @@ $navigation-icon-size: 24px;
 
 		// Flyout submenus are separate panels, so they keep their own
 		// alignment rather than following the parent menu's justification.
-		// open-always submenus render inline as part of the same vertical
-		// stack instead, so they should keep following it.
-		.wp-block-navigation-item:not(.open-always) > .wp-block-navigation__submenu-container {
+		// open-always and open-inline submenus render inline as part of the
+		// same vertical stack instead, so they should keep following it.
+		.wp-block-navigation-item:not(.open-always):not(.open-inline) > .wp-block-navigation__submenu-container {
 			text-align: initial;
 		}
 	}
@@ -294,6 +338,11 @@ $navigation-icon-size: 24px;
 	// Show submenus on click.
 	&:not(.open-always) .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
 		@include show-submenu;
+	}
+
+	// Flyouts get a minimum width. Inline submenus don't, as it would overflow a narrow column.
+	&:not(.open-on-click):not(.open-on-hover-click):not(.open-always):focus-within > .wp-block-navigation__submenu-container,
+	&:not(.open-always):not(.open-inline) .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
 		min-width: 200px;
 	}
 
@@ -305,50 +354,48 @@ $navigation-icon-size: 24px;
 		align-items: var(--navigation-layout-align, initial);
 		gap: var(--wp--style--block-gap, 2em);
 
-		.wp-block-navigation-item {
-			justify-content: var(--navigation-layout-justify, initial);
-		}
-
-		// Reset gap for submenus so they can rely on consistent gap spacing between items.
-		&.wp-block-navigation-submenu,
-		.wp-block-navigation__submenu-container {
-			gap: var(--wp--style--block-gap, 2em);
-		}
-
-		// Reset padding top for submenus so they can rely on consistent gap spacing between items.
-		&.wp-block-navigation-submenu,
-		.wp-block-navigation__submenu-container,
-		.wp-block-navigation-item {
-			padding-top: 0;
-			padding-bottom: 0;
-		}
-
-		// Give auto indention for submenus sized by the gap spacing
-		.wp-block-navigation__submenu-container {
-			padding-left: var(--wp--style--block-gap, 2em);
-			padding-right: var(--wp--style--block-gap, 2em);
-			z-index: auto;
-
-			// Padding reset
-			.wp-block-navigation-item__content {
-				padding: 0;
-			}
-		}
-
-		> .wp-block-navigation-item__content,
-		.wp-block-navigation__submenu-container > .wp-block-navigation-item > .wp-block-navigation-item__content {
-			flex-grow: 0;
-		}
+		@include inline-submenu;
 
 		> .wp-block-navigation__submenu-container {
 			@include show-submenu;
-			flex-basis: 100%;
-			position: static;
-			border: none;
-			background-color: transparent;
-			color: inherit;
-			// Has to be !important to override the inline instance style.
-			box-shadow: none !important;
+		}
+	}
+
+	// Inline submenus push the items after them down. Items get the class
+	// when their vertical menu opens submenus on click and displays them inline.
+	&.open-inline {
+		@include inline-submenu;
+		flex-wrap: wrap;
+		// Keep the label in place when an open submenu widens the item.
+		justify-content: var(--navigation-layout-align, initial);
+
+		> .wp-block-navigation__submenu-container {
+			// Let the submenu shrink with a narrow column.
+			min-width: 0;
+			text-align: inherit;
+		}
+
+		// Inline submenus stay open until toggled, so one nested in a closed
+		// submenu would otherwise stay visible and reachable by keyboard.
+		.wp-block-navigation-submenu__toggle[aria-expanded="false"] ~ .wp-block-navigation__submenu-container .wp-block-navigation__submenu-container {
+			visibility: hidden;
+		}
+
+		// Keep room for the arrow, which overlaps the end of the toggle.
+		.wp-block-navigation__submenu-container .wp-block-navigation-submenu__toggle {
+			padding-inline-end: 0.6em + 0.25em;
+		}
+
+		// Nested submenus unfold downwards, so their arrow points down.
+		.wp-block-navigation__submenu-icon svg {
+			transform: none;
+		}
+
+		.wp-block-navigation-submenu__toggle[aria-expanded="true"] {
+			+ .wp-block-navigation__submenu-icon > svg,
+			> svg {
+				transform: rotate(180deg);
+			}
 		}
 	}
 }
