@@ -71,7 +71,6 @@
 			position: absolute;
 			pointer-events: none;
 			z-index: 1;
-			/* A border, unlike a background, stays visible in forced colors mode. */
 			border: 0 solid var(--wpds-color-foreground-interactive-neutral);
 
 			.tablist:has(
