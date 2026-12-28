@@ -118,7 +118,7 @@ jobs:
                   BRANCHES: ${{ steps.branches.outputs.branches }}
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  node tools/release/find-reusable-plugin-artifacts.mjs \
+                  node tools/release/find-reusable-plugin-artifacts.mts \
                     --branches "$BRANCHES" --repository "$GITHUB_REPOSITORY"
 
     build:

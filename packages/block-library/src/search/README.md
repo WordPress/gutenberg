@@ -18,8 +18,6 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `label` | `string` | — | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
 | `showLabel` | `boolean` | `true` | — |
 | `placeholder` | `string` | `""` | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
-| `width` | `number` | — | — |
-| `widthUnit` | `string` | — | — |
 | `buttonText` | `string` | — | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
 | `buttonPosition` | `string` | `"button-outside"` | — |
 | `buttonUseIcon` | `boolean` | `false` | — |
