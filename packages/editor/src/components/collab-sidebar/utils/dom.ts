@@ -113,8 +113,8 @@ function findNoteThread(
 	// A thread without a noteId is a new note thread.
 	const threadSelector =
 		noteId && noteId !== 'new'
-			? `[role=treeitem][id="note-thread-${ noteId }"]`
-			: '[role=treeitem]:not([id])';
+			? `[role=listitem][id="note-thread-${ noteId }"]`
+			: '[role=listitem]:not([id])';
 	const selector = additionalSelector
 		? `${ threadSelector } ${ additionalSelector }`
 		: threadSelector;
@@ -157,15 +157,20 @@ export function focusNoteThread(
 	container: HTMLElement | null | undefined,
 	additionalSelector?: string
 ): Promise< void > {
-	return findNoteThread( noteId, container, additionalSelector ).then(
-		( element ) => {
-			if ( ! element ) {
-				return;
-			}
-			element.focus();
-			element.scrollIntoView( { block: 'nearest' } );
+	// A saved thread takes focus through its disclosure toggle, a new note
+	// through its text field.
+	const selector =
+		additionalSelector ??
+		( noteId && noteId !== 'new'
+			? '.editor-collab-sidebar-panel__thread-toggle'
+			: '[role="textbox"]' );
+	return findNoteThread( noteId, container, selector ).then( ( element ) => {
+		if ( ! element ) {
+			return;
 		}
-	);
+		element.focus();
+		element.scrollIntoView( { block: 'nearest' } );
+	} );
 }
 
 /**
