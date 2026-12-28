@@ -2,6 +2,11 @@ import { v4 as uuid } from 'uuid';
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 import deprecated from '@wordpress/deprecated';
+import {
+	__unstableSerializeAndClean,
+	isUnmodifiedBlock,
+} from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import type { ActionCreatorWithCustomDispatchSignature } from '@wordpress/data';
 import {
 	clearUnchangedEdits,
@@ -673,6 +678,39 @@ export const saveEntityRecord =
 				}
 			}
 
+			// Drop only the empty Buttons blocks kept by the Navigation experiment.
+			// Take a snapshot so a successful save clears only the blocks it saved.
+			const navigationBlocks =
+				kind === 'postType' &&
+				name === 'wp_navigation' &&
+				! isAutosave &&
+				typeof ( record as { content?: unknown } ).content === 'string'
+					? ( select.getEntityRecordEdits( kind, name, recordId )
+							?.blocks as Block[] | undefined )
+					: undefined;
+			const blocksToSave = navigationBlocks?.filter(
+				( block ) =>
+					! (
+						block.name === 'core/buttons' &&
+						block.isValid &&
+						block.attributes.removeWhenEmpty &&
+						! block.innerBlocks.length &&
+						isUnmodifiedBlock( {
+							...block,
+							attributes: {
+								...block.attributes,
+								removeWhenEmpty: undefined,
+							},
+						} )
+					)
+			);
+			const hasPrunedBlocks =
+				blocksToSave &&
+				navigationBlocks &&
+				blocksToSave.length !== navigationBlocks.length &&
+				( record as { content: string } ).content ===
+					__unstableSerializeAndClean( navigationBlocks );
+
 			dispatch( {
 				type: 'SAVE_ENTITY_RECORD_START',
 				kind,
@@ -803,7 +841,14 @@ export const saveEntityRecord =
 						);
 					}
 				} else {
-					let edits = { ...record, ...syncEdits };
+					let edits = {
+						...record,
+						...syncEdits,
+						...( hasPrunedBlocks && {
+							content:
+								__unstableSerializeAndClean( blocksToSave ),
+						} ),
+					};
 					if ( entityConfig.__unstablePrePersist ) {
 						edits = {
 							...edits,
@@ -829,7 +874,9 @@ export const saveEntityRecord =
 						undefined,
 						true,
 						// The saved edits are cleared by their fields' names.
-						record as Record< string, unknown >
+						hasPrunedBlocks
+							? { ...record, blocks: navigationBlocks }
+							: record
 					);
 					syncManager?.afterSave?.( kind, name, recordId, {
 						savedRecord: updatedRecord,

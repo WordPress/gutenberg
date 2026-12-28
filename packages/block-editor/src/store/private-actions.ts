@@ -235,17 +235,20 @@ export const privateRemoveBlocks =
 		}
 
 		// When the removal covers all the inner blocks of an otherwise
-		// unmodified container, remove the container as well: an empty
-		// husk requiring a second removal is never the intention.
+		// unmodified container, normally remove the container as well.
 		let removeRoot = false;
+		let retainEmptyButtons = false;
 		const rootClientId = select.getBlockRootClientId( clientIds[ 0 ] );
+		const root = rootClientId
+			? select.__unstableGetBlockWithoutInnerBlocks( rootClientId )
+			: null;
 		// A wrapper that only exists as a slot of a larger block (a column
 		// in columns) keeps its place: emptying it must not reshape the
 		// parent layout.
 		if (
 			rootClientId &&
-			! getBlockType( select.getBlockName( rootClientId )! )?.parent
-				?.length
+			root &&
+			! getBlockType( root.name )?.parent?.length
 		) {
 			const blockOrder = select.getBlockOrder( rootClientId );
 			removeRoot =
@@ -253,12 +256,29 @@ export const privateRemoveBlocks =
 				blockOrder.every( ( clientId ) =>
 					clientIds.includes( clientId )
 				) &&
-				isUnmodifiedBlock(
-					// The check reads the attributes, not the inner blocks.
-					select.__unstableGetBlockWithoutInnerBlocks(
-						rootClientId
-					) as Block
-				);
+				isUnmodifiedBlock( {
+					...root,
+					attributes:
+						root.name === 'core/buttons' &&
+						root.attributes?.removeWhenEmpty
+							? { ...root.attributes, removeWhenEmpty: undefined }
+							: root.attributes,
+				} as Block );
+
+			// The Navigation list has an appender for an empty Buttons block.
+			// Limit the experiment to direct children of an entity-backed menu.
+			if ( removeRoot && root.isValid && root.name === 'core/buttons' ) {
+				const navigationClientId =
+					select.getBlockRootClientId( rootClientId );
+				retainEmptyButtons =
+					!! navigationClientId &&
+					select.getBlockName( navigationClientId ) ===
+						'core/navigation' &&
+					select.areInnerBlocksControlled( navigationClientId ) &&
+					!! select.getBlockAttributes( navigationClientId )?.ref &&
+					select.canInsertBlockType( 'core/button', rootClientId );
+				removeRoot = ! retainEmptyButtons;
+			}
 		}
 
 		if ( selectPrevious ) {
@@ -271,6 +291,11 @@ export const privateRemoveBlocks =
 		// We're batching these two actions because an extra `undo/redo` step can
 		// be created, based on whether we insert a default block or not.
 		registry.batch( () => {
+			if ( retainEmptyButtons && rootClientId ) {
+				dispatch.updateBlockAttributes( rootClientId, {
+					removeWhenEmpty: true,
+				} );
+			}
 			dispatch( {
 				type: 'REMOVE_BLOCKS',
 				clientIds: removeRoot ? [ rootClientId ] : clientIds,

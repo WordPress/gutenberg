@@ -65,6 +65,7 @@ export default function useInnerBlockTemplateSync(
 		let isCancelled = false;
 
 		const {
+			getBlockAttributes,
 			getBlockName,
 			getBlocks,
 			getSelectedBlocksInitialCaretPosition,
@@ -82,6 +83,16 @@ export default function useInnerBlockTemplateSync(
 				return;
 			}
 
+			// An intentionally emptied Navigation Buttons block uses its
+			// appender until save instead of regenerating a template child.
+			const blockName = getBlockName( clientId );
+			if (
+				blockName === 'core/buttons' &&
+				getBlockAttributes( clientId )?.removeWhenEmpty
+			) {
+				return;
+			}
+
 			// A template declared in block type settings serves as the
 			// default when no `template` prop is passed, along with whether
 			// applying it moves the selection.
@@ -89,7 +100,7 @@ export default function useInnerBlockTemplateSync(
 			let resolvedUpdatesSelection = templateInsertUpdatesSelection;
 			if ( template === undefined ) {
 				// The block with inner blocks exists.
-				const blockType = getBlockType( getBlockName( clientId )! );
+				const blockType = getBlockType( blockName! );
 				// A block type template has the same nested shape.
 				resolvedTemplate = blockType?.template as
 					BlockTemplate | undefined;
