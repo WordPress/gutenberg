@@ -330,11 +330,10 @@ test.describe( 'Suggestion mode review flows', () => {
 
 		// Rejecting the single note restores the original order.
 		await decideSuggestion( page, 'Reject' );
-		const serialized = await editor.getEditedPostContent();
-		const order = [ 'Alpha', 'Beta', 'Gamma', 'Delta' ].map( ( text ) =>
-			serialized.indexOf( text )
-		);
-		expect( order ).toEqual( [ ...order ].sort( ( x, y ) => x - y ) );
+		const restored: any[] = await editor.getBlocks();
+		expect(
+			restored.map( ( { attributes } ) => attributes.content )
+		).toEqual( [ 'Alpha', 'Beta', 'Gamma', 'Delta' ] );
 	} );
 
 	// --- Review: attribute-set (heading level) ------------------------------

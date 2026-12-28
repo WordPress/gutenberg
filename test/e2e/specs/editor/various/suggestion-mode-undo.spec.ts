@@ -143,6 +143,30 @@ async function settledNote( requestUtils: any, noteId: number ) {
 	return note;
 }
 
+/**
+ * Waits for an undone decision to reach the server.
+ *
+ * The marker and the decision buttons come back before the note is reopened,
+ * so a redo sent on their cue could find the first decision still in place.
+ *
+ * @param requestUtils Request utils fixture.
+ * @param noteId       Note id.
+ */
+async function expectNoteReopened( requestUtils: any, noteId: number ) {
+	await expect
+		.poll(
+			async () => {
+				const note = await requestUtils.rest( {
+					path: `/wp/v2/comments/${ noteId }`,
+					params: { context: 'edit' },
+				} );
+				return [ note.status, note.meta._wp_suggestion_status ];
+			},
+			{ timeout: 10000 }
+		)
+		.toEqual( [ 'hold', 'pending' ] );
+}
+
 test.describe( 'Suggestion mode undo', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.setGutenbergExperiments( [
@@ -852,6 +876,7 @@ test.describe( 'Suggestion mode undo', () => {
 		await expect(
 			sidebar.getByRole( 'button', { name: 'Accept suggestion' } )
 		).toBeVisible();
+		await expectNoteReopened( requestUtils, noteId );
 
 		await pageUtils.pressKeys( 'primary+shift+z' );
 		await expect( paragraph ).toHaveText( 'Hello world' );
@@ -901,6 +926,7 @@ test.describe( 'Suggestion mode undo', () => {
 		await expect(
 			sidebar.getByRole( 'button', { name: 'Reject suggestion' } )
 		).toBeVisible();
+		await expectNoteReopened( requestUtils, noteId );
 
 		await pageUtils.pressKeys( 'primary+shift+z' );
 		await expect( paragraph ).toHaveText( 'Hello' );
@@ -957,18 +983,7 @@ test.describe( 'Suggestion mode undo', () => {
 		// Accept shows as soon as the marker is back, before the note is
 		// reopened. The second undo is only past a reopened suggestion once
 		// that write has landed.
-		await expect
-			.poll(
-				async () =>
-					(
-						await requestUtils.rest( {
-							path: `/wp/v2/comments/${ noteId }`,
-							params: { context: 'edit' },
-						} )
-					).meta?._wp_suggestion_status,
-				{ timeout: 10000 }
-			)
-			.toBe( 'pending' );
+		await expectNoteReopened( requestUtils, noteId );
 
 		await pageUtils.pressKeys( 'primary+z' );
 		await expect( paragraph ).toHaveText( 'Hello' );
@@ -1026,6 +1041,7 @@ test.describe( 'Suggestion mode undo', () => {
 		await expect(
 			sidebar.getByRole( 'button', { name: 'Accept suggestion' } )
 		).toBeVisible();
+		await expectNoteReopened( requestUtils, noteId );
 
 		await pageUtils.pressKeys( 'primary+shift+z' );
 		await expect( paragraph ).toHaveText( 'Hello' );
@@ -1077,6 +1093,7 @@ test.describe( 'Suggestion mode undo', () => {
 		await expect(
 			sidebar.getByRole( 'button', { name: 'Accept suggestion' } )
 		).toBeVisible();
+		await expectNoteReopened( requestUtils, noteId );
 
 		await pageUtils.pressKeys( 'primary+shift+z' );
 		await expect( inserted ).toBeVisible();
@@ -1127,6 +1144,7 @@ test.describe( 'Suggestion mode undo', () => {
 		await expect(
 			sidebar.getByRole( 'button', { name: 'Accept suggestion' } )
 		).toBeVisible();
+		await expectNoteReopened( requestUtils, noteId );
 
 		await pageUtils.pressKeys( 'primary+shift+z' );
 		await expect( doomed ).toHaveCount( 0 );
@@ -1172,6 +1190,7 @@ test.describe( 'Suggestion mode undo', () => {
 		await expect(
 			sidebar.getByRole( 'button', { name: 'Accept suggestion' } )
 		).toBeVisible();
+		await expectNoteReopened( requestUtils, noteId );
 
 		await pageUtils.pressKeys( 'primary+shift+z' );
 		await expect( heading ).not.toHaveClass( /is-suggestion-pending/ );
@@ -1232,6 +1251,7 @@ test.describe( 'Suggestion mode undo', () => {
 		await expect(
 			sidebar.getByRole( 'button', { name: 'Reject suggestion' } )
 		).toBeVisible();
+		await expectNoteReopened( requestUtils, noteId );
 
 		await pageUtils.pressKeys( 'primary+shift+z' );
 		await expect( heading ).not.toHaveClass( /is-suggestion-pending/ );

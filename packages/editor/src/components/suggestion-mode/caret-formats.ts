@@ -86,7 +86,11 @@ export function formatTypedText(
 	return toHTMLString( {
 		value: {
 			...record,
-			formats: Array.from( record.text, () => formats ),
+			// One entry per UTF-16 code unit, as rich text indexes them.
+			formats: Array.from(
+				{ length: record.text.length },
+				() => formats
+			),
 		},
 	} );
 }

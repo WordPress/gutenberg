@@ -824,6 +824,79 @@ describe( 'summarizeOperations', () => {
 		] );
 	} );
 
+	const linkChange = ( before: string, after: string ) =>
+		summarizeOperations( [
+			{
+				type: 'attribute-set',
+				attribute: 'content',
+				before,
+				after,
+			},
+		] );
+
+	it( 'names the removed link, not one that stays', () => {
+		expect(
+			linkChange(
+				'<a href="/a">x</a> <a href="/b">y</a>',
+				'x <a href="/b">y</a>'
+			)
+		).toEqual( [
+			{ label: 'Remove formatting:', value: 'link' },
+			{ label: 'Link:', value: '/a' },
+		] );
+	} );
+
+	it( 'names only the added link when others stay', () => {
+		expect(
+			linkChange(
+				'x <a href="/b">y</a>',
+				'<a href="/a">x</a> <a href="/b">y</a>'
+			)
+		).toEqual( [
+			{ label: 'Add formatting:', value: 'link' },
+			{ label: 'Link:', value: '/a' },
+		] );
+	} );
+
+	it( 'does not name a link when only other formatting changed', () => {
+		expect(
+			linkChange(
+				'x <a href="/b">y</a>',
+				'<strong>x</strong> <a href="/b">y</a>'
+			)
+		).toEqual( [ { label: 'Add formatting:', value: 'bold' } ] );
+	} );
+
+	it( 'reports a link retargeted to a URL the text already links to', () => {
+		const links = ( ...urls: string[] ) =>
+			urls.map( ( url ) => `<a href="${ url }">x</a>` ).join( ' ' );
+		expect(
+			linkChange( links( '/a', '/a', '/b' ), links( '/a', '/b', '/b' ) )
+		).toEqual( [ { label: 'Change link:', value: '/a → /b' } ] );
+		// Swapped targets are a change too.
+		expect(
+			linkChange( links( '/a', '/b' ), links( '/b', '/a' ) )
+		).toEqual( [ { label: 'Change link:', value: '/a, /b → /b, /a' } ] );
+	} );
+
+	it( 'counts a whitespace run longer than the quote cap', () => {
+		const spaces = ( count: number ) => ' '.repeat( count );
+		const inline = ( op: object ) =>
+			summarizeOperations( [
+				{ type: 'inline-suggestion', attribute: 'content', ...op },
+			] );
+		expect(
+			inline( { suggestionType: 'add', text: spaces( 121 ) } )
+		).toEqual( [ { label: 'Add:', value: '121 spaces' } ] );
+		expect(
+			inline( {
+				suggestionType: 'replace',
+				text: spaces( 61 ),
+				deletedText: 'x',
+			} )
+		).toEqual( [ { label: 'Replace:', value: '“x” → 61 spaces' } ] );
+	} );
+
 	it( 'names the containing block on an insertion inside a container', () => {
 		// A paragraph inserted inside a Group was summarized identically to
 		// one inserted at the top level (F-27, flow ST-14).
