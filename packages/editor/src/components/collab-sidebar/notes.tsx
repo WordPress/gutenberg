@@ -21,6 +21,9 @@ import {
 	type ThreadRecord,
 } from './hooks';
 import { AddNote } from './add-note';
+import { LintThread } from './lint-thread';
+import type { LintItem } from '../document-annotations';
+import type { NoteId } from './utils/types';
 import {
 	DEFAULT_NOTES_FILTERS,
 	filterNotes,
@@ -35,16 +38,19 @@ export function Notes( {
 	sidebarRef,
 	isFloating = false,
 	filters = DEFAULT_NOTES_FILTERS,
+	lintItems = [],
 }: {
 	notes: ThreadRecord[];
 	sidebarRef: RefObject< HTMLElement | null >;
 	isFloating?: boolean;
 	filters?: typeof DEFAULT_NOTES_FILTERS;
+	lintItems?: LintItem[];
 } ) {
 	const { onDiscard } = useNoteActions();
 	const { selectNote } = unlock( useDispatch( editorStore ) );
 	const { getSelectedNote } = unlock( useSelect( editorStore ) );
-	const { toggleBlockHighlight } = useDispatch( blockEditorStore );
+	const { selectBlock, toggleBlockHighlight } =
+		useDispatch( blockEditorStore );
 	const drafts = useContext( NoteDraftsContext );
 	const pickNote = usePickNote( { drafts, onDiscard } );
 
@@ -68,7 +74,7 @@ export function Notes( {
 
 	const relatedBlockElement = useBlockElement( selectedBlockClientId );
 
-	const threads = useMemo( () => {
+	const noteThreads = useMemo( () => {
 		// In floating mode with a pending new note, splice a placeholder
 		// entry at the selected block's position so the board can float it
 		// alongside regular threads.
@@ -104,6 +110,40 @@ export function Notes( {
 		selectedBlockClientId,
 		orderedBlockIds,
 	] );
+
+	const lintItemsById = useMemo(
+		() =>
+			new Map< NoteId, LintItem >(
+				lintItems.map( ( item ) => [ item.id, item ] )
+			),
+		[ lintItems ]
+	);
+
+	// Lint findings ride in the same list as note threads so the floating
+	// board lays both out against their blocks. Cast as the pending "new"
+	// note above does: a board entry needs an `id` and a `blockClientId`,
+	// not a whole comment record.
+	const lintThreads = useMemo(
+		() =>
+			lintItems.map(
+				( item ) =>
+					( {
+						...item,
+						blockClientIds: [ item.blockClientId ],
+					} ) as unknown as ThreadRecord
+			),
+		[ lintItems ]
+	);
+
+	const threads = useMemo( () => {
+		// A lint finding carries no author, status or body text for a filter
+		// to match, so a filtered list leaves findings out rather than
+		// letting them through unfiltered.
+		if ( ! lintThreads.length || hasActiveNotesFilters( filters ) ) {
+			return noteThreads;
+		}
+		return [ ...noteThreads, ...lintThreads ];
+	}, [ noteThreads, lintThreads, filters ] );
 
 	const isFiltered = hasActiveNotesFilters( filters );
 	const debouncedSpeak = useDebounce( speak, 500 );
@@ -174,8 +214,27 @@ export function Notes( {
 			return;
 		}
 
-		const currentIndex = threads.findIndex( ( t ) => t.id === thread.id );
 		const isSelfTarget = event.currentTarget === event.target;
+
+		const lintItem = lintItemsById.get( thread.id );
+		if ( lintItem && isSelfTarget ) {
+			// A finding has no discussion to expand: Enter goes to the block
+			// it reports on and Escape drops the highlight. Arrow navigation
+			// between threads falls through to the shared branch below.
+			if ( event.key === 'Enter' || event.key === 'ArrowRight' ) {
+				if ( lintItem.blockClientId ) {
+					selectBlock( lintItem.blockClientId, null );
+					toggleBlockHighlight( lintItem.blockClientId, true );
+				}
+				return;
+			}
+			if ( event.key === 'Escape' ) {
+				if ( lintItem.blockClientId ) {
+					toggleBlockHighlight( lintItem.blockClientId, false );
+				}
+				return;
+			}
+		}
 
 		if (
 			( event.key === 'Enter' || event.key === 'ArrowRight' ) &&
@@ -197,6 +256,9 @@ export function Notes( {
 			}
 			focusThreadOrAdjacent( thread, thread );
 		} else if ( isSelfTarget ) {
+			const currentIndex = threads.findIndex(
+				( t ) => t.id === thread.id
+			);
 			const targetIndex = {
 				ArrowDown: Math.min( currentIndex + 1, threads.length - 1 ),
 				ArrowUp: Math.max( currentIndex - 1, 0 ),
@@ -266,47 +328,69 @@ export function Notes( {
 						clientIds={ selectedBlockClientIds }
 					/>
 				) }
-				{ threads.map( ( thread, index ) => (
-					<Fragment key={ thread.id }>
-						{ index === firstResolvedIndex && (
-							<Stack
-								direction="row"
-								align="center"
-								justify="center"
-								gap="sm"
-								className="editor-collab-sidebar-panel__status-separator"
-							>
-								<Text variant="heading-sm" render={ <p /> }>
-									{ __( 'Resolved' ) }
-								</Text>
-							</Stack>
-						) }
-						<NoteThread
-							note={ thread }
-							focusThreadOrAdjacent={ focusThreadOrAdjacent }
-							isSelected={ selectedNote === thread.id }
-							expandReplies={ expandReplies }
-							sidebarRef={ sidebarRef }
-							floating={
-								isFloating
-									? {
-											y: notePositions[ thread.id ],
-											height: heights[ thread.id ],
-											registerThread,
-											unregisterThread,
-										}
-									: undefined
+				{ threads.map( ( thread, index ) => {
+					const lintItem = lintItemsById.get( thread.id );
+					const floating = isFloating
+						? {
+								y: notePositions[ thread.id ],
+								height: heights[ thread.id ],
+								registerThread,
+								unregisterThread,
 							}
-							onKeyDown={ ( event ) =>
-								navigate(
-									event,
-									thread,
-									selectedNote === thread.id
-								)
-							}
-						/>
-					</Fragment>
-				) ) }
+						: undefined;
+					return (
+						<Fragment key={ thread.id }>
+							{ index === firstResolvedIndex && (
+								<Stack
+									direction="row"
+									align="center"
+									justify="center"
+									gap="sm"
+									className="editor-collab-sidebar-panel__status-separator"
+								>
+									<Text variant="heading-sm" render={ <p /> }>
+										{ __( 'Resolved' ) }
+									</Text>
+								</Stack>
+							) }
+							{ lintItem ? (
+								<LintThread
+									item={ lintItem }
+									// A finding is never the selected note;
+									// it reads as current while you're on
+									// the block it reports on.
+									isSelected={
+										!! lintItem.blockClientId &&
+										lintItem.blockClientId ===
+											selectedBlockClientId
+									}
+									floating={ floating }
+									onKeyDown={ ( event ) =>
+										navigate( event, thread, false )
+									}
+								/>
+							) : (
+								<NoteThread
+									note={ thread }
+									focusThreadOrAdjacent={
+										focusThreadOrAdjacent
+									}
+									isSelected={ selectedNote === thread.id }
+									expandReplies={ expandReplies }
+									sidebarRef={ sidebarRef }
+									floating={ floating }
+									onKeyDown={ ( event ) =>
+										navigate(
+											event,
+											thread,
+											selectedNote === thread.id
+										)
+									}
+								/>
+							) }
+						</Fragment>
+					);
+				} ) }
 			</Stack>
 		</>
 	);

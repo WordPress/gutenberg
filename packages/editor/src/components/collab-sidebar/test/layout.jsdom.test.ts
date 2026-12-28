@@ -264,4 +264,25 @@ describe( 'getThreadLayout', () => {
 		expect( positions ).toEqual( { 1: 334, new: 234 } );
 		expect( positions[ 1 ] ).toBeGreaterThan( blockRects[ 1 ].top - 50 );
 	} );
+
+	it( 'falls back to a measurable thread when the selected one has no rect', () => {
+		const { positions } = getThreadLayout( {
+			threads: [ { id: 1 }, { id: 2 }, { id: 3 } ],
+			// Thread 3 is selected but unmeasurable: its block has left the
+			// canvas, or hasn't been measured yet.
+			selectedNoteId: 3,
+			blockRects: {
+				1: makeRect( 100 ),
+				2: makeRect( 300 ),
+			},
+			heights: { 1: 50, 2: 50, 3: 50 },
+			scrollTop: 0,
+		} );
+
+		// The measurable threads still get laid out, rather than the whole
+		// board collapsing to no positions at all.
+		// 1 (anchor): 100 - 16 = 84
+		// 2:          300 - 16 = 284
+		expect( positions ).toEqual( { 1: 84, 2: 284 } );
+	} );
 } );
