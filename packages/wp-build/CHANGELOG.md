@@ -2,10 +2,6 @@
 
 ## Unreleased
 
-### Bug Fixes
-
--   Fail the build if the Sass compiler exits during compilation ([#89141](https://github.com/WordPress/gutenberg/pull/89141)).
-
 ## 0.30.0 (2026-12-16)
 
 ### Enhancements
