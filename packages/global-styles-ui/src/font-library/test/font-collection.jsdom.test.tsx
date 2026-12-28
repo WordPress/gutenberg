@@ -79,30 +79,35 @@ describe( 'FontCollection', () => {
 	} );
 
 	it( 'announces the current page when navigating the font results', () => {
-		vi.stubGlobal( 'innerHeight', 500 );
-		try {
-			renderFontCollection();
+		// Use a larger collection to exercise pagination without mocking layout.
+		vi.mocked( useEntityRecord ).mockReturnValue( {
+			record: {
+				...collection,
+				font_families: Array.from( { length: 30 }, ( _, index ) =>
+					makeFont( `Font ${ index + 1 }`, 'serif' )
+				),
+			},
+			isResolving: false,
+		} as never );
+		renderFontCollection();
 
-			expect( speak ).not.toHaveBeenCalled();
+		const pageCount = screen.getByText( /^of \d+$/ );
+		const totalPages = pageCount.textContent?.replace( 'of ', '' );
+		expect( Number( totalPages ) ).toBeGreaterThanOrEqual( 3 );
+		expect( speak ).not.toHaveBeenCalled();
 
-			fireEvent.click(
-				screen.getByRole( 'button', { name: 'Next page' } )
-			);
-			expect( speak ).toHaveBeenLastCalledWith( 'Page 2 of 3' );
+		const nextPage = screen.getByRole( 'button', { name: 'Next page' } );
+		fireEvent.click( nextPage );
+		expect( speak ).toHaveBeenLastCalledWith( `Page 2 of ${ totalPages }` );
 
-			fireEvent.click(
-				screen.getByRole( 'button', { name: 'Next page' } )
-			);
-			expect( speak ).toHaveBeenLastCalledWith( 'Page 3 of 3' );
+		fireEvent.click( nextPage );
+		expect( speak ).toHaveBeenLastCalledWith( `Page 3 of ${ totalPages }` );
 
-			fireEvent.click(
-				screen.getByRole( 'button', { name: 'Previous page' } )
-			);
-			expect( speak ).toHaveBeenLastCalledWith( 'Page 2 of 3' );
-			expect( speak ).toHaveBeenCalledTimes( 3 );
-		} finally {
-			vi.unstubAllGlobals();
-		}
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Previous page' } )
+		);
+		expect( speak ).toHaveBeenLastCalledWith( `Page 2 of ${ totalPages }` );
+		expect( speak ).toHaveBeenCalledTimes( 3 );
 	} );
 
 	it( 'announces the number of fonts matching a search', async () => {
