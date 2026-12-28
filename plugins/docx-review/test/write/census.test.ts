@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { fromWordPress } from '../../src/core/from-wordpress.ts';
 import { readDocxWithSource } from '../../src/core/read.ts';
+import { attr } from '../../src/core/xml.ts';
 import type { XmlElement } from '../../src/core/xml.ts';
 import {
 	census,
@@ -69,6 +70,12 @@ const compare = (
 		isShown: () => true,
 		isReshaped: () => false,
 		isUnedited: () => false,
+		isRemoved: () => false,
+		isShaped: () => false,
+		isSettled: () => false,
+		isTold: () => false,
+		formats: new Set< string >(),
+		opened: new Set< string >(),
 		comments: new Set< string >(),
 		hasSameLists: true,
 		hasSameObjects: false,
@@ -229,19 +236,38 @@ describe( 'the last comparison of a file with the original', () => {
 		);
 	} );
 
-	it( 'does not let one notice stand for several losses', () => {
-		const told = {
-			severity: 'lost',
-			code: 'nested-change',
-			message: '',
-			count: 1,
-		} as const;
-		const miss = ( count: number ) =>
-			censusNotice(
-				[ { kind: 'change', count, near: 'One' } ],
-				[ told ]
-			);
-		assert.deepEqual( miss( 1 ), [] );
-		assert.equal( miss( 2 )[ 0 ]?.code, 'not-kept' );
+	it( 'does not repeat what is told, and says the rest', () => {
+		const body = ( text: string ) => `<w:p>${ text }</w:p>`;
+		const both = body(
+			`<w:ins w:id="4" ${ BY }>${ run(
+				'One',
+				'<w:sz w:val="40"/>'
+			) }</w:ins><w:ins w:id="5" ${ OTHER }>${ run( ' Two' ) }</w:ins>`
+		);
+		const idOf = ( change: XmlElement ) => attr( change, 'w:id' );
+		const kindsOf = ( isTold: ( change: XmlElement ) => boolean ) =>
+			compare( body( run( 'One Two' ) ), both, {
+				isHidden: () => true,
+				isShown: () => false,
+				isTold,
+			} ).map( ( { kind, count } ) => [ kind, count ] );
+		assert.deepEqual(
+			kindsOf( () => true ),
+			[ [ 'text-format', 1 ] ]
+		);
+		assert.deepEqual(
+			kindsOf( ( change ) => idOf( change ) === '4' ),
+			[
+				[ 'text-format', 1 ],
+				[ 'change', 1 ],
+			]
+		);
+		assert.deepEqual(
+			compare( body( run( 'One Two' ) ), both, {
+				isTold: () => true,
+				formats: new Set( [ '<w:sz w:val="40"/>' ] ),
+			} ),
+			[]
+		);
 	} );
 } );

@@ -8,7 +8,8 @@
  * (fields, bookmarks, embedded objects) stays where it was; only new text gets
  * new runs, which take the properties of the text beside them.
  */
-import { diffWords } from './diff.ts';
+import { diffWords, words } from './diff.ts';
+import { addTo } from './write-lists.ts';
 import {
 	attributeOf,
 	formatOf,
@@ -61,6 +62,39 @@ export interface NextParagraph {
 	base?: number;
 	/** Extra XML before the token with this index (comment ranges). */
 	anchors?: Array< { at: number; xml: string } >;
+	/** What the block said when the file was imported. */
+	former?: () => Pick< FormerText, 'tokens' | 'places' > | undefined;
+	/** Whether it is a heading, which does not show that text is bold. */
+	isHeading?: boolean;
+}
+
+export interface FormerText {
+	tokens: Token[];
+	/** For each token there is now, the one it was or that was in its place. */
+	places: Array< number | undefined >;
+	/** How many are still there. */
+	kept: number;
+}
+
+/**
+ * Lines up what a block says with what it said.
+ * @param tokens What it said.
+ * @param now
+ */
+export function formerText( tokens: Token[], now: Token[] ): FormerText {
+	const matches = diffWords( tokens.map( keyOf ), now.map( keyOf ) );
+	const places: FormerText[ 'places' ] = now.map( () => undefined );
+	let [ x, y ] = [ 0, 0 ];
+	for ( const [ i, j ] of [ ...matches, [ tokens.length, now.length ] ] ) {
+		if ( x < i ) {
+			places.fill( x, y, j );
+		}
+		if ( j < now.length ) {
+			places[ j ] = i;
+		}
+		[ x, y ] = [ i + 1, j + 1 ];
+	}
+	return { tokens, places, kept: matches.length };
 }
 
 export interface PictureChange {
@@ -114,6 +148,10 @@ export interface RunContext {
 	 */
 	picture: ( xml: string, change: PictureChange ) => string | undefined;
 	freshId: () => string;
+	/** Whether a suggestion was in the file when it was imported. */
+	isFromFile: ( id: string ) => boolean;
+	/** The text before what is written anew was taken out. */
+	originals: () => Originals;
 	/** Changes on paragraph marks of the file that are in the new one. */
 	marks: Set< XmlElement >;
 	/** Hears of text that is now marked as inserted or deleted. */
@@ -155,8 +193,9 @@ interface Atom {
 	chain: Wrapper[];
 	paragraph: number;
 	field?: Field;
-	/** The character of the imported block that shows it. */
+	/** The character of the imported block that shows it, and its place. */
 	token?: Token;
+	at?: number;
 	before?: Status;
 	/** Suggestions on it now; unset when the text is gone. */
 	after?: Status;
@@ -538,6 +577,192 @@ function decideFields( atoms: Atom[], onField: () => void ) {
 	}
 }
 
+/**
+ * Reads a paragraph, and finds the characters that its block shows.
+ * @param paragraph
+ * @param index
+ */
+function alignAtoms( paragraph: BaseParagraph, index: number ): Atom[] {
+	const own = readAtoms( paragraph.source, index );
+	const visible = own.filter( ( atom ) => atom.text );
+	for ( const [ x, y ] of diffWords(
+		visible.map( ( atom ) => letter( atom.text ) ),
+		paragraph.tokens.map( ( token, i, tokens ) => {
+			if ( startsPicture( token, tokens[ i - 1 ] ) ) {
+				return OBJECT;
+			}
+			return token.marks.some( isPlaceholder )
+				? ''
+				: letter( token.text );
+		} )
+	) ) {
+		const atom = visible[ x ];
+		atom.at = y;
+		atom.token = paragraph.tokens[ y ];
+		atom.before = paragraph.status( atom.token );
+	}
+	return own;
+}
+
+const isSpace = ( token?: Token ) =>
+	!! token && ! token.object && /^\s$/.test( token.text );
+
+/**
+ * The text of a file before anything of it was taken out to be written anew.
+ * Text that is written again looks as it did there.
+ */
+export class Originals {
+	private paragraphs: BaseParagraph[];
+	private words: Array< { text: string; at: number; paragraph: number } > =
+		[];
+	private places = new Map< string, number[] >();
+	private atoms = new Map< number, Map< number, Atom > >();
+
+	private readEarlier?: () => BaseParagraph[];
+	private earlier?: Originals;
+
+	/**
+	 * @param paragraphs
+	 * @param readEarlier Where to look for text that is not there.
+	 */
+	constructor(
+		paragraphs: BaseParagraph[],
+		readEarlier?: () => BaseParagraph[]
+	) {
+		this.paragraphs = paragraphs;
+		this.readEarlier = readEarlier;
+		paragraphs.forEach( ( { tokens }, paragraph ) => {
+			for ( const { text, start } of words( keysOf( tokens ) ) ) {
+				addTo( this.places, text, this.words.length );
+				this.words.push( { text, at: start, paragraph } );
+			}
+		} );
+	}
+
+	/**
+	 * Finds the same text in the file.
+	 * @param tokens
+	 * @param among  Places of the characters to look for.
+	 */
+	find(
+		tokens: Token[],
+		among: Set< number | undefined >
+	): Map< number, Atom > {
+		const result = new Map< number, Atom >();
+		const copies = words( keysOf( tokens ) ).filter(
+			( { start, length } ) =>
+				Array.from( { length }, ( _, t ) => start + t ).some( ( t ) =>
+					among.has( t )
+				)
+		);
+		const isThere = ( i: number ) => {
+			const word = this.words[ i ];
+			return !! word && this.atomsOf( word.paragraph ).has( word.at );
+		};
+		const lengthOf = ( i: number, k: number ) => {
+			let size = 0;
+			while (
+				size < 12 &&
+				copies[ k + size ] &&
+				this.words[ i + size ]?.text === copies[ k + size ].text &&
+				isThere( i + size )
+			) {
+				size++;
+			}
+			return size;
+		};
+		let last = -1;
+		copies.forEach( ( { start, length, text }, k ) => {
+			if (
+				last < 0 ||
+				this.words[ last + 1 ]?.text !== text ||
+				! isThere( last + 1 )
+			) {
+				let most = 0;
+				for ( const i of this.places.get( text )?.slice( 0, 50 ) ??
+					[] ) {
+					const size = lengthOf( i, k );
+					if ( size > most ) {
+						most = size;
+						last = i;
+					}
+				}
+				if ( ! most ) {
+					last = -1;
+					return;
+				}
+			} else {
+				last++;
+			}
+			const { at, paragraph } = this.words[ last ];
+			const atoms = this.atomsOf( paragraph );
+			for (
+				let t = 0;
+				t < length || isSpace( tokens[ start + t ] );
+				t++
+			) {
+				const atom = atoms.get( at + t );
+				if ( t >= length && ! isSpace( atom?.token ) ) {
+					break;
+				}
+				if ( atom ) {
+					result.set( start + t, atom );
+				}
+			}
+		} );
+		const missing = new Set( among );
+		for ( const at of result.keys() ) {
+			missing.delete( at );
+		}
+		if ( missing.size && this.readEarlier ) {
+			this.earlier ??= new Originals( this.readEarlier() );
+			for ( const [ at, atom ] of this.earlier.find( tokens, missing ) ) {
+				if ( ! result.has( at ) ) {
+					result.set( at, atom );
+				}
+			}
+		}
+		return result;
+	}
+
+	private atomsOf( paragraph: number ): Map< number, Atom > {
+		let atoms = this.atoms.get( paragraph );
+		if ( ! atoms ) {
+			atoms = new Map();
+			for ( const atom of alignAtoms(
+				this.paragraphs[ paragraph ],
+				paragraph
+			) ) {
+				if ( atom.at !== undefined ) {
+					atoms.set( atom.at, atom );
+				}
+			}
+			this.atoms.set( paragraph, atoms );
+		}
+		return atoms;
+	}
+}
+
+/**
+ * The character of a heading as a paragraph would show it.
+ * @param atom
+ * @param atom.run
+ * @param atom.token
+ */
+function withBold( { run, token }: Atom ): Token {
+	const bold = child( child( run, 'w:rPr' ), 'w:b' );
+	const isOn =
+		!! bold &&
+		! formatOf( token!.marks ).bold &&
+		! /^(?:0|false|off)$/.test( attr( bold, 'w:val' ) ?? '' );
+	return isOn
+		? {
+				...token!,
+				marks: [ { tag: 'strong', attrs: [] }, ...token!.marks ],
+			}
+		: token!;
+}
+
 /** Marks a position whose character is new. */
 const NEW = -1;
 /** Marks a character the import made up; the file has no text for it. */
@@ -565,26 +790,12 @@ export function writeRuns(
 	/** Index of the atom that shows each base token. */
 	const atomOf: number[] = [];
 	base.forEach( ( paragraph, index ) => {
-		const own = readAtoms( paragraph.source, index );
-		const visible = own.filter( ( atom ) => atom.text );
-		const positions = new Map( own.map( ( atom, i ) => [ atom, i ] ) );
-		for ( const [ x, y ] of diffWords(
-			visible.map( ( atom ) => letter( atom.text ) ),
-			paragraph.tokens.map( ( token, i, tokens ) => {
-				if ( startsPicture( token, tokens[ i - 1 ] ) ) {
-					return OBJECT;
-				}
-				return token.marks.some( isPlaceholder )
-					? ''
-					: letter( token.text );
-			} )
-		) ) {
-			const atom = visible[ x ];
-			atomOf[ baseTokens.length + y ] =
-				atoms.length + positions.get( atom )!;
-			atom.token = paragraph.tokens[ y ];
-			atom.before = paragraph.status( atom.token );
-		}
+		const own = alignAtoms( paragraph, index );
+		own.forEach( ( { at }, i ) => {
+			if ( at !== undefined ) {
+				atomOf[ baseTokens.length + at ] = atoms.length + i;
+			}
+		} );
 		appendAll( atoms, own );
 		paragraphEnd.push( atoms.length );
 		appendAll( baseTokens, paragraph.tokens );
@@ -694,6 +905,51 @@ export function writeRuns(
 		);
 	} );
 	decideFields( atoms, context.onField );
+	/** The characters of the file that new ones are copies of, or replace. */
+	const twins = new Map< number, Atom >();
+	next.forEach( ( { former, tokens, status, isHeading }, index ) => {
+		const from = starts[ index ];
+		const isOpen = ( i: number ) =>
+			source[ from + i ] === NEW && ! twins.has( from + i );
+		const search = ( old: Token[], places: FormerText[ 'places' ] ) => {
+			const wanted = new Set(
+				places.filter( ( _place, i ) => isOpen( i ) )
+			);
+			wanted.delete( undefined );
+			const found = wanted.size
+				? context.originals().find( old, wanted )
+				: new Map< number, Atom >();
+			places.forEach( ( place, i ) => {
+				const atom = found.get( place ?? -1 );
+				if ( atom && isOpen( i ) ) {
+					twins.set(
+						from + i,
+						isHeading ? atom : { ...atom, token: withBold( atom ) }
+					);
+				}
+			} );
+		};
+		if ( ! tokens.some( ( _token, i ) => isOpen( i ) ) ) {
+			return;
+		}
+		const old = former?.();
+		if ( old ) {
+			search( old.tokens, old.places );
+		}
+		// Text with a change of the file was taken out to be written anew.
+		search(
+			tokens,
+			tokens.map( ( token, i ) => {
+				const { inserts, deletes, formats } = status( token );
+				return isOpen( i ) &&
+					[ ...inserts, ...deletes, ...formats ].some( ( id ) =>
+						context.isFromFile( id )
+					)
+					? i
+					: undefined;
+			} )
+		);
+	} );
 
 	const writer = new RunWriter( context );
 	let cursor = 0;
@@ -822,7 +1078,8 @@ export function writeRuns(
 						status,
 						previous,
 						following[ i ],
-						gone
+						gone,
+						twins.get( from + i )
 					)
 				);
 				return;
@@ -997,13 +1254,15 @@ class RunWriter {
 	 * @param left
 	 * @param right
 	 * @param replaced A character that was in its place.
+	 * @param twin     The character of the file that shows the same text.
 	 */
 	added(
 		token: Token,
 		status: Status,
 		left: Atom | undefined,
 		right: Atom | undefined,
-		replaced?: Atom
+		replaced?: Atom,
+		twin?: Atom
 	): Piece {
 		const format = formatOf( token.marks );
 		const same = ( atom?: Atom ) =>
@@ -1067,10 +1326,19 @@ class RunWriter {
 		const usable = ( atom?: Atom ) => !! atom && ! atom.token!.object;
 		const neighbours = [ left, right ].filter( usable ) as Atom[];
 		// Letters typed next to a symbol are not symbols.
-		const former =
-			usable( replaced ) && ! hasSymbolFont( replaced!.run )
-				? replaced
+		const isSameRun =
+			!! twin?.run &&
+			!! replaced?.run &&
+			slice( twin.run ) === slice( replaced.run );
+		const own =
+			usable( twin ) && isText( twin!.item ) && ! isSameRun
+				? twin
 				: undefined;
+		const former =
+			own ??
+			( usable( replaced ) && ! hasSymbolFont( replaced!.run )
+				? replaced
+				: undefined );
 		const model =
 			former ??
 			neighbours.find( ( { run } ) => ! hasSymbolFont( run ) ) ??
@@ -1080,26 +1348,41 @@ class RunWriter {
 		const isChanged = former
 			? ! formats.length || status.formats.length > 0
 			: false;
+		// The copy of a changed text has another number for the same change.
+		const isCopied =
+			!! own &&
+			formats.length > 0 &&
+			status.formats.length > 0 &&
+			!! child( child( own.run, 'w:rPr' ), 'w:rPrChange' );
 		const object = token.object && this.context.object( token.object );
+		const properties =
+			object?.properties ??
+			this.formatted(
+				model ? child( model.run, 'w:rPr' ) : this.fallback,
+				model ? formatOf( model.token!.marks ) : {},
+				format,
+				isCopied
+					? undefined
+					: status.formats.find(
+							( item ) => ! formats.includes( item )
+						),
+				isChanged,
+				[
+					'webHidden',
+					'specVanish',
+					...( hasSymbolFont( model?.run ) ? [ 'rFonts' ] : [] ),
+				],
+				!! former
+			);
 		return {
 			chain,
-			properties:
-				object?.properties ??
-				this.formatted(
-					model ? child( model.run, 'w:rPr' ) : this.fallback,
-					model ? formatOf( model.token!.marks ) : {},
-					format,
-					status.formats.find(
-						( item ) => ! formats.includes( item )
-					),
-					isChanged,
-					[
-						'webHidden',
-						'specVanish',
-						...( hasSymbolFont( model?.run ) ? [ 'rFonts' ] : [] ),
-					],
-					!! former
-				),
+			properties: own
+				? properties.replace(
+						/(rPrChange\b[^>]*?\s[\w.-]*:?id=)(["'])[^"']*\2/,
+						( _all, start ) =>
+							`${ start }"${ this.context.freshId() }"`
+					)
+				: properties,
 			...( object ? { content: object.content } : { text: token.text } ),
 			untouched: false,
 		};

@@ -56,10 +56,22 @@ export interface CensusInput {
 	isHidden: ( change: XmlElement ) => boolean;
 	/** Whether the post still shows a change of the original. */
 	isShown: ( change: XmlElement ) => boolean;
+	/** Whether another notice says that a change of the original is gone. */
+	isTold: ( change: XmlElement ) => boolean;
+	/** Embedded files whose text is in the document now, by relationship. */
+	opened: Set< string | undefined >;
+	/** Settings of text that another notice says are gone, as XML. */
+	formats: Set< string >;
 	/** Whether the post gives a paragraph of the original another look. */
 	isReshaped: ( paragraph: XmlElement ) => boolean;
+	/** Whether nothing is proposed any more for the block an element is in. */
+	isSettled: ( node: XmlElement ) => boolean;
 	/** Whether the post still has the block of an element as it was. */
 	isUnedited: ( element: XmlElement ) => boolean;
+	/** Whether the post no longer has the block or row an element is in. */
+	isRemoved: ( element: XmlElement ) => boolean;
+	/** Whether a row in the post has the same cells, whatever their text. */
+	isShaped: ( row: XmlElement ) => boolean;
 	/** Ids of comments that nobody changed. */
 	comments: Set< string >;
 	/** Whether the lists that are left count in the same way. */
@@ -132,6 +144,13 @@ const valueOf = ( element: XmlElement ): string =>
 const LOOSE =
 	/^(?:w:(?:proofErr|lastRenderedPageBreak|fldChar|instrText|delInstrText|bookmark\w+|comment\w+|perm\w+|(?:moveFrom|moveTo)Range\w+))$/;
 
+/** Whether text was moved is held against the original on its own. */
+const WRITTEN: Record< string, string > = {
+	'w:moveFrom': 'w:del',
+	'w:moveTo': 'w:ins',
+	'w:delText': 'w:t',
+};
+
 /**
  * All that an element says, whatever the numbers in it are.
  * @param element
@@ -144,14 +163,29 @@ function meaningOf(
 	isOver: ( element: XmlElement ) => boolean = () => false
 ): string {
 	const { tag, parent } = element;
-	const isMark = CHANGE.test( tag ) && parent?.tag === 'w:rPr';
 	if (
 		LOOSE.test( tag ) ||
-		isMark ||
+		// The mark of a paragraph is looked at on its own.
+		( CHANGE.test( tag ) && parent?.tag === 'w:rPr' ) ||
 		( tag === 'w:numPr' && isOver( element ) )
 	) {
 		return '';
 	}
+	// A run that held the number of a comment says nothing without it.
+	if (
+		tag === 'w:r' &&
+		childElements( element ).length &&
+		childElements( element ).every( ( item ) =>
+			/^w:(?:rPr|commentReference)$/.test( item.tag )
+		)
+	) {
+		return '';
+	}
+	const inner = isOver( element )
+		? ''
+		: childElements( element )
+				.map( ( item ) => meaningOf( item, targetOf, isOver ) )
+				.join( '' );
 	const own = element.attributes
 		.filter(
 			( { name } ) =>
@@ -174,16 +208,11 @@ function meaningOf(
 		)
 		.sort()
 		.join( '' );
-	const inner = isOver( element )
-		? ''
-		: childElements( element )
-				.map( ( item ) => meaningOf( item, targetOf, isOver ) )
-				.join( '' );
 	const text = childElements( element ).length ? '' : textContent( element );
 	// Properties without anything in them say nothing.
 	return /Pr$|^w:r(?:Fonts)?$/.test( tag ) && ! own && ! inner
 		? ''
-		: `<${ tag }${ own }>${ text }${ inner }</>`;
+		: `<${ WRITTEN[ tag ] ?? tag }${ own }>${ text }${ inner }</>`;
 }
 
 /**
@@ -217,6 +246,12 @@ const madeBy = ( change: XmlElement ) =>
 	`${ change.tag }|${ attr( change, 'w:author' ) ?? '' }|${
 		attr( change, 'w:date' ) ?? ''
 	}`;
+
+/**
+ * Without what kind of change it is.
+ * @param change
+ */
+const authorOf = ( change: string ) => change.replace( /^[^|]*/, '' );
 
 const isOn = ( element: XmlElement | undefined ) =>
 	!! element && ! /^(?:0|false|off)$/.test( attr( element, 'w:val' ) ?? '' );
@@ -317,9 +352,21 @@ class Story {
 		if ( CHANGE.test( element.tag ) ) {
 			own.push( element );
 		}
+		const rows =
+			element.tag === 'w:tbl' &&
+			this.input.decided.size > 0 &&
+			! childElements( element ).some( ( { tag } ) =>
+				/^w:(?:sdt|customXml|ins|del)$/.test( tag )
+			)
+				? childElements( element, 'w:tr' )
+				: [];
 		const result =
 			own.some( goes ) ||
-			( !! element.parent && this.vanishes( element.parent ) );
+			( !! element.parent && this.vanishes( element.parent ) ) ||
+			( rows.length > 0 &&
+				rows.every( ( row ) =>
+					childElements( child( row, 'w:trPr' ) ).some( goes )
+				) );
 		this.vanishing.set( element, result );
 		return result;
 	}
@@ -364,7 +411,7 @@ class Story {
 			element,
 			( id ) => targets.get( id )?.target ?? id,
 			( { tag } ) =>
-				( element.tag === 'w:tbl' && tag === 'w:p' ) ||
+				( /^w:(?:tbl|tr)$/.test( element.tag ) && tag === 'w:p' ) ||
 				( tag === 'w:numPr' && ! this.input.hasSameLists )
 		);
 	}
@@ -509,10 +556,17 @@ class Story {
 						isOriginal && input.decided.has( element );
 					const isMove = /move/.test( tag );
 					const own = isOriginal ? [ TRACKED ] : [];
-					if ( ! isOriginal || input.isHidden( element ) ) {
+					const isTold = isOriginal && input.isTold( element );
+					if (
+						! isOriginal ||
+						( input.isHidden( element ) && ! isTold )
+					) {
 						own.push( `change\t${ madeBy( element ) }` );
 					}
-					if ( ! isOriginal || input.isShown( element ) ) {
+					if (
+						! isOriginal ||
+						( input.isShown( element ) && ! isTold )
+					) {
 						own.push( `proposal\t${ proposedBy( element ) }` );
 					}
 					if ( isMove ) {
@@ -544,7 +598,9 @@ class Story {
 		const looks = [ ...around ];
 		const change = child( rPr, 'w:rPrChange' );
 		const isFree =
-			!! change && this.isOriginal && this.input.decided.has( change );
+			!! change &&
+			this.isOriginal &&
+			( this.input.decided.has( change ) || this.input.isTold( change ) );
 		if (
 			change &&
 			! isFree &&
@@ -575,7 +631,10 @@ class Story {
 			} else if (
 				! PLAIN_PART.test( item.tag ) &&
 				// One that only had a hint for the choice of a font.
-				valueOf( item ) !== 'w:rFonts'
+				valueOf( item ) !== 'w:rFonts' &&
+				! (
+					this.isOriginal && this.input.formats.has( sliceOf( item ) )
+				)
 			) {
 				looks.push( `text-format\t${ valueOf( item ) }` );
 			}
@@ -706,31 +765,6 @@ class Story {
 		}
 	}
 
-	/** What makes tables look as they do, besides their text. */
-	*properties(): Generator< XmlElement > {
-		for ( const table of descendants(
-			this.index.parts[ this.part ].root,
-			'w:tbl'
-		) ) {
-			if ( this.vanishes( table ) ) {
-				continue;
-			}
-			yield* childElements( child( table, 'w:tblPr' ) ).filter(
-				( { tag } ) => /^w:(?:tblStyle|bidiVisual)$/.test( tag )
-			);
-			for ( const cell of childElements( table, 'w:tr' ).flatMap(
-				( row ) => childElements( row, 'w:tc' )
-			) ) {
-				if ( ! this.vanishes( cell ) ) {
-					yield* childElements( child( cell, 'w:tcPr' ) ).filter(
-						( { tag } ) =>
-							/^w:(?:gridSpan|vMerge|textDirection)$/.test( tag )
-					);
-				}
-			}
-		}
-	}
-
 	everyChange(): XmlElement[] {
 		return [ ...descendants( this.index.parts[ this.part ].root ) ].filter(
 			( { tag } ) => CHANGE.test( tag ) || PROPERTY_CHANGE.test( tag )
@@ -748,6 +782,7 @@ class Story {
 				( ! this.isOriginal ||
 					( this.input.isShown( element ) &&
 						! this.input.decided.has( element ) &&
+						! this.input.isTold( element ) &&
 						! this.vanishes( element.parent! ) ) )
 		);
 	}
@@ -771,8 +806,13 @@ class Story {
 				PROPERTY_CHANGE.test( element.parent?.parent?.tag ?? '' ) ||
 				( this.isOriginal &&
 					( this.input.decided.has( element ) ||
+						this.input.isTold( element ) ||
 						this.vanishes( element.parent! ) ||
-						this.goesWithMark( element ) ) )
+						this.goesWithMark( element ) ||
+						this.input.isRemoved( element ) ||
+						// Only some paragraphs of a move can be decided.
+						( /move/.test( element.tag ) &&
+							this.input.isSettled( element ) ) ) )
 			) {
 				continue;
 			}
@@ -838,8 +878,10 @@ const textOf = ( element: XmlElement | undefined ): string => {
  * Who proposed what and when; whether a text was moved is told elsewhere.
  * @param element
  */
-const proposedBy = ( element: XmlElement ) =>
-	madeBy( element )
+const proposedBy = ( element: XmlElement ) => asText( madeBy( element ) );
+
+const asText = ( change: string ) =>
+	change
 		.replace( /^w:moveFrom\b/, 'w:del' )
 		.replace( /^w:moveTo\b/, 'w:ins' );
 
@@ -966,7 +1008,13 @@ function compareStories(
 				/^(?:character-style|text-format|paragraph)/.test( look ) &&
 				totals.set( look, ( totals.get( look ) ?? 0 ) + sign * size );
 			for ( const { text, looks } of words ) {
-				looks.forEach( ( look ) => add( look, text.trim().length ) );
+				looks.forEach( ( look ) => {
+					add( look, text.trim().length );
+					if ( /^(?:change|proposal|move)/.test( look ) ) {
+						const key = `${ look }\n${ text }`;
+						totals.set( key, ( totals.get( key ) ?? 0 ) + sign );
+					}
+				} );
 			}
 			props.forEach( ( prop ) => add( prop, 1 ) );
 		} );
@@ -986,20 +1034,35 @@ function compareStories(
 		faulty.add( place );
 		report( look, near, place, size );
 	};
+	/** Whose changes the text of a paragraph got when it was written anew. */
+	const rewritten = new Map< number, Set< string > >();
 	const lookFor = ( word: Word, now: Word ) => {
 		if ( word.isFree ) {
 			return;
 		}
-		if ( ! word.looks.has( TRACKED ) ) {
-			for ( const look of now.looks ) {
-				const [ kind, key ] = look.split( '\t' );
-				if ( kind === 'change' && people.has( key ) ) {
-					missing(
-						`spread\t${ key }`,
-						nearOf( word.paragraph ),
-						word.paragraph
-					);
-				}
+		for ( const look of now.looks ) {
+			const [ kind, key ] = look.split( '\t' );
+			if (
+				kind !== 'change' ||
+				! people.has( key ) ||
+				word.looks.has( look ) ||
+				word.looks.has( `proposal\t${ asText( key ) }` ) ||
+				word.looks.has( `move\t${ key }` )
+			) {
+				continue;
+			}
+			rewritten.set(
+				word.paragraph,
+				( rewritten.get( word.paragraph ) ?? new Set() ).add(
+					authorOf( key )
+				)
+			);
+			if ( ! word.looks.has( TRACKED ) ) {
+				missing(
+					`spread\t${ key }`,
+					nearOf( word.paragraph ),
+					word.paragraph
+				);
 			}
 		}
 		for ( const look of word.looks ) {
@@ -1021,6 +1084,11 @@ function compareStories(
 				if ( ! isUnmoved( look, now ) ) {
 					continue;
 				}
+			}
+			// Of text that is there twice, once deleted and once inserted, only
+			// one can have the change.
+			if ( ( totals.get( `${ look }\n${ word.text }` ) ?? -1 ) >= 0 ) {
+				continue;
 			}
 			missing(
 				look.replace( /^proposal/, 'change' ),
@@ -1108,7 +1176,19 @@ function compareStories(
 				! isElsewhere( element ) ) ||
 				( isOnly && hasLostMark( i, j ) ) )
 		) {
-			missing( 'unedited\t', nearOf( i ), i );
+			const bare = ( meaning: string ) =>
+				meaning
+					.replace( /<w:(?:ins|del) [^>]*>/g, '' )
+					.replace( /<\/>/g, '' );
+			const now = after.meaning( after.paragraphs[ j ].element );
+			missing(
+				rewritten.has( i ) &&
+					bare( before.meaning( element ) ) === bare( now )
+					? 'spread\t'
+					: 'unedited\t',
+				nearOf( i ),
+				i
+			);
 		}
 	};
 
@@ -1264,8 +1344,25 @@ function compareStories(
 		missing,
 		( place ) => faulty.has( place ) || missing( 'unedited\t', '', place )
 	);
-	compareChanges( before, after, missing );
-	compareTables( input, before, after, missing );
+	const places = new Map(
+		before.paragraphs.map( ( { element }, place ) => [ element, place ] )
+	);
+	compareChanges( before, after, missing, ( change ) => {
+		let at: XmlElement | undefined = change;
+		while ( at && ! places.has( at ) ) {
+			at = at.parent;
+		}
+		const place = places.get( at! );
+		// The mark that splits two paragraphs is in one of them.
+		return (
+			place !== undefined &&
+			[ -1, 0, 1 ].some( ( next ) =>
+				rewritten
+					.get( place + next )
+					?.has( authorOf( madeBy( change ) ) )
+			)
+		);
+	} );
 	compareUnedited( input, before, after, report );
 }
 
@@ -1295,22 +1392,176 @@ function compareUnedited(
 			missing( key, textOf( own[ 0 ] ), key, gone );
 		}
 	}
-	const now = new Map< string, number >();
-	for ( const table of after.tables() ) {
-		const key = after.meaning( table );
-		now.set( key, ( now.get( key ) ?? 0 ) + 1 );
-	}
-	before.tables().forEach( ( table, i ) => {
-		if ( before.vanishes( table ) || before.isDecided( table ) ) {
-			return;
+	compareRows( input, before, after, missing );
+}
+
+/** A table with what it says besides its text. */
+interface Shape {
+	table: XmlElement;
+	rows: XmlElement[];
+	/** Of the table and all rows. */
+	meaning: string;
+	text: string;
+	place: number;
+}
+
+/**
+ * The rows of a table, but not those of tables in it.
+ * @param table
+ */
+const rowsIn = ( table: XmlElement ): XmlElement[] =>
+	childElements( table ).flatMap( ( item ) => {
+		if ( item.tag === 'w:tr' ) {
+			return [ item ];
 		}
-		const key = before.meaning( table );
-		const left = now.get( key ) ?? 0;
-		now.set( key, left - 1 );
-		if ( left <= 0 && input.isUnedited( table ) ) {
-			missing( 'unedited\t', textOf( table ), `table ${ i }` );
-		}
+		return /^w:(?:sdt|sdtContent|customXml|ins|del|moveFrom|moveTo)$/.test(
+			item.tag
+		)
+			? rowsIn( item )
+			: [];
 	} );
+
+/**
+ * Finds the tables of the first list in the second: the same ones first, then
+ * those with the same text, then those with most words in common.
+ * @param old
+ * @param now
+ */
+function pairTables( old: Shape[], now: Shape[] ): Map< Shape, Shape > {
+	const pairs = new Map< Shape, Shape >();
+	const free = new Set( now );
+	const take = ( shape: Shape, own?: Shape ) => {
+		if ( own ) {
+			pairs.set( shape, own );
+			free.delete( own );
+		}
+	};
+	const nearest = ( place: number, list: Shape[] ) =>
+		list.sort(
+			( a, b ) =>
+				Math.abs( a.place - place ) - Math.abs( b.place - place )
+		)[ 0 ];
+	for ( const isSame of [
+		( a: Shape, b: Shape ) => a.text === b.text && a.meaning === b.meaning,
+		( a: Shape, b: Shape ) => a.text === b.text,
+	] ) {
+		for ( const shape of old ) {
+			if ( ! pairs.has( shape ) ) {
+				take(
+					shape,
+					nearest(
+						shape.place,
+						[ ...free ].filter( ( other ) =>
+							isSame( shape, other )
+						)
+					)
+				);
+			}
+		}
+	}
+	const wordsOf = ( { text }: Shape ) =>
+		new Set( text.match( /[\p{L}\p{N}]+/gu )?.slice( 0, 500 ) );
+	const words = new Map(
+		[ ...free ].map( ( item ) => [ item, wordsOf( item ) ] )
+	);
+	for ( const shape of old ) {
+		if ( pairs.has( shape ) || ! free.size ) {
+			continue;
+		}
+		const own = [ ...wordsOf( shape ) ];
+		const shared = ( item: Shape ) =>
+			own.filter( ( word ) => words.get( item )!.has( word ) ).length;
+		const best = Math.max( ...[ ...free ].map( shared ) );
+		take(
+			shape,
+			nearest(
+				shape.place,
+				[ ...free ].filter( ( item ) => shared( item ) === best )
+			)
+		);
+	}
+	return pairs;
+}
+
+/**
+ * Tables, and of those that were edited the rows and cells, without what is
+ * in the cells.
+ * @param input
+ * @param before
+ * @param after
+ * @param missing
+ */
+function compareRows(
+	input: CensusInput,
+	before: Story,
+	after: Story,
+	missing: Report
+) {
+	const shapesOf = ( story: Story ) =>
+		story.tables().map( ( table, place ): Shape => ( {
+			table,
+			place,
+			rows: rowsIn( table ),
+			meaning: story.meaning( table ),
+			text: textContent( table ),
+		} ) );
+	const old = shapesOf( before ).filter(
+		( { table } ) =>
+			! before.vanishes( table ) && ! input.isRemoved( table )
+	);
+	const pairs = pairTables( old, shapesOf( after ) );
+	for ( const shape of old ) {
+		const { table, rows, meaning, place } = shape;
+		const now = pairs.get( shape );
+		if ( meaning === now?.meaning ) {
+			continue;
+		}
+		if ( input.isUnedited( table ) ) {
+			if ( ! before.isDecided( table ) ) {
+				missing( 'unedited\t', textOf( table ), `table ${ place }` );
+			}
+			continue;
+		}
+		// The table itself, then its rows.
+		const shellOf = ( story: Story, element: XmlElement ) =>
+			element.tag === 'w:tr' ? story.meaning( element ) : '';
+		const kept = rows.filter(
+			( row ) => ! before.vanishes( row ) && ! input.isRemoved( row )
+		);
+		const others = now?.rows ?? [];
+		const found = new Set(
+			diff(
+				kept.map( ( row ) => shellOf( before, row ) ),
+				others.map( ( row ) => shellOf( after, row ) )
+			).map( ( [ x ] ) => x )
+		);
+		kept.forEach( ( row, x ) => {
+			if (
+				! found.has( x ) &&
+				input.isShaped( row ) &&
+				! before.isDecided( row )
+			) {
+				missing(
+					'table\t',
+					textOf( row ),
+					`row ${ place } ${ rows.indexOf( row ) }`
+				);
+			}
+		} );
+		for ( const tag of [ 'w:tblPr', 'w:tblGrid' ] ) {
+			const [ a, b ] = [ table, now?.table ].map( ( item ) =>
+				child( item, tag )
+			);
+			if (
+				a &&
+				! before.isDecided( a ) &&
+				( tag === 'w:tblPr' || kept.every( input.isShaped ) ) &&
+				before.meaning( a ) !== ( b ? after.meaning( b ) : '' )
+			) {
+				missing( 'table\t', textOf( table ), `${ tag } ${ place }` );
+			}
+		}
+	}
 }
 
 /**
@@ -1346,16 +1597,38 @@ const isSame = ( a: Uint8Array | undefined, b: Uint8Array | undefined ) =>
  * @param input.comments
  * @param input.hasSameLists
  * @param input.isUnedited
+ * @param input.opened
  * @param missing
  */
 function compareSetup(
-	{ before, after, decided, comments, hasSameLists, isUnedited }: CensusInput,
+	{
+		before,
+		after,
+		decided,
+		comments,
+		hasSameLists,
+		isUnedited,
+		opened,
+	}: CensusInput,
 	missing: Report
 ) {
+	const embedded = new Set< string | undefined >();
+	if ( opened.size ) {
+		for ( const [ id, { target } ] of before.package.relationships(
+			before.documentPart
+		) ) {
+			if ( opened.has( id ) ) {
+				embedded.add( target );
+			}
+		}
+	}
 	const free = new Set( [ ...decided.keys() ].map( ( { src } ) => src ) );
 	const { partOf } = before;
 	const names = new Set( after.package.names() );
 	for ( const name of before.package.names() ) {
+		if ( embedded.has( name ) ) {
+			continue;
+		}
 		const old = before.parts[ name ]?.root;
 		const now = after.parts[ name ]?.root;
 		if ( ! old || ! now ) {
@@ -1403,7 +1676,27 @@ function compareSetup(
 			continue;
 		}
 		const left = new Set( entriesOf( now ) );
-		if ( entriesOf( old ).some( ( entry ) => ! left.has( entry ) ) ) {
+		// What says where the embedded files are and of what kind goes with them.
+		const isOpened = ( entry: string ) =>
+			opened.size > 0 &&
+			( opened.has( /\bId="([^"]*)"/.exec( entry )?.[ 1 ] ) ||
+				[ ...embedded ].some(
+					( part ) =>
+						entry.includes( `PartName="/${ part }"` ) ||
+						( entry.includes( 'Extension="' ) &&
+							part
+								?.toLowerCase()
+								.endsWith(
+									`.${ /\bExtension="([^"]*)"/
+										.exec( entry )?.[ 1 ]
+										.toLowerCase() }`
+								) )
+				) );
+		if (
+			entriesOf( old ).some(
+				( entry ) => ! left.has( entry ) && ! isOpened( entry )
+			)
+		) {
 			missing( 'setup\t', '', name );
 		}
 	}
@@ -1605,12 +1898,25 @@ function compareBlanks(
 	}
 }
 
-function compareChanges( before: Story, after: Story, missing: Report ) {
+/**
+ * Changes that are not about words.
+ * @param before
+ * @param after
+ * @param missing
+ * @param isRewritten Whether a change is a deletion and an insertion now, by the
+ *                    same author.
+ */
+function compareChanges(
+	before: Story,
+	after: Story,
+	missing: Report,
+	isRewritten: ( change: XmlElement ) => boolean
+) {
 	const now = after.changes();
 	const people = new Set( after.proposals().map( proposedBy ) );
 	for ( const element of before.proposals() ) {
 		const key = proposedBy( element );
-		if ( ! people.has( key ) ) {
+		if ( ! people.has( key ) && ! isRewritten( element ) ) {
 			missing( `change\t${ key }`, textOf( element ), key );
 		}
 	}
@@ -1622,14 +1928,17 @@ function compareChanges( before: Story, after: Story, missing: Report ) {
 		);
 		// One that the post shows can be written in another way, but does not
 		// stand in for one that it does not show.
-		const gone = Math.max(
-			others.length - left.length,
-			Math.min( lost.length, others.length + shown - left.length )
-		);
+		const told = lost.filter( isRewritten ).length;
+		const gone =
+			Math.max(
+				others.length - left.length,
+				Math.min( lost.length, others.length + shown - left.length )
+			) - told;
 		if ( gone <= 0 ) {
 			continue;
 		}
-		const at = lost[ 0 ] ?? others[ 0 ];
+		const at =
+			lost.find( ( item ) => ! isRewritten( item ) ) ?? others[ 0 ];
 		const isMove = key.includes( 'move' );
 		if (
 			isMove &&
@@ -1647,34 +1956,6 @@ function compareChanges( before: Story, after: Story, missing: Report ) {
 			'',
 			gone
 		);
-	}
-}
-
-function compareTables(
-	{ removed }: CensusInput,
-	before: Story,
-	after: Story,
-	missing: Report
-) {
-	if ( removed.tables ) {
-		return;
-	}
-	const count = ( story: Story ) => {
-		const result = new Map< string, number >();
-		for ( const element of story.properties() ) {
-			const key = /Span|Merge/.test( element.tag )
-				? 'span'
-				: valueOf( element );
-			result.set( key, ( result.get( key ) ?? 0 ) + 1 );
-		}
-		return result;
-	};
-	const now = count( after );
-	for ( const [ key, old ] of count( before ) ) {
-		const gone = old - ( now.get( key ) ?? 0 );
-		if ( gone > ( key === 'span' ? removed.spans : 0 ) ) {
-			missing( `table\t${ key }`, '', '', gone );
-		}
 	}
 }
 
@@ -1714,16 +1995,8 @@ const TOLD: Partial< Record< MissKind, string[] > > = {
 	bookmark: [ 'link-target' ],
 	field: [ 'field-text', 'hidden-content', 'label-edit', 'embedded-file' ],
 	link: [ 'field-text', 'link-address', 'link-target' ],
-	'character-style': [ 'text-format' ],
-	'text-format': [ 'text-format' ],
 	floating: [ 'image-edit', 'image' ],
 	drawing: [ 'hidden-content', 'label-edit', 'embedded-file' ],
-	change: [
-		'nested-change',
-		'change-rewritten',
-		'table-rebuilt',
-		'table-format-lost',
-	],
 	move: [ 'move-split' ],
 	table: [ 'table-rebuilt', 'table-edited', 'table-format-lost' ],
 	comment: [ 'comment-anchor' ],

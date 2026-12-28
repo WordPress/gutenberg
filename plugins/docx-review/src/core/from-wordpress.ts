@@ -63,12 +63,20 @@ import { resolveChanges } from './write-resolve.ts';
 import type { Decision } from './write-resolve.ts';
 import {
 	keyOf,
+	formerText,
 	noteKey,
+	Originals,
 	pictureOf,
 	tokensOf,
 	writeRuns,
 } from './write-runs.ts';
-import type { RunContext, Status, Token } from './write-runs.ts';
+import type {
+	BaseParagraph,
+	FormerText,
+	RunContext,
+	Status,
+	Token,
+} from './write-runs.ts';
 import type { FormerRow, Sections } from './write-tables.ts';
 import {
 	editLines,
@@ -76,9 +84,11 @@ import {
 	NONE,
 	plain,
 	rowsKept,
+	rowsLeft,
 	sameButBlanks,
 	tableElements,
 	TableWriter,
+	textsOf,
 	isClosed,
 	keepTablesApart,
 	markChangesOf,
@@ -97,6 +107,7 @@ import {
 	encodeXml,
 	escapeAttribute,
 	escapeText,
+	textContent,
 	XmlError,
 } from './xml.ts';
 import type { XmlElement } from './xml.ts';
@@ -497,6 +508,8 @@ class Exporter {
 	/** The file once they are resolved. */
 	private undecided!: {
 		doc: DocxDocument;
+		index: SourceIndex;
+		leaves: Leaf[];
 		marks: Change[];
 		root: XmlElement;
 		/** Targets of the relationships of the main part. */
@@ -519,6 +532,11 @@ class Exporter {
 		end?: string;
 	} > = [];
 
+	/** Changes and settings of text that a notice says are gone. */
+	private told = new Set< string >();
+	private goneFormats = new Set< string >();
+	private openedChunks = new Set< string | undefined >();
+
 	/** How the file differs from the post, once it is written. */
 	difference?: Difference;
 	/** Places in the post whose suggestions are written anew. */
@@ -529,6 +547,9 @@ class Exporter {
 	private changeKinds = new Map< string, Set< ChangeKind > >();
 	private marks = new Set< XmlElement >();
 	private rewrittenText = new Set< string >();
+	private places?: Map< Leaf, number >;
+	private formerText?: Originals;
+	private shownByKey?: Map< string | undefined, Leaf[] >;
 	/** Formatting of text that is written anew. */
 	private formats = new Set< string >();
 	private reach: number;
@@ -803,6 +824,8 @@ class Exporter {
 		this.applyDecisions();
 		this.moves = movesOf( this.state.doc );
 		this.undecided = {
+			index: this.state.index,
+			leaves: this.state.leaves,
 			doc: this.state.doc,
 			marks: markFormatsOf( this.state.index ),
 			root: this.state.index.parts[ this.state.index.documentPart ].root,
@@ -2061,6 +2084,8 @@ class Exporter {
 			formatBefore: ( status, format ) =>
 				this.formatBefore( Number( status ), format ),
 			joined: this.joinedParagraphs(),
+			isFromFile: ( id ) => this.changeKinds.has( id ),
+			originals: () => this.originalText(),
 			marks: this.marks,
 			onField: () => this.loseFields( 1 ),
 			onMark: ( local, suggestion, text ) =>
@@ -2270,6 +2295,92 @@ class Exporter {
 		return { whole, status };
 	}
 
+	private originalText(): Originals {
+		const { doc, index, leaves } = this.opened;
+		return ( this.formerText ??= new Originals(
+			this.texts( this.undecided ),
+			this.undecided.index === index
+				? undefined
+				: () => this.texts( { doc, index, leaves } )
+		) );
+	}
+
+	/**
+	 * The text blocks of a file, with their paragraphs.
+	 * @param state
+	 * @param state.doc
+	 * @param state.index
+	 * @param state.leaves
+	 */
+	private texts( {
+		doc,
+		index,
+		leaves,
+	}: Pick< State, 'doc' | 'index' | 'leaves' > ): BaseParagraph[] {
+		const tables = new Map< string | undefined, Table >();
+		for ( const block of doc.blocks ) {
+			if ( block.type === 'table' ) {
+				tables.set( block.key, block );
+			}
+		}
+		return leaves.flatMap( ( leaf ) => {
+			const node = index.nodes.get( leaf.key ?? '' );
+			const elements =
+				index.joined.get( leaf.key ?? '' ) ?? ( node ? [ node ] : [] );
+			const table = tables.get( leaf.key );
+			if ( leaf.kind === 'table' && table ) {
+				return textsOf(
+					table,
+					index.nodes,
+					sourcedAttributes( leaf.block )
+				);
+			}
+			return leaf.kind === 'text' && elements.length
+				? {
+						source:
+							elements.length > 1
+								? joinSource( elements )
+								: elements[ 0 ],
+						tokens: leaf.tokens,
+						status: this.statusOf( leaf, String ).status,
+						kept: true,
+					}
+				: [];
+		} );
+	}
+
+	/**
+	 * What a block said when the file was imported.
+	 * @param leaf
+	 */
+	private formerOf( leaf: Leaf ): FormerText | undefined {
+		this.places ??= new Map( this.after.map( ( item, i ) => [ item, i ] ) );
+		if ( ! this.shownByKey ) {
+			this.shownByKey = new Map();
+			for ( const item of this.shown ) {
+				addTo( this.shownByKey, item.key, item );
+			}
+		}
+		const key = this.shownKeys[ this.places.get( leaf ) ?? -1 ];
+		// A block can be there as it was and as somebody proposed it.
+		const versions = ( ( key && this.shownByKey.get( key ) ) || [] )
+			.map( ( { tokens } ) => {
+				const former = formerText( tokens, leaf.tokens );
+				const size = tokens.length + leaf.tokens.length;
+				return { former, share: former.kept / size };
+			} )
+			.sort( ( a, b ) => b.share - a.share );
+		return versions[ 0 ]?.former;
+	}
+
+	private aboutLeaf( leaf: Leaf ) {
+		return {
+			anchors: this.anchors.get( leaf ),
+			former: () => this.formerOf( leaf ),
+			isHeading: !! leaf.format.heading,
+		};
+	}
+
 	/** Replacements that turn the source into the new document. */
 	private writeBody(): Splice[] {
 		const { index } = this.state;
@@ -2408,7 +2519,7 @@ class Exporter {
 						return {
 							tokens: leaf.tokens,
 							status: this.statusOf( leaf, nextId ).status,
-							anchors: this.anchors.get( leaf ),
+							...this.aboutLeaf( leaf ),
 							...( segment && {
 								base: sources.indexOf( segment ),
 							} ),
@@ -2589,7 +2700,7 @@ class Exporter {
 			leaves.map( ( leaf ) => ( {
 				tokens: leaf.tokens,
 				status: this.statusOf( leaf, String ).status,
-				anchors: this.anchors.get( leaf ),
+				...this.aboutLeaf( leaf ),
 			} ) ),
 			this.context( part )
 		);
@@ -2637,7 +2748,7 @@ class Exporter {
 						{
 							tokens: leaf.tokens,
 							status,
-							anchors: this.anchors.get( leaf ),
+							...this.aboutLeaf( leaf ),
 						},
 					],
 					this.context( part )
@@ -2656,6 +2767,7 @@ class Exporter {
 		}
 		const id = chunk && attr( elements[ 0 ], 'r:id' );
 		if ( id ) {
+			this.openedChunks.add( id );
 			this.writer.unrelate( id );
 		}
 	}
@@ -2667,9 +2779,9 @@ class Exporter {
 	private rememberRows( conflicts: Map< XmlElement, Decision > ) {
 		const { nodes } = this.state.index;
 		const identities = this.identities();
-		for ( const { segment, state } of this.items ) {
+		for ( const { segment } of this.items ) {
 			const { table, leaves } = this.segments[ segment ?? -1 ] ?? {};
-			if ( table && state !== 'same' && leaves?.length === 1 ) {
+			if ( table && leaves?.length === 1 ) {
 				appendAll(
 					this.formerRows,
 					formerRowsOf(
@@ -2695,7 +2807,23 @@ class Exporter {
 			this.context( part ),
 			this.state.index.nodes,
 			this.formerRows,
-			( code, message ) => this.lose( code, message )
+			( code, message, changes ) => {
+				if ( ! changes ) {
+					this.lose( code, message );
+					return;
+				}
+				changes.forEach( ( change ) =>
+					this.told.add( nameOf( change ) )
+				);
+				// Every one names other people.
+				const key = `${ code } ${ message }`;
+				this.losses.set( key, {
+					severity: 'lost',
+					code,
+					message,
+					count: ( this.losses.get( key )?.count ?? 0 ) + 1,
+				} );
+			}
 		);
 	}
 
@@ -2757,7 +2885,7 @@ class Exporter {
 						{
 							tokens: leaf.tokens,
 							status,
-							anchors: this.anchors.get( leaf ),
+							...this.aboutLeaf( leaf ),
 							base: 0,
 						},
 					],
@@ -2797,7 +2925,7 @@ class Exporter {
 					leaves.map( ( item, i ) => ( {
 						tokens: item.tokens,
 						status: this.statusOf( item, this.identityOf ).status,
-						anchors: this.anchors.get( item ),
+						...this.aboutLeaf( item ),
 						...( ! i && { base: 0 } ),
 					} ) ),
 					this.context( part )
@@ -2866,10 +2994,7 @@ class Exporter {
 						tokens: own.tokens,
 						status: ( token ) => join( extra, status( token ) ),
 						base: 0,
-						anchors:
-							side === 'to'
-								? this.anchors.get( leaf )
-								: undefined,
+						...( side === 'to' && this.aboutLeaf( leaf ) ),
 					},
 				],
 				this.context( part )
@@ -3383,9 +3508,10 @@ class Exporter {
 	}
 
 	private reportFormats( document: string ) {
-		const count = [ ...this.formats ].filter(
-			( xml ) => ! document.includes( xml )
-		).length;
+		this.goneFormats = new Set(
+			[ ...this.formats ].filter( ( xml ) => ! document.includes( xml ) )
+		);
+		const count = this.goneFormats.size;
 		if ( count ) {
 			this.lose(
 				'text-format',
@@ -3420,17 +3546,19 @@ class Exporter {
 	 * @param index
 	 */
 	private reportDropped( doc: DocxDocument, index: SourceIndex ) {
+		const groupOf = ( { kind, author, date }: Change ) =>
+			[
+				// Text can be written as one change or as several.
+				/^(?:paragraph|row|cell)-(?:insert|delete)$/.test( kind )
+					? kind
+					: kind.replace( /^move-(?:from|to)$/, '' ),
+				author,
+				date,
+			].join( '\n' );
 		const groupsOf = ( changes: Change[] ) => {
 			const groups = new Map< string, number >();
-			for ( const { kind, author, date } of changes ) {
-				const key = [
-					// Text can be written as one change or as several.
-					/^(?:paragraph|row|cell)-(?:insert|delete)$/.test( kind )
-						? kind
-						: kind.replace( /^move-(?:from|to)$/, '' ),
-					author,
-					date,
-				].join( '\n' );
+			for ( const change of changes ) {
+				const key = groupOf( change );
 				groups.set( key, ( groups.get( key ) ?? 0 ) + 1 );
 			}
 			return groups;
@@ -3443,6 +3571,7 @@ class Exporter {
 		const isFormat = ( { kind }: Change ) => kind === 'paragraph-format';
 		const former = Object.values( this.undecided.doc.changes );
 		const authors = new Set< string >();
+		const fewer = new Set< string >();
 		let count = 0;
 		for ( const [ key, before ] of groupsOf( [
 			...Object.values( this.state.doc.changes ).filter(
@@ -3453,25 +3582,31 @@ class Exporter {
 		] ) ) {
 			const [ kind, author ] = key.split( '\n' );
 			const left = now.get( key ) ?? 0;
-			const isLost = kind.includes( '-' ) ? left < before : ! left;
-			if ( kind && isLost ) {
+			if ( kind && ( kind.includes( '-' ) ? left < before : ! left ) ) {
 				count += before - left;
+				fewer.add( key );
 				authors.add( author || 'an unnamed author' );
 			}
 		}
-		for ( const id of this.dropped ) {
+		// One the post shows in another version of its block is still there.
+		const isLost = this.lostChanges( index );
+		const dropped = [ ...this.dropped ].filter( isLost );
+		const faded = this.faded.filter( ( { word } ) =>
+			( word.changeIds ?? [] ).some( isLost )
+		);
+		for ( const id of dropped ) {
 			const { author } = this.opened.doc.changes[ id ];
 			authors.add( author || 'an unnamed author' );
 		}
 		for ( const change of this.lostMarks ) {
 			authors.add( attr( change, 'w:author' ) || 'an unnamed author' );
 		}
-		for ( const { author } of this.faded ) {
+		for ( const { author } of faded ) {
 			authors.add( author || 'an unnamed author' );
 		}
 		count = Math.max(
 			count,
-			this.dropped.size + this.lostMarks.size + this.faded.length
+			dropped.length + this.lostMarks.size + faded.length
 		);
 		if ( count && ! this.losses.has( 'nested-change' ) ) {
 			this.lose(
@@ -3481,7 +3616,82 @@ class Exporter {
 				) } were in paragraphs you changed or removed, so they are gone too. Nobody decided them.`,
 				count
 			);
+			const { changeNodes } = this.opened.index;
+			for ( const change of [
+				...this.lostMarks,
+				...[
+					...dropped,
+					...faded.flatMap( ( { word } ) => word.changeIds ?? [] ),
+				].flatMap( ( id ) => changeNodes.get( id ) ?? [] ),
+			] ) {
+				this.told.add( nameOf( change ) );
+			}
+			const names = new Set(
+				[ ...index.changeNodes.values() ].flat().map( nameOf )
+			);
+			for ( const change of Object.values( this.opened.doc.changes ) ) {
+				for ( const node of fewer.has( groupOf( change ) )
+					? ( changeNodes.get( change.id ) ?? [] )
+					: [] ) {
+					if ( ! names.has( nameOf( node ) ) ) {
+						this.told.add( nameOf( node ) );
+					}
+				}
+			}
 		}
+	}
+
+	/**
+	 * Tells which undecided changes of the original the file has less of.
+	 * @param now The file as it was written.
+	 */
+	private lostChanges( now: SourceIndex ): ( id: string ) => boolean {
+		type Piece = [ key: string, text: string ];
+		const pieceOf = ( node: XmlElement ): Piece => [
+			[
+				// Text that was moved can be inserted or deleted text now.
+				node.tag
+					.replace( 'w:moveFrom', 'w:del' )
+					.replace( 'w:moveTo', 'w:ins' ),
+				attr( node, 'w:author' ),
+				attr( node, 'w:date' ),
+			].join( '\n' ),
+			textContent(
+				node.tag === 'w:rPrChange'
+					? ( node.parent?.parent ?? node )
+					: node
+			),
+		];
+		const { changeNodes } = this.opened.index;
+		const [ before, after ] = [
+			[ ...changeNodes ].flatMap( ( [ id, nodes ] ) =>
+				this.decided.has( id ) ? [] : nodes
+			),
+			[ ...now.changeNodes.values() ].flat(),
+		].map( ( nodes ) => {
+			const pieces = new Map< string, string[] >();
+			for ( const node of nodes ) {
+				const [ key, text ] = pieceOf( node );
+				addTo( pieces, key, text );
+			}
+			return pieces;
+		} );
+		return ( id ) =>
+			( changeNodes.get( id ) ?? [] ).some( ( node ) => {
+				const [ key, text ] = pieceOf( node );
+				const [ was, is ] = [ before, after ].map(
+					( pieces ) => pieces.get( key ) ?? []
+				);
+				const same = ( pieces: string[] ) =>
+					pieces.filter( ( piece ) => piece === text ).length;
+				// One piece can be written as several, or several as one.
+				const within = ( pieces: string[] ) =>
+					pieces.join( '' ).split( text ).length;
+				return (
+					same( is ) < same( was ) &&
+					( ! text || within( is ) < within( was ) )
+				);
+			} );
 	}
 
 	/**
@@ -3798,6 +4008,63 @@ class Exporter {
 			this.after,
 			( i ) => this.shownKeys[ i ]
 		);
+		/**
+		 * The key of the block an element is in.
+		 * @param node
+		 */
+		const blockOf = ( node: XmlElement ) => {
+			let at: XmlElement | undefined = node;
+			while ( at && ! signed.has( keys.get( at ) ) ) {
+				at = at.parent;
+			}
+			return at && keys.get( at );
+		};
+		const present = new Set< unknown >( this.shownKeys );
+		const left = {
+			gone: new Set< XmlElement >(),
+			same: new Set< XmlElement >(),
+			shaped: new Set< XmlElement >(),
+		};
+		const leafOf = new Map(
+			this.shown.map( ( leaf ) => [ leaf.key, leaf ] )
+		);
+		const tables = new Map(
+			doc.blocks.flatMap( ( block ) =>
+				block.type === 'table' ? [ [ block.key, block ] ] : []
+			)
+		);
+		this.after.forEach( ( { kind, block }, i ) => {
+			const key = this.shownKeys[ i ] ?? '';
+			const table = tables.get( key );
+			const before = leafOf.get( key );
+			if ( kind === 'table' && table && before?.kind === 'table' ) {
+				rowsLeft(
+					table,
+					index.nodes,
+					sourcedAttributes( before.block ),
+					sourcedAttributes( block ),
+					left
+				);
+			}
+		} );
+		/**
+		 * The closest row or cell around an element that is in a set.
+		 * @param node
+		 * @param set
+		 */
+		const isIn = ( node: XmlElement, set: Set< XmlElement > ) => {
+			let at: XmlElement | undefined = node;
+			while ( at && ! set.has( at ) ) {
+				at = at.parent;
+			}
+			return !! at;
+		};
+		const [ proposed, proposedNow ] = [
+			this.shown.map( ( { key, markers } ) => markers.length && key ),
+			this.after.map(
+				( { markers }, i ) => markers.length && this.shownKeys[ i ]
+			),
+		].map( ( list ) => new Set< unknown >( list ) );
 		const listsOf = ( content: string ) =>
 			( content.match( /<!-- wp:list (?:\{.*?\} )?-->/g ) ?? [] ).map(
 				( list ) =>
@@ -3838,6 +4105,9 @@ class Exporter {
 							NaN
 					)
 				),
+			isTold: ( change ) => this.told.has( nameOf( change ) ),
+			formats: this.goneFormats,
+			opened: this.openedChunks,
 			isReshaped: ( node ) => {
 				const key = keys.get( node );
 				const before = was.get( key );
@@ -3849,14 +4119,26 @@ class Exporter {
 					)
 				);
 			},
-			isUnedited: ( node ) => {
-				let at: XmlElement | undefined = node;
-				while ( at && ! signed.has( keys.get( at ) ) ) {
-					at = at.parent;
-				}
-				const key = at && keys.get( at );
-				return !! key && signed.get( key ) === signedNow.get( key );
+			isSettled: ( node ) => {
+				const key = blockOf( node );
+				return proposed.has( key ) && ! proposedNow.has( key );
 			},
+			isUnedited: ( node ) => {
+				const key = blockOf( node );
+				return (
+					!! key &&
+					( signed.get( key ) === signedNow.get( key ) ||
+						isIn( node, left.same ) )
+				);
+			},
+			isRemoved: ( node ) => {
+				const key = blockOf( node );
+				return (
+					( !! key && ! present.has( key ) ) ||
+					isIn( node, left.gone )
+				);
+			},
+			isShaped: ( row ) => left.shaped.has( row ),
 			comments: this.uneditedComments( shown ),
 			hasSameLists: listsOf( imported.content ).every( ( list ) => {
 				const at = lists.indexOf( list );
@@ -4043,6 +4325,18 @@ function shareOf( text: Token[], from: Token[] ): number {
 		? diffWords( from.map( keyOf ), text.map( keyOf ) ).length / text.length
 		: 0;
 }
+
+/**
+ * What tells a change from others, also after some of them were decided.
+ * @param change
+ * @param change.tag
+ * @param change.attributes
+ */
+const nameOf = ( { tag, attributes }: XmlElement ) =>
+	[
+		tag,
+		...attributes.map( ( { name, value } ) => `${ name }=${ value }` ),
+	].join( ' ' );
 
 /**
  * Share of the characters two blocks have in common.

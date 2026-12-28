@@ -287,7 +287,11 @@ export function diffWords( a: string[], b: string[] ): Match[] {
 	return result;
 }
 
-function words( tokens: string[] ) {
+/**
+ * Splits characters into words; anything else is one by itself.
+ * @param tokens
+ */
+export function words( tokens: string[] ) {
 	const list: Array< { start: number; length: number; text: string } > = [];
 	for ( let i = 0; i < tokens.length; ) {
 		let end = i + 1;

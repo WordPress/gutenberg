@@ -15,12 +15,13 @@ import { addTo } from './write-lists.ts';
 import { openTag, Properties } from './write-props.ts';
 import {
 	assignTokens,
+	formerText,
 	keyOf,
 	pictureOf,
 	tokensOf,
 	writeRuns,
 } from './write-runs.ts';
-import type { RunContext, Status, Token } from './write-runs.ts';
+import type { BaseParagraph, RunContext, Status, Token } from './write-runs.ts';
 
 const NONE: Status = { inserts: [], deletes: [], formats: [] };
 const inserted = ( id: string ): Status => ( { ...NONE, inserts: [ id ] } );
@@ -32,7 +33,12 @@ export interface Tracked {
 	status: Map< Token, Status >;
 }
 
-export type Report = ( code: string, message: string ) => void;
+export type Report = (
+	code: string,
+	message: string,
+	/** Changes of the file that are gone. */
+	changes?: XmlElement[]
+) => void;
 
 /**
  * The `w:ins` or `w:del` that marks a paragraph or row as a whole.
@@ -270,11 +276,25 @@ export function editLines(
 		}
 	} );
 	const status = ( token: Token ) => combine( mark, to.status.get( token )! );
+	let placeOf: Map< Token, number | undefined > | undefined;
+	const former = ( tokens: Token[] ) => {
+		if ( ! placeOf ) {
+			const { places } = formerText( from, to.tokens );
+			placeOf = new Map(
+				to.tokens.map( ( token, y ) => [ token, places[ y ] ] )
+			);
+		}
+		return {
+			tokens: from,
+			places: tokens.map( ( token ) => placeOf!.get( token ) ),
+		};
+	};
 	const contents = writeRuns(
 		base,
 		lines.map( ( { tokens, base: index } ) => ( {
 			tokens,
 			status,
+			former: () => former( tokens ),
 			...( index !== undefined && { base: index } ),
 		} ) ),
 		context
@@ -653,6 +673,25 @@ const rowKey = ( { cells, isHeader }: Row ) =>
 const spanOf = ( value?: string ) => Math.max( 1, Number( value ) || 1 );
 const isMerged = ( { cells }: Row ) =>
 	cells.some( ( { rowspan } ) => spanOf( rowspan ) > 1 );
+
+/**
+ * The rows with a cell that is in another row too.
+ * @param rows
+ */
+function tiedRows( rows: Row[] ): Set< number > {
+	const result = new Set< number >();
+	rows.forEach( ( { cells }, i ) => {
+		const size = Math.max(
+			1,
+			...cells.map( ( { rowspan } ) => spanOf( rowspan ) )
+		);
+		for ( let at = i; size > 1 && at < i + size; at++ ) {
+			result.add( at );
+		}
+	} );
+	return result;
+}
+
 const spansOf = ( { cells }: Row ) =>
 	cells
 		.map(
@@ -719,6 +758,95 @@ const sameMark = ( ...items: [ { mark: Status }, { mark: Status } ] ) => {
 };
 
 /**
+ * The text in a table of the file, by paragraph.
+ * @param table
+ * @param nodes
+ * @param sections What its block showed.
+ */
+export function textsOf(
+	table: Table,
+	nodes: Map< string, XmlElement >,
+	sections: Sections
+): BaseParagraph[] {
+	const rows = rowsOf( sections );
+	if ( rows.length !== table.rows.length ) {
+		return [];
+	}
+	return table.rows.flatMap( ( { cells }, i ) =>
+		cells.length === rows[ i ].cells.length
+			? cells.flatMap( ( { key }, j ) => {
+					const sources = childElements( nodes.get( key ), 'w:p' );
+					const { tokens, status } = rows[ i ].cells[ j ].text;
+					const owners = assignTokens( sources, tokens, true );
+					return sources.map( ( source, own ) => ( {
+						source,
+						tokens: tokens.filter(
+							( _token, at ) => owners[ at ] === own
+						),
+						status: ( token: Token ) => status.get( token ) ?? NONE,
+						kept: true,
+					} ) );
+				} )
+			: []
+	);
+}
+
+const rowText = ( { cells }: Row ) => cells.map( textOf ).join( '\t' );
+
+/**
+ * Whether merged cells stay as they are: rows can come and go where no cell
+ * reaches over several.
+ * @param from
+ * @param to
+ * @param pairs
+ */
+function isMergeKept( from: Row[], to: Row[], pairs: Pair[] ): boolean {
+	const [ tied, tiedNow ] = [ from, to ].map( tiedRows );
+	return (
+		( ! tied.size && ! tiedNow.size ) ||
+		pairs.every( ( [ x, y ] ) =>
+			x === undefined || y === undefined
+				? ! tied.has( x ?? -1 ) && ! tiedNow.has( y ?? -1 )
+				: spansOf( from[ x ] ) === spansOf( to[ y ] )
+		)
+	);
+}
+
+const kindsOf = ( { inserts, deletes }: Status ) => [
+	inserts.length > 0,
+	deletes.length > 0,
+];
+
+/**
+ * A row without what its text says about the suggestion on the whole of it.
+ * @param row
+ * @param mark
+ */
+function withoutMark( row: Row, mark: Status ): Row {
+	const rest = ( { inserts, deletes, formats }: Status ): Status => ( {
+		inserts: inserts.filter( ( id ) => ! mark.inserts.includes( id ) ),
+		deletes: deletes.filter( ( id ) => ! mark.deletes.includes( id ) ),
+		formats,
+	} );
+	return {
+		...row,
+		cells: row.cells.map( ( cell ) => ( {
+			...cell,
+			mark: rest( cell.mark ),
+			text: {
+				tokens: cell.text.tokens,
+				status: new Map(
+					[ ...cell.text.status ].map( ( [ token, status ] ) => [
+						token,
+						rest( status ),
+					] )
+				),
+			},
+		} ) ),
+	};
+}
+
+/**
  * The rows of a table in the file, or the cells of the others, that say the
  * same as before, when both versions of it have the rows of the file.
  * @param table
@@ -742,46 +870,109 @@ export function rowsKept(
 				cells.length === before[ i ].cells.length &&
 				cells.length === now[ i ].cells.length
 		);
-	if (
-		! isMapped &&
-		table.rows.length === before.length &&
-		! [ ...before, ...now ].some( isMerged )
-	) {
+	let pairs: Pair[] = [];
+	if ( isMapped ) {
+		pairs = before.map( ( _row, i ) => [ i, i ] );
+	} else if ( table.rows.length === before.length ) {
 		// Rows came or went. The others stay as they are.
-		return lineUp( before.map( rowKey ), now.map( rowKey ) ).flatMap(
-			( [ x, y ] ) =>
-				x !== undefined &&
-				y !== undefined &&
-				rowKey( before[ x ] ) === rowKey( now[ y ] )
-					? ( nodes.get( table.rows[ x ].key ) ?? [] )
-					: []
-		);
+		const rows = pairUp( before, now, rowText );
+		if ( isMergeKept( before, now, rows ) ) {
+			pairs = lineUp( before.map( rowKey ), now.map( rowKey ) );
+		}
 	}
-	return isMapped
-		? table.rows.flatMap( ( { key, cells }, i ) =>
-				rowKey( before[ i ] ) === rowKey( now[ i ] )
-					? ( nodes.get( key ) ?? [] )
-					: [
-							...( sameMark( before[ i ], now[ i ] )
-								? childElements( nodes.get( key ), 'w:trPr' )
-								: [] ),
-							...cells.flatMap( ( cell, j ) => {
-								const pair = [ before, now ].map(
-									( rows ) => rows[ i ].cells[ j ]
-								);
-								// Text in others is edited around what is marked.
-								const isAsMarked =
-									sameMark( before[ i ], now[ i ] ) &&
-									sameMark( pair[ 0 ], pair[ 1 ] );
-								return isAsMarked ||
-									signatureOf( pair[ 0 ] ) ===
-										signatureOf( pair[ 1 ] )
-									? ( nodes.get( cell.key ) ?? [] )
-									: [];
-							} ),
-						]
-			)
-		: [];
+	return pairs.flatMap( ( [ x, y ] ) => {
+		if ( x === undefined || y === undefined ) {
+			return [];
+		}
+		const { key, cells } = table.rows[ x ];
+		const pair = [ before[ x ], now[ y ] ];
+		if ( rowKey( pair[ 0 ] ) === rowKey( pair[ 1 ] ) ) {
+			return nodes.get( key ) ?? [];
+		}
+		if ( ! isMapped ) {
+			return [];
+		}
+		const isMarked = sameMark( pair[ 0 ], pair[ 1 ] );
+		return [
+			...( isMarked ? childElements( nodes.get( key ), 'w:trPr' ) : [] ),
+			...cells.flatMap( ( cell, j ) => {
+				const [ a, b ] = pair.map( ( row ) => row.cells[ j ] );
+				// Text in others is edited around what is marked.
+				return ( isMarked && sameMark( a, b ) ) ||
+					signatureOf( a ) === signatureOf( b )
+					? ( nodes.get( cell.key ) ?? [] )
+					: [];
+			} ),
+		];
+	} );
+}
+
+/** What an edit of a table left of its rows and cells in the file. */
+export interface RowsLeft {
+	/** Rows that are not in the post any more. */
+	gone: Set< XmlElement >;
+	/** Rows and cells that the post has as they were. */
+	same: Set< XmlElement >;
+	/** Rows with the same cells, whatever the text in them. */
+	shaped: Set< XmlElement >;
+}
+
+/**
+ * Finds the rows of a table of the file in the table of the post.
+ * @param table
+ * @param nodes
+ * @param from
+ * @param to
+ * @param left  Gets what is found.
+ */
+export function rowsLeft(
+	table: Table,
+	nodes: Map< string, XmlElement >,
+	from: Sections,
+	to: Sections,
+	left: RowsLeft
+) {
+	const [ before, now ] = [ rowsOf( from ), rowsOf( to ) ];
+	if ( before.length !== table.rows.length ) {
+		return;
+	}
+	const nodeOf = ( key: string, sets: Array< Set< XmlElement > > ) => {
+		const node = nodes.get( key );
+		if ( node ) {
+			sets.forEach( ( set ) => set.add( node ) );
+		}
+	};
+	for ( const [ x, y ] of lineUp(
+		before.map( rowKey ),
+		now.map( rowKey )
+	) ) {
+		if ( x === undefined ) {
+			continue;
+		}
+		const { key, cells } = table.rows[ x ];
+		if ( y === undefined ) {
+			nodeOf( key, [ left.gone ] );
+			continue;
+		}
+		const pair = [ before[ x ], now[ y ] ];
+		if ( rowKey( pair[ 0 ] ) === rowKey( pair[ 1 ] ) ) {
+			nodeOf( key, [ left.same, left.shaped ] );
+		} else if (
+			spansOf( pair[ 0 ] ) === spansOf( pair[ 1 ] ) &&
+			cells.length === pair[ 0 ].cells.length
+		) {
+			nodeOf(
+				key,
+				sameMark( pair[ 0 ], pair[ 1 ] ) ? [ left.shaped ] : []
+			);
+			cells.forEach( ( cell, i ) => {
+				const [ a, b ] = pair.map( ( row ) => row.cells[ i ] );
+				if ( signatureOf( a ) === signatureOf( b ) ) {
+					nodeOf( cell.key, [ left.same ] );
+				}
+			} );
+		}
+	}
 }
 
 /**
@@ -853,8 +1044,11 @@ function lineUp( a: string[], b: string[] ): Pair[] {
 			const score = Array.from( { length: rows + 1 }, () =>
 				new Array( columns + 1 ).fill( 0 )
 			);
+			const [ own, others ] = [ a.slice( x, i ), b.slice( y, j ) ].map(
+				( list ) => list.map( ( item ) => [ ...item ] )
+			);
 			const alike = ( r: number, c: number ) =>
-				0.01 + similarity( [ ...a[ x + r ] ], [ ...b[ y + c ] ] );
+				0.01 + similarity( own[ r ], others[ c ] );
 			for ( let r = rows - 1; r >= 0; r-- ) {
 				for ( let c = columns - 1; c >= 0; c-- ) {
 					score[ r ][ c ] = Math.max(
@@ -1198,14 +1392,15 @@ export class TableWriter {
 	 * @param table
 	 */
 	private reportFormats( table: XmlElement ) {
-		const authors = [
+		const changes = [
 			'w:tblPrChange',
 			'w:tblPrExChange',
 			'w:trPrChange',
 			'w:tcPrChange',
-		]
-			.flatMap( ( tag ) => [ ...descendants( table, tag ) ] )
-			.map( ( change ) => attr( change, 'w:author' ) || '' );
+		].flatMap( ( tag ) => [ ...descendants( table, tag ) ] );
+		const authors = changes.map(
+			( change ) => attr( change, 'w:author' ) || ''
+		);
 		if ( authors.length ) {
 			const names = [ ...new Set( authors ) ].map(
 				( name ) => name || 'an unnamed author'
@@ -1214,7 +1409,8 @@ export class TableWriter {
 				'table-format-lost',
 				`Proposed table formatting by ${ names.join(
 					', '
-				) } is no longer marked as a change in the Word file, because the table is written anew. The post did not show it.`
+				) } is no longer marked as a change in the Word file, because the table is written anew. The post did not show it.`,
+				changes
 			);
 		}
 	}
@@ -1287,15 +1483,7 @@ export class TableWriter {
 					row.cells.length === from[ i ].cells.length &&
 					row.cells.every( ( { key } ) => this.nodes.has( key ) )
 			);
-		const pairs = pairUp( from, to, ( row ) =>
-			row.cells.map( textOf ).join( '\t' )
-		);
-		const isMergeKept =
-			! [ ...from, ...to ].some( isMerged ) ||
-			( from.length === to.length &&
-				from.every(
-					( row, i ) => spansOf( row ) === spansOf( to[ i ] )
-				) );
+		const pairs = pairUp( from, to, rowText );
 		const isAligned = pairs.every(
 			( [ x, y ] ) =>
 				x === undefined ||
@@ -1303,7 +1491,7 @@ export class TableWriter {
 				from[ x ].cells.length !== to[ y ].cells.length ||
 				spansOf( from[ x ] ) === spansOf( to[ y ] )
 		);
-		if ( ! isMapped || ! isMergeKept || ! isAligned ) {
+		if ( ! isMapped || ! isMergeKept( from, to, pairs ) || ! isAligned ) {
 			this.report(
 				'table-rebuilt',
 				'A table whose cells were merged or split in WordPress is written anew. Row heights and cell borders set in Word may be lost.'
@@ -1315,9 +1503,33 @@ export class TableWriter {
 					id
 						? this.compared( from, to, id )
 						: to
-								.map( ( row, i ) =>
-									this.newRow( row, NONE, undefined, to, i )
-								)
+								.map( ( row, y ) => {
+									const [ x = -1 ] =
+										pairs.find(
+											( pair ) => pair[ 1 ] === y
+										) ?? [];
+									const own = isMapped && table.rows[ x ];
+									return this.newRow(
+										row,
+										NONE,
+										own
+											? this.nodes.get( own.key )
+											: undefined,
+										to,
+										y,
+										own
+											? {
+													row: from[ x ],
+													cells: own.cells.map(
+														( { key } ) =>
+															this.nodes.get(
+																key
+															)!
+													),
+												}
+											: undefined
+									);
+								} )
 								.join( '' ),
 					to
 				),
@@ -1631,7 +1843,8 @@ export class TableWriter {
 		mark: Status,
 		model: XmlElement | undefined,
 		isColumn: boolean,
-		merge = ''
+		merge = '',
+		before?: Cell
 	): string {
 		const { prefix: p } = this.context;
 		const properties = new Properties(
@@ -1667,30 +1880,32 @@ export class TableWriter {
 				? { tokens: [], status: new Map() }
 				: cell.text;
 		const paragraphs = childElements( model, 'w:p' );
+		const { src = '', innerStart = 0, innerEnd = 0 } = model ?? {};
+		const start = child( model, 'w:tcPr' )?.end ?? innerStart;
+		const patched = ( splices: Splice[] ) =>
+			applySplices(
+				src.slice( start, innerEnd ),
+				splices.map( ( splice ) => ( {
+					...splice,
+					start: splice.start - start,
+					end: splice.end - start,
+				} ) )
+			);
 		let content: string;
 		// Text the file has keeps its runs.
-		if (
+		if ( model && before ) {
+			content = patched(
+				this.editCell( model, before, { ...cell, mark: before.mark } )
+			);
+		} else if (
 			paragraphs.length &&
 			mark.deletes.length &&
 			paragraphs.length ===
 				childElements( model ).length -
 					( child( model, 'w:tcPr' ) ? 1 : 0 )
 		) {
-			const { innerStart, innerEnd, src } = model!;
-			const start = child( model, 'w:tcPr' )?.end ?? innerStart;
-			content = applySplices(
-				src.slice( start, innerEnd ),
-				editLines(
-					paragraphs,
-					text.tokens,
-					text,
-					mark,
-					this.context
-				).map( ( splice ) => ( {
-					...splice,
-					start: splice.start - start,
-					end: splice.end - start,
-				} ) )
+			content = patched(
+				editLines( paragraphs, text.tokens, text, mark, this.context )
 			);
 		} else {
 			const pPr = new Properties(
@@ -1721,27 +1936,43 @@ export class TableWriter {
 		const words = wordsOf( row );
 		let best: FormerRow | undefined;
 		let most = 0.5;
+		const RENAMED = 1.5;
+		const now = combine( mark, row.mark );
+		const bare = rowKey( withoutMark( row, now ) );
 		for ( const item of this.former ) {
-			if (
-				JSON.stringify( item.whole ) !== JSON.stringify( mark ) ||
-				! sameMark( item.row, row ) ||
-				spansOf( item.row ) !== spansOf( row )
-			) {
+			const before = combine( item.whole, item.row.mark );
+			if ( spansOf( item.row ) !== spansOf( row ) ) {
 				continue;
 			}
-			const score =
-				rowKey( item.row ) === rowKey( row )
-					? 2
-					: Number( mark === NONE ) *
-						similarity( wordsOf( item.row ), words );
+			const isAsMarked =
+				JSON.stringify( item.whole ) === JSON.stringify( mark ) &&
+				sameMark( item.row, row );
+			let score = 0;
+			if ( isAsMarked ) {
+				score =
+					rowKey( item.row ) === rowKey( row )
+						? 2
+						: Number( mark === NONE ) *
+							similarity( wordsOf( item.row ), words );
+			} else if (
+				words.length &&
+				JSON.stringify( kindsOf( before ) ) ===
+					JSON.stringify( kindsOf( now ) ) &&
+				rowKey( withoutMark( item.row, before ) ) === bare
+			) {
+				// A table of new rows is new as a whole, and once the rows
+				// between them are gone, one suggestion adds what two did.
+				score = RENAMED;
+			}
 			if ( score > most ) {
 				[ best, most ] = [ item, score ];
 			}
 		}
 		if ( best ) {
 			this.former.splice( this.former.indexOf( best ), 1 );
+			return most === RENAMED ? { ...best, row } : best;
 		}
-		return best;
+		return undefined;
 	}
 
 	private newRow(
@@ -1749,7 +1980,8 @@ export class TableWriter {
 		mark: Status,
 		model: XmlElement | undefined,
 		rows: Row[],
-		index: number
+		index: number,
+		origin?: Pick< FormerRow, 'row' | 'cells' >
 	): string {
 		const { prefix: p } = this.context;
 		const former = this.formerOf( row, mark );
@@ -1761,7 +1993,7 @@ export class TableWriter {
 			combine( mark, row.mark ),
 			row.isHeader
 		);
-		const models = childElements( model, 'w:tc' );
+		const models = origin?.cells ?? childElements( model, 'w:tc' );
 		const isAlike = models.length === row.cells.length;
 		let cells = '';
 		let used = 0;
@@ -1772,7 +2004,10 @@ export class TableWriter {
 				mark,
 				isAlike && own !== undefined ? models[ own ] : undefined,
 				false,
-				merge
+				merge,
+				isAlike && own !== undefined
+					? origin?.row.cells[ own ]
+					: undefined
 			);
 		}
 		return `<${ p }tr>${ properties }${ cells }</${ p }tr>`;
