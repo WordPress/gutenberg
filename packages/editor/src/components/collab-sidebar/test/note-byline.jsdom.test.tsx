@@ -59,7 +59,7 @@ describe( 'NoteByline', () => {
 					name="Jane Doe"
 					date="2020-01-02T15:04:00"
 					userId={ 1 }
-					isDateFocusable={ false }
+					hasDateTooltip={ false }
 				/>
 			</button>
 		);

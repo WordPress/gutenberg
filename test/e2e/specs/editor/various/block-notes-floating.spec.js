@@ -1092,7 +1092,9 @@ test.describe( 'Block Notes: floating notes', () => {
 			);
 			await expect(
 				getThreadToggle( thread )
-			).toHaveAccessibleDescription( 'Narrow canvas note' );
+			).toHaveAccessibleDescription(
+				/^Narrow canvas note [A-Z][a-z]+ \d+, \d{4} \d+:\d\d\s[ap]m$/
+			);
 
 			// A selected thread collapses with the canvas, and says so.
 			await page.setViewportSize( { width: 1440, height: 900 } );
@@ -1317,9 +1319,11 @@ test.describe( 'Block Notes: floating notes', () => {
 			// The hidden note text still reaches screen readers.
 			await expect(
 				getThreadToggle( thread )
-			).toHaveAccessibleDescription( 'A minimized note' );
+			).toHaveAccessibleDescription(
+				/^A minimized note [A-Z][a-z]+ \d+, \d{4} \d+:\d\d\s[ap]m$/
+			);
 
-			// The focused thread expands, and no longer repeats its note text.
+			// The focused thread expands, and its description keeps only the date.
 			await thread.click();
 			await expect( content ).toBeVisible();
 			await expect( getThreadToggle( thread ) ).toHaveAttribute(
@@ -1328,7 +1332,9 @@ test.describe( 'Block Notes: floating notes', () => {
 			);
 			await expect(
 				getThreadToggle( thread )
-			).toHaveAccessibleDescription( '' );
+			).toHaveAccessibleDescription(
+				/^[A-Z][a-z]+ \d+, \d{4} \d+:\d\d\s[ap]m$/
+			);
 		} );
 
 		test( 'describes a minimized thread by its note while the note is edited', async ( {
@@ -1359,7 +1365,9 @@ test.describe( 'Block Notes: floating notes', () => {
 			);
 			await expect(
 				getThreadToggle( thread )
-			).toHaveAccessibleDescription( 'A note under edit' );
+			).toHaveAccessibleDescription(
+				/^A note under edit [A-Z][a-z]+ \d+, \d{4} \d+:\d\d\s[ap]m$/
+			);
 		} );
 
 		test( 'collapses a thread selected from its block with one click', async ( {

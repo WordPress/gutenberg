@@ -533,7 +533,10 @@ test.describe( 'Block Notes', () => {
 		// Named by the visible byline, so voice control can target it.
 		await expect( toggle ).toHaveAccessibleName( /^admin / );
 		await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
-		await expect( toggle ).toHaveAccessibleDescription( 'Disclosed note' );
+		// The full date follows the note, for keyboard and screen reader users.
+		await expect( toggle ).toHaveAccessibleDescription(
+			/^Disclosed note [A-Z][a-z]+ \d+, \d{4} \d+:\d\d\s[ap]m$/
+		);
 
 		await toggle.focus();
 		await page.keyboard.press( 'Enter' );
