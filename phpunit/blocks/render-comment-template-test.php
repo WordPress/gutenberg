@@ -228,4 +228,41 @@ END;
 
 		$this->assertSame( '', $this->render_comment_template() );
 	}
+
+	public function test_comments_array_filter_receives_threaded_comments_in_display_order() {
+		update_option( 'thread_comments', 1 );
+		update_option( 'comment_order', 'desc' );
+
+		$newer_id = self::$comment_ids[0];
+		$older_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => self::$custom_post->ID,
+				'comment_date_gmt' => '2000-01-01 00:00:00',
+			)
+		);
+		$reply_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => self::$custom_post->ID,
+				'comment_parent'   => $older_id,
+				'comment_date_gmt' => '2000-01-02 00:00:00',
+			)
+		);
+
+		$filter = new MockAction();
+		add_filter( 'comments_array', array( $filter, 'filter' ) );
+		add_filter( 'comments_array', 'array_reverse' );
+
+		$markup = $this->render_comment_template();
+
+		$this->assertEquals(
+			array( $newer_id, $older_id ),
+			wp_list_pluck( $filter->get_args()[0][0], 'comment_ID' ),
+			'The filter should receive only the top-level comments, newest first.'
+		);
+		$this->assertMatchesRegularExpression(
+			"/id=\"comment-$older_id\".*<ol>.*id=\"comment-$reply_id\".*<\/ol>.*id=\"comment-$newer_id\"/s",
+			$markup,
+			'The reply should stay with its parent after the filter reorders the comments.'
+		);
+	}
 }
