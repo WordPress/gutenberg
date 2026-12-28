@@ -12,7 +12,7 @@ import { FONT_FAMILY_SUPPORT_KEY } from './font-family';
 import { FONT_SIZE_SUPPORT_KEY } from './font-size';
 import { TEXT_ALIGN_SUPPORT_KEY } from './text-align';
 import { FIT_TEXT_SUPPORT_KEY } from './fit-text';
-import { cleanEmptyObject } from './utils';
+import { cleanEmptyObject, getStylePreset } from './utils';
 import { extractPresetSlug } from '../utils/color-values';
 import { store as blockEditorStore } from '../store';
 import {
@@ -234,16 +234,31 @@ export function TypographyPanel( {
 			return {
 				style: _style,
 				fontFamily: _fontFamily,
-				fontSize: _fontSize,
+				fontSize: getStylePreset(
+					name,
+					'fontSize',
+					_fontSize,
+					_style?.typography?.fontSize
+				),
 				fitText: _fitText,
-				textColor: _textColor,
+				textColor: getStylePreset(
+					name,
+					'textColor',
+					_textColor,
+					_style?.color?.text
+				),
 				textShadow: _textShadow,
 				className: _className,
-				backgroundColor: _backgroundColor,
+				backgroundColor: getStylePreset(
+					name,
+					'backgroundColor',
+					_backgroundColor,
+					_style?.color?.background
+				),
 				gradient: _gradient,
 			};
 		},
-		[ clientId, isEnabled ]
+		[ clientId, isEnabled, name ]
 	);
 
 	const isStateSelected = ! isDefaultBlockStyleState( selectedState );
