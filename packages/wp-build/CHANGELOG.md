@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Fail the build if the Sass compiler exits during compilation.
+
 ## 0.30.0 (2026-12-16)
 
 ### Enhancements
