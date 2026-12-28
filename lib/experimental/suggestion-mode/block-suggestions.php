@@ -6,9 +6,8 @@
  * `<mark class="wp-suggestion-<kind>" data-suggestion-id="N" data-suggestion-type="<kind>" data-author="A">…</mark>`,
  * one class per kind (`add`, `del`, `format`), so a suggestion survives edits
  * elsewhere in the block (offsets are derived from the marker on read, never
- * stored). This mirrors inline notes
- * (`lib/compat/wordpress-7.1/block-comments.php`) but the render-time strip is
- * type-aware.
+ * stored). This mirrors inline notes (`wp_strip_inline_note_markers()`) but the
+ * render-time strip is type-aware.
  *
  * This file also registers the comment meta that backs a suggested edit. A
  * note-type comment becomes a suggestion when it carries a `_wp_suggestion`
@@ -2206,9 +2205,7 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 			$restoring                    = false;
 			// The note-marker strip may already have run on this block, so
 			// the swapped-in original gets its own pass.
-			if ( function_exists( 'gutenberg_strip_inline_note_markers' ) ) {
-				$text = gutenberg_strip_inline_note_markers( $text );
-			}
+			$text = wp_strip_inline_note_markers( $text );
 		}
 		if ( ! $balanced ) {
 			$edits[] = array( $marker['start'], $length, (string) $marker['enclosing_closers'] );
