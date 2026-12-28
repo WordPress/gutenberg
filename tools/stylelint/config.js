@@ -58,6 +58,16 @@ const ELEVATION_VARIABLE_REPLACEMENTS = {
 	modal: 'var(--wpds-shadow-outer-lg)',
 };
 
+const MODAL_WIDTH_VARIABLE =
+	/\$modal[-_](min[-_]width|width[-_](?:small|medium|large))(?![\w-])/;
+
+const MODAL_WIDTH_VARIABLE_REPLACEMENTS = {
+	'min-width': 'var(--wpds-dimension-surface-width-sm)',
+	'width-small': 'var(--wpds-dimension-surface-width-md)',
+	'width-medium': 'var(--wpds-dimension-surface-width-lg)',
+	'width-large': 'var(--wpds-dimension-surface-width-2xl)',
+};
+
 // System colors that Chromium does not map to the forced colors palette.
 // Matches the keyword only: the prefix skips over quoted strings and whole
 // `url()` arguments, and the lookarounds reject longer identifiers.
@@ -86,6 +96,7 @@ module.exports = {
 					`/${ FONT_LINE_HEIGHT_VARIABLE.source }/`,
 					`/${ RADIUS_VARIABLE.source }/`,
 					`/${ ELEVATION_VARIABLE.source }/`,
+					`/${ MODAL_WIDTH_VARIABLE.source }/`,
 					`/${ SELECTED_ITEM_SYSTEM_COLOR.source }/i`,
 				],
 				cursor: [ 'pointer' ],
@@ -154,6 +165,12 @@ module.exports = {
 							? `$elevation-${ size }`
 							: `$shadow-${ alias }`;
 						return `Avoid using the \`${ variable }\` Sass variable. Use \`${ ELEVATION_VARIABLE_REPLACEMENTS[ size ?? alias ] }\` instead. The token assumes that the surface floats over the background of the \`ThemeProvider\` it renders in. If it doesn't, see https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows. The token also draws the edge of the surface, so make its border transparent.`;
+					}
+					const [ , modalWidth ] =
+						value.match( MODAL_WIDTH_VARIABLE ) ?? [];
+					if ( modalWidth ) {
+						const name = modalWidth.replace( /_/g, '-' );
+						return `Avoid using the \`$modal-${ name }\` Sass variable. Use \`${ MODAL_WIDTH_VARIABLE_REPLACEMENTS[ name ] }\` instead.`;
 					}
 					return `Avoid using "${ value }" in "${ property }". --wp-components-color-* variables are being removed from the components package.`;
 				},
