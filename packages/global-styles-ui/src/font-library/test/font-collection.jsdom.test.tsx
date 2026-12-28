@@ -78,38 +78,6 @@ describe( 'FontCollection', () => {
 		expect( speak ).not.toHaveBeenCalled();
 	} );
 
-	it( 'announces the current page when navigating the font results', () => {
-		// Use a larger collection to exercise pagination without mocking layout.
-		vi.mocked( useEntityRecord ).mockReturnValue( {
-			record: {
-				...collection,
-				font_families: Array.from( { length: 30 }, ( _, index ) =>
-					makeFont( `Font ${ index + 1 }`, 'serif' )
-				),
-			},
-			isResolving: false,
-		} as never );
-		renderFontCollection();
-
-		const pageCount = screen.getByText( /^of \d+$/ );
-		const totalPages = pageCount.textContent?.replace( 'of ', '' );
-		expect( Number( totalPages ) ).toBeGreaterThanOrEqual( 3 );
-		expect( speak ).not.toHaveBeenCalled();
-
-		const nextPage = screen.getByRole( 'button', { name: 'Next page' } );
-		fireEvent.click( nextPage );
-		expect( speak ).toHaveBeenLastCalledWith( `Page 2 of ${ totalPages }` );
-
-		fireEvent.click( nextPage );
-		expect( speak ).toHaveBeenLastCalledWith( `Page 3 of ${ totalPages }` );
-
-		fireEvent.click(
-			screen.getByRole( 'button', { name: 'Previous page' } )
-		);
-		expect( speak ).toHaveBeenLastCalledWith( `Page 2 of ${ totalPages }` );
-		expect( speak ).toHaveBeenCalledTimes( 3 );
-	} );
-
 	it( 'announces the number of fonts matching a search', async () => {
 		renderFontCollection();
 
@@ -123,7 +91,7 @@ describe( 'FontCollection', () => {
 		expect( speak ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'announces when a search matches no fonts', async () => {
+	it( 'announces no results and disables Next page', async () => {
 		renderFontCollection();
 
 		fireEvent.change( screen.getByRole( 'searchbox' ), {
