@@ -44,6 +44,7 @@ export interface ImageMetadata {
 
 export interface ImageAttributes extends Record< string, unknown > {
 	blob?: string;
+	uploadId?: string;
 	url?: string;
 	alt: string;
 	caption?: string | RichTextData;

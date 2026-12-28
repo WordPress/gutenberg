@@ -53,6 +53,7 @@ import {
 	isNavigationOverlayContextKey,
 	isNavigationPostEditorKey,
 	mediaUploadOnSuccessKey,
+	uploadScopeKey,
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
 } from './store/private-keys';
@@ -146,6 +147,7 @@ lock( privateApis, {
 	isNavigationOverlayContextKey,
 	isNavigationPostEditorKey,
 	mediaUploadOnSuccessKey,
+	uploadScopeKey,
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
 	useBlockElement,

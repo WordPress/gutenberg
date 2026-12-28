@@ -52,6 +52,32 @@ describe( 'useUploadMediaFromBlobURL', () => {
 		] );
 	} );
 
+	it( 'gives the upload the ID that the block stores', () => {
+		const mediaUpload = vi.fn();
+		const onUploadStart = vi.fn();
+		const url = createBlobURL( new File( [ '' ], 'image.png' ) );
+
+		renderHook( () => useUploadMediaFromBlobURL( { url, onUploadStart } ), {
+			wrapper: createEditor( { mediaUpload } ),
+		} );
+
+		expect( onUploadStart ).toHaveBeenCalledWith( expect.any( String ) );
+		expect( mediaUpload.mock.calls[ 0 ][ 0 ].uploadId ).toBe(
+			onUploadStart.mock.calls[ 0 ][ 0 ]
+		);
+	} );
+
+	it( 'gives the upload no ID when the block does not store it', () => {
+		const mediaUpload = vi.fn();
+		const url = createBlobURL( new File( [ '' ], 'video.mp4' ) );
+
+		renderHook( () => useUploadMediaFromBlobURL( { url } ), {
+			wrapper: createEditor( { mediaUpload } ),
+		} );
+
+		expect( mediaUpload.mock.calls[ 0 ][ 0 ].uploadId ).toBeUndefined();
+	} );
+
 	it( 'does not upload the file in a block preview', () => {
 		const mediaUpload = vi.fn();
 		const url = createBlobURL(

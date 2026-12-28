@@ -22,6 +22,7 @@ import {
 	retryTimers,
 	shouldRetryError,
 } from './utils/retry';
+import { persistItem } from './utils/persistence';
 import type {
 	addItem,
 	processItem,
@@ -72,6 +73,7 @@ interface AddItemsArgs {
 	onError?: OnErrorHandler;
 	additionalData?: AdditionalData;
 	allowedTypes?: string[];
+	uploadId?: string;
 }
 
 /**
@@ -85,6 +87,7 @@ interface AddItemsArgs {
  * @param [$0.onError]        Function called when an error happens.
  * @param [$0.additionalData] Additional data to include in the request.
  * @param [$0.allowedTypes]   Array with the types of media that can be uploaded, if unset all types are allowed.
+ * @param [$0.uploadId]       ID for the queue item, stored by a block to reconnect to its upload after a reload. Ignored for multiple files.
  */
 export function addItems( {
 	files,
@@ -94,6 +97,7 @@ export function addItems( {
 	onBatchSuccess,
 	additionalData,
 	allowedTypes,
+	uploadId,
 }: AddItemsArgs ) {
 	return async ( { select, dispatch }: ThunkArgs ) => {
 		const batchId = uuidv4();
@@ -132,6 +136,7 @@ export function addItems( {
 				onBatchSuccess,
 				onError,
 				additionalData,
+				id: files.length === 1 ? uploadId : undefined,
 			} );
 		}
 	};
@@ -465,6 +470,8 @@ export function scheduleRetry( id: QueueItemId, error: Error ) {
 			retryCount: currentRetryCount,
 			nextRetryTimestamp: Date.now() + delay,
 		} );
+
+		void persistItem( select.getItem( id ) );
 	};
 }
 
