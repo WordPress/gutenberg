@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Zoom by the same proportion per scroll at every zoom level, and make a trackpad pinch follow the fingers ([#89153](https://github.com/WordPress/gutenberg/pull/89153)).
+
 ### Internal
 
 -   Remove unused internal re-exports ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
