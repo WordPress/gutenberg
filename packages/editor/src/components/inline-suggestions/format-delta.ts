@@ -146,10 +146,63 @@ function isAllowedFormatType( type: unknown ): type is string {
 }
 
 /**
- * What a `style` attribute may not hold: a rule, a comment, an escape or a
- * resource load.
+ * The CSS properties a stored `style` may set: how text itself looks, never
+ * its position, its box or an image.
  */
-const UNSAFE_CSS = /[{}<>\\]|\/\*|url\s*\(|expression\s*\(|@import/i;
+const SAFE_CSS_PROPERTY =
+	/^(color|background-color|direction|font(-[a-z-]+)?|hyphens|letter-spacing|line-height|text-(align|decoration|emphasis|orientation|transform|underline)(-[a-z-]+)?|unicode-bidi|vertical-align|white-space|word-spacing|writing-mode)$/i;
+
+/**
+ * The CSS functions a stored `style` may call: colors and math, none of which
+ * load a resource.
+ */
+const SAFE_CSS_FUNCTIONS = new Set( [
+	'calc',
+	'clamp',
+	'color',
+	'color-mix',
+	'hsl',
+	'hsla',
+	'hwb',
+	'lab',
+	'lch',
+	'light-dark',
+	'max',
+	'min',
+	'oklab',
+	'oklch',
+	'rgb',
+	'rgba',
+	'var',
+] );
+
+/**
+ * Whether a `style` value only formats text. Rules, at-rules, comments and
+ * escapes are refused, so what is left reads as plain declarations.
+ *
+ * @param style Style attribute value.
+ * @return True when every declaration is allowed.
+ */
+function isSafeStyle( style: string ): boolean {
+	if ( /[{}<>\\@]|\/\*/.test( style ) ) {
+		return false;
+	}
+	const hasSafeFunctions = [ ...style.matchAll( /([\w-]*)\(/g ) ].every(
+		// A bare parenthesis groups math.
+		( [ , name ] ) => ! name || SAFE_CSS_FUNCTIONS.has( name.toLowerCase() )
+	);
+	return (
+		hasSafeFunctions &&
+		style.split( ';' ).every( ( declaration ) => {
+			const [ property, ...value ] = declaration.split( ':' );
+			return (
+				! declaration.trim() ||
+				( value.length > 0 &&
+					SAFE_CSS_PROPERTY.test( property.trim() ) )
+			);
+		} )
+	);
+}
 
 /**
  * Keeps the string attributes of a stored descriptor that cannot run script:
@@ -179,7 +232,7 @@ function safeAttributes(
 				/^[a-z][a-z0-9_:.-]*$/i.test( entry[ 0 ] ) &&
 				! /^(on|srcdoc$|formaction$)/i.test( entry[ 0 ] ) &&
 				! ( isStyle( entry[ 0 ] )
-					? UNSAFE_CSS.test( entry[ 1 ] )
+					? ! isSafeStyle( entry[ 1 ] )
 					: hasDisallowedProtocol( entry[ 1 ] ) )
 		)
 	);

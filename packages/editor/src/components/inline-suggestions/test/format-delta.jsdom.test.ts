@@ -460,24 +460,45 @@ describe( 'formatting deltas', () => {
 		).toBe( 'abcd' );
 	} );
 
-	it( 'drops a style that loads a resource', () => {
-		const color = ( style: string ) => [
-			{
-				offset: 0,
-				length: 1,
-				added: [ { type: COLOR, attributes: { style } } ],
-				removed: [],
-			},
-		];
-		for ( const style of [
+	describe( 'a stored style', () => {
+		const stored = ( style: string ) =>
+			sanitizeFormatDelta( [
+				{
+					offset: 0,
+					length: 1,
+					added: [ { type: COLOR, attributes: { style } } ],
+					removed: [],
+				},
+			] )![ 0 ].added;
+
+		it.each( [
+			'background-color:transparent;color:#f00',
+			'background-color:rgba(0, 0, 0, 0);color:var(--wp--preset--color--vivid-red)',
+			'color:color-mix(in oklab, red 50%, hsl(120deg 75% 25%))',
+			'text-decoration: underline;',
+			'font-family: "Open Sans", serif; font-size: clamp(1rem, calc(1em + (2 * 1vw)), 2rem)',
+		] )( 'keeps text formatting: %s', ( style ) => {
+			expect( stored( style ) ).toEqual( [
+				{ type: COLOR, attributes: { style } },
+			] );
+		} );
+
+		it.each( [
+			// Loads a resource.
 			'background:url(https://example.com/x)',
-			'background:u\\72l(x)',
+			'background:image-set("https://example.com/x" 1x)',
+			'background-color:image-set("https://example.com/x" 1x)',
+			'color:u\\72l(x)',
+			// Covers the page.
+			'position:fixed;inset:0',
+			'color:red;position:fixed;width:100vw;height:100vh',
+			// Leaves the attribute's declarations.
 			'color:red}body{color:blue',
-		] ) {
-			expect( sanitizeFormatDelta( color( style ) )![ 0 ].added ).toEqual(
-				[ { type: COLOR } ]
-			);
-		}
+			'color:/**/red',
+			'color',
+		] )( 'drops anything else: %s', ( style ) => {
+			expect( stored( style ) ).toEqual( [ { type: COLOR } ] );
+		} );
 	} );
 
 	it( 'falls back to the recorded original when a delta is unknown', () => {
