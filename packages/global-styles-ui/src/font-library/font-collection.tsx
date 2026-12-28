@@ -653,7 +653,9 @@ function FontCollection( { slug }: { slug: string } ) {
 							</HStack>
 							<HStack expanded={ false } spacing={ 1 }>
 								<WCButton
-									onClick={ () => handlePageChange( page - 1 ) }
+									onClick={ () =>
+										handlePageChange( page - 1 )
+									}
 									disabled={ page === 1 }
 									accessibleWhenDisabled
 									label={ __( 'Previous page' ) }
@@ -663,7 +665,9 @@ function FontCollection( { slug }: { slug: string } ) {
 									tooltipPosition="top"
 								/>
 								<WCButton
-									onClick={ () => handlePageChange( page + 1 ) }
+									onClick={ () =>
+										handlePageChange( page + 1 )
+									}
 									disabled={ page >= totalPages }
 									accessibleWhenDisabled
 									label={ __( 'Next page' ) }
