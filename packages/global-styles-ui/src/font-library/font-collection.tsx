@@ -173,6 +173,20 @@ function FontCollection( { slug }: { slug: string } ) {
 	const itemsLimit = page * pageSize;
 	const items = fonts.slice( itemsStart, itemsLimit );
 
+	const handlePageChange = ( nextPage: number ) => {
+		setPage( nextPage );
+		// The pagination buttons keep focus as the results change, so
+		// announce the new page to screen reader users.
+		speak(
+			sprintf(
+				/* translators: 1: current page number. 2: total number of pages. */
+				__( 'Page %1$d of %2$d' ),
+				nextPage,
+				totalPages
+			)
+		);
+	};
+
 	const handleCategoryFilter = ( category: string ) => {
 		setFilters( { ...filters, category } );
 		setPage( 1 );
@@ -639,7 +653,7 @@ function FontCollection( { slug }: { slug: string } ) {
 							</HStack>
 							<HStack expanded={ false } spacing={ 1 }>
 								<WCButton
-									onClick={ () => setPage( page - 1 ) }
+									onClick={ () => handlePageChange( page - 1 ) }
 									disabled={ page === 1 }
 									accessibleWhenDisabled
 									label={ __( 'Previous page' ) }
@@ -649,8 +663,8 @@ function FontCollection( { slug }: { slug: string } ) {
 									tooltipPosition="top"
 								/>
 								<WCButton
-									onClick={ () => setPage( page + 1 ) }
-									disabled={ page === totalPages }
+									onClick={ () => handlePageChange( page + 1 ) }
+									disabled={ page >= totalPages }
 									accessibleWhenDisabled
 									label={ __( 'Next page' ) }
 									icon={ isRTL() ? previous : next }

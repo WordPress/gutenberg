@@ -78,6 +78,33 @@ describe( 'FontCollection', () => {
 		expect( speak ).not.toHaveBeenCalled();
 	} );
 
+	it( 'announces the current page when navigating the font results', () => {
+		vi.stubGlobal( 'innerHeight', 500 );
+		try {
+			renderFontCollection();
+
+			expect( speak ).not.toHaveBeenCalled();
+
+			fireEvent.click(
+				screen.getByRole( 'button', { name: 'Next page' } )
+			);
+			expect( speak ).toHaveBeenLastCalledWith( 'Page 2 of 3' );
+
+			fireEvent.click(
+				screen.getByRole( 'button', { name: 'Next page' } )
+			);
+			expect( speak ).toHaveBeenLastCalledWith( 'Page 3 of 3' );
+
+			fireEvent.click(
+				screen.getByRole( 'button', { name: 'Previous page' } )
+			);
+			expect( speak ).toHaveBeenLastCalledWith( 'Page 2 of 3' );
+			expect( speak ).toHaveBeenCalledTimes( 3 );
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	} );
+
 	it( 'announces the number of fonts matching a search', async () => {
 		renderFontCollection();
 
@@ -103,5 +130,8 @@ describe( 'FontCollection', () => {
 				'No fonts found. Try with a different search term.'
 			)
 		);
+		expect(
+			screen.getByRole( 'button', { name: 'Next page' } )
+		).toHaveAttribute( 'aria-disabled', 'true' );
 	} );
 } );
