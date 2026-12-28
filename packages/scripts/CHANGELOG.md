@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### Internal
+### Breaking Changes
 
 -   Remove the `url-loader` dependency from the default webpack configuration ([#88214](https://github.com/WordPress/gutenberg/pull/88214)).
 
