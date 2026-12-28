@@ -246,16 +246,28 @@ function ControlPoints( {
 
 	const canRemove = ! disableRemove && controlPoints.length > 2;
 
+	const removedLastPointRef = useRef( false );
+
+	// Closing the dropdown returns focus to its toggle, which then shows the
+	// next point. The last point's toggle unmounts, so focus the new last point.
+	useIsomorphicLayoutEffect( () => {
+		if ( removedLastPointRef.current ) {
+			removedLastPointRef.current = false;
+			buttonsRef.current[ controlPoints.length - 1 ]?.focus();
+		}
+	}, [ controlPoints ] );
+
+	const removePoint = ( index: number ) => {
+		removedLastPointRef.current = index === controlPoints.length - 1;
+		onChange( removeControlPoint( controlPoints, index ) );
+	};
+
 	const removeControlPointWithKeyboard = ( index: number ) => {
 		// Stop any active drag.
 		cleanEventListenersRef.current?.();
 		// Dropdowns are keyed by index, so an open one would show another point.
 		closeOpenDropdownsRef.current.forEach( ( close ) => close?.() );
-		// The last point's button unmounts, so focus the previous one.
-		if ( index === controlPoints.length - 1 ) {
-			buttonsRef.current[ index - 1 ]?.focus();
-		}
-		onChange( removeControlPoint( controlPoints, index ) );
+		removePoint( index );
 	};
 
 	return (
@@ -416,12 +428,7 @@ function ControlPoints( {
 											>
 												<Button
 													onClick={ () => {
-														onChange(
-															removeControlPoint(
-																controlPoints,
-																index
-															)
-														);
+														removePoint( index );
 														onClose();
 													} }
 													variant="link"
