@@ -245,4 +245,209 @@ describe( 'rotateImage EXIF orientation fixtures', () => {
 			PNG_COLOR_TYPE_INDEXED
 		);
 	} );
+
+	describe( 'UltraHDR gain map rotation', () => {
+		/**
+		 * Builds an in-memory 64x32 UltraHDR JPEG with a 32x16 asymmetric
+		 * gain map: left half red + bright gain map (~240), right half blue +
+		 * dark gain map (~16).
+		 */
+		const createUltraHdrBuffer = (): ArrayBuffer => {
+			const left = vips.Image.black( 32, 32, { bands: 3 } )
+				.add( [ 204, 0, 0 ] )
+				.cast( 'uchar' );
+			const right = vips.Image.black( 32, 32, { bands: 3 } )
+				.add( [ 0, 0, 204 ] )
+				.cast( 'uchar' );
+			const base = left
+				.join( right, 'horizontal' )
+				.copy( { interpretation: 'srgb' } );
+
+			const gmLeft = vips.Image.black( 16, 16 )
+				.add( 240 )
+				.cast( 'uchar' );
+			const gmRight = vips.Image.black( 16, 16 )
+				.add( 16 )
+				.cast( 'uchar' );
+			const gainmap = gmLeft
+				.join( gmRight, 'horizontal' )
+				.copy( { interpretation: 'b-w' } );
+
+			base.setImage( 'gainmap', gainmap );
+			base.setArrayDouble( 'gainmap-max-content-boost', [ 4, 4, 4 ] );
+			base.setArrayDouble( 'gainmap-min-content-boost', [ 1, 1, 1 ] );
+			base.setArrayDouble( 'gainmap-gamma', [ 1, 1, 1 ] );
+			base.setArrayDouble(
+				'gainmap-offset-sdr',
+				[ 0.015625, 0.015625, 0.015625 ]
+			);
+			base.setArrayDouble(
+				'gainmap-offset-hdr',
+				[ 0.015625, 0.015625, 0.015625 ]
+			);
+			base.setDouble( 'gainmap-hdr-capacity-min', 1 );
+			base.setDouble( 'gainmap-hdr-capacity-max', 4 );
+			base.setInt( 'gainmap-use-base-cg', 1 );
+
+			const encoded: Uint8Array = (
+				base as unknown as { uhdrsaveBuffer: () => Uint8Array }
+			 ).uhdrsaveBuffer();
+
+			left.delete();
+			right.delete();
+			gmLeft.delete();
+			gmRight.delete();
+			gainmap.delete();
+			base.delete();
+
+			return encoded.buffer.slice(
+				encoded.byteOffset,
+				encoded.byteOffset + encoded.byteLength
+			) as ArrayBuffer;
+		};
+
+		const isBright = ( [ v ]: number[] ) => v > 180;
+		const isDark = ( [ v ]: number[] ) => v < 80;
+
+		it.each<
+			[
+				string,
+				number,
+				{ width: number; height: number },
+				{ width: number; height: number },
+				[ number, number ],
+				[ number, number ],
+				[ number, number ],
+				[ number, number ],
+			]
+		>( [
+			// 90° CW: red/bright left half moves to top half.
+			[
+				'90° CW',
+				6,
+				{ width: 32, height: 64 },
+				{ width: 16, height: 32 },
+				[ 16, 16 ],
+				[ 16, 48 ],
+				[ 8, 8 ],
+				[ 8, 24 ],
+			],
+			// 90° CCW: red/bright left half moves to bottom half.
+			[
+				'90° CCW',
+				8,
+				{ width: 32, height: 64 },
+				{ width: 16, height: 32 },
+				[ 16, 48 ],
+				[ 16, 16 ],
+				[ 8, 24 ],
+				[ 8, 8 ],
+			],
+			// 180°: red/bright left half moves to right half.
+			[
+				'180°',
+				3,
+				{ width: 64, height: 32 },
+				{ width: 32, height: 16 },
+				[ 48, 16 ],
+				[ 16, 16 ],
+				[ 24, 8 ],
+				[ 8, 8 ],
+			],
+			// Horizontal flip: red/bright left half moves to right half.
+			[
+				'horizontal flip',
+				2,
+				{ width: 64, height: 32 },
+				{ width: 32, height: 16 },
+				[ 48, 16 ],
+				[ 16, 16 ],
+				[ 24, 8 ],
+				[ 8, 8 ],
+			],
+			// Transpose (flipHor + rot270): red/bright left half moves to top half.
+			[
+				'transpose',
+				5,
+				{ width: 32, height: 64 },
+				{ width: 16, height: 32 },
+				[ 16, 16 ],
+				[ 16, 48 ],
+				[ 8, 8 ],
+				[ 8, 24 ],
+			],
+			// Transverse (flipHor + rot90): red/bright left half moves to bottom half.
+			[
+				'transverse',
+				7,
+				{ width: 32, height: 64 },
+				{ width: 16, height: 32 },
+				[ 16, 48 ],
+				[ 16, 16 ],
+				[ 8, 24 ],
+				[ 8, 8 ],
+			],
+		] )(
+			'rotates the attached gain map alongside the base image for %s (orientation %i)',
+			async (
+				_label,
+				orientation,
+				expectedBase,
+				expectedGainmap,
+				redPoint,
+				bluePoint,
+				brightPoint,
+				darkPoint
+			) => {
+				const result = await rotateImage(
+					'test-item',
+					createUltraHdrBuffer(),
+					'image/jpeg',
+					orientation
+				);
+
+				expect( result.width ).toBe( expectedBase.width );
+				expect( result.height ).toBe( expectedBase.height );
+
+				const rotated = vips.Image.newFromBuffer(
+					result.buffer as ArrayBuffer
+				);
+				const rotatedGainmap = (
+					rotated as unknown as { gainmap?: typeof rotated }
+				 ).gainmap;
+
+				try {
+					expect( rotated.width ).toBe( expectedBase.width );
+					expect( rotated.height ).toBe( expectedBase.height );
+					expect( isRed( rotated.getpoint( ...redPoint ) ) ).toBe(
+						true
+					);
+					expect( isBlue( rotated.getpoint( ...bluePoint ) ) ).toBe(
+						true
+					);
+
+					expect( rotatedGainmap ).toBeDefined();
+					expect( rotatedGainmap!.width ).toBe(
+						expectedGainmap.width
+					);
+					expect( rotatedGainmap!.height ).toBe(
+						expectedGainmap.height
+					);
+					expect(
+						isBright( rotatedGainmap!.getpoint( ...brightPoint ) )
+					).toBe( true );
+					expect(
+						isDark( rotatedGainmap!.getpoint( ...darkPoint ) )
+					).toBe( true );
+					expect(
+						rotated.getDouble( 'gainmap-hdr-capacity-max' )
+					).toBeCloseTo( 4, 2 );
+					expect( reportedOrientation( rotated ) ).toBe( 1 );
+				} finally {
+					rotatedGainmap?.delete();
+					rotated.delete();
+				}
+			}
+		);
+	} );
 } );

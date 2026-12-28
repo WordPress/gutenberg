@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 6.4.0 (2026-12-16)
+
 ### Bug Fixes
 
 -   `Notice` & `NoticeOptions`: Allow `ReactNode` for the `icon` property to match `Snackbar`. Consumers reading `notice.icon` from `getNotices()` should narrow the type before using it as a `string` ([#88506](https://github.com/WordPress/gutenberg/pull/88506)).

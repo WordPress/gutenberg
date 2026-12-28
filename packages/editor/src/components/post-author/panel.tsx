@@ -50,7 +50,7 @@ function PostAuthorToggle( {
  *
  * @return The rendered component.
  */
-export function PostAuthor() {
+function PostAuthor() {
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
 	const [ popoverAnchor, setPopoverAnchor ] =

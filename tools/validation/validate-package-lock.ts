@@ -14,6 +14,13 @@ type TreeNode = {
 	dependencies?: Record< string, TreeNode >;
 };
 
+if ( process.env.GUTENBERG_VALIDATE_PACKAGE_LOCK === 'NEVER' ) {
+	console.warn(
+		'Not checking package-lock.json (GUTENBERG_VALIDATE_PACKAGE_LOCK=NEVER).'
+	);
+	process.exit( 0 );
+}
+
 const npmExecPath = process.env.npm_execpath;
 const result = spawnSync(
 	npmExecPath ? process.execPath : 'npm',

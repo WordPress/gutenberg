@@ -4,7 +4,7 @@
 	"name": "core/post-comments-link",
 	"title": "Comments Link",
 	"category": "theme",
-	"description": "Displays the link to the current post comments.",
+	"description": "Display the link to the current post comments.",
 	"textdomain": "default",
 	"usesContext": [ "postType", "postId" ],
 	"example": {

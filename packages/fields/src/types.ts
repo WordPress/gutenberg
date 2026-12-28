@@ -1,5 +1,11 @@
 import type { DataFormControlProps } from '@wordpress/dataviews';
 
+declare global {
+	interface Window {
+		__experimentalDataViewsMediaModal?: boolean;
+	}
+}
+
 export interface MediaEditProps< Item > extends Pick<
 	DataFormControlProps< Item >,
 	'data' | 'field' | 'onChange' | 'hideLabelFromVision' | 'validity'

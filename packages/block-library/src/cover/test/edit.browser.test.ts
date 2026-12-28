@@ -957,4 +957,28 @@ describe( 'Cover block', () => {
 			expect( coverBlock ).not.toHaveClass( 'is-light' );
 		} );
 	} );
+
+	describe( 'isDark with a featured image', () => {
+		afterEach( () => {
+			vi.mocked( getMediaColor ).mockReset();
+		} );
+
+		test( 'leaves the isDark class alone on a preview canvas', async () => {
+			vi.mocked( getMediaColor ).mockResolvedValue( '#000000' );
+
+			await setup(
+				{
+					useFeaturedImage: true,
+					dimRatio: 50,
+					isDark: false,
+				},
+				{ ...defaultSettings, isPreviewMode: true }
+			);
+
+			expect( getMediaColor ).not.toHaveBeenCalled();
+			expect( screen.getByLabelText( 'Block: Cover' ) ).toHaveClass(
+				'is-light'
+			);
+		} );
+	} );
 } );

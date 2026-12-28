@@ -81,7 +81,6 @@ function BlockPatternsTab( {
 			{ showPatternsExplorer && (
 				<PatternsExplorerModal
 					initialCategory={ selectedCategory || categories[ 0 ] }
-					patternCategories={ categories }
 					onModalClose={ () => setShowPatternsExplorer( false ) }
 					rootClientId={ rootClientId }
 				/>

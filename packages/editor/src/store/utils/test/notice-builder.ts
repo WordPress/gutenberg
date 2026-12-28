@@ -160,6 +160,33 @@ describe( 'getNotificationArgumentsForSaveFail()', () => {
 			],
 		],
 		[
+			'when post is published and the update failed offline',
+			'offline_error',
+			[ 'publish', 'publish' ],
+			[
+				'Updating failed because you were offline. Please verify your connection and try again.',
+				defaultExpectedAction,
+			],
+		],
+		[
+			'when post is not published and stays a draft',
+			'',
+			[ 'draft', 'draft' ],
+			[
+				'Saving failed. Keep this page open and try saving again.',
+				defaultExpectedAction,
+			],
+		],
+		[
+			'when post is not published and saving the draft failed offline',
+			'offline_error',
+			[ 'draft', 'draft' ],
+			[
+				'Saving failed because you were offline. Please verify your connection and try again.',
+				defaultExpectedAction,
+			],
+		],
+		[
 			'when the save is an autosave',
 			'',
 			[ 'publish', 'publish' ],

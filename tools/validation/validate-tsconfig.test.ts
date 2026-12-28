@@ -906,6 +906,69 @@ test( 'passes when a route test project covers the test files', () => {
 	expect( status ).toBe( 0 );
 } );
 
+test( 'fails when a route test project does not reference a dependency', () => {
+	const { status, stderr } = runValidator(
+		createRepo( {
+			packages: { blob: splitPackage },
+			routes: {
+				dashboard: {
+					tsconfigs: {
+						'tsconfig.json': [
+							'../../packages/blob/tsconfig.build.json',
+						],
+						'tsconfig.test.json': [],
+					},
+					dependencies: { '@wordpress/blob': 'file:../..' },
+					files: [ 'test/route.test.ts' ],
+				},
+			},
+			build: [ 'packages/blob/tsconfig.build.json' ],
+			root: [
+				'./tsconfig.build.json',
+				'packages/blob',
+				'routes/dashboard',
+				'routes/dashboard/tsconfig.test.json',
+			],
+		} )
+	);
+	expect( stderr ).toContain(
+		'Missing reference to "../../packages/blob/tsconfig.build.json" in routes/dashboard/tsconfig.test.json'
+	);
+	expect( stderr ).not.toContain( 'in routes/dashboard/tsconfig.json' );
+	expect( status ).toBe( 1 );
+} );
+
+test( 'passes when a route test project references the dependencies', () => {
+	const { status, stderr } = runValidator(
+		createRepo( {
+			packages: { blob: splitPackage },
+			routes: {
+				dashboard: {
+					tsconfigs: {
+						'tsconfig.json': [
+							'../../packages/blob/tsconfig.build.json',
+						],
+						'tsconfig.test.json': [
+							'../../packages/blob/tsconfig.build.json',
+						],
+					},
+					dependencies: { '@wordpress/blob': 'file:../..' },
+					files: [ 'test/route.test.ts' ],
+				},
+			},
+			build: [ 'packages/blob/tsconfig.build.json' ],
+			root: [
+				'./tsconfig.build.json',
+				'packages/blob',
+				'routes/dashboard',
+				'routes/dashboard/tsconfig.test.json',
+			],
+		} )
+	);
+	expect( stderr ).toBe( '' );
+	expect( status ).toBe( 0 );
+} );
+
 test( 'passes when a widget is registered and references its dependencies', () => {
 	const { status, stderr } = runValidator(
 		createRepo( {

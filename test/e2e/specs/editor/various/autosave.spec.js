@@ -539,7 +539,7 @@ test.describe( 'Autosave', () => {
 		await expect(
 			page.locator( '.notices-inline-notices__notice' )
 		).toContainText(
-			'Updating failed because you were offline. Please verify your connection and try again.'
+			'Saving failed because you were offline. Please verify your connection and try again.'
 		);
 		expect(
 			await page.evaluate( () => window.sessionStorage.length )

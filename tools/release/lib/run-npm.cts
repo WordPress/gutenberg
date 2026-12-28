@@ -5,9 +5,13 @@ const onExit = require( 'signal-exit' );
 
 module.exports = async function runNpm(
 	args: string[],
-	{ cwd, stdio = 'pipe' }: { cwd: string; stdio?: 'pipe' | 'inherit' }
+	{
+		cwd,
+		stdio = 'pipe',
+		env,
+	}: { cwd: string; stdio?: 'pipe' | 'inherit'; env?: NodeJS.ProcessEnv }
 ) {
-	const child = spawn( 'npm', args, { cwd, stdio, windowsHide: true } );
+	const child = spawn( 'npm', args, { cwd, stdio, env, windowsHide: true } );
 	const removeExitListener = onExit( () => {
 		child.kill();
 	} );

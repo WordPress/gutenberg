@@ -111,6 +111,27 @@ function render_block_core_latest_posts( $attributes ) {
 					'style' => esc_attr( $image_style ),
 				)
 			);
+
+			/*
+			 * Lazy-loaded responsive images get `sizes="auto"`, so browsers ignore their natural
+			 * size and use `contain-intrinsic-size` (core sets a 3000px by 1500px placeholder).
+			 * With this block's `width: auto` style, smaller images would stretch to the column
+			 * width, so give them the size of the image being printed.
+			 */
+			$image_processor = new WP_HTML_Tag_Processor( $featured_image );
+			if ( $image_processor->next_tag( 'img' ) ) {
+				$image_width  = $image_processor->get_attribute( 'width' );
+				$image_height = $image_processor->get_attribute( 'height' );
+				if ( is_numeric( $image_width ) && is_numeric( $image_height ) ) {
+					$image_inline_style = $image_processor->get_attribute( 'style' );
+					$image_processor->set_attribute(
+						'style',
+						sprintf( 'contain-intrinsic-size:%dpx %dpx;', $image_width, $image_height ) . ( is_string( $image_inline_style ) ? $image_inline_style : '' )
+					);
+					$featured_image = $image_processor->get_updated_html();
+				}
+			}
+
 			if ( $attributes['addLinkToFeaturedImage'] ) {
 				$featured_image = sprintf(
 					'<a href="%1$s" aria-label="%2$s">%3$s</a>',

@@ -4,6 +4,26 @@
 
 ### Enhancements
 
+-   DataViews: Use the `--wpds-color-foreground-content-neutral-strong` token for group headings and item titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll ([#88729](https://github.com/WordPress/gutenberg/pull/88729)).
+
+### Bug Fixes
+
+-   DataViews: With infinite scroll, set each item's `aria-posinset` in the `list`, `table` and `activity` layouts to its position in the whole set, as the `grid` layout does. Before, these layouts numbered the loaded items from 1, so a view with a later `startPosition` gave screen readers the wrong position ([#88776](https://github.com/WordPress/gutenberg/pull/88776)).
+-   Field API: When a field's `format` sets a value of the wrong type, or a `weekStartsOn` or `decimals` outside its range, use the type's default for that value. Drop an invalid `weekStartsOn`, `decimals` or `time` from a field whose type has no default for it, such as a `text` field that uses the date control, so the control uses its own default. Before, the value replaced the default, so formatting the field's value or rendering its calendar or time control could throw ([#88921](https://github.com/WordPress/gutenberg/pull/88921)).
+-   Table layout: Keep column header buttons in the neutral color when the `@wordpress/components` stylesheet loads after the DataViews one ([#88473](https://github.com/WordPress/gutenberg/pull/88473)).
+-   DataViews: Allow changing "Items per page" in a view that has no sort, such as the Patterns page in the Site Editor ([#88908](https://github.com/WordPress/gutenberg/pull/88908)).
+-   DataViews: Go back to the first page when the value of a date, text or number filter changes, so the view doesn't stay on a page the new results don't have ([#89015](https://github.com/WordPress/gutenberg/pull/89015)).
+-   DataViews: Set `aria-pressed` on the Properties buttons in the view options, so screen readers announce whether a property is shown ([#89017](https://github.com/WordPress/gutenberg/pull/89017)).
+
+### Internal
+
+-   Remove unused internal hooks, components, constants, re-exports and refs ([#88776](https://github.com/WordPress/gutenberg/pull/88776)).
+
+## 22.3.0 (2026-12-16)
+
+### Enhancements
+
 -   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
 -   DataViews: Wrap long values in table columns and clamp them to three lines, with a "Show more" button that shows the rest in place. Long values no longer run into the next columns. Fields with their own `render` keep control of how their value fits ([#87097](https://github.com/WordPress/gutenberg/pull/87097)).
 -   Show a selected item in the `grid` and `pickerGrid` layouts with a neutral background behind the whole card, as a selected table row has, instead of a dark ring outside the preview. Cards no longer end with padding below their content, including empty badges and fields, so the background has an even inset ([#87895](https://github.com/WordPress/gutenberg/pull/87895)).

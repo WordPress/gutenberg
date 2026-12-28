@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/dependency-extraction-rolldown-plugin",
-	"version": "1.0.0-prerelease",
+	"version": "1.0.1",
 	"description": "Extract WordPress script dependencies from Rolldown bundles.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
