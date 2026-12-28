@@ -467,7 +467,9 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 				// Terms are searched through the REST API.
 				filter={ null }
 				label={ newTermLabel }
-				description={ __( 'Separate with commas or the Enter key.' ) }
+				description={ __(
+					'Press Enter to add. Use commas to separate multiple names.'
+				) }
 				items={ items }
 				value={ values }
 				onValueChange={ onChange }
