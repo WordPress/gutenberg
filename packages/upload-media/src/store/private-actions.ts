@@ -20,6 +20,7 @@ import { getHeicUnsupportedMessage } from '../heic-support';
 import { getUnappliedExifOrientation } from '../heic-parser';
 import {
 	isClientSideMediaSupported,
+	isWorkerBlocked,
 	exceedsClientProcessingMemory,
 } from '../feature-detection';
 import { getImageDimensions } from '../get-image-dimensions';
@@ -860,10 +861,16 @@ export function prepareItem( id: QueueItemId ) {
 
 		const isImage = file.type.startsWith( 'image/' ) || isHeic;
 
+		// Awaited for every file, HEIC included: `isClientSideMediaSupported()`
+		// below is only reliable once this has resolved.
+		const workerBlocked = await isWorkerBlocked();
+
 		// A misnamed HEIC file claims a vips-processable type. vips cannot
 		// decode HEIC, and taking that branch is what strands the upload.
 		const isVipsSupported =
-			! isHeic && CLIENT_SIDE_SUPPORTED_MIME_TYPES.includes( file.type );
+			! workerBlocked &&
+			! isHeic &&
+			CLIENT_SIDE_SUPPORTED_MIME_TYPES.includes( file.type );
 
 		/*
 		 * Re-label a misnamed file so the rest of the pipeline sees HEIC: the
@@ -895,7 +902,11 @@ export function prepareItem( id: QueueItemId ) {
 		// images routed to the server: the gain map is only preserved by the
 		// client-side resize path, and the probe runs wasm-vips, which the
 		// large-image gate above is specifically meant to avoid.
-		if ( file.type === 'image/jpeg' && ! isHeic && ! tooLargeForClient ) {
+		if (
+			file.type === 'image/jpeg' &&
+			isVipsSupported &&
+			! tooLargeForClient
+		) {
 			operations.push( OperationType.DetectUltraHdr );
 		}
 

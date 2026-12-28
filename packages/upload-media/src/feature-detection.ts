@@ -30,6 +30,18 @@ export interface FeatureDetectionResult {
 let cachedResult: FeatureDetectionResult | null = null;
 
 /**
+ * Whether the browser blocked the test worker. Browsers report this in an
+ * event, after `detectClientSideMediaSupport()` has already returned.
+ */
+let workerBlocked: Promise< boolean > = Promise.resolve( false );
+
+/**
+ * How long to wait for the test worker before assuming it is allowed, so a
+ * browser that reports nothing cannot hold up an upload.
+ */
+const WORKER_TEST_TIMEOUT = 5000;
+
+/**
  * Detects whether the browser supports client-side media processing.
  *
  * Checks (in order of evaluation):
@@ -43,7 +55,9 @@ let cachedResult: FeatureDetectionResult | null = null;
  *    connection's effective type is `slow-2g` or `2g`.
  * 7. CSP compatibility for blob URL workers: a probe Worker is created from a
  *    blob: URL to confirm the site's Content Security Policy permits inline
- *    worker creation (`worker-src` must allow `blob:`).
+ *    worker creation (`worker-src` must allow `blob:`). The browser answers
+ *    after this function returns, so the first result can be `supported: true`
+ *    on a site that blocks the worker. Later calls return the corrected result.
  *
  * Results are cached after the first call. Use `clearFeatureDetectionCache()` to reset.
  *
@@ -136,22 +150,38 @@ export function detectClientSideMediaSupport(): FeatureDetectionResult {
 	// Security plugins often set a strict worker-src directive that blocks blob: URLs,
 	// which would prevent creating the WASM processing worker at runtime.
 	if ( typeof window !== 'undefined' ) {
+		const blockedResult = {
+			supported: false,
+			reason: "The site's Content Security Policy (CSP) does not allow blob: workers. The worker-src directive must include blob: to enable client-side media processing.",
+		};
 		try {
-			const testBlob = new Blob( [ '' ], {
+			const testBlob = new Blob( [ 'postMessage( 0 )' ], {
 				type: 'application/javascript',
 			} );
 			const testUrl = URL.createObjectURL( testBlob );
 			try {
 				const testWorker = new Worker( testUrl );
-				testWorker.terminate();
+				workerBlocked = new Promise( ( resolve ) => {
+					const finish = ( isBlocked: boolean ) => {
+						clearTimeout( timer );
+						testWorker.terminate();
+						if ( isBlocked ) {
+							cachedResult = blockedResult;
+						}
+						resolve( isBlocked );
+					};
+					const timer = setTimeout(
+						() => finish( false ),
+						WORKER_TEST_TIMEOUT
+					);
+					testWorker.onmessage = () => finish( false );
+					testWorker.onerror = () => finish( true );
+				} );
 			} finally {
 				URL.revokeObjectURL( testUrl );
 			}
 		} catch {
-			cachedResult = {
-				supported: false,
-				reason: "The site's Content Security Policy (CSP) does not allow blob: workers. The worker-src directive must include blob: to enable client-side media processing.",
-			};
+			cachedResult = blockedResult;
 			return cachedResult;
 		}
 	}
@@ -169,6 +199,15 @@ export function detectClientSideMediaSupport(): FeatureDetectionResult {
  */
 export function isClientSideMediaSupported(): boolean {
 	return detectClientSideMediaSupport().supported;
+}
+
+/**
+ * Resolves to whether the browser blocked the worker that processes images.
+ *
+ * @return Whether the worker is blocked. `false` if support was never checked.
+ */
+export function isWorkerBlocked(): Promise< boolean > {
+	return workerBlocked;
 }
 
 /**
@@ -195,6 +234,7 @@ export function isHeicCanvasSupported(): boolean {
  */
 export function clearFeatureDetectionCache(): void {
 	cachedResult = null;
+	workerBlocked = Promise.resolve( false );
 }
 
 /**

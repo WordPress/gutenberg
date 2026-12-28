@@ -3,6 +3,7 @@ import {
 	detectClientSideMediaSupport,
 	isClientSideMediaSupported,
 	isHeicCanvasSupported,
+	isWorkerBlocked,
 	clearFeatureDetectionCache,
 	exceedsClientProcessingMemory,
 } from '../feature-detection';
@@ -256,6 +257,39 @@ describe( 'feature-detection', () => {
 			expect( result.supported ).toBe( false );
 			expect( result.reason ).toContain( 'Content Security Policy' );
 			expect( result.reason ).toContain( 'worker-src' );
+		} );
+
+		it( 'returns not supported once the browser reports that CSP blocked the worker', async () => {
+			// Browsers do not throw: the worker gets an error event later.
+			global.Worker = class BlockedWorker {
+				onerror?: () => void;
+				constructor() {
+					setTimeout( () => this.onerror?.() );
+				}
+				terminate() {}
+			} as unknown as typeof Worker;
+
+			detectClientSideMediaSupport();
+
+			expect( await isWorkerBlocked() ).toBe( true );
+			const result = detectClientSideMediaSupport();
+			expect( result.supported ).toBe( false );
+			expect( result.reason ).toContain( 'Content Security Policy' );
+		} );
+
+		it( 'stays supported when the worker runs', async () => {
+			global.Worker = class RunningWorker {
+				onmessage?: () => void;
+				constructor() {
+					setTimeout( () => this.onmessage?.() );
+				}
+				terminate() {}
+			} as unknown as typeof Worker;
+
+			detectClientSideMediaSupport();
+
+			expect( await isWorkerBlocked() ).toBe( false );
+			expect( isClientSideMediaSupported() ).toBe( true );
 		} );
 
 		it( 'caches the result', () => {
