@@ -3256,4 +3256,203 @@ test.describe( 'Block Notes', () => {
 			).toHaveCSS( 'background-color', tint, { pseudo: 'after' } );
 		} );
 	} );
+
+	test.describe( 'Collapsing long notes', () => {
+		// Long enough to overflow the three visible lines in the sidebar.
+		const LONG_NOTE =
+			'This note is deliberately long so that it runs past the three ' +
+			'lines the sidebar shows before it collapses, which is what puts ' +
+			'the show more toggle on screen in the first place.';
+
+		/*
+		 * `BlockNoteUtils.addNote` waits on the thread's accessible name, which
+		 * is an excerpt for notes this long, so wait on the rendered content
+		 * instead.
+		 */
+		async function addLongNote( { editor, page }, comment ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'Collapse host' },
+			} );
+			await editor.clickBlockOptionsMenuItem( 'Add note' );
+			await page
+				.getByRole( 'textbox', { name: 'New note', exact: true } )
+				.pressSequentially( comment );
+			await page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'button', { name: 'Add note', exact: true } )
+				.click();
+
+			const noteContent = page
+				.locator( '.editor-collab-sidebar-panel__note-content' )
+				.first();
+			await expect( noteContent ).toBeVisible();
+			return noteContent;
+		}
+
+		test( 'the show more toggle reports its state and what it controls', async ( {
+			editor,
+			page,
+		} ) => {
+			const noteContent = await addLongNote(
+				{ editor, page },
+				LONG_NOTE
+			);
+			const toggle = page.getByRole( 'button', { name: 'Show more' } );
+
+			await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
+			// The toggle must point at the element it collapses.
+			await expect( toggle ).toHaveAttribute(
+				'aria-controls',
+				await noteContent.getAttribute( 'id' )
+			);
+			await toggle.click();
+
+			const expandedToggle = page.getByRole( 'button', {
+				name: 'Show less',
+			} );
+			await expect( expandedToggle ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+		} );
+
+		test( 'keeps the hidden part of the note out of the document', async ( {
+			editor,
+			page,
+		} ) => {
+			const noteContent = await addLongNote(
+				{ editor, page },
+				`${ LONG_NOTE } https://wordpress.org `
+			);
+			const link = noteContent.getByRole( 'link' );
+
+			await expect(
+				page.getByRole( 'button', { name: 'Show more' } )
+			).toHaveAttribute( 'aria-expanded', 'false' );
+			/*
+			 * The collapse truncates rather than clips, so the link past the
+			 * cut is not in the tab order and not in the accessibility tree.
+			 */
+			await expect( link ).toBeHidden();
+			await expect( noteContent ).toContainText( '…' );
+
+			await page.getByRole( 'button', { name: 'Show more' } ).click();
+
+			await expect( link ).toBeVisible();
+			await expect( noteContent ).toContainText( 'wordpress.org' );
+		} );
+
+		test( 'moves focus to the note text when it is expanded', async ( {
+			editor,
+			page,
+		} ) => {
+			const noteContent = await addLongNote(
+				{ editor, page },
+				LONG_NOTE
+			);
+
+			/*
+			 * The toggle sits below the text it reveals, so leaving focus on
+			 * it would make a screen reader read the note backwards.
+			 */
+			await page.getByRole( 'button', { name: 'Show more' } ).click();
+
+			await expect( noteContent ).toBeFocused();
+			await expect( noteContent ).toContainText( LONG_NOTE );
+		} );
+
+		test( 'shows three lines of a collapsed note', async ( {
+			editor,
+			page,
+		} ) => {
+			const noteContent = await addLongNote(
+				{ editor, page },
+				LONG_NOTE
+			);
+			await expect( noteContent ).toContainText( '…' );
+
+			const { lines, isClipped } = await noteContent.evaluate(
+				( element ) => {
+					const range = element.ownerDocument.createRange();
+					range.selectNodeContents( element.querySelector( 'p' ) );
+					const tops = Array.from( range.getClientRects() ).map(
+						( rect ) => Math.round( rect.top )
+					);
+					return {
+						lines: new Set( tops ).size,
+						isClipped: element.scrollHeight > element.clientHeight,
+					};
+				}
+			);
+			expect( lines ).toBe( 3 );
+			expect( isClipped ).toBe( false );
+		} );
+
+		test( 'can collapse a note that changed width while expanded', async ( {
+			editor,
+			page,
+		} ) => {
+			const noteContent = await addLongNote(
+				{ editor, page },
+				LONG_NOTE
+			);
+			await expect( noteContent ).toContainText( '…' );
+			const collapsedText = await noteContent.textContent();
+
+			await page.getByRole( 'button', { name: 'Show more' } ).click();
+			await noteContent.evaluate( async ( element ) => {
+				element.style.width = '150px';
+				// Resize observers run between animation frames.
+				await new Promise( ( resolve ) =>
+					window.requestAnimationFrame( () =>
+						window.requestAnimationFrame( resolve )
+					)
+				);
+			} );
+
+			const showLess = page.getByRole( 'button', { name: 'Show less' } );
+			await expect( showLess ).toHaveAttribute( 'aria-expanded', 'true' );
+			await showLess.click();
+
+			// The narrower note fits less text, and the toggle keeps focus.
+			const showMore = page.getByRole( 'button', { name: 'Show more' } );
+			await expect( showMore ).toBeFocused();
+			await expect( noteContent ).toContainText( '…' );
+			expect( ( await noteContent.textContent() ).length ).toBeLessThan(
+				collapsedText.length
+			);
+		} );
+
+		test( 'fills the collapsed lines when the text has few spaces', async ( {
+			editor,
+			page,
+		} ) => {
+			const noteContent = await addLongNote(
+				{ editor, page },
+				'メモ ' +
+					'日本語の文章には単語の間に空白がないので、'.repeat( 6 )
+			);
+
+			await expect( noteContent ).toContainText( '…' );
+			await expect( noteContent ).toContainText(
+				'メモ 日本語の文章には単語の間に空白がないので'
+			);
+		} );
+
+		test( 'keeps the start of a long URL in a collapsed note', async ( {
+			editor,
+			page,
+		} ) => {
+			const noteContent = await addLongNote(
+				{ editor, page },
+				`See https://example.org/${ 'a'.repeat( 200 ) }`
+			);
+
+			await expect( noteContent ).toContainText( '…' );
+			await expect( noteContent ).toContainText(
+				'See https://example.org/aaa'
+			);
+		} );
+	} );
 } );
