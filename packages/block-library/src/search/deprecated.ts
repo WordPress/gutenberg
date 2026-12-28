@@ -1,6 +1,11 @@
 import type { BlockDeprecation } from '@wordpress/blocks';
 import type { SearchAttributes } from './types';
 
+type SearchAttributesV1 = SearchAttributes & {
+	width?: number;
+	widthUnit?: string;
+};
+
 /**
  * The search block stored its width as a number plus a separate unit
  * (`width: 50`, `widthUnit: '%'`) before adopting the `dimensions.width` block
@@ -15,7 +20,7 @@ import type { SearchAttributes } from './types';
  *
  * @return Block attributes with the width moved under `style`.
  */
-const migrateWidth = ( attributes: SearchAttributes ): SearchAttributes => {
+const migrateWidth = ( attributes: SearchAttributesV1 ): SearchAttributes => {
 	const { width, widthUnit, ...otherAttributes } = attributes;
 
 	// A block that already carries a block support width keeps it. The server
@@ -45,10 +50,11 @@ const migrateWidth = ( attributes: SearchAttributes ): SearchAttributes => {
 };
 
 // The block shape before `dimensions.width` was adopted. `width` and
-// `widthUnit` are still registered on the current block so the server can read
-// them from content that has not been re-saved yet, but the editor moves them
-// under `style.dimensions.width` on load.
-const v1: BlockDeprecation< SearchAttributes > = {
+// `widthUnit` are no longer registered on the current block, but `isEligible`
+// receives the raw parsed attributes, so the editor still finds them and moves
+// them under `style.dimensions.width` on load. The server reads them as they
+// are from content that has not been re-saved yet.
+const v1: BlockDeprecation< SearchAttributesV1 > = {
 	attributes: {
 		label: {
 			type: 'string',
@@ -134,7 +140,7 @@ const v1: BlockDeprecation< SearchAttributes > = {
 		},
 		html: false,
 	},
-	migrate: ( attributes ) => migrateWidth( attributes as SearchAttributes ),
+	migrate: ( attributes ) => migrateWidth( attributes as SearchAttributesV1 ),
 	isEligible( { width, widthUnit } ) {
 		// Either attribute on its own is dead weight, so migrate to clear it.
 		return width !== undefined || widthUnit !== undefined;

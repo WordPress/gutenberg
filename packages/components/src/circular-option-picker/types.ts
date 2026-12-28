@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { Icon } from '@wordpress/icons';
 import type { ButtonAsButtonProps } from '../button/types';
 import type { DropdownProps } from '../dropdown/types';
 import type { WordPressComponentProps } from '../context';
@@ -107,14 +106,6 @@ export type OptionProps = Omit<
 	className?: string;
 	tooltipText?: string;
 	isSelected?: boolean;
-	// `icon` is explicitly defined as 'check' by CircleOptionPicker.Option
-	// and is not intended to be overridden.
-	// `size` relies on the `Icon` component's default size of `24` to fit
-	// `CircularOptionPicker`'s design, and should not be explicitly set.
-	selectedIconProps?: Omit<
-		React.ComponentProps< typeof Icon >,
-		'icon' | 'size'
-	>;
 };
 
 export type CircularOptionPickerContextProps = {
