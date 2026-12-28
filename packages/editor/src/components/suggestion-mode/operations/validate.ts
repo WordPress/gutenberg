@@ -11,7 +11,7 @@
  * values that turn into something else on save.
  */
 import { getBlockType } from '@wordpress/blocks';
-import { decodeEntities } from '@wordpress/html-entities';
+import { leavesDeclaration } from './css-safety';
 import { withStyleEntitiesDecoded } from './attributes';
 import type { SuggestionOperation } from './payload';
 import { hasDisallowedProtocol } from './url-scheme';
@@ -76,43 +76,6 @@ const URL_HTML_ATTRIBUTES = new Set( [
 	'data',
 	'cite',
 ] );
-
-/**
- * What lets a `style` value leave the declaration it is written into: a
- * second declaration, a rule, a comment, an escape, or a resource load.
- */
-const CSS_BREAKOUT = /[;{}<>\\]|\/\*|url\s*\(|expression\s*\(|@import/i;
-
-/**
- * What lets a URL in a `style` leave the quoted `url()` it is written into (a
- * quote, an escape, a control character), and what a filter that splits a
- * style into declarations and rules would cut it at.
- */
-const CSS_URL_BREAKOUT = /[;{}<>\\'"\u0000-\u001f\u007f]/;
-
-/** An HTML character reference. */
-const ENTITY = /&(?:[a-z][a-z0-9]*|#[0-9]+|#x[0-9a-f]+);/gi;
-
-/**
- * Whether a `style` string matches a breakout pattern.
- *
- * The server stores a suggestion from a user without `unfiltered_html` with
- * its ampersands encoded (`Smith &amp; Sons`), and judges that value with
- * its entities decoded. Accept applies it decoded too (`applyOperations`),
- * so that is the value judged here, and no entity's `;` reaches the CSS.
- * The value is also read with its entities left out, so markup the decoding
- * would drop is still refused.
- *
- * @param value   Proposed string.
- * @param pattern Breakout pattern.
- * @return True when it does.
- */
-function leavesDeclaration( value: string, pattern: RegExp ): boolean {
-	return (
-		pattern.test( decodeEntities( value ) ) ||
-		pattern.test( value.replace( ENTITY, '' ) )
-	);
-}
 
 /** Metadata keys the system owns; never part of a proposal. */
 const SYSTEM_METADATA_KEYS = [ 'noteId', 'suggestion' ];
@@ -191,10 +154,7 @@ function hasUnsafeStyle( value: unknown, live: unknown, key = '' ): boolean {
 			return value !== live;
 		}
 		// A URL is also checked by scheme, as it is under any other attribute.
-		return leavesDeclaration(
-			value,
-			URL_KEY.test( key ) ? CSS_URL_BREAKOUT : CSS_BREAKOUT
-		);
+		return leavesDeclaration( value, URL_KEY.test( key ) );
 	}
 	if ( Array.isArray( value ) ) {
 		return value.some( ( entry, index ) =>

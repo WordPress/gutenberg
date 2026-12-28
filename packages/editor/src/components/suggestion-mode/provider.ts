@@ -21,7 +21,8 @@ import { useSuggestionSubmission } from './use-suggestion-submission';
 export function useSuggestionsProvider() {
 	const { createSuggestion, updateSuggestion, deleteSuggestion } =
 		useSuggestionSubmission();
-	const { applySuggestion, rejectSuggestion } = useSuggestionDecisions();
+	const { applySuggestion, rejectSuggestion, decideAll } =
+		useSuggestionDecisions();
 
 	return {
 		createSuggestion,
@@ -29,5 +30,6 @@ export function useSuggestionsProvider() {
 		deleteSuggestion,
 		applySuggestion,
 		rejectSuggestion,
+		decideAll,
 	};
 }

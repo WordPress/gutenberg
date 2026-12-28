@@ -32,6 +32,8 @@ export {
 	SUGGESTION_ID_ATTRIBUTE,
 	SUGGESTION_TYPE_ATTRIBUTE,
 	SUGGESTION_AUTHOR_ATTRIBUTE,
+	SUGGESTION_SCOPE_ATTRIBUTE,
+	EMPTY_FIELD_PLACEHOLDER,
 	SUGGESTION_TYPE_DELETION,
 	SUGGESTION_TYPE_ADDITION,
 	SUGGESTION_TYPE_FORMAT,
@@ -109,6 +111,16 @@ export type {
 	FormatDescriptor,
 	FormatRevision,
 } from './format-delta';
+export {
+	suggestionIdsInValue,
+	findSuggestionFields,
+	findSuggestionTextInBlock,
+	hasSuggestionMarkersDeep,
+	resolveSuggestionInBlock,
+	suggestionRelationsInBlock,
+	suggestionsEmptiedInBlock,
+} from './block-fields';
+export type { BlockResolution } from './block-fields';
 export { suggestionRelations } from './relations';
 export type { RelatedSuggestion, SuggestionRelations } from './relations';
 export {

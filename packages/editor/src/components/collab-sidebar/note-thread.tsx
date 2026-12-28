@@ -1,5 +1,11 @@
 import clsx from 'clsx';
-import { useContext, useEffect, useRef, useState } from '@wordpress/element';
+import {
+	memo,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import type {
 	FocusEvent,
 	KeyboardEvent,
@@ -98,15 +104,7 @@ function NoteReply( {
 	);
 }
 
-export function NoteThread( {
-	note,
-	focusThreadOrAdjacent,
-	isSelected,
-	expandReplies = false,
-	sidebarRef,
-	floating,
-	onKeyDown,
-}: {
+interface NoteThreadProps {
 	note: ThreadRecord;
 	focusThreadOrAdjacent: (
 		thread: ThreadRecord,
@@ -115,10 +113,32 @@ export function NoteThread( {
 	isSelected: boolean;
 	expandReplies?: boolean;
 	sidebarRef: RefObject< HTMLElement | null >;
-	floating?: FloatingBoardProps;
-	onKeyDown: ( event: KeyboardEvent ) => void;
-} ) {
-	const isFloating = !! floating;
+	/** Whether the thread floats next to the canvas. */
+	isFloating?: boolean;
+	y?: FloatingBoardProps[ 'y' ];
+	height?: FloatingBoardProps[ 'height' ];
+	registerThread?: FloatingBoardProps[ 'registerThread' ];
+	unregisterThread?: FloatingBoardProps[ 'unregisterThread' ];
+	onKeyDown: (
+		event: KeyboardEvent,
+		thread: ThreadRecord,
+		isSelected: boolean
+	) => void;
+}
+
+function UnmemoizedNoteThread( {
+	note,
+	focusThreadOrAdjacent,
+	isSelected,
+	expandReplies = false,
+	sidebarRef,
+	isFloating = false,
+	y,
+	height,
+	registerThread,
+	unregisterThread,
+	onKeyDown,
+}: NoteThreadProps ) {
 	const { onCreate, onEdit, onDiscard, onDelete } = useNoteActions();
 	const { selectBlock, toggleBlockHighlight } =
 		useDispatch( blockEditorStore );
@@ -136,9 +156,6 @@ export function NoteThread( {
 	// Minimized threads expand only while focused, not on block selection.
 	const [ hasFocus, setHasFocus ] = useState( false );
 
-	const registerThread = floating?.registerThread;
-	const unregisterThread = floating?.unregisterThread;
-
 	// Register block + floating elements with the board.
 	// The board's ResizeObserver tracks height changes automatically.
 	useEffect( () => {
@@ -154,20 +171,13 @@ export function NoteThread( {
 	// recomputes. The canvas room follows the height, so an expanding thread
 	// can only scroll fully into view once it's measured. An unplaced thread
 	// sits at the panel's top, and scrolling to it scrolls the canvas there.
-	const isPlaced = ! floating || floating.y !== undefined;
+	const isPlaced = ! isFloating || y !== undefined;
 	useEffect( () => {
 		if ( ! isSelected || ! isPlaced || ( note.id as NoteId ) === 'new' ) {
 			return;
 		}
 		scrollNoteThreadIntoView( note.id, sidebarRef.current );
-	}, [
-		isSelected,
-		isPlaced,
-		floating?.y,
-		floating?.height,
-		note.id,
-		sidebarRef,
-	] );
+	}, [ isSelected, isPlaced, y, height, note.id, sidebarRef ] );
 
 	/*
 	 * Deselect the thread once focus leaves it. `useFocusOutside` keeps the
@@ -302,16 +312,14 @@ export function NoteThread( {
 			<AddNote
 				key={ note.blockClientId }
 				clientIds={ note.blockClientIds }
-				floating={ { y: floating.y, ref: floatingRef } }
+				floating={ { y, ref: floatingRef } }
 			/>
 		);
 	}
 
 	return (
 		<FloatingContainer
-			floating={
-				isFloating ? { y: floating.y, ref: floatingRef } : undefined
-			}
+			floating={ isFloating ? { y, ref: floatingRef } : undefined }
 			className={ clsx( 'editor-collab-sidebar-panel__thread', {
 				'is-selected': isSelected,
 				'has-focus': hasFocus,
@@ -332,7 +340,7 @@ export function NoteThread( {
 				if ( event.key === 'Tab' ) {
 					isKeyboardTabbingRef.current = true;
 				} else {
-					onKeyDown( event );
+					onKeyDown( event, note, isSelected );
 				}
 			} ) }
 			tabIndex={ 0 }
@@ -451,3 +459,10 @@ export function NoteThread( {
 		</FloatingContainer>
 	);
 }
+
+/**
+ * One thread in the notes sidebar. A post can have hundreds, and any change
+ * to one of them renders the list, so a card whose own props are the same is
+ * left as it is. Pass values that stay the same between renders.
+ */
+export const NoteThread = memo( UnmemoizedNoteThread );

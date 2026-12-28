@@ -10,9 +10,9 @@ import {
 	SUGGESTION_TYPE_ADDITION,
 	SUGGESTION_TYPE_DELETION,
 	SUGGESTION_TYPE_REPLACEMENT,
-	findSuggestionText,
+	findSuggestionTextInBlock,
 } from '../inline-suggestions';
-import { findInlineMarker } from './anchor-index';
+import { findInlineMarker, getAnchorIndex } from './anchor-index';
 import { INLINE_OP_TYPE, blockExcerpt, findBlockByNoteId } from './operations';
 import type { SuggestionOperation, SuggestionPayload } from './operations';
 
@@ -47,26 +47,27 @@ export function snapshotDecidedPayload(
 	const operations = payload.operations.map( ( op: SuggestionOperation ) => {
 		if ( op.type === INLINE_OP_TYPE && op.suggestionType !== 'format' ) {
 			const target = findInlineMarker( blockEditor, commentId, {
+				clientId: getAnchorIndex( blockEditor, true ).blocks.get(
+					String( commentId )
+				),
 				attribute: op.attribute,
 			} );
-			const value = target
-				? blockEditor.getBlockAttributes( target.clientId )?.[
-						target.attribute
-					]
-				: undefined;
-			if ( value === undefined ) {
+			if ( ! target ) {
 				return op;
 			}
+			const attributes = blockEditor.getBlockAttributes(
+				target.clientId
+			);
 			const isReplacement =
 				op.suggestionType === SUGGESTION_TYPE_REPLACEMENT;
-			const text = findSuggestionText(
-				value,
+			const text = findSuggestionTextInBlock(
+				attributes,
 				commentId,
 				isReplacement ? SUGGESTION_TYPE_ADDITION : undefined
 			);
 			const deletedText = isReplacement
-				? findSuggestionText(
-						value,
+				? findSuggestionTextInBlock(
+						attributes,
 						commentId,
 						SUGGESTION_TYPE_DELETION
 					)

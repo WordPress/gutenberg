@@ -498,6 +498,31 @@ describe( 'hasAttributeConflict', () => {
 } );
 
 describe( 'parseSuggestionPayload', () => {
+	it( 'keeps a valid copy token and drops anything else', () => {
+		const payload = { schemaVersion: 2, blockName: 'a/b', operations: [] };
+		const parse = ( extra: object ) =>
+			parseSuggestionPayload(
+				JSON.stringify( { ...payload, ...extra } )
+			);
+		expect( parse( {} ) ).toEqual( payload );
+		const token = `c-1_${ 'a'.repeat( 60 ) }`;
+		expect( parse( { copyOf: token } )?.copyOf ).toBe( token );
+		for ( const copyOf of [
+			'',
+			'a b',
+			'a\n',
+			`${ token }a`,
+			5,
+			null,
+			{},
+		] ) {
+			expect( parse( { copyOf } ) ).toEqual( payload );
+		}
+		expect( parse( { copyOf: 'a b', schemaVersion: 1 } ) ).toEqual(
+			payload
+		);
+	} );
+
 	it( 'parses a valid current-version JSON payload', () => {
 		const raw = JSON.stringify( {
 			schemaVersion: 2,
@@ -1970,7 +1995,7 @@ describe( 'grouped structural decisions (block replacement)', () => {
 	function createStubCoreStore(
 		comments: Record< string, any >,
 		saves: any[],
-		control: { failNextSave: boolean }
+		control: { failNextSave: boolean; onSave?: () => void }
 	) {
 		return createReduxStore( 'core', {
 			reducer: ( state = {} ) => state,
@@ -1983,9 +2008,11 @@ describe( 'grouped structural decisions (block replacement)', () => {
 							throw new Error( 'Server rejected the update.' );
 						}
 						saves.push( record );
+						control.onSave?.();
 						dispatch( { type: 'SAVE_ENTITY_RECORD' } );
 						return record;
 					},
+				receiveEntityRecords: () => ( { type: 'NOOP' } ),
 			},
 			selectors: {
 				getEditedEntityRecord: () => null,
@@ -2046,7 +2073,9 @@ describe( 'grouped structural decisions (block replacement)', () => {
 			},
 		};
 		const saves: any[] = [];
-		const control = { failNextSave: false };
+		const control: { failNextSave: boolean; onSave?: () => void } = {
+			failNextSave: false,
+		};
 
 		const registry = createRegistry();
 		registry.register( noticesStore );
@@ -2152,7 +2181,31 @@ describe( 'grouped structural decisions (block replacement)', () => {
 		).toBe( true );
 	} );
 
-	it( 'stops the group when the first half fails to save', async () => {
+	it( 'changes neither half until both decisions are saved', async () => {
+		const { registry, control, inserted, insertOp, getProvider } = setup();
+		const blockEditor = registry.select( blockEditorStore );
+		// What a post saved at that moment would hold.
+		const whileSaving: any[] = [];
+		control.onSave = () => whileSaving.push( blockEditor.getBlocks() );
+		const before = blockEditor.getBlocks();
+		const seen = new Set< any >();
+		registry.subscribe( () => seen.add( blockEditor.getBlocks() ) );
+
+		await act( async () => {
+			await getProvider().applySuggestion( {
+				commentId: 12,
+				clientId: inserted.clientId,
+				payload: payloadFor( insertOp ),
+			} );
+		} );
+
+		expect( whileSaving ).toEqual( [ before, before ] );
+		seen.delete( before );
+		expect( [ ...seen ] ).toHaveLength( 1 );
+		expect( blockEditor.getBlocks() ).toHaveLength( 1 );
+	} );
+
+	it( 'leaves the whole group pending when one half fails to save', async () => {
 		const {
 			registry,
 			saves,
@@ -2178,10 +2231,21 @@ describe( 'grouped structural decisions (block replacement)', () => {
 			blockMarkerOf( blockEditor.getBlockAttributes( inserted.clientId ) )
 				?.type
 		).toBe( 'pending-insert' );
-		// ...and the removal was never attempted, so the block is still
-		// there for the user to decide on again.
+		// ...and the block it replaces is still there, with its note open
+		// again, for the user to decide on.
 		expect( blockEditor.getBlock( removed.clientId ) ).toBeTruthy();
-		expect( saves ).toEqual( [] );
+		expect(
+			saves.map( ( { id, meta } ) => [ id, meta._wp_suggestion_status ] )
+		).toEqual( [
+			[ 11, 'applied-unsaved' ],
+			[ 11, 'pending' ],
+		] );
+		expect(
+			registry
+				.select( noticesStore )
+				.getNotices()
+				.map( ( { content }: any ) => content )
+		).toEqual( [ 'Server rejected the update.' ] );
 	} );
 
 	it( 'leaves an ungrouped structural suggestion alone', async () => {

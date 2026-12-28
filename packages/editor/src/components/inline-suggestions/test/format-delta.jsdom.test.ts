@@ -27,6 +27,8 @@ import { resolveInlineSuggestion } from '../resolution';
 
 const BOLD = 'test/delta-bold';
 const ITALIC = 'test/delta-italic';
+const UNDERLINE = 'test/delta-underline';
+const COLOR = 'test/delta-color';
 
 const mark = (
 	kind: 'add' | 'del' | 'format',
@@ -102,12 +104,30 @@ describe( 'formatting deltas', () => {
 				edit: () => null,
 			} as any );
 		}
+		// As the block editor registers underline and text color: the format
+		// is its `style` attribute.
+		registerFormatType( UNDERLINE, {
+			title: 'Underline',
+			tagName: 'span',
+			className: null,
+			attributes: { style: 'style' },
+			edit: () => null,
+		} as any );
+		registerFormatType( COLOR, {
+			title: 'Color',
+			tagName: 'mark',
+			className: 'has-test-color',
+			attributes: { style: 'style', class: 'class' },
+			edit: () => null,
+		} as any );
 	} );
 
 	afterAll( () => {
 		unregisterSuggestionFormats();
 		unregisterFormatType( BOLD );
 		unregisterFormatType( ITALIC );
+		unregisterFormatType( UNDERLINE );
+		unregisterFormatType( COLOR );
 	} );
 
 	describe( 'computing a delta', () => {
@@ -417,6 +437,115 @@ describe( 'formatting deltas', () => {
 			expect( rebased ).toEqual( [
 				{ offset: 1e9 - 2, length: 1e9, added: [ bold ], removed: [] },
 			] );
+		} );
+
+		describe.each( [
+			[
+				'underline',
+				UNDERLINE,
+				'text-decoration: underline',
+				( inner: string ) =>
+					`<span style="text-decoration: underline">${ inner }</span>`,
+			],
+			[
+				'text color',
+				COLOR,
+				'background-color:rgba(0, 0, 0, 0);color:#cf2e2e',
+				( inner: string ) =>
+					`<mark style="background-color:rgba(0, 0, 0, 0);color:#cf2e2e" class="has-test-color">${ inner }</mark>`,
+			],
+			[
+				'highlight',
+				COLOR,
+				'background-color:#ffff00',
+				( inner: string ) =>
+					`<mark style="background-color:#ffff00" class="has-test-color">${ inner }</mark>`,
+			],
+		] )( '%s', ( _name, type, style, html ) => {
+			const format = { type, attributes: { style } };
+			const added = [
+				{ offset: 0, length: 2, added: [ format ], removed: [] },
+			];
+			const removed = [
+				{ offset: 0, length: 2, added: [], removed: [ format ] },
+			];
+
+			it( 'is kept by accept and taken off by reject when added', () => {
+				const value = rtd( `a${ mark( 'format', 6, html( 'bc' ) ) }d` );
+				expect(
+					decide(
+						value,
+						{ '6': added },
+						6,
+						'accept'
+					).value.toHTMLString()
+				).toBe( `a${ html( 'bc' ) }d` );
+				expect(
+					decide(
+						value,
+						{ '6': added },
+						6,
+						'reject'
+					).value.toHTMLString()
+				).toBe( 'abcd' );
+			} );
+
+			it( 'comes back on reject when removed', () => {
+				const value = rtd( `a${ mark( 'format', 6, 'bc' ) }d` );
+				expect(
+					decide(
+						value,
+						{ '6': removed },
+						6,
+						'reject'
+					).value.toHTMLString()
+				).toBe( `a${ html( 'bc' ) }d` );
+			} );
+		} );
+
+		it.each( [
+			'background:url(https://example.com/x.png)',
+			'color:red;background: URL ( "//example.com/x" )',
+			'background:u\\72l(//example.com/x)',
+			'background:ur/**/l(//example.com/x)',
+			'background:image-set("https://example.com/x" 1x)',
+			'width:expression(alert(1))',
+			'width:exp\u0000ression(alert(1))',
+			'@import "//example.com/x.css"',
+			'color:red}body{display:none',
+			'color:red&#125;body&#123;display:none',
+			'background:url&#40;//example.com/x)',
+			'background:url&lpar;//example.com/x)',
+			'background:ur&#x6c;(//example.com/x)',
+			'background:u&bogus;rl(//example.com/x)',
+			'color:red"></span><script>alert(1)</script>',
+			'color:red&lt;/style&gt;',
+			'color:red;javascript:alert(1)',
+			'javascript:alert(1)',
+			'java\u0001script:alert(1)',
+		] )( 'drops the unsafe style %j', ( style ) => {
+			for ( const name of [ 'style', 'STYLE' ] ) {
+				expect(
+					sanitizeFormatDelta(
+						run( [
+							{
+								type: UNDERLINE,
+								attributes: { [ name ]: style },
+							},
+						] )
+					)![ 0 ].removed
+				).toEqual( [ { type: UNDERLINE } ] );
+			}
+		} );
+
+		it( 'keeps several plain declarations', () => {
+			const style =
+				'color:#123;font-family:"Smith &amp; Sons", serif; font-size:1.2em;';
+			expect(
+				sanitizeFormatDelta(
+					run( [ { type: UNDERLINE, attributes: { style } } ] )
+				)![ 0 ].removed
+			).toEqual( [ { type: UNDERLINE, attributes: { style } } ] );
 		} );
 	} );
 } );

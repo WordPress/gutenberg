@@ -1,7 +1,7 @@
 import { Fragment, useContext, useEffect, useMemo } from '@wordpress/element';
 import type { KeyboardEvent, RefObject } from 'react';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { useDebounce } from '@wordpress/compose';
+import { useDebounce, useEvent } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { Stack, Text } from '@wordpress/ui';
@@ -140,79 +140,80 @@ export function Notes( {
 	 * as it will be after the change, or `null` when it's being removed. A
 	 * thread the filters would hide is leaving too.
 	 */
-	function focusThreadOrAdjacent(
-		thread: ThreadRecord,
-		nextThread: ThreadRecord | null
-	) {
-		if ( nextThread && filterNotes( [ nextThread ], filters ).length ) {
-			focusNoteThread( thread.id, sidebarRef.current );
-			return;
-		}
+	const focusThreadOrAdjacent = useEvent(
+		( thread: ThreadRecord, nextThread: ThreadRecord | null ) => {
+			if ( nextThread && filterNotes( [ nextThread ], filters ).length ) {
+				focusNoteThread( thread.id, sidebarRef.current );
+				return;
+			}
 
-		const currentIndex = threads.findIndex( ( t ) => t.id === thread.id );
-		const adjacentThread =
-			threads[ currentIndex + 1 ] ?? threads[ currentIndex - 1 ];
-		if ( ! adjacentThread ) {
-			selectNote( undefined );
-			toggleBlockHighlight( thread.blockClientId!, false );
-			relatedBlockElement?.focus();
-			return;
-		}
-
-		if ( getSelectedNote() === thread.id ) {
-			pickNote( adjacentThread.id, adjacentThread.blockClientId );
-		}
-		focusNoteThread( adjacentThread.id, sidebarRef.current );
-	}
-
-	const navigate = (
-		event: KeyboardEvent,
-		thread: ThreadRecord,
-		isSelected: boolean
-	) => {
-		if ( event.defaultPrevented ) {
-			return;
-		}
-
-		const currentIndex = threads.findIndex( ( t ) => t.id === thread.id );
-		const isSelfTarget = event.currentTarget === event.target;
-
-		if (
-			( event.key === 'Enter' || event.key === 'ArrowRight' ) &&
-			isSelfTarget &&
-			! isSelected
-		) {
-			// Expand thread.
-			pickNote( thread.id, thread.blockClientId );
-		} else if (
-			( ( event.key === 'Enter' || event.key === 'ArrowLeft' ) &&
-				isSelfTarget &&
-				isSelected ) ||
-			event.key === 'Escape'
-		) {
-			// Collapse thread.
-			selectNote( undefined );
-			if ( thread.blockClientId ) {
+			const currentIndex = threads.findIndex(
+				( t ) => t.id === thread.id
+			);
+			const adjacentThread =
+				threads[ currentIndex + 1 ] ?? threads[ currentIndex - 1 ];
+			if ( ! adjacentThread ) {
+				selectNote( undefined );
 				toggleBlockHighlight( thread.blockClientId!, false );
+				relatedBlockElement?.focus();
+				return;
 			}
-			focusThreadOrAdjacent( thread, thread );
-		} else if ( isSelfTarget ) {
-			const targetIndex = {
-				ArrowDown: Math.min( currentIndex + 1, threads.length - 1 ),
-				ArrowUp: Math.max( currentIndex - 1, 0 ),
-				Home: 0,
-				End: threads.length - 1,
-			}[ event.key ];
-			if ( targetIndex !== undefined ) {
-				// The floating panel scrolls; keep the key from scrolling it too.
-				event.preventDefault();
-				focusNoteThread(
-					threads[ targetIndex ].id,
-					sidebarRef.current
-				);
+
+			if ( getSelectedNote() === thread.id ) {
+				pickNote( adjacentThread.id, adjacentThread.blockClientId );
+			}
+			focusNoteThread( adjacentThread.id, sidebarRef.current );
+		}
+	);
+
+	const navigate = useEvent(
+		( event: KeyboardEvent, thread: ThreadRecord, isSelected: boolean ) => {
+			if ( event.defaultPrevented ) {
+				return;
+			}
+
+			const currentIndex = threads.findIndex(
+				( t ) => t.id === thread.id
+			);
+			const isSelfTarget = event.currentTarget === event.target;
+
+			if (
+				( event.key === 'Enter' || event.key === 'ArrowRight' ) &&
+				isSelfTarget &&
+				! isSelected
+			) {
+				// Expand thread.
+				pickNote( thread.id, thread.blockClientId );
+			} else if (
+				( ( event.key === 'Enter' || event.key === 'ArrowLeft' ) &&
+					isSelfTarget &&
+					isSelected ) ||
+				event.key === 'Escape'
+			) {
+				// Collapse thread.
+				selectNote( undefined );
+				if ( thread.blockClientId ) {
+					toggleBlockHighlight( thread.blockClientId!, false );
+				}
+				focusThreadOrAdjacent( thread, thread );
+			} else if ( isSelfTarget ) {
+				const targetIndex = {
+					ArrowDown: Math.min( currentIndex + 1, threads.length - 1 ),
+					ArrowUp: Math.max( currentIndex - 1, 0 ),
+					Home: 0,
+					End: threads.length - 1,
+				}[ event.key ];
+				if ( targetIndex !== undefined ) {
+					// The floating panel scrolls; keep the key from scrolling it too.
+					event.preventDefault();
+					focusNoteThread(
+						threads[ targetIndex ].id,
+						sidebarRef.current
+					);
+				}
 			}
 		}
-	};
+	);
 
 	// In the "All notes" view, find where the resolved notes begin so a
 	// "Resolved" divider can be rendered above them. Resolved notes (status
@@ -287,23 +288,22 @@ export function Notes( {
 							isSelected={ selectedNote === thread.id }
 							expandReplies={ expandReplies }
 							sidebarRef={ sidebarRef }
-							floating={
+							isFloating={ isFloating }
+							y={
 								isFloating
-									? {
-											y: notePositions[ thread.id ],
-											height: heights[ thread.id ],
-											registerThread,
-											unregisterThread,
-										}
+									? notePositions[ thread.id ]
 									: undefined
 							}
-							onKeyDown={ ( event ) =>
-								navigate(
-									event,
-									thread,
-									selectedNote === thread.id
-								)
+							height={
+								isFloating ? heights[ thread.id ] : undefined
 							}
+							registerThread={
+								isFloating ? registerThread : undefined
+							}
+							unregisterThread={
+								isFloating ? unregisterThread : undefined
+							}
+							onKeyDown={ navigate }
 						/>
 					</Fragment>
 				) ) }

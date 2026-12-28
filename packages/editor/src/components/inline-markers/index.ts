@@ -13,6 +13,12 @@
  * coexist on one block without colliding.
  */
 
+export {
+	getAttributeAtPath,
+	setAttributeAtPath,
+	someTextField,
+	isAttributeContainer,
+} from './attribute-path';
 export { findMarkerRange, findMarkerText } from './find-marker-range';
 export type { MarkerFormatType } from './find-marker-range';
 export { getMarkerSelector } from './marker-selector';

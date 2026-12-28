@@ -4,6 +4,7 @@ import {
 	SUGGESTION_AUTHOR_ATTRIBUTE,
 	SUGGESTION_CLASS_PROBE,
 	SUGGESTION_ID_ATTRIBUTE,
+	hasFieldPlaceholder,
 	isSuggestionFormat,
 	removeAllSuggestionMarkers,
 	suggestionMarkerListsAt,
@@ -11,13 +12,19 @@ import {
 } from './format';
 
 /**
- * Drop every suggestion marker, of every kind, from a record.
+ * Drop every suggestion marker, of every kind, from a record, and the
+ * character that only held one in an empty table cell.
  *
  * @param record Rich-text record.
  * @return The record without markers.
  */
 function removeAllMarkers( record: RichTextValue ): RichTextValue {
-	return removeAllSuggestionMarkers( record, 0, record.text.length );
+	const stripped = removeAllSuggestionMarkers(
+		record,
+		0,
+		record.text.length
+	);
+	return hasFieldPlaceholder( record ) ? remove( stripped, 0, 1 ) : stripped;
 }
 
 /**

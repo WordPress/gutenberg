@@ -259,6 +259,24 @@ function presentAttributeValue( value: any ): string {
 }
 
 /**
+ * The label of an inline addition or deletion, which can take the table row
+ * or cell around it along (`scope`).
+ *
+ * @param op Inline operation.
+ * @return Label.
+ */
+function inlineChangeLabel( op: any ): string {
+	const isDeletion = op.suggestionType === 'del';
+	if ( op.scope === 'row' ) {
+		return isDeletion ? __( 'Delete row:' ) : __( 'Insert row:' );
+	}
+	if ( op.scope === 'cell' ) {
+		return isDeletion ? __( 'Delete cell:' ) : __( 'Insert cell:' );
+	}
+	return isDeletion ? __( 'Delete:' ) : __( 'Add:' );
+}
+
+/**
  * Display name for an attribute key: the friendly label when there is one,
  * the humanized key otherwise.
  *
@@ -266,6 +284,10 @@ function presentAttributeValue( value: any ): string {
  * @return Display name.
  */
 function attributeLabel( key: any ): string {
+	// A path into an attribute (`body.0.cells.1.content`) names text.
+	if ( typeof key === 'string' && key.includes( '.' ) ) {
+		return ATTRIBUTE_LABELS.content;
+	}
 	return (
 		( ATTRIBUTE_LABELS as Record< string, string > )[ key ] ??
 		humanizeAttributeName( key )
@@ -1121,14 +1143,18 @@ export function summarizeOperations(
 				? clampText( op.text, textMax )
 				: '';
 			if ( text === '' ) {
-				attributeLabels.push( attributeLabel( op.attribute ) );
+				if ( op.scope ) {
+					lines.push( {
+						label: inlineChangeLabel( op ),
+						value: __( '(empty)' ),
+					} );
+				} else {
+					attributeLabels.push( attributeLabel( op.attribute ) );
+				}
 				continue;
 			}
 			lines.push( {
-				label:
-					op.suggestionType === 'del'
-						? __( 'Delete:' )
-						: __( 'Add:' ),
+				label: inlineChangeLabel( op ),
 				value: presentText( text ),
 			} );
 			continue;

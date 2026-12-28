@@ -73,6 +73,47 @@ export interface ThreadRecord extends Omit< Comment< 'edit' >, 'status' > {
 	_links?: Record< string, unknown >;
 }
 
+function isSameList( a: unknown[], b: unknown[] ) {
+	return (
+		a.length === b.length &&
+		a.every( ( item, index ) => item === b[ index ] )
+	);
+}
+
+const threadsByRecord = new WeakMap< object, ThreadRecord >();
+
+/**
+ * A note record as a thread. The same record with the same blocks and replies
+ * gives the same object, so a change to one note renders one card.
+ *
+ * @param record         Note comment record.
+ * @param blockClientIds Blocks the note is linked to.
+ * @param reply          Its replies.
+ * @return The thread.
+ */
+function getThread(
+	record: Comment< 'edit' >,
+	blockClientIds: string[],
+	reply: ThreadRecord[]
+): ThreadRecord {
+	const known = threadsByRecord.get( record );
+	if (
+		known &&
+		isSameList( known.blockClientIds, blockClientIds ) &&
+		isSameList( known.reply, reply )
+	) {
+		return known;
+	}
+	const thread: ThreadRecord = {
+		...record,
+		reply,
+		blockClientIds,
+		blockClientId: blockClientIds[ 0 ] ?? null,
+	};
+	threadsByRecord.set( record, thread );
+	return thread;
+}
+
 /**
  * Unsent note drafts, keyed by block client ID for new notes and note ID for replies.
  */
@@ -159,31 +200,28 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 			}
 		}
 
-		// Materialize threads; collect roots; replies linked in a second pass
-		// via unshift to invert order (matches prior reverse semantics).
-		const threadsById = new Map< number, ThreadRecord >();
-		const rootThreads: ThreadRecord[] = [];
-		for ( const item of threads ) {
-			const blockClientIds =
-				( item.parent === 0 && clientIdsByNoteId.get( item.id ) ) || [];
-			const thread: ThreadRecord = {
-				...item,
-				reply: [],
-				blockClientIds,
-				blockClientId: blockClientIds[ 0 ] ?? null,
-			};
-			threadsById.set( item.id, thread );
-			if ( item.parent === 0 ) {
-				rootThreads.push( thread );
-			}
-		}
+		// The newest reply comes first in the response and last in a thread.
+		const repliesTo = new Map< number, Comment< 'edit' >[] >();
 		for ( const item of threads ) {
 			if ( item.parent !== 0 ) {
-				threadsById
-					.get( item.parent )
-					?.reply.unshift( threadsById.get( item.id )! );
+				repliesTo.set( item.parent, [
+					item,
+					...( repliesTo.get( item.parent ) ?? [] ),
+				] );
 			}
 		}
+		const toThread = ( item: Comment< 'edit' > ): ThreadRecord =>
+			getThread(
+				item,
+				( item.parent === 0 && clientIdsByNoteId.get( item.id ) ) || [],
+				( repliesTo.get( item.id ) ?? [] ).map( toThread )
+			);
+		const rootThreads = threads
+			.filter( ( item ) => item.parent === 0 )
+			.map( toThread );
+		const threadsById = new Map(
+			rootThreads.map( ( thread ) => [ thread.id, thread ] )
+		);
 
 		if ( rootThreads.length === 0 ) {
 			return { notes: [], unresolvedNotes: [] };

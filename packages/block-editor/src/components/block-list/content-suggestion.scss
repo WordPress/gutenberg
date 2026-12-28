@@ -130,6 +130,15 @@ $suggestion-deletion-text-color: color-mix(in srgb, var(--wpds-color-stroke-surf
 	}
 }
 
+// A marker with a scope proposes the table row or cell it sits in. Tint all of
+// it, so it reads as one change and an empty one can be seen.
+@each $kind, $tint in ("add": $suggestion-addition-tint, "del": $suggestion-deletion-tint) {
+	tr:has([data-suggestion-scope="row"].wp-suggestion-#{$kind}),
+	:is(td, th):has([data-suggestion-scope="cell"].wp-suggestion-#{$kind}) {
+		background-color: $tint;
+	}
+}
+
 // Inline suggestion markers that live in block content (Option B). The
 // kind-specific visual is keyed off the marker's class, which is the
 // authoritative kind (`data-suggestion-type` is written alongside it); the

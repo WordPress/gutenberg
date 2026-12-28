@@ -674,6 +674,54 @@ class Tests_Suggestion_Attribute_Operations extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * The token that links the copies of one change is kept as sent, and
+	 * anything else under its name is refused, whoever writes it.
+	 *
+	 * @dataProvider data_copy_tokens
+	 *
+	 * @param mixed $token    Value of `copyOf`.
+	 * @param bool  $is_valid Whether it is a token.
+	 */
+	public function test_rest_takes_only_a_token_as_copy_of( $token, bool $is_valid ): void {
+		$payload = json_decode( $this->payload( self::BUTTON, array( 'url' => 'https://example.org/' ) ), true );
+		$this->assertIsArray( $payload );
+		$plain   = (string) wp_json_encode( $payload, JSON_UNESCAPED_SLASHES );
+		$payload = (string) wp_json_encode( array_merge( $payload, array( 'copyOf' => $token ) ), JSON_UNESCAPED_SLASHES );
+
+		$this->assertSame( $plain, gutenberg_sanitize_suggestion_payload( $plain ) );
+		$this->assertSame( $is_valid ? $payload : $plain, gutenberg_sanitize_suggestion_payload( $payload ) );
+		$response = $this->send( $payload );
+		if ( ! $is_valid ) {
+			$this->assertErrorResponse( 'rest_suggestion_invalid_copy_token', $response, 400 );
+			return;
+		}
+		$this->assertSame( 201, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertIsInt( $data['id'] );
+		$this->assertSame( $payload, get_comment_meta( $data['id'], '_wp_suggestion', true ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array<string, array{0: mixed, 1: bool}>
+	 */
+	public function data_copy_tokens(): array {
+		return array(
+			'token'         => array( 'c1a2-7_B', true ),
+			'longest token' => array( str_repeat( 'a', 64 ), true ),
+			'too long'      => array( str_repeat( 'a', 65 ), false ),
+			'empty'         => array( '', false ),
+			'markup'        => array( '<b>', false ),
+			'line break'    => array( "a\n", false ),
+			'number'        => array( 5, false ),
+			'null'          => array( null, false ),
+			'list'          => array( array( 'a' ), false ),
+		);
+	}
+
+	/**
 	 * The payload is judged as sent. Filtering it for storage encodes `&`
 	 * and `>`, which must not read as a breakout or as changed custom CSS.
 	 */

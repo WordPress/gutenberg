@@ -5,7 +5,7 @@ import {
 	Button as WCButton,
 } from '@wordpress/components';
 import { Stack, Text } from '@wordpress/ui';
-import { useSelect } from '@wordpress/data';
+import { useRegistry, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { check, closeSmall } from '@wordpress/icons';
@@ -22,6 +22,7 @@ import {
 	describeAnchor,
 	useSuggestionAnchorPresent,
 } from '../suggestion-mode/anchor-index';
+import { isRemovedByDecision } from '../suggestion-mode/removed-by-decision';
 import {
 	OUTDATED,
 	PENDING,
@@ -34,15 +35,17 @@ import {
 	getSuggestionNote,
 	useSuggestionStore,
 } from '../suggestion-mode/suggestion-store';
+import { getAttributeAtPath } from '../inline-markers';
 import {
 	SUGGESTION_TYPE_ADDITION,
 	SUGGESTION_TYPE_DELETION,
 	SUGGESTION_TYPE_FORMAT,
 	SUGGESTION_TYPE_REPLACEMENT,
 	findAdditionFormatting,
-	findSuggestionText,
-	suggestionRelations,
-	suggestionsEmptiedBy,
+	findSuggestionFields,
+	findSuggestionTextInBlock,
+	suggestionRelationsInBlock,
+	suggestionsEmptiedInBlock,
 } from '../inline-suggestions';
 import {
 	blockSuggestionContextLines,
@@ -80,9 +83,17 @@ const STRUCTURAL_OP_TYPES = new Set( [
  * - `resolved`: final, and the post reflects it.
  * - `outdated`: someone else's save removed the suggestion before anyone
  *   decided; Reopen.
+ * - `removed`: outdated in this editor only, by a decision on another
+ *   suggestion. The save makes it outdated, and undo makes it pending again.
  */
 type SuggestionPresentation =
-	'pending' | 'pending-again' | 'unsaved' | 'stuck' | 'resolved' | 'outdated';
+	| 'pending'
+	| 'pending-again'
+	| 'unsaved'
+	| 'stuck'
+	| 'resolved'
+	| 'outdated'
+	| 'removed';
 
 /**
  * Shared accept/reject wiring for a note that carries a suggestion payload.
@@ -95,6 +106,7 @@ type SuggestionPresentation =
  */
 export function useSuggestionDecision( thread: any ) {
 	const store = useSuggestionStore();
+	const registry = useRegistry();
 	const note = getSuggestionNote( thread );
 	const payload = note?.payload ?? null;
 	const anchorPresent = useSuggestionAnchorPresent( thread );
@@ -144,8 +156,10 @@ export function useSuggestionDecision( thread: any ) {
 				} );
 				return blockLines.length ? blockLines : EMPTY_LINES;
 			}
-			const value = attributes?.[ inlineOp.attribute ];
-			const relations = suggestionRelations( value, thread.id );
+			const relations = suggestionRelationsInBlock(
+				attributes,
+				thread.id
+			);
 			// Decided at all, provisionally or for good.
 			const isDecided = ! isPendingStatus( note?.status ?? PENDING );
 			const canEmpty =
@@ -153,7 +167,7 @@ export function useSuggestionDecision( thread: any ) {
 				( inlineOp.suggestionType === SUGGESTION_TYPE_ADDITION ||
 					inlineOp.suggestionType === SUGGESTION_TYPE_REPLACEMENT );
 			const emptiedCount = canEmpty
-				? suggestionsEmptiedBy( value, {
+				? suggestionsEmptiedInBlock( attributes, {
 						id: thread.id,
 						suggestionType: inlineOp.suggestionType,
 						decision: 'reject',
@@ -178,7 +192,7 @@ export function useSuggestionDecision( thread: any ) {
 	 * `modified_gmt`: every auto-saved suggestion bumps that, so a post-level
 	 * compare would flag nearly every suggestion as stale.
 	 */
-	const { blockExists, hasConflict, deciderName } = useSelect(
+	const { blockExists, hasConflict, deciderName, isRemoved } = useSelect(
 		( select ) => {
 			const core: any = select( coreStore );
 			const name = decidedBy
@@ -206,9 +220,14 @@ export function useSuggestionDecision( thread: any ) {
 						payload.operations
 					),
 				deciderName: deciderLabel,
+				isRemoved: isRemovedByDecision(
+					registry,
+					select( blockEditorStore ),
+					thread
+				),
 			};
 		},
-		[ thread?.blockClientId, payload, decidedBy ]
+		[ thread, payload, decidedBy, registry ]
 	);
 
 	if ( ! payload ) {
@@ -225,6 +244,8 @@ export function useSuggestionDecision( thread: any ) {
 	let presentation: SuggestionPresentation = 'pending';
 	if ( suggestionStatus === OUTDATED ) {
 		presentation = 'outdated';
+	} else if ( isRemoved ) {
+		presentation = 'removed';
 	} else if ( isProvisionalStatus( suggestionStatus ) ) {
 		presentation = stillProposed ? 'pending-again' : 'unsaved';
 	} else if ( ! isPendingStatus( suggestionStatus ) ) {
@@ -378,7 +399,7 @@ export function SuggestionActionButtons( {
  *
  * An inline suggestion (Option B) stores no before/after text in its payload —
  * the proposed words live in the in-content `<mark>` marker, so its text is
- * derived on read (`findSuggestionText`) the same way the canvas decoration
+ * derived on read (`findSuggestionTextInBlock`) the same way the canvas decoration
  * derives the marker's range. Resolution happens inside `useSelect` so the
  * summary tracks the marker as contiguous typing grows it, then the enriched
  * operations feed the pure `summarizeOperations`. Threads with no inline op
@@ -426,27 +447,33 @@ function ResolvedSuggestionSummary( {
 				) {
 					return [ null, null, null, null ];
 				}
-				const value = attributes[ op.attribute ];
 				if ( op.suggestionType === SUGGESTION_TYPE_FORMAT ) {
 					return [
-						findSuggestionText( value, thread.id ),
+						findSuggestionTextInBlock( attributes, thread.id ),
 						null,
 						null,
 						null,
 					];
 				}
-				const formatting = findAdditionFormatting( value, thread.id );
+				const fields = findSuggestionFields( attributes, thread.id );
+				const formatting =
+					fields.length === 1
+						? findAdditionFormatting(
+								getAttributeAtPath( attributes, fields[ 0 ] ),
+								thread.id
+							)
+						: null;
 				const isReplacement =
 					op.suggestionType === SUGGESTION_TYPE_REPLACEMENT;
 				return [
-					findSuggestionText(
-						value,
+					findSuggestionTextInBlock(
+						attributes,
 						thread.id,
 						isReplacement ? SUGGESTION_TYPE_ADDITION : undefined
 					),
 					isReplacement
-						? findSuggestionText(
-								value,
+						? findSuggestionTextInBlock(
+								attributes,
 								thread.id,
 								SUGGESTION_TYPE_DELETION
 							)
@@ -542,6 +569,22 @@ function outdatedLabel( anchor: ReturnType< typeof describeAnchor > ) {
 }
 
 /**
+ * Why a suggestion no longer applies after a decision on another one, by what
+ * held it.
+ *
+ * @param anchor Anchor descriptor of the note, if any.
+ * @return The label.
+ */
+function removedLabel( anchor: ReturnType< typeof describeAnchor > ) {
+	if ( anchor?.kind === 'structural' ) {
+		return anchor.pendingType === 'pending-attributes'
+			? __( 'No longer applies - another suggestion changed the block.' )
+			: __( 'No longer applies - another suggestion removed the block.' );
+	}
+	return __( 'No longer applies - another suggestion removed the text.' );
+}
+
+/**
  * The hint on a decision that was made but never saved with the post.
  *
  * @param decision    The decision.
@@ -630,6 +673,8 @@ export default function SuggestionActions( {
 		status = decisionLabel;
 	} else if ( presentation === 'outdated' ) {
 		status = outdatedLabel( decision.anchorKind );
+	} else if ( presentation === 'removed' ) {
+		status = removedLabel( decision.anchorKind );
 	}
 
 	const canDecide = isSuggestionModeEnabled();

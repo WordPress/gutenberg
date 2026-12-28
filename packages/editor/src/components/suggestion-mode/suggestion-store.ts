@@ -36,6 +36,8 @@ import {
 	isPendingStatus,
 } from './suggestion-status';
 import type { SuggestionDecision, SuggestionStatus } from './suggestion-status';
+import type { WriteResult } from './decision-batch';
+import { saveNotes } from './save-notes';
 import { getNoteThreadsQuery } from '../collab-sidebar/utils/note-threads-query';
 
 /**
@@ -69,6 +71,13 @@ export interface SuggestionNote {
 export interface SuggestionServerState {
 	awaitingDecision: boolean;
 	replied: boolean;
+}
+
+/** A decision to record on a note. */
+export interface ProvisionalDecision {
+	commentId: number | string;
+	decision: SuggestionDecision;
+	payload?: SuggestionPayload | null;
 }
 
 export interface SuggestionStore {
@@ -117,6 +126,32 @@ export interface SuggestionStore {
 		decision: SuggestionDecision,
 		payload?: SuggestionPayload | null
 	) => Promise< any >;
+	/**
+	 * Record many decisions at once. What the server answers is returned and
+	 * not loaded, so the editor does not update once per note: pass the
+	 * records to `receiveNotes`.
+	 *
+	 * @param decisions The decisions, as `setProvisionalDecision` takes them.
+	 * @return A saved record or an error for each, in the same order.
+	 */
+	setProvisionalDecisions: (
+		decisions: ProvisionalDecision[]
+	) => Promise< WriteResult[] >;
+	/**
+	 * Load saved records, in one update.
+	 *
+	 * @param records Comment records.
+	 */
+	receiveNotes: ( records: any[] ) => void;
+	/**
+	 * Put many notes back to awaiting a decision.
+	 *
+	 * @param commentIds Comment ids.
+	 * @return A saved record or an error for each, in the same order.
+	 */
+	reopenNotes: (
+		commentIds: Array< number | string >
+	) => Promise< WriteResult[] >;
 	/**
 	 * Put a note back to awaiting a decision, from a decision or from the
 	 * trash.
@@ -298,6 +333,55 @@ function assertPayloadFits( payload: SuggestionPayload ) {
 }
 
 /**
+ * The note fields that record a decision.
+ *
+ * @param decision           The decision.
+ * @param decision.commentId Comment id.
+ * @param decision.decision  What was decided.
+ * @param decision.payload   The payload to keep with it.
+ * @return Fields to save.
+ */
+function decisionFields( {
+	commentId,
+	decision,
+	payload,
+}: ProvisionalDecision ) {
+	// The record is a convenience: one too large to store is left out
+	// and the decision still lands.
+	const keepsPayload =
+		!! payload && payloadByteLength( payload ) <= PAYLOAD_MAX_BYTES;
+	return {
+		id: commentId,
+		status: 'hold',
+		meta: {
+			_wp_suggestion_status: getProvisionalStatus( decision ),
+			...( keepsPayload && {
+				_wp_suggestion: JSON.stringify( payload ),
+			} ),
+		},
+	};
+}
+
+/**
+ * The note fields that put it back to awaiting a decision.
+ *
+ * @param commentId Comment id.
+ * @return Fields to save.
+ */
+function reopenedFields( commentId: number | string ) {
+	return {
+		id: commentId,
+		status: 'hold',
+		/*
+		 * `pending` rather than clearing the meta: the registered enum
+		 * rejects the empty string, and readers treat `pending` and
+		 * absent meta the same - awaiting a decision.
+		 */
+		meta: { _wp_suggestion_status: PENDING },
+	};
+}
+
+/**
  * The comment-meta backed store for a registry.
  *
  * @param registry Data registry holding the core-data store.
@@ -312,6 +396,12 @@ export function createCommentMetaSuggestionStore(
 			.saveEntityRecord( 'root', 'comment', record, {
 				throwOnError: true,
 			} );
+
+	const saveMany = ( records: Parameters< typeof saveNotes >[ 0 ] ) =>
+		saveNotes( records, {
+			save,
+			pathOf: ( id ) => `/wp/v2/comments/${ id }`,
+		} );
 
 	const store: SuggestionStore = {
 		async createNote( postId, payload ) {
@@ -343,33 +433,31 @@ export function createCommentMetaSuggestionStore(
 		},
 
 		async setProvisionalDecision( commentId, decision, payload ) {
-			// The record is a convenience: one too large to store is left out
-			// and the decision still lands.
-			const keepsPayload =
-				!! payload && payloadByteLength( payload ) <= PAYLOAD_MAX_BYTES;
-			return await save( {
-				id: commentId,
-				status: 'hold',
-				meta: {
-					_wp_suggestion_status: getProvisionalStatus( decision ),
-					...( keepsPayload && {
-						_wp_suggestion: JSON.stringify( payload ),
-					} ),
-				},
-			} );
+			return await save(
+				decisionFields( { commentId, decision, payload } )
+			);
+		},
+
+		setProvisionalDecisions( decisions ) {
+			return saveMany( decisions.map( decisionFields ) );
+		},
+
+		receiveNotes( records ) {
+			if ( records.length ) {
+				( registry.dispatch( coreStore ) as any ).receiveEntityRecords(
+					'root',
+					'comment',
+					records
+				);
+			}
 		},
 
 		async reopenNote( commentId ) {
-			return await save( {
-				id: commentId,
-				status: 'hold',
-				/*
-				 * `pending` rather than clearing the meta: the registered enum
-				 * rejects the empty string, and readers treat `pending` and
-				 * absent meta the same - awaiting a decision.
-				 */
-				meta: { _wp_suggestion_status: PENDING },
-			} );
+			return await save( reopenedFields( commentId ) );
+		},
+
+		reopenNotes( commentIds ) {
+			return saveMany( commentIds.map( reopenedFields ) );
 		},
 
 		getSuggestion( commentId ) {

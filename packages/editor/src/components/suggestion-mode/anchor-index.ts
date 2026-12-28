@@ -11,26 +11,16 @@
  * `gutenberg_get_suggestion_anchor_index()`.
  */
 import { useSelect } from '@wordpress/data';
-import { RichTextData } from '@wordpress/rich-text';
-import type { RichTextValue } from '@wordpress/rich-text';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { getBlockTreeVersion } from './block-tree-version';
 import { PENDING_ATTRIBUTES, markerAnchorKeys } from './marker';
 import { findInlineOp, findStructuralOp } from './operations';
+import type { SuggestionPayload } from './operations';
 import { getSuggestionNote } from './suggestion-store';
 import {
-	SUGGESTION_CLASS_PROBE,
-	SUGGESTION_ID_ATTRIBUTE,
-	isSuggestionFormat,
+	findSuggestionFields,
+	suggestionIdsInValue,
 } from '../inline-suggestions';
-
-/**
- * The id attribute of a serialized inline marker. Matched on the serialized
- * value rather than parsed: the index below runs on every block-editor store
- * update, and every marker carries the attribute, so a match can miss no
- * marker that is present.
- */
-const SUGGESTION_ID_PATTERN = /data-suggestion-id="([^"]+)"/g;
 
 const PENDING_MARKER_BY_OP: Record< string, string > = {
 	'block-remove': 'pending-remove',
@@ -46,6 +36,8 @@ export interface AnchorIndex {
 	/** Note ids with an inline marker in any attribute of any block. */
 	inline: Set< string >;
 	structural: Set< string >;
+	/** The first block that holds each anchor, by the key it has in the sets above. */
+	blocks: Map< string, string >;
 }
 
 /**
@@ -56,7 +48,18 @@ export interface AnchorIndex {
  * content (no payload).
  */
 export function describeAnchor( note: any ): SuggestionAnchor | null {
-	const payload = getSuggestionNote( note )?.payload;
+	return describePayloadAnchor( getSuggestionNote( note )?.payload );
+}
+
+/**
+ * Describe the anchor a payload's note must keep to stay meaningful.
+ *
+ * @param payload Suggestion payload.
+ * @return Anchor descriptor, or null without a payload.
+ */
+export function describePayloadAnchor(
+	payload: SuggestionPayload | null | undefined
+): SuggestionAnchor | null {
 	if ( ! payload ) {
 		return null;
 	}
@@ -77,60 +80,6 @@ export function describeAnchor( note: any ): SuggestionAnchor | null {
 	return { kind: 'structural', pendingType: PENDING_ATTRIBUTES };
 }
 
-/*
- * Marker ids per rich-text value. Values are immutable and an edit replaces
- * only the edited block's, so a rebuild after a keystroke scans one block's
- * formats rather than every character in the document.
- */
-const markerIdsByValue = new WeakMap< RichTextData, string[] >();
-
-function richTextMarkerIds( value: RichTextData ): string[] {
-	let ids = markerIdsByValue.get( value );
-	if ( ids ) {
-		return ids;
-	}
-	const found = new Set< string >();
-	// Read marker ids off the parsed formats; serializing every block's
-	// content on every store update was the cost here. `RichTextData` types
-	// its `formats` as `never[]`.
-	const formats: RichTextValue[ 'formats' ] = value.formats;
-	for ( const stack of formats ) {
-		for ( const format of stack ?? [] ) {
-			const id =
-				isSuggestionFormat( format ) &&
-				format.attributes?.[ SUGGESTION_ID_ATTRIBUTE ];
-			if ( id ) {
-				found.add( String( id ) );
-			}
-		}
-	}
-	ids = [ ...found ];
-	markerIdsByValue.set( value, ids );
-	return ids;
-}
-
-/**
- * The note ids of the inline markers in one attribute value.
- *
- * @param value Attribute value.
- * @return Marker ids; empty for anything that is not marked rich text.
- */
-function attributeMarkerIds( value: unknown ): string[] {
-	if ( value instanceof RichTextData ) {
-		return richTextMarkerIds( value );
-	}
-	if (
-		typeof value === 'string' &&
-		value.includes( SUGGESTION_CLASS_PROBE )
-	) {
-		return Array.from(
-			value.matchAll( SUGGESTION_ID_PATTERN ),
-			( match ) => match[ 1 ]
-		);
-	}
-	return [];
-}
-
 /**
  * Where a note's inline marker is, found by the marker's id.
  *
@@ -144,8 +93,8 @@ function attributeMarkerIds( value: unknown ): string[] {
  * @param noteId         Note id the marker carries.
  * @param hint           Where the marker was last known to be.
  * @param hint.clientId  Block client id.
- * @param hint.attribute Attribute name.
- * @return The block and attribute holding the marker, or null.
+ * @param hint.attribute Attribute name or path (see `attribute-path.ts`).
+ * @return The block and the path of the first field holding the marker, or null.
  */
 export function findInlineMarker(
 	blockEditor: any,
@@ -158,19 +107,15 @@ export function findInlineMarker(
 		if ( ! attributes ) {
 			return null;
 		}
-		const names = Object.keys( attributes );
-		if ( hint.attribute && names.includes( hint.attribute ) ) {
-			names.splice( names.indexOf( hint.attribute ), 1 );
-			names.unshift( hint.attribute );
+		const fields = findSuggestionFields( attributes, idKey );
+		if ( ! fields.length ) {
+			return null;
 		}
-		for ( const attribute of names ) {
-			if (
-				attributeMarkerIds( attributes[ attribute ] ).includes( idKey )
-			) {
-				return { clientId, attribute };
-			}
-		}
-		return null;
+		const attribute =
+			hint.attribute && fields.includes( hint.attribute )
+				? hint.attribute
+				: fields[ 0 ];
+		return { clientId, attribute };
 	};
 	const hinted = hint.clientId ? inBlock( hint.clientId ) : null;
 	if ( hinted ) {
@@ -184,6 +129,20 @@ export function findInlineMarker(
 		}
 	}
 	return null;
+}
+
+function structuralKeysIn( attributes: Record< string, any > ): string[] {
+	return Array.from(
+		markerAnchorKeys( attributes.metadata ),
+		( [ noteId, kind ] ) => `${ kind }:${ noteId }`
+	);
+}
+
+function inlineIdsIn( attributes: Record< string, any > ): string[] {
+	return Object.entries( attributes ).flatMap( ( [ name, value ] ) =>
+		// Text inside a proposal is not in the post yet.
+		name === 'metadata' ? [] : suggestionIdsInValue( value )
+	);
 }
 
 /**
@@ -207,27 +166,30 @@ export function buildAnchorIndex(
 ): AnchorIndex {
 	const inline = new Set< string >();
 	const structural = new Set< string >();
+	const blocks = new Map< string, string >();
 	for ( const clientId of blockEditor.getClientIdsWithDescendants?.() ??
 		[] ) {
 		const attributes = blockEditor.getBlockAttributes( clientId );
 		if ( ! attributes ) {
 			continue;
 		}
-		for ( const [ noteId, kind ] of markerAnchorKeys(
-			attributes.metadata
-		) ) {
-			structural.add( `${ kind }:${ noteId }` );
+		for ( const key of structuralKeysIn( attributes ) ) {
+			structural.add( key );
+			if ( ! blocks.has( key ) ) {
+				blocks.set( key, clientId );
+			}
 		}
 		if ( ! scanInline ) {
 			continue;
 		}
-		for ( const value of Object.values( attributes ) ) {
-			for ( const id of attributeMarkerIds( value ) ) {
-				inline.add( String( id ) );
+		for ( const id of inlineIdsIn( attributes ) ) {
+			inline.add( id );
+			if ( ! blocks.has( id ) ) {
+				blocks.set( id, clientId );
 			}
 		}
 	}
-	return { inline, structural };
+	return { inline, structural, blocks };
 }
 
 /*
@@ -302,6 +264,36 @@ export function isAnchorPresent(
 		return index.structural.has( `${ anchor.pendingType }:${ idKey }` );
 	}
 	return index.inline.has( idKey );
+}
+
+/**
+ * Whether a note's anchor is still present after other changes. Looks in the
+ * block that held it first, so asking after each of many changes does not
+ * read every block each time.
+ *
+ * @param blockEditor Block-editor selectors.
+ * @param note        Note comment record.
+ * @param anchor      Anchor descriptor from `describeAnchor`.
+ * @param earlier     Anchor index from before the changes.
+ * @return True when the anchor exists.
+ */
+export function isAnchorStillPresent(
+	blockEditor: any,
+	note: any,
+	anchor: SuggestionAnchor,
+	earlier: AnchorIndex
+): boolean {
+	const key =
+		anchor.kind === 'structural'
+			? `${ anchor.pendingType }:${ note.id }`
+			: String( note.id );
+	const clientId = earlier.blocks.get( key );
+	const attributes = clientId && blockEditor.getBlockAttributes( clientId );
+	const keys = anchor.kind === 'structural' ? structuralKeysIn : inlineIdsIn;
+	return (
+		( !! attributes && keys( attributes ).includes( key ) ) ||
+		isAnchorPresent( note, anchor, getAnchorIndex( blockEditor, true ) )
+	);
 }
 
 /**

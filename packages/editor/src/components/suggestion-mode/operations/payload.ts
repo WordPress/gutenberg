@@ -9,7 +9,12 @@
  * structural variants `block-insert-after` / `block-remove` / `block-move`
  * (Phase 6, issue #77434). Other fields vary by type:
  *   - `attribute`      The attribute being changed (`attribute-set`) or
- *                      carrying the marker (`inline-suggestion`).
+ *                      carrying the marker (`inline-suggestion`), as a path
+ *                      for text inside one (`body.0.cells.1.content`).
+ *   - `scope`          `row` or `cell` (`inline-suggestion`, `add` or `del`)
+ *                      when the table row or cell around the text is what is
+ *                      proposed. For the summary only: what a decision does
+ *                      is read off the markers (`data-suggestion-scope`).
  *   - `suggestionType` Inline marker kind (`inline-suggestion` only): `del`
  *                      wraps existing text proposed for removal, `add` wraps
  *                      proposed new text, `format` wraps a run whose
@@ -53,6 +58,13 @@ export interface SuggestionPayload {
 	baseRevision: string | null;
 	/** Ordered operations. */
 	operations: SuggestionOperation[];
+	/**
+	 * Token shared by the notes of one change that shows in more than one
+	 * block, such as a change inside a paragraph an import shows before and
+	 * after a split. The copies are decided together, see `isCopyOf()` in
+	 * `../copies.ts`. Letters, digits, `-` and `_`, at most 64.
+	 */
+	copyOf?: string;
 }
 
 /**
@@ -69,6 +81,13 @@ export interface SuggestionPayload {
  * `parseSuggestionPayload`.
  */
 export const SCHEMA_VERSION = 2;
+
+/**
+ * What a `copyOf` token looks like. Mirrors
+ * `gutenberg_is_suggestion_copy_token()` in
+ * `lib/compat/wordpress-7.3/block-suggestions.php`.
+ */
+const COPY_TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
  * Maximum byte length of a serialized suggestion payload. Mirrors
@@ -146,6 +165,26 @@ export function migrateSuggestionPayload(
 }
 
 /**
+ * Drop a `copyOf` that is not a token, leaving a note that is decided alone.
+ *
+ * @param payload Payload of the current version.
+ * @return The payload, the same object when there is nothing to drop.
+ */
+function withoutInvalidCopyToken(
+	payload: SuggestionPayload
+): SuggestionPayload {
+	if (
+		! ( 'copyOf' in payload ) ||
+		( typeof payload.copyOf === 'string' &&
+			COPY_TOKEN.test( payload.copyOf ) )
+	) {
+		return payload;
+	}
+	const { copyOf, ...rest } = payload;
+	return rest;
+}
+
+/**
  * Parse a `_wp_suggestion` meta value into a typed payload. Refuses payloads
  * written by a newer editor (`schemaVersion > SCHEMA_VERSION`) so a partial
  * apply can't drop op types this consumer doesn't understand. Migrates
@@ -188,10 +227,9 @@ export function parseSuggestionPayload(
 		return null;
 	}
 	if ( version < SCHEMA_VERSION ) {
-		return migrateSuggestionPayload( {
-			...parsed,
-			schemaVersion: version,
-		} );
+		return withoutInvalidCopyToken(
+			migrateSuggestionPayload( { ...parsed, schemaVersion: version } )
+		);
 	}
-	return parsed;
+	return withoutInvalidCopyToken( parsed );
 }

@@ -1397,6 +1397,27 @@ export default dedupePlugins( [
 		},
 	},
 
+	// Override: the Docx Review plugin loads the scripts of WordPress, so it has
+	// no `@wordpress/*` dependencies and cannot use `@wordpress/ui`, which is
+	// not one of them. Its tests and tools are Node.js scripts.
+	{
+		files: [ 'plugins/docx-review/**' ],
+		rules: {
+			'import/no-extraneous-dependencies': 'off',
+			'@wordpress/use-recommended-components': 'off',
+		},
+	},
+	{
+		files: [ 'plugins/docx-review/{test,tools,tools-local}/**' ],
+		rules: {
+			'no-console': 'off',
+			'no-restricted-syntax': 'off',
+			'testing-library/prefer-screen-queries': 'off',
+			// They run with `node --test`.
+			'vitest/no-import-node-test': 'off',
+		},
+	},
+
 	// Package-level configs (kept alongside the code they apply to).
 	...wpBuildConfig,
 

@@ -29,6 +29,7 @@ import {
 	useNoteThreads,
 	usePickNote,
 } from './hooks';
+import { SuggestionBulkActions } from './suggestion-bulk-actions';
 import type { NoteId } from './utils/types';
 import PostTypeSupportCheck from '../post-type-support-check';
 import { CanvasMargin } from '../visual-editor/canvas-margin';
@@ -205,6 +206,10 @@ function NotesSidebar( {
 							onChange={ setFilters }
 						/>
 					) }
+					<SuggestionBulkActions
+						notes={ notes }
+						sidebarRef={ sidebarRef }
+					/>
 					<NoteDraftsContext.Provider value={ drafts }>
 						<Notes
 							notes={ notes }

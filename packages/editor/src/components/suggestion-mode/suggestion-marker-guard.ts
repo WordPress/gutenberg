@@ -20,6 +20,11 @@ import { useRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { RichTextData } from '@wordpress/rich-text';
+import {
+	getAttributeAtPath,
+	setAttributeAtPath,
+	someTextField,
+} from '../inline-markers';
 import { guardSyncedValue } from '../inline-suggestions';
 import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 import { store as editorStore } from '../../store';
@@ -87,21 +92,23 @@ export default function SuggestionMarkerGuard() {
 			lastVersion = version;
 			for ( const clientId of blockEditor.getClientIdsWithDescendants() ) {
 				const attributes = blockEditor.getBlockAttributes( clientId );
-				for ( const [ key, value ] of Object.entries(
-					attributes ?? {}
-				) ) {
+				someTextField( attributes, ( key, value ) => {
 					if (
 						! ( value instanceof RichTextData ) ||
 						checked.has( value )
 					) {
-						continue;
+						return;
 					}
 					checked.add( value );
 					const slot = `${ clientId }:${ key }`;
 					const before = rechecking.has( slot )
 						? rechecking.get( slot )
 						: previous.get( slot );
-					previous.set( slot, value );
+					// A cell's path names another cell once a row is added or
+					// removed, so what it held before says nothing.
+					if ( key in attributes! ) {
+						previous.set( slot, value );
+					}
 					lookingUp = false;
 					const guarded = guardSyncedValue(
 						before && toRichTextRecord( before )!,
@@ -112,18 +119,25 @@ export default function SuggestionMarkerGuard() {
 						awaiting.set( slot, before );
 					}
 					if ( ! guarded ) {
-						continue;
+						return;
 					}
 					const fixed = new RichTextData( guarded as any );
 					checked.add( fixed );
-					previous.set( slot, fixed );
+					if ( key in attributes! ) {
+						previous.set( slot, fixed );
+					}
 					const dispatch = registry.dispatch( blockEditorStore );
 					requestInterceptorBypass( clientId );
 					dispatch.__unstableMarkNextChangeAsNotPersistent?.();
-					dispatch.updateBlockAttributes( clientId, {
-						[ key ]: fixed,
-					} );
-				}
+					dispatch.updateBlockAttributes(
+						clientId,
+						setAttributeAtPath(
+							blockEditor.getBlockAttributes( clientId ),
+							key,
+							fixed
+						)
+					);
+				} );
 			}
 		};
 
@@ -137,8 +151,10 @@ export default function SuggestionMarkerGuard() {
 			for ( const [ pending, before ] of awaiting ) {
 				rechecking.set( pending, before );
 				const [ clientId, key ] = pending.split( ':' );
-				const value =
-					blockEditor.getBlockAttributes( clientId )?.[ key ];
+				const value = getAttributeAtPath(
+					blockEditor.getBlockAttributes( clientId ),
+					key
+				);
 				if ( value instanceof RichTextData ) {
 					checked.delete( value );
 				}

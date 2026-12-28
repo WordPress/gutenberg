@@ -127,7 +127,7 @@ function decideFormatByDelta(
  * @param decision       The decision.
  * @return Kind whose characters go, or null when none do.
  */
-function removedKind(
+export function removedKind(
 	suggestionType: InlineSuggestionType,
 	decision: 'accept' | 'reject'
 ): SuggestionMarkerKind | null {

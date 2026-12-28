@@ -55,7 +55,7 @@ import useMoveGhosts from './use-move-ghosts';
 import {
 	planFormatMarkers,
 	planEditMarkers,
-	hasSuggestionMarkers,
+	hasSuggestionMarkersDeep,
 	stripSuggestionMarkersFromAttributes,
 } from '../inline-suggestions';
 import {
@@ -129,7 +129,7 @@ function proposalWouldHideMarkers(
 	prevAttributes: Record< string, any > | null | undefined
 ): boolean {
 	for ( const key of Object.keys( nextAttributes ?? {} ) ) {
-		if ( hasSuggestionMarkers( prevAttributes?.[ key ] ) ) {
+		if ( hasSuggestionMarkersDeep( prevAttributes?.[ key ] ) ) {
 			return true;
 		}
 	}

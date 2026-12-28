@@ -21,6 +21,11 @@ export const SUGGESTION_ANNOTATION_SOURCE = 'core-suggestion';
 export const SUGGESTION_ID_ATTRIBUTE = 'data-suggestion-id';
 export const SUGGESTION_TYPE_ATTRIBUTE = 'data-suggestion-type';
 export const SUGGESTION_AUTHOR_ATTRIBUTE = 'data-author';
+/**
+ * What the marker proposes to add or remove around its text: `row` or `cell`
+ * for the table row or cell it sits in. Absent when only the text is.
+ */
+export const SUGGESTION_SCOPE_ATTRIBUTE = 'data-suggestion-scope';
 
 /**
  * Suggested for deletion: the wrapped text already exists and is proposed for
@@ -261,6 +266,34 @@ export function suggestionMarkersIn( stack: any[] | undefined | null ): any[] {
 }
 
 /**
+ * What stands for the text of an empty cell in a proposed table row or cell:
+ * a marker needs a character to sit on.
+ */
+export const EMPTY_FIELD_PLACEHOLDER = '\u200B';
+
+/**
+ * Whether a field starts with the character that stands for its missing text.
+ * Only the first character is one, and only while a marker with a scope is on
+ * it: any other U+200B is the author's text.
+ *
+ * @param record         Rich-text record.
+ * @param record.text    Its text.
+ * @param record.formats Its formats.
+ * @return True when it does.
+ */
+export function hasFieldPlaceholder( record: {
+	text: string;
+	formats: any[];
+} ): boolean {
+	return (
+		record.text.startsWith( EMPTY_FIELD_PLACEHOLDER ) &&
+		suggestionMarkersIn( record.formats[ 0 ] ).some(
+			( marker ) => marker.attributes?.[ SUGGESTION_SCOPE_ATTRIBUTE ]
+		)
+	);
+}
+
+/**
  * Whether two marker formats are the same marker: same kind, same attributes.
  *
  * @param a Marker format.
@@ -491,6 +524,7 @@ function markerFormatSettings( kind: SuggestionMarkerKind ) {
 			[ SUGGESTION_ID_ATTRIBUTE ]: SUGGESTION_ID_ATTRIBUTE,
 			[ SUGGESTION_TYPE_ATTRIBUTE ]: SUGGESTION_TYPE_ATTRIBUTE,
 			[ SUGGESTION_AUTHOR_ATTRIBUTE ]: SUGGESTION_AUTHOR_ATTRIBUTE,
+			[ SUGGESTION_SCOPE_ATTRIBUTE ]: SUGGESTION_SCOPE_ATTRIBUTE,
 		},
 		edit: () => null,
 	};

@@ -31,6 +31,7 @@ import {
 	suggestionMarkerId,
 	suggestionMarkerListsAt,
 } from './format';
+import { hasUnsafeDeclarations } from '../suggestion-mode/operations/css-safety';
 import { hasDisallowedProtocol } from '../suggestion-mode/operations/url-scheme';
 
 /**
@@ -144,7 +145,8 @@ function isAllowedFormatType( type: unknown ): type is string {
  * no event handlers, inline frames or disallowed protocols. Another author
  * wrote the descriptor, and a reviewer's decision writes it into content.
  * Every value is checked for its protocol, since a format type can map any
- * attribute to `href`.
+ * attribute to `href`, but `style`, whose declarations read like one
+ * (`color:red`), is checked as CSS.
  *
  * @param attributes Descriptor attributes.
  * @return The safe attributes.
@@ -159,7 +161,9 @@ function safeAttributes( attributes: unknown ): Record< string, string > {
 				typeof entry[ 1 ] === 'string' &&
 				/^[a-z][a-z0-9_:.-]*$/i.test( entry[ 0 ] ) &&
 				! /^(on|srcdoc$|formaction$)/i.test( entry[ 0 ] ) &&
-				! hasDisallowedProtocol( entry[ 1 ] )
+				! ( entry[ 0 ].toLowerCase() === 'style'
+					? hasUnsafeDeclarations( entry[ 1 ] )
+					: hasDisallowedProtocol( entry[ 1 ] ) )
 		)
 	);
 }

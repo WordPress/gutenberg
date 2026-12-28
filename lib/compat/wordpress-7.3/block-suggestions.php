@@ -179,6 +179,18 @@ function gutenberg_kses_suggestion_block_snapshot( array $block ): array {
 }
 
 /**
+ * Whether a value is a suggestion payload's `copyOf` token: what the notes of
+ * one change shown in several blocks share. Mirrors the check in
+ * `packages/editor/src/components/suggestion-mode/operations/payload.ts`.
+ *
+ * @param mixed $value Value from the payload.
+ * @return bool Whether it is one.
+ */
+function gutenberg_is_suggestion_copy_token( $value ): bool {
+	return is_string( $value ) && 1 === preg_match( '/^[A-Za-z0-9_-]{1,64}$/D', $value );
+}
+
+/**
  * Sanitizes a `_wp_suggestion` payload to match what the writing user could
  * publish directly in post content.
  *
@@ -194,7 +206,7 @@ function gutenberg_kses_suggestion_block_snapshot( array $block ): array {
  *     the values that get APPLIED to content on accept/reject: `after`,
  *     `afterHTML`, `beforeHTML`, and the serialized block snapshot in `block`
  *     that older payloads carry. A structural operation's `excerpt` is
- *     reduced to plain text.
+ *     reduced to plain text, and a `copyOf` that is not a token is dropped.
  *
  * `before` is intentionally NOT filtered: it is only compared against live
  * content for conflict detection, never applied. Filtering it would produce
@@ -221,6 +233,10 @@ function gutenberg_sanitize_suggestion_payload( $value ) {
 	// cap does — reject rather than store something the client can't parse.
 	if ( ! is_array( $decoded ) ) {
 		return '';
+	}
+
+	if ( array_key_exists( 'copyOf', $decoded ) && ! gutenberg_is_suggestion_copy_token( $decoded['copyOf'] ) ) {
+		unset( $decoded['copyOf'] );
 	}
 
 	if ( isset( $decoded['operations'] ) && is_array( $decoded['operations'] ) ) {
@@ -1442,6 +1458,14 @@ if ( ! defined( 'GUTENBERG_SUGGESTION_RENDER_MARKER_LIMIT' ) ) {
  * - `id`: `data-suggestion-id` as an integer, 0 when absent.
  * - `run`: `data-suggestion-run`, or null. Set on the content-free anchors the
  *   save pass leaves in post content (see `Gutenberg_Suggestion_Content`).
+ * - `item`: for a marker with a `data-suggestion-scope`, the span of the table
+ *   row (`row`) or cell (`cell`) around it, which it proposes to add or remove
+ *   with its text. Null for any other marker, and when that element is not
+ *   closed.
+ * - `row`: for a marker of scope `cell`, the span of the row around that cell.
+ *   Null like `item`.
+ * - `cell`: for a marker with a scope, where the content of the table cell
+ *   around it starts, or null.
  * - `start`, `length`: the opener span.
  * - `end`, `closer`: where the tree walk ends the marker (a browser's view),
  *   and its own closer span when that is what ends it. `end` is null when the
@@ -1464,7 +1488,7 @@ if ( ! defined( 'GUTENBERG_SUGGESTION_RENDER_MARKER_LIMIT' ) ) {
  * @param string $html  HTML fragment.
  * @param int    $limit Optional. Most markers the fragment may hold. Default
  *                      no limit.
- * @return list<array{kind: string, id: int, run: string|null, start: int, length: int, end: int|null, closer: array{int, int}|null, lexical_end: int|null, lexical_closer: array{int, int}|null, balanced: bool, inner_markers: int, enclosing_closers: string|null}>|null
+ * @return list<array{kind: string, id: int, run: string|null, item: array{int, int}|null, row: array{int, int}|null, cell: int|null, start: int, length: int, end: int|null, closer: array{int, int}|null, lexical_end: int|null, lexical_closer: array{int, int}|null, balanced: bool, inner_markers: int, enclosing_closers: string|null}>|null
  *         Markers in document order, or null when the walk could not tell
  *         where a token is or the fragment holds more than `$limit` markers
  *         (callers fail closed).
@@ -1522,8 +1546,15 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 	 */
 	$element_tags    = array();
 	$element_parents = array();
+	// The `data-suggestion-scope` of each marker.
+	$scopes = array();
 	// The element number of each marker.
 	$marker_elements = array();
+	/*
+	 * Each table row and cell, by element number: where it starts, where its
+	 * content starts, and where it ends once it is closed.
+	 */
+	$table_parts = array();
 	/*
 	 * How many special elements another element's closer has ended so far,
 	 * and the count when each marker opened: a marker whose own closer finds
@@ -1577,6 +1608,9 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 					array_pop( $open_boundaries );
 				}
 				$is_own = $depth === $match;
+				if ( isset( $table_parts[ $element[2] ] ) ) {
+					$table_parts[ $element[2] ][2] = $is_own ? $span[0] + $span[1] : $span[0];
+				}
 				if ( ! $is_own && isset( $special[ $element[0] ] ) ) {
 					++$forced_ends;
 				}
@@ -1608,6 +1642,9 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 		if ( isset( $scope_boundary[ $tag ] ) ) {
 			$open_boundaries[] = $depth;
 		}
+		if ( 'TR' === $tag || 'TD' === $tag || 'TH' === $tag ) {
+			$table_parts[ $element ] = array( $span[0], $span[0] + $span[1], null );
+		}
 
 		if ( null === $kind ) {
 			$open_elements[] = array( $tag, null, $element );
@@ -1620,12 +1657,16 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 		if ( count( $markers ) >= $limit ) {
 			return null;
 		}
+		$scopes[]             = $processor->get_attribute( 'data-suggestion-scope' );
 		$run                  = $processor->get_attribute( 'data-suggestion-run' );
 		$id                   = $processor->get_attribute( 'data-suggestion-id' );
 		$markers[]            = array(
 			'kind'   => $kind,
 			'id'     => is_string( $id ) ? (int) $id : 0,
 			'run'    => is_string( $run ) ? $run : null,
+			'item'   => null,
+			'row'    => null,
+			'cell'   => null,
 			'start'  => $span[0],
 			'length' => $span[1],
 		);
@@ -1639,6 +1680,27 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 	$starts = array_column( $markers, 'start' );
 	$paired = array();
 	foreach ( $markers as $index => $marker ) {
+		if ( 'row' === $scopes[ $index ] || 'cell' === $scopes[ $index ] ) {
+			// The nearest cell around the marker, then the row that is in.
+			for ( $element = $element_parents[ $marker_elements[ $index ] ]; $element >= 0; $element = $element_parents[ $element ] ) {
+				if ( ! isset( $table_parts[ $element ] ) ) {
+					continue;
+				}
+				$is_row = 'TR' === $element_tags[ $element ];
+				if ( ! $is_row && null === $marker['cell'] ) {
+					$marker['cell'] = $table_parts[ $element ][1];
+				}
+				$part = null === $table_parts[ $element ][2] ? null : array( $table_parts[ $element ][0], $table_parts[ $element ][2] );
+				if ( ( $is_row ? 'row' : 'cell' ) === $scopes[ $index ] ) {
+					$marker['item'] = $part;
+				} elseif ( $is_row ) {
+					$marker['row'] = $part;
+				}
+				if ( $is_row ) {
+					break;
+				}
+			}
+		}
 		$end            = $ends[ $index ] ?? null;
 		$closer         = $closers[ $index ] ?? null;
 		$lexical_closer = $lexical_closers[ $index ] ?? null;
@@ -2217,7 +2279,11 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 		$edits[] = array( $marker['start'], $end, $text );
 	}
 
-	$html = gutenberg_apply_suggestion_splices( $block_content, $edits );
+	$edits = gutenberg_get_suggestion_table_part_edits( $block_content, $markers, $edits );
+	$html  = gutenberg_apply_suggestion_splices( $block_content, $edits );
+	if ( ! $restoring && gutenberg_is_suggestion_table_emptied( $block_content, $html ) ) {
+		return '';
+	}
 
 	/*
 	 * `data-wp-suggestion-strip` was the sentinel attribute of an earlier
@@ -2313,7 +2379,7 @@ function gutenberg_get_inline_suggestion_view( string $html, array $accepted, ar
 		}
 	}
 
-	return gutenberg_apply_suggestion_splices( $html, $edits );
+	return gutenberg_apply_suggestion_splices( $html, gutenberg_get_suggestion_table_part_edits( $html, $markers, $edits ) );
 }
 
 /**
@@ -2335,6 +2401,137 @@ function gutenberg_get_inline_suggestion_text( string $html ): string {
 		}
 	}
 	return $text;
+}
+
+/**
+ * Adds what suggested table rows and cells need to the edits that take their
+ * markers out of a fragment.
+ *
+ * - A row or cell whose text the edits remove goes with it when nothing is
+ *   left in it, as it does in the editor. Text or an image outside the markers
+ *   is nobody's proposal, so it stays, and the row or cell with it. A row that
+ *   loses its last cell goes too.
+ * - An empty cell holds its marker on a U+200B. That character is one only as
+ *   the first of the cell, under a marker with a scope; it is taken out.
+ *
+ * @param string                                       $html    HTML fragment.
+ * @param list<array<string, mixed>>                   $markers Its markers, from `gutenberg_pair_inline_suggestion_markers()`.
+ * @param array<int, array{0: int, 1: int, 2: string}> $edits   Edits that take the markers out.
+ * @return array<int, array{0: int, 1: int, 2: string}> All edits.
+ */
+function gutenberg_get_suggestion_table_part_edits( string $html, array $markers, array $edits ): array {
+	$removals = array();
+	foreach ( $edits as $edit ) {
+		if ( '' === $edit[2] ) {
+			$removals[ $edit[0] ] = max( $removals[ $edit[0] ] ?? 0, $edit[1] );
+		}
+	}
+	$items = array();
+	// The row around each cell in `$items`.
+	$rows = array();
+	foreach ( $markers as $marker ) {
+		if ( ! $marker['balanced'] || null === $marker['cell'] || null === $marker['closer'] ) {
+			continue;
+		}
+		if (
+			preg_match( '~\G(?:<[^>]*>)*+\K(?:\xE2\x80\x8B|&\#8203;)~', $html, $match, PREG_OFFSET_CAPTURE, $marker['cell'] ) &&
+			$match[0][1] >= $marker['start'] && $match[0][1] < $marker['closer'][0]
+		) {
+			$start   = (int) $match[0][1];
+			$edits[] = array( $start, $start + strlen( $match[0][0] ), '' );
+		}
+		// The marker's text goes, not only its tags.
+		if ( null !== $marker['item'] && ( $removals[ $marker['start'] ] ?? 0 ) >= $marker['end'] ) {
+			$items[ $marker['item'][0] ] = $marker['item'][1];
+			if ( null !== $marker['row'] ) {
+				$rows[ $marker['item'][0] ] = $marker['row'];
+			}
+		}
+	}
+	if ( ! $items ) {
+		return $edits;
+	}
+
+	// Each item is read with the edits inside it, in one pass over both.
+	usort(
+		$edits,
+		static function ( array $a, array $b ): int {
+			return $a[0] - $b[0];
+		}
+	);
+	ksort( $items );
+	$count = count( $edits );
+	$next  = 0;
+	$added = array();
+	// The cells that go, by the start of their row, and where each row ends.
+	$removed_cells = array();
+	$row_ends      = array();
+	foreach ( $items as $start => $end ) {
+		while ( $next < $count && $edits[ $next ][0] < $start ) {
+			++$next;
+		}
+		$inside = array();
+		for ( $index = $next; $index < $count && $edits[ $index ][0] < $end; $index++ ) {
+			if ( $edits[ $index ][1] > $end ) {
+				// Everything from here on goes, for an unbalanced marker.
+				continue 2;
+			}
+			$inside[] = array( $edits[ $index ][0] - $start, $edits[ $index ][1] - $start, $edits[ $index ][2] );
+		}
+		$rest = gutenberg_apply_suggestion_splices( substr( $html, $start, $end - $start ), $inside );
+		if ( gutenberg_is_suggestion_table_part_blank( $rest ) ) {
+			$added[] = array( $start, $end, '' );
+			if ( isset( $rows[ $start ] ) ) {
+				list( $row_start, $row_end )   = $rows[ $start ];
+				$row_ends[ $row_start ]        = $row_end;
+				$removed_cells[ $row_start ][] = array( $start - $row_start, $end - $row_start, '' );
+			}
+		}
+	}
+	foreach ( $removed_cells as $start => $cells ) {
+		$rest = gutenberg_apply_suggestion_splices( substr( $html, $start, $row_ends[ $start ] - $start ), $cells );
+		if ( 1 !== preg_match( '~<t[dh][\s/>]~i', $rest ) ) {
+			$added[] = array( $start, $row_ends[ $start ], '' );
+		}
+	}
+	return array_merge( $edits, $added );
+}
+
+/**
+ * Whether a fragment shows nothing: no text but white space, and no image or
+ * other embedded content.
+ *
+ * @param string $html HTML fragment.
+ * @return bool Whether it does.
+ */
+function gutenberg_is_suggestion_table_part_blank( string $html ): bool {
+	$plain     = array( 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'FIGURE', 'MARK', 'SPAN', 'STRONG', 'EM', 'B', 'I', 'U', 'S', 'A', 'SUB', 'SUP', 'CODE', 'KBD', 'DEL', 'INS', 'BR' );
+	$processor = new WP_HTML_Tag_Processor( $html );
+	while ( $processor->next_token() ) {
+		$type = $processor->get_token_type();
+		if ( '#tag' === $type && ! in_array( $processor->get_tag(), $plain, true ) ) {
+			return false;
+		}
+		if ( '#text' === $type && 1 !== preg_match( '/^[\s\x{00a0}\x{feff}]*$/u', $processor->get_modifiable_text() ) ) {
+			return false;
+		}
+	}
+	return ! $processor->paused_at_incomplete_token();
+}
+
+/**
+ * Whether taking suggested rows out of a rendered table left none, and
+ * nothing else to show.
+ *
+ * @param string $before HTML fragment.
+ * @param string $after  The fragment without the rows.
+ * @return bool Whether it did.
+ */
+function gutenberg_is_suggestion_table_emptied( string $before, string $after ): bool {
+	return $before !== $after &&
+		false !== stripos( $before, '<tr' ) &&
+		false === stripos( $after, '<tr' ) &&
+		gutenberg_is_suggestion_table_part_blank( $after );
 }
 
 /**

@@ -256,4 +256,72 @@ class Tests_Suggestion_Status_Guard extends WP_UnitTestCase {
 		$this->assertSame( 200, $this->rest_write_payload( $note_id, $payload )->get_status() );
 		$this->assertSame( $payload, get_comment_meta( $note_id, '_wp_suggestion', true ) );
 	}
+
+	/**
+	 * Accepting or rejecting everything writes many statuses in one request.
+	 * Each has to pass the checks a single update does.
+	 */
+	public function test_batch_checks_each_note_on_its_own(): void {
+		$own        = $this->create_note( $this->create_post() );
+		$final      = $this->create_note( $this->create_post() );
+		$other_post = self::factory()->post->create(
+			array(
+				'post_author' => self::$admin_id,
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertIsInt( $other_post );
+		$foreign = $this->create_note( $other_post );
+		$update  = static function ( int $note_id, string $status ): array {
+			return array(
+				'method' => 'PUT',
+				'path'   => "/wp/v2/comments/$note_id",
+				'body'   => array(
+					'status' => 'hold',
+					'meta'   => array( '_wp_suggestion_status' => $status ),
+				),
+			);
+		};
+
+		$request = new WP_REST_Request( 'POST', '/batch/v1' );
+		$request->set_body_params(
+			array(
+				'requests' => array(
+					$update( $foreign, 'applied-unsaved' ),
+					$update( $final, 'applied' ),
+					$update( $own, 'applied-unsaved' ),
+				),
+			)
+		);
+		$responses = rest_get_server()->dispatch( $request )->get_data()['responses'];
+
+		$this->assertSame( array( 403, 403, 200 ), wp_list_pluck( $responses, 'status' ) );
+		$this->assertSame( 'rest_cannot_edit', $responses[0]['body']['code'] );
+		$this->assertSame( 'rest_suggestion_status_server_only', $responses[1]['body']['code'] );
+		$this->assertSame( 'applied-unsaved', $responses[2]['body']['meta']['_wp_suggestion_status'] );
+		$this->assertSame( '', get_comment_meta( $foreign, '_wp_suggestion_status', true ) );
+		$this->assertSame( '', get_comment_meta( $final, '_wp_suggestion_status', true ) );
+		$this->assertSame( 'applied-unsaved', get_comment_meta( $own, '_wp_suggestion_status', true ) );
+		$this->assertSame( (string) self::$contributor_id, (string) get_comment_meta( $own, '_wp_suggestion_decided_by', true ) );
+	}
+
+	public function test_batch_cannot_create_notes(): void {
+		$request = new WP_REST_Request( 'POST', '/batch/v1' );
+		$request->set_body_params(
+			array(
+				'requests' => array(
+					array(
+						'path' => '/wp/v2/comments',
+						'body' => array(
+							'post'    => $this->create_post(),
+							'type'    => 'note',
+							'content' => 'Note',
+						),
+					),
+				),
+			)
+		);
+		$responses = rest_get_server()->dispatch( $request )->get_data()['responses'];
+		$this->assertSame( 'rest_batch_not_allowed', $responses[0]['body']['code'] );
+	}
 }

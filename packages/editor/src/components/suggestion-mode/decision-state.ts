@@ -52,6 +52,11 @@ export interface SuggestionDecisionState {
 	 * puts back instead of trashing the note.
 	 */
 	reopenedDecisions: Map< string, SuggestionDecision >;
+	/**
+	 * Undecided suggestions whose anchor a decision on another one removed
+	 * (see removed-by-decision.ts).
+	 */
+	removedByDecision: Set< string >;
 	/** When the last redo was dispatched, or 0. */
 	lastRedoAt: number;
 }
@@ -81,6 +86,7 @@ export function getSuggestionDecisionState(
 			resolvedThisSession: new Set(),
 			withdrawnAnchors: new Set(),
 			reopenedDecisions: new Map(),
+			removedByDecision: new Set(),
 			lastRedoAt: 0,
 		};
 		stateByRegistry.set( registry, state );

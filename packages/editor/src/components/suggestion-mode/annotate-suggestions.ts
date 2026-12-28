@@ -16,7 +16,9 @@
 import { useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import { getAttributeAtPath } from '../inline-markers';
 import {
+	findSuggestionFields,
 	findSuggestionRange,
 	useAnnotateSuggestions,
 } from '../inline-suggestions';
@@ -25,6 +27,15 @@ import { getSuggestionNote } from './suggestion-store';
 import { useNoteThreads } from '../collab-sidebar/hooks';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+
+interface SuggestionAnnotation {
+	/** The note's id; `<id>:<n>` for each further field it marks. */
+	id: string;
+	clientId: string;
+	attributeKey: string;
+	start: number;
+	end: number;
+}
 
 /**
  * Build the annotation ranges for a set of suggestion threads. Pure so it can
@@ -54,7 +65,7 @@ export function suggestionAnnotations(
 	if ( ! threads?.length ) {
 		return [];
 	}
-	const out = [];
+	const out: SuggestionAnnotation[] = [];
 	for ( const thread of threads ) {
 		if ( thread.status !== 'hold' || ! thread.blockClientId ) {
 			continue;
@@ -68,25 +79,32 @@ export function suggestionAnnotations(
 		if ( ! attributes ) {
 			continue;
 		}
-		const range = findSuggestionRange(
-			attributes[ op.attribute ],
-			thread.id
+		// Every field that carries the marker: a suggestion on a table row
+		// marks its cells, and a cell's path moves with the rows above it.
+		findSuggestionFields( attributes, thread.id ).forEach(
+			( attributeKey, index ) => {
+				const range = findSuggestionRange(
+					getAttributeAtPath( attributes, attributeKey ),
+					thread.id
+				);
+				if ( range ) {
+					out.push( {
+						id: index
+							? `${ thread.id }:${ index }`
+							: String( thread.id ),
+						clientId: thread.blockClientId,
+						attributeKey,
+						start: range.start,
+						end: range.end,
+					} );
+				}
+			}
 		);
-		if ( ! range ) {
-			continue;
-		}
-		out.push( {
-			id: String( thread.id ),
-			clientId: thread.blockClientId,
-			attributeKey: op.attribute,
-			start: range.start,
-			end: range.end,
-		} );
 	}
 	const isSelected = ( range: { id: string } ) =>
 		selectedId !== undefined &&
 		selectedId !== null &&
-		range.id === String( selectedId );
+		range.id.split( ':' )[ 0 ] === String( selectedId );
 	return out.sort(
 		( a, b ) =>
 			Number( isSelected( a ) ) - Number( isSelected( b ) ) ||

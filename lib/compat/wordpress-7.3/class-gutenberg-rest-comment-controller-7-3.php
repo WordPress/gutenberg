@@ -89,6 +89,13 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 						array( 'status' => 400 )
 					);
 				}
+				if ( array_key_exists( 'copyOf', $decoded ) && ! gutenberg_is_suggestion_copy_token( $decoded['copyOf'] ) ) {
+					return new WP_Error(
+						'rest_suggestion_invalid_copy_token',
+						__( 'The copyOf value of a suggestion payload must be 1 to 64 letters, digits, hyphens or underscores.', 'gutenberg' ),
+						array( 'status' => 400 )
+					);
+				}
 			}
 			return true;
 		}
@@ -203,3 +210,23 @@ add_action(
 	},
 	11
 );
+
+/**
+ * Lets the REST batch endpoint update several notes in one request.
+ *
+ * Accepting or rejecting every suggestion on a post writes a status to each
+ * note. The batch endpoint dispatches each update on its own, so the
+ * permission check, validation and filters of a single update all apply. Only
+ * the route of one comment is opened: creating comments stays one at a time.
+ *
+ * @param array<string, array<mixed>> $endpoints REST endpoints by route.
+ * @return array<string, array<mixed>> The endpoints.
+ */
+function gutenberg_allow_batch_comment_updates( $endpoints ) {
+	$route = '/wp/v2/comments/(?P<id>[\d]+)';
+	if ( isset( $endpoints[ $route ] ) && ! isset( $endpoints[ $route ]['allow_batch'] ) ) {
+		$endpoints[ $route ]['allow_batch'] = array( 'v1' => true );
+	}
+	return $endpoints;
+}
+add_filter( 'rest_endpoints', 'gutenberg_allow_batch_comment_updates' );

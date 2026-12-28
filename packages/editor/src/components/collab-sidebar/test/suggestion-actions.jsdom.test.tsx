@@ -7,7 +7,13 @@ import {
 	it,
 	vi,
 } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+	act,
+	render,
+	screen,
+	fireEvent,
+	waitFor,
+} from '@testing-library/react';
 import { RegistryProvider, createRegistry } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
@@ -24,6 +30,8 @@ import SuggestionActions, {
 	useSuggestionDecision,
 } from '../suggestion-actions';
 import { registerSuggestionFormat } from '../../inline-suggestions';
+import { getAnchorIndex } from '../../suggestion-mode/anchor-index';
+import { rememberRemovedByDecision } from '../../suggestion-mode/removed-by-decision';
 import { store as editorStore } from '../../../store';
 
 // The editor store pulls in `@wordpress/viewport`, which reads
@@ -183,7 +191,7 @@ async function setup( {
 			( registry.select( coreStore ) as any ).getCurrentUser()?.id
 		).toBe( currentUserId )
 	);
-	return { onReopen };
+	return { onReopen, registry, block };
 }
 
 const button = ( name: string ) => screen.queryByRole( 'button', { name } );
@@ -392,6 +400,39 @@ describe( 'SuggestionActions states', () => {
 		expect( button( 'Accept suggestion' ) ).toBeNull();
 		fireEvent.click( button( 'Reopen' )! );
 		expect( onReopen ).toHaveBeenCalled();
+	} );
+
+	it( 'removed by a decision on another one: outdated at once, pending again on undo', async () => {
+		const { registry, block } = await setup( { anchored: true } );
+		const { updateBlockAttributes } = registry.dispatch( blockEditorStore );
+		const setContent = ( html: string ) =>
+			updateBlockAttributes( block.clientId, {
+				content: RichTextData.fromHTMLString( html ),
+			} );
+		const before = getAnchorIndex(
+			registry.select( blockEditorStore ),
+			true
+		);
+		act( () =>
+			registry.batch( () => {
+				setContent( 'Hello ' );
+				rememberRemovedByDecision( registry, before, [ '1' ] );
+			} )
+		);
+		const label =
+			'No longer applies - another suggestion removed the text.';
+		expect( screen.getByText( label ) ).toBeInTheDocument();
+		for ( const name of [
+			'Accept suggestion',
+			'Reject suggestion',
+			'Reopen',
+		] ) {
+			expect( button( name ) ).toBeNull();
+		}
+
+		act( () => void setContent( MARKED ) );
+		expect( screen.queryByText( label ) ).not.toBeInTheDocument();
+		expect( button( 'Accept suggestion' ) ).toBeEnabled();
 	} );
 } );
 
