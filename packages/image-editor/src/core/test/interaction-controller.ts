@@ -426,11 +426,68 @@ describe( 'InteractionController', () => {
 			expect( actionMocks.setZoom ).toHaveBeenCalled();
 
 			const setZoomCall = actionMocks.setZoom.mock.calls[ 0 ];
-			// deltaY=-100, default zoomSpeed = 0.0025, delta = 0.25.
 			expect( setZoomCall![ 0 ] ).toBeCloseTo(
-				2 + 100 * DEFAULT_WHEEL_ZOOM_SPEED
+				2 * Math.exp( 100 * DEFAULT_WHEEL_ZOOM_SPEED )
 			);
 		} );
+
+		it.each( [ 1, 2, 5 ] )(
+			'zooms by the same proportion per scroll at %dx',
+			( zoom ) => {
+				const { controller } = createController(
+					makeState( { zoom } )
+				);
+
+				controller.handleWheel(
+					createWheelEvent( { deltaY: -100, currentTarget: null } )
+				);
+
+				expect(
+					actionMocks.setZoom.mock.calls[ 0 ][ 0 ] / zoom
+				).toBeCloseTo( 1.284, 3 );
+			}
+		);
+
+		it( 'zooms by as much as the fingers spread in a trackpad pinch', () => {
+			const { controller } = createController( makeState( { zoom: 2 } ) );
+
+			// How Chromium reports a pinch that spreads the fingers by 10%.
+			controller.handleWheel(
+				createWheelEvent( {
+					ctrlKey: true,
+					deltaY: -100 * Math.log( 1.1 ),
+					currentTarget: null,
+				} )
+			);
+
+			expect( actionMocks.setZoom.mock.calls[ 0 ][ 0 ] ).toBeCloseTo(
+				2.2
+			);
+		} );
+
+		it.each( [ -100, 100 ] )(
+			'makes the same step with and without Ctrl for a mouse wheel deltaY of %d',
+			( deltaY ) => {
+				const { controller } = createController(
+					makeState( { zoom: 4 } )
+				);
+
+				controller.handleWheel(
+					createWheelEvent( { deltaY, currentTarget: null } )
+				);
+				controller.handleWheel(
+					createWheelEvent( {
+						deltaY,
+						ctrlKey: true,
+						currentTarget: null,
+					} )
+				);
+
+				const [ [ plain ], [ withCtrl ] ] =
+					actionMocks.setZoom.mock.calls;
+				expect( withCtrl ).toBeCloseTo( plain );
+			}
+		);
 
 		it( 'calls setZoomAtPoint on wheel with currentTarget element', () => {
 			const state = makeState( { zoom: 2 } );
@@ -460,7 +517,7 @@ describe( 'InteractionController', () => {
 			expect( actionMocks.setZoomAtPoint ).toHaveBeenCalled();
 			expect(
 				actionMocks.setZoomAtPoint.mock.calls[ 0 ][ 0 ]
-			).toBeCloseTo( 2 + 100 * DEFAULT_WHEEL_ZOOM_SPEED );
+			).toBeCloseTo( 2 * Math.exp( 100 * DEFAULT_WHEEL_ZOOM_SPEED ) );
 		} );
 
 		it( 'clamps to maxZoom on large positive wheel', () => {
@@ -472,7 +529,7 @@ describe( 'InteractionController', () => {
 			);
 
 			const setZoomCall = actionMocks.setZoom.mock.calls[ 0 ];
-			// 9 + 1.25 = 10.25, clamped to MAX_ZOOM (10).
+			// 9 * e^1.25 is about 31, clamped to MAX_ZOOM (10).
 			expect( setZoomCall![ 0 ] ).toBe( MAX_ZOOM );
 		} );
 
@@ -485,7 +542,7 @@ describe( 'InteractionController', () => {
 			);
 
 			const setZoomCall = actionMocks.setZoom.mock.calls[ 0 ];
-			// 2 + (-1.25) = 0.75, clamped to MIN_ZOOM (1).
+			// 2 * e^-1.25 is about 0.57, clamped to MIN_ZOOM (1).
 			expect( setZoomCall![ 0 ] ).toBe( MIN_ZOOM );
 		} );
 
@@ -496,15 +553,14 @@ describe( 'InteractionController', () => {
 			} );
 
 			// Mutate the option after construction to verify laziness.
-			( opts as Record< string, unknown > ).zoomSpeed = 0.02;
+			( opts as Record< string, unknown > ).zoomSpeed = 0.005;
 
 			controller.handleWheel(
 				createWheelEvent( { deltaY: -100, currentTarget: null } )
 			);
 
 			const setZoomCall = actionMocks.setZoom.mock.calls[ 0 ];
-			// deltaY=-100, zoomSpeed=0.02, delta = 2, zoom = 2+2 = 4.
-			expect( setZoomCall![ 0 ] ).toBe( 4 );
+			expect( setZoomCall![ 0 ] ).toBeCloseTo( 2 * Math.exp( 0.5 ) );
 		} );
 
 		it( 'does not zoom while pointer pan is active', () => {

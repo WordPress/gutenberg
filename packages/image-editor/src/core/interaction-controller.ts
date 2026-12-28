@@ -2,6 +2,8 @@ import type { InternalImageEditorState, NormalizedPoint, Size } from './types';
 import {
 	DEFAULT_KEYBOARD_STEP,
 	DEFAULT_WHEEL_ZOOM_SPEED,
+	MAX_PINCH_WHEEL_STEP,
+	PINCH_WHEEL_ZOOM_SPEED,
 	KEYBOARD_SHIFT_STEP_MULTIPLIER,
 	MIN_ZOOM,
 	MAX_ZOOM,
@@ -93,7 +95,10 @@ export interface InteractionControllerOptions {
 	minZoom?: number;
 	/** Maximum zoom level. Defaults to MAX_ZOOM. Read lazily. */
 	maxZoom?: number;
-	/** Zoom speed multiplier for wheel events. Defaults to 0.0025. Read lazily. */
+	/**
+	 * Zoom speed multiplier for wheel events. Defaults to 0.0025. Read lazily.
+	 * Trackpad pinches ignore it and follow the fingers.
+	 */
 	zoomSpeed?: number;
 	/**
 	 * Pan step size in normalized coords for keyboard events.
@@ -419,10 +424,18 @@ export class InteractionController {
 		}, DOUBLE_TAP_TIME );
 
 		const s = this.options.getState();
-		const delta = -e.deltaY * this.zoomSpeed;
+		const step = e.ctrlKey
+			? Math.min(
+					MAX_PINCH_WHEEL_STEP,
+					Math.max(
+						-MAX_PINCH_WHEEL_STEP,
+						-e.deltaY * PINCH_WHEEL_ZOOM_SPEED
+					)
+				)
+			: -e.deltaY * this.zoomSpeed;
 		const newZoom = Math.min(
 			this.maxZoom,
-			Math.max( this.minZoom, s.zoom + delta )
+			Math.max( this.minZoom, s.zoom * Math.exp( step ) )
 		);
 
 		if ( newZoom === s.zoom ) {
