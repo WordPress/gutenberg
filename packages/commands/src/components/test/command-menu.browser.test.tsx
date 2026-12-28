@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { dispatch } from '@wordpress/data';
+import { useState } from '@wordpress/element';
 import { plus } from '@wordpress/icons';
 import { store as commandsStore } from '../../store';
 import { CommandMenu } from '../command-menu';
@@ -73,5 +74,60 @@ describe( 'CommandMenu', () => {
 
 		expect( hasIconClass ).toBe( false );
 		expect( icon ).toBeFalsy();
+	} );
+} );
+
+describe( 'CommandMenu loaders', () => {
+	const LOADER = 'test/loader';
+
+	afterEach( () => {
+		dispatch( commandsStore ).unregisterCommandLoader( LOADER );
+		dispatch( commandsStore ).close();
+	} );
+
+	it( 'remounts a loader when it is registered again with a different hook', async () => {
+		// The two hooks call a different number of hooks, so swapping them in
+		// the same component would break the rules of hooks.
+		const useFirstLoader = () => ( {
+			isLoading: false,
+			commands: [
+				{
+					name: 'test/first',
+					label: 'Loaded by first hook',
+					callback: () => {},
+				},
+			],
+		} );
+		const useSecondLoader = () => {
+			const [ label ] = useState( 'Loaded by second hook' );
+			const [ name ] = useState( 'test/second' );
+			return {
+				isLoading: false,
+				commands: [ { name, label, callback: () => {} } ],
+			};
+		};
+
+		dispatch( commandsStore ).registerCommandLoader( {
+			name: LOADER,
+			hook: useFirstLoader,
+		} );
+		dispatch( commandsStore ).open();
+		await render( <CommandMenu /> );
+		await userEvent.fill( page.getByRole( 'combobox' ), 'Loaded' );
+		await expect
+			.element( page.getByRole( 'option', { name: /first hook/ } ) )
+			.toBeInTheDocument();
+
+		dispatch( commandsStore ).registerCommandLoader( {
+			name: LOADER,
+			hook: useSecondLoader,
+		} );
+
+		await expect
+			.element( page.getByRole( 'option', { name: /second hook/ } ) )
+			.toBeInTheDocument();
+		expect(
+			page.getByRole( 'option', { name: /first hook/ } ).query()
+		).toBeNull();
 	} );
 } );
