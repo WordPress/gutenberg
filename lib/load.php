@@ -147,6 +147,7 @@ if ( ! function_exists( '_block_bindings_parse_bound_inner_blocks' ) ) {
 	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php';
 	require __DIR__ . '/compat/wordpress-7.3/block-bindings.php';
 }
+require __DIR__ . '/compat/wordpress-7.3/notes.php';
 
 // Experimental features.
 require __DIR__ . '/experimental/block-editor-settings-mobile.php';
