@@ -4190,11 +4190,6 @@
 			"count": 1
 		}
 	},
-	"tools/monorepo/wpds/generate-admin-scheme-tokens.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/release/cli.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
