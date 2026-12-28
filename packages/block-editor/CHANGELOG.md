@@ -14,6 +14,7 @@
 
 ### Bug Fixes
 
+-   Block List: "Attempt recovery" now repairs an invalid block whose parent or post type has a template lock, instead of doing nothing ([#88957](https://github.com/WordPress/gutenberg/pull/88957)).
 -   Convert to blocks: Change blocks that are not allowed into allowed ones, such as a link in a Paragraph instead of an Embed, so converting Custom HTML or an invalid block no longer does nothing ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
 -   Writing flow: Pasting a single line of text over a selection that spans blocks now replaces the selection ([#79878](https://github.com/WordPress/gutenberg/pull/79878)).
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
