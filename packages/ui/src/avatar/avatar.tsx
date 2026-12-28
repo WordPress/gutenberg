@@ -24,6 +24,7 @@ export const Avatar = forwardRef< HTMLSpanElement, AvatarProps >(
 			name,
 			src,
 			crossOrigin,
+			loading,
 			locale,
 			size = 'md',
 			shape = 'circle',
@@ -83,6 +84,7 @@ export const Avatar = forwardRef< HTMLSpanElement, AvatarProps >(
 					{ src && (
 						<_Avatar.Image
 							crossOrigin={ crossOrigin }
+							loading={ loading }
 							src={ src }
 							alt=""
 							aria-hidden="true"
