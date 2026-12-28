@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   `FormTokenField`: Fix the left and right arrow keys moving the cursor the wrong way in RTL languages ([#89082](https://github.com/WordPress/gutenberg/pull/89082)).
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 -   `Guide`: Fix the left and right arrow keys changing pages the wrong way in RTL languages ([#89081](https://github.com/WordPress/gutenberg/pull/89081)).
 -   `CustomGradientPicker`: Keep focus on the gradient bar when the last control point is removed with the "Remove Control Point" link ([#88906](https://github.com/WordPress/gutenberg/pull/88906)).
