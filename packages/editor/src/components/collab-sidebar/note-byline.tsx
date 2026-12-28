@@ -16,16 +16,36 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { getAvatarBorderColor } from './utils/display';
 
+/**
+ * Formats a note's date in full, with its time.
+ *
+ * @param date Note date, in the site time zone.
+ * @return The formatted date.
+ */
+export function getFullDateText( date?: string | null ) {
+	return dateI18n(
+		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
+		_x( 'F j, Y g:i\xa0a', 'Note date full date format' ),
+		getDate( date )
+	);
+}
+
 export function NoteByline( {
 	avatar,
 	name,
 	date,
 	userId,
+	hasDateTooltip = true,
 }: {
 	avatar?: string;
 	name?: string;
 	date?: string | null;
 	userId?: number;
+	/**
+	 * False when the byline sits inside a button, which can't hold a focusable
+	 * date. The button gives the full date instead.
+	 */
+	hasDateTooltip?: boolean;
 } ) {
 	const hasAuthor = !! userId;
 	const fullDateId = useInstanceId( NoteByline, 'note-full-date' );
@@ -80,10 +100,14 @@ export function NoteByline( {
 		? humanTimeDiff( commentDate )
 		: dateI18n( dateFormat, commentDate );
 
-	const tooltipText = dateI18n(
-		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
-		_x( 'F j, Y g:i\xa0a', 'Note date full date format' ),
-		commentDate
+	const fullDateText = getFullDateText( date );
+	const time = (
+		<time
+			dateTime={ commentDateTime }
+			className="editor-collab-sidebar-panel__user-time"
+		>
+			{ commentDateText }
+		</time>
 	);
 
 	return (
@@ -98,32 +122,28 @@ export function NoteByline( {
 			<Stack
 				direction="column"
 				className="editor-collab-sidebar-panel__user-info"
+				// Phrasing content: the byline can sit inside a button.
+				render={ <span /> }
 			>
 				<span className="editor-collab-sidebar-panel__user-name">
 					{ displayName }
 				</span>
-				{ date && (
+				{ date && ! hasDateTooltip && time }
+				{ date && hasDateTooltip && (
 					<>
 						<Tooltip.Root>
 							<Tooltip.Trigger
-								render={
-									<time
-										dateTime={ commentDateTime }
-										className="editor-collab-sidebar-panel__user-time"
-										// Let keyboard users focus the date to open its full-date tooltip.
-										tabIndex={ 0 }
-										// The tooltip is visual only, so screen readers get the full date as a description.
-										aria-describedby={ fullDateId }
-									>
-										{ commentDateText }
-									</time>
-								}
+								// Let keyboard users focus the date to open its full-date tooltip.
+								tabIndex={ 0 }
+								// The tooltip is visual only, so screen readers get the full date as a description.
+								aria-describedby={ fullDateId }
+								render={ time }
 							/>
-							<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
+							<Tooltip.Popup>{ fullDateText }</Tooltip.Popup>
 						</Tooltip.Root>
 						{ /* Hidden, so only the description reads it, not a reply's name. */ }
 						<span id={ fullDateId } hidden>
-							{ tooltipText }
+							{ fullDateText }
 						</span>
 					</>
 				) }
