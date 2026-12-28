@@ -836,7 +836,18 @@ test.describe( 'Tabs', () => {
 			] );
 			await expect.poll( () => getDefaultTabIndex( editor ) ).toBe( 1 );
 
-			// The copy is selected, and isn't shown as the default tab.
+			// The copy isn't shown as the default tab.
+			await tabs.nth( 2 ).click();
+			await expect( tabs.nth( 2 ) ).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Tab Panel',
+					exact: true,
+				} )
+			);
 			await expect(
 				page
 					.getByRole( 'region', { name: 'Editor settings' } )
