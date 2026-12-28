@@ -823,6 +823,7 @@ Real-time collaboration merges rich text as HTML strings, so two peers marking o
 
 - every stack goes into canonical order, with a marker repeated on a character dropped;
 - a pending marker whose id an attribute merge replaced gets its characters back (only when the text is unchanged, the mark of an attribute merge), stacked with the marker that replaced it when that one is pending too;
+- two crossing markers can come out of a merge with their close tags paired the wrong way round, so that one runs on over characters only the other had. Those characters go back to the marker that had them, and are not stacked. Peers that saw either marker before the merge recognize this and elect the same writer;
 - markers with a malformed id, empty markers, and markers whose note is proven not to be a suggestion on this post (a 404, or a note on another post) are dropped. A note still being looked up keeps its marker, since a peer's marker can arrive before its note, and only ids new to the value are looked up, so typing costs no lookups.
 
 Every peer computes the same correction from the same merged value, and a correction that serializes to the same bytes is not written. One peer writes it: the author of the newest marker it restores, since only a peer that saw the marker can put it back, or of the newest marker it touches when it restores none. A correction that only deletes markup is identical on every peer and merges to one, so every peer may write that kind. The corrections bypass the interceptor and stay off the undo stack.

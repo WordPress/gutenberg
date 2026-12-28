@@ -13,7 +13,9 @@
  * A last-writer-wins attribute merge can also swap a marker's id outright:
  * a pending marker whose id a merge replaced gets its characters back. An id
  * that no note carries (a merge garbled it, `"201"` from `"20"` and `"21"`)
- * is dropped.
+ * is dropped. Two crossing markers can also come out with their close tags
+ * paired the wrong way round, so one takes over the other's end: those
+ * characters go back too.
  */
 import { toHTMLString } from '@wordpress/rich-text';
 import {
@@ -141,23 +143,36 @@ function dropEmptySuggestionMarkers< T extends { formats: any[] } >(
 	return next;
 }
 
+/** A pending marker that another marker took the place of on a character. */
+type MarkerSwap = { index: number; lost: any; gained: any };
+
 /**
  * Every marker id in a record.
  *
- * @param record Rich-text record.
+ * @param record  Rich-text record.
+ * @param ignored Swaps whose incoming marker does not count.
  * @return Ids.
  */
-function suggestionIdsIn( record: MarkerRecord ): Set< string > {
+function suggestionIdsIn(
+	record: MarkerRecord,
+	ignored: MarkerSwap[] = []
+): Set< string > {
 	const ids = new Set< string >();
-	for ( const stack of record.formats ) {
-		if ( Array.isArray( stack ) ) {
-			for ( const format of stack ) {
-				if ( isSuggestionFormat( format ) ) {
-					ids.add( suggestionMarkerId( format ) );
-				}
+	record.formats.forEach( ( stack, index ) => {
+		if ( ! Array.isArray( stack ) ) {
+			return;
+		}
+		for ( const format of stack ) {
+			if (
+				isSuggestionFormat( format ) &&
+				! ignored.some(
+					( swap ) => swap.index === index && swap.gained === format
+				)
+			) {
+				ids.add( suggestionMarkerId( format ) );
 			}
 		}
-	}
+	} );
 	return ids;
 }
 
@@ -235,10 +250,9 @@ export function isCanonicalSuggestionStack( formats: any[] ): boolean {
  * Characters outside the changed span map back to the previous value. Where
  * one of them lost a pending marker of some kind and gained a marker of that
  * kind the previous value did not have there, the pending marker is put
- * back: next to the incoming marker when that one is pending too, since both
- * peers marked those characters, and in its place otherwise. Then the stacks
- * are put in canonical order as in `normalizeSuggestionMarkers`, without
- * markers whose id is malformed or foreign.
+ * back. Then the stacks are put in canonical order as in
+ * `normalizeSuggestionMarkers`, without markers whose id is malformed or
+ * foreign.
  *
  * @param prev              Record before the change.
  * @param next              Record after the change.
@@ -281,16 +295,54 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 		return -1;
 	};
 
-	let formats: any[] | null = null;
+	const prevIds = suggestionIdsIn( prev );
+	const swaps: MarkerSwap[] = [];
+	const overruns: MarkerSwap[] = [];
+	/*
+	 * The same wrong pairing of close tags (see `resolve`), seen by a peer
+	 * that only had the marker that runs on: it grew from exactly where it
+	 * used to end, which is where a marker new to the value now ends. The
+	 * characters are the new marker's. Seeing this too makes every peer
+	 * elect the same writer, so two corrections never cross.
+	 */
+	const overrunOwner = (
+		index: number,
+		kind: SuggestionMarkerKind,
+		marker: any
+	) => {
+		const ongoing = overruns.find(
+			( overrun ) =>
+				overrun.index === index - 1 &&
+				isSameSuggestion( overrun.gained, marker )
+		);
+		if ( ongoing ) {
+			return ongoing.lost;
+		}
+		const prevIndex = index ? prevIndexOf( index - 1 ) : -1;
+		if (
+			prevIndex === -1 ||
+			! suggestionMarkerListsAt( prev.formats[ prevIndex ] )[ kind ].some(
+				( format ) => isSameSuggestion( format, marker )
+			)
+		) {
+			return undefined;
+		}
+		const here = suggestionMarkerListsAt( next.formats[ index ] )[ kind ];
+		return suggestionMarkerListsAt( next.formats[ index - 1 ] )[
+			kind
+		].find(
+			( format ) =>
+				! prevIds.has( suggestionMarkerId( format ) ) &&
+				! here.some( ( other ) => isSameSuggestion( other, format ) )
+		);
+	};
 	for ( let index = 0; index < nextLength; index++ ) {
 		const prevIndex = prevIndexOf( index );
 		if ( prevIndex === -1 ) {
 			continue;
 		}
 		const before = suggestionMarkerListsAt( prev.formats[ prevIndex ] );
-		const stack = next.formats[ index ];
-		const after = suggestionMarkerListsAt( stack );
-		let restored = stack;
+		const after = suggestionMarkerListsAt( next.formats[ index ] );
 		for ( const kind of KINDS ) {
 			const beforeIds = before[ kind ].map( suggestionMarkerId );
 			const afterIds = after[ kind ].map( suggestionMarkerId );
@@ -304,18 +356,51 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 					! beforeIds.includes( suggestionMarkerId( marker ) )
 			);
 			// Pair them oldest first: a merge swaps ids one for one.
-			gained.slice( 0, lost.length ).forEach( ( swapped, i ) => {
-				const kept = isPending( suggestionMarkerId( swapped ) )
-					? [ lost[ i ], swapped ]
-					: [ lost[ i ] ];
-				restored = restored.flatMap( ( format: any ) =>
-					format === swapped ? kept : [ format ]
-				);
+			gained.slice( 0, lost.length ).forEach( ( marker, i ) => {
+				swaps.push( { index, lost: lost[ i ], gained: marker } );
 			} );
+			for ( const marker of gained.slice( lost.length ) ) {
+				const owner = overrunOwner( index, kind, marker );
+				if ( owner ) {
+					overruns.push( { index, lost: owner, gained: marker } );
+				}
+			}
 		}
-		if ( restored !== stack ) {
+	}
+
+	let formats: any[] | null = null;
+	if ( swaps.length || overruns.length ) {
+		const nextIds = suggestionIdsIn( next );
+		const settledIds = suggestionIdsIn( next, swaps );
+		/*
+		 * Two crossing markers can come out of a merge with their close tags
+		 * paired the wrong way round, so one runs on over characters only the
+		 * other had. Both ids are then still in the value, and those
+		 * characters go back to the marker that had them. A peer that already
+		 * knew the incoming marker is seeing that correction arrive, and
+		 * leaves it alone. When either id has no other characters, both peers
+		 * marked these: keep both markers while both are pending.
+		 */
+		const resolve = ( { lost, gained }: MarkerSwap ) => {
+			const lostId = suggestionMarkerId( lost );
+			const gainedId = suggestionMarkerId( gained );
+			if ( nextIds.has( lostId ) && settledIds.has( gainedId ) ) {
+				return prevIds.has( gainedId ) ? [ gained ] : [ lost ];
+			}
+			return isPending( gainedId ) ? [ lost, gained ] : [ lost ];
+		};
+		for ( const swap of [ ...swaps, ...overruns ] ) {
+			const kept = overruns.includes( swap )
+				? [ swap.lost ]
+				: resolve( swap );
+			if ( kept[ 0 ] === swap.gained ) {
+				continue;
+			}
 			formats ??= next.formats.slice();
-			formats[ index ] = restored;
+			formats[ swap.index ] = formats[ swap.index ].flatMap(
+				( format: any ) =>
+					format === swap.gained ? kept : [ format ]
+			);
 		}
 	}
 	return normalizeSuggestionMarkers(

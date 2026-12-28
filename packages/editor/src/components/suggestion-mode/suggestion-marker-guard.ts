@@ -44,6 +44,8 @@ export default function SuggestionMarkerGuard() {
 		let lastVersion: object | null = null;
 		// The last value seen per block attribute, for the id comparison.
 		const previous = new Map< string, RichTextData >();
+		// The blocks of the last check.
+		let lastClientIds: string[] = [];
 		// Values already checked, including the guard's own corrections.
 		const checked = new WeakSet< RichTextData >();
 
@@ -79,13 +81,35 @@ export default function SuggestionMarkerGuard() {
 			return id ? String( id ) : undefined;
 		};
 
+		/*
+		 * A sync can bring a block back under another client id. The value
+		 * seen last is then the one the removed block had: without it, this
+		 * peer could elect itself for a correction another peer writes too.
+		 */
+		const valueBeforeRemount = (
+			key: string,
+			value: RichTextData,
+			removedIds: string[]
+		) => {
+			const candidates = removedIds
+				.map( ( clientId ) => previous.get( `${ clientId }:${ key }` ) )
+				.filter( ( candidate ) => candidate?.text === value.text );
+			return candidates.length === 1 ? candidates[ 0 ] : undefined;
+		};
+
 		const check = () => {
 			const version = getBlockTreeVersion( blockEditor );
 			if ( ! version || version === lastVersion ) {
 				return;
 			}
 			lastVersion = version;
-			for ( const clientId of blockEditor.getClientIdsWithDescendants() ) {
+			const clientIds = blockEditor.getClientIdsWithDescendants();
+			const present = new Set( clientIds );
+			const removedIds = lastClientIds.filter(
+				( clientId ) => ! present.has( clientId )
+			);
+			lastClientIds = clientIds;
+			for ( const clientId of clientIds ) {
 				const attributes = blockEditor.getBlockAttributes( clientId );
 				for ( const [ key, value ] of Object.entries(
 					attributes ?? {}
@@ -100,7 +124,8 @@ export default function SuggestionMarkerGuard() {
 					const slot = `${ clientId }:${ key }`;
 					const before = rechecking.has( slot )
 						? rechecking.get( slot )
-						: previous.get( slot );
+						: ( previous.get( slot ) ??
+							valueBeforeRemount( key, value, removedIds ) );
 					previous.set( slot, value );
 					lookingUp = false;
 					const guarded = guardSyncedValue(

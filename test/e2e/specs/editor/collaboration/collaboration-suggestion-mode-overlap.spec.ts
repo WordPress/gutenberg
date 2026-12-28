@@ -155,21 +155,18 @@ test.describe( 'Suggestion mode overlaps with real-time collaboration', () => {
 			.filter( Boolean )
 			.sort();
 		expect( ids ).toHaveLength( 2 );
-		/*
-		 * "brown", which both selected, carries both deletions, and every
-		 * other selected character exactly one. Which one it carries at the
-		 * two ends is not certain: each peer's wrap inserts an open and a
-		 * close tag into the shared HTML string, a close tag names no
-		 * element, and the merge can pair them the other way round, giving
-		 * " fox" to the "quick brown" deletion. The peers still agree.
-		 */
-		expect( one.deletions.slice( 10, 15 ) ).toEqual(
-			Array( 5 ).fill( ids.join() )
-		);
-		for ( const index of [ 4, 5, 6, 7, 8, 9, 15, 16, 17, 18 ] ) {
-			expect( ids ).toContain( one.deletions[ index ] );
-		}
-		expect( one.deletions.slice( 0, 4 ) ).toEqual( Array( 4 ).fill( '' ) );
-		expect( one.deletions.slice( 19 ) ).toEqual( Array( 7 ).fill( '' ) );
+		// "brown", which both selected, carries both deletions, and every
+		// other selected character only the deletion of the peer that
+		// selected it.
+		const quick = one.deletions[ 4 ];
+		const fox = one.deletions[ 15 ];
+		expect( [ quick, fox ].sort() ).toEqual( ids );
+		expect( one.deletions ).toEqual( [
+			...Array( 4 ).fill( '' ),
+			...Array( 6 ).fill( quick ),
+			...Array( 5 ).fill( ids.join() ),
+			...Array( 4 ).fill( fox ),
+			...Array( 7 ).fill( '' ),
+		] );
 	} );
 } );
