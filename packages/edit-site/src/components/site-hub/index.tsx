@@ -1,5 +1,5 @@
 import { useSelect } from '@wordpress/data';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
 import { memo, forwardRef, useContext } from '@wordpress/element';
@@ -69,7 +69,7 @@ export const SiteHubMobile = memo(
 
 		return (
 			<div className="edit-site-site-hub">
-				<Button
+				<WCButton
 					size="compact"
 					ref={ ref }
 					className="edit-site-site-hub__back-button"

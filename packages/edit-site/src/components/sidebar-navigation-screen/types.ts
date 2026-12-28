@@ -5,7 +5,6 @@ export interface SidebarNavigationScreenProps {
 	title: ReactNode;
 	actions?: ReactNode;
 	content?: ReactNode;
-	footer?: ReactNode;
 	description?: ReactNode;
 	backPath?: string;
 }

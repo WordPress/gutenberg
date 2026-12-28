@@ -2,6 +2,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { pasteHandler, serialize } from '@wordpress/blocks';
 import type { Block } from '../../../types';
 // Dynamically import block-library modules so TypeScript does not traverse outside rootDir.
+const { init: initAndRegisterHeadingBlock } = await import(
+	`${ '../../../../../block-library/src/heading' }`
+);
 const { init: initAndRegisterImageBlock } = await import(
 	`${ '../../../../../block-library/src/image' }`
 );
@@ -87,6 +90,7 @@ const tableWithCellAlignments = `
 
 describe( 'pasteHandler', () => {
 	beforeAll( () => {
+		initAndRegisterHeadingBlock();
 		initAndRegisterTableBlock();
 		initAndRegisterVideoBlock();
 	} );
@@ -320,6 +324,28 @@ describe( 'pasteHandler', () => {
 		} );
 		expect( result.name ).toEqual( 'core/video' );
 		expect( result.isValid ).toBeTruthy();
+	} );
+
+	it( 'drops the empty bookmark links Word adds to headings', () => {
+		const [ result ] = pasteHandler( {
+			HTML: '<h3><a name="_Toc123"></a>Moderne ritmes</h3>',
+		} ) as Block[];
+
+		expect( console ).toHaveLogged();
+		expect( serialize( result ) ).toBe(
+			'<!-- wp:heading {"level":3} -->\n<h3 class="wp-block-heading">Moderne ritmes</h3>\n<!-- /wp:heading -->'
+		);
+	} );
+
+	it( 'unwraps the Word bookmark links that wrap heading text', () => {
+		const [ result ] = pasteHandler( {
+			HTML: '<h3><a name="_Toc123">Moderne ritmes</a></h3>',
+		} ) as Block[];
+
+		expect( console ).toHaveLogged();
+		expect( serialize( result ) ).toBe(
+			'<!-- wp:heading {"level":3} -->\n<h3 class="wp-block-heading">Moderne ritmes</h3>\n<!-- /wp:heading -->'
+		);
 	} );
 } );
 

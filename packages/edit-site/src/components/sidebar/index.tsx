@@ -17,10 +17,15 @@ import type {
 	SidebarNavigationProviderProps,
 } from './types';
 
-export const SidebarNavigationContext = createContext< SidebarNavigation >(
-	// @ts-expect-error Bug: The default value is a function, and consumers read `get` and `navigate` from it.
-	() => {}
-);
+const DEFAULT_NAVIGATION_STATE: NavigationState = {
+	direction: null,
+	focusSelector: null,
+};
+
+export const SidebarNavigationContext = createContext< SidebarNavigation >( {
+	get: () => DEFAULT_NAVIGATION_STATE,
+	navigate: () => {},
+} );
 SidebarNavigationContext.displayName = 'SidebarNavigationContext';
 
 // Focus a sidebar element after a navigation. The element to focus is either

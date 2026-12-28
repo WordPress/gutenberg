@@ -435,6 +435,6 @@ const transforms = {
 	],
 	ungroup: ( _attributes: ColumnsAttributes, innerBlocks: Block[] ) =>
 		innerBlocks.flatMap( ( innerBlock ) => innerBlock.innerBlocks ),
-} as unknown as BlockType< ColumnsAttributes >[ 'transforms' ];
+} as BlockType< ColumnsAttributes >[ 'transforms' ];
 
 export default transforms;

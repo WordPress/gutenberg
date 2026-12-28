@@ -4,7 +4,7 @@ import { serialize, createBlock } from '@wordpress/blocks';
 import {
 	Modal,
 	TextControl,
-	Button,
+	Button as WCButton,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -23,8 +23,7 @@ export default function CreateNewTemplateModal( {
 } ) {
 	const { defaultBlockTemplate, onNavigateToEntityRecord } = useSelect(
 		( select ) => {
-			const { getEditorSettings, getCurrentTemplateId } =
-				select( editorStore );
+			const { getEditorSettings } = select( editorStore );
 			const settings = getEditorSettings() as {
 				defaultBlockTemplate?: string;
 				onNavigateToEntityRecord?: ( args: {
@@ -35,7 +34,6 @@ export default function CreateNewTemplateModal( {
 			return {
 				defaultBlockTemplate: settings.defaultBlockTemplate,
 				onNavigateToEntityRecord: settings.onNavigateToEntityRecord,
-				getTemplateId: getCurrentTemplateId,
 			};
 		}
 	);
@@ -137,15 +135,15 @@ export default function CreateNewTemplateModal( {
 						) }
 					/>
 					<HStack justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ cancel }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
+						</WCButton>
 
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
@@ -153,7 +151,7 @@ export default function CreateNewTemplateModal( {
 							aria-disabled={ isBusy }
 						>
 							{ __( 'Create' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</VStack>
 			</form>

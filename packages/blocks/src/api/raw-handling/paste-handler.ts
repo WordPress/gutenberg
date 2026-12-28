@@ -140,7 +140,7 @@ export function pasteHandler( {
 	// * There is no HTML version, or it has no formatting.
 	const isPlainText = plainText && ( ! HTML || isPlain( HTML ) );
 
-	if ( isPlainText && isLatexMathMode( plainText ) ) {
+	if ( mode !== 'INLINE' && isPlainText && isLatexMathMode( plainText ) ) {
 		return [ createBlock( 'core/math', { latex: plainText } ) ];
 	}
 

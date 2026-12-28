@@ -11,9 +11,6 @@ const componentsPrivateApis = resolve(
 	'packages/components/src/private-apis.ts'
 );
 
-// Collisions that still lack an alias. Remove an entry when its rename lands.
-const PENDING_ALIASES = new Set( [ 'Button' ] );
-
 const ALIAS_FILE = 'tools/eslint/components-import-aliases.mjs';
 
 function getModuleExports( files ) {
@@ -89,9 +86,7 @@ const collisions = [
 
 describe( '@wordpress/use-import-as aliases for @wordpress/components', () => {
 	it( 'aliases every name that collides with a @wordpress/ui export', () => {
-		const missing = collisions.filter(
-			( name ) => ! aliases[ name ] && ! PENDING_ALIASES.has( name )
-		);
+		const missing = collisions.filter( ( name ) => ! aliases[ name ] );
 
 		expect(
 			missing,
@@ -107,17 +102,6 @@ describe( '@wordpress/use-import-as aliases for @wordpress/components', () => {
 		expect(
 			stale,
 			`These aliases in ${ ALIAS_FILE } no longer match a colliding export. Remove them, or update them if the export was renamed`
-		).toEqual( [] );
-	} );
-
-	it( 'only exempts colliding names that have no alias', () => {
-		const stale = [ ...PENDING_ALIASES ].filter(
-			( name ) => aliases[ name ] || ! collisions.includes( name )
-		);
-
-		expect(
-			stale,
-			'Remove these names from `PENDING_ALIASES` in this test'
 		).toEqual( [] );
 	} );
 } );

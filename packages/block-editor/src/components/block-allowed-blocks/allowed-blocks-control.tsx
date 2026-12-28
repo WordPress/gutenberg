@@ -1,4 +1,4 @@
-import { BaseControl, Button } from '@wordpress/components';
+import { BaseControl, Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
@@ -52,7 +52,7 @@ export default function BlockAllowedBlocksControl( {
 				<BaseControl.VisualLabel>
 					{ __( 'Allowed Blocks' ) }
 				</BaseControl.VisualLabel>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ () => {
@@ -61,7 +61,7 @@ export default function BlockAllowedBlocksControl( {
 					className="block-editor-block-allowed-blocks-control__button"
 				>
 					{ __( 'Manage allowed blocks' ) }
-				</Button>
+				</WCButton>
 			</BaseControl>
 			{ isBlockControlOpened && (
 				<BlockAllowedBlocksModal

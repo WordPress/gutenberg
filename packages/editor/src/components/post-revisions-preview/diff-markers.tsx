@@ -157,7 +157,7 @@ export function useDiffMarkers() {
 		};
 	}, [] );
 	return [
-		useMergeRefs( [ contentRef, setIsMounted as unknown as () => void ] ),
+		useMergeRefs( [ contentRef, setIsMounted as () => void ] ),
 		<div
 			key="diff-markers"
 			className="revision-diff-markers"

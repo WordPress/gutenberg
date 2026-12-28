@@ -15,9 +15,9 @@ module.exports = {
 		schema: [],
 		messages: {
 			usePackageStylesMatcher:
-				'Do not import package build-style stylesheets as a Vite side effect. Add a matcher in storybook/package-styles/config.js (and a *.lazy.scss wrapper if the package is missing), then drop this import.',
+				'Do not import package build-style stylesheets as a Vite side effect. Add a matcher in storybook/package-styles/config.ts (and a *.lazy.scss wrapper if the package is missing), then drop this import.',
 			useCssModule:
-				'Import story styles as a CSS module so they do not leak across stories. If this is a package stylesheet, load it through storybook/package-styles/config.js instead.',
+				'Import story styles as a CSS module so they do not leak across stories. If this is a package stylesheet, load it through storybook/package-styles/config.ts instead.',
 		},
 	},
 	create( context ) {

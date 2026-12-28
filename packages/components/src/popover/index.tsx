@@ -194,13 +194,23 @@ const UnforwardedPopover = (
 		} );
 	}
 
-	const computedVariant = isAlternate ? 'toolbar' : variant;
 	if ( isAlternate !== undefined ) {
 		deprecated( '`isAlternate` prop in wp.components.Popover', {
 			since: '6.2',
-			alternative: "`variant` prop with the `'toolbar'` value",
+			hint: 'It no longer has any effect.',
 		} );
 	}
+	if ( variant === 'toolbar' ) {
+		deprecated(
+			"`variant` prop with the `'toolbar'` value in wp.components.Popover",
+			{
+				since: '7.3',
+				hint: 'The popover always uses the default style.',
+			}
+		);
+	}
+	// `toolbar` is a no-op: it falls back to the default style.
+	const computedVariant = variant === 'unstyled' ? variant : undefined;
 
 	const arrowRef = useRef< HTMLElement >( null );
 
@@ -244,6 +254,14 @@ const UnforwardedPopover = (
 						) }px`,
 						overflow: 'auto',
 					} );
+					// Reserve space for classic (non-overlay) vertical
+					// scrollbars when overflowing so `width: min-content`
+					// does not trigger an unintended horizontal scrollbar.
+					firstElementChild.style.scrollbarGutter =
+						firstElementChild.scrollHeight >
+						firstElementChild.clientHeight
+							? 'stable'
+							: '';
 				},
 			} ),
 		shift &&
@@ -484,12 +502,7 @@ const UnforwardedPopover = (
 			className={ clsx( className, {
 				'is-expanded': isExpanded,
 				'is-positioned': isPositioned,
-				// Use the 'alternate' classname for 'toolbar' variant for back compat.
-				[ `is-${
-					computedVariant === 'toolbar'
-						? 'alternate'
-						: computedVariant
-				}` ]: computedVariant,
+				[ `is-${ computedVariant }` ]: computedVariant,
 			} ) }
 			{ ...animationProps }
 			{ ...contentProps }

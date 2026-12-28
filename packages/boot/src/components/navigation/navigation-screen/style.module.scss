@@ -10,8 +10,6 @@
 }
 
 .title-icon {
-	position: sticky;
-	top: 0;
 	padding-block-start: variables.$grid-unit-15;
 	padding-inline-end: variables.$grid-unit-20;
 	padding-block-end: variables.$grid-unit-10;
@@ -25,7 +23,7 @@
 	&#{&},
 	&#{&} .title {
 		line-height: var(--wpds-typography-line-height-xl);
-		color: var(--wpds-color-foreground-content-neutral);
+		color: var(--wpds-color-foreground-content-neutral-strong);
 	}
 }
 

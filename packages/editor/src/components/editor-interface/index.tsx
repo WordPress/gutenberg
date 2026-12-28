@@ -34,6 +34,7 @@ import TextEditor from '../text-editor';
 import VisualEditor from '../visual-editor';
 import StylesCanvas from '../styles-canvas';
 import ViewportStatus from '../viewport-status';
+import useExclusiveSidebarsOnMobile from './use-exclusive-sidebars-on-mobile';
 
 const { blockToolbarShowPlaceholderKey } = unlock( blockEditorPrivateApis );
 
@@ -76,7 +77,6 @@ export interface EditorInterfaceProps {
 	autoFocus?: boolean;
 	customSaveButton?: ReactNode;
 	customSavePanel?: ReactNode;
-	forceDisableBlockTools?: boolean;
 	iframeProps?: Record< string, unknown >;
 }
 
@@ -88,7 +88,6 @@ export default function EditorInterface( {
 	autoFocus,
 	customSaveButton,
 	customSavePanel,
-	forceDisableBlockTools,
 	iframeProps,
 }: EditorInterfaceProps ) {
 	const {
@@ -175,6 +174,8 @@ export default function EditorInterface( {
 	// regardless of viewport width or whether the header centre area is visible.
 	useCollaboratorNotifications( postId as number | null, postType! );
 
+	useExclusiveSidebarsOnMobile();
+
 	const isLargeViewport = useViewportMatch( 'medium' );
 	const secondarySidebarLabel = isListViewOpened
 		? __( 'Document Overview' )
@@ -240,8 +241,6 @@ export default function EditorInterface( {
 							setEntitiesSavedStatesCallback as () => void
 						}
 						customSaveButton={ customSaveButton }
-						// @ts-expect-error Bug: Header does not declare forceDisableBlockTools in its props.
-						forceDisableBlockTools={ forceDisableBlockTools }
 					/>
 				)
 			}

@@ -76,7 +76,7 @@ const { cloneElement: cloneDirectiveElement, directive } = privateApis(
 	'I acknowledge that using private APIs means my theme or plugin will inevitably break in the next version of WordPress.'
 );
 directive( 'test-callback-scope', ( { element } ) => {
-	const elementProps = element.props as unknown as CallbackElementProps;
+	const elementProps = element.props as CallbackElementProps;
 	const owner = String( elementProps[ 'data-callback-owner' ] ?? '' );
 	usePreactEffect( () => {
 		observeRawCallback( owner, 'effect' );

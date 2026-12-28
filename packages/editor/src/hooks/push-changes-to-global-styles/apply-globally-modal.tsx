@@ -10,7 +10,7 @@ import { getBlockType } from '@wordpress/blocks';
 import { useMemo, useState } from '@wordpress/element';
 import { useGlobalStyles } from '../../components/global-styles/hooks';
 import { useReviewRows } from './use-review-rows';
-import type { ChangeRow, GlobalStylesConfig, ReviewRow } from './types';
+import type { ChangeRow, ReviewRow } from './types';
 
 // Show a simple table with a checkbox at the start of each row.
 const DEFAULT_LAYOUTS = { pickerTable: {} };
@@ -45,9 +45,7 @@ export default function ApplyGloballyModal( {
 	onApply: ( rowsToPush: ChangeRow[] ) => void;
 	onRequestClose: () => void;
 } ) {
-	const { merged } = useGlobalStyles() as unknown as {
-		merged: GlobalStylesConfig;
-	};
+	const { merged } = useGlobalStyles();
 	const reviewRows = useReviewRows( rows, merged, name, elements );
 
 	const [ selection, setSelection ] = useState< string[] >( () =>

@@ -1,4 +1,4 @@
-import { Notice as WCNotice, Button } from '@wordpress/components';
+import { Notice as WCNotice, Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { createInterpolateElement } from '@wordpress/element';
 import type { DeletedOverlayWarningProps } from '../types';
@@ -23,7 +23,7 @@ function DeletedOverlayWarning( {
 		),
 		{
 			clearButton: (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					onClick={ onClear }
 					variant="link"
@@ -32,7 +32,7 @@ function DeletedOverlayWarning( {
 				/>
 			),
 			createButton: (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					onClick={ onCreate }
 					variant="link"

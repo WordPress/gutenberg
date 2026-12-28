@@ -4,5 +4,6 @@ export interface GlobalStylesPageActionsProps {
 	isStyleBookOpened: boolean;
 	setIsStyleBookOpened: ( isStyleBookOpened: boolean ) => void;
 	path: string;
+	section: Section[ 0 ];
 	onChangeSection: Section[ 1 ];
 }

@@ -992,13 +992,7 @@ describe( 'updateAttributes', () => {
 				url: 'https://example.com/custom-url',
 			};
 
-			updateAttributes(
-				updatedValue,
-				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
-			);
+			updateAttributes( updatedValue, setAttributes, blockAttributes );
 
 			expect( setAttributes ).toHaveBeenCalledWith(
 				expect.objectContaining( {
@@ -1024,13 +1018,7 @@ describe( 'updateAttributes', () => {
 				id: 456,
 			};
 
-			updateAttributes(
-				updatedValue,
-				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
-			);
+			updateAttributes( updatedValue, setAttributes, blockAttributes );
 
 			expect( setAttributes ).toHaveBeenCalledWith(
 				expect.objectContaining( {
@@ -1053,13 +1041,7 @@ describe( 'updateAttributes', () => {
 				label: 'New Label',
 			};
 
-			updateAttributes(
-				updatedValue,
-				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
-			);
+			updateAttributes( updatedValue, setAttributes, blockAttributes );
 
 			// When only label is changed, ID should not be included in the attributes
 			// because it's not being modified
@@ -1083,13 +1065,7 @@ describe( 'updateAttributes', () => {
 				opensInNewTab: true,
 			};
 
-			updateAttributes(
-				updatedValue,
-				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
-			);
+			updateAttributes( updatedValue, setAttributes, blockAttributes );
 
 			// When only opensInNewTab is changed, ID should not be included in the attributes
 			// because it's not being modified
@@ -1112,13 +1088,7 @@ describe( 'updateAttributes', () => {
 				url: 'https://example.com/new-url',
 			};
 
-			updateAttributes(
-				updatedValue,
-				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
-			);
+			updateAttributes( updatedValue, setAttributes, blockAttributes );
 
 			expect( setAttributes ).toHaveBeenCalledWith(
 				expect.objectContaining( {

@@ -1,11 +1,14 @@
 import type { ComponentProps } from 'react';
-import type { Button, DistributiveOmit } from '@wordpress/components';
+import type {
+	Button as WCButton,
+	DistributiveOmit,
+} from '@wordpress/components';
 
 /**
  * Props of `TableOfContents`. Other props go to the toggle button.
  */
 export type TableOfContentsProps = DistributiveOmit<
-	ComponentProps< typeof Button >,
+	ComponentProps< typeof WCButton >,
 	| 'ref'
 	| 'onClick'
 	| 'icon'

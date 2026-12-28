@@ -224,14 +224,14 @@ function ScreenBlock( {
 
 	// Only allow `blockGap` support if serialization has not been skipped, to be sure global spacing can be applied.
 	let disableBlockGap = false;
+	const spacingSkipSerialization =
+		blockType?.supports?.spacing?.__experimentalSkipSerialization;
 	if (
 		settingsForBlockElement?.spacing?.blockGap &&
 		blockType?.supports?.spacing?.blockGap &&
-		( blockType?.supports?.spacing?.__experimentalSkipSerialization ===
-			true ||
-			blockType?.supports?.spacing?.__experimentalSkipSerialization?.some?.(
-				( spacingType: string ) => spacingType === 'blockGap'
-			) )
+		( spacingSkipSerialization === true ||
+			( Array.isArray( spacingSkipSerialization ) &&
+				spacingSkipSerialization.includes( 'blockGap' ) ) )
 	) {
 		disableBlockGap = true;
 	}

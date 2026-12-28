@@ -1,6 +1,6 @@
 import { useMemo, useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
-import { Dropdown, Button } from '@wordpress/components';
+import { Dropdown, Button as WCButton } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { safeDecodeURIComponent } from '@wordpress/url';
 import { store as coreStore } from '@wordpress/core-data';
@@ -9,6 +9,7 @@ import PostURLCheck from './check';
 import PostURL from './index';
 import PostPanelRow from '../post-panel-row';
 import { store as editorStore } from '../../store';
+import usePostViewTarget from '../../utils/use-post-view-target';
 
 /**
  * Renders the `PostURLPanel` component.
@@ -92,7 +93,7 @@ function PostURLToggle( {
 	// A draft without a slug or a title has no slug yet.
 	const decodedSlug = safeDecodeURIComponent( slug ) || __( 'None' );
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			className="editor-post-url__panel-toggle"
 			variant="tertiary"
@@ -104,22 +105,25 @@ function PostURLToggle( {
 			onClick={ onClick }
 		>
 			<>{ decodedSlug }</>
-		</Button>
+		</WCButton>
 	);
 }
 
 function FrontPageLink() {
-	const { postLink } = useSelect( ( select ) => {
-		const { getCurrentPost } = select( editorStore );
+	const { postId, postLink } = useSelect( ( select ) => {
+		const post = select( editorStore ).getCurrentPost();
 		return {
-			postLink: getCurrentPost()?.link,
+			postId: post?.id,
+			postLink: post?.link,
 		};
 	}, [] );
+	const viewTarget = usePostViewTarget( postId, postLink );
 
 	return (
 		<Link
 			className="editor-post-url__front-page-link"
 			href={ postLink }
+			target={ viewTarget }
 			openInNewTab
 		>
 			{ postLink }

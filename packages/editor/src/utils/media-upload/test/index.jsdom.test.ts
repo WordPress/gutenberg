@@ -113,4 +113,68 @@ describe( 'mediaUpload', () => {
 			expect.objectContaining( { total: 1, completed: 0 } )
 		);
 	} );
+
+	it( 'calls onSuccess with uploaded attachments', () => {
+		const onSuccess = vi.fn();
+
+		mediaUpload( {
+			filesList: [ file( 'a.png' ) ],
+			isTransportOnly: true,
+			onSuccess,
+		} );
+
+		const uploadArgs = vi.mocked( uploadMedia ).mock.calls[ 0 ][ 0 ];
+
+		uploadArgs.onFileChange?.( [ { url: 'blob:a' } ] );
+		expect( onSuccess ).not.toHaveBeenCalled();
+
+		const uploaded = { id: 10, url: 'https://example.com/a.png' };
+		uploadArgs.onFileChange?.( [ uploaded ] );
+		expect( onSuccess ).toHaveBeenCalledTimes( 1 );
+		expect( onSuccess ).toHaveBeenCalledWith( [ uploaded ] );
+	} );
+
+	it( 'waits for all files in a batch before calling onSuccess when no placeholders are emitted', () => {
+		const onSuccess = vi.fn();
+
+		mediaUpload( {
+			filesList: [ file( 'a.png' ), file( 'b.png' ) ],
+			onSuccess,
+		} );
+
+		const uploadArgs = vi.mocked( uploadMedia ).mock.calls[ 0 ][ 0 ];
+		const uploadedA = { id: 10, url: 'https://example.com/a.png' };
+		const uploadedB = { id: 11, url: 'https://example.com/b.png' };
+
+		uploadArgs.onFileChange?.( [ uploadedA ] );
+		expect( onSuccess ).not.toHaveBeenCalled();
+
+		uploadArgs.onFileChange?.( [ uploadedA, uploadedB ] );
+		expect( onSuccess ).toHaveBeenCalledTimes( 1 );
+		expect( onSuccess ).toHaveBeenCalledWith( [ uploadedA, uploadedB ] );
+	} );
+
+	it( 'calls onSuccess once remaining files finish if another file in the batch fails', () => {
+		const onSuccess = vi.fn();
+		const onError = vi.fn();
+
+		mediaUpload( {
+			filesList: [ file( 'a.png' ), file( 'b.png' ) ],
+			onSuccess,
+			onError,
+		} );
+
+		const uploadArgs = vi.mocked( uploadMedia ).mock.calls[ 0 ][ 0 ];
+		const uploadedA = { id: 10, url: 'https://example.com/a.png' };
+
+		uploadArgs.onFileChange?.( [ uploadedA ] );
+		expect( onSuccess ).not.toHaveBeenCalled();
+
+		uploadArgs.onFileChange?.( [ uploadedA ] );
+		uploadArgs.onError?.( new Error( 'Upload failed' ) );
+
+		expect( onError ).toHaveBeenCalledWith( 'Upload failed' );
+		expect( onSuccess ).toHaveBeenCalledTimes( 1 );
+		expect( onSuccess ).toHaveBeenCalledWith( [ uploadedA ] );
+	} );
 } );

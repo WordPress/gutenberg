@@ -47,7 +47,7 @@ function InserterMenu(
 		__experimentalFilterValue = '',
 		shouldFocusBlock = true,
 		onPatternCategorySelection,
-		onClose,
+		onClose = NOOP,
 		__experimentalInitialTab,
 		__experimentalInitialCategory,
 	}: InserterMenuProps,
@@ -89,9 +89,6 @@ function InserterMenu(
 	const [ selectedPatternCategory, setSelectedPatternCategory ] = useState<
 		PatternCategory | null | undefined
 	>( __experimentalInitialCategory );
-	const [ patternFilter, setPatternFilter ] = useState< string | undefined >(
-		'all'
-	);
 	const isLargeViewport = useViewportMatch( 'large' );
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
 	const maybeCloseInserter = isMobileViewport ? onClose : NOOP;
@@ -143,7 +140,6 @@ function InserterMenu(
 				_rootClientId
 			);
 			onSelect( blocks );
-			// @ts-expect-error Bug: this throws on mobile without `onClose`.
 			maybeCloseInserter();
 
 			// Check for focus loss due to filtering blocks by selected block type
@@ -158,8 +154,7 @@ function InserterMenu(
 							tab.ownerDocument.body
 					) {
 						// There has been a focus loss, so focus the first button in the block types tab
-						// @ts-expect-error Bug: the tab has no button when it shows no results.
-						tab.querySelector( 'button' ).focus();
+						tab.querySelector( 'button' )?.focus();
 					}
 				} );
 			}
@@ -186,7 +181,6 @@ function InserterMenu(
 			hideInsertionPoint();
 			onInsertBlocks( blocks, { patternName }, ...args );
 			onSelect();
-			// @ts-expect-error Bug: this throws on mobile without `onClose`.
 			maybeCloseInserter();
 		},
 		[ hideInsertionPoint, onInsertBlocks, maybeCloseInserter, onSelect ]
@@ -201,9 +195,8 @@ function InserterMenu(
 	);
 
 	const onClickPatternCategory = useCallback(
-		( patternCategory: PatternCategory | undefined, filter?: string ) => {
+		( patternCategory: PatternCategory | undefined ) => {
 			setSelectedPatternCategory( patternCategory );
-			setPatternFilter( filter );
 			onPatternCategorySelection?.();
 		},
 		[ setSelectedPatternCategory, onPatternCategorySelection ]
@@ -342,8 +335,6 @@ function InserterMenu(
 						onInsert={ onInsertPattern }
 						// The panel shows only with a category selected.
 						category={ selectedPatternCategory as PatternCategory }
-						// @ts-expect-error The previews ignore `patternFilter`.
-						patternFilter={ patternFilter }
 						showTitlesAsTooltip
 					/>
 				) }
@@ -353,7 +344,6 @@ function InserterMenu(
 		destinationRootClientId,
 		onInsertPattern,
 		onClickPatternCategory,
-		patternFilter,
 		selectedPatternCategory,
 		showPatternPanel,
 	] );
@@ -416,7 +406,6 @@ function InserterMenu(
 				<TabbedSidebar
 					ref={ tabsRef }
 					onSelect={ handleSetSelectedTab }
-					// @ts-expect-error Bug: the close button throws without `onClose`.
 					onClose={ onClose }
 					selectedTab={ selectedTab }
 					closeButtonLabel={ __( 'Close Block Inserter' ) }

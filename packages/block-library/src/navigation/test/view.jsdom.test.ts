@@ -40,7 +40,7 @@ describe( 'Navigation view script', () => {
 		// Simulate hover enter
 		actions.openMenuOnHover( {
 			pointerType: 'mouse',
-		} as unknown as PointerEvent );
+		} as PointerEvent );
 
 		// Verify that hover state is tracked even though submenu is already "open" visually
 		expect( mockCurrentContext.submenuOpenedBy!.hover ).toBe( true );
@@ -49,7 +49,7 @@ describe( 'Navigation view script', () => {
 		// Simulate hover leave
 		actions.closeMenuOnHover( {
 			pointerType: 'mouse',
-		} as unknown as PointerEvent );
+		} as PointerEvent );
 
 		// Verify hover state is cleared
 		expect( mockCurrentContext.submenuOpenedBy!.hover ).toBe( false );

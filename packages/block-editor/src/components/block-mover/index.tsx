@@ -1,6 +1,10 @@
 import clsx from 'clsx';
 import { dragHandle } from '@wordpress/icons';
-import { ToolbarGroup, ToolbarItem, Button } from '@wordpress/components';
+import {
+	ToolbarGroup,
+	ToolbarItem,
+	Button as WCButton,
+} from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import BlockDraggable from '../block-draggable';
@@ -95,7 +99,7 @@ function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
 			{ ! hideDragHandle && (
 				<BlockDraggable clientIds={ clientIds } fadeWhenDisabled>
 					{ ( draggableProps ) => (
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							icon={ dragHandle }
 							className="block-editor-block-mover__drag-handle"

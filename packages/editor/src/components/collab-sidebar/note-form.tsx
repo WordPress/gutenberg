@@ -2,7 +2,7 @@ import { useState } from '@wordpress/element';
 import type { ComponentProps, KeyboardEvent, SyntheticEvent } from 'react';
 import {
 	__experimentalTruncate as Truncate,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
@@ -140,15 +140,15 @@ export function NoteForm( {
 				gap="sm"
 				wrap="wrap"
 			>
-				<Button
+				<WCButton
 					size="compact"
 					variant="tertiary"
 					onClick={ onCancel }
 					shortcut="Escape"
 				>
 					<Truncate>{ __( 'Cancel' ) }</Truncate>
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					size="compact"
 					accessibleWhenDisabled
 					variant="primary"
@@ -157,7 +157,7 @@ export function NoteForm( {
 					shortcut={ displayShortcut.primary( 'Enter' ) }
 				>
 					<Truncate>{ labels?.submit ?? __( 'Add note' ) }</Truncate>
-				</Button>
+				</WCButton>
 			</Stack>
 		</Stack>
 	);

@@ -209,7 +209,7 @@ function block_core_table_of_contents_normalize_heading_context( $content, $cont
  * @return array Heading data.
  */
 function block_core_table_of_contents_get_headings_from_content( $content, $max_level = 0, $context = array() ) {
-	if ( ! class_exists( 'WP_Block_Processor' ) || '' === trim( $content ) ) {
+	if ( '' === trim( $content ) ) {
 		return array();
 	}
 

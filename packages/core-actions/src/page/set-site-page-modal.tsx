@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -142,7 +142,7 @@ export function SetSitePageModal( {
 					} ) }
 				</WCText>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => {
@@ -152,8 +152,8 @@ export function SetSitePageModal( {
 						accessibleWhenDisabled
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						type="submit"
@@ -161,7 +161,7 @@ export function SetSitePageModal( {
 						accessibleWhenDisabled
 					>
 						{ submitLabel }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		</form>

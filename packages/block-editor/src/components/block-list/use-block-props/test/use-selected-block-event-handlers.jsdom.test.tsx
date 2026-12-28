@@ -101,7 +101,7 @@ describe( 'useEventHandlers', () => {
 			'style',
 			expect.stringContaining( 'background-color: rgb(255, 244, 184)' )
 		);
-		expect( node ).not.toHaveAttribute( 'id', `block-${ CLIENT_ID }` );
+		expect( node ).not.toHaveAttribute( 'id' );
 		// The id moved to a hidden placeholder clone of the block.
 		expect( screen.getAllByTestId( 'block' ) ).toHaveLength( 2 );
 		expect( select( blockEditorStore ).isDraggingBlocks() ).toBe( true );

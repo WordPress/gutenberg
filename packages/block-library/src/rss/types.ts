@@ -9,4 +9,10 @@ export interface RSSAttributes extends Record< string, unknown > {
 	excerptLength: number;
 	openInNewTab: boolean;
 	rel?: string;
+	style?: {
+		typography?: {
+			textDecoration?: string;
+			[ key: string ]: unknown;
+		};
+	} & Record< string, unknown >;
 }

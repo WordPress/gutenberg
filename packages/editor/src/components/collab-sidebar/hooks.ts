@@ -487,8 +487,7 @@ export function useNoteActions() {
 			}
 
 			createNotice(
-				// @ts-expect-error Bug: 'snackbar' is not in noticesStore status union.
-				'snackbar',
+				'info',
 				parent ? __( 'Reply added.' ) : __( 'Note added.' ),
 				{
 					type: 'snackbar',
@@ -577,15 +576,10 @@ export function useNoteActions() {
 				}
 			);
 
-			createNotice(
-				// @ts-expect-error Bug: 'snackbar' is not in noticesStore status union.
-				'snackbar',
-				__( 'Note updated.' ),
-				{
-					type: 'snackbar',
-					isDismissible: true,
-				}
-			);
+			createNotice( 'info', __( 'Note updated.' ), {
+				type: 'snackbar',
+				isDismissible: true,
+			} );
 
 			return savedRecord;
 		} catch ( error ) {
@@ -645,15 +639,10 @@ export function useNoteActions() {
 				return newAttributes;
 			} );
 
-			createNotice(
-				// @ts-expect-error Bug: 'snackbar' is not in noticesStore status union.
-				'snackbar',
-				__( 'Note restored.' ),
-				{
-					type: 'snackbar',
-					isDismissible: true,
-				}
-			);
+			createNotice( 'info', __( 'Note restored.' ), {
+				type: 'snackbar',
+				isDismissible: true,
+			} );
 		} catch ( error ) {
 			onError( error );
 		}
@@ -709,24 +698,18 @@ export function useNoteActions() {
 				}
 			);
 
-			createNotice(
-				// @ts-expect-error Bug: 'snackbar' is not in noticesStore status union.
-				'snackbar',
-				__( 'Note deleted.' ),
-				{
-					type: 'snackbar',
-					isDismissible: true,
-					actions: canMoveToTrash
-						? [
-								{
-									label: __( 'Undo' ),
-									onClick: () =>
-										restoreNote( note.id, anchors ),
-								},
-							]
-						: [],
-				}
-			);
+			createNotice( 'info', __( 'Note deleted.' ), {
+				type: 'snackbar',
+				isDismissible: true,
+				actions: canMoveToTrash
+					? [
+							{
+								label: __( 'Undo' ),
+								onClick: () => restoreNote( note.id, anchors ),
+							},
+						]
+					: [],
+			} );
 
 			return true;
 		} catch ( error ) {

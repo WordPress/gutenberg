@@ -3,7 +3,7 @@ import type { BlockConfiguration } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
 import edit from './edit';
 import save from './save';
-import metadata from './block.json';
+import blockJson from './block.json';
 import type { BlockModule } from '../utils/types';
 
 /**
@@ -16,7 +16,8 @@ const TAB_PANELS_TEMPLATE: BlockConfiguration[ 'template' ] = [
 	[ 'core/tab-panel' ],
 ];
 
-const { name } = metadata;
+const metadata: BlockModule[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -30,6 +31,6 @@ export const settings: BlockModule[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata: metadata as unknown as BlockModule[ 'metadata' ],
+		metadata,
 		settings,
 	} );

@@ -3,11 +3,12 @@ import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import save from './save';
 import type { ColumnAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< ColumnAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 

@@ -2,14 +2,15 @@ import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import edit from './edit';
 import save from './save';
-import metadata from './block.json';
+import blockJson from './block.json';
 import transforms from './transforms';
 import variations from './variations';
 import deprecated from './deprecated';
 import { embedContentIcon } from './icons';
 import type { EmbedAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< EmbedAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 export { metadata, name };
 
 export const settings: BlockModule< EmbedAttributes >[ 'settings' ] = {

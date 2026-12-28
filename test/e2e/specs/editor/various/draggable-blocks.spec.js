@@ -1270,7 +1270,9 @@ test.describe( 'Draggable text (@firefox, @webkit)', () => {
 			const range = node.ownerDocument.createRange();
 			range.setStart( node.firstChild, textOffset );
 			const rect = range.getBoundingClientRect();
-			return { x: rect.left, y: rect.top + rect.height / 2 };
+			// Aim 1px past the caret position so the point stays inside the
+			// text if the browser rounds it to a whole pixel.
+			return { x: rect.left + 1, y: rect.top + rect.height / 2 };
 		}, offset );
 		const frameBox = await page
 			.locator( '[name="editor-canvas"]' )

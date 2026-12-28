@@ -54,7 +54,7 @@ export default function SeparatorEdit( {
 }: BlockEditProps< SeparatorAttributes > ) {
 	const { backgroundColor, opacity, style, tagName } = attributes;
 	const colorProps = useColorProps(
-		attributes as unknown as Parameters< typeof useColorProps >[ 0 ]
+		attributes as Parameters< typeof useColorProps >[ 0 ]
 	);
 	const currentColor = colorProps?.style?.backgroundColor as
 		string | undefined;

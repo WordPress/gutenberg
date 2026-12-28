@@ -342,30 +342,23 @@ export function getBlockBindingsSource(
  */
 export const getBlockBindingsSourceFieldsList = createRegistrySelector(
 	( select: unknown ) =>
-		createSelector(
-			(
-				state: BlockStoreState,
-				source: BlockBindingsSource,
-				blockContext: Record< string, unknown >
-			): unknown[] => {
-				if ( ! source.getFieldsList ) {
-					return [];
-				}
+		(
+			state: BlockStoreState,
+			source: BlockBindingsSource,
+			blockContext: Record< string, unknown >
+		): unknown[] => {
+			if ( ! source.getFieldsList ) {
+				return [];
+			}
 
-				const context: Record< string, unknown > = {};
-				if ( source?.usesContext?.length ) {
-					for ( const key of source.usesContext ) {
-						context[ key ] = blockContext[ key ];
-					}
+			const context: Record< string, unknown > = {};
+			if ( source?.usesContext?.length ) {
+				for ( const key of source.usesContext ) {
+					context[ key ] = blockContext[ key ];
 				}
-				return source.getFieldsList( { select, context } ) as unknown[];
-			},
-			(
-				state: BlockStoreState,
-				source: BlockBindingsSource,
-				blockContext: Record< string, unknown >
-			) => [ source.getFieldsList, source.usesContext, blockContext ]
-		)
+			}
+			return source.getFieldsList( { select, context } ) as unknown[];
+		}
 );
 
 /**

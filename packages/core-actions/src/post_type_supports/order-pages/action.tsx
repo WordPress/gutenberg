@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	__experimentalInputControl as WCInputControl,
@@ -94,7 +94,7 @@ function ReorderModal( {
 					} }
 				/>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => {
@@ -102,8 +102,8 @@ function ReorderModal( {
 						} }
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						type="submit"
@@ -111,7 +111,7 @@ function ReorderModal( {
 						disabled={ ! isValid }
 					>
 						{ __( 'Save' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		</form>

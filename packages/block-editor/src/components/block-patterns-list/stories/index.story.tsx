@@ -45,11 +45,6 @@ export const Default: StoryObj< typeof meta > = {
 	},
 	argTypes: {
 		blockPatterns: { description: 'The patterns to render.' },
-		// @ts-expect-error Bug: the list has no `shownPatterns` prop.
-		shownPatterns: {
-			description:
-				'Usually this component is used with `useAsyncList` for performance reasons and you should provide the returned list from that hook. Alternatively it should have the same value with `blockPatterns`.',
-		},
 		onClickPattern: { type: 'function' },
 		onHover: { type: 'function' },
 		showTitlesAsTooltip: {

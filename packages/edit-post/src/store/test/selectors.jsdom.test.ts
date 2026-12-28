@@ -49,9 +49,7 @@ describe( 'selectors', () => {
 				},
 			};
 
-			expect(
-				isSavingMetaBoxes( state as unknown as EditPostState )
-			).toBe( true );
+			expect( isSavingMetaBoxes( state as EditPostState ) ).toBe( true );
 		} );
 
 		it( 'should return false if no meta boxes are saving', () => {
@@ -62,9 +60,7 @@ describe( 'selectors', () => {
 				},
 			};
 
-			expect(
-				isSavingMetaBoxes( state as unknown as EditPostState )
-			).toBe( false );
+			expect( isSavingMetaBoxes( state as EditPostState ) ).toBe( false );
 		} );
 	} );
 

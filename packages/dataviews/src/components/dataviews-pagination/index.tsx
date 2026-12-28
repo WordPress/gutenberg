@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	createInterpolateElement,
 	memo,
@@ -203,7 +203,7 @@ export function DataViewsPageNavigation( {
 				className
 			) }
 		>
-			<Button
+			<WCButton
 				onClick={ () =>
 					onChangeView( {
 						...view,
@@ -218,7 +218,7 @@ export function DataViewsPageNavigation( {
 				size="compact"
 				tooltipPosition="top"
 			/>
-			<Button
+			<WCButton
 				onClick={ () =>
 					onChangeView( { ...view, page: currentPage + 1 } )
 				}

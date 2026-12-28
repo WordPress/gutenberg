@@ -141,6 +141,6 @@ const transforms = {
 		},
 	],
 	to: [ canvasTransform, gridTransform ],
-} as unknown as BlockType< GroupAttributes >[ 'transforms' ];
+} as BlockType< GroupAttributes >[ 'transforms' ];
 
 export default transforms;

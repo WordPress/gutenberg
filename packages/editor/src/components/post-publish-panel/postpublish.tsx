@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import {
 	PanelBody,
-	Button,
+	Button as WCButton,
 	TextControl,
-	ExternalLink,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useCallback, useEffect, useState, useRef } from '@wordpress/element';
@@ -13,9 +12,10 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { store as coreStore } from '@wordpress/core-data';
 import { external } from '@wordpress/icons';
-import { VisuallyHidden } from '@wordpress/ui';
+import { Link, VisuallyHidden } from '@wordpress/ui';
 import { usePostScheduleLabel } from '../post-schedule/label';
 import { store as editorStore } from '../../store';
+import usePostViewTarget from '../../utils/use-post-view-target';
 
 const POSTNAME = '%postname%';
 const PAGENAME = '%pagename%';
@@ -69,9 +69,9 @@ function CopyButton( { text }: { text: string } ) {
 	}, [] );
 
 	return (
-		<Button __next40pxDefaultSize variant="secondary" ref={ ref }>
+		<WCButton __next40pxDefaultSize variant="secondary" ref={ ref }>
 			{ showCopyConfirmation ? __( 'Copied!' ) : __( 'Copy' ) }
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -92,6 +92,7 @@ export default function PostPublishPanelPostpublish( {
 
 		return {
 			post: getCurrentPost() as {
+				id?: number;
 				status?: string;
 				type?: string;
 				slug: string;
@@ -122,6 +123,7 @@ export default function PostPublishPanelPostpublish( {
 	const addLink = addQueryArgs( 'post-new.php', {
 		post_type: post.type,
 	} );
+	const linkTarget = usePostViewTarget( post.id, link );
 
 	const postLinkRef = useCallback(
 		( node: HTMLAnchorElement | null ) => {
@@ -144,9 +146,14 @@ export default function PostPublishPanelPostpublish( {
 	return (
 		<div className="post-publish-panel__postpublish">
 			<PanelBody className="post-publish-panel__postpublish-header">
-				<ExternalLink ref={ postLinkRef } href={ link }>
+				<Link
+					ref={ postLinkRef }
+					href={ link }
+					target={ linkTarget }
+					openInNewTab
+				>
 					{ decodeEntities( post.title ?? '' ) || __( '(no title)' ) }
-				</ExternalLink>{ ' ' }
+				</Link>{ ' ' }
 				{ postPublishNonLinkHeader }
 			</PanelBody>
 			<PanelBody>
@@ -174,13 +181,13 @@ export default function PostPublishPanelPostpublish( {
 
 				<div className="post-publish-panel__postpublish-buttons">
 					{ ! isScheduled && (
-						<Button
+						<WCButton
 							variant="primary"
 							href={ link }
 							__next40pxDefaultSize
 							icon={ external }
 							iconPosition="right"
-							target="_blank"
+							target={ linkTarget }
 						>
 							{ viewPostLabel }
 							<VisuallyHidden render={ <span /> }>
@@ -189,15 +196,15 @@ export default function PostPublishPanelPostpublish( {
 									__( '(opens in a new tab)' )
 								}
 							</VisuallyHidden>
-						</Button>
+						</WCButton>
 					) }
-					<Button
+					<WCButton
 						variant={ isScheduled ? 'primary' : 'secondary' }
 						__next40pxDefaultSize
 						href={ addLink }
 					>
 						{ addNewPostLabel }
-					</Button>
+					</WCButton>
 				</div>
 			</PanelBody>
 			{ children }

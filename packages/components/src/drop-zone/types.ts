@@ -1,5 +1,3 @@
-export type DropType = 'file' | 'html' | 'default';
-
 export type DropZoneProps = {
 	/**
 	 * A CSS `class` to give to the wrapper element.

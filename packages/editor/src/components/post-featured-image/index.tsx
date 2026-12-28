@@ -3,7 +3,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
 import {
 	DropZone,
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 	withNotices,
 	withFilters,
@@ -66,7 +66,7 @@ const ALLOWED_MEDIA_TYPES = [ 'image' ];
 
 // Used when labels from post type were not yet loaded or when they are not present.
 const DEFAULT_FEATURE_IMAGE_LABEL = __( 'Featured image' );
-const DEFAULT_SET_FEATURE_IMAGE_LABEL = __( 'Add a featured image' );
+const DEFAULT_SET_FEATURE_IMAGE_LABEL = __( 'Set featured image' );
 
 const instructions = (
 	<p>
@@ -233,7 +233,7 @@ function PostFeaturedImage( {
 										) }
 									</WCNotice>
 								) : (
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										ref={ returnFocus }
 										className={
@@ -276,7 +276,7 @@ function PostFeaturedImage( {
 											( postType?.labels
 												?.set_featured_image ||
 												DEFAULT_SET_FEATURE_IMAGE_LABEL ) }
-									</Button>
+									</WCButton>
 								) }
 								{ !! featuredImageId && (
 									<HStack
@@ -290,7 +290,7 @@ function PostFeaturedImage( {
 											}
 										) }
 									>
-										<Button
+										<WCButton
 											__next40pxDefaultSize
 											className="editor-post-featured-image__action"
 											onClick={ open }
@@ -302,8 +302,8 @@ function PostFeaturedImage( {
 											}
 										>
 											{ __( 'Replace' ) }
-										</Button>
-										<Button
+										</WCButton>
+										<WCButton
 											__next40pxDefaultSize
 											className="editor-post-featured-image__action"
 											onClick={ () => {
@@ -321,7 +321,7 @@ function PostFeaturedImage( {
 											isDestructive={ isMissingMedia }
 										>
 											{ __( 'Remove' ) }
-										</Button>
+										</WCButton>
 									</HStack>
 								) }
 								<DropZone onFilesDrop={ onDropFiles } />
