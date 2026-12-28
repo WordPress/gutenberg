@@ -238,6 +238,7 @@ export function StyleBookNotesPanel( {
 						<NoteCard>
 							<NoteForm
 								onSubmit={ async ( inputComment: string ) => {
+									const form = addNoteRef.current;
 									/*
 									 * The create action resolves `undefined` when
 									 * the save fails (it surfaces its own error
@@ -247,9 +248,15 @@ export function StyleBookNotesPanel( {
 									const savedRecord = await onCreate( {
 										content: inputComment,
 									} );
-									if ( savedRecord ) {
+									// The canvas can start another note during the
+									// save. That form is then left alone.
+									if (
+										savedRecord &&
+										form === addNoteRef.current
+									) {
 										setPendingAnchor( null );
 										selectNote( savedRecord.id );
+										setActiveAnchor( pendingAnchor );
 										focusNoteThread(
 											savedRecord.id,
 											sidebarRef.current

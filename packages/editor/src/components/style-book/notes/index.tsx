@@ -38,9 +38,11 @@ function StyleBookNotesSidebar( {
 	 * opens itself whenever a note is selected and nothing else is open. While
 	 * this sidebar is open every selection is a Style Book note, so it is
 	 * cleared on the way out; left behind, it would open that sidebar, empty,
-	 * as soon as Styles closes too.
+	 * as soon as Styles closes too. An unsent form does not outlive the sidebar
+	 * either.
 	 */
 	const { selectNote } = unlock( useDispatch( editorStore ) );
+	const { setPendingAnchor } = useStyleBookNotesContext();
 	const isOpen = useSelect(
 		( select ) =>
 			select( interfaceStore ).getActiveComplementaryArea( 'core' ) ===
@@ -51,8 +53,11 @@ function StyleBookNotesSidebar( {
 		if ( ! isOpen ) {
 			return undefined;
 		}
-		return () => selectNote( undefined );
-	}, [ isOpen, selectNote ] );
+		return () => {
+			selectNote( undefined );
+			setPendingAnchor( null );
+		};
+	}, [ isOpen, selectNote, setPendingAnchor ] );
 
 	return (
 		<PluginSidebar

@@ -59,6 +59,31 @@ async function deleteStyleBookNotes( requestUtils: RequestUtils ) {
 	);
 }
 
+/**
+ * Creates a Style Book note on the active theme.
+ *
+ * @param {Object} requestUtils Playwright request utils.
+ * @param {string} anchor       Style Book example name.
+ * @param {string} content      Note text.
+ */
+async function createNote(
+	requestUtils: RequestUtils,
+	anchor: string,
+	content: string
+) {
+	await requestUtils.rest( {
+		method: 'POST',
+		path: '/wp/v2/comments',
+		data: {
+			post: await getGlobalStylesId( requestUtils ),
+			type: 'note',
+			status: 'hold',
+			content,
+			meta: { _wp_note_style_book_anchor: anchor },
+		},
+	} );
+}
+
 test.describe( 'Style Book notes', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
@@ -498,6 +523,123 @@ test.describe( 'Style Book notes', () => {
 		await expect( mediaTab ).toHaveAttribute( 'aria-selected', 'true' );
 	} );
 
+	test( 'returns to the example when its note is selected after changing tabs', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		await createNote( requestUtils, 'core/image', 'Needs a caption.' );
+		await openStyleBook( { admin, page } );
+
+		const mediaTab = page.getByRole( 'tab', { name: 'Media' } );
+		const textTab = page.getByRole( 'tab', { name: 'Text' } );
+		await mediaTab.click();
+		await page
+			.getByRole( 'tabpanel', { name: 'Media' } )
+			.frameLocator( '[name="style-book-canvas"]' )
+			.getByRole( 'button', { name: '1 note on Image' } )
+			.click();
+		const thread = getThreads(
+			page.getByRole( 'region', { name: 'Editor settings' } ),
+			'Image'
+		);
+		await expect( thread ).toBeVisible();
+
+		// Changing tabs by hand sticks, until the note is selected.
+		await textTab.click();
+		await expect( textTab ).toHaveAttribute( 'aria-selected', 'true' );
+		await thread.click();
+		await expect( mediaTab ).toHaveAttribute( 'aria-selected', 'true' );
+	} );
+
+	test( 'follows a saved note to its example', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		await createNote( requestUtils, 'core/image', 'Needs a caption.' );
+		await createNote( requestUtils, 'core/heading', 'Too large.' );
+		await openStyleBook( { admin, page } );
+
+		await page.getByRole( 'tab', { name: 'Media' } ).click();
+		await page
+			.getByRole( 'tabpanel', { name: 'Media' } )
+			.frameLocator( '[name="style-book-canvas"]' )
+			.getByRole( 'button', { name: '1 note on Image' } )
+			.click();
+		const sidebar = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await sidebar
+			.getByRole( 'button', { name: 'Add note on Headings' } )
+			.click();
+		await sidebar
+			.getByRole( 'textbox', { name: 'New note on Headings' } )
+			.fill( 'Too bold.' );
+		await sidebar
+			.getByRole( 'button', { name: 'Add note', exact: true } )
+			.click();
+
+		await expect(
+			page.getByRole( 'tab', { name: 'Text' } )
+		).toHaveAttribute( 'aria-selected', 'true' );
+		await expect(
+			styleBookFrame( page ).locator( '#example-core\\/heading' )
+		).toHaveClass( /is-note-anchor-highlighted/ );
+	} );
+
+	test( 'keeps a new draft when an earlier note finishes saving', async ( {
+		admin,
+		page,
+	} ) => {
+		await openStyleBook( { admin, page } );
+
+		// Hold the first save until the second form has text in it.
+		let releaseSave = () => {};
+		const held = new Promise< void >( ( resolve ) => {
+			releaseSave = resolve;
+		} );
+		await page.route(
+			( url ) =>
+				decodeURIComponent( url.href ).includes( '/wp/v2/comments' ),
+			async ( route ) => {
+				if ( route.request().method() === 'POST' ) {
+					await held;
+				}
+				await route.continue();
+			}
+		);
+
+		await styleBookFrame( page )
+			.getByRole( 'button', { name: 'Add note on Headings' } )
+			.click();
+		const sidebar = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await sidebar
+			.getByRole( 'textbox', { name: 'New note on Headings' } )
+			.fill( 'Slow to save.' );
+		await sidebar
+			.getByRole( 'button', { name: 'Add note', exact: true } )
+			.click();
+
+		await styleBookFrame( page )
+			.getByRole( 'button', { name: 'Add note on Paragraph' } )
+			.click();
+		const draft = sidebar.getByRole( 'textbox', {
+			name: 'New note on Paragraph',
+		} );
+		await draft.fill( 'Still writing this.' );
+		releaseSave();
+
+		await expect( getThreads( sidebar, 'Headings' ) ).toBeVisible();
+		await expect(
+			page.getByTestId( 'snackbar' ).filter( { hasText: 'Note added.' } )
+		).toBeVisible();
+		await expect( draft ).toHaveText( 'Still writing this.' );
+		await expect( draft ).toBeFocused();
+	} );
+
 	test( 'replies to, resolves and reopens a note', async ( {
 		admin,
 		page,
@@ -532,8 +674,8 @@ test.describe( 'Style Book notes', () => {
 
 		// Resolved threads collect under the divider within their example.
 		await expect(
-			sidebar.getByText( 'Resolved', { exact: true } )
-		).toBeVisible();
+			thread.getByText( 'Resolved', { exact: true } )
+		).toBeAttached();
 
 		// A resolved note no longer needs attention, so the example offers to
 		// take a new one instead of counting it.
