@@ -170,7 +170,7 @@ async function readServerState( { page, requestUtils, postId }: any ) {
 			per_page: 50,
 		},
 	} );
-	const frontEnd = await readFrontEnd( page, postId );
+	const frontEnd = await readFrontEnd( page, post.link );
 	return {
 		rawPostContent: post.content.raw as string,
 		note: notes.find( ( note ) => note.parent === 0 ),
@@ -178,20 +178,20 @@ async function readServerState( { page, requestUtils, postId }: any ) {
 	};
 }
 
-async function readFrontEnd( page: any, postId: number ) {
+async function readFrontEnd( page: any, postLink: string ) {
+	const previewUrl = new URL( postLink );
+	previewUrl.searchParams.set( 'preview', 'true' );
 	const preview = await page.context().newPage();
-	await preview.goto( `/?p=${ postId }&preview=true` );
-	const html = (
-		( await preview
+	try {
+		await preview.goto( previewUrl.href );
+		const html: string = await preview
 			.locator( '.wp-block-post-content, .entry-content' )
 			.first()
-			.innerHTML()
-			.catch( () => '' ) ) as string
-	 )
-		.replace( /\s+/g, ' ' )
-		.trim();
-	await preview.close();
-	return html;
+			.innerHTML();
+		return html.replace( /\s+/g, ' ' ).trim();
+	} finally {
+		await preview.close();
+	}
 }
 
 /**
