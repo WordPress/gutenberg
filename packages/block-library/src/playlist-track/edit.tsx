@@ -210,9 +210,14 @@ const PlaylistTrackEdit = ( {
 	 * Rendered whether or not the track has audio, so that a track in its
 	 * setup state can be given audio from the toolbar and the inspector as
 	 * well as from the placeholder. Only shown for a single selection.
+	 *
+	 * Keyed, so that the placeholder and the filled block share one toolbar and
+	 * one panel. Without a key, React matches them by position, which differs
+	 * between the two, and remounts them, losing focus when media is added or
+	 * reset.
 	 */
 	const mediaToolbar = isSelected && (
-		<BlockControls group="other">
+		<BlockControls key="media-toolbar" group="other">
 			<MediaReplaceFlow
 				name={ src ? __( 'Replace' ) : __( 'Add audio' ) }
 				onSelect={ onSelectTrack }
@@ -227,7 +232,7 @@ const PlaylistTrackEdit = ( {
 	);
 
 	const mediaInspectorPanel = isSelected && (
-		<InspectorControls group="content">
+		<InspectorControls key="media-inspector-panel" group="content">
 			<ToolsPanel
 				label={ __( 'Media' ) }
 				resetAll={ onResetTrack }

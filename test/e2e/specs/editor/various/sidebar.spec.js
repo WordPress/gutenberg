@@ -71,6 +71,35 @@ test.describe( 'Sidebar', () => {
 		await expect( settingsSideber ).toBeVisible();
 	} );
 
+	test( 'should not show the sidebar and the inserter at the same time on mobile', async ( {
+		page,
+		pageUtils,
+	} ) => {
+		await pageUtils.setBrowserViewport( 'small' );
+		const topBar = page.getByRole( 'region', { name: 'Editor top bar' } );
+		const settingsSidebar = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		const blockLibrary = page.getByRole( 'region', {
+			name: 'Block Library',
+		} );
+
+		await topBar.getByRole( 'button', { name: 'Settings' } ).click();
+		await expect( settingsSidebar ).toBeVisible();
+
+		// Opening the inserter closes the sidebar.
+		await topBar
+			.getByRole( 'button', { name: 'Block Inserter', exact: true } )
+			.click();
+		await expect( blockLibrary ).toBeVisible();
+		await expect( settingsSidebar ).toBeHidden();
+
+		// Opening the sidebar closes the inserter.
+		await topBar.getByRole( 'button', { name: 'Settings' } ).click();
+		await expect( settingsSidebar ).toBeVisible();
+		await expect( blockLibrary ).toBeHidden();
+	} );
+
 	test( 'should preserve tab order while changing active tab', async ( {
 		page,
 		pageUtils,

@@ -78,20 +78,8 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	}
 
 
-	// WordPress 7.1 compat.
-	require __DIR__ . '/compat/wordpress-7.1/class-gutenberg-rest-attachments-controller-7-1.php';
-	require __DIR__ . '/compat/wordpress-7.1/class-gutenberg-view-config-data.php';
-	require __DIR__ . '/compat/wordpress-7.1/view-config-api.php';
-	require __DIR__ . '/compat/wordpress-7.1/class-gutenberg-rest-view-config-controller-7-1.php';
-	require __DIR__ . '/compat/wordpress-7.1/notes-mentions.php';
-	require __DIR__ . '/compat/wordpress-7.1/class-wp-icon-collections-registry.php';
-	require __DIR__ . '/compat/wordpress-7.1/class-wp-rest-icon-collections-controller.php';
-	require __DIR__ . '/compat/wordpress-7.1/rest-api.php';
-	require __DIR__ . '/compat/wordpress-7.1/block-bindings.php';
-	require __DIR__ . '/compat/wordpress-7.1/query-block.php';
-	require __DIR__ . '/compat/wordpress-7.1/block-comments.php';
-
 	// WordPress 7.2 compat.
+	require __DIR__ . '/compat/wordpress-7.2/view-config-api-base.php';
 	require __DIR__ . '/compat/wordpress-7.2/block-bindings.php';
 	require __DIR__ . '/compat/wordpress-7.2/class-gutenberg-rest-templates-controller-7-2.php';
 	require __DIR__ . '/compat/wordpress-7.2/view-config-api.php';
@@ -145,13 +133,6 @@ require __DIR__ . '/compat/plugin/edit-site-routes-backwards-compat.php';
 require __DIR__ . '/compat/plugin/fonts.php';
 require __DIR__ . '/compat/plugin/connectors.php';
 
-
-// WordPress 7.1 compat.
-require __DIR__ . '/compat/wordpress-7.1/admin-bar.php';
-require __DIR__ . '/compat/wordpress-7.1/blocks.php';
-require __DIR__ . '/compat/wordpress-7.1/kses.php';
-require __DIR__ . '/compat/wordpress-7.1/media.php';
-require __DIR__ . '/compat/wordpress-7.1/icons.php';
 
 // WordPress 7.2 compat.
 require __DIR__ . '/compat/wordpress-7.2/kses.php';
