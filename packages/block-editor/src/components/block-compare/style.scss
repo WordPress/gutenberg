@@ -49,8 +49,6 @@
 			padding-bottom: 3px;
 		}
 
-		// Match the colors of the revisions diff, and keep the text at
-		// `currentColor` so it stays readable.
 		span.block-editor-block-compare__added {
 			background-color: color-mix(in srgb, currentColor 5%, #00a32a 15%);
 
