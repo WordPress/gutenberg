@@ -32,7 +32,7 @@ add_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoint
  * Some post types, such as `wp_font_family`, are served by their own
  * controllers, which apply the same filter without the post type object.
  *
- * @see https://core.trac.wordpress.org/changeset/58065
+ * @link https://core.trac.wordpress.org/changeset/58065
  *
  * @param array<string, mixed> $query_params JSON Schema-formatted collection parameters.
  * @param WP_Post_Type|null    $post_type    Post type object, if passed by the controller.
