@@ -12,11 +12,15 @@ const transforms = {
 				url,
 				id,
 				anchor,
+				caption,
+				lightbox,
 			}: {
 				alt?: string;
 				url?: string;
 				id?: number;
 				anchor?: string;
+				caption?: string;
+				lightbox?: { enabled?: boolean };
 			} ) =>
 				createBlock( 'core/media-text', {
 					mediaAlt: alt,
@@ -24,6 +28,8 @@ const transforms = {
 					mediaUrl: url,
 					mediaType: 'image',
 					anchor,
+					caption,
+					lightbox,
 				} ),
 		},
 		{
@@ -33,16 +39,19 @@ const transforms = {
 				src,
 				id,
 				anchor,
+				caption,
 			}: {
 				src?: string;
 				id?: number;
 				anchor?: string;
+				caption?: string;
 			} ) =>
 				createBlock( 'core/media-text', {
 					mediaId: id,
 					mediaUrl: src,
 					mediaType: 'video',
 					anchor,
+					caption,
 				} ),
 		},
 		{
@@ -146,12 +155,16 @@ const transforms = {
 				mediaId,
 				mediaUrl,
 				anchor,
+				caption,
+				lightbox,
 			}: MediaTextAttributes ) => {
 				return createBlock( 'core/image', {
 					alt: mediaAlt,
 					id: mediaId,
 					url: mediaUrl,
 					anchor,
+					caption,
+					lightbox,
 				} );
 			},
 		},
@@ -165,11 +178,13 @@ const transforms = {
 				mediaId,
 				mediaUrl,
 				anchor,
+				caption,
 			}: MediaTextAttributes ) => {
 				return createBlock( 'core/video', {
 					id: mediaId,
 					src: mediaUrl,
 					anchor,
+					caption,
 				} );
 			},
 		},

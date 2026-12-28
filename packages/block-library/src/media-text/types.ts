@@ -33,6 +33,8 @@ export interface MediaTextAttributes extends Record< string, unknown > {
 	backgroundColor?: string;
 	gradient?: string;
 	textColor?: string;
+	caption?: string;
+	lightbox?: { enabled?: boolean };
 	style?: {
 		color?: {
 			background?: string;
@@ -101,4 +103,7 @@ export interface MediaContainerProps {
 	featuredImageURL?: string;
 	featuredImageAlt?: string;
 	refMedia: RefObject< ( HTMLImageElement & HTMLVideoElement ) | null >;
+	attributes: MediaTextAttributes;
+	setAttributes: MediaTextEditProps[ 'setAttributes' ];
+	insertBlocksAfter?: MediaTextEditProps[ 'insertBlocksAfter' ];
 }
