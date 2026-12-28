@@ -412,6 +412,13 @@ export default function QueryInspectorControls(
 							perPage={ perPage }
 							offset={ offset }
 							onChange={ setQuery }
+							help={
+								! isSingular
+									? __(
+											'Replaces the “Posts per page” reading setting for this block.'
+										)
+									: undefined
+							}
 						/>
 					</ToolsPanelItem>
 					<ToolsPanelItem

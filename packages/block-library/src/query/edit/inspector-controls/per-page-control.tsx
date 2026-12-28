@@ -9,10 +9,12 @@ const PerPageControl = ( {
 	perPage,
 	offset = 0,
 	onChange,
+	help,
 }: PerPageControlProps ) => {
 	return (
 		<RangeControl
 			label={ __( 'Items per page' ) }
+			help={ help }
 			min={ MIN_POSTS_PER_PAGE }
 			max={ MAX_POSTS_PER_PAGE }
 			onChange={ ( newPerPage ) => {
