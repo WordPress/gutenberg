@@ -195,8 +195,13 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				}
 				const ctx = getContext< NavigationViewContext >();
 				if ( ctx.type === 'submenu' ) {
-					// Moving the pointer away ends a dismissal by Escape.
-					ctx.isDismissed = false;
+					// Moving the pointer away ends a dismissal by Escape, unless
+					// focus is still in the item, where `:focus-within` would
+					// show the submenu again. Then it ends when focus leaves.
+					const { ref } = getElement();
+					if ( ! ref?.contains( window.document.activeElement ) ) {
+						ctx.isDismissed = false;
+					}
 					actions.closeMenu( 'hover' );
 				}
 			},
@@ -327,7 +332,18 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				}
 			} ),
 			handleMenuFocusout: withSyncEvent( ( event: FocusEvent ) => {
-				const { modal, type } = getContext< NavigationViewContext >();
+				const ctx = getContext< NavigationViewContext >();
+				const { modal, type } = ctx;
+				const { ref } = getElement();
+				// A dismissal kept for focus ends once focus leaves the item,
+				// unless the pointer still rests on it.
+				if (
+					ctx.isDismissed &&
+					! ref?.contains( event.relatedTarget as Node | null ) &&
+					! ref?.matches( ':hover' )
+				) {
+					ctx.isDismissed = false;
+				}
 				// If focus is outside modal, and in the document, close menu
 				// event.target === The element losing focus
 				// event.relatedTarget === The element receiving focus (if any)

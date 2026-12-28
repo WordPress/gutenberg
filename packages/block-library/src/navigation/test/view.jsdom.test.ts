@@ -11,7 +11,9 @@ vi.mock( import( '@wordpress/interactivity' ), ( () => ( {
 		return config;
 	},
 	getContext: () => mockCurrentContext,
-	getElement: () => ( { ref: mockCurrentRef ?? {} } ),
+	getElement: () => ( {
+		ref: mockCurrentRef ?? document.createElement( 'li' ),
+	} ),
 	withSyncEvent: ( fn: unknown ) => fn,
 } ) ) as never );
 
@@ -250,6 +252,38 @@ describe( 'Navigation view script', () => {
 			expect( stopPropagation ).toHaveBeenCalled();
 			expect( state.isSubmenuOpen ).toBe( false );
 			expect( document.getElementById( 'toggle' ) ).toHaveFocus();
+		} );
+
+		it( 'keeps the dismissal while focus stays in the item after the pointer leaves', () => {
+			document.body.innerHTML = `
+				<li id="parent-item" class="has-child" tabindex="-1">
+					<a class="wp-block-navigation-item__content">Parent</a>
+					<ul class="wp-block-navigation__submenu-container">
+						<li><a id="child" class="wp-block-navigation-item__content" href="#child">Child</a></li>
+					</ul>
+				</li>
+				<a id="outside" href="#outside">Outside</a>
+			`;
+			const item = document.getElementById( 'parent-item' )!;
+			mockCurrentRef = item;
+			hoverSubmenu();
+			const { actions } = mockRegisteredStore!;
+			document.getElementById( 'child' )!.focus();
+			actions.handleMenuKeydown( escape() );
+			expect( item ).toHaveFocus();
+
+			// `:focus-within` would show the submenu again, so it stays dismissed.
+			actions.closeMenuOnHover( {
+				pointerType: 'mouse',
+			} as PointerEvent );
+			expect( mockCurrentContext!.isDismissed ).toBe( true );
+
+			// Moving focus out of the item ends the dismissal.
+			const outside = document.getElementById( 'outside' )!;
+			actions.handleMenuFocusout(
+				new FocusEvent( 'focusout', { relatedTarget: outside } )
+			);
+			expect( mockCurrentContext!.isDismissed ).toBe( false );
 		} );
 	} );
 } );
