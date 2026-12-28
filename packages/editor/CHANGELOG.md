@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Notes: With the Suggestion Mode experiment on, accept or reject a suggestion from its note, and filter the notes by accepted or rejected suggestions ([#80432](https://github.com/WordPress/gutenberg/pull/80432)).
 -   Add a session-scoped editor intent (`edit`, `suggest`), with a private `setEditorIntent` action and `getEditorIntent` selector - the intent API stays private while Suggestion mode is experimental. It is surfaced as a button in the editor top bar that names the current mode, and as an Editing / Suggesting menu in the editor options, for post types that support notes, and announced on change with a snackbar. Keyboard shortcuts follow the Google Docs convention: Ctrl+Alt+Shift+Z (Edit) and +X (Suggest) on Windows, ⌘⌥⇧Z/X on macOS ([#80427](https://github.com/WordPress/gutenberg/pull/80427)).
 
 ### Enhancements
