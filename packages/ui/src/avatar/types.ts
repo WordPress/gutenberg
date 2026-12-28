@@ -23,6 +23,12 @@ export type AvatarProps = Omit<
 	 */
 	crossOrigin?: React.ComponentProps< 'img' >[ 'crossOrigin' ];
 	/**
+	 * When the browser loads the profile image. Use `lazy` for avatars that
+	 * may start outside the viewport, such as in long lists. Initials appear
+	 * until the image loads.
+	 */
+	loading?: React.ComponentProps< 'img' >[ 'loading' ];
+	/**
 	 * Locale used for character segmentation and uppercase conversion.
 	 * Defaults to the runtime's locale.
 	 */
