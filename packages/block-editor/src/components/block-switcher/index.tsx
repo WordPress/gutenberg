@@ -19,6 +19,7 @@ import BlockTransformationsMenu from './block-transformations-menu';
 import { useBlockVariationTransforms } from './block-variation-transformations';
 import BlockStylesMenu from './block-styles-menu';
 import PatternTransformationsMenu from './pattern-transformations-menu';
+import { useShowIconLabels } from '../block-toolbar/utils';
 import type {
 	BlockSwitcherDropdownMenuContentsProps,
 	BlockSwitcherProps,
@@ -232,6 +233,7 @@ export const BlockSwitcher = ( {
 	label,
 	text,
 }: BlockSwitcherProps ) => {
+	const showIconLabels = useShowIconLabels();
 	const isSingleBlock = clientIds.length === 1;
 
 	const blockSwitcherDescription = isSingleBlock
@@ -260,6 +262,7 @@ export const BlockSwitcher = ( {
 						text={ text }
 						toggleProps={ {
 							description: blockSwitcherDescription,
+							showTooltip: ! showIconLabels,
 							...toggleProps,
 						} }
 						menuProps={ { orientation: 'both' } }

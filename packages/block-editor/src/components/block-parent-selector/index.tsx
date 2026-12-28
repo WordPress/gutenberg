@@ -8,7 +8,10 @@ import { plus } from '@wordpress/icons';
 import useBlockDisplayInformation from '../use-block-display-information';
 import BlockIcon from '../block-icon';
 import Inserter from '../inserter';
-import { useShowHoveredOrFocusedGestures } from '../block-toolbar/utils';
+import {
+	useShowHoveredOrFocusedGestures,
+	useShowIconLabels,
+} from '../block-toolbar/utils';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
@@ -98,6 +101,7 @@ export default function BlockParentSelector() {
 		ref: nodeRef,
 		highlightParent: true,
 	} );
+	const showIconLabels = useShowIconLabels();
 
 	const parentButton = (
 		<ToolbarButton
@@ -109,7 +113,7 @@ export default function BlockParentSelector() {
 				// The selector shows only for a parent, which has a title.
 				blockInformation?.title as string
 			) }
-			showTooltip
+			showTooltip={ ! showIconLabels }
 			icon={ <BlockIcon icon={ blockInformation?.icon } /> }
 		/>
 	);
@@ -161,7 +165,7 @@ export default function BlockParentSelector() {
 												'Generic label for block inserter button'
 											)
 								}
-								showTooltip
+								showTooltip={ ! showIconLabels }
 								icon={ plus }
 							/>
 						) }
