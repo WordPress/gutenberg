@@ -61,7 +61,7 @@ export function getAnchorLabels(
 	for ( const example of examples ) {
 		// Examples can repeat across categories under the same name; the first
 		// one wins, matching how the Style Book dedupes for single-page use.
-		if ( example?.name && ! ( example.name in labels ) ) {
+		if ( example?.name && ! Object.hasOwn( labels, example.name ) ) {
 			labels[ example.name ] = example.title;
 		}
 	}
@@ -92,7 +92,7 @@ export function groupThreadsByAnchor< T extends AnchoredNote >(
 
 	for ( const thread of threads ) {
 		const anchor = getThreadAnchor( thread );
-		const key = anchor && anchor in labels ? anchor : UNKNOWN_ANCHOR;
+		const key = Object.hasOwn( labels, anchor ) ? anchor : UNKNOWN_ANCHOR;
 		if ( ! byAnchor.has( key ) ) {
 			byAnchor.set( key, [] );
 		}

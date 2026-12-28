@@ -91,6 +91,16 @@ describe( 'getAnchorLabels', () => {
 } );
 
 describe( 'groupThreadsByAnchor', () => {
+	it( 'treats an anchor named like an object method as unknown', () => {
+		const groups = groupThreadsByAnchor(
+			[ thread( 1, 'toString' ) ],
+			LABELS
+		);
+
+		expect( groups ).toHaveLength( 1 );
+		expect( groups[ 0 ].anchor ).toBe( UNKNOWN_ANCHOR );
+	} );
+
 	it( 'groups threads under their example', () => {
 		const groups = groupThreadsByAnchor(
 			[ thread( 1, 'core/button' ), thread( 2, 'core/button' ) ],
