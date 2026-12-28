@@ -4,7 +4,7 @@ import {
 	__experimentalItemGroup as ItemGroup,
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { settings } from '@wordpress/icons';
 import { useContext } from '@wordpress/element';
@@ -61,7 +61,7 @@ function FontFamiliesInner() {
 			<VStack spacing={ 2 }>
 				<HStack justify="space-between">
 					<Subtitle level={ 3 }>{ __( 'Fonts' ) }</Subtitle>
-					<Button
+					<WCButton
 						onClick={ () => setModalTabOpen?.( 'installed-fonts' ) }
 						label={ __( 'Manage fonts' ) }
 						icon={ settings }
@@ -87,7 +87,7 @@ function FontFamiliesInner() {
 								? __( 'No fonts activated.' )
 								: __( 'No fonts installed.' ) }
 						</WCText>
-						<Button
+						<WCButton
 							className="global-styles-ui-font-families__manage-fonts"
 							variant="secondary"
 							__next40pxDefaultSize
@@ -102,7 +102,7 @@ function FontFamiliesInner() {
 							{ hasInstalledFonts
 								? __( 'Manage fonts' )
 								: __( 'Add fonts' ) }
-						</Button>
+						</WCButton>
 					</>
 				) }
 			</VStack>

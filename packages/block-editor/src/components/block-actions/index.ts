@@ -19,29 +19,26 @@ export default function BlockActions( {
 				canInsertBlockType,
 				getBlockRootClientId,
 				getBlocksByClientId,
-				getDirectInsertBlock,
+				getBlockListSettings,
 				canRemoveBlocks,
 			} = select( blockEditorStore );
 
 			// The blocks to act on exist.
 			const blocks = getBlocksByClientId( clientIds ) as Block[];
 			const rootClientId = getBlockRootClientId( clientIds[ 0 ] );
+			// Insertion actions use the parent's configured default block,
+			// independently of whether direct insertion is enabled.
+			const defaultBlock = rootClientId
+				? getBlockListSettings( rootClientId )?.defaultBlock
+				: undefined;
 			const canInsertDefaultBlock = canInsertBlockType(
-				getDefaultBlockName(),
+				defaultBlock?.name ?? getDefaultBlockName(),
 				rootClientId
 			);
-			const directInsertBlock = rootClientId
-				? getDirectInsertBlock( rootClientId )
-				: null;
 
 			return {
 				canRemove: canRemoveBlocks( clientIds ),
-				canInsertBlock: blocks.every( ( block ) => {
-					return (
-						( canInsertDefaultBlock || !! directInsertBlock ) &&
-						canInsertBlockType( block.name, rootClientId )
-					);
-				} ),
+				canInsertBlock: canInsertDefaultBlock,
 				canCopyStyles: blocks.every( ( block ) => {
 					return (
 						!! block &&

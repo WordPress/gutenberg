@@ -41,6 +41,7 @@ async function showFieldsInTable( page, labels ) {
 
 	if ( labels.length ) {
 		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'tab', { name: 'Properties' } ).click();
 		for ( const label of labels ) {
 			await page
 				.getByRole( 'button', { name: label, exact: true } )
@@ -166,11 +167,11 @@ test.describe( 'Entity fields API', () => {
 
 		// The update makes the field sortable.
 		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'combobox', { name: 'Sort by' } ).click();
 		await expect(
-			page
-				.getByLabel( 'Sort by' )
-				.locator( 'option', { hasText: 'Comments' } )
-		).toHaveCount( 1 );
+			page.getByRole( 'option', { name: 'Comments', exact: true } )
+		).toBeVisible();
+		await page.keyboard.press( 'Escape' );
 		await page.keyboard.press( 'Escape' );
 	} );
 
@@ -255,6 +256,7 @@ test.describe( 'Entity fields API', () => {
 		// The REST field carries the value in the record, where the
 		// declarative field reads it.
 		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'tab', { name: 'Properties' } ).click();
 		await page
 			.getByRole( 'button', { name: 'Subtitle', exact: true } )
 			.click();
@@ -294,6 +296,7 @@ test.describe( 'Entity fields API', () => {
 			page.locator( '.gutenberg-test-word-count' )
 		).toHaveCount( 0 );
 		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'tab', { name: 'Properties' } ).click();
 		await expect(
 			page.getByRole( 'button', { name: 'Word count', exact: true } )
 		).toHaveCount( 0 );

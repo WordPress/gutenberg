@@ -56,6 +56,17 @@ const MOCK_CANT_EMBED_RESPONSE = {
 	html: '<a href="https://twitter.com/wooyaygutenberg123454312">https://twitter.com/wooyaygutenberg123454312</a>',
 };
 
+// What the proxy returns for an untrusted provider whose HTML has no iframe:
+// core drops the HTML but keeps the type.
+const MOCK_UNTRUSTED_NO_IFRAME_RESPONSE = {
+	url: 'https://mastodon.social/@Mastodon/117466985005297414',
+	html: false,
+	type: 'rich',
+	provider_name: 'mastodon.social',
+	provider_url: 'https://mastodon.social',
+	version: '1.0',
+};
+
 const MOCK_BAD_WORDPRESS_RESPONSE = {
 	code: 'oembed_invalid_url',
 	message: 'Not Found',
@@ -77,6 +88,7 @@ test.describe( 'Embedding content', () => {
 	} );
 
 	test( 'should render embeds in the correct state', async ( {
+		page,
 		editor,
 		embedUtils,
 	} ) => {
@@ -87,6 +99,8 @@ test.describe( 'Embedding content', () => {
 			'https://wordpress.org/gutenberg/handbook':
 				MOCK_BAD_WORDPRESS_RESPONSE,
 			'https://twitter.com/thatbunty': MOCK_BAD_EMBED_PROVIDER_RESPONSE,
+			'https://mastodon.social/@Mastodon/117466985005297414':
+				MOCK_UNTRUSTED_NO_IFRAME_RESPONSE,
 			'https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/':
 				MOCK_EMBED_WORDPRESS_SUCCESS_RESPONSE,
 			'https://www.youtube.com/watch?v=lXMskKTw3Bc':
@@ -126,6 +140,24 @@ test.describe( 'Embedding content', () => {
 			currentEmbedBlock.getByRole( 'textbox', { name: 'Embed URL' } ),
 			'Provider whose oembed API has gone wrong. Should render failed, edit state.'
 		).toHaveValue( 'https://twitter.com/thatbunty' );
+
+		// Check the result once the preview response is handled.
+		const mastodonPreview = page.waitForResponse(
+			( response ) =>
+				new URL( response.url() ).searchParams.get( 'url' ) ===
+				'https://mastodon.social/@Mastodon/117466985005297414'
+		);
+		await embedUtils.insertEmbed(
+			'https://mastodon.social/@Mastodon/117466985005297414'
+		);
+		await mastodonPreview;
+		await expect(
+			currentEmbedBlock.getByText(
+				'Sorry, this content could not be embedded.',
+				{ exact: true }
+			),
+			'Untrusted provider whose html core dropped. Should render failed, edit state.'
+		).toBeVisible();
 
 		await embedUtils.insertEmbed(
 			'https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/'
@@ -279,6 +311,67 @@ test.describe( 'Embedding content', () => {
 		await expect(
 			editor.canvas.getByRole( 'document', { name: 'Block: Embed' } )
 		).toBeVisible();
+	} );
+
+	test( 'should save responsive classes when an embed with a prefilled URL upgrades to a variation', async ( {
+		editor,
+		embedUtils,
+	} ) => {
+		const { url } = MOCK_EMBED_VIDEO_SUCCESS_RESPONSE;
+		await embedUtils.interceptRequests( {
+			[ url ]: MOCK_EMBED_VIDEO_SUCCESS_RESPONSE,
+		} );
+
+		await editor.insertBlock( {
+			name: 'core/embed',
+			attributes: { url, className: 'custom-class' },
+		} );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/embed',
+				attributes: {
+					url,
+					providerNameSlug: 'youtube',
+					type: 'video',
+					responsive: true,
+					className:
+						'custom-class wp-embed-aspect-16-9 wp-has-aspect-ratio',
+				},
+			},
+		] );
+
+		expect( await editor.getEditedPostContent() ).toContain(
+			'<figure class="wp-block-embed is-type-video is-provider-youtube wp-block-embed-youtube custom-class wp-embed-aspect-16-9 wp-has-aspect-ratio">'
+		);
+	} );
+
+	test( 'should save responsive classes for a Vimeo player URL', async ( {
+		editor,
+		embedUtils,
+	} ) => {
+		const url = 'https://player.vimeo.com/video/80575038';
+		await embedUtils.interceptRequests( {
+			[ url ]: {
+				html: '<iframe width="600" height="480"></iframe>',
+				type: 'video',
+				provider_name: 'Vimeo',
+			},
+		} );
+
+		await embedUtils.insertEmbed( url );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/embed',
+				attributes: {
+					url,
+					providerNameSlug: 'vimeo',
+					responsive: true,
+					className: 'wp-embed-aspect-4-3 wp-has-aspect-ratio',
+				},
+			},
+		] );
 	} );
 
 	test( 'should undo URL submit and preview-driven upgrade in a single step', async ( {

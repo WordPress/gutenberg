@@ -6,7 +6,7 @@ import {
 import {
 	__experimentalHeading as Heading,
 	__experimentalText as WCText,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { __, _n } from '@wordpress/i18n';
 import { Card, Stack } from '@wordpress/ui';
@@ -95,7 +95,7 @@ function PlanetOverview( { planets }: { planets: SpaceObject[] } ) {
 					</Card.Root>
 				</Stack>
 			</div>
-			<DataViews.Layout className={ styles.layout } />
+			<DataViews.Layout />
 		</>
 	);
 }
@@ -118,7 +118,7 @@ function PlanetOverview( { planets }: { planets: SpaceObject[] } ) {
  * This pattern is useful when you need full control over the UI layout
  * while still leveraging DataViews' data management and state handling.
  */
-export const FreeCompositionComponent = () => {
+const FreeCompositionComponent = () => {
 	const [ view, setView ] = useState< View >( {
 		type: LAYOUT_TABLE,
 		search: '',
@@ -167,9 +167,9 @@ export const FreeCompositionComponent = () => {
 						No planets
 					</WCText>
 					<WCText variant="muted">{ `Try a different search because “${ view.search }” returned no results.` }</WCText>
-					<Button variant="secondary" __next40pxDefaultSize>
+					<WCButton variant="secondary" __next40pxDefaultSize>
 						Create new planet
-					</Button>
+					</WCButton>
 				</Stack>
 			}
 		>

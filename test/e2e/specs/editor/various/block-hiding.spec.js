@@ -67,6 +67,29 @@ test.describe( 'Block Hiding', () => {
 		).toBeVisible();
 	} );
 
+	test( 'can show a block from toolbar', async ( { page, editor } ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: 'Test paragraph',
+				metadata: { blockVisibility: false },
+			},
+		} );
+
+		await editor.clickBlockToolbarButton( 'Hidden' );
+		const modal = page.getByRole( 'dialog', { name: 'Hide block' } );
+		await modal
+			.getByRole( 'checkbox', { name: 'Omit from published content' } )
+			.uncheck();
+		await modal.getByRole( 'button', { name: 'Apply' } ).click();
+
+		await expect(
+			page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Visible', exact: true } )
+		).toBeFocused();
+	} );
+
 	test( 'should not allow block visibility shortcut on children of a content-only locked section, but should after editing section', async ( {
 		editor,
 		page,
@@ -238,5 +261,58 @@ test.describe( 'Block Hiding', () => {
 					name: 'Show',
 				} )
 		).toBeVisible();
+	} );
+
+	test( 'keeps the visibility settings that differ between selected blocks', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: 'Hidden on mobile',
+				metadata: { blockVisibility: { viewport: { mobile: false } } },
+			},
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Visible' },
+		} );
+
+		const paragraphs = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await editor.selectBlocks( paragraphs.first(), paragraphs.last() );
+		await editor.clickBlockOptionsMenuItem( 'Hide' );
+
+		const dialog = page.getByRole( 'dialog', { name: 'Hide blocks' } );
+		await expect(
+			dialog.getByRole( 'checkbox', { name: 'Hide on Mobile' } )
+		).toBeChecked( { indeterminate: true } );
+
+		// Hide both blocks on desktop, leaving the mixed mobile setting alone.
+		await dialog
+			.getByRole( 'checkbox', { name: 'Hide on Desktop' } )
+			.check();
+		await dialog.getByRole( 'button', { name: 'Apply' } ).click();
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				attributes: {
+					metadata: {
+						blockVisibility: {
+							viewport: { desktop: false, mobile: false },
+						},
+					},
+				},
+			},
+			{
+				attributes: {
+					metadata: {
+						blockVisibility: { viewport: { desktop: false } },
+					},
+				},
+			},
+		] );
 	} );
 } );

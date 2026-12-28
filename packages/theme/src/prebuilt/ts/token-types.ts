@@ -47,7 +47,8 @@ export type BorderWidthSize = 'xs' | 'sm' | 'md' | 'lg' | 'focus';
 /**
  * Target elements that tokens can be applied to.
  */
-export type Target = 'surface' | 'interactive' | 'track' | 'thumb' | 'content';
+export type Target =
+	'surface' | 'interactive' | 'track' | 'thumb' | 'indicator' | 'content';
 
 /**
  * Background color variants for surface elements.
@@ -86,6 +87,7 @@ export type InteractiveBackgroundColor =
  */
 export type ContentForegroundColor =
 	| 'neutral'
+	| 'neutral-strong'
 	| 'neutral-weak'
 	| 'success'
 	| 'success-weak'
@@ -141,6 +143,7 @@ export type InteractiveStrokeColor =
  */
 export type ForegroundColor =
 	| 'neutral'
+	| 'neutral-strong'
 	| 'neutral-weak'
 	| 'success'
 	| 'success-weak'
@@ -154,7 +157,6 @@ export type ForegroundColor =
 	| 'error-weak'
 	| 'neutral-active'
 	| 'neutral-disabled'
-	| 'neutral-strong'
 	| 'neutral-strong-active'
 	| 'neutral-strong-disabled'
 	| 'neutral-weak-active'

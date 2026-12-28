@@ -19,13 +19,6 @@
 	padding-bottom: $grid-unit-10;
 }
 
-// Toolbar variant: Dark border (high contrast)
-.block-editor-media-replace-flow__options.is-variant-toolbar {
-	.block-editor-media-replace-flow__media-upload-menu:not(:empty) + .block-editor-media-flow__url-input {
-		border-top-color: $gray-900;
-	}
-}
-
 .block-editor-media-flow__url-input {
 	margin-right: -$grid-unit-10;
 	margin-left: -$grid-unit-10;

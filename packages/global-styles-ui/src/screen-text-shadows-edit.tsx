@@ -5,7 +5,7 @@ import {
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	useNavigator,
 	Dropdown,
-	Button,
+	Button as WCButton,
 	ColorPalette,
 } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
@@ -211,7 +211,7 @@ function TextShadowEditor( { textShadow, onChange }: TextShadowEditorProps ) {
 			>
 				<Subtitle level={ 3 }>{ __( 'Text shadows' ) }</Subtitle>
 				<div className="global-styles-ui__shadows-panel__options-container">
-					<Button
+					<WCButton
 						size="small"
 						icon={ plus }
 						label={ __( 'Add text shadow' ) }
@@ -271,7 +271,7 @@ function TextShadowItem( {
 			renderToggle={ ( { onToggle, isOpen } ) => {
 				return (
 					<>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							icon={ typographyIcon }
 							onClick={ onToggle }
@@ -282,9 +282,9 @@ function TextShadowItem( {
 							aria-expanded={ isOpen }
 						>
 							{ __( 'Text shadow' ) }
-						</Button>
+						</WCButton>
 						{ canRemove && (
-							<Button
+							<WCButton
 								size="small"
 								icon={ reset }
 								onClick={ () => {

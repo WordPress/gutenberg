@@ -11,6 +11,8 @@
  * Makes autosave requests fail in the way named by the
  * `gutenberg_test_autosave_failure` cookie.
  *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
  * @param mixed           $result  Response to replace the requested version with.
  * @param WP_REST_Server  $server  Server instance.
  * @param WP_REST_Request $request Request used to generate the response.
@@ -95,6 +97,12 @@ function gutenberg_test_autosave_failure( $result, $server, $request ) {
 			status_header( 502 );
 			header( 'Content-Type: text/html' );
 			echo '<html><body><h1>502 Bad Gateway</h1></body></html>';
+			exit;
+
+		case 'server-error-page':
+			status_header( 500 );
+			header( 'Content-Type: text/html' );
+			echo '<html><body><h1>500 Internal Server Error</h1></body></html>';
 			exit;
 
 		case 'dropped-connection':

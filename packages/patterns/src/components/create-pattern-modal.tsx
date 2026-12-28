@@ -1,6 +1,6 @@
 import {
 	Modal,
-	Button,
+	Button as WCButton,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
@@ -141,7 +141,7 @@ export function CreatePatternModalContents( {
 					} }
 				/>
 				<Stack gap="sm" justify="end">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => {
@@ -150,8 +150,8 @@ export function CreatePatternModalContents( {
 						} }
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						type="submit"
@@ -159,7 +159,7 @@ export function CreatePatternModalContents( {
 						isBusy={ isSaving }
 					>
 						{ confirmLabel }
-					</Button>
+					</WCButton>
 				</Stack>
 			</Stack>
 		</form>

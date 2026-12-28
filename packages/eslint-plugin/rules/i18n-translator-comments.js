@@ -1,29 +1,32 @@
 const {
-	TRANSLATION_FUNCTIONS,
-	REGEXP_SPRINTF_PLACEHOLDER,
 	getTranslateFunctionName,
+} = require( '../utils/get-translate-function-name' );
+const {
 	getTranslateFunctionArgs,
+} = require( '../utils/get-translate-function-args' );
+const {
 	getTextContentFromNode,
-} = require( '../utils' );
-const { REGEXP_COMMENT_PLACEHOLDER } = require( '../utils/constants' );
+} = require( '../utils/get-text-content-from-node' );
+const {
+	TRANSLATION_FUNCTIONS,
+	REGEXP_COMMENT_PLACEHOLDER,
+} = require( '../utils/constants' );
+const {
+	getSprintfPlaceholders,
+} = require( '../utils/get-sprintf-placeholders' );
 
 /**
  * Extracts placeholders from a string.
  *
  * @param {string} str - The string to extract placeholders from.
- * @return {string[]} An array of objects representing the placeholders found in the string.
+ * @return {string[]} The key of each placeholder: its position, its name, or the placeholder itself.
  */
 function extractPlaceholders( str ) {
-	const matches = [];
-	let match;
-	REGEXP_SPRINTF_PLACEHOLDER.lastIndex = 0;
-
-	while ( ( match = REGEXP_SPRINTF_PLACEHOLDER.exec( str ) ) !== null ) {
-		const index = match[ 3 ]; // from %1$s
-		const name = match[ 5 ]; // from %(name)s
-		matches.push( index ?? name ?? match[ 0 ] );
-	}
-	return matches;
+	return getSprintfPlaceholders( str ).map( ( { position, name, raw } ) =>
+		// The key is `1` for `%1$s`, `name` for `%(name)s`, and the
+		// placeholder itself for unordered placeholders, such as `%s`.
+		position !== null ? String( position ) : ( name ?? raw )
+	);
 }
 
 /**
@@ -55,6 +58,18 @@ function extractTranslatorKeys( commentText ) {
 	return keys;
 }
 
+/**
+ * Returns the location of a node or comment, which ESLint always sets.
+ *
+ * @param {import('estree').Node | import('estree').Comment} node Node or comment.
+ *
+ * @return {import('estree').SourceLocation} Location.
+ */
+function getLocation( node ) {
+	return /** @type {import('estree').SourceLocation} */ ( node.loc );
+}
+
+/** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
 	meta: {
 		type: 'problem',
@@ -72,14 +87,9 @@ module.exports = {
 		const sourceCode = context.sourceCode;
 		return {
 			CallExpression( node ) {
-				const {
-					callee,
-					loc: {
-						start: { line: currentLine },
-					},
-					parent,
-					arguments: args,
-				} = node;
+				const { callee, parent, arguments: args } = node;
+				// ESLint always sets locations on the nodes it passes to rules.
+				const currentLine = getLocation( node ).start.line;
 
 				const functionName = getTranslateFunctionName( callee );
 
@@ -90,17 +100,20 @@ module.exports = {
 				const candidates = getTranslateFunctionArgs(
 					functionName,
 					args
-				).map( getTextContentFromNode );
+				).map(
+					( candidate ) =>
+						candidate && getTextContentFromNode( candidate )
+				);
 
 				if ( candidates.filter( Boolean ).length === 0 ) {
 					return;
 				}
 
-				const hasPlaceholders = candidates.some( ( candidate ) =>
-					REGEXP_SPRINTF_PLACEHOLDER.test( candidate )
+				const hasPlaceholders = candidates.some(
+					( candidate ) =>
+						typeof candidate === 'string' &&
+						getSprintfPlaceholders( candidate ).length > 0
 				);
-				// See https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/test#Using_test()_on_a_regex_with_the_global_flag.
-				REGEXP_SPRINTF_PLACEHOLDER.lastIndex = 0;
 
 				if ( ! hasPlaceholders ) {
 					return;
@@ -120,7 +133,9 @@ module.exports = {
 				while (
 					parentNode &&
 					parentNode.type !== 'Program' &&
-					Math.abs( parentNode.loc.start.line - currentLine ) <= 1
+					Math.abs(
+						getLocation( parentNode ).start.line - currentLine
+					) <= 1
 				) {
 					comments.push(
 						...sourceCode.getCommentsBefore( parentNode )
@@ -129,12 +144,8 @@ module.exports = {
 				}
 
 				for ( const comment of comments ) {
-					const {
-						value: commentText,
-						loc: {
-							end: { line: commentLine },
-						},
-					} = comment;
+					const commentText = comment.value;
+					const commentLine = getLocation( comment ).end.line;
 
 					/*
 					Skip cases like this:
@@ -154,8 +165,11 @@ module.exports = {
 					if ( /translators:\s*\S+/i.test( commentText ) ) {
 						const keysInComment =
 							extractTranslatorKeys( commentText );
-						const placeholdersUsed =
-							candidates.flatMap( extractPlaceholders );
+						const placeholdersUsed = candidates
+							.filter(
+								( candidate ) => typeof candidate === 'string'
+							)
+							.flatMap( extractPlaceholders );
 
 						const keysInCommentArr = [ ...keysInComment.keys() ];
 

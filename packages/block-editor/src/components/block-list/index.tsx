@@ -9,11 +9,13 @@ import {
 import { useMergeRefs, useDebounce } from '@wordpress/compose';
 import {
 	createContext,
+	useContext,
 	useEffect,
 	useMemo,
 	useCallback,
 } from '@wordpress/element';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
+import { decodeEntities } from '@wordpress/html-entities';
 import BlockListBlock from './block';
 import BlockListAppender from '../block-list-appender';
 import { useInBetweenInserter } from './use-in-between-inserter';
@@ -27,7 +29,16 @@ import {
 } from '../block-edit/context';
 import { ZoomOutSeparator } from './zoom-out-separator';
 import { unlock } from '../../lock-unlock';
+import { deviceTypeKey } from '../../store/private-keys';
+import { CanvasWindowContext } from '../iframe/canvas-window-context';
+import { useCurrentViewport } from '../block-visibility/use-block-visibility';
+import type { BlockVisibilityViewport } from '../block-visibility/constants';
 import type { BlockListItemsProps, BlockListProps } from './types';
+
+// The viewport block visibility rules apply to, matched once per canvas.
+export const CurrentViewport =
+	createContext< BlockVisibilityViewport >( 'desktop' );
+CurrentViewport.displayName = 'CurrentViewportContext';
 
 export const IntersectionObserver = createContext<
 	globalThis.IntersectionObserver | undefined
@@ -48,18 +59,19 @@ function Root( { className, ...settings }: BlockListProps ) {
 		isFocusMode,
 		isPreviewMode,
 		editedContentOnlySection,
+		deviceType,
+		viewportSettings,
 	} = useSelect( ( select ) => {
-		const {
-			getSettings,
-			isTyping,
-			hasBlockSpotlight,
-			getEditedContentOnlySection,
-		} = unlock( select( blockEditorStore ) );
+		const { getSettings, isTyping, getEditedContentOnlySection } = unlock(
+			select( blockEditorStore )
+		);
+		const editorSettings = getSettings();
 		const {
 			outlineMode,
 			focusMode,
 			isPreviewMode: _isPreviewMode,
-		} = getSettings();
+		} = editorSettings;
+		const _editedContentOnlySection = getEditedContentOnlySection();
 		return {
 			isOutlineMode: outlineMode && ! isTyping(),
 			/*
@@ -68,23 +80,37 @@ function Root( { className, ...settings }: BlockListProps ) {
 			 * would just render most of its content faded out.
 			 */
 			isFocusMode:
-				! _isPreviewMode && ( focusMode || hasBlockSpotlight() ),
+				! _isPreviewMode &&
+				( focusMode || !! _editedContentOnlySection ),
 			isPreviewMode: _isPreviewMode,
-			editedContentOnlySection: getEditedContentOnlySection(),
+			editedContentOnlySection: _editedContentOnlySection,
+			deviceType:
+				editorSettings[ deviceTypeKey ]?.toLowerCase() || 'desktop',
+			viewportSettings: editorSettings.__experimentalFeatures?.viewport,
 		};
 	}, [] );
+	const currentViewport = useCurrentViewport( {
+		deviceType,
+		viewportSettings,
+		view: useContext( CanvasWindowContext ),
+	} );
 	const registry = useRegistry();
 	const { setBlockVisibility } = useDispatch( blockEditorStore );
 
 	const delayedBlockVisibilityUpdates = useDebounce(
 		useCallback( () => {
+			const pending =
+				pendingBlockVisibilityUpdatesPerRegistry.get( registry );
+			if ( ! pending?.length ) {
+				return;
+			}
+			// Take the queued reports and start a new queue, so each report is
+			// applied once instead of being replayed on every later flush.
+			pendingBlockVisibilityUpdatesPerRegistry.set( registry, [] );
 			const updates: Record< string, boolean > = {};
-			pendingBlockVisibilityUpdatesPerRegistry
-				// The observer queues the updates before scheduling this.
-				.get( registry )!
-				.forEach( ( [ id, isIntersecting ] ) => {
-					updates[ id ] = isIntersecting;
-				} );
+			pending.forEach( ( [ id, isIntersecting ] ) => {
+				updates[ id ] = isIntersecting;
+			} );
 			setBlockVisibility( updates );
 		}, [ registry ] ),
 		300,
@@ -129,14 +155,16 @@ function Root( { className, ...settings }: BlockListProps ) {
 		settings
 	);
 	return (
-		<IntersectionObserver.Provider value={ intersectionObserver }>
-			<div { ...innerBlocksProps } />
-			{ !! editedContentOnlySection && (
-				<StopEditingContentOnlySectionOnOutsideSelect
-					clientId={ editedContentOnlySection }
-				/>
-			) }
-		</IntersectionObserver.Provider>
+		<CurrentViewport.Provider value={ currentViewport }>
+			<IntersectionObserver.Provider value={ intersectionObserver }>
+				<div { ...innerBlocksProps } />
+				{ !! editedContentOnlySection && (
+					<StopEditingContentOnlySectionOnOutsideSelect
+						clientId={ editedContentOnlySection }
+					/>
+				) }
+			</IntersectionObserver.Provider>
+		</CurrentViewport.Provider>
 	);
 }
 
@@ -198,10 +226,13 @@ function Items( {
 	const {
 		order,
 		isZoomOut,
-		selectedBlocks,
+		firstSelectedBlock,
+		lastSelectedBlock,
+		selectionAncestor,
 		visibleBlocks,
 		ghostBlockName,
 		ghostBlockAttributes,
+		bodyPlaceholder,
 		shouldRenderAppender,
 	} = useSelect(
 		( select ) => {
@@ -209,6 +240,7 @@ function Items( {
 				getSettings,
 				getBlockOrder,
 				getSelectedBlockClientIds,
+				getBlockParents,
 				__unstableGetVisibleBlocks,
 				getTemplateLock,
 				getBlockEditingMode,
@@ -225,7 +257,9 @@ function Items( {
 			if ( getSettings().isPreviewMode ) {
 				return {
 					order: _order,
-					selectedBlocks: EMPTY_ARRAY,
+					firstSelectedBlock: undefined,
+					lastSelectedBlock: undefined,
+					selectionAncestor: undefined,
 					visibleBlocks: EMPTY_SET,
 				};
 			}
@@ -278,15 +312,36 @@ function Items( {
 				hasAppender &&
 				! _isZoomOut();
 
+			// The block of this list that holds the selection, if the
+			// selection is deeper down in it. A client ID rather than the
+			// list of ancestors, which is a new array each time any block
+			// is inserted, moved or removed, and would re-render every
+			// block list.
+			const selectionAncestors: string[] = selectedBlockClientId
+				? getBlockParents( selectedBlockClientId )
+				: EMPTY_ARRAY;
+			// The ancestors run from the top level down, so this list's
+			// block is the one right after the list's own root block.
+			const rootIndex = rootClientId
+				? selectionAncestors.indexOf( rootClientId )
+				: -1;
+			const _selectionAncestor: string | undefined =
+				! rootClientId || rootIndex !== -1
+					? selectionAncestors[ rootIndex + 1 ]
+					: undefined;
+
 			return {
 				order: _order,
-				selectedBlocks: selectedBlockClientIds,
+				firstSelectedBlock: selectedBlockClientId,
+				lastSelectedBlock: selectedBlockClientIds.at( -1 ),
+				selectionAncestor: _selectionAncestor,
 				visibleBlocks: __unstableGetVisibleBlocks(),
 				isZoomOut: _isZoomOut(),
 				// The ghost is the block list's empty state: it renders
 				// whether or not the block is selected.
 				ghostBlockName: appenderAllowed ? _ghostBlockName : undefined,
 				ghostBlockAttributes: _ghostBlockAttributes,
+				bodyPlaceholder: getSettings().bodyPlaceholder,
 				shouldRenderAppender:
 					appenderAllowed &&
 					( hasCustomAppender ||
@@ -300,13 +355,21 @@ function Items( {
 	// One ghost per empty period: regenerated when the list empties again
 	// or the default block changes, stable in between so the client ID,
 	// and with it the DOM, survives materialization.
-	const ghostBlock = useMemo(
-		() =>
-			ghostBlockName
-				? createBlock( ghostBlockName, ghostBlockAttributes )
-				: null,
-		[ ghostBlockName, ghostBlockAttributes ]
-	);
+	// The empty post placeholder shows only while the ghost does: the
+	// inserted block keeps its own attributes, so the text is never saved.
+	const { ghostBlock, ghostAttributes } = useMemo( () => {
+		const block = ghostBlockName
+			? createBlock( ghostBlockName, ghostBlockAttributes )
+			: undefined;
+		return {
+			ghostBlock: block,
+			ghostAttributes: block && {
+				placeholder:
+					bodyPlaceholder && decodeEntities( bodyPlaceholder ),
+				...block.attributes,
+			},
+		};
+	}, [ ghostBlockName, ghostBlockAttributes, bodyPlaceholder ] );
 	const showGhost = !! ghostBlock;
 
 	const items = showGhost ? [ ...order, ghostBlock.clientId ] : order;
@@ -317,11 +380,16 @@ function Items( {
 				<AsyncModeProvider
 					key={ clientId }
 					value={
-						// Only provide data asynchronously if the block is
-						// not visible, not selected, and not the ghost.
+						// Defer updates of blocks out of view, except for:
+						// - The ends of the selection, which own its toolbar and
+						//   text boundaries. The rest can be the whole post.
+						// - The block holding the selection. If it syncs inner
+						//   blocks with an entity, a late render misses an undo.
 						clientId !== ghostBlock?.clientId &&
 						! visibleBlocks.has( clientId ) &&
-						! selectedBlocks.includes( clientId )
+						clientId !== firstSelectedBlock &&
+						clientId !== lastSelectedBlock &&
+						clientId !== selectionAncestor
 					}
 				>
 					{ isZoomOut && (
@@ -337,6 +405,11 @@ function Items( {
 						ghostBlock={
 							clientId === ghostBlock?.clientId
 								? ghostBlock
+								: undefined
+						}
+						ghostAttributes={
+							clientId === ghostBlock?.clientId
+								? ghostAttributes
 								: undefined
 						}
 					/>

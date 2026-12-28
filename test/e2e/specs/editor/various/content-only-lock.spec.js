@@ -918,4 +918,52 @@ test.describe( 'Content-only lock', () => {
 			},
 		] );
 	} );
+
+	test( 'should paste a block as text over the selected text of a heading', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await pageUtils.pressKeys( 'secondary+M' );
+
+		await page.getByPlaceholder( 'Start writing with text or HTML' )
+			.fill( `<!-- wp:group {"templateLock":"contentOnly","layout":{"type":"constrained"}} -->
+<div class="wp-block-group"><!-- wp:columns -->
+<div class="wp-block-columns"><!-- wp:column -->
+<div class="wp-block-column"><!-- wp:heading -->
+<h2 class="wp-block-heading">My Heading</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>A paragraph</p>
+<!-- /wp:paragraph --></div>
+<!-- /wp:column --></div>
+<!-- /wp:columns --></div>
+<!-- /wp:group -->` );
+
+		await pageUtils.pressKeys( 'secondary+M' );
+
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', { name: 'Block: Group' } )
+		);
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Heading',
+				includeHidden: true,
+			} )
+		);
+		await pageUtils.pressKeys( 'primary+a' );
+		pageUtils.setClipboardData( {
+			html: '<!-- wp:heading --><h2 class="wp-block-heading">Copied</h2><!-- /wp:heading -->',
+			plainText: 'Copied',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		const column = ( await editor.getBlocks() )[ 0 ].innerBlocks[ 0 ]
+			.innerBlocks[ 0 ];
+		expect( column.innerBlocks ).toMatchObject( [
+			{ name: 'core/heading', attributes: { content: 'Copied' } },
+			{ name: 'core/paragraph', attributes: { content: 'A paragraph' } },
+		] );
+	} );
 } );

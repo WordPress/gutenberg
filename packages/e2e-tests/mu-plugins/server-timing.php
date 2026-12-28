@@ -1,4 +1,9 @@
 <?php
+/**
+ * Server timing MU-plugin for e2e tests.
+ *
+ * @package gutenberg
+ */
 
 /*
  * Note: As of WordPress 6.9, there is a template enhancement output buffer which can be used instead of the following

@@ -11,10 +11,11 @@
  *
  * @return The path part of the URL.
  */
-export function getPath( url: string ): string | void {
+export function getPath( url: string ): string | undefined {
 	const matches =
 		/^[^\/\s:]+:(?:\/\/)?[^\/\s#?]+[\/]([^\s#?]+)[#?]{0,1}\S*$/.exec( url );
 	if ( matches ) {
 		return matches[ 1 ];
 	}
+	return undefined;
 }

@@ -102,8 +102,7 @@ export default function ChangeDesign( { clientId }: { clientId: string } ) {
 				return (
 					<ToolbarGroup>
 						<ToolbarButton
-							// @ts-expect-error The toggle ignores its argument.
-							onClick={ () => onToggle( ! isOpen ) }
+							onClick={ () => onToggle() }
 							aria-expanded={ isOpen }
 						>
 							{ __( 'Change design' ) }

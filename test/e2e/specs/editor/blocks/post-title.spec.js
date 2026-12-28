@@ -26,6 +26,27 @@ test.describe( 'Post Title block', () => {
 		await expect( titleBlock ).toHaveText( 'Just tweaking the post title' );
 	} );
 
+	test( 'Can edit the post title when it is a link', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/post-title',
+			attributes: { isLink: true },
+		} );
+
+		const titleLink = editor.canvas
+			.getByRole( 'document', { name: 'Block: Title' } )
+			.locator( 'a' );
+		await titleLink.click();
+		await page.keyboard.type( 'Linked post title' );
+
+		await expect( titleLink ).toHaveText( 'Linked post title' );
+		await expect(
+			editor.canvas.getByRole( 'textbox', { name: 'Add title' } )
+		).toHaveText( 'Linked post title' );
+	} );
+
 	test( 'should not insert a block on Enter at the end of the title in a locked template', async ( {
 		editor,
 		page,
@@ -51,5 +72,36 @@ test.describe( 'Post Title block', () => {
 				innerBlocks: [ { name: 'core/post-title' } ],
 			},
 		] );
+	} );
+} );
+
+test.describe( 'Post Title block in a template', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'shows the title as a link when "Make title a link" is on', async ( {
+		admin,
+		editor,
+	} ) => {
+		await admin.visitSiteEditor( {
+			postId: 'emptytheme//custom-template',
+			postType: 'wp_template',
+			canvas: 'edit',
+		} );
+		await editor.insertBlock( {
+			name: 'core/post-title',
+			attributes: { isLink: true },
+		} );
+
+		await expect(
+			editor.canvas
+				.getByRole( 'document', { name: 'Block: Title' } )
+				.getByRole( 'link', { name: 'Title' } )
+		).toBeVisible();
 	} );
 } );

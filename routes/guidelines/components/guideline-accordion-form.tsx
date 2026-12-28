@@ -1,6 +1,6 @@
 import {
-	Button,
-	Notice,
+	Button as WCButton,
+	Notice as WCNotice,
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 	__experimentalConfirmDialog as ConfirmDialog,
@@ -132,12 +132,15 @@ export default function GuidelineAccordionForm( {
 					}
 				/>
 				{ error && (
-					<Notice status="error" onRemove={ () => setError( null ) }>
+					<WCNotice
+						status="error"
+						onRemove={ () => setError( null ) }
+					>
 						{ error }
-					</Notice>
+					</WCNotice>
 				) }
 				<HStack spacing={ 4 } alignment="right">
-					<Button
+					<WCButton
 						variant="tertiary"
 						type="button"
 						disabled={ loading || ! existingId }
@@ -147,8 +150,8 @@ export default function GuidelineAccordionForm( {
 						__next40pxDefaultSize
 					>
 						{ __( 'Clear' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						variant="primary"
 						type="submit"
 						disabled={ loading || ! draft }
@@ -157,7 +160,7 @@ export default function GuidelineAccordionForm( {
 						__next40pxDefaultSize
 					>
 						{ __( 'Save' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 			<ConfirmDialog

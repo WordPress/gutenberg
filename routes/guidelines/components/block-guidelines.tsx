@@ -1,7 +1,7 @@
 import {
-	Button,
+	Button as WCButton,
 	Icon as WCIcon,
-	Notice,
+	Notice as WCNotice,
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 	__experimentalConfirmDialog as ConfirmDialog,
@@ -197,13 +197,13 @@ export default function BlockGuidelines( {
 	return (
 		<VStack spacing={ 4 } className="block-guidelines">
 			{ error && (
-				<Notice status="error" onRemove={ () => setError( null ) }>
+				<WCNotice status="error" onRemove={ () => setError( null ) }>
 					{ sprintf(
 						/* translators: %s: Error message. */
 						__( 'Error: %s' ),
 						error
 					) }
-				</Notice>
+				</WCNotice>
 			) }
 			{ rows.length > 0 && (
 				<DataViews
@@ -231,14 +231,14 @@ export default function BlockGuidelines( {
 				</DataViews>
 			) }
 			<HStack alignment="right">
-				<Button
+				<WCButton
 					ref={ addButtonRef }
 					variant="primary"
 					onClick={ openModal }
 					__next40pxDefaultSize
 				>
 					{ __( 'Add' ) }
-				</Button>
+				</WCButton>
 			</HStack>
 
 			{ isOpen && (

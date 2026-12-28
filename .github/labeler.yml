@@ -158,6 +158,10 @@
     - changed-files:
           - any-glob-to-any-file: 'packages/image-cropper/**'
 
+'[Package] Image Editor':
+    - changed-files:
+          - any-glob-to-any-file: 'packages/image-editor/**'
+
 '[Package] Interactivity':
     - changed-files:
           - any-glob-to-any-file: 'packages/interactivity/**'
@@ -311,6 +315,10 @@
 '[Tool] Create Block':
     - changed-files:
           - any-glob-to-any-file: 'packages/create-block/**'
+
+'[Tool] Dependency Extraction Rolldown Plugin':
+    - changed-files:
+          - any-glob-to-any-file: 'packages/dependency-extraction-rolldown-plugin/**'
 
 '[Tool] Dependency Extraction Webpack Plugin':
     - changed-files:

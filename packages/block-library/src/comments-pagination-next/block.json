@@ -5,11 +5,12 @@
 	"title": "Comments Next Page",
 	"category": "theme",
 	"parent": [ "core/comments-pagination" ],
-	"description": "Displays the next comment's page link.",
+	"description": "Display the next comment's page link.",
 	"textdomain": "default",
 	"attributes": {
 		"label": {
-			"type": "string"
+			"type": "string",
+			"role": "content"
 		}
 	},
 	"usesContext": [ "postId", "comments/paginationArrow" ],
