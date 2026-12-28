@@ -8,6 +8,7 @@
 
 ### Enhancements
 
+-   `getAutosaves` and `hasFetchedAutosaves`: Accept an optional `authorId` to request a single author's autosave. `getAutosave` now requests only the given author's autosave instead of the whole collection, so use `hasFetchedAutosaves( postType, postId, authorId )` to check whether it has loaded ([#71367](https://github.com/WordPress/gutenberg/pull/71367)).
 -   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ## 9.4.0 (2026-12-16)

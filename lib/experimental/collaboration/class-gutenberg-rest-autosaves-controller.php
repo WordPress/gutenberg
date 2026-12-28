@@ -10,9 +10,9 @@
  * This overrides the core WP_REST_Autosaves_Controller to add support for
  * real-time collaboration fixes on draft posts.
  *
- * @see WP_REST_Autosaves_Controller
+ * @see Gutenberg_REST_Autosaves_Controller_7_3
  */
-class Gutenberg_REST_Autosaves_Controller extends WP_REST_Autosaves_Controller {
+class Gutenberg_REST_Autosaves_Controller extends Gutenberg_REST_Autosaves_Controller_7_3 {
 
 	/**
 	 * Meta key holding the CRDT snapshot describing an autosave's content.

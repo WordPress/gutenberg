@@ -101,6 +101,7 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	// WordPress 7.3 compat.
 	require __DIR__ . '/compat/wordpress-7.3/view-config-api.php';
 	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-rest-view-config-controller-7-3.php';
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-rest-autosaves-controller-7-3.php';
 	require __DIR__ . '/compat/wordpress-7.3/rest-api.php';
 
 	// Real-time collaboration.
@@ -142,6 +143,7 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/admin-color-schemes.php';
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
+require __DIR__ . '/compat/wordpress-7.3/preload.php';
 if ( ! function_exists( '_block_bindings_parse_bound_inner_blocks' ) ) {
 	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-inner-blocks.php';
 	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php';
