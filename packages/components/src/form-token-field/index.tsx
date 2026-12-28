@@ -7,7 +7,7 @@ import type {
 	ReactNode,
 } from 'react';
 import { useEffect, useRef, useState } from '@wordpress/element';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, _n, isRTL, sprintf } from '@wordpress/i18n';
 import { useDebounce, useInstanceId, usePrevious } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
 import { isShallowEqual } from '@wordpress/is-shallow-equal';
@@ -379,7 +379,11 @@ export function FormTokenField( props: FormTokenFieldProps ) {
 	function handleLeftArrowKey() {
 		let preventDefault = false;
 		if ( isInputEmpty() ) {
-			moveInputBeforePreviousToken();
+			if ( isRTL() ) {
+				moveInputAfterNextToken();
+			} else {
+				moveInputBeforePreviousToken();
+			}
 			preventDefault = true;
 		}
 
@@ -389,7 +393,11 @@ export function FormTokenField( props: FormTokenFieldProps ) {
 	function handleRightArrowKey() {
 		let preventDefault = false;
 		if ( isInputEmpty() ) {
-			moveInputAfterNextToken();
+			if ( isRTL() ) {
+				moveInputBeforePreviousToken();
+			} else {
+				moveInputAfterNextToken();
+			}
 			preventDefault = true;
 		}
 

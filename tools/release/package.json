@@ -30,13 +30,13 @@
 		"commander": "^9.2.0",
 		"cross-spawn": "^7.0.6",
 		"fast-glob": "^3.2.7",
-		"semver": "^7.5.4",
+		"semver": "^7.8.6",
 		"signal-exit": "^3.0.7",
-		"simple-git": "^4.0.2",
-		"sprintf-js": "^1.1.1"
+		"simple-git": "^4.0.2"
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.2",
+		"@types/semver": "^7.8.0",
 		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
@@ -44,8 +44,8 @@
 	},
 	"scripts": {
 		"build-plugin-zip": "node ./build-plugin-zip.mts",
-		"cherry-pick": "node ./cherry-pick.mjs",
-		"generate-php-sync-issue": "node ./generate-php-sync-issue.mjs",
+		"cherry-pick": "node ./cherry-pick.mts",
+		"generate-php-sync-issue": "node ./generate-php-sync-issue.mts",
 		"log-performance-results": "node ./log-performance-results.js",
 		"publish-to-svn": "node ./publish-to-svn.mts",
 		"test:svn": "node --test ./test-publish-to-svn.mts"
