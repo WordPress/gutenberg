@@ -74,21 +74,6 @@ function render_block_core_latest_posts( $attributes ) {
 
 	$list_items_markup = '';
 
-	/*
-	 * The text decoration skips serialization on the list wrapper, which would
-	 * paint it over the title links, so it is applied to the title links.
-	 */
-	$title_style     = '';
-	$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
-	if ( is_string( $text_decoration ) && '' !== $text_decoration ) {
-		$title_styles = wp_style_engine_get_styles(
-			array( 'typography' => array( 'textDecoration' => $text_decoration ) )
-		);
-		if ( ! empty( $title_styles['css'] ) ) {
-			$title_style = sprintf( ' style="%s"', esc_attr( $title_styles['css'] ) );
-		}
-	}
-
 	// Snapshot the current global post so it can be restored after the loop.
 	// We use have_posts()/the_post() rather than foreach so that setup_postdata()
 	// is called for each post, establishing the correct global context for
@@ -164,9 +149,8 @@ function render_block_core_latest_posts( $attributes ) {
 		}
 
 		$list_items_markup .= sprintf(
-			'<a class="wp-block-latest-posts__post-title" href="%1$s"%2$s>%3$s</a>',
+			'<a class="wp-block-latest-posts__post-title" href="%1$s">%2$s</a>',
 			esc_url( $post_link ),
-			$title_style,
 			$title
 		);
 
@@ -295,6 +279,25 @@ function render_block_core_latest_posts( $attributes ) {
 	}
 	if ( isset( $attributes['style']['elements']['link']['color']['text'] ) ) {
 		$classes[] = 'has-link-color';
+	}
+
+	/*
+	 * The text decoration skips serialization on the list wrapper, which would
+	 * paint it over the title links. It is output as a scoped rule rather than
+	 * inline so the block's link :hover styles can still override it. `:where()`
+	 * keeps it below that hover rule, while still beating Global Styles.
+	 */
+	$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
+	if ( is_string( $text_decoration ) && '' !== $text_decoration ) {
+		$unique_classname = wp_unique_id( 'wp-block-latest-posts-' );
+		$classes[]        = $unique_classname;
+		wp_style_engine_get_styles(
+			array( 'typography' => array( 'textDecoration' => $text_decoration ) ),
+			array(
+				'selector' => ".{$unique_classname} a:where(.wp-block-latest-posts__post-title)",
+				'context'  => 'block-supports',
+			)
+		);
 	}
 
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => implode( ' ', $classes ) ) );

@@ -598,6 +598,12 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 
 		$processor = new WP_HTML_Tag_Processor( $output );
 		$this->assertTrue( $processor->next_tag( 'ul' ), 'The block should render a list' );
+		$this->assertSame( 1, preg_match( '/wp-block-latest-posts-\d+/', (string) $processor->get_attribute( 'class' ), $matches ), 'The list should have a unique class name' );
+		$this->assertStringContainsString(
+			".{$matches[0]} a:where(.wp-block-latest-posts__post-title){text-decoration:line-through;}",
+			gutenberg_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) ),
+			'The text decoration should be output as a rule for the post title links'
+		);
 		$wrapper_style = (string) $processor->get_attribute( 'style' );
 		$this->assertStringNotContainsString( 'text-decoration', $wrapper_style, 'The text decoration should not be serialized on the list wrapper' );
 		$this->assertStringContainsString( 'letter-spacing:2px', $wrapper_style, 'The other typography styles should still be serialized on the list wrapper' );
@@ -605,7 +611,7 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 		$title_links = 0;
 		while ( $processor->next_tag( array( 'class_name' => 'wp-block-latest-posts__post-title' ) ) ) {
 			++$title_links;
-			$this->assertSame( 'text-decoration:line-through;', $processor->get_attribute( 'style' ), 'The text decoration should be applied to each post title link' );
+			$this->assertNull( $processor->get_attribute( 'style' ), 'The text decoration should not be inline, so link :hover styles can override it' );
 		}
 		$this->assertSame( 2, $title_links, 'Both post title links should be rendered' );
 	}
