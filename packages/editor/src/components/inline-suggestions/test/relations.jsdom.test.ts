@@ -165,4 +165,16 @@ describe( 'suggestionRelations', () => {
 		// The older change was not made on the newer one.
 		expect( suggestionRelations( value, 4 ).builtOn ).toEqual( [] );
 	} );
+
+	it( 'nests additions over the same characters by their marker order', () => {
+		const value = RichTextData.fromHTMLString(
+			`a${ mark( 'add', 10, mark( 'add', 11, 'X', 2 ), 1 ) }b`
+		);
+		const outer = suggestionRelations( value, 10 );
+		expect( outer.children.map( ( { id } ) => id ) ).toEqual( [ '11' ] );
+		expect( outer.parents ).toEqual( [] );
+		const inner = suggestionRelations( value, 11 );
+		expect( inner.children ).toEqual( [] );
+		expect( inner.parents.map( ( { id } ) => id ) ).toEqual( [ '10' ] );
+	} );
 } );

@@ -221,6 +221,17 @@ describe( 'suggestion marker kinds', () => {
 			const record = create( { html: `a${ mark( 'add', 1, 'b' ) }` } );
 			expect( canonicalizeSuggestionStack( record ) ).toBe( record );
 		} );
+
+		it( 'does not merge adjacent markers whose extra classes differ', () => {
+			const html = [ 'one', 'two' ]
+				.map(
+					( name ) =>
+						`<mark data-suggestion-id="7" data-suggestion-type="add" class="wp-suggestion-add ${ name }">x</mark>`
+				)
+				.join( '' );
+			const canonical = canonicalizeSuggestionStack( create( { html } ) );
+			expect( toHTMLString( { value: canonical } ) ).toContain( 'two' );
+		} );
 	} );
 
 	describe( 'writers', () => {

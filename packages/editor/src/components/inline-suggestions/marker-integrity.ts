@@ -20,6 +20,8 @@ import {
 	SUGGESTION_AUTHOR_ATTRIBUTE,
 	canonicalizeSuggestionStack,
 	compareSuggestionIds,
+	isSameMarker,
+	isSameSuggestion,
 	isSuggestionFormat,
 	suggestionMarkerId,
 	suggestionMarkerListsAt,
@@ -181,14 +183,7 @@ export function normalizeSuggestionMarkers< T extends { formats: any[] } >(
  * @return True for equal markers that are not one object.
  */
 function isSplitMarker( a: any, b: any ): boolean {
-	if ( a === b || ! isSuggestionFormat( a ) || a?.type !== b?.type ) {
-		return false;
-	}
-	const keys = Object.keys( a.attributes ?? {} );
-	return (
-		keys.length === Object.keys( b.attributes ?? {} ).length &&
-		keys.every( ( key ) => a.attributes[ key ] === b.attributes?.[ key ] )
-	);
+	return a !== b && isSameMarker( a, b );
 }
 
 /**
@@ -223,8 +218,10 @@ export function isCanonicalSuggestionStack( formats: any[] ): boolean {
 			return true;
 		}
 		const markers = stack.filter( isSuggestionFormat );
+		if ( markers.length < 2 ) {
+			return ! markers.length || markers[ 0 ] === stack[ 0 ];
+		}
 		return (
-			markers.length < 2 ||
 			normalizeSuggestionMarkers( { formats: [ stack ] } )
 				.formats[ 0 ] === stack
 		);
@@ -237,10 +234,11 @@ export function isCanonicalSuggestionStack( formats: any[] ): boolean {
  *
  * Characters outside the changed span map back to the previous value. Where
  * one of them lost a pending marker of some kind and gained a marker of that
- * kind the previous value did not have there, the incoming marker is the
- * swapped one and the pending marker is put back. Then the stacks are put in
- * canonical order as in `normalizeSuggestionMarkers`, without markers whose
- * id is malformed or foreign.
+ * kind the previous value did not have there, the pending marker is put
+ * back: next to the incoming marker when that one is pending too, since both
+ * peers marked those characters, and in its place otherwise. Then the stacks
+ * are put in canonical order as in `normalizeSuggestionMarkers`, without
+ * markers whose id is malformed or foreign.
  *
  * @param prev              Record before the change.
  * @param next              Record after the change.
@@ -307,8 +305,11 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 			);
 			// Pair them oldest first: a merge swaps ids one for one.
 			gained.slice( 0, lost.length ).forEach( ( swapped, i ) => {
-				restored = restored.map( ( format: any ) =>
-					format === swapped ? lost[ i ] : format
+				const kept = isPending( suggestionMarkerId( swapped ) )
+					? [ lost[ i ], swapped ]
+					: [ lost[ i ] ];
+				restored = restored.flatMap( ( format: any ) =>
+					format === swapped ? kept : [ format ]
 				);
 			} );
 		}
@@ -326,36 +327,38 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 }
 
 /**
- * The author of the newest marker a correction touches: the one peer that
- * writes it. Peers that each wrote the same correction would not converge: a
- * text CRDT keeps both copies of concurrent identical insertions, so markup
- * the correction moves would be duplicated once per peer.
+ * The one peer that writes a correction: the author of the newest marker it
+ * restores, since only a peer that saw the marker can put it back, or of the
+ * newest marker it touches when it restores none. Peers that each wrote the
+ * same correction would not converge: a text CRDT keeps both copies of
+ * concurrent identical insertions, so markup the correction moves would be
+ * duplicated once per peer.
  *
  * @param value   Value before the correction.
  * @param guarded Value after it.
  * @return The elected author's id, or null when no touched marker has one.
  */
 function correctionWriter( value: MarkerRecord, guarded: MarkerRecord ) {
-	let writer: { id: string; author: string } | null = null;
-	const consider = ( marker: any ) => {
+	type Writer = { id: string; author: string } | null;
+	const newer = ( writer: Writer, marker: any ): Writer => {
 		const id = suggestionMarkerId( marker );
 		const author = String(
 			marker.attributes?.[ SUGGESTION_AUTHOR_ATTRIBUTE ] ?? ''
 		);
-		if (
-			isWellFormedSuggestionId( id ) &&
+		return isWellFormedSuggestionId( id ) &&
 			isWellFormedSuggestionId( author ) &&
 			( ! writer || compareSuggestionIds( id, writer.id ) > 0 )
-		) {
-			writer = { id, author };
-		}
+			? { id, author }
+			: writer;
 	};
+	let touched: Writer = null;
+	let restored: Writer = null;
 	// Empty markers the correction removes shift the characters after them.
 	const replacements: any[] = ( value as any ).replacements ?? [];
 	let at = 0;
 	for ( let index = 0; index < value.text.length; index++ ) {
 		if ( isSuggestionFormat( replacements[ index ] ) ) {
-			consider( replacements[ index ] );
+			touched = newer( touched, replacements[ index ] );
 			continue;
 		}
 		const markers = ( value.formats[ index ] ?? [] ).filter(
@@ -368,10 +371,18 @@ function correctionWriter( value: MarkerRecord, guarded: MarkerRecord ) {
 			markers.length !== kept.length ||
 			markers.some( ( marker: any, i: number ) => marker !== kept[ i ] )
 		) {
-			[ ...markers, ...kept ].forEach( consider );
+			touched = [ ...markers, ...kept ].reduce( newer, touched );
+			restored = kept
+				.filter(
+					( marker: any ) =>
+						! markers.some( ( other: any ) =>
+							isSameSuggestion( other, marker )
+						)
+				)
+				.reduce( newer, restored );
 		}
 	}
-	return ( writer as { author: string } | null )?.author ?? null;
+	return ( restored ?? touched )?.author ?? null;
 }
 
 /**
@@ -393,10 +404,10 @@ function isSubsequence( a: string, b: string ): boolean {
 
 /**
  * The correction to write for a value that just reached the editor, or null
- * when it needs none. Every peer computes the same correction from the merged
- * value, and only one of them, the author of the newest marker it touches,
- * writes it. A correction that serializes to the same bytes is not written,
- * so peers never trade no-op writes.
+ * when it needs none. Every peer computes the same correction from the
+ * merged value, and only one of them writes it (see `correctionWriter`). A
+ * correction that serializes to the same bytes is not written, so peers
+ * never trade no-op writes.
  *
  * An id swap only counts when the text is unchanged, the mark of an
  * attribute merge: a local edit that changes text never swaps one pending

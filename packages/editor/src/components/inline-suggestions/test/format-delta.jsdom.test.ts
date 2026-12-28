@@ -27,6 +27,8 @@ import { resolveInlineSuggestion } from '../resolution';
 
 const BOLD = 'test/delta-bold';
 const ITALIC = 'test/delta-italic';
+const LINK = 'test/delta-link';
+const COLOR = 'test/delta-color';
 
 const mark = (
 	kind: 'add' | 'del' | 'format',
@@ -102,12 +104,32 @@ describe( 'formatting deltas', () => {
 				edit: () => null,
 			} as any );
 		}
+		if ( ! formatTypes.includes( LINK ) ) {
+			registerFormatType( LINK, {
+				title: 'Link',
+				tagName: 'a',
+				className: null,
+				attributes: { url: 'href' },
+				edit: () => null,
+			} as any );
+		}
+		if ( ! formatTypes.includes( COLOR ) ) {
+			registerFormatType( COLOR, {
+				title: 'Color',
+				tagName: 'span',
+				className: 'test-delta-color',
+				attributes: { style: 'style', class: 'class' },
+				edit: () => null,
+			} as any );
+		}
 	} );
 
 	afterAll( () => {
 		unregisterSuggestionFormats();
 		unregisterFormatType( BOLD );
 		unregisterFormatType( ITALIC );
+		unregisterFormatType( LINK );
+		unregisterFormatType( COLOR );
 	} );
 
 	describe( 'computing a delta', () => {
@@ -299,6 +321,163 @@ describe( 'formatting deltas', () => {
 				`ab${ mark( 'add', 3, 'cd' ) }e`
 			);
 		} );
+	} );
+
+	describe( 'a formatting change that replaces another of its type', () => {
+		const link = ( url: string ) => ( {
+			type: LINK,
+			attributes: { url },
+		} );
+		// The post links "word" to /x. A (id 1) changes the link to /y, B
+		// (id 2) changes A's to /z.
+		const replaced = () => ( {
+			value: rtd(
+				mark(
+					'format',
+					1,
+					mark( 'format', 2, '<a href="/z">word</a>' )
+				)
+			),
+			deltas: {
+				'1': [
+					{
+						offset: 0,
+						length: 4,
+						added: [ link( '/y' ) ],
+						removed: [ link( '/x' ) ],
+					},
+				],
+				'2': [
+					{
+						offset: 0,
+						length: 4,
+						added: [ link( '/z' ) ],
+						removed: [ link( '/y' ) ],
+					},
+				],
+			} as Record< string, FormatDelta >,
+		} );
+
+		it( 'replaces what is below it once the older change is rejected', () => {
+			const { value, deltas } = replaced();
+			const effect = decide( value, deltas, 1, 'reject' );
+			expect( effect.value.toHTMLString() ).toBe(
+				mark( 'format', 2, '<a href="/z">word</a>' )
+			);
+			const { delta, beforeHTML } = effect.formatRevisions.get( '2' )!;
+			expect( beforeHTML ).toBe( '<a href="/x">word</a>' );
+			expect( delta ).toEqual( [
+				{
+					offset: 0,
+					length: 4,
+					added: [ link( '/z' ) ],
+					removed: [ link( '/x' ) ],
+				},
+			] );
+			for ( const [ decision, url ] of [
+				[ 'accept', '/z' ],
+				[ 'reject', '/x' ],
+			] as const ) {
+				expect(
+					decide(
+						effect.value,
+						{ '2': delta },
+						2,
+						decision
+					).value.toHTMLString()
+				).toBe( `<a href="${ url }">word</a>` );
+			}
+		} );
+
+		it( 'settles the older change when the newer one is accepted first', () => {
+			const { value, deltas } = replaced();
+			const effect = decide( value, deltas, 2, 'accept' );
+			expect( effect.value.toHTMLString() ).toBe(
+				'<a href="/z">word</a>'
+			);
+			expect( effect.affected.get( '1' ) ).toBe( 'emptied' );
+		} );
+	} );
+
+	it( 'keeps attributes no format type declares when deciding another change', () => {
+		// Two links that differ only in an undeclared attribute, next to a
+		// word whose bold is being decided.
+		const links =
+			'<a href="/x" data-label="one">b</a><a href="/x" data-label="two">c</a>';
+		const value = rtd(
+			`${ mark( 'format', 1, '<strong>a</strong>' ) }${ links }`
+		);
+		const effect = decide(
+			value,
+			{ '1': [ { offset: 0, length: 1, added: [ bold ], removed: [] } ] },
+			1,
+			'reject'
+		);
+		expect( effect.value.toHTMLString() ).toBe(
+			rtd( `a${ links }` ).toHTMLString()
+		);
+	} );
+
+	it( 'records a change to an attribute no format type declares', () => {
+		const prev = rtd( '<strong data-x="1">a</strong>' );
+		const next = rtd( '<strong data-x="2">a</strong>' );
+		expect( computeFormatDelta( prev, next, [ 0 ] ) ).toEqual( [
+			{
+				offset: 0,
+				length: 1,
+				added: [
+					{ type: BOLD, unregisteredAttributes: { 'data-x': '2' } },
+				],
+				removed: [
+					{ type: BOLD, unregisteredAttributes: { 'data-x': '1' } },
+				],
+			},
+		] );
+	} );
+
+	it( 'reverts a format whose stored copy lost an unsafe attribute', () => {
+		const value = rtd(
+			mark( 'format', 1, '<strong data-x="javascript:1">a</strong>' )
+		);
+		const delta = computeFormatDelta( rtd( 'a' ), value, [ 0 ] );
+		expect(
+			decide( value, { '1': delta }, 1, 'reject' ).value.toHTMLString()
+		).toBe( 'a' );
+	} );
+
+	it( 'reverts a color, whose style is CSS and not a URL', () => {
+		const value = rtd(
+			`a${ mark(
+				'format',
+				1,
+				'<span style="background-color:transparent;color:#f00" class="test-delta-color">bc</span>'
+			) }d`
+		);
+		const delta = computeFormatDelta( rtd( 'abcd' ), value, [ 1, 2 ] );
+		expect( sanitizeFormatDelta( delta ) ).toEqual( delta );
+		expect(
+			decide( value, { '1': delta }, 1, 'reject' ).value.toHTMLString()
+		).toBe( 'abcd' );
+	} );
+
+	it( 'drops a style that loads a resource', () => {
+		const color = ( style: string ) => [
+			{
+				offset: 0,
+				length: 1,
+				added: [ { type: COLOR, attributes: { style } } ],
+				removed: [],
+			},
+		];
+		for ( const style of [
+			'background:url(https://example.com/x)',
+			'background:u\\72l(x)',
+			'color:red}body{color:blue',
+		] ) {
+			expect( sanitizeFormatDelta( color( style ) )![ 0 ].added ).toEqual(
+				[ { type: COLOR } ]
+			);
+		}
 	} );
 
 	it( 'falls back to the recorded original when a delta is unknown', () => {
