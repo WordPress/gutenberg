@@ -323,6 +323,18 @@ export default function TransformPanel( {
 					<Fieldset.Root>
 						<Fieldset.Legend>{ __( 'Scale' ) }</Fieldset.Legend>
 						<Stack direction="row" align="center" gap="md">
+							<RangeControl
+								className="block-editor-global-styles-unit-range-control__slider"
+								label={ __( 'Scale' ) }
+								hideLabelFromVision
+								value={ scale }
+								min={ 0 }
+								max={ SCALE_SLIDER_MAX }
+								step={ SCALE_STEP }
+								initialPosition={ 1 }
+								withInputField={ false }
+								onChange={ setScale }
+							/>
 							<NumberControl
 								className="block-editor-global-styles-unit-range-control__input"
 								label={ __( 'Scale' ) }
@@ -335,18 +347,6 @@ export default function TransformPanel( {
 								placeholder="1"
 								onChange={ onScaleInputChange }
 								__unstableStateReducer={ stepFromUnscaled }
-							/>
-							<RangeControl
-								className="block-editor-global-styles-unit-range-control__slider"
-								label={ __( 'Scale' ) }
-								hideLabelFromVision
-								value={ scale }
-								min={ 0 }
-								max={ SCALE_SLIDER_MAX }
-								step={ SCALE_STEP }
-								initialPosition={ 1 }
-								withInputField={ false }
-								onChange={ setScale }
 							/>
 						</Stack>
 					</Fieldset.Root>

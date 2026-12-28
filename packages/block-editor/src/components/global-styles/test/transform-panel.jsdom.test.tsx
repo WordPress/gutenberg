@@ -759,4 +759,24 @@ describe( 'TransformPanel scale', () => {
 			transform: { scale: undefined },
 		} );
 	} );
+
+	it( 'renders sliders before inputs for rotation, offsets, and scale', () => {
+		render(
+			<TransformPanel
+				value={ {} }
+				settings={ {
+					transform: { rotate: true, translate: true, scale: true },
+				} }
+				onChange={ vi.fn() }
+			/>
+		);
+
+		for ( const name of [ 'Rotation', 'X offset', 'Y offset', 'Scale' ] ) {
+			const slider = screen.getByRole( 'slider', { name } );
+			const input = screen.getByRole( 'spinbutton', { name } );
+			expect( slider.compareDocumentPosition( input ) ).toBe(
+				Node.DOCUMENT_POSITION_FOLLOWING
+			);
+		}
+	} );
 } );

@@ -402,6 +402,17 @@ function GridLayoutMinimumWidthControl( {
 			<Stack direction="column" gap="md">
 				<Flex gap={ 4 }>
 					<FlexItem isBlock>
+						<RangeControl
+							onChange={ handleSliderChange }
+							value={ quantity || 0 }
+							min={ 0 }
+							max={ RANGE_CONTROL_MAX_VALUES[ unit ] || 600 }
+							withInputField={ false }
+							label={ __( 'Minimum column width' ) }
+							hideLabelFromVision
+						/>
+					</FlexItem>
+					<FlexItem isBlock>
 						<UnitControl
 							onChange={ ( newValue ) => {
 								onChange( {
@@ -415,17 +426,6 @@ function GridLayoutMinimumWidthControl( {
 							value={ value as string | undefined }
 							units={ units }
 							min={ 0 }
-							label={ __( 'Minimum column width' ) }
-							hideLabelFromVision
-						/>
-					</FlexItem>
-					<FlexItem isBlock>
-						<RangeControl
-							onChange={ handleSliderChange }
-							value={ quantity || 0 }
-							min={ 0 }
-							max={ RANGE_CONTROL_MAX_VALUES[ unit ] || 600 }
-							withInputField={ false }
 							label={ __( 'Minimum column width' ) }
 							hideLabelFromVision
 						/>
