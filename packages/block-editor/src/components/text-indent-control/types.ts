@@ -24,10 +24,6 @@ export interface TextIndentControlProps extends Omit<
 	 */
 	__unstableInputWidth?: UnitControlProps[ '__unstableInputWidth' ];
 	/**
-	 * Whether to show the slider control.
-	 */
-	withSlider?: boolean;
-	/**
 	 * Whether to add bottom margin below the control.
 	 */
 	hasBottomMargin?: boolean;

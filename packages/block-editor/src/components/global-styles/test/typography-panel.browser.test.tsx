@@ -470,13 +470,9 @@ describe( 'TypographyPanel — inheritedValue round-trip', () => {
 
 			await renderPanel( { inheritedValue } );
 
-			// `TextIndentControl` in `withSlider` mode renders both a
-			// UnitControl number input AND a RangeControl slider with
-			// the same label, so we target the spinbutton role to
-			// pick the UnitControl input specifically. The inherited
-			// value is rendered as the control's value (parsed quantity),
-			// so the unit selector reflects the inherited unit and the
-			// stepper starts from it; it is committed to local only on
+			// The inherited value is rendered as the control's value (parsed
+			// quantity), so the unit selector reflects the inherited unit and
+			// the stepper starts from it; it is committed to local only on
 			// user change.
 			const indentInput = screen.getByRole( 'spinbutton', {
 				name: /line indent/i,

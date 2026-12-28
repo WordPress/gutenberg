@@ -1171,7 +1171,6 @@ export default function TypographyPanel( {
 						value={ localTextIndent ?? inheritedTextIndent }
 						onChange={ setTextIndentValue }
 						__unstableInputWidth="auto"
-						withSlider
 						hasBottomMargin={ isGlobalStyles }
 						placeholder={
 							isTextIndentPlaceholder
