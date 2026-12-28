@@ -681,8 +681,8 @@ stateDiagram-v2
   T --> P: redo brings the anchor back
   A --> AU: Accept again
   R --> RU: Reject again
-  A --> P: Reopen
-  R --> P: Reopen
+  A --> P: Reopen, while still in the post
+  R --> P: Reopen, while still in the post
   O --> P: Reopen
 ```
 
@@ -800,10 +800,10 @@ In the notes sidebar, a suggestion thread renders:
 | provisional | yes | Accept / Reject, and "{Name} accepted this suggestion, but the post was not saved." |
 | provisional | no | "Accepted" (or "Rejected"), and "Save the post to keep this decision." |
 | `applied` / `rejected` | yes | "Accepted, but the change is not in the post." (or "Rejected, but the suggestion is still in the post."), with Accept again, Reject again and Reopen |
-| `applied` / `rejected` | no | "Accepted" (or "Rejected") |
+| `applied` / `rejected` | no | "Accepted" (or "Rejected"), without Reopen |
 | `outdated` | no | "No longer applies - the text was removed." (the block was removed, or the block changed, for block suggestions), with Reopen |
 
-Reopen, from the card or the note's menu, writes `hold` and `pending` together, so a reopened suggestion offers its decision again. The note's menu offers neither Edit nor Delete on a suggestion. Trashing the note would leave its marker in the content with no card to decide it from, so Reject is the way to withdraw one; and the card states the proposal, so text written into the note itself would read as an ordinary note left behind once the suggestion is decided. With nothing left to offer, a pending suggestion's card shows no Actions button. Replies carry the discussion, and can still be edited and deleted.
+Reopen, from the card or the note's menu, writes `hold` and `pending` together, so a reopened suggestion offers its decision again. It is not offered once a decision is saved and the anchor is gone from the post: there is nothing left to accept, so an accepted suggestion could only end up marked as rejected while its change stayed. A reply to such a note is added without reopening it. The note's menu offers neither Edit nor Delete on a suggestion. Trashing the note would leave its marker in the content with no card to decide it from, so Reject is the way to withdraw one; and the card states the proposal, so text written into the note itself would read as an ordinary note left behind once the suggestion is decided. With nothing left to offer, a pending suggestion's card shows no Actions button. Replies carry the discussion, and can still be edited and deleted.
 
 ## Real-time collaboration
 

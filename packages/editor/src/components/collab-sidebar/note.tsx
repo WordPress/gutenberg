@@ -17,6 +17,7 @@ import { NoteCard } from './note-card';
 import { NoteForm } from './note-form';
 import SuggestionActions, {
 	SuggestionActionButtons,
+	useIsSuggestionSettled,
 	useSuggestionDecision,
 } from './suggestion-actions';
 import { NoteReactions } from './reactions/note-reactions';
@@ -121,6 +122,7 @@ export function Note( {
 	const suggestionDecision = useSuggestionDecision(
 		hasSuggestionPayload ? note : null
 	);
+	const isSuggestionSettled = useIsSuggestionSettled( note );
 	const canResolve = note.parent === 0 && ! hasSuggestionPayload;
 	const isReviewableSuggestion =
 		note.parent === 0 && hasSuggestionPayload && isSuggestionModeEnabled();
@@ -148,11 +150,12 @@ export function Note( {
 		{
 			id: 'reopen',
 			title: _x( 'Reopen', 'Reopen note' ),
-			// A decided suggestion can be reopened too; its own Accept and
-			// Reject replace Resolve, but not Reopen. Only with the
-			// experiment on, like every other decision on a suggestion.
+			// A decided suggestion can be reopened too, unless its decision
+			// is saved and nothing is left in the post to accept. Only with
+			// the experiment on, like every other decision on a suggestion.
 			isEligible: ( { status } ) =>
-				( canResolve || isReviewableSuggestion ) &&
+				( canResolve ||
+					( isReviewableSuggestion && ! isSuggestionSettled ) ) &&
 				hasResolved( status ),
 			onClick: () => onEditNote( note, { status: 'hold' } ),
 		},
@@ -267,7 +270,7 @@ export function Note( {
 					onClick={ onResolve }
 				/>
 			) }
-			{ /* A pending suggestion has no menu actions of its own. */ }
+			{ /* A pending or settled suggestion has no menu actions. */ }
 			{ isSelected &&
 				( ! isReviewableSuggestion || availableItems.length > 0 ) && (
 					<NoteActionsMenu
