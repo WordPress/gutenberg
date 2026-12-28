@@ -1634,7 +1634,7 @@ describe( 'grouped structural decisions (block replacement)', () => {
 	function createStubCoreStore(
 		comments: Record< string, any >,
 		saves: any[],
-		control: { failNextSave: boolean }
+		control: { failNextSave: boolean; failSaveOf?: number }
 	) {
 		return createReduxStore( 'core', {
 			reducer: ( state = {} ) => state,
@@ -1642,7 +1642,10 @@ describe( 'grouped structural decisions (block replacement)', () => {
 				saveEntityRecord:
 					( kind: any, name: any, record: any ) =>
 					( { dispatch }: { dispatch: any } ) => {
-						if ( control.failNextSave ) {
+						if (
+							control.failNextSave ||
+							control.failSaveOf === record.id
+						) {
 							control.failNextSave = false;
 							throw new Error( 'Server rejected the update.' );
 						}
@@ -1710,7 +1713,9 @@ describe( 'grouped structural decisions (block replacement)', () => {
 			},
 		};
 		const saves: any[] = [];
-		const control = { failNextSave: false };
+		const control: { failNextSave: boolean; failSaveOf?: number } = {
+			failNextSave: false,
+		};
 
 		const registry = createRegistry();
 		registry.register( noticesStore );
@@ -1846,6 +1851,31 @@ describe( 'grouped structural decisions (block replacement)', () => {
 		// there for the user to decide on again.
 		expect( blockEditor.getBlock( removed.clientId ) ).toBeTruthy();
 		expect( saves ).toEqual( [] );
+	} );
+
+	it( 'does not report success when the other half fails to save', async () => {
+		const { registry, control, removed, inserted, insertOp, getProvider } =
+			setup();
+		control.failSaveOf = 11;
+
+		await act( async () => {
+			await getProvider().applySuggestion( {
+				commentId: 12,
+				clientId: inserted.clientId,
+				payload: payloadFor( insertOp ),
+			} );
+		} );
+
+		// The removal is still there to decide on.
+		expect(
+			registry.select( blockEditorStore ).getBlock( removed.clientId )
+		).toBeTruthy();
+		expect(
+			registry
+				.select( noticesStore )
+				.getNotices()
+				.map( ( { status } ) => status )
+		).toEqual( [ 'error' ] );
 	} );
 
 	it( 'leaves an ungrouped structural suggestion alone', async () => {
