@@ -7,7 +7,9 @@ import {
 } from '@wordpress/ui';
 import type { ValidatedControlProps } from './types';
 
-type ComboboxControlProps = React.ComponentProps< typeof ComboboxControl >;
+type ComboboxControlProps = React.ComponentProps<
+	typeof ComboboxControl< string >
+>;
 
 type ValidatedComboboxControlProps = Omit<
 	ComboboxControlProps,

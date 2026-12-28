@@ -37,9 +37,8 @@ const transforms = {
 						const element = createElement( document, content! );
 						// Remove any HTML tags.
 						const text = element.innerText || '';
-						// Get first url.
+						// Get the link settings.
 						const link = element.querySelector( 'a' );
-						const url = link?.getAttribute( 'href' );
 						// Create singular button in the buttons block.
 						return createBlock( 'core/button', {
 							...attributes,
@@ -51,7 +50,10 @@ const transforms = {
 								} )
 							),
 							text,
-							url,
+							url: link?.getAttribute( 'href' ),
+							linkTarget:
+								link?.getAttribute( 'target' ) ?? undefined,
+							rel: link?.getAttribute( 'rel' ) ?? undefined,
 						} );
 					} )
 				),
