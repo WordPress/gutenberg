@@ -120,6 +120,13 @@ function setup( suggestion: any ) {
 		provider: () => provider,
 		saves,
 		control,
+		// Leaves the block linked to Bob's note only.
+		unlink: () =>
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( block.clientId, {
+					metadata: { noteId: [ 15 ], suggestion },
+				} ),
 		// A peer's change to the block's suggestion, as sync delivers it.
 		receiveSuggestion: ( next: any ) =>
 			registry
@@ -300,6 +307,58 @@ describe( 'decisions on block suggestions from several authors', () => {
 				} );
 			} );
 			expect( order() ).not.toContain( block.clientId );
+		} );
+	} );
+
+	describe( 'rejecting without a client id', () => {
+		const rejected = [
+			expect.objectContaining( {
+				id: 12,
+				meta: expect.objectContaining( {
+					_wp_suggestion_status: 'rejected-unsaved',
+				} ),
+			} ),
+		];
+
+		it( 'drops the proposal from the block linked to the note', async () => {
+			const { attributes, provider, saves } = setup( anneLevel3 );
+			await act( async () => {
+				await provider().rejectSuggestion( {
+					commentId: 12,
+					payload: levelTo( 3 ),
+				} );
+			} );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+			expect( saves ).toEqual( rejected );
+		} );
+
+		it( 'removes the suggested block linked to the note', async () => {
+			const { block, order, provider, saves } = setup( {
+				type: 'pending-insert',
+				authorId: ANNE,
+				commentId: 12,
+			} );
+			await act( async () => {
+				await provider().rejectSuggestion( {
+					commentId: 12,
+					payload: insertPayload( block.clientId ),
+				} );
+			} );
+			expect( order() ).not.toContain( block.clientId );
+			expect( saves ).toEqual( rejected );
+		} );
+
+		it( 'still closes the note when no block is linked to it', async () => {
+			const { attributes, provider, saves, unlink } = setup( bobLevel4 );
+			unlink();
+			await act( async () => {
+				await provider().rejectSuggestion( {
+					commentId: 12,
+					payload: levelTo( 3 ),
+				} );
+			} );
+			expect( attributes().metadata.suggestion ).toEqual( bobLevel4 );
+			expect( saves ).toEqual( rejected );
 		} );
 	} );
 
