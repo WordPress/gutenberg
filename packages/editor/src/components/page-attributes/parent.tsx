@@ -219,13 +219,8 @@ export function PageAttributesParent() {
 			className="editor-page-attributes__parent"
 			label={ __( 'Parent' ) }
 			help={ __( 'Choose a parent page.' ) }
-			value={ parentPostId as string | undefined }
-			options={
-				parentOptions as unknown as {
-					value: string;
-					label: string;
-				}[]
-			}
+			value={ parentPostId }
+			options={ parentOptions }
 			onFilterValueChange={ debounce(
 				handleKeydown as ( ...args: unknown[] ) => void,
 				300
