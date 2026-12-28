@@ -31,6 +31,7 @@ import {
 } from '../resolution';
 
 const BOLD = 'test/resolution-bold';
+const ITALIC = 'test/resolution-italic';
 
 const mark = (
 	kind: 'add' | 'del' | 'format',
@@ -79,11 +80,22 @@ describe( 'resolving nested suggestions', () => {
 				edit: () => null,
 			} as any );
 		}
+		if (
+			! ( select( richTextStore as any ) as any ).getFormatType( ITALIC )
+		) {
+			registerFormatType( ITALIC, {
+				title: 'Italic',
+				tagName: 'em',
+				className: null,
+				edit: () => null,
+			} as any );
+		}
 	} );
 
 	afterAll( () => {
 		unregisterSuggestionFormats();
 		unregisterFormatType( BOLD );
+		unregisterFormatType( ITALIC );
 	} );
 
 	describe( 'per-kind accept and reject', () => {
@@ -211,6 +223,36 @@ describe( 'resolving nested suggestions', () => {
 			} );
 			expect( effect.restored ).toBe( true );
 			expect( effect.value.toHTMLString() ).not.toContain( '<strong>' );
+		} );
+
+		it( 'does not restore an original over another formatting change', () => {
+			// 1 bolds "word", 2 makes it italic, and 2's delta is unknown.
+			const value = rtd(
+				mark(
+					'format',
+					1,
+					mark( 'format', 2, '<strong><em>word</em></strong>' )
+				)
+			);
+			const delta = [
+				{
+					offset: 0,
+					length: 4,
+					added: [ { type: BOLD } ],
+					removed: [],
+				},
+			];
+			const effect = resolveInlineSuggestion( value, {
+				id: 1,
+				suggestionType: 'format',
+				decision: 'reject',
+				beforeHTML: 'word',
+				formatDeltas: ( id ) => ( id === '1' ? delta : null ),
+			} );
+			expect( effect.restored ).toBe( false );
+			expect( effect.value.toHTMLString() ).toBe(
+				mark( 'format', 2, '<strong><em>word</em></strong>' )
+			);
 		} );
 
 		it( 'shrinks a deletion that spans plain text and a rejected addition', () => {

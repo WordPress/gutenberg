@@ -280,7 +280,7 @@ describe( 'planEditMarkers', () => {
 		const next = rtd( '' );
 		expect( planEditMarkers( prev, next, { authorId: 2 } ) ).toEqual( {
 			kind: 'delete',
-			actions: [ { type: 'remove-add', id: '8' } ],
+			actions: [ { type: 'remove-add', id: '8', start: 0, end: 3 } ],
 		} );
 	} );
 
@@ -451,6 +451,27 @@ describe( 'widenReplaceToWords', () => {
 	} );
 } );
 
+describe( 'widenReplaceToWords at the cap', () => {
+	it.each( [
+		[ 'start', '\u{10428}'.repeat( 30 ) + 'x', 'z'.repeat( 70 ) ],
+		[ 'end', 'z'.repeat( 70 ), 'x' + '\u{10428}'.repeat( 30 ) ],
+	] )( 'keeps a surrogate pair whole at the %s', ( _, before, after ) => {
+		const prev = before + 'a' + after;
+		const next = before + 'b' + after;
+		const edit = widenReplaceToWords(
+			prev,
+			next,
+			analyzeTextEdit( prev, next )
+		);
+		// A lone surrogate does not survive encoding.
+		for ( const text of [ edit.removedText, edit.insertedText ] ) {
+			expect( encodeURIComponent( text ) ).toBeTruthy();
+			expect( text.length ).toBeLessThanOrEqual( 81 );
+		}
+		expect( edit.removedText.length ).toBeGreaterThan( 70 );
+	} );
+} );
+
 describe( 'applyEditPlan', () => {
 	beforeAll( () => {
 		registerSuggestionFormat();
@@ -531,6 +552,17 @@ describe( 'applyEditPlan', () => {
 		const result = applyEditPlan( prev, actions, { authorId: 2 } );
 		expect( findSuggestionRange( result, 8 ) ).toBeNull();
 		expect( result.toHTMLString() ).not.toContain( 'gone' );
+	} );
+
+	it( 'removes only the deleted part of the author own addition', () => {
+		const prev = rtd( 'keep ' + add( 8, 'abc', 2 ) );
+		const { actions } = planEditMarkers( prev, rtd( 'keep ac' ), {
+			authorId: 2,
+		} );
+		const result = applyEditPlan( prev, actions, { authorId: 2 } );
+		expect( result.toHTMLString() ).toBe(
+			rtd( 'keep ' + add( 8, 'ac', 2 ) ).toHTMLString()
+		);
 	} );
 
 	it( 'applies a widened correction as one whole-word replacement', () => {

@@ -132,12 +132,25 @@ describe( 'marker integrity', () => {
 			const prev = create( { html: `a${ mark( 'del', 5, 'bc' ) }d` } );
 			const next = create( { html: `a${ mark( 'del', 9, 'bc' ) }d` } );
 			const guarded = guardMarkerIntegrity( prev, next, {
-				isPending: pending( '5', '9' ),
+				isPending: pending( '5' ),
 			} );
 			expect( guarded ).not.toBe( next );
 			const value = new RichTextData( guarded as any );
 			expect( findSuggestionText( value, 5 ) ).toBe( 'bc' );
 			expect( findSuggestionText( value, 9 ) ).toBe( '' );
+		} );
+
+		it( 'keeps both markers when the one that replaced it is pending too', () => {
+			const prev = create( { html: `a${ mark( 'del', 5, 'bc' ) }d` } );
+			const next = create( { html: `a${ mark( 'del', 9, 'bc' ) }d` } );
+			const value = new RichTextData(
+				guardMarkerIntegrity( prev, next, {
+					isPending: pending( '5', '9' ),
+				} ) as any
+			);
+			expect( value.toHTMLString() ).toBe(
+				`a${ mark( 'del', 5, mark( 'del', 9, 'bc' ) ) }d`
+			);
 		} );
 
 		it( 'lets a resolved marker’s characters go to the newer one', () => {
@@ -305,6 +318,44 @@ describe( 'marker integrity', () => {
 				);
 			} );
 
+			it( 'lets the author of a displaced marker put it back, once', () => {
+				// Users 1 and 2 deleted the same words; the merge kept only
+				// user 2's id. User 3 saw user 1's deletion as well.
+				const mine = create( {
+					html: `a${ mark( 'del', 5, 'bc', 1 ) }d`,
+				} );
+				const theirs = create( {
+					html: `a${ mark( 'del', 9, 'bc', 2 ) }d`,
+				} );
+				const guardAll = ( befores: any[], value: any ) =>
+					befores.map( ( before, peer ) =>
+						guardSyncedValue( before, value, {
+							isPending: pending,
+							userId: String( peer + 1 ),
+						} )
+					);
+				const corrections = guardAll( [ mine, theirs, mine ], theirs );
+				expect( corrections.map( Boolean ) ).toEqual( [
+					true,
+					false,
+					false,
+				] );
+				const both = `a${ mark(
+					'del',
+					5,
+					mark( 'del', 9, 'bc', 2 ),
+					1
+				) }d`;
+				expect( htmlOf( corrections[ 0 ] ) ).toBe( both );
+				// No peer answers the correction with another.
+				expect(
+					guardAll(
+						[ corrections[ 0 ], theirs, theirs ],
+						create( { html: both } )
+					)
+				).toEqual( [ null, null, null ] );
+			} );
+
 			it( 'lets every peer write a correction that only deletes markup', () => {
 				const value = create( {
 					html: `a${ mark( 'del', 9, '', 4 ) }d`,
@@ -326,6 +377,20 @@ describe( 'marker integrity', () => {
 				html: `a${ mark( 'del', 5, 'b' ) }${ mark( 'del', 5, 'c' ) }d`,
 			} );
 			expect( isCanonicalSuggestionStack( split.formats ) ).toBe( false );
+		} );
+
+		it( 'flags a lone marker nested inside another format', () => {
+			const value = create( {
+				html: `<b>${ mark( 'add', 5, 'x' ) }</b>`,
+			} );
+			expect( isCanonicalSuggestionStack( value.formats ) ).toBe( false );
+			expect(
+				new RichTextData(
+					guardSyncedValue( undefined, value, {
+						isPending: () => true,
+					} ) as any
+				).toHTMLString()
+			).toBe( mark( 'add', 5, '<b>x</b>' ) );
 		} );
 
 		it( 'accepts a marker another marker fragments', () => {
