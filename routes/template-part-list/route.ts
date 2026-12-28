@@ -23,7 +23,7 @@ export const route = {
 			throw notFound();
 		}
 	},
-	title: () => __( 'Template Parts' ),
+	title: () => __( 'Template parts' ),
 	async canvas( context: {
 		params: {
 			area: string;
