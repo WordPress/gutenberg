@@ -337,6 +337,35 @@ describe( 'ComboboxControl Enter key', () => {
 		expect( input ).toHaveValue( 'Greenwichx' );
 	} );
 
+	it( 'submits a parent form only when the list is closed', async () => {
+		const user = userEvent.setup();
+		const onSubmit = vi.fn( ( event: { preventDefault: () => void } ) =>
+			event.preventDefault()
+		);
+		const onChange = vi.fn();
+		render(
+			<form onSubmit={ onSubmit }>
+				<ComboboxControl
+					options={ timezones }
+					label={ defaultLabelText }
+					onChange={ onChange }
+				/>
+				<button type="submit">Submit</button>
+			</form>
+		);
+		const input = getInput( defaultLabelText );
+
+		// The first Enter selects the option and closes the list.
+		await user.type( input, 'Greenwich{Enter}' );
+		expect( onChange ).toHaveBeenCalledTimes( 1 );
+		expect( onSubmit ).not.toHaveBeenCalled();
+		expect( input ).toHaveAttribute( 'aria-expanded', 'false' );
+
+		await user.keyboard( '{Enter}' );
+		expect( onSubmit ).toHaveBeenCalledTimes( 1 );
+		expect( onChange ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'does not select a suggestion after Escape closes the list', async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();

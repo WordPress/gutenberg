@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   `ComboboxControl`: Enter selects an option only while the suggestions list shows it. Before, Enter could select an option the user could not see: one highlighted for earlier input when no option matched, or one picked while the list was closed or loading ([#88059](https://github.com/WordPress/gutenberg/pull/88059)).
+-   `ComboboxControl`: Enter selects an option only while the suggestions list shows it. Before, Enter could select an option the user could not see: one highlighted for earlier input when no option matched, or one picked while the list was closed or loading. Inside a form, Enter now submits the form while the list is closed, as it does in a plain text input ([#88059](https://github.com/WordPress/gutenberg/pull/88059)).
 
 ### Internal
 
