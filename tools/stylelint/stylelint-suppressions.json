@@ -586,7 +586,7 @@
 	},
 	"packages/components/src/circular-option-picker/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 2
+			"count": 1
 		}
 	},
 	"packages/components/src/color-palette/style.scss": {
@@ -913,7 +913,7 @@
 	},
 	"packages/block-editor/src/components/default-block-appender/content.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 5
+			"count": 4
 		}
 	},
 	"packages/block-editor/src/components/global-styles/style.scss": {

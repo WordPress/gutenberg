@@ -4,7 +4,7 @@
  *
  * Block notes (and the base note REST controller) graduated to WordPress 6.9
  * core. Suggestions - a note that carries a `_wp_suggestion` payload describing
- * a proposed edit - are a WordPress 7.3 feature layered on top, so only the
+ * a proposed edit - are an experimental feature layered on top, so only the
  * suggestion-specific behavior lives here as a thin subclass of the comments
  * controller. It extends the 7.2 controller rather than core's, so registering
  * it keeps note reactions working.
@@ -25,14 +25,13 @@
  *     unless the request sets a status.
  *
  * @package gutenberg
- * @since   7.3.0
  */
 
-if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 'Gutenberg_REST_Comment_Controller_7_3' ) ) {
+if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 'Gutenberg_REST_Suggestion_Comment_Controller' ) ) {
 	/**
-	 * Core class to manage suggestion edits on note comments via the REST API.
+	 * Manages suggestion edits on note comments via the REST API.
 	 */
-	class Gutenberg_REST_Comment_Controller_7_3 extends Gutenberg_REST_Comment_Controller_7_2 {
+	class Gutenberg_REST_Suggestion_Comment_Controller extends Gutenberg_REST_Comment_Controller_7_2 {
 
 		/**
 		 * Validates an incoming request's `_wp_suggestion` meta before any
@@ -198,7 +197,7 @@ add_action(
 	function () {
 		// Core registers its routes on `rest_api_init` at priority 99, so this
 		// subclass registers first and its handlers are matched before core's.
-		$controller = new Gutenberg_REST_Comment_Controller_7_3();
+		$controller = new Gutenberg_REST_Suggestion_Comment_Controller();
 		$controller->register_routes();
 	},
 	11
