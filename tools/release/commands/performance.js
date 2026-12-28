@@ -211,17 +211,19 @@ async function runTestSuite( testSuite, testRunnerDir, runKey, saveTraces ) {
  * | 123 | 456 | Yes |
  * | 777 | 999 | No  |
  *
- * @param {Array<Object>} rows Table rows.
+ * A row without a value for one of the headers gets an empty cell there.
+ *
+ * @param {string[]}                      headers Column headers, in order.
+ * @param {Array<Record<string, string>>} rows    Table rows, keyed by header.
  * @return {string} Markdown table content.
  */
-function formatAsMarkdownTable( rows ) {
+function formatAsMarkdownTable( headers, rows ) {
 	let result = '';
 
 	if ( ! rows.length ) {
 		return result;
 	}
 
-	const headers = Object.keys( rows[ 0 ] );
 	for ( const header of headers ) {
 		result += `| ${ header } `;
 	}
@@ -232,8 +234,8 @@ function formatAsMarkdownTable( rows ) {
 	result += '|\n';
 
 	for ( const row of rows ) {
-		for ( const value of Object.values( row ) ) {
-			result += `| ${ value } `;
+		for ( const header of headers ) {
+			result += `| ${ row[ header ] ?? '' } `;
 		}
 		result += '|\n';
 	}
@@ -741,7 +743,13 @@ async function runPerformanceTests( branches, options ) {
 		}
 
 		summaryMarkdown += `**${ testSuite }**\n\n`;
-		summaryMarkdown += `${ formatAsMarkdownTable( rows ) }\n`;
+		// Every row names its columns, so a metric missing on one branch leaves
+		// an empty cell instead of moving the other branch's value into it.
+		const headers = [ 'Metric', ...branches ];
+		if ( branches.length === 2 ) {
+			headers.push( '% Change' );
+		}
+		summaryMarkdown += `${ formatAsMarkdownTable( headers, rows ) }\n`;
 	}
 
 	fs.writeFileSync(
@@ -751,5 +759,6 @@ async function runPerformanceTests( branches, options ) {
 }
 
 module.exports = {
+	formatAsMarkdownTable,
 	runPerformanceTests,
 };
