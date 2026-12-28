@@ -4,10 +4,12 @@
 
 ### Enhancements
 
+-   `Avatar`: Add a `loading` prop, so images outside the viewport can load lazily ([#89028](https://github.com/WordPress/gutenberg/pull/89028)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for overlay, `Card`, and `EmptyState` titles, and for the month titles in `Calendar` and `RangeCalendar`. `Card` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Bug Fixes
 
+-   `Tabs`: Use the `--wpds-border-width-sm` token for the selection indicator width instead of the focus ring width, so it is 2px at every screen resolution ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
 -   `Link`, `Menu.LinkItem`: Remove the new-tab indicator and notice when `target` is `"_self"`, `"_parent"`, or `"_top"`, even with `openInNewTab`. Keep the notice as the accessible description when the link has an `aria-label` or `aria-labelledby` ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
 -   `Item.LinkRow`: With `openInNewTab` and a named `target`, show the new-tab arrow and notice, as `Link` does. With an `aria-label` or `aria-labelledby`, keep the description from `aria-description` or `title` next to the notice ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
 -   `CollapsibleCard.Header`: When rendered as an `h1` to `h6` element, keep the font weight of plain text and the text color of the card, instead of using heading styles ([#88960](https://github.com/WordPress/gutenberg/pull/88960)).

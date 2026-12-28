@@ -878,6 +878,32 @@ test.describe( 'List View', () => {
 			] );
 	} );
 
+	test( 'should not cut a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+		listViewUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { lock: { remove: true } },
+		} );
+
+		const listView = await listViewUtils.openListView();
+		await listView.getByRole( 'link', { name: 'Group' } ).click();
+		await pageUtils.pressKeys( 'primary+x' );
+		await expect( page.getByTestId( 'snackbar' ) ).toHaveText(
+			'Block "Group" wasn’t cut because it can’t be removed.'
+		);
+		// Pasting on a Group adds the clipboard contents to it, which shows
+		// whether the block was written to the clipboard.
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [ { name: 'core/group', innerBlocks: [] } ] );
+	} );
+
 	test( 'should select blocks using keyboard', async ( {
 		editor,
 		page,
