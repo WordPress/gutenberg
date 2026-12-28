@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Word review in WordPress</title>
+<meta name="claude:search" content="Trial page for a converter that opens Word (.docx) and Google Docs exports with tracked changes and comments as WordPress suggestions and notes,. Drop a file, accept or reject changes in the margin and see what was not shown, then save the result as a Word file. Also lists current test results, known gaps and what is needed next.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#16130f,#f1ede6);--soft:light-dark(#5d574e,#aaa294);--panel:light-dark(#fff,#24211d);--line:light-dark(#cfcac1,#3d3832);--brick:light-dark(#b8321a,#ff8465);--brickfill:#b8321a;--add:light-dark(#0b6b3a,#6fd39b);--addbg:light-dark(#dff1e5,#17382a);--del:light-dark(#b3261e,#ff9d93);--delbg:light-dark(#fbe3e0,#452420);--fmt:light-dark(#5a3fa0,#c3b0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{padding-block:28px 18px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;letter-spacing:-.02em;text-wrap:balance}
+header p{margin:8px 0 0;max-width:62ch;color:var(--soft)}
+button,.file{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center}
+button.main,.file{background:var(--brickfill);border-color:var(--brickfill);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.file:focus-within,a:focus-visible,.note:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:2px solid var(--ink)}
+.bar .name{font-weight:700;margin-inline-end:auto;overflow-wrap:anywhere}
+#status{margin:0 0 12px;min-height:1.55em;color:var(--soft)}#status.bad{color:var(--del);font-weight:500}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start;padding-bottom:40px}
+.sheet{background:var(--panel);padding:clamp(18px,5vw,64px);font:17px/1.65 "Source Serif 4",Georgia,serif;min-height:420px;overflow-wrap:break-word}
+.sheet h1,.sheet h2,.sheet h3,.sheet h4{font-family:inherit;font-weight:600;line-height:1.2;margin:1.3em 0 .4em}.sheet h1{font-size:30px;margin-top:0}.sheet h2{font-size:22px}.sheet h3{font-size:19px}
+.sheet p{margin:0 0 .9em}.sheet table{border-collapse:collapse;width:100%}.sheet td,.sheet th{border:1px solid var(--line);padding:7px 10px;text-align:start;vertical-align:top}
+.sheet figure{margin:0 0 1em;overflow-x:auto}.sheet img{max-width:100%;height:auto}
+.sheet mark{background:none;color:inherit;cursor:pointer}
+.wp-suggestion-add{color:var(--add)!important;background:var(--addbg)!important;text-decoration:underline;text-underline-offset:3px}
+.wp-suggestion-del{color:var(--del)!important;background:var(--delbg)!important;text-decoration:line-through}
+.wp-suggestion-format{border-bottom:2px dotted var(--fmt)}
+.wp-note{background:light-dark(#fff0b8,#4b3d10)!important}
+.blk{position:relative}.blk.ins{background:var(--addbg);color:var(--add)}.blk.rem{background:var(--delbg);color:var(--del);text-decoration:line-through}
+.blk.ins,.blk.rem,.blk.att,.blk.mov{box-shadow:-10px 0 0 var(--panel),-13px 0 0 currentColor;cursor:pointer}.blk.att,.blk.mov{box-shadow:-10px 0 0 var(--panel),-13px 0 0 var(--fmt)}
+.cap{font:500 14px/1.4 "Schibsted Grotesk",sans-serif;color:var(--fmt)}.proposed td{background:var(--addbg)}
+.on{outline:2px solid var(--brick);outline-offset:2px}
+aside h2,.lower h2{font-size:20px;margin:0 0 10px;line-height:1.2}
+.notes{display:grid;gap:8px;max-height:760px;overflow:auto;padding:3px}
+.note{background:var(--panel);padding:12px 14px;font-size:15px;line-height:1.4;cursor:pointer}
+.note b{display:block}.note small{color:var(--soft);font-size:13px}.note p{margin:6px 0;overflow-wrap:anywhere}.note .acts{display:flex;gap:8px;margin-top:8px}.note button{min-height:44px;padding:0 12px;font-size:14px}
+.reply{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.kept{background:var(--panel);padding:14px;margin-top:12px;font-size:15px}.kept ul{margin:6px 0 0;padding-inline-start:18px}.kept li{margin-bottom:5px}
+.lower{border-top:2px solid var(--ink);padding-block:36px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px}
+.res{list-style:none;margin:0;padding:0}.res li{border-top:1px solid var(--line);padding:12px 0}.res strong{font-size:26px;letter-spacing:-.02em;display:block;line-height:1.15;font-variant-numeric:tabular-nums}
+.track{height:8px;background:var(--line);margin-top:8px}.track i{display:block;height:100%;background:var(--brickfill)}
+ol.need{padding-inline-start:20px}ol.need li{margin-bottom:12px}
+.drag .sheet{outline:3px dashed var(--brick);outline-offset:-10px}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.notes{max-height:440px}}
+.lower h3{font-size:1rem;margin:1.5rem 0 .5rem}.scroll{overflow-x:auto}.cmp{border-collapse:collapse;width:100%;font-size:.9rem}.cmp th,.cmp td{text-align:left;padding:.4rem .5rem .4rem 0;border-top:1px solid;font-weight:400;vertical-align:top}.cmp thead th,.cmp td:nth-child(2){font-weight:700}.cmp thead th{border-top:0}</style></head><body>
+<header><div class="wrap"><div><h1>Word review in WordPress</h1>
+<p>Open a .docx with tracked changes and comments. Decide on each one in the margin, then save it back to Word. Your file stays in this browser tab.</p></div>
+<label class="file">Open a Word file<input type="file" id="pick" accept=".docx"></label></div></header>
+<main><div class="wrap">
+<div class="bar"><span class="name" id="fname">Sample contract (made up)</span>
+<button id="acc">Accept all</button><button id="rej">Reject all</button><button id="undo" disabled>Undo</button><button id="save" class="main" hidden>Save as Word</button></div>
+<p id="status" role="status"></p>
+<div class="desk"><article class="sheet" id="sheet" aria-label="Document"></article>
+<aside><h2 id="count">Changes and comments</h2><div class="notes" id="notes"></div><div class="kept" id="kept"></div></aside></div>
+</div>
+<section class="lower"><div class="wrap cols" id="lower"><div><h2>Results so far</h2><ul class="res">
+<li><strong>39 of 50</strong>held-out documents match Google Docs exactly, both when everything is accepted and when everything is rejected. The first run gave 32. This is the score that counts: these files are hidden from the agents that write the code. Seventh run, 28 December.<div class="track"><i style="width:78%"></i></div>To show skipped list levels we add invisible empty list items, which are not counted as content. If they were, the score would be 34.</li>
+<li><strong>314 of 314</strong>held-out documents either pass on import or tell you what could not be carried over. The first run gave 309.</li>
+<li><strong>314 of 314</strong>held-out documents give the same result in WordPress’s own accept-all and reject-all code as on this page. That test used a simulated browser.</li>
+<li><strong>628 of 628</strong>held-out results, with everything accepted or everything rejected, save to Word and read back correctly.</li>
+<li><strong>314 of 314</strong>held-out documents, opened and saved again without a decision, come back identical.</li>
+<li><strong>816 of 816</strong>saves of held-out documents with only a random part of the changes decided worked. No change got a wrong author or date, and no text ended up in the wrong paragraph without a message.</li>
+<li><strong>1,196 of 1,244</strong>held-out saves after a small edit in WordPress (a changed word, a new paragraph, a new list item) hold that edit and no other change that matters. 36 had a side effect with a message, and 12 had one without. Those 12 are being fixed.</li>
+<li><strong>153 of 153</strong>held-out comments arrive with their author, and so do all 116 comment dates and all 6 replies.</li></ul>
+<h3>Compared with other ways</h3><div class="scroll"><table class="cmp"><thead><tr><th scope="col">Held-out files</th><th scope="col">This</th><th scope="col">LibreOffice</th><th scope="col">Pasting</th></tr></thead><tbody>
+<tr><th scope="row">Match Google Docs, of 50</th><td>39</td><td>33</td><td>4</td></tr>
+<tr><th scope="row">Comments kept, of 153</th><td>153</td><td>142</td><td>0</td></tr>
+<tr><th scope="row">Files that keep tracked changes, of 146</th><td>135</td><td>137</td><td>0</td></tr>
+</tbody></table></div><p>Pasting means LibreOffice’s version of the file put through the WordPress paste code. If every change is accepted or rejected before copying, pasting matches 20. We could not test a paste from Word itself.</p></div>
+<div><h2>Known gaps</h2><p>Of the 11 held-out documents that do not match Google Docs, we are wrong in none, Google is wrong in 7, and 4 can be argued either way. That is our own judgement; it does not change the score.</p><ul>
+<li>If you add a paragraph in the middle of tracked changes in WordPress, text around it can show up as a tracked change in Word, by the same author, without a message. Being fixed. You cannot edit text on this page, so it does not happen here.</li>
+<li>A picture that the Word file only links to is not loaded, because that would tell another website that you opened the file. You see a placeholder instead.</li>
+<li>If you decide only one half of a moved text, the other half becomes a plain insertion or deletion in Word. You are told.</li>
+<li>Some tracked changes, mostly formatting, cannot be shown in WordPress. They stay undecided in the saved Word file, and you are told.</li>
+<li>A table whose changed rows cross merged cells gets one decision for the whole table.</li>
+<li>A split, joined or moved paragraph is shown as the old text removed and the new text added. A change inside it appears in both copies; deciding one decides the other.</li>
+<li>If you decide only some of the changes, a numbered list can show a wrong number. This happened in 3 of 136 held-out documents. You are told.</li>
+<li>Only Word’s built-in heading styles become headings, as in Google Docs.</li>
+<li>The WordPress plugin is not on this page. An earlier version passed a full test in a real browser, and everything two security reviews found has been fixed, except for a gap of a few milliseconds. The latest fixes still need a final test. Do not use it on real posts yet.</li>
+</ul></div>
+<div><h2>Needed from you</h2><ol class="need">
+<li>20 to 50 real reviewed Word files that may be used for testing, with private names removed. The public files are often software tests, not contracts or news drafts.</li>
+<li>A few Google Docs with suggestions and comments, exported as .docx.</li>
+<li>Someone with Microsoft Word to open ten returned files at the end.</li>
+<li>A yes or no on pushing the work to GitHub. Nothing has been pushed.</li></ol></div></div></section></main>
+<script src="build/core.js"></script><script src="app.js"></script>
+</body></html>

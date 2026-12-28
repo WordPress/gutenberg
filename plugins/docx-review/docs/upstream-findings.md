@@ -1,0 +1,13 @@
+# Found in suggestion mode while building this
+
+Problems in the suggestion mode branches themselves, not caused by Word import. Each is a candidate for its own fix in the stack.
+
+| Where | Problem | State |
+| --- | --- | --- |
+| `packages/editor/src/components/inline-suggestions/format-delta.ts`, `safeAttributes()` | `style` values are tested as URLs and dropped, so accepting an underline or colour suggestion adds an empty element and rejecting leaves the formatting in place. | Fixed on this branch |
+| `lib/compat/wordpress-7.3/block-suggestions.php`, `gutenberg_sanitize_suggestion_format_delta()` | `safecss_filter_attr()` removes `background-color:rgba(0, 0, 0, 0)`, which the editor's own colour picker writes, so the stored change no longer matches the text. The importer avoids it by writing `transparent`. | Open: not fixed |
+| `packages/editor/src/components/inline-suggestions` | Marks inside table cells are never found. | Built on this branch |
+| `packages/editor/src/components/suggestion-mode/use-suggestion-decisions.ts`, single decisions | Saving while suggestions that belong together are still being decided stores half of the group: a note is accepted, but its block is still marked for removal, so the text is in the post twice and nobody can decide it any more. Seen in 5 of 61 files when saving right after the last decision, in none when saving 2.5 seconds later. | Fixed on this branch: none of 61 files without any pause |
+| `packages/editor/src/components/suggestion-mode/use-suggestion-decisions.ts`, single decisions | Pressing Accept or Reject on another suggestion during that time does nothing and says nothing. Seen in 2 of 61 files, in none with 2.5 seconds between decisions. | Not seen any more on this branch, in 61 files without any pause. The cause was not found |
+| Footnotes | When a decision removes the last footnote, an empty `core/footnotes` block stays in the post. It shows nothing. | Stock behaviour, also without suggestions: `updateFootnotesFromMeta()` in `core-data` never removes blocks. Left as it is |
+| `packages/editor/src/components/suggestion-mode/copies.ts`, single decisions | When a decision removes the text or block of another open suggestion, that card stays with Accept turned off ("Target block has been deleted" or "This suggestion is no longer in the post"), and its author's change is not decided. It turns into "No longer applies" when the post is saved. Seen in 12 of 222 files when half of the suggestions are decided one by one. The text is right in all of them. | Fixed on this branch: the card shows as outdated at once and comes back on undo. Other open editors see it after the save |

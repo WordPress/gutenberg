@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<ruleset name="Docx Review">
+	<description>Gutenberg's rules, with this plugin's text domain. Run from the repository root, with the paths, or it checks all of Gutenberg: vendor/bin/phpcs --standard=plugins/docx-review/phpcs.xml.dist plugins/docx-review/docx-review.php plugins/docx-review/uninstall.php plugins/docx-review/includes</description>
+	<file>docx-review.php</file>
+	<file>includes</file>
+	<file>uninstall.php</file>
+	<rule ref="../../phpcs.xml.dist">
+		<!-- For code that WordPress Core may also define. -->
+		<exclude name="Gutenberg.CodeAnalysis.GuardedFunctionAndClassNames"/>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="docx-review"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

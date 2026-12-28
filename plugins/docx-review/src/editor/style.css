@@ -1,0 +1,48 @@
+.docx-review-import__zone {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 160px;
+	padding: 16px;
+	border: 1px dashed #949494;
+	border-radius: 2px;
+	text-align: center;
+}
+
+.docx-review-import__step {
+	display: flex;
+	align-items: center;
+	margin: 0;
+}
+
+.docx-review-import .components-notice {
+	margin: 0 0 16px;
+}
+
+.docx-review-import__help {
+	margin-bottom: 0;
+	color: #757575;
+}
+
+.docx-review-results h2 {
+	margin: 24px 0 8px;
+	font-size: 13px;
+}
+
+.docx-review-results .components-notice h2 {
+	margin-top: 0;
+}
+
+.docx-review-results ul {
+	margin: 8px 0;
+	padding-inline-start: 20px;
+	list-style: disc;
+}
+
+.docx-review-results__actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 24px;
+}

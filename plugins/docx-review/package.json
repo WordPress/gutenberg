@@ -1,0 +1,17 @@
+{
+	"name": "@wordpress/docx-review",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Lossless import and export of Word and Google Docs files with tracked changes and comments.",
+	"license": "GPL-2.0-or-later",
+	"type": "module",
+	"dependencies": {
+		"fflate": "^0.8.2"
+	},
+	"scripts": {
+		"test": "node --test 'test/**/*.test.ts'"
+	},
+	"devDependencies": {
+		"esbuild": "0.25.12"
+	}
+}

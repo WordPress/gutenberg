@@ -1,0 +1,8 @@
+/*
+ * A list item that stands in for a level the document skips has no text of its
+ * own. It shows as soon as it is selected, for example in List View, has text
+ * or a sibling, or its list gets markers.
+ */
+:is(ol[style*="list-style-type: none"], ol[style*="list-style-type:none"]) > .docx-review-spacer:only-of-type:not(.is-selected) > .block-editor-rich-text__editable:has([data-rich-text-placeholder]):not(:focus) {
+	display: none;
+}
