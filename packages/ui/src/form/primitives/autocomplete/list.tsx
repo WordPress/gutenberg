@@ -7,8 +7,7 @@ import itemPopupStyles from '../../../utils/css/item-popup.module.scss';
 /**
  * The list of items, which scrolls when its items don't fit. In an inline
  * list, give it a `max-height` so that the list scrolls on its own and group
- * labels stay pinned while their items scroll. It is out of the Tab order,
- * since the arrow keys move through the items from the input.
+ * labels stay pinned while their items scroll.
  *
  * When an inline list scrolls, its items reach the scrollbar. To keep them
  * clear of it, give the list an inline-end padding. To keep the items' width
