@@ -153,10 +153,21 @@ function toPlainText( html: string ): string {
 	// Manually handle BR tags as line breaks prior to `stripHTML` call
 	html = html.replace( /<br>/g, '\n' );
 
-	const plainText = stripHTML( html ).trim();
+	// Preformatted text, such as code, lands at the odd indexes, so its white
+	// space is kept as it is.
+	const parts = html
+		.split( /(<pre[\s>][\s\S]*?<\/pre>)/i )
+		.map( ( part, index ) => {
+			const text = stripHTML( part );
+			// Merge any consecutive line breaks
+			return index % 2 ? text : text.replace( /\n\n+/g, '\n\n' );
+		} );
 
-	// Merge any consecutive line breaks
-	return plainText.replace( /\n\n+/g, '\n\n' );
+	// The first and last parts are never preformatted text.
+	parts[ 0 ] = parts[ 0 ].trimStart();
+	parts[ parts.length - 1 ] = parts[ parts.length - 1 ].trimEnd();
+
+	return parts.join( '' );
 }
 
 /**
