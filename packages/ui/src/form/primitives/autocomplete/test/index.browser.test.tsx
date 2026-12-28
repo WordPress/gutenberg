@@ -4,6 +4,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import { createRef } from '@wordpress/element';
+import '@wordpress/theme/design-tokens.css';
 import * as Autocomplete from '../index';
 import * as Tooltip from '../../../../tooltip';
 import { useEnableWpCompatOverlaySlot } from '../../../../utils/use-enable-wp-compat-overlay-slot';
@@ -27,6 +28,12 @@ function renderDisabledAutocompleteWithClear( disabled: boolean ) {
 			</Autocomplete.Root>
 		</Tooltip.Provider>
 	);
+}
+
+function getTextRect( element: HTMLElement ) {
+	const range = document.createRange();
+	range.selectNodeContents( element );
+	return range.getBoundingClientRect();
 }
 
 describe( 'Autocomplete', () => {
@@ -482,6 +489,61 @@ describe( 'Autocomplete', () => {
 		).getBoundingClientRect();
 
 		expect( emptyRect.top ).toBeCloseTo( wrapperRect.top );
+	} );
+
+	it( 'aligns group labels and separators with the item text in an inline list', async () => {
+		await render(
+			<Autocomplete.Root items={ [ 'Apple' ] } inline open>
+				<Autocomplete.Input aria-label="Fruit" />
+				<Autocomplete.List>
+					<Autocomplete.Group>
+						<Autocomplete.GroupLabel>Fruit</Autocomplete.GroupLabel>
+						<Autocomplete.Item value="Apple">
+							<Autocomplete.ItemLabel>
+								Apple
+							</Autocomplete.ItemLabel>
+						</Autocomplete.Item>
+					</Autocomplete.Group>
+					<Autocomplete.Separator data-testid="separator" />
+				</Autocomplete.List>
+			</Autocomplete.Root>
+		);
+
+		const itemRect = screen.getByRole( 'option' ).getBoundingClientRect();
+		const itemTextRect = getTextRect( screen.getByText( 'Apple' ) );
+		const labelTextRect = getTextRect( screen.getByText( 'Fruit' ) );
+		const separatorRect = screen
+			.getByTestId( 'separator' )
+			.getBoundingClientRect();
+
+		expect( itemTextRect.left ).toBeGreaterThan( itemRect.left );
+		expect( labelTextRect.left ).toBeCloseTo( itemTextRect.left );
+		expect( separatorRect.left ).toBeCloseTo( itemTextRect.left );
+	} );
+
+	it( 'aligns group labels with the first column in an inline grid', async () => {
+		await render(
+			<Autocomplete.Root items={ [ 'Apple' ] } inline open grid>
+				<Autocomplete.Input aria-label="Fruit" />
+				<Autocomplete.List>
+					<Autocomplete.Group>
+						<Autocomplete.GroupLabel>Fruit</Autocomplete.GroupLabel>
+						<Autocomplete.Row>
+							<Autocomplete.Item value="Apple">
+								<Autocomplete.ItemLabel>
+									Apple
+								</Autocomplete.ItemLabel>
+							</Autocomplete.Item>
+						</Autocomplete.Row>
+					</Autocomplete.Group>
+				</Autocomplete.List>
+			</Autocomplete.Root>
+		);
+
+		const cellRect = screen.getByRole( 'gridcell' ).getBoundingClientRect();
+		const labelTextRect = getTextRect( screen.getByText( 'Fruit' ) );
+
+		expect( labelTextRect.left ).toBeCloseTo( cellRect.left );
 	} );
 
 	describe( 'grouped items', () => {
