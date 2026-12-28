@@ -1,10 +1,49 @@
 import { createBlobURL } from '@wordpress/blob';
-import { createBlock } from '@wordpress/blocks';
+import { createBlock, getBlockAttributes } from '@wordpress/blocks';
 import type { BlockConfiguration } from '@wordpress/blocks';
 import type { AudioAttributes } from './types';
 
+const schema = ( {
+	phrasingContentSchema,
+}: {
+	phrasingContentSchema: Record< string, unknown >;
+} ) => ( {
+	figure: {
+		require: [ 'audio' ],
+		children: {
+			audio: {
+				attributes: [
+					'src',
+					'controls',
+					'autoplay',
+					'loop',
+					'preload',
+				],
+			},
+			figcaption: {
+				children: phrasingContentSchema,
+			},
+		},
+	},
+} );
+
 const transforms: BlockConfiguration< AudioAttributes >[ 'transforms' ] = {
 	from: [
+		{
+			type: 'raw',
+			isMatch: ( node ) =>
+				node.nodeName === 'FIGURE' &&
+				!! ( node as HTMLElement ).querySelector( 'audio' ),
+			schema,
+			transform: ( node ) =>
+				createBlock(
+					'core/audio',
+					getBlockAttributes(
+						'core/audio',
+						( node as HTMLElement ).outerHTML
+					)
+				),
+		},
 		{
 			type: 'files',
 			isMatch( files ) {
