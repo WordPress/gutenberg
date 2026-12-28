@@ -3,7 +3,10 @@ import type { Block } from '@wordpress/blocks';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
-import { useNotifyCopy } from '../../utils/use-notify-copy';
+import {
+	useNotifyCopy,
+	useNotifyCutBlocked,
+} from '../../utils/use-notify-copy';
 import { focusListItem } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
 import { getBlocksFromFiles, setClipboardBlocks } from '../writing-flow/utils';
@@ -31,6 +34,7 @@ export default function useClipboardHandler( {
 	const { flashBlock, removeBlocks, replaceBlocks, insertBlocks } =
 		useDispatch( blockEditorStore );
 	const notifyCopy = useNotifyCopy();
+	const notifyCutBlocked = useNotifyCutBlocked();
 
 	return useRefEffect( ( node: HTMLElement ) => {
 		const { ownerDocument } = node;
@@ -60,6 +64,16 @@ export default function useClipboardHandler( {
 			event: ClipboardEvent,
 			selectedBlockClientIds: string[]
 		) {
+			// Cutting can't remove locked blocks, so leave the blocks and the
+			// clipboard as they are.
+			if (
+				event.type === 'cut' &&
+				! canRemoveBlocks( selectedBlockClientIds )
+			) {
+				notifyCutBlocked( selectedBlockClientIds );
+				return;
+			}
+
 			if ( selectedBlockClientIds.length === 1 ) {
 				flashBlock( selectedBlockClientIds[ 0 ] );
 			}
@@ -72,11 +86,6 @@ export default function useClipboardHandler( {
 			setClipboardBlocks( event, blocks, registry );
 
 			if ( event.type === 'cut' ) {
-				// Don't update the selection if the blocks cannot be deleted.
-				if ( ! canRemoveBlocks( selectedBlockClientIds ) ) {
-					return;
-				}
-
 				const [ firstBlockClientId ] = selectedBlockClientIds;
 				const hadSelection = getSelectedBlockClientIds().length > 0;
 				let blockToFocus =

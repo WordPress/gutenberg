@@ -154,7 +154,10 @@ export default function PreferencesModalTabs( {
 											}
 											label={ __( 'Back' ) }
 										/>
-										<WCText size="16">
+										<WCText
+											size="16"
+											color="var(--wpds-color-foreground-content-neutral-strong)"
+										>
 											{ section.tabLabel }
 										</WCText>
 									</CardHeader>

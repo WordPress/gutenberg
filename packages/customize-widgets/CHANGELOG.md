@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for the inserter panel heading and the error screen titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ## 6.4.0 (2026-12-16)
 
 ### Enhancements

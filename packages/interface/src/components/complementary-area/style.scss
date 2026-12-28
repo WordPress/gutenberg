@@ -37,7 +37,7 @@
 	h2 {
 		font-size: var(--wpds-typography-font-size-md);
 		font-weight: var(--wpds-typography-font-weight-emphasis);
-		color: var(--wpds-color-foreground-content-neutral);
+		color: var(--wpds-color-foreground-content-neutral-strong);
 		margin-bottom: 1.5em;
 	}
 
@@ -46,8 +46,14 @@
 		font-size: 11px;
 		text-transform: uppercase;
 		font-weight: var(--wpds-typography-font-weight-emphasis);
-		color: var(--wpds-color-foreground-content-neutral);
+		color: var(--wpds-color-foreground-content-neutral-strong);
 		margin-bottom: 1.5em;
+	}
+
+	// This title is not a heading element. It is styled here, and not in its own
+	// package, because in the Customizer it keeps the color of the controls.
+	.block-editor-multi-selection-inspector__card-title {
+		color: var(--wpds-color-foreground-content-neutral-strong);
 	}
 
 	hr {

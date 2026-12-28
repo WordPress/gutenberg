@@ -86,6 +86,43 @@ function clearPreloadedData() {
 }
 
 /**
+ * Rejects with an error for a request that failed without a response.
+ *
+ * @param err The error `window.fetch` rejected with.
+ */
+function throwFetchError( err: any ): never {
+	// Re-throw AbortError for the users to handle it themselves.
+	if ( err && err.name === 'AbortError' ) {
+		throw err;
+	}
+
+	// The request's `signal` came from `AbortSignal.timeout()`.
+	if ( err && err.name === 'TimeoutError' ) {
+		throw {
+			code: 'timeout_error',
+			message: __( 'The request timed out.' ),
+		};
+	}
+
+	// If the browser reports being offline, we'll just assume that
+	// this is why the request failed.
+	if ( ! globalThis.navigator.onLine ) {
+		throw {
+			code: 'offline_error',
+			message: __(
+				'Unable to connect. Please check your Internet connection.'
+			),
+		};
+	}
+
+	// Hard to diagnose further due to how Window.fetch reports errors.
+	throw {
+		code: 'fetch_error',
+		message: __( 'Could not get a valid response from the server.' ),
+	};
+}
+
+/**
  * The default fetch handler, using `window.fetch`. Exposed so it can be
  * restored after `setFetchHandler` overrides it.
  *
@@ -115,42 +152,15 @@ const defaultFetchHandler: FetchHandler = ( options ) => {
 		}
 	);
 
-	return responsePromise.then(
-		( response ) => {
-			// If the response is not 2xx, still parse the response body as JSON
-			// but throw the JSON as error.
-			if ( ! response.ok ) {
-				return parseAndThrowError( response, parse );
-			}
-
-			return parseResponseAndNormalizeError( response, parse );
-		},
-		( err ) => {
-			// Re-throw AbortError for the users to handle it themselves.
-			if ( err && err.name === 'AbortError' ) {
-				throw err;
-			}
-
-			// If the browser reports being offline, we'll just assume that
-			// this is why the request failed.
-			if ( ! globalThis.navigator.onLine ) {
-				throw {
-					code: 'offline_error',
-					message: __(
-						'Unable to connect. Please check your Internet connection.'
-					),
-				};
-			}
-
-			// Hard to diagnose further due to how Window.fetch reports errors.
-			throw {
-				code: 'fetch_error',
-				message: __(
-					'Could not get a valid response from the server.'
-				),
-			};
+	return responsePromise.then( ( response ) => {
+		// If the response is not 2xx, still parse the response body as JSON
+		// but throw the JSON as error.
+		if ( ! response.ok ) {
+			return parseAndThrowError( response, parse );
 		}
-	);
+
+		return parseResponseAndNormalizeError( response, parse );
+	}, throwFetchError );
 };
 
 let fetchHandler = defaultFetchHandler;
@@ -209,9 +219,11 @@ const apiFetch: ApiFetch = ( options ) => {
 			return Promise.reject( error );
 		}
 
-		// If the nonce is invalid, refresh it and try again.
+		// If the nonce is invalid, refresh it and try again. The refresh shares
+		// the request's `signal`, so it can't outlast its time limit.
 		return globalThis
-			.fetch( apiFetch.nonceEndpoint! )
+			.fetch( apiFetch.nonceEndpoint!, { signal: options.signal } )
+			.catch( throwFetchError )
 			.then( ( response ) => {
 				// If the nonce refresh fails, it means we failed to recover from the original
 				// `rest_cookie_invalid_nonce` error and that it's time to finally re-throw it.

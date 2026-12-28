@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState, useEffect, Children, useRef } from '@wordpress/element';
 import deprecated from '@wordpress/deprecated';
-import { __ } from '@wordpress/i18n';
+import { __, isRTL } from '@wordpress/i18n';
 import Modal from '../modal';
 import Button from '../button';
 import PageControl from './page-control';
@@ -102,11 +102,15 @@ function Guide( {
 			isDismissible={ pages.length > 1 }
 			onRequestClose={ onFinish }
 			onKeyDown={ ( event ) => {
-				if ( event.code === 'ArrowLeft' ) {
+				const [ backKey, forwardKey ] = isRTL()
+					? [ 'ArrowRight', 'ArrowLeft' ]
+					: [ 'ArrowLeft', 'ArrowRight' ];
+
+				if ( event.code === backKey ) {
 					goBack();
 					// Do not scroll the modal's contents.
 					event.preventDefault();
-				} else if ( event.code === 'ArrowRight' ) {
+				} else if ( event.code === forwardKey ) {
 					goForward();
 					// Do not scroll the modal's contents.
 					event.preventDefault();

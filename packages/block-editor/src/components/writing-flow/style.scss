@@ -31,7 +31,9 @@
 	z-index: 2;
 	background: var(--wpds-color-background-surface-neutral-strong);
 	font-family: var(--wpds-typography-font-family-body);
-	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	// The shadow token draws the edge. The border is transparent, so it only
+	// shows in forced-colors mode, which draws it in `CanvasText`.
+	border: var(--wpds-border-width-xs) solid transparent;
 	border-radius: var(--wpds-border-radius-md);
 	color: var(--wpds-color-foreground-content-neutral);
 	text-align: center;

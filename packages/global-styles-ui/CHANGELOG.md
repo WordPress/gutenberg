@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for the dates in the revisions list ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Bug Fixes
+
+-   Use the `custom-` prefix for new shadows and text shadows and skip theme slugs when adding custom shadows, text shadows or font sizes ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Bug Fixes

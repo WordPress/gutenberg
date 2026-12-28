@@ -410,7 +410,7 @@ export default function CompositeGrid< Item >( {
 
 	/*
 	 * This is the maximum width that an image can achieve in the grid. The reasoning is:
-	 * The biggest min image width available is 430px (see /dataviews-layouts/grid/preview-size-picker.tsx).
+	 * The biggest min image width available is 430px (see /dataviews-layouts/utils/preview-size-picker.tsx).
 	 * Because the grid is responsive, once there is room for another column, the images shrink to accommodate it.
 	 * So each image will never grow past 2*430px plus a little more to account for the gaps.
 	 */

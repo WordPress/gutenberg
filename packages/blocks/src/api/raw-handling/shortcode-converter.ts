@@ -1,4 +1,4 @@
-import { regexp, next } from '@wordpress/shortcode';
+import { next } from '@wordpress/shortcode';
 import { createBlock, getBlockTransforms, findTransform } from '../factory';
 import { getBlockType } from '../registration';
 import { getBlockAttributes } from '../parser/get-block-attributes';
@@ -15,43 +15,39 @@ const castArray = < T >( maybeArray: T | T[] ): T[] =>
 const beforeLineRegexp = /(^|\n|<p>|<br\s*\/?>)\s*$/;
 const afterLineRegexp = /^\s*($|\n|<\/p>|<br\s*\/?>)/;
 
-function segmentHTMLToShortcodeBlock(
-	HTML: string,
-	lastIndex: number = 0,
-	excludedBlockNames: string[] = []
-): Array< string | Block > {
-	// Get all matches.
-	const transformsFrom = getBlockTransforms( 'from' ).filter(
-		(
-			transform
-		): transform is NormalizedBlockTransform< BlockShortcodeTransform > =>
+type ShortcodeTransform = NormalizedBlockTransform< BlockShortcodeTransform >;
+
+const getShortcodeTransforms = () =>
+	getBlockTransforms( 'from' ).filter(
+		( transform ): transform is ShortcodeTransform =>
 			transform.type === 'shortcode'
 	);
 
-	const transformation = findTransform(
-		transformsFrom,
-		( transform ) =>
-			excludedBlockNames.indexOf( transform.blockName ) === -1 &&
-			castArray( transform.tag ).some( ( tag ) =>
-				regexp( tag ).test( HTML )
-			)
-	);
+// Tags are used as regex sources, so this matches any of the transform's tags.
+const getTagPattern = ( { tag }: ShortcodeTransform ) =>
+	castArray( tag ).join( '|' );
+
+function segmentHTMLToShortcodeBlock(
+	HTML: string,
+	lastIndex: number = 0,
+	transforms: ShortcodeTransform[] = getShortcodeTransforms()
+): Array< string | Block > {
+	const transformation = findTransform( transforms, () => true );
 
 	if ( ! transformation ) {
 		return [ HTML ];
 	}
 
-	const transformTags = castArray( transformation.tag );
-	const transformTag = transformTags.find( ( tag ) =>
-		regexp( tag ).test( HTML )
-	);
+	const match = next( getTagPattern( transformation ), HTML, lastIndex );
 
-	const previousIndex = lastIndex;
-
-	const match = next( transformTag!, HTML, lastIndex );
-
+	// `lastIndex` only applies to the current transform. The remaining ones
+	// haven't seen the HTML before it.
 	if ( ! match ) {
-		return [ HTML ];
+		return segmentHTMLToShortcodeBlock(
+			HTML,
+			0,
+			transforms.filter( ( transform ) => transform !== transformation )
+		);
 	}
 
 	lastIndex = match.index + match.content.length;
@@ -62,25 +58,16 @@ function segmentHTMLToShortcodeBlock(
 	const isLineStart = beforeLineRegexp.test( beforeHTML );
 	const isLineEnd = afterLineRegexp.test( afterHTML );
 	if ( ! isLineStart && ! isLineEnd ) {
-		return segmentHTMLToShortcodeBlock( HTML, lastIndex );
+		return segmentHTMLToShortcodeBlock( HTML, lastIndex, transforms );
 	}
 
 	// If a transformation's `isMatch` predicate fails for the inbound
-	// shortcode, try again by excluding the current block type.
-	//
-	// This is the only call to `segmentHTMLToShortcodeBlock` that should
-	// ever carry over `excludedBlockNames`. Other calls in the module
-	// should skip that argument as a way to reset the exclusion state, so
-	// that one `isMatch` fail in an HTML fragment doesn't prevent any
-	// valid matches in subsequent fragments.
+	// shortcode, leave it for the remaining transforms.
 	if (
 		transformation.isMatch &&
 		! transformation.isMatch( match.shortcode.attrs )
 	) {
-		return segmentHTMLToShortcodeBlock( HTML, previousIndex, [
-			...excludedBlockNames,
-			transformation.blockName,
-		] );
+		return segmentHTMLToShortcodeBlock( HTML, lastIndex, transforms );
 	}
 
 	let blocks: Block[] = [];
@@ -162,7 +149,7 @@ function segmentHTMLToShortcodeBlock(
 			)
 		)
 	) {
-		return segmentHTMLToShortcodeBlock( HTML, lastIndex );
+		return segmentHTMLToShortcodeBlock( HTML, lastIndex, transforms );
 	}
 
 	// At the start, it moves before the line, which keeps its opening tag.

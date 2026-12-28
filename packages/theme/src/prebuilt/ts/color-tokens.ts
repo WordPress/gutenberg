@@ -105,6 +105,7 @@ export default {
 	'bg-fgSurface4': [
 		'background-indicator-neutral',
 		'foreground-content-neutral',
+		'foreground-content-neutral-strong',
 		'foreground-interactive-neutral',
 		'foreground-interactive-neutral-active',
 		'foreground-interactive-neutral-weak-active',

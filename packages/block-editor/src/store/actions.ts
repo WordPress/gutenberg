@@ -34,6 +34,7 @@ import {
 } from './private-actions';
 import { getSiblingBlockAttributes } from '../utils/sibling-block-attributes';
 import { unlock } from '../lock-unlock';
+import { extendSelectionKey } from './private-keys';
 import type {
 	BlockEditingMode,
 	BlockEditorThunkArgs,
@@ -303,6 +304,11 @@ export function stopMultiSelect() {
 	};
 }
 
+type MultiSelectOptions = {
+	initialPosition?: number | null;
+	[ extendSelectionKey ]?: boolean;
+};
+
 /**
  * Action that changes block multi-selection.
  *
@@ -314,7 +320,7 @@ export const multiSelect =
 	(
 		start: string,
 		end: string,
-		__experimentalInitialPosition: number | null = 0
+		__experimentalInitialPosition: number | null | MultiSelectOptions = 0
 	) =>
 	( { select, dispatch }: BlockEditorThunkArgs ) => {
 		const startBlockRootClientId = select.getBlockRootClientId( start );
@@ -325,11 +331,41 @@ export const multiSelect =
 			return;
 		}
 
+		const options: MultiSelectOptions =
+			__experimentalInitialPosition !== null &&
+			typeof __experimentalInitialPosition === 'object'
+				? __experimentalInitialPosition
+				: { initialPosition: __experimentalInitialPosition };
+		const { initialPosition = 0 } = options;
+		let rangeClientIds: string[] | undefined;
+		if (
+			options[ extendSelectionKey ] === true &&
+			select.hasPerBlockMultiSelection()
+		) {
+			if ( startBlockRootClientId === null ) {
+				return;
+			}
+			const blockOrder = select.getBlockOrder( startBlockRootClientId );
+			const startIndex = blockOrder.indexOf( start );
+			const endIndex = blockOrder.indexOf( end );
+			if ( startIndex === -1 || endIndex === -1 ) {
+				return;
+			}
+			rangeClientIds = blockOrder.slice(
+				Math.min( startIndex, endIndex ),
+				Math.max( startIndex, endIndex ) + 1
+			);
+			if ( startIndex > endIndex ) {
+				rangeClientIds.reverse();
+			}
+		}
+
 		dispatch( {
 			type: 'MULTI_SELECT',
 			start,
 			end,
-			initialPosition: __experimentalInitialPosition,
+			initialPosition,
+			...( rangeClientIds && { rangeClientIds } ),
 		} );
 
 		const blockCount = select.getSelectedBlockCount();
@@ -1382,17 +1418,40 @@ export const mergeBlocks =
 		if (
 			! blockAType ||
 			select.getBlockEditingMode( clientIdA ) === 'disabled' ||
-			select.getBlockEditingMode( clientIdB ) === 'disabled' ||
-			! select.canRemoveBlock( clientIdB )
+			select.getBlockEditingMode( clientIdB ) === 'disabled'
 		) {
 			return;
 		}
 
 		const blockB = select.getBlock( clientIdB )!;
 
+		// An unmodified default block adds nothing to the merge. Neither
+		// does an empty text block of a different type, where merging would
+		// transform blockB into blockA's type instead (a paragraph deleted
+		// into an empty heading became a heading), so remove blockA in both
+		// cases. The merge function requirement keeps containers out: a
+		// columns block has no content attributes, so it would otherwise
+		// always count as empty and be removed on Backspace instead of
+		// selected.
+		const shouldRemoveBlockA =
+			isUnmodifiedDefaultBlock( blockA ) ||
+			( !! blockAType.merge &&
+				blockA.name !== blockB.name &&
+				isUnmodifiedBlock( blockA, 'content' ) );
+
+		// Merging removes blockB, so don't merge a block that is locked
+		// against removal. Removing an empty blockA above it is still fine.
+		if ( ! shouldRemoveBlockA && ! select.canRemoveBlock( clientIdB ) ) {
+			return;
+		}
+
+		// This branch moves blockB's inner blocks into blockA and then removes
+		// blockB, so skip it when blockB is locked. An empty blockA is then
+		// removed below instead.
 		if (
 			! blockAType.merge &&
-			getBlockSupport( blockA.name, '__experimentalOnMerge' )
+			getBlockSupport( blockA.name, '__experimentalOnMerge' ) &&
+			select.canRemoveBlock( clientIdB )
 		) {
 			// If there's no merge function defined, attempt merging inner
 			// blocks.
@@ -1460,20 +1519,7 @@ export const mergeBlocks =
 			return;
 		}
 
-		// An unmodified default block adds nothing to the merge. Neither
-		// does an empty text block of a different type, where merging would
-		// transform blockB into blockA's type instead (a paragraph deleted
-		// into an empty heading became a heading), so remove blockA in both
-		// cases. The merge function requirement keeps containers out: a
-		// columns block has no content attributes, so it would otherwise
-		// always count as empty and be removed on Backspace instead of
-		// selected.
-		if (
-			isUnmodifiedDefaultBlock( blockA ) ||
-			( !! blockAType.merge &&
-				blockA.name !== blockB.name &&
-				isUnmodifiedBlock( blockA, 'content' ) )
-		) {
+		if ( shouldRemoveBlockA ) {
 			const isASelected = select.isBlockSelected( clientIdA );
 
 			if ( isASelected ) {

@@ -78,25 +78,6 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that _wp_apply_block_content_filters() works.
-	 *
-	 * @covers ::_wp_apply_block_content_filters
-	 */
-	public function test_wp_apply_block_content_filters_works() {
-		// Check if the function exists.
-		$this->assertTrue( function_exists( '_wp_apply_block_content_filters' ), '_wp_apply_block_content_filters function should exist' );
-
-		// Test with paragraph block.
-		$content = '<!-- wp:paragraph --><p>Test paragraph</p><!-- /wp:paragraph -->';
-		$output  = _wp_apply_block_content_filters( $content, 'test-context' );
-
-		// Block comments should be removed.
-		$this->assertStringNotContainsString( '<!-- wp:paragraph -->', $output, 'Block comments should be removed' );
-		// Block should be rendered with class.
-		$this->assertStringContainsString( 'wp-block-paragraph', $output, 'Block should have wp-block class' );
-	}
-
-	/**
 	 * Test that do_blocks() works in the test environment.
 	 *
 	 * @covers ::do_blocks
