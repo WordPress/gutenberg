@@ -86,6 +86,11 @@ interface StyleBookProps {
 	 * Name of the example a selected note points at.
 	 */
 	highlightedAnchor?: string | null;
+	/**
+	 * Changes with each request to go to the highlighted example, so that a
+	 * repeated one is told apart from a rerender.
+	 */
+	highlightRequest?: number;
 }
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
@@ -301,6 +306,7 @@ function StyleBook(
 		path = '',
 		noteActions,
 		highlightedAnchor,
+		highlightRequest,
 	}: StyleBookProps,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
@@ -348,27 +354,23 @@ function StyleBook(
 
 	// Overview repeats examples from other tabs: Image is there and on Media.
 	// Stay on the current tab if it has the example, else prefer its own tab.
-	const followedAnchorRef = useRef< string | null >( null );
+	const followedRequestRef = useRef< number >( undefined );
 	useEffect( () => {
-		if ( ! highlightedAnchor ) {
-			followedAnchorRef.current = null;
-			return;
-		}
-		// Follow each anchor once, so that changing tabs by hand still works.
+		// Follow each request once, so that changing tabs by hand still works.
 		if (
 			! anchorTabs.length ||
-			followedAnchorRef.current === highlightedAnchor
+			followedRequestRef.current === highlightRequest
 		) {
 			return;
 		}
-		followedAnchorRef.current = highlightedAnchor;
+		followedRequestRef.current = highlightRequest;
 		if ( ! anchorTabs.includes( currentTab ) ) {
 			setActiveTab(
 				anchorTabs.find( ( slug ) => slug !== 'overview' ) ??
 					anchorTabs[ 0 ]
 			);
 		}
-	}, [ highlightedAnchor, anchorTabs, currentTab ] );
+	}, [ highlightRequest, anchorTabs, currentTab ] );
 
 	const examplesForSinglePageUse = getExamplesForSinglePageUse( examples );
 
@@ -455,6 +457,7 @@ function StyleBook(
 									goTo={ goTo }
 									noteActions={ noteActions }
 									highlightedAnchor={ highlightedAnchor }
+									highlightRequest={ highlightRequest }
 								/>
 							</Tabs.Panel>
 						);
@@ -470,6 +473,7 @@ function StyleBook(
 					goTo={ goTo }
 					noteActions={ noteActions }
 					highlightedAnchor={ highlightedAnchor }
+					highlightRequest={ highlightRequest }
 				/>
 			) }
 		</div>
@@ -693,6 +697,7 @@ export const StyleBookBody = ( {
 	goTo,
 	noteActions,
 	highlightedAnchor,
+	highlightRequest,
 }: {
 	category?: string;
 	examples?: {
@@ -709,6 +714,7 @@ export const StyleBookBody = ( {
 	goTo: StyleBookNavigation | null;
 	noteActions?: StyleBookNoteActions;
 	highlightedAnchor?: string | null;
+	highlightRequest?: number;
 } ) => {
 	const [ isFocused, setIsFocused ] = useState( false );
 	const [ hasIframeLoaded, setHasIframeLoaded ] = useState( false );
@@ -758,7 +764,7 @@ export const StyleBookBody = ( {
 				iframeRef.current
 			);
 		}
-	}, [ highlightedAnchor, hasIframeLoaded ] );
+	}, [ highlightedAnchor, highlightRequest, hasIframeLoaded ] );
 
 	return (
 		<Iframe

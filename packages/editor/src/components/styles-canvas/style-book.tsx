@@ -29,9 +29,14 @@ function useStyleBookNoteActions( {
 }: { enabled?: boolean } = {} ): {
 	noteActions?: StyleBookNoteActions;
 	highlightedAnchor?: string | null;
+	highlightRequest?: number;
 } {
-	const { setPendingAnchor, activeAnchor, setActiveAnchor } =
-		useStyleBookNotesContext();
+	const {
+		setPendingAnchor,
+		activeAnchor,
+		activeAnchorRequest,
+		setActiveAnchor,
+	} = useStyleBookNotesContext();
 	const { enableComplementaryArea } = useDispatch( interfaceStore );
 	const { isEnabled } = useStyleBookNotesEnabled( { enabled } );
 
@@ -80,7 +85,11 @@ function useStyleBookNoteActions( {
 		return {};
 	}
 
-	return { highlightedAnchor: activeAnchor, noteActions };
+	return {
+		highlightedAnchor: activeAnchor,
+		highlightRequest: activeAnchorRequest,
+		noteActions,
+	};
 }
 
 function StyleBookWithNavigation( {
@@ -90,6 +99,7 @@ function StyleBookWithNavigation( {
 	forwardedRef,
 	noteActions,
 	highlightedAnchor,
+	highlightRequest,
 }: {
 	path?: string;
 	onPathChange?: ( path: string ) => void;
@@ -97,6 +107,7 @@ function StyleBookWithNavigation( {
 	forwardedRef?: ForwardedRef< HTMLDivElement >;
 	noteActions?: StyleBookNoteActions;
 	highlightedAnchor?: string | null;
+	highlightRequest?: number;
 } ) {
 	return (
 		<StyleBook
@@ -105,6 +116,7 @@ function StyleBookWithNavigation( {
 			userConfig={ userConfig }
 			noteActions={ noteActions }
 			highlightedAnchor={ highlightedAnchor }
+			highlightRequest={ highlightRequest }
 			isSelected={ ( blockName ) =>
 				// Match '/blocks/core%2Fbutton' and
 				// '/blocks/core%2Fbutton/typography', but not
@@ -199,9 +211,10 @@ function StylesCanvasStyleBook(
 ) {
 	// Revisions preview an older set of styles, so notes - which belong to the
 	// current one - are left off there, matching the notes sidebar.
-	const { noteActions, highlightedAnchor } = useStyleBookNoteActions( {
-		enabled: ! path?.startsWith( '/revisions' ),
-	} );
+	const { noteActions, highlightedAnchor, highlightRequest } =
+		useStyleBookNoteActions( {
+			enabled: ! path?.startsWith( '/revisions' ),
+		} );
 
 	if ( path?.startsWith( '/revisions' ) ) {
 		return (
@@ -220,6 +233,7 @@ function StylesCanvasStyleBook(
 			onPathChange={ onPathChange }
 			noteActions={ noteActions }
 			highlightedAnchor={ highlightedAnchor }
+			highlightRequest={ highlightRequest }
 		/>
 	);
 }

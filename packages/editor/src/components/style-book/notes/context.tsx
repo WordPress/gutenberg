@@ -1,5 +1,6 @@
 import {
 	createContext,
+	useCallback,
 	useContext,
 	useMemo,
 	useState,
@@ -9,6 +10,10 @@ type StyleBookNotesContextValue = {
 	pendingAnchor: string | null;
 	setPendingAnchor: ( anchor: string | null ) => void;
 	activeAnchor: string | null;
+	/**
+	 * Changes each time an anchor is made active, even the one that already is.
+	 */
+	activeAnchorRequest: number;
 	setActiveAnchor: ( anchor: string | null ) => void;
 };
 
@@ -30,6 +35,7 @@ const StyleBookNotesContext = createContext< StyleBookNotesContextValue >( {
 	pendingAnchor: null,
 	setPendingAnchor: () => {},
 	activeAnchor: null,
+	activeAnchorRequest: 0,
 	setActiveAnchor: () => {},
 } );
 
@@ -41,16 +47,28 @@ export function StyleBookNotesProvider( {
 	const [ pendingAnchor, setPendingAnchor ] = useState< string | null >(
 		null
 	);
-	const [ activeAnchor, setActiveAnchor ] = useState< string | null >( null );
+	const [ active, setActive ] = useState< {
+		anchor: string | null;
+		request: number;
+	} >( { anchor: null, request: 0 } );
+	const setActiveAnchor = useCallback(
+		( anchor: string | null ) =>
+			setActive( ( { request } ) => ( {
+				anchor,
+				request: request + 1,
+			} ) ),
+		[]
+	);
 
 	const value = useMemo(
 		() => ( {
 			pendingAnchor,
 			setPendingAnchor,
-			activeAnchor,
+			activeAnchor: active.anchor,
+			activeAnchorRequest: active.request,
 			setActiveAnchor,
 		} ),
-		[ pendingAnchor, activeAnchor ]
+		[ pendingAnchor, active, setActiveAnchor ]
 	);
 
 	return (
