@@ -16,7 +16,12 @@ import { test, expect, Editor } from '@wordpress/e2e-test-utils-playwright';
 
 const NO_UNFILTERED_HTML_PLUGIN =
 	'gutenberg-test-suggestion-no-unfiltered-html';
-const BASE_URL = process.env.WP_BASE_URL || 'http://localhost:8889';
+// The trailing slash keeps the path of a subdirectory install when a relative
+// URL is resolved against it.
+const BASE_URL = ( process.env.WP_BASE_URL || 'http://localhost:8889' ).replace(
+	/\/?$/,
+	'/'
+);
 const AUTHOR = {
 	username: 'suggestion_values_author',
 	email: 'suggestion_values_author@example.com',
@@ -769,12 +774,12 @@ test.describe( 'Suggestion mode: proposed attribute values', () => {
 			const context = await browser.newContext( { baseURL: BASE_URL } );
 			try {
 				const page = await context.newPage();
-				await page.goto( '/wp-login.php' );
+				await page.goto( 'wp-login.php' );
 				await page.locator( '#user_login' ).fill( AUTHOR.username );
 				await page.locator( '#user_pass' ).fill( AUTHOR.password );
 				await page.getByRole( 'button', { name: 'Log In' } ).click();
 				await page.waitForURL( '**/wp-admin/**' );
-				await page.goto( '/wp-admin/post-new.php' );
+				await page.goto( 'wp-admin/post-new.php' );
 				await page.waitForFunction(
 					() => window?.wp?.blocks && window?.wp?.data
 				);
