@@ -410,6 +410,66 @@ describe( 'apiFetch', () => {
 		} );
 	} );
 
+	it( 'should refetch unparsed requests after successful nonce refresh', async () => {
+		apiFetch.nonceMiddleware =
+			apiFetch.createNonceMiddleware( 'old-nonce' );
+		apiFetch.use( apiFetch.nonceMiddleware );
+		apiFetch.nonceEndpoint = '/rest-nonce';
+
+		fetchMock.mockImplementation( async ( path, options ) => {
+			if ( ( path as string ).startsWith( '/random' ) ) {
+				if (
+					new Headers( options?.headers ).get( 'X-WP-Nonce' ) ===
+					'new-nonce'
+				) {
+					return new Response( JSON.stringify( { id: 1 } ), {
+						status: 200,
+					} );
+				}
+
+				return new Response(
+					JSON.stringify( { code: 'rest_cookie_invalid_nonce' } ),
+					{ status: 403 }
+				);
+			}
+
+			if ( ( path as string ).startsWith( '/rest-nonce' ) ) {
+				return new Response( 'new-nonce', { status: 200 } );
+			}
+
+			return new Response( JSON.stringify( { code: 'rest_no_route' } ), {
+				status: 404,
+			} );
+		} );
+
+		const response = await apiFetch( {
+			path: '/random',
+			parse: false,
+		} );
+
+		expect( response ).toBeInstanceOf( Response );
+		await expect( response.json() ).resolves.toEqual( { id: 1 } );
+		expect( fetchMock ).toHaveBeenCalledTimes( 3 );
+	} );
+
+	it( 'should not refresh the nonce for an unparsed 403 with another error code', async () => {
+		apiFetch.nonceMiddleware =
+			apiFetch.createNonceMiddleware( 'old-nonce' );
+		apiFetch.use( apiFetch.nonceMiddleware );
+		apiFetch.nonceEndpoint = '/rest-nonce';
+
+		const forbidden = new Response(
+			JSON.stringify( { code: 'rest_forbidden' } ),
+			{ status: 403 }
+		);
+		fetchMock.mockResolvedValue( forbidden );
+
+		await expect(
+			apiFetch( { path: '/random', parse: false } )
+		).rejects.toBe( forbidden );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'should return timeout error when the nonce refresh times out', async () => {
 		apiFetch.nonceMiddleware =
 			apiFetch.createNonceMiddleware( 'old-nonce' );

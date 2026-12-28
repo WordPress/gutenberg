@@ -123,6 +123,32 @@ function throwFetchError( err: any ): never {
 }
 
 /**
+ * Checks whether an error is a `rest_cookie_invalid_nonce` error.
+ *
+ * When `parse: false` is used, the error is the raw `Response` and the body
+ * must be read from a clone to inspect the error code.
+ *
+ * @param error The rejected error.
+ * @return Whether the error is an invalid nonce error.
+ */
+async function isInvalidNonceError( error: any ): Promise< boolean > {
+	if ( error?.code === 'rest_cookie_invalid_nonce' ) {
+		return true;
+	}
+
+	if ( error?.status === 403 && typeof error.clone === 'function' ) {
+		try {
+			const body = await error.clone().json();
+			return body?.code === 'rest_cookie_invalid_nonce';
+		} catch {
+			return false;
+		}
+	}
+
+	return false;
+}
+
+/**
  * The default fetch handler, using `window.fetch`. Exposed so it can be
  * restored after `setFetchHandler` overrides it.
  *
@@ -214,9 +240,9 @@ const apiFetch: ApiFetch = ( options ) => {
 		fetchHandler
 	);
 
-	return enhancedHandler( options ).catch( ( error ) => {
-		if ( error.code !== 'rest_cookie_invalid_nonce' ) {
-			return Promise.reject( error );
+	return enhancedHandler( options ).catch( async ( error ) => {
+		if ( ! ( await isInvalidNonceError( error ) ) ) {
+			throw error;
 		}
 
 		// If the nonce is invalid, refresh it and try again. The refresh shares
