@@ -627,6 +627,19 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 				),
 				'expected_output' => '.wp-layout{grid-template-columns:repeat(auto-fill, minmax(max(min(20rem, 100%), (100% - (var(--wp--preset--spacing--32) * (2 - 1))) /2), 1fr));container-type:inline-size;}',
 			),
+			'grid layout uses CSS math function fallback when horizontal gap is missing' => array(
+				'args'            => array(
+					'selector'              => '.wp-layout',
+					'layout'                => array(
+						'type'               => 'grid',
+						'columnCount'        => 2,
+						'minimumColumnWidth' => '20rem',
+					),
+					'has_block_gap_support' => true,
+					'fallback_gap_value'    => 'clamp(1rem, 4vw, 3rem)',
+				),
+				'expected_output' => '.wp-layout{grid-template-columns:repeat(auto-fill, minmax(max(min(20rem, 100%), (100% - (clamp(1rem, 4vw, 3rem) * (2 - 1))) /2), 1fr));container-type:inline-size;}',
+			),
 			'grid layout preserves zero horizontal gap'    => array(
 				'args'            => array(
 					'selector'              => '.wp-layout',
