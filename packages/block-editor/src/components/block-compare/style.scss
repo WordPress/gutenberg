@@ -53,6 +53,13 @@
 		// `currentColor` so it stays readable.
 		span.block-editor-block-compare__added {
 			background-color: color-mix(in srgb, currentColor 5%, #00a32a 15%);
+
+			// Forced colors drop the background, so mark the added parts
+			// with system colors instead. Removed parts keep the line-through.
+			@media (forced-colors: active) {
+				background-color: Mark;
+				color: MarkText;
+			}
 		}
 
 		span.block-editor-block-compare__removed {
