@@ -24,6 +24,7 @@ import {
 	useSuggestionAnchorPresent,
 } from '../suggestion-mode/anchor-index';
 import {
+	APPLIED,
 	OUTDATED,
 	PENDING,
 	REJECTED,
@@ -78,12 +79,53 @@ const STRUCTURAL_OP_TYPES = new Set( [
  * - `stuck`: final, yet the post still carries the suggestion (left by an
  *   editor from before decisions were saved with the post); Accept again,
  *   Reject again and Reopen.
- * - `resolved`: final, and the post reflects it.
+ * - `resolved`: final, and the post reflects it; no way back.
  * - `outdated`: someone else's save removed the suggestion before anyone
  *   decided; Reopen.
  */
 type SuggestionPresentation =
 	'pending' | 'pending-again' | 'unsaved' | 'stuck' | 'resolved' | 'outdated';
+
+/**
+ * Whether the loaded content still carries a suggestion. One whose payload
+ * can't be read is looked up by its marker.
+ *
+ * @param thread The note thread.
+ * @return True or false, or null when it can't be told.
+ */
+function useAnchorPresent( thread: any ): boolean | null {
+	const note = getSuggestionNote( thread );
+	const isUnreadable = !! note?.isSuggestion && ! note.payload;
+	const payloadAnchorPresent = useSuggestionAnchorPresent( thread );
+	const isMarkerPresent = useSelect(
+		( select ) =>
+			isUnreadable &&
+			!! payloadFromContent(
+				select( blockEditorStore ),
+				thread.id,
+				thread.blockClientId
+			),
+		[ isUnreadable, thread?.id, thread?.blockClientId ]
+	);
+	return payloadAnchorPresent ?? ( isMarkerPresent || null );
+}
+
+/**
+ * Whether a suggestion's decision is saved and its marker is gone from the
+ * post. Reopening it would leave nothing to accept.
+ *
+ * @param thread The note thread.
+ * @return True when the decision is settled.
+ */
+export function useIsSuggestionSettled( thread: any ): boolean {
+	const note = getSuggestionNote( thread );
+	const stillProposed = useAnchorPresent( thread ) === true;
+	return (
+		!! note?.isSuggestion &&
+		( note.status === APPLIED || note.status === REJECTED ) &&
+		! stillProposed
+	);
+}
 
 /**
  * Shared accept/reject wiring for a note that carries a suggestion payload.
@@ -101,18 +143,7 @@ export function useSuggestionDecision( thread: any ) {
 	// Written by a newer editor, or malformed: it can only be rejected.
 	const isUnreadable = !! note?.isSuggestion && ! payload;
 	const registry = useRegistry();
-	const payloadAnchorPresent = useSuggestionAnchorPresent( thread );
-	const isMarkerPresent = useSelect(
-		( select ) =>
-			isUnreadable &&
-			!! payloadFromContent(
-				select( blockEditorStore ),
-				thread.id,
-				thread.blockClientId
-			),
-		[ isUnreadable, thread?.id, thread?.blockClientId ]
-	);
-	const anchorPresent = payloadAnchorPresent ?? ( isMarkerPresent || null );
+	const anchorPresent = useAnchorPresent( thread );
 	/*
 	 * Whether the post still carries the suggestion, so a decision on it did
 	 * not reach the content.
