@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Reject with a `timeout_error` instead of a `fetch_error` when a request's `AbortSignal.timeout()` runs out ([#88708](https://github.com/WordPress/gutenberg/pull/88708)).
+-   Apply a request's `signal` to the nonce refresh too, and reject with the same errors when the refresh gets no response ([#88708](https://github.com/WordPress/gutenberg/pull/88708)).
+
 ## 8.4.0 (2026-12-16)
 
 ### Enhancements

@@ -212,11 +212,6 @@ export interface CreateSideloadFile {
 	convert_format?: boolean;
 }
 
-export interface SideloadAdditionalData {
-	post: RestAttachment[ 'id' ];
-	image_size?: string | string[];
-}
-
 /**
  * Sub-size data returned by the sideload endpoint.
  *

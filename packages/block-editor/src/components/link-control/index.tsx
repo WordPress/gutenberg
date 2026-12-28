@@ -153,7 +153,6 @@ function LinkControl( {
 	const isMountingRef = useRef( true );
 	const wrapperNode = useRef< HTMLDivElement >( null );
 	const wrapperRef = useMergeRefs( [ wrapperNode, useNativeUndo() ] );
-	const textInputRef = useRef< HTMLInputElement >( null );
 	const searchInputRef = useRef< HTMLInputElement >( null );
 	// TODO: Remove entityUrlFallbackRef and previewValue in favor of value prop after taxonomy entity binding
 	// is stable and returns the correct URL instead of null while resolving when creating the entity.
@@ -610,7 +609,6 @@ function LinkControl( {
 					>
 						{ showTextControl && (
 							<TextControl
-								ref={ textInputRef }
 								className="block-editor-link-control__field block-editor-link-control__text-content"
 								label={ __( 'Text' ) }
 								// An absent title leaves the field uncontrolled.

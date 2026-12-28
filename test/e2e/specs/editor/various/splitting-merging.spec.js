@@ -290,6 +290,69 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 			] );
 	} );
 
+	test( 'should forward delete an empty block before a block locked against removal', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/heading' } );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Heading' } )
+			.click();
+
+		await page.keyboard.press( 'Delete' );
+		// The caret lands at the start of the locked paragraph.
+		await page.keyboard.type( '‸' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: '‸Locked', lock: { remove: true } },
+			},
+		] );
+	} );
+
+	test( 'should not merge a block locked against removal into the previous block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.filter( { hasText: 'Locked' } )
+			.click();
+
+		// Typing after each deletion attempt proves that both blocks are
+		// still there and that the caret did not move.
+		await pageUtils.pressKeys( 'primary+ArrowLeft' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.type( '2' );
+
+		// Move to the end of the first paragraph.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 2 } );
+		await page.keyboard.press( 'Delete' );
+		await page.keyboard.type( '1' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'First1' } },
+			{
+				name: 'core/paragraph',
+				attributes: { content: '2Locked', lock: { remove: true } },
+			},
+		] );
+	} );
+
 	test( 'should place the caret in the next block on forward delete from an empty paragraph', async ( {
 		editor,
 		page,
@@ -423,6 +486,58 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 		// The table keeps its content in its rows, not in content
 		// attributes, so it must not be treated as an empty block.
 		await expect.poll( editor.getBlocks ).toMatchObject( blocks );
+	} );
+
+	test( 'should merge paragraphs in a group on forward delete when a block follows the group', async ( {
+		editor,
+		page,
+	} ) => {
+		const paragraphAfter = {
+			name: 'core/paragraph',
+			attributes: { content: 'after' },
+		};
+		const blocks = [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'one' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'two' },
+					},
+				],
+			},
+			paragraphAfter,
+		];
+
+		for ( const block of blocks ) {
+			await editor.insertBlock( block );
+		}
+		await expect.poll( editor.getBlocks ).toMatchObject( blocks );
+
+		// Move the caret from the paragraph after the group to the end of "one".
+		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'End' );
+		await page.keyboard.press( 'Delete' );
+		// Typing shows that the caret stays where the paragraphs were merged.
+		await page.keyboard.type( '|' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'one|two' },
+					},
+				],
+			},
+			paragraphAfter,
+		] );
 	} );
 
 	test( 'should remove empty paragraph block on backspace', async ( {

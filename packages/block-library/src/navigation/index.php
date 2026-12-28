@@ -365,9 +365,9 @@ class WP_Navigation_Block_Renderer {
 			return new WP_Block_List( array(), $attributes );
 		}
 
-		// Only published posts are valid. If this is changed then a corresponding change
+		// Only published navigation posts are valid. If this is changed then a corresponding change
 		// must also be implemented in `use-navigation-menu.js`.
-		if ( 'publish' === $navigation_post->post_status ) {
+		if ( 'wp_navigation' === $navigation_post->post_type && 'publish' === $navigation_post->post_status ) {
 			$parsed_blocks = parse_blocks( $navigation_post->post_content );
 
 			// 'parse_blocks' includes a null block with '\n\n' as the content when
@@ -639,9 +639,9 @@ class WP_Navigation_Block_Renderer {
 				return $navigation_name;
 			}
 
-			// Only published posts are valid. If this is changed then a corresponding change
+			// Only published navigation posts are valid. If this is changed then a corresponding change
 			// must also be implemented in `use-navigation-menu.js`.
-			if ( 'publish' === $navigation_post->post_status ) {
+			if ( 'wp_navigation' === $navigation_post->post_type && 'publish' === $navigation_post->post_status ) {
 				return $navigation_post->post_title;
 			}
 		}

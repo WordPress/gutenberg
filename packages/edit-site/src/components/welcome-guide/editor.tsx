@@ -4,7 +4,11 @@ import { __ } from '@wordpress/i18n';
 import { createInterpolateElement } from '@wordpress/element';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as coreStore } from '@wordpress/core-data';
+import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import WelcomeGuideImage from './image';
+import { unlock } from '../../lock-unlock';
+
+const { useRegisterWelcomeGuide } = unlock( editorPrivateApis );
 
 export default function WelcomeGuideEditor() {
 	const { set: setPreference } = useDispatch( preferencesStore );
@@ -19,6 +23,8 @@ export default function WelcomeGuideEditor() {
 				select( coreStore ).getCurrentTheme()?.is_block_theme,
 		};
 	}, [] );
+
+	useRegisterWelcomeGuide( isActive && !! isBlockBasedTheme );
 
 	if ( ! isActive || ! isBlockBasedTheme ) {
 		return null;

@@ -134,4 +134,32 @@ describe( 'visibility editing permissions', () => {
 		}
 		expect( onClose ).not.toHaveBeenCalled();
 	} );
+	it( 'keeps a block hidden everywhere when the selection differs', () => {
+		registry.dispatch( store ).updateBlockAttributes( [ ids[ 0 ] ], {
+			metadata: { blockVisibility: false },
+		} );
+		render(
+			<RegistryProvider value={ registry }>
+				<BlockVisibilityModal clientIds={ ids } onClose={ vi.fn() } />
+			</RegistryProvider>
+		);
+		expect(
+			screen.getByRole( 'checkbox', {
+				name: 'Omit from published content',
+			} )
+		).toBePartiallyChecked();
+
+		fireEvent.click(
+			screen.getByRole( 'checkbox', { name: 'Hide on Mobile' } )
+		);
+		fireEvent.submit( screen.getByRole( 'button', { name: 'Apply' } ) );
+
+		const { getBlockAttributes } = registry.select( store );
+		expect( getBlockAttributes( ids[ 0 ] )?.metadata ).toEqual( {
+			blockVisibility: false,
+		} );
+		expect( getBlockAttributes( ids[ 1 ] )?.metadata ).toEqual( {
+			blockVisibility: { viewport: { mobile: false } },
+		} );
+	} );
 } );

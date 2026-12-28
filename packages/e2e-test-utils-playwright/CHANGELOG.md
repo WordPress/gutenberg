@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Editor.setPreferences()`: Accept the `core` scope, so preferences stored there can be set ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
+
 ## 3.5.0 (2026-12-16)
 
 ### Enhancements

@@ -6,8 +6,6 @@ export type SearchAttributes = {
 	label?: string;
 	showLabel: boolean;
 	placeholder: string;
-	width?: number;
-	widthUnit?: string;
 	buttonText?: string;
 	buttonPosition: string;
 	buttonUseIcon: boolean;

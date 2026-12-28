@@ -22,7 +22,7 @@ export type HeadingProps = Omit< TextProps, 'isBlock' | 'color' | 'weight' > & {
 	/**
 	 * Adjusts the text color.
 	 *
-	 * @default '#1e1e1e'
+	 * @default 'var(--wpds-color-foreground-content-neutral-strong)'
 	 */
 	color?: TextProps[ 'color' ];
 	/**

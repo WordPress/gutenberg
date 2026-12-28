@@ -612,4 +612,23 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 			$GLOBALS['wp_styles'] = $original_styles;
 		}
 	}
+
+	/**
+	 * @covers ::gutenberg_render_block_core_navigation
+	 */
+	public function test_ref_only_loads_navigation_posts() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Page as menu',
+				'post_content' => '<!-- wp:navigation-link {"label":"Link in a page","url":"https://example.org"} /-->',
+			)
+		);
+
+		$html = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","ref":' . $page_id . '} /-->' );
+
+		$this->assertStringNotContainsString( 'Link in a page', $html );
+		$this->assertStringNotContainsString( 'aria-label="Page as menu"', $html );
+	}
 }

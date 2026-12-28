@@ -31,7 +31,12 @@ test.describe( 'Duotone', () => {
 		await editorSettings.getByRole( 'tab', { name: 'Styles' } ).click();
 
 		await editorSettings.getByRole( 'button', { name: 'Duotone' } ).click();
-		await page
+		// The popover's controls, so other panels' buttons can't match.
+		const duotonePopover = page.getByRole( 'group', {
+			name: 'Duotone',
+			exact: true,
+		} );
+		await duotonePopover
 			.getByRole( 'option', { name: 'Duotone: Grayscale' } )
 			.click();
 
@@ -49,7 +54,9 @@ test.describe( 'Duotone', () => {
 			},
 		] );
 
-		await page.getByRole( 'button', { name: 'Clear' } ).click();
+		await duotonePopover
+			.getByRole( 'button', { name: 'Clear', exact: true } )
+			.click();
 
 		// The exact style, so a leftover duotone value fails too.
 		await expect

@@ -2,7 +2,12 @@ import { waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { describe, expect, it, vi } from 'vitest';
 import DataViews from '../index';
-import { LAYOUT_GRID } from '../../constants';
+import {
+	LAYOUT_ACTIVITY,
+	LAYOUT_GRID,
+	LAYOUT_LIST,
+	LAYOUT_TABLE,
+} from '../../constants';
 import type { View } from '../../types';
 
 type Data = {
@@ -76,4 +81,46 @@ describe( 'DataViews browser scrolling', () => {
 			);
 		} );
 	} );
+
+	it.each( [
+		LAYOUT_ACTIVITY,
+		LAYOUT_GRID,
+		LAYOUT_LIST,
+		LAYOUT_TABLE,
+	] as const )(
+		'sets the position in the whole set on each %s item when loading starts later in the set',
+		async ( layout ) => {
+			const { container } = await render(
+				<DataViews< Data >
+					view={ {
+						...view,
+						type: layout,
+						startPosition: 11,
+						perPage: 2,
+					} }
+					onChangeView={ vi.fn() }
+					fields={ [ { id: 'title', label: 'Title', type: 'text' } ] }
+					data={ [
+						{ id: 11, title: 'Eleventh item' },
+						{ id: 12, title: 'Twelfth item' },
+					] }
+					getItemId={ ( item ) => item.id.toString() }
+					paginationInfo={ { totalItems: 20, totalPages: 10 } }
+					defaultLayouts={ { [ layout ]: true } }
+				/>
+			);
+
+			// Direct DOM access is intentional: `aria-posinset` is the value
+			// that the infinite scroll anchors and observers read.
+			await waitFor( () => {
+				expect(
+					Array.from(
+						// eslint-disable-next-line testing-library/no-node-access
+						container.querySelectorAll( '[aria-posinset]' ),
+						( item ) => item.getAttribute( 'aria-posinset' )
+					)
+				).toEqual( [ '11', '12' ] );
+			} );
+		}
+	);
 } );

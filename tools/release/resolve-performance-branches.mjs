@@ -17,7 +17,7 @@ import { PLUGIN_FILES } from './plugin-files.mts';
  * The commit trunk is compared against; must be updated on every WP major release, see
  * https://developer.wordpress.org/block-editor/explanations/architecture/performance/#update-the-reference-commit.
  */
-export const REFERENCE_COMMIT = '601575c5de46876fad9c086b9712ed1e69919ec3';
+export const REFERENCE_COMMIT = '62c57fd5b32a102afd08cfabc2c8f4fe42c90ab3';
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 
