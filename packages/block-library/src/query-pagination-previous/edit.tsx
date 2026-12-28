@@ -22,14 +22,14 @@ export default function QueryPaginationPreviousEdit( {
 } ) {
 	const displayArrow = arrowMap[ paginationArrow! ];
 	const defaultLabel = __( 'Previous Page' );
+	const setLabel = ( newLabel?: string ) =>
+		setAttributes( { label: newLabel } );
 	return (
 		<>
 			<QueryPaginationLinkTextControl
 				value={ label }
 				defaultLabel={ defaultLabel }
-				onChange={ ( newLabel ) =>
-					setAttributes( { label: newLabel } )
-				}
+				onChange={ setLabel }
 			/>
 			<a
 				href="#pagination-previous-pseudo-link"
@@ -51,9 +51,7 @@ export default function QueryPaginationPreviousEdit( {
 						aria-label={ __( 'Previous page link' ) }
 						placeholder={ defaultLabel }
 						value={ label }
-						onChange={ ( newLabel ) =>
-							setAttributes( { label: newLabel } )
-						}
+						onChange={ setLabel }
 					/>
 				) }
 			</a>

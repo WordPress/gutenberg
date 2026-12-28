@@ -22,14 +22,14 @@ export default function QueryPaginationNextEdit( {
 } ) {
 	const displayArrow = arrowMap[ paginationArrow! ];
 	const defaultLabel = __( 'Next Page' );
+	const setLabel = ( newLabel?: string ) =>
+		setAttributes( { label: newLabel } );
 	return (
 		<>
 			<QueryPaginationLinkTextControl
 				value={ label }
 				defaultLabel={ defaultLabel }
-				onChange={ ( newLabel ) =>
-					setAttributes( { label: newLabel } )
-				}
+				onChange={ setLabel }
 			/>
 			<a
 				href="#pagination-next-pseudo-link"
@@ -43,9 +43,7 @@ export default function QueryPaginationNextEdit( {
 						aria-label={ __( 'Next page link' ) }
 						placeholder={ defaultLabel }
 						value={ label }
-						onChange={ ( newLabel ) =>
-							setAttributes( { label: newLabel } )
-						}
+						onChange={ setLabel }
 					/>
 				) }
 				{ displayArrow && (
