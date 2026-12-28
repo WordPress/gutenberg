@@ -3,6 +3,7 @@ import { Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	useShortcut,
+	__unstableUseShortcutEventMatch as useShortcutEventMatch,
 	store as keyboardShortcutsStore,
 } from '@wordpress/keyboard-shortcuts';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -103,6 +104,7 @@ function KeyboardShortcutHelpModal() {
 		[]
 	);
 	const { openModal, closeModal } = useDispatch( interfaceStore );
+	const isMatch = useShortcutEventMatch();
 	const toggleModal = () => {
 		if ( isModalActive ) {
 			closeModal();
@@ -121,6 +123,16 @@ function KeyboardShortcutHelpModal() {
 			className="editor-keyboard-shortcut-help-modal"
 			title={ __( 'Keyboard shortcuts' ) }
 			closeButtonLabel={ __( 'Close' ) }
+			onKeyDown={ ( event ) => {
+				// Keep editor shortcuts from moving focus behind the dialog.
+				// Escape and the shortcut that toggles it still need to bubble.
+				if (
+					event.key !== 'Escape' &&
+					! isMatch( 'core/editor/keyboard-shortcuts', event )
+				) {
+					event.stopPropagation();
+				}
+			} }
 			onRequestClose={ toggleModal }
 		>
 			<ShortcutSection

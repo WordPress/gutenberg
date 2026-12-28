@@ -19,6 +19,7 @@ import type { IconType } from '@wordpress/components';
 import {
 	store as keyboardShortcutsStore,
 	useShortcut,
+	__unstableUseShortcutEventMatch as useShortcutEventMatch,
 } from '@wordpress/keyboard-shortcuts';
 import { withIgnoreIMEEvents } from '@wordpress/keycodes';
 import { Icon, search as inputIcon, arrowRight } from '@wordpress/icons';
@@ -338,6 +339,7 @@ export function CommandMenu() {
 		[]
 	);
 	const { open, close } = useDispatch( commandsStore );
+	const isMatch = useShortcutEventMatch();
 
 	useEffect( () => {
 		registerShortcut( {
@@ -385,6 +387,16 @@ export function CommandMenu() {
 		<Modal
 			className="commands-command-menu"
 			overlayClassName="commands-command-menu__overlay"
+			onKeyDown={ ( event ) => {
+				// Keep editor shortcuts from moving focus behind the dialog.
+				// Escape and the shortcut that toggles it still need to bubble.
+				if (
+					event.key !== 'Escape' &&
+					! isMatch( 'core/commands', event )
+				) {
+					event.stopPropagation();
+				}
+			} }
 			onRequestClose={ close }
 			__experimentalHideHeader
 			size="medium"

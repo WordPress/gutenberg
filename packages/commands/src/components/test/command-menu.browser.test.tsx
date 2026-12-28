@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { dispatch } from '@wordpress/data';
@@ -39,6 +39,23 @@ describe( 'CommandMenu', () => {
 	afterEach( () => {
 		dispatch( commandsStore ).unregisterCommand( NAME );
 		dispatch( commandsStore ).close();
+	} );
+
+	it( 'keeps the toolbar shortcut inside the palette', async () => {
+		dispatch( commandsStore ).open();
+		await render( <CommandMenu /> );
+		await userEvent.click( page.getByRole( 'combobox' ) );
+
+		const onKeyDown = vi.fn();
+		document.addEventListener( 'keydown', onKeyDown );
+		try {
+			await userEvent.keyboard( '{Alt>}{F10}{/Alt}' );
+			expect( onKeyDown ).not.toHaveBeenCalledWith(
+				expect.objectContaining( { key: 'F10' } )
+			);
+		} finally {
+			document.removeEventListener( 'keydown', onKeyDown );
+		}
 	} );
 
 	it( 'renders an element icon', async () => {
