@@ -116,12 +116,12 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	require __DIR__ . '/experimental/suggestion-mode/block-suggestions.php';
 	// Extends the 7.2 comment controller, so it loads after it.
 	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-rest-suggestion-comment-controller.php';
-	require __DIR__ . '/compat/wordpress-7.3/suggestion-status.php';
-	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-suggestion-marker-processor.php';
-	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-suggestion-block-scanner.php';
-	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-suggestion-content.php';
-	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-suggestion-reconciler.php';
-	require __DIR__ . '/compat/wordpress-7.3/suggestion-reconciliation.php';
+	require __DIR__ . '/experimental/suggestion-mode/suggestion-status.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-marker-processor.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-block-scanner.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-content.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-reconciler.php';
+	require __DIR__ . '/experimental/suggestion-mode/suggestion-reconciliation.php';
 
 	// Plugin specific code.
 	require_once __DIR__ . '/class-wp-rest-global-styles-controller-gutenberg.php';
