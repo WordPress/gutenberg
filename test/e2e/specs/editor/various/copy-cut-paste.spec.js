@@ -1537,7 +1537,7 @@ Paragra‸</code></pre>
 		} );
 		await pageUtils.pressKeys( 'primary+x' );
 		await expect( page.getByTestId( 'snackbar' ) ).toHaveText(
-			'"Paragraph" can’t be removed, so it wasn’t cut.'
+			'Block "Paragraph" wasn’t cut because it can’t be removed.'
 		);
 
 		// Pasting shows whether the block was written to the clipboard.
@@ -1606,7 +1606,7 @@ Paragra‸</code></pre>
 			.toBe( 3 );
 		await pageUtils.pressKeys( 'primary+x' );
 		await expect( page.getByTestId( 'snackbar' ) ).toHaveText(
-			'Not all selected blocks can be removed, so nothing was cut.'
+			'The selected blocks weren’t cut because some can’t be removed.'
 		);
 
 		await expect

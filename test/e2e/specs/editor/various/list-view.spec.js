@@ -893,7 +893,7 @@ test.describe( 'List View', () => {
 		await listView.getByRole( 'link', { name: 'Group' } ).click();
 		await pageUtils.pressKeys( 'primary+x' );
 		await expect( page.getByTestId( 'snackbar' ) ).toHaveText(
-			'"Group" can’t be removed, so it wasn’t cut.'
+			'Block "Group" wasn’t cut because it can’t be removed.'
 		);
 		// Pasting on a Group adds the clipboard contents to it, which shows
 		// whether the block was written to the clipboard.

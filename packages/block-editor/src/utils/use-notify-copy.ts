@@ -76,7 +76,9 @@ export function useNotifyCutBlocked() {
 				selectedBlockClientIds.length === 1
 					? sprintf(
 							// Translators: %s: Name of the block that can't be cut, e.g. "Paragraph".
-							__( 'Block "%s" wasn’t cut because it can’t be removed.' ),
+							__(
+								'Block "%s" wasn’t cut because it can’t be removed.'
+							),
 							// A selected block always has a registered type.
 							getBlockType( getBlockName( clientId )! )?.title!
 						)
