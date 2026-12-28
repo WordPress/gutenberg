@@ -18,13 +18,8 @@ import type { QueryPaginationLinkTextControlProps } from './types';
  * The canvas parses the label as HTML, so the text typed here is escaped, and
  * decoded again for the field. Otherwise the canvas would drop a typed `<b>`.
  *
- * @param props              Component props.
- * @param props.value        The label.
- * @param props.defaultLabel The label used when there is none. It is the name of
- *                           the block, so it also titles the panel: content-only
- *                           editing shows the panels of both blocks together.
- * @param props.onChange     Called with the new label, or `undefined` when it is
- *                           empty.
+ * The default label is the name of the block, so it also titles the panel.
+ * Content-only editing shows the panels of both blocks together.
  */
 export function QueryPaginationLinkTextControl( {
 	value,
