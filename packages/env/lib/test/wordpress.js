@@ -9,13 +9,15 @@ const lookup = vi.fn();
 const getCache = vi.fn();
 const setCache = vi.fn();
 let getLatestWordPressVersion;
+let getWordPressVersionStatus;
 
 beforeEach( () => {
 	delete require.cache[ wordpressPath ];
 	require.cache.dns = { exports: { promises: { lookup } } };
 	require.cache[ cachePath ] = { exports: { getCache, setCache } };
-	getLatestWordPressVersion =
-		require( wordpressPath ).getLatestWordPressVersion;
+	( { getLatestWordPressVersion, getWordPressVersionStatus } = require(
+		wordpressPath
+	) );
 	lookup.mockReset().mockResolvedValue( { address: '127.0.0.1' } );
 	getCache.mockReset();
 	setCache.mockReset().mockResolvedValue();
@@ -95,5 +97,41 @@ describe( 'latest WordPress version', () => {
 			} ),
 		] );
 		expect( fetch ).toHaveBeenCalledTimes( 2 );
+	} );
+} );
+
+describe( 'WordPress version status', () => {
+	it( 'returns the status WordPress.org reports for the version', async () => {
+		const fetch = vi.fn().mockResolvedValue(
+			Response.json( {
+				'6.2.1': 'insecure',
+				'6.8.3': 'outdated',
+				6.9: 'latest',
+			} )
+		);
+		vi.stubGlobal( 'fetch', fetch );
+		expect( await getWordPressVersionStatus( '6.2.1' ) ).toBe( 'insecure' );
+		expect( await getWordPressVersionStatus( '6.8.3' ) ).toBe( 'outdated' );
+		expect( await getWordPressVersionStatus( '7.0-beta1' ) ).toBe(
+			undefined
+		);
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+	it( 'returns undefined without a request when offline', async () => {
+		lookup.mockRejectedValue( new Error( 'offline' ) );
+		const fetch = vi.fn();
+		vi.stubGlobal( 'fetch', fetch );
+		expect( await getWordPressVersionStatus( '6.2.1' ) ).toBe( undefined );
+		expect( fetch ).not.toHaveBeenCalled();
+	} );
+	it( 'returns undefined when the request fails', async () => {
+		vi.useFakeTimers();
+		vi.stubGlobal(
+			'fetch',
+			vi.fn( async () => new Response( '', { status: 503 } ) )
+		);
+		const result = getWordPressVersionStatus( '6.2.1' );
+		await vi.runAllTimersAsync();
+		expect( await result ).toBe( undefined );
 	} );
 } );
