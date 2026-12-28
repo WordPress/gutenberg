@@ -372,6 +372,52 @@ describe( 'Combobox', () => {
 		expect( screen.getByRole( 'button', { name: 'After' } ) ).toHaveFocus();
 	} );
 
+	it( 'keeps the selected item clear of a tall footer when the popup opens', async () => {
+		const user = userEvent;
+
+		await render(
+			<Combobox.Root items={ ITEMS } defaultValue={ ITEMS[ 1 ] }>
+				<Combobox.Input aria-label="Search" />
+				<Combobox.Popup>
+					<Combobox.List style={ { maxHeight: 100 } }>
+						<Combobox.ListBody>
+							<Combobox.Collection>
+								{ ( item: Item ) => (
+									<Combobox.Item
+										key={ item.id }
+										value={ item }
+										style={ { height: 40 } }
+									>
+										<Combobox.ItemLabel>
+											{ item.value }
+										</Combobox.ItemLabel>
+									</Combobox.Item>
+								) }
+							</Combobox.Collection>
+						</Combobox.ListBody>
+						<Combobox.ListFooter
+							data-testid="footer"
+							style={ { height: 60 } }
+						/>
+					</Combobox.List>
+				</Combobox.Popup>
+			</Combobox.Root>
+		);
+
+		await user.click( screen.getByRole( 'combobox', { name: 'Search' } ) );
+
+		const selectedItem = await screen.findByRole( 'option', {
+			selected: true,
+		} );
+		await waitFor( () =>
+			expect(
+				selectedItem.getBoundingClientRect().bottom
+			).toBeLessThanOrEqual(
+				screen.getByTestId( 'footer' ).getBoundingClientRect().top
+			)
+		);
+	} );
+
 	it( 'exposes the options of a scrolling list as children of the listbox', async () => {
 		const creatableItem = { id: 'create', value: 'Create new item' };
 

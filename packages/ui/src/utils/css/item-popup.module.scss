@@ -117,7 +117,7 @@
 
 			/* Add the footer's measured height, so highlighted items don't scroll under it. */
 			&:has(> .list-footer) {
-				scroll-padding-block-end: var(--_wp-ui-list-footer-block-size, calc(var(--wpds-dimension-size-md) + 2 * var(--wp-ui-popup-padding, 0px) + var(--wpds-border-width-xs)));
+				scroll-padding-block-end: var(--_wp-ui-list-footer-block-size);
 			}
 		}
 

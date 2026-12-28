@@ -11,14 +11,20 @@ import itemPopupStyles from '../../../utils/css/item-popup.module.scss';
  */
 export const ListFooter = forwardRef< HTMLDivElement, ComboboxListFooterProps >(
 	function UnforwardedListFooter( { render, ...props }, ref ) {
-		// The list reserves this height as scroll padding, so that highlighted
-		// items don't scroll under the footer.
 		const resizeObserverRef = useResizeObserver< HTMLDivElement >(
-			( [ { target, borderBoxSize } ] ) =>
-				target.parentElement?.style.setProperty(
+			( [ { target, borderBoxSize } ] ) => {
+				const list = target.parentElement;
+				// The list reserves this height as scroll padding, so that
+				// highlighted items don't scroll under the footer.
+				list?.style.setProperty(
 					'--_wp-ui-list-footer-block-size',
 					`${ borderBoxSize[ 0 ].blockSize }px`
-				)
+				);
+				// The list may have scrolled before this height was known.
+				list?.querySelector( '[data-highlighted]' )?.scrollIntoView( {
+					block: 'nearest',
+				} );
+			}
 		);
 		const element = useRender( {
 			defaultTagName: 'div',
