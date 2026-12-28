@@ -8,12 +8,14 @@ function renderCover( {
 	width,
 	position,
 	nested = false,
+	style = '',
 }: {
 	width: number;
 	position?: string;
 	nested?: boolean;
+	style?: string;
 } ) {
-	const embed = `<figure class="wp-block-embed ${ RESPONSIVE }" style="margin: 0"><div class="wp-block-embed__wrapper"><iframe title="Video"></iframe></div></figure>`;
+	const embed = `<figure class="wp-block-embed ${ RESPONSIVE }" style="margin: 0; ${ style }"><div class="wp-block-embed__wrapper"><iframe title="Video"></iframe></div></figure>`;
 	const positionClass = position
 		? `has-custom-content-position is-position-${ position }`
 		: '';
@@ -73,5 +75,15 @@ describe( 'Embed inside a Cover', () => {
 				expect( embed.width ).toBeCloseTo( 320, 0 );
 			}
 		);
+
+		test( 'lets a smaller minimum width set on the block win', () => {
+			const { embed } = renderCover( {
+				width: 700,
+				position: 'top-left',
+				nested,
+				style: 'min-width: 200px',
+			} );
+			expect( embed.width ).toBeCloseTo( 200, 0 );
+		} );
 	} );
 } );
