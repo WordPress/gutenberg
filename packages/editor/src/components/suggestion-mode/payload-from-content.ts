@@ -6,6 +6,7 @@
  * out. Only Reject may use this. A marker does not say everything an accept
  * would write.
  */
+import { create, toHTMLString } from '@wordpress/rich-text';
 import {
 	SUGGESTION_TYPE_ADDITION,
 	SUGGESTION_TYPE_DELETION,
@@ -71,11 +72,24 @@ export function payloadFromContent(
 		const value = blockEditor.getBlockAttributes( inline.clientId )?.[
 			inline.attribute
 		];
+		const suggestionType = inlineTypeIn( value, noteId );
 		return payloadWith( inline.clientId, [
 			{
 				type: 'inline-suggestion',
 				attribute: inline.attribute,
-				suggestionType: inlineTypeIn( value, noteId ),
+				suggestionType,
+				/*
+				 * Only the payload records the original formatting. Restoring
+				 * plain text can drop formatting that was there before, but
+				 * never keeps what was rejected, such as a link.
+				 */
+				...( suggestionType === SUGGESTION_TYPE_FORMAT && {
+					beforeHTML: toHTMLString( {
+						value: create( {
+							text: findSuggestionText( value, noteId ),
+						} ),
+					} ),
+				} ),
 			},
 		] );
 	}

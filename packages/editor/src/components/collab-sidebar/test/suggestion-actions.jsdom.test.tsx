@@ -291,6 +291,25 @@ describe( 'SuggestionActions states', () => {
 			] );
 		} );
 
+		it( 'rejects a formatting change back to plain text', async () => {
+			await setup( {
+				anchored: true,
+				schemaVersion: 3,
+				content: `Hello <mark class="wp-suggestion-format" data-suggestion-id="${ NOTE_ID }" data-suggestion-type="format" data-author="2"><a href="https://example.com">a &lt; b</a></mark>`,
+			} );
+
+			fireEvent.click( button( 'Reject suggestion' )! );
+			await waitFor( () =>
+				expect( decisions.rejectSuggestion ).toHaveBeenCalled()
+			);
+			expect( rejectedOperations() ).toEqual( [
+				expect.objectContaining( {
+					suggestionType: 'format',
+					beforeHTML: 'a &lt; b',
+				} ),
+			] );
+		} );
+
 		it( 'rejects a block suggestion by its marker', async () => {
 			await setup( {
 				anchored: false,
