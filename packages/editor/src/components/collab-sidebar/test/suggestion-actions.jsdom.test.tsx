@@ -121,12 +121,14 @@ async function setup( {
 	anchored,
 	currentUserId = 1,
 	extraOperations = [],
+	content = anchored ? MARKED : 'Hello world',
 }: {
 	status?: string;
 	commentStatus?: string;
 	anchored: boolean;
 	currentUserId?: number;
 	extraOperations?: object[];
+	content?: string;
 } ) {
 	session.currentUserId = currentUserId;
 	const registry = createRegistry();
@@ -139,9 +141,7 @@ async function setup( {
 	} );
 
 	const block = createBlock( BLOCK, {
-		content: RichTextData.fromHTMLString(
-			anchored ? MARKED : 'Hello world'
-		),
+		content: RichTextData.fromHTMLString( content ),
 		metadata: { noteId: [ NOTE_ID ] },
 	} );
 	registry.dispatch( blockEditorStore ).resetBlocks( [ block ] );
@@ -226,6 +226,18 @@ describe( 'SuggestionActions states', () => {
 		);
 		expect( button( 'Reject suggestion' ) ).not.toBeNull();
 		expect( screen.queryByText( /not saved/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'pending, all the text of the addition around it: rejecting outdates that one', async () => {
+		await setup( {
+			anchored: true,
+			content: `Hello <mark class="wp-suggestion-add" data-suggestion-id="8" data-suggestion-type="add" data-author="3"><mark class="wp-suggestion-add" data-suggestion-id="${ NOTE_ID }" data-suggestion-type="add" data-author="2">world</mark></mark>`,
+		} );
+
+		expect(
+			screen.getByText( 'Rejecting also makes 1 suggestion outdated.' )
+		).toBeInTheDocument();
+		expect( screen.queryByText( /^Includes/ ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'pending, anchor absent: Accept is disabled, Reject stays', async () => {

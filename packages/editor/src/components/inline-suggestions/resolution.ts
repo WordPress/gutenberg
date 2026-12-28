@@ -24,6 +24,8 @@ import {
 	SUGGESTION_ID_ATTRIBUTE,
 	SUGGESTION_TYPE_FORMAT,
 	suggestionKindOf,
+	suggestionMarkerId,
+	suggestionMarkerListsAt,
 	suggestionMarkersIn,
 } from './format';
 import type { SuggestionMarkerKind } from './format';
@@ -68,7 +70,9 @@ export interface ResolutionEffect {
 	formatRevisions: Map< string, FormatRevision >;
 	/**
 	 * For a rejected formatting change, whether its original could be
-	 * restored; false means only the marker was dropped.
+	 * restored; false means only the marker was dropped, because the original
+	 * no longer matches the run or another formatting change shares it and a
+	 * delta is unknown.
 	 */
 	restored?: boolean;
 }
@@ -118,6 +122,22 @@ function decideFormatByDelta(
 		revisions: result.revisions,
 		emptied: result.emptied,
 	};
+}
+
+/**
+ * Whether another pending formatting change covers any character of one.
+ *
+ * @param value Block attribute value.
+ * @param id    Suggestion id.
+ * @return True when they share a character.
+ */
+function sharesFormatRun( value: any, id: string ): boolean {
+	const formats = toRichTextRecord( value )?.formats ?? [];
+	return formats.some( ( stack: any ) => {
+		const ids =
+			suggestionMarkerListsAt( stack ).format.map( suggestionMarkerId );
+		return ids.includes( id ) && ids.some( ( other ) => other !== id );
+	} );
 }
 
 /**
@@ -204,8 +224,18 @@ export function resolveInlineSuggestion(
 			format: acceptInlineFormat,
 		}[ suggestionType ]( value, id );
 	} else if ( suggestionType === SUGGESTION_TYPE_FORMAT ) {
-		restored = formatOriginalAligns( value, id, beforeHTML ?? '' );
-		next = rejectInlineFormat( value, id, beforeHTML ?? '' );
+		// The original predates any formatting change stacked on the run, so
+		// restoring it would undo those too: only the marker goes.
+		if ( sharesFormatRun( value, target ) ) {
+			restored = false;
+			next = acceptInlineFormat(
+				new RichTextData( toRichTextRecord( value ) as any ),
+				id
+			);
+		} else {
+			restored = formatOriginalAligns( value, id, beforeHTML ?? '' );
+			next = rejectInlineFormat( value, id, beforeHTML ?? '' );
+		}
 	} else {
 		next = {
 			add: rejectInlineAddition,
@@ -247,10 +277,12 @@ export function resolveInlineSuggestion(
 					affected.set( markerId, 'shrunk' );
 				}
 				if ( isFormat ) {
-					formatRemovals.set( markerId, [
-						...( formatRemovals.get( markerId ) ?? [] ),
-						position,
-					] );
+					const offsets = formatRemovals.get( markerId );
+					if ( offsets ) {
+						offsets.push( position );
+					} else {
+						formatRemovals.set( markerId, [ position ] );
+					}
 				}
 			}
 		}

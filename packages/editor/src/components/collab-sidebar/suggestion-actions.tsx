@@ -148,8 +148,9 @@ export function useSuggestionDecision( thread: any ) {
 			const relations = suggestionRelations( value, thread.id );
 			// Decided at all, provisionally or for good.
 			const isDecided = ! isPendingStatus( note?.status ?? PENDING );
+			// An addition holding only this one's text goes with it.
 			const canEmpty =
-				relations.children.length > 0 &&
+				relations.children.length + relations.parents.length > 0 &&
 				( inlineOp.suggestionType === SUGGESTION_TYPE_ADDITION ||
 					inlineOp.suggestionType === SUGGESTION_TYPE_REPLACEMENT );
 			const emptiedCount = canEmpty

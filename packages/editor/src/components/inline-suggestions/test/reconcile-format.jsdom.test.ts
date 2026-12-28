@@ -58,6 +58,15 @@ afterAll( () => {
 } );
 
 describe( 'analyzeFormatEdit', () => {
+	it( 'detects a change to an attribute the format does not declare', () => {
+		expect(
+			analyzeFormatEdit(
+				rtd( 'a <strong style="color:red">word</strong>' ),
+				rtd( 'a <strong style="color:blue">word</strong>' )
+			)
+		).toEqual( { start: 2, end: 6 } );
+	} );
+
 	it( 'returns null when nothing changed', () => {
 		expect(
 			analyzeFormatEdit( rtd( 'Hello world' ), rtd( 'Hello world' ) )
