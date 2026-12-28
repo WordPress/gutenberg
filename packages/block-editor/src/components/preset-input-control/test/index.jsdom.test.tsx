@@ -66,8 +66,9 @@ describe( 'PresetInputControl', () => {
 		} );
 		await user.click( toggleButton );
 
-		// User should see custom input
+		// User should see custom input without a slider.
 		expect( screen.getByRole( 'spinbutton' ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'handles custom value input', async () => {
@@ -186,8 +187,8 @@ describe( 'PresetInputControl', () => {
 			/>
 		);
 
-		// Should show custom controls when no presets available
+		// Should show custom input without a slider when no presets available.
 		expect( screen.getByRole( 'spinbutton' ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'slider' ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 	} );
 } );

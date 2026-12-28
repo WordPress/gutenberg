@@ -746,25 +746,17 @@ describe( 'FontSizePicker', () => {
 			).not.toBeInTheDocument();
 		} );
 
-		it( 'allows a slider to be used when withSlider is set', async () => {
+		it( 'does not display a slider even when deprecated withSlider is set', async () => {
 			const user = userEvent;
-			const onChange = vi.fn();
 			await render(
-				<FontSizePicker
-					fontSizes={ fontSizes }
-					withSlider
-					onChange={ onChange }
-				/>
+				<FontSizePicker fontSizes={ fontSizes } withSlider />
 			);
 			await user.click(
 				screen.getByRole( 'button', { name: 'Set custom size' } )
 			);
-			const sliderInput = screen.getByRole( 'slider', {
-				name: 'Font size',
-			} );
-			await user.fill( sliderInput, '80' );
-			expect( onChange ).toHaveBeenCalledTimes( 1 );
-			expect( onChange ).toHaveBeenCalledWith( '80px' );
+			expect(
+				screen.queryByRole( 'slider', { name: 'Font size' } )
+			).not.toBeInTheDocument();
 		} );
 
 		it( 'allows reset by default', async () => {

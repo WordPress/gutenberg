@@ -1070,7 +1070,6 @@ export default function TypographyPanel( {
 						}
 						disableCustomFontSizes={ disableCustomFontSizes }
 						withReset={ false }
-						withSlider
 					/>
 				</ToolsPanelItem>
 			) }

@@ -13,7 +13,7 @@ function getTooltip() {
 async function focusUnitSelectWithoutFocusingInput() {
 	(
 		page
-			.getByRole( 'slider', { name: 'All sides' } )
+			.getByRole( 'button', { name: 'Unlink sides' } )
 			.element() as HTMLElement
 	 ).focus();
 	await userEvent.tab( { shift: true } );
@@ -43,12 +43,9 @@ describe( 'BoxControl', () => {
 			await userEvent.tab();
 
 			await expect.element( getTooltip() ).toBeVisible();
-			const input = page
-				.getByRole( 'textbox', { name: 'All sides' } )
-				.element();
 			await expect
 				.element( page.getByRole( 'slider', { name: 'All sides' } ) )
-				.toHaveAttribute( 'aria-controls', input.id );
+				.not.toBeInTheDocument();
 		} );
 
 		it( 'should not show the tooltip when the unit select receives focus', async () => {

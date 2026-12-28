@@ -57,7 +57,7 @@ If `true`, it will not be possible to choose a custom fontSize. The user will be
 
 ### `fallbackFontSize`: `number`
 
-If no value exists, this prop defines the starting position for the font size picker slider. Only relevant if `withSlider` is `true`.
+Deprecated: this prop no longer has any effect since the custom font size slider has been removed.
 
 -   Required: No
 
@@ -114,7 +114,7 @@ If `true`, a reset button will be displayed alongside the input field when a cus
 
 ### `withSlider`: `boolean`
 
-If `true`, a slider will be displayed alongside the input field when a custom font size is active. Has no effect when `disableCustomFontSizes` is `true`.
+Deprecated: this prop no longer has any effect since the custom font size slider has been removed.
 
 -   Required: no
 -   Default: `false`

@@ -152,7 +152,6 @@ Controls the visual width of the `BorderControl`. It has no effect if the
 
 ### `withSlider`: `boolean`
 
-Flags whether this `BorderControl` should also render a `RangeControl` for
-additional control over a border's width.
+Deprecated: this prop no longer has any effect since the border width slider has been removed.
 
 -   Required: No

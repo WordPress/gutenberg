@@ -102,6 +102,9 @@ export type BorderControlProps = ColorProps &
 		/**
 		 * Flags whether this `BorderControl` should also render a
 		 * `RangeControl` for additional control over a border's width.
+		 *
+		 * @deprecated This prop no longer has any effect.
+		 * @ignore
 		 */
 		withSlider?: boolean;
 		/**

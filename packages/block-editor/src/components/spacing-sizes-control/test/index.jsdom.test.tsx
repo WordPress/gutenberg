@@ -503,9 +503,9 @@ describe( 'SpacingSizesControl', () => {
 				/>
 			);
 
-			// Should be in axial view since the values match per axis
-			const sliders = screen.getAllByRole( 'slider' );
-			expect( sliders ).toHaveLength( 2 );
+			// `1rem` matches a spacing preset (slider), `16px` is custom (spinbutton, no slider).
+			expect( screen.getAllByRole( 'slider' ) ).toHaveLength( 1 );
+			expect( screen.getAllByRole( 'spinbutton' ) ).toHaveLength( 1 );
 
 			// Should show linked button
 			expect(
@@ -591,9 +591,9 @@ describe( 'SpacingSizesControl', () => {
 			// Should start in custom view due to mixed units
 			expect( screen.getByLabelText( 'Link sides' ) ).toBeInTheDocument();
 
-			// Should show all four individual side controls
-			const sliders = screen.getAllByRole( 'slider' );
-			expect( sliders.length ).toBeGreaterThanOrEqual( 4 );
+			// `1rem` matches a spacing preset (slider); the other 3 custom values render spinbuttons without sliders.
+			expect( screen.getAllByRole( 'slider' ) ).toHaveLength( 1 );
+			expect( screen.getAllByRole( 'spinbutton' ) ).toHaveLength( 3 );
 		} );
 	} );
 
@@ -950,8 +950,9 @@ describe( 'SpacingSizesControl', () => {
 				<SpacingSizesControl { ...defaultProps } values={ undefined } />
 			);
 
-			// Should work with custom spacing configuration
-			expect( screen.getAllByRole( 'slider' ) ).toHaveLength( 2 );
+			// With only 2 presets, PresetInputControl renders custom inputs without sliders.
+			expect( screen.getAllByRole( 'spinbutton' ) ).toHaveLength( 2 );
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'handles theme spacing integration', () => {
@@ -976,8 +977,9 @@ describe( 'SpacingSizesControl', () => {
 				/>
 			);
 
-			// Should properly handle theme-based spacing presets
-			expect( screen.getAllByRole( 'slider' ) ).toHaveLength( 2 );
+			// With only 2 presets, PresetInputControl renders custom inputs without sliders.
+			expect( screen.getAllByRole( 'spinbutton' ) ).toHaveLength( 2 );
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 		} );
 	} );
 

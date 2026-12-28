@@ -88,17 +88,6 @@ export const Default: FontSizePickerStory = {
 			},
 		],
 		value: 16,
-		withSlider: false,
-	},
-};
-
-export const WithSlider: FontSizePickerStory = {
-	render: FontSizePickerWithState,
-	args: {
-		...Default.args,
-		fallbackFontSize: 16,
-		value: undefined,
-		withSlider: true,
 	},
 };
 

@@ -93,26 +93,6 @@ Default.args = {
 };
 
 /**
- * Render a slider beside the control.
- */
-export const WithSlider = Template.bind( {} );
-WithSlider.args = {
-	...Default.args,
-	withSlider: true,
-};
-
-/**
- * When rendering with a slider, the `width` prop is useful to customize the width of the number input.
- */
-export const WithSliderCustomWidth = Template.bind( {} );
-WithSliderCustomWidth.args = {
-	...Default.args,
-	withSlider: true,
-	width: '150px',
-};
-WithSliderCustomWidth.storyName = 'With Slider (Custom Width)';
-
-/**
  * Restrict the width of the control and prevent it from expanding to take up additional space.
  * When `true`, the `width` prop will be ignored.
  */

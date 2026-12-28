@@ -11,8 +11,7 @@
 		margin-bottom: 0;
 	}
 
-	.spacing-sizes-control__preset-range,
-	.spacing-sizes-control__custom-value-range {
+	.spacing-sizes-control__preset-range {
 		flex: 1;
 		margin-bottom: 0; // Needed for some instances of the range control, such as the Spacer block.
 	}

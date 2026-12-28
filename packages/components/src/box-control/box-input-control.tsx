@@ -6,7 +6,6 @@ import { settings } from '@wordpress/icons';
 import { Tooltip, useEnableWpCompatOverlaySlot } from '@wordpress/ui';
 import { parseQuantityAndUnitFromRawValue } from '../unit-control/utils';
 import {
-	CUSTOM_VALUE_SETTINGS,
 	getMergedValue,
 	getAllowedSides,
 	getPresetIndexFromValue,
@@ -141,12 +140,9 @@ export default function BoxInputControl( {
 		hasValues &&
 		defaultValuesToModify.length > 1 &&
 		isValueMixed( values, defaultValuesToModify );
-	const [ parsedQuantity, parsedUnit ] =
-		parseQuantityAndUnitFromRawValue( mergedValue );
+	const [ , parsedUnit ] = parseQuantityAndUnitFromRawValue( mergedValue );
 	const resolvedUnit =
 		parsedUnit ?? selectedUnits[ defaultValuesToModify[ 0 ] ];
-	// Fall back to the first allowed unit when neither the value nor the
-	// selected unit provides one, so slider changes never emit unitless values.
 	const computedUnit = resolvedUnit ?? units?.[ 0 ]?.value ?? 'px';
 	const generatedId = useInstanceId( BoxInputControl, 'box-control-input' );
 	const inputId = [ generatedId, side ].join( '-' );
@@ -216,64 +212,41 @@ export default function BoxInputControl( {
 				sides={ sides }
 			/>
 			{ showCustomValueControl && (
-				<>
-					<Tooltip.Root>
-						<Tooltip.Trigger
-							id={ inputId }
-							render={
-								<UnitControl
-									{ ...props }
-									min={ min }
-									units={ units }
-									className={ clsx(
-										styles[ 'unit-control' ],
-										'component-box-control__unit-control'
-									) }
-									id={ inputId }
-									isPressEnterToChange
-									disableUnits={ isMixed || isMixedUnit }
-									value={ usedValue }
-									onChange={ handleOnValueChange }
-									onUnitChange={ handleOnUnitChange }
-									onFocus={ handleOnFocus }
-									label={ LABELS[ side ] }
-									placeholder={
-										mixedPlaceholder ?? placeholderProp
-									}
-									hideLabelFromVision
-								/>
-							}
-						/>
-						<Tooltip.Popup
-							positioner={
-								<Tooltip.Positioner side="top" align="end" />
-							}
-						>
-							{ LABELS[ side ] }
-						</Tooltip.Popup>
-					</Tooltip.Root>
-
-					<RangeControl
-						className={ styles[ 'range-control' ] }
-						aria-controls={ inputId }
-						label={ LABELS[ side ] }
-						hideLabelFromVision
-						onChange={ ( newValue ) => {
-							handleOnValueChange(
-								newValue !== undefined
-									? [ newValue, computedUnit ].join( '' )
-									: undefined
-							);
-						} }
-						min={ isFinite( min ) ? min : 0 }
-						max={ CUSTOM_VALUE_SETTINGS[ computedUnit ]?.max ?? 10 }
-						step={
-							CUSTOM_VALUE_SETTINGS[ computedUnit ]?.step ?? 0.1
+				<Tooltip.Root>
+					<Tooltip.Trigger
+						id={ inputId }
+						render={
+							<UnitControl
+								{ ...props }
+								min={ min }
+								units={ units }
+								className={ clsx(
+									styles[ 'unit-control' ],
+									'component-box-control__unit-control'
+								) }
+								id={ inputId }
+								isPressEnterToChange
+								disableUnits={ isMixed || isMixedUnit }
+								value={ usedValue }
+								onChange={ handleOnValueChange }
+								onUnitChange={ handleOnUnitChange }
+								onFocus={ handleOnFocus }
+								label={ LABELS[ side ] }
+								placeholder={
+									mixedPlaceholder ?? placeholderProp
+								}
+								hideLabelFromVision
+							/>
 						}
-						value={ parsedQuantity ?? 0 }
-						withInputField={ false }
 					/>
-				</>
+					<Tooltip.Popup
+						positioner={
+							<Tooltip.Positioner side="top" align="end" />
+						}
+					>
+						{ LABELS[ side ] }
+					</Tooltip.Popup>
+				</Tooltip.Root>
 			) }
 
 			{ hasPresets && ! showCustomValueControl && (

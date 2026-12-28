@@ -10,11 +10,7 @@ import { usePrevious } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { settings } from '@wordpress/icons';
 import { useState, useEffect, useMemo } from '@wordpress/element';
-import {
-	CUSTOM_VALUE_SETTINGS,
-	ICON_SIZE,
-	RANGE_CONTROL_MAX_SIZE,
-} from './constants';
+import { ICON_SIZE, RANGE_CONTROL_MAX_SIZE } from './constants';
 import {
 	getCustomValueFromPreset,
 	getPresetValueFromCustomValue,
@@ -28,14 +24,13 @@ import type { Preset, PresetInputControlProps } from './types';
  * PresetInputControl component for selecting preset values or entering custom values.
  *
  * Displays preset values as either a slider (for <= 8 presets) or a select dropdown.
- * Allows toggling to custom value mode with a UnitControl and RangeControl.
+ * Allows toggling to custom value mode with a UnitControl.
  * Handles unit tracking and conversion between preset and custom values.
  *
  * @param props                     Component props.
  * @param props.allowNegativeOnDrag Whether to allow negative values during drag operations.
  * @param props.ariaLabel           Accessible label for the control.
  * @param props.className           Optional CSS class name.
- * @param props.customValueSettings Optional custom value settings for max/steps per unit.
  * @param props.disableCustomValues Whether to disable custom value input.
  * @param props.icon                Icon to display alongside the control.
  * @param props.isMixed             Whether the current value is mixed (multiple values).
@@ -59,7 +54,6 @@ export default function PresetInputControl( {
 	allowNegativeOnDrag = false,
 	ariaLabel,
 	className: classNameProp,
-	customValueSettings = CUSTOM_VALUE_SETTINGS,
 	disableCustomValues,
 	icon,
 	isMixed,
@@ -157,13 +151,6 @@ export default function PresetInputControl( {
 
 	const computedUnit = parsedUnit || selectedUnit || 'px';
 
-	// Get step and max from units prop, falling back to customValueSettings
-	const unitConfig = units?.find( ( item ) => item.value === computedUnit );
-	const step =
-		unitConfig?.step ?? customValueSettings[ computedUnit ]?.steps ?? 0.1;
-	const max =
-		unitConfig?.max ?? customValueSettings[ computedUnit ]?.max ?? 10;
-
 	const handleCustomValueChange = ( newValue?: string ) => {
 		// Treat empty or undefined as an explicit clear and propagate undefined.
 		if ( newValue === undefined || newValue === '' ) {
@@ -177,9 +164,6 @@ export default function PresetInputControl( {
 		}
 
 		onChange( newValue );
-	};
-	const handleCustomValueSliderChange = ( next?: number ) => {
-		onChange( [ next, computedUnit ].join( '' ) );
 	};
 	const customTooltipContent = ( newValue?: number | '' | null ) =>
 		// The tooltip gets the slider position.
@@ -227,13 +211,10 @@ export default function PresetInputControl( {
 					computedUnit={ computedUnit }
 					units={ units }
 					isMixed={ isMixed }
-					step={ step }
-					max={ max }
 					showTooltip={ showTooltip }
 					value={ value }
 					minimumCustomValue={ minimumCustomValue }
 					onCustomValueChange={ handleCustomValueChange }
-					onCustomValueSliderChange={ handleCustomValueSliderChange }
 					onUnitChange={ onUnitChange }
 					onMouseOut={ onMouseOut }
 					onMouseOver={ onMouseOver }
