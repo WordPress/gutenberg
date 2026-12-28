@@ -11,7 +11,7 @@ All date format strings should be in the format accepted by by the [`dateI18n` f
 ## Usage
 
 ```jsx
-import { DateFormatPicker } from '@wordpress/block-editor';
+import { __experimentalDateFormatPicker as DateFormatPicker } from '@wordpress/block-editor';
 
 const Example = () => {
 	const [ format, setFormat ] = useState( null );
@@ -20,7 +20,7 @@ const Example = () => {
 			format={ format }
 			defaultFormat={ 'M j, Y' }
 			onChange={ ( nextFormat ) =>
-				setFormat( nextFormat );
+				setFormat( nextFormat )
 			}
 		/>
 	);
