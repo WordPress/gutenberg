@@ -176,6 +176,7 @@ export interface PerPageControlProps {
 	perPage?: number | null;
 	offset?: number | string;
 	onChange: SetQuery;
+	help?: string;
 }
 
 export interface StickyControlProps {

@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
+import { store as blockEditorStore } from '@wordpress/block-editor';
 import { DataForm, type Field, type Form } from '@wordpress/dataviews';
 import { Notice, Stack } from '@wordpress/ui';
 import { useMemo } from '@wordpress/element';
@@ -10,6 +11,7 @@ import PostCardPanel from '../post-card-panel';
 import PluginPostStatusInfo from '../plugin-post-status-info';
 import PostPanelSection from '../post-panel-section';
 import { store as editorStore } from '../../store';
+import { TEMPLATE_POST_TYPE } from '../../store/constants';
 import PostTrash from '../post-trash';
 import { usePostTemplatePanelMode } from '../post-template/hooks';
 import { useFields } from '../../dataviews/fields-loader';
@@ -192,6 +194,37 @@ function bindFieldToNamespace(
 	};
 }
 
+/**
+ * Whether every Query Loop in the template being edited uses a custom query.
+ * Those blocks set their own number of items, so the "Posts per page" reading
+ * setting doesn't change what the template shows. A template without any
+ * Query Loop isn't flagged: it shows no list of posts to begin with.
+ *
+ * @param postType The post type being edited.
+ * @return Whether the template only has custom-query Query Loops.
+ */
+function useTemplateHasOnlyCustomQueries( postType?: string | null ) {
+	return useSelect(
+		( select ) => {
+			if ( postType !== TEMPLATE_POST_TYPE ) {
+				return false;
+			}
+			const { getBlocksByName, getBlockAttributes } =
+				select( blockEditorStore );
+			const queryClientIds: string[] = getBlocksByName( 'core/query' );
+			if ( ! queryClientIds.length ) {
+				return false;
+			}
+			return queryClientIds.every( ( clientId ) => {
+				const attributes = getBlockAttributes( clientId ) as
+					{ query?: { inherit?: boolean } } | null | undefined;
+				return ! attributes?.query?.inherit;
+			} );
+		},
+		[ postType ]
+	);
+}
+
 export default function DataFormPostSummary( {
 	onActionPerformed,
 }: {
@@ -240,6 +273,8 @@ export default function DataFormPostSummary( {
 	);
 
 	const templatePanelMode = usePostTemplatePanelMode();
+	const templateHasOnlyCustomQueries =
+		useTemplateHasOnlyCustomQueries( postType );
 
 	const entityRecords = useSelect(
 		( select ) => {
@@ -373,6 +408,17 @@ export default function DataFormPostSummary( {
 		]
 	);
 
+	const postsPerPageField = fields?.find(
+		( field ) => field.id === 'posts_per_page'
+	);
+	const showCustomQueryNotice =
+		templateHasOnlyCustomQueries &&
+		! isPostStatusRemoved &&
+		! isLoadingFields &&
+		! fieldsError &&
+		!! data &&
+		!! postsPerPageField?.isVisible?.( data as Record< string, any > );
+
 	const onChange = ( edits: Record< string, unknown > ) => {
 		// Route edits that target another entity (merged in under a namespace)
 		// back to that entity; collect the rest for the post being edited.
@@ -428,6 +474,15 @@ export default function DataFormPostSummary( {
 						form={ form }
 						onChange={ onChange }
 					/>
+				) }
+				{ showCustomQueryNotice && (
+					<Notice.Root intent="info">
+						<Notice.Description>
+							{ __(
+								'This template’s Query Loop blocks set their own "Items per page" value, so “Posts per page” setting has no effect here.'
+							) }
+						</Notice.Description>
+					</Notice.Root>
 				) }
 				{ ! isPostStatusRemoved && (
 					<>
