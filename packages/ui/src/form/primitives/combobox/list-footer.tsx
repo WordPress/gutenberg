@@ -24,7 +24,8 @@ export const ListFooter = forwardRef< HTMLDivElement, ComboboxListFooterProps >(
 				list?.querySelector( '[data-highlighted]' )?.scrollIntoView( {
 					block: 'nearest',
 				} );
-			}
+			},
+			{ box: 'border-box' }
 		);
 		const element = useRender( {
 			defaultTagName: 'div',
