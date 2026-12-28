@@ -356,6 +356,92 @@ describe( 'marker integrity', () => {
 				).toEqual( [ null, null, null ] );
 			} );
 
+			it.each( [
+				[ 'older', 5, 9 ],
+				[ 'newer', 9, 5 ],
+			] )(
+				'gives characters back when a merge pairs crossing close tags wrongly, the %s marker first',
+				( _, first, second ) => {
+					// User 1 deleted "bcd" and user 2 "def". The merge closes
+					// user 2's marker first, so "ef" goes to user 1's.
+					const mine = create( {
+						html: `a${ mark( 'del', first, 'bcd', 1 ) }efg`,
+					} );
+					const theirs = create( {
+						html: `abc${ mark( 'del', second, 'def', 2 ) }g`,
+					} );
+					const crossed = create( {
+						html: `a${ mark(
+							'del',
+							first,
+							`bc${ mark( 'del', second, 'd', 2 ) }ef`,
+							1
+						) }g`,
+					} );
+					const guardAll = ( befores: any[], value: any ) =>
+						befores.map( ( before, peer ) =>
+							guardSyncedValue( before, value, {
+								isPending: pending,
+								userId: String( peer + 1 ),
+							} )
+						);
+					// Users 3 and 4 had seen one deletion each. Only user 2
+					// writes, or two corrections would cross.
+					const corrections = guardAll(
+						[ mine, theirs, mine, theirs ],
+						crossed
+					);
+					expect( corrections.map( Boolean ) ).toEqual( [
+						false,
+						true,
+						false,
+						false,
+					] );
+					const html = htmlOf( corrections[ 1 ] );
+					const corrected = RichTextData.fromHTMLString( html );
+					expect( findSuggestionText( corrected, first ) ).toBe(
+						'bcd'
+					);
+					expect( findSuggestionText( corrected, second ) ).toBe(
+						'def'
+					);
+					// No peer answers the correction with another.
+					expect(
+						guardAll(
+							[ crossed, corrections[ 1 ], crossed, crossed ],
+							create( { html } )
+						)
+					).toEqual( [ null, null, null, null ] );
+				}
+			);
+
+			it( 'keeps an incoming marker that has no other characters', () => {
+				// The merge swapped one of the two elements of deletion 5.
+				const before = create( {
+					html: `${ mark( 'del', 5, 'a', 1 ) }b${ mark(
+						'del',
+						5,
+						'c',
+						1
+					) }`,
+				} );
+				const after = create( {
+					html: `${ mark( 'del', 5, 'a', 1 ) }b${ mark(
+						'del',
+						9,
+						'c',
+						2
+					) }`,
+				} );
+				const guarded = guardSyncedValue( before, after, {
+					isPending: pending,
+					userId: '1',
+				} );
+				const value = RichTextData.fromHTMLString( htmlOf( guarded ) );
+				expect( findSuggestionText( value, 5 ) ).toBe( 'ac' );
+				expect( findSuggestionText( value, 9 ) ).toBe( 'c' );
+			} );
+
 			it( 'lets every peer write a correction that only deletes markup', () => {
 				const value = create( {
 					html: `a${ mark( 'del', 9, '', 4 ) }d`,
