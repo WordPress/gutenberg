@@ -21,7 +21,7 @@
 function render_block_core_query_pagination_next( $attributes, $content, $block ) {
 	$page_key            = isset( $block->context['queryId'] ) ? 'query-' . $block->context['queryId'] . '-page' : 'query-page';
 	$enhanced_pagination = (bool) ( $block->context['enhancedPagination'] ?? false );
-	$page                = empty( $_GET[ $page_key ] ) ? 1 : (int) $_GET[ $page_key ];
+	$page                = max( 1, (int) ( $_GET[ $page_key ] ?? 1 ) );
 	$max_page            = (int) ( $block->context['query']['pages'] ?? 0 );
 
 	$wrapper_attributes = get_block_wrapper_attributes();
@@ -59,7 +59,8 @@ function render_block_core_query_pagination_next( $attributes, $content, $block 
 		if ( $custom_query_max_pages && $custom_query_max_pages !== $page ) {
 			$content = sprintf(
 				'<a href="%1$s" %2$s>%3$s</a>',
-				esc_url( add_query_arg( $page_key, $page + 1 ) ),
+				/** This filter is documented in wp-includes/general-template.php */
+				esc_url( apply_filters( 'paginate_links', add_query_arg( $page_key, $page + 1 ) ) ),
 				$wrapper_attributes,
 				$label
 			);

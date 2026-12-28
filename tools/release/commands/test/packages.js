@@ -19,6 +19,7 @@ let {
 	prepareNpmRelease,
 	getNpmReleasePreparedRefs,
 	getNpmReleasePreparedPluginBranch,
+	getNpmReleaseStagingBranch,
 	getNpmReleasePreparedState,
 	isNpmReleaseGitMetadataPublished,
 	publishPackagesToNpm,
@@ -48,6 +49,7 @@ beforeAll( () => {
 		prepareNpmRelease,
 		getNpmReleasePreparedRefs,
 		getNpmReleasePreparedPluginBranch,
+		getNpmReleaseStagingBranch,
 		getNpmReleasePreparedState,
 		isNpmReleaseGitMetadataPublished,
 		publishPackagesToNpm,
@@ -111,6 +113,90 @@ describe( 'prepareNpmRelease', () => {
 			expect( updatePackagesFn ).toHaveBeenCalledWith( config );
 		}
 	);
+
+	async function createReleaseCheckout( branch, depth ) {
+		const root = await mkdtemp( join( tmpdir(), 'npm-release-tags-' ) );
+		const remotePath = join( root, 'remote' );
+		const gitWorkingDirectoryPath = join( root, 'checkout' );
+		await mkdir( remotePath );
+		await mkdir( gitWorkingDirectoryPath );
+		const remote = simpleGit( remotePath );
+		await remote.init( false, [ '--initial-branch=trunk' ] );
+		await remote.addConfig( 'user.name', 'Release test' );
+		await remote.addConfig( 'user.email', 'release-test@example.com' );
+		const commit = ( message ) =>
+			remote.raw( 'commit', '--allow-empty', '-m', message );
+		const tag = ( name ) => remote.raw( 'tag', '-a', name, '-m', name );
+
+		await commit( 'Initial commit' );
+		await remote.raw( 'branch', 'wp/7.2' );
+		await remote.checkoutLocalBranch( 'wp/latest' );
+		await commit( 'Release' );
+		const releaseCommit = await remote.revparse( [ 'HEAD' ] );
+		await tag( '@wordpress/a11y@1.0.0' );
+		await tag( '@wordpress/hooks@2.0.0' );
+		await remote.checkoutLocalBranch( 'side' );
+		await commit( 'Side branch' );
+		await tag( '@wordpress/a11y@9.0.0' );
+		await remote.checkout( 'wp/latest' );
+		await commit( 'Fix' );
+		await remote.raw( 'tag', '@wordpress/hooks@2.0.1' );
+		await remote.raw( 'merge', '--no-ff', '-m', 'Merge side', 'side' );
+
+		// actions/checkout disables tags only for the initial fetch.
+		const git = simpleGit( gitWorkingDirectoryPath );
+		await git.init( false, [ '--initial-branch=trunk' ] );
+		await git.addRemote( 'origin', remotePath );
+		await git.fetch(
+			'origin',
+			`refs/heads/${ branch }:refs/remotes/origin/${ branch }`,
+			[ '--no-tags', `--depth=${ depth }` ]
+		);
+		await git.checkout( branch );
+
+		return {
+			git,
+			releaseCommit,
+			async prepare( releaseType, npmReleaseBranch ) {
+				await prepareNpmRelease(
+					{ gitWorkingDirectoryPath, npmReleaseBranch, releaseType },
+					{ updatePackagesFn: vi.fn() }
+				);
+				expect( console ).toHaveLogged();
+			},
+			cleanup: () => rm( root, { recursive: true, force: true } ),
+		};
+	}
+
+	it( 'fetches the tags of the last release on the first-parent history', async () => {
+		const fixture = await createReleaseCheckout( 'trunk', 1 );
+		const { git, releaseCommit } = fixture;
+		try {
+			await fixture.prepare( 'bugfix', 'wp/latest' );
+
+			const tags = await git.tags( [ '--points-at', releaseCommit ] );
+			expect( tags.all ).toHaveLength( 2 );
+			const tag = (
+				await git.raw( 'describe', '--first-parent', '--abbrev=0' )
+			).trim();
+			expect( await git.revparse( [ `${ tag }^{commit}` ] ) ).toBe(
+				releaseCommit
+			);
+		} finally {
+			await fixture.cleanup();
+		}
+	} );
+
+	it( 'checks out a WordPress branch without any release tags', async () => {
+		const fixture = await createReleaseCheckout( 'wp/7.2', 999 );
+		try {
+			await fixture.prepare( 'wp', 'wp/7.2' );
+
+			expect( await fixture.git.raw( 'tag' ) ).toBe( '' );
+		} finally {
+			await fixture.cleanup();
+		}
+	} );
 } );
 
 describe( 'finalizePreparedNpmRelease', () => {
@@ -1156,6 +1242,28 @@ describe( 'publishPackagesToNpm', () => {
 	} );
 
 	it.each( [
+		[ 'bugfix', 'latest', 'wp/latest' ],
+		[ 'wp', 'wp-6.9', 'wp/6.9' ],
+	] )(
+		'skips publishing a %s release when Lerna creates no version commit',
+		async ( releaseType, distTag, npmReleaseBranch ) => {
+			const publishVersionedPackagesToNpmFn = vi.fn();
+			const publishCommit = await publishPackagesToNpm(
+				{ ...getConfig( releaseType ), distTag, npmReleaseBranch },
+				{
+					commandFn: vi.fn(),
+					git: { revparse: vi.fn().mockResolvedValue( 'same-sha' ) },
+					publishVersionedPackagesToNpmFn,
+				}
+			);
+
+			expect( publishCommit ).toBeUndefined();
+			expect( publishVersionedPackagesToNpmFn ).not.toHaveBeenCalled();
+			expect( console ).toHaveLogged();
+		}
+	);
+
+	it.each( [
 		[
 			'latest',
 			'exec --no -- lerna version patch --no-private --no-push --yes',
@@ -1218,6 +1326,21 @@ describe( 'publishPackagesToNpm', () => {
 						command.includes( '--no-push' )
 				)
 			).toBe( true );
+			const [ , versionOptions ] = commandFn.mock.calls.find(
+				( [ command ] ) =>
+					command.join( ' ' ).startsWith( versionCommand )
+			);
+			expect( versionOptions.env?.GUTENBERG_VALIDATE_PACKAGE_LOCK ).toBe(
+				releaseType === 'next' ? 'NEVER' : undefined
+			);
+			expect( versionOptions.env?.PATH ).toBe(
+				releaseType === 'next' ? process.env.PATH : undefined
+			);
+			expect(
+				commandFn.mock.calls.some( ( [ command ] ) =>
+					command.includes( '--npm-client-args=--legacy-peer-deps' )
+				)
+			).toBe( releaseType === 'next' );
 			expect(
 				commandFn.mock.calls.some( ( [ command ] ) =>
 					command.includes( '--build-metadata' )
@@ -1496,60 +1619,76 @@ describe( 'npm publication verification resumability', () => {
 		expect( console ).toHaveLogged();
 	} );
 
-	it( 'resumes from an existing prepared commit instead of re-versioning', async () => {
-		const commandFn = vi.fn().mockResolvedValue();
-		const publishVersionedPackagesToNpmFn = vi.fn();
-		const git = {
-			raw: vi
-				.fn()
-				.mockResolvedValue( 'changelog-sha\0Update changelog files' ),
-			checkout: vi.fn(),
-			fetch: vi.fn(),
-		};
+	it.each( [
+		[ 'latest', 'wp/latest', 'release/23.9', [ 'ci' ] ],
+		[ 'next', 'wp/next', 'trunk', [ 'ci', '--legacy-peer-deps' ] ],
+	] )(
+		'resumes a prepared %s release from its commit instead of re-versioning',
+		async (
+			releaseType,
+			npmReleaseBranch,
+			pluginReleaseBranch,
+			ciCommand
+		) => {
+			const commandFn = vi.fn().mockResolvedValue();
+			const publishVersionedPackagesToNpmFn = vi.fn();
+			const git = {
+				raw: vi
+					.fn()
+					.mockResolvedValue(
+						'changelog-sha\0Update changelog files'
+					),
+				checkout: vi.fn(),
+				fetch: vi.fn(),
+			};
 
-		await expect(
-			resumePreparedNpmRelease(
-				{
-					distTag: 'latest',
-					gitWorkingDirectoryPath: '/repo',
-					interactive: false,
-					minimumVersionBump: 'minor',
-					npmReleaseBranch: 'wp/latest',
-					releaseType: 'latest',
-				},
-				{
-					commandFn,
-					getPreparedCommitFn: vi
-						.fn()
-						.mockResolvedValue( 'prepared-sha' ),
-					getPreparedPluginReleaseBranchFn: vi
-						.fn()
-						.mockReturnValue( 'release/23.9' ),
-					getPreparedStateFn: vi.fn().mockResolvedValue( {
-						pluginReleaseBranch: 'release/23.9',
-						releaseType: 'latest',
-					} ),
-					git,
-					isGitMetadataPublishedFn: vi
-						.fn()
-						.mockResolvedValue( false ),
-					publishVersionedPackagesToNpmFn,
-					restorePreparedTagsFn: vi.fn(),
-				}
-			)
-		).resolves.toEqual( {
-			changelogCommit: 'changelog-sha',
-			pluginReleaseBranch: 'release/23.9',
-			publishCommit: 'prepared-sha',
-		} );
+			await expect(
+				resumePreparedNpmRelease(
+					{
+						distTag: releaseType,
+						gitWorkingDirectoryPath: '/repo',
+						interactive: false,
+						minimumVersionBump: 'minor',
+						npmReleaseBranch,
+						releaseType,
+					},
+					{
+						commandFn,
+						getPreparedCommitFn: vi
+							.fn()
+							.mockResolvedValue( 'prepared-sha' ),
+						getPreparedPluginReleaseBranchFn: vi
+							.fn()
+							.mockReturnValue( pluginReleaseBranch ),
+						getPreparedStateFn: vi.fn().mockResolvedValue( {
+							pluginReleaseBranch,
+							releaseType,
+						} ),
+						git,
+						isGitMetadataPublishedFn: vi
+							.fn()
+							.mockResolvedValue( false ),
+						publishVersionedPackagesToNpmFn,
+						restorePreparedTagsFn: vi.fn(),
+					}
+				)
+			).resolves.toEqual( {
+				changelogCommit: 'changelog-sha',
+				pluginReleaseBranch,
+				publishCommit: 'prepared-sha',
+			} );
 
-		const lernaVersionCalls = commandFn.mock.calls.filter( ( [ cmd ] ) =>
-			cmd.includes( 'lerna version' )
-		);
-		expect( lernaVersionCalls ).toHaveLength( 0 );
-		expect( publishVersionedPackagesToNpmFn ).toHaveBeenCalled();
-		expect( console ).toHaveLogged();
-	} );
+			const lernaVersionCalls = commandFn.mock.calls.filter(
+				( [ cmd ] ) => cmd.includes( 'lerna version' )
+			);
+			expect( lernaVersionCalls ).toHaveLength( 0 );
+			expect( commandFn ).toHaveBeenCalledWith( ciCommand, {
+				cwd: '/repo',
+			} );
+			expect( publishVersionedPackagesToNpmFn ).toHaveBeenCalled();
+			expect( console ).toHaveLogged();
+		}
+	);
 
 	it( 'cleans incomplete prepared refs before starting a new release', async () => {
 		const deletePreparedCommitFn = vi.fn();
@@ -2006,6 +2145,126 @@ describe( 'prepared release refs', () => {
 			'publish-sha:refs/npm-release/wp-latest/commit'
 		);
 		expect( console ).toHaveLogged();
+	} );
+
+	it( 'names the staging branch after the WordPress release branch', () => {
+		expect( getNpmReleaseStagingBranch( 'wp/7.1' ) ).toBe(
+			'publish-npm-packages/wp/7.1'
+		);
+	} );
+
+	it( 'pushes a WordPress release commit to its staging branch before any scratch ref', async () => {
+		const git = { raw: vi.fn().mockResolvedValue( '' ) };
+
+		await pushNpmReleasePreparedCommit(
+			{
+				gitWorkingDirectoryPath: '/repo',
+				npmReleaseBranch: 'wp/7.1',
+				packageTags: [ '@wordpress/a11y@4.51.1' ],
+				pluginReleaseBranch: null,
+				publishCommit: 'publish-sha',
+				releaseType: 'wp',
+			},
+			{ git }
+		);
+
+		expect( git.raw ).toHaveBeenNthCalledWith(
+			1,
+			'push',
+			'--no-follow-tags',
+			'--force',
+			'origin',
+			'publish-sha:refs/heads/publish-npm-packages/wp/7.1'
+		);
+		expect( git.raw ).toHaveBeenNthCalledWith(
+			2,
+			'push',
+			'--no-follow-tags',
+			'--force',
+			'origin',
+			'refs/tags/@wordpress/a11y@4.51.1:refs/npm-release/wp-7.1/tags/@wordpress/a11y@4.51.1'
+		);
+		// The staging branch, then the same three pushes as other releases.
+		expect( git.raw ).toHaveBeenCalledTimes( 4 );
+		expect( console ).toHaveLogged();
+	} );
+
+	it.each( [
+		[ 'latest', 'wp/latest', 'release/23.9' ],
+		[ 'bugfix', 'wp/latest', null ],
+		[ 'next', 'wp/next', 'trunk' ],
+	] )(
+		'does not push a staging branch for %s releases',
+		async ( releaseType, npmReleaseBranch, pluginReleaseBranch ) => {
+			const git = { raw: vi.fn().mockResolvedValue( '' ) };
+
+			await pushNpmReleasePreparedCommit(
+				{
+					gitWorkingDirectoryPath: '/repo',
+					npmReleaseBranch,
+					packageTags: [ 'tag-0' ],
+					pluginReleaseBranch,
+					publishCommit: 'publish-sha',
+					releaseType,
+				},
+				{ git }
+			);
+
+			// One tag batch, the release route refs and the commit marker.
+			expect( git.raw ).toHaveBeenCalledTimes( 3 );
+			for ( const call of git.raw.mock.calls ) {
+				expect(
+					call.some( ( arg ) => arg.includes( 'refs/heads/' ) )
+				).toBe( false );
+			}
+			expect( console ).toHaveLogged();
+		}
+	);
+
+	it( 'keeps the staging branch when the prepared state is cleaned up', async () => {
+		const fixture = await createGitFixture();
+		try {
+			await fixture.git.raw(
+				'tag',
+				'-a',
+				'@wordpress/a11y@4.51.1',
+				'-m',
+				'Package release'
+			);
+			const publishCommit = await fixture.git.revparse( 'HEAD' );
+			await pushNpmReleasePreparedCommit(
+				{
+					gitWorkingDirectoryPath: fixture.repositoryPath,
+					npmReleaseBranch: 'wp/7.1',
+					packageTags: [ '@wordpress/a11y@4.51.1' ],
+					pluginReleaseBranch: null,
+					publishCommit,
+					releaseType: 'wp',
+				},
+				{ git: fixture.git }
+			);
+			await deleteNpmReleasePreparedCommit(
+				fixture.repositoryPath,
+				'wp/7.1',
+				{ git: fixture.git }
+			);
+
+			await expect(
+				fixture.remote.revparse(
+					'refs/heads/publish-npm-packages/wp/7.1'
+				)
+			).resolves.toBe( publishCommit );
+			await expect(
+				fixture.remote.raw(
+					'for-each-ref',
+					'--format=%(refname)',
+					'refs/npm-release'
+				)
+			).resolves.toBe( '' );
+			expect( console ).toHaveLogged();
+		} finally {
+			await fixture.cleanup();
+		}
 	} );
 
 	it( 'restores the prepared package tags before resuming a release', async () => {

@@ -5,7 +5,7 @@ import filterSortAndPaginate from '../../utils/filter-sort-and-paginate';
 import type { MediaFit, View } from '../../types';
 import { actions, data, fields, type SpaceObject } from './fixtures';
 
-export const LayoutTableComponent = ( {
+const LayoutTableComponent = ( {
 	backgroundColor,
 	hasClickableItems = true,
 	groupBy = false,

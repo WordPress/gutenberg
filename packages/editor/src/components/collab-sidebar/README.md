@@ -29,7 +29,7 @@ The components are in the hierarchy below. Besides them:
 | `metadata` | `metadata.noteId` |
 | `dom` | Marker selectors, anchor rects, focusing and scrolling threads |
 | `layout` | Floating thread positions, see "Floating board" |
-| `display` | Excerpts and avatar colors |
+| `display` | Note content and avatar colors |
 | `threads` | Nesting replies under their root note, and splitting threads by status |
 
 ## Component hierarchy
@@ -162,6 +162,6 @@ Notes also work in the Style Book, in `../style-book/notes/`. The surface differ
 
 What is shared: `NoteThread` and the note/reply/form components, `useNoteActions`, and the thread-materialization helpers in `utils/threads`. What is not: the thread list, because the post editor's keeps note selection in step with block selection and spotlights the anchored block.
 
-`NoteThread` takes an optional `anchorLabel` for this. Without one, a root note with no block means the block was deleted, and the thread says so - true in the post editor, wrong for every Style Book note.
+`NoteThread` takes `anchorsToBlock={ false }` for this. By default, a root note with no block means the block was deleted, and the thread says so - true in the post editor, wrong for every Style Book note.
 
 Anchors that no longer match a rendered example - a deactivated block plugin, a renamed example - group under "Other notes" rather than disappearing, mirroring how orphaned notes stay visible in `useNoteThreads`.

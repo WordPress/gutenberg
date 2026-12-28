@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 8.0.0 (2026-12-16)
+
 ### Breaking Changes
 
 -   Require webpack 5.95.0 or newer ([#87098](https://github.com/WordPress/gutenberg/pull/87098)).

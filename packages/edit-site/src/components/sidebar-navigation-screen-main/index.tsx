@@ -32,7 +32,13 @@ export function MainSidebarNavigationContent( {
 				{ _x( 'Identity', 'site identity' ) }
 			</SidebarNavigationItem>
 			<SidebarNavigationItem
-				to={ isBlockBasedTheme ? '/styles' : '/stylebook' }
+				// Styles opens with the Style Book, which the user can turn
+				// off for the visit.
+				to={
+					isBlockBasedTheme
+						? '/styles?preview=stylebook'
+						: '/stylebook'
+				}
 				uid={
 					isBlockBasedTheme
 						? 'global-styles-navigation-item'

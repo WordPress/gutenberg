@@ -146,58 +146,44 @@ export function StyleBookNotesPanel( {
 		const currentIndex = orderedThreads.findIndex(
 			( t ) => t.id === thread.id
 		);
-		const isSelfTarget = event.currentTarget === event.target;
+		// The thread's disclosure toggle, or the thread itself after a click
+		// on its text. Enter and Space are the toggle's own clicks.
+		const isSelfTarget =
+			event.target === event.currentTarget ||
+			( event.target as HTMLElement ).classList.contains(
+				'editor-collab-sidebar-panel__thread-toggle'
+			);
 
-		if (
-			( event.key === 'Enter' || event.key === 'ArrowRight' ) &&
-			isSelfTarget &&
-			! isSelected
-		) {
+		if ( event.key === 'ArrowRight' && isSelfTarget && ! isSelected ) {
 			selectNote( thread.id );
 			setActiveAnchor( anchor );
 		} else if (
-			( ( event.key === 'Enter' || event.key === 'ArrowLeft' ) &&
-				isSelfTarget &&
-				isSelected ) ||
+			( event.key === 'ArrowLeft' && isSelfTarget && isSelected ) ||
 			event.key === 'Escape'
 		) {
 			selectNote( undefined );
 			setActiveAnchor( null );
 			focusNoteThread( thread.id, sidebarRef.current );
-		} else if (
-			event.key === 'ArrowDown' &&
-			currentIndex < orderedThreads.length - 1 &&
-			isSelfTarget
-		) {
-			focusNoteThread(
-				orderedThreads[ currentIndex + 1 ].id,
-				sidebarRef.current
-			);
-		} else if (
-			event.key === 'ArrowUp' &&
-			currentIndex > 0 &&
-			isSelfTarget
-		) {
-			focusNoteThread(
-				orderedThreads[ currentIndex - 1 ].id,
-				sidebarRef.current
-			);
-		} else if ( event.key === 'Home' && isSelfTarget ) {
-			focusNoteThread( orderedThreads[ 0 ].id, sidebarRef.current );
-		} else if ( event.key === 'End' && isSelfTarget ) {
-			focusNoteThread(
-				orderedThreads[ orderedThreads.length - 1 ].id,
-				sidebarRef.current
-			);
+		} else if ( isSelfTarget ) {
+			const lastIndex = orderedThreads.length - 1;
+			const targetIndex = {
+				ArrowDown: Math.min( currentIndex + 1, lastIndex ),
+				ArrowUp: Math.max( currentIndex - 1, 0 ),
+				Home: 0,
+				End: lastIndex,
+			}[ event.key ];
+			if ( targetIndex !== undefined ) {
+				event.preventDefault();
+				focusNoteThread(
+					orderedThreads[ targetIndex ].id,
+					sidebarRef.current
+				);
+			}
 		}
 	};
 
 	const hasContent = orderedThreads.length > 0 || !! pendingAnchor;
 
-	/*
-	 * Rendered instead of the tree rather than inside it: a tree owns tree
-	 * items, and there are none to own until the first note is written.
-	 */
 	if ( ! hasContent ) {
 		return (
 			<div className="editor-collab-sidebar-panel editor-style-book-notes">
@@ -218,7 +204,6 @@ export function StyleBookNotesPanel( {
 		<NoteDraftsContext.Provider value={ drafts }>
 			<Stack
 				className="editor-collab-sidebar-panel editor-style-book-notes"
-				role="tree"
 				direction="column"
 				gap="md"
 				justify="flex-start"
@@ -227,7 +212,6 @@ export function StyleBookNotesPanel( {
 						sidebarRef.current = node;
 					}
 				} }
-				aria-label={ __( 'Style Book notes' ) }
 			>
 				{ !! pendingAnchor && (
 					/*
@@ -240,8 +224,7 @@ export function StyleBookNotesPanel( {
 						key={ pendingAnchor }
 						ref={ addNoteRef }
 						className="editor-style-book-notes__add-note"
-						role="treeitem"
-						tabIndex={ 0 }
+						role="group"
 						aria-label={
 							pendingLabel
 								? sprintf(
@@ -301,8 +284,6 @@ export function StyleBookNotesPanel( {
 					return (
 						<Stack
 							key={ group.anchor }
-							role="group"
-							aria-label={ group.label }
 							direction="column"
 							gap="md"
 							justify="flex-start"
@@ -343,54 +324,70 @@ export function StyleBookNotesPanel( {
 									/>
 								) }
 							</Stack>
-							{ group.threads.map( ( thread, index ) => (
-								<Fragment key={ thread.id }>
-									{ index === firstResolvedIndex && (
-										<Stack
-											direction="row"
-											align="center"
-											justify="center"
-											gap="sm"
-											className="editor-collab-sidebar-panel__status-separator"
-										>
-											<Text
-												variant="heading-sm"
-												render={ <p /> }
+							<Stack
+								role="list"
+								aria-label={ group.label }
+								direction="column"
+								gap="md"
+								justify="flex-start"
+							>
+								{ group.threads.map( ( thread, index ) => (
+									<Fragment key={ thread.id }>
+										{ index === firstResolvedIndex && (
+											<Stack
+												direction="row"
+												align="center"
+												justify="center"
+												gap="sm"
+												className="editor-collab-sidebar-panel__status-separator"
+												// Not a list item, or it would count as a note.
+												// The first resolved thread carries the label.
+												aria-hidden="true"
 											>
-												{ __( 'Resolved' ) }
-											</Text>
-										</Stack>
-									) }
-									<NoteThread
-										note={ thread }
-										anchorLabel={ group.label }
-										// Notes live on the global styles post, not the
-										// edited one.
-										actions={ noteActions }
-										focusThreadOrAdjacent={
-											focusThreadOrAdjacent
-										}
-										onSelect={ () =>
-											setActiveAnchor( group.anchor )
-										}
-										onDeselect={ () =>
-											setActiveAnchor( null )
-										}
-										isSelected={
-											selectedNote === thread.id
-										}
-										sidebarRef={ sidebarRef }
-										onKeyDown={ ( event ) =>
-											navigate(
-												event,
-												thread,
-												group.anchor,
+												<Text
+													variant="heading-sm"
+													render={ <p /> }
+												>
+													{ __( 'Resolved' ) }
+												</Text>
+											</Stack>
+										) }
+										<NoteThread
+											note={ thread }
+											anchorsToBlock={ false }
+											label={
+												index === firstResolvedIndex
+													? __( 'Resolved' )
+													: undefined
+											}
+											// Notes live on the global styles post, not the
+											// edited one.
+											actions={ noteActions }
+											focusThreadOrAdjacent={
+												focusThreadOrAdjacent
+											}
+											onSelect={ () =>
+												setActiveAnchor( group.anchor )
+											}
+											onDeselect={ () =>
+												setActiveAnchor( null )
+											}
+											isSelected={
 												selectedNote === thread.id
-											)
-										}
-									/>
-								</Fragment>
-							) ) }
+											}
+											sidebarRef={ sidebarRef }
+											onKeyDown={ ( event ) =>
+												navigate(
+													event,
+													thread,
+													group.anchor,
+													selectedNote === thread.id
+												)
+											}
+										/>
+									</Fragment>
+								) ) }
+							</Stack>
 						</Stack>
 					);
 				} ) }

@@ -8,7 +8,7 @@ import type {
 	SyntheticEvent,
 } from 'react';
 import { Button as WCButton } from '@wordpress/components';
-import { Stack } from '@wordpress/ui';
+import { Stack, VisuallyHidden } from '@wordpress/ui';
 import {
 	useDebounce,
 	useEvent,
@@ -16,7 +16,6 @@ import {
 } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { withIgnoreIMEEvents } from '@wordpress/keycodes';
 import {
 	store as blockEditorStore,
@@ -36,7 +35,6 @@ import {
 } from './hooks';
 import type { NoteId } from './utils/types';
 import type { FloatingBoardProps, OnEditNote } from './types';
-import { getNoteExcerpt } from './utils/display';
 import {
 	focusNoteThread,
 	isFocusInBlocks,
@@ -63,7 +61,7 @@ function NoteReply( {
 } ) {
 	const { initialValue, setDraft } = useNoteDraft( note.id );
 	return (
-		<NoteCard role="treeitem">
+		<NoteCard>
 			<NoteForm
 				onSubmit={ ( inputComment ) => {
 					if ( 'approved' === note.status ) {
@@ -90,12 +88,7 @@ function NoteReply( {
 						'approved' === note.status
 							? __( 'Reopen & Reply' )
 							: __( 'Reply' ),
-					input: sprintf(
-						// translators: %1$s: note identifier, %2$s: author name
-						__( 'Reply to note %1$s by %2$s' ),
-						note.id as unknown as string,
-						note.author_name
-					),
+					input: __( 'Reply or @ mention' ),
 					placeholder: __( 'Reply or @ mention' ),
 				} }
 			/>
@@ -109,23 +102,25 @@ function NoteReply( {
  * A thread normally anchors to a block, and a root note without one means the
  * block was deleted - which the thread says so nobody wonders where their
  * feedback went. Surfaces that anchor to something other than a block pass
- * `anchorLabel` instead: the note is not orphaned there, it just points at
+ * `anchorsToBlock={ false }`: the note is not orphaned there, it just points at
  * something the block editor does not own, such as a Style Book example.
  */
 export function NoteThread( {
 	note,
+	label,
 	focusThreadOrAdjacent,
 	isSelected,
 	expandReplies = false,
 	sidebarRef,
 	floating,
 	onKeyDown,
-	anchorLabel,
+	anchorsToBlock = true,
 	actions,
 	onSelect,
 	onDeselect,
 }: {
 	note: ThreadRecord;
+	label?: string;
 	focusThreadOrAdjacent: (
 		thread: ThreadRecord,
 		nextThread: ThreadRecord | null
@@ -136,9 +131,9 @@ export function NoteThread( {
 	floating?: FloatingBoardProps;
 	onKeyDown: ( event: KeyboardEvent ) => void;
 	/**
-	 * What the note points at, when it is not a block.
+	 * Whether the note belongs to a block, so having none means it was deleted.
 	 */
-	anchorLabel?: string;
+	anchorsToBlock?: boolean;
 	/**
 	 * Overrides for the `useNoteActions()` handlers, for notes not stored on
 	 * the edited post.
@@ -168,9 +163,18 @@ export function NoteThread( {
 	} );
 	const debouncedSetBlockHighlight = useDebounce( setBlockHighlight, 50 );
 	const floatingRef = useRef< HTMLDivElement >( null );
+	const contentId = `note-thread-${ note.id }-content`;
+	const noteContentId = `note-${ note.id }-text`;
 	const isKeyboardTabbingRef = useRef( false );
+	const wasExpandedOnPressRef = useRef( false );
 	// Minimized threads expand only while focused, not on block selection.
 	const [ hasFocus, setHasFocus ] = useState( false );
+	// Mirrors `minimized-threads` in `style.scss`.
+	const isMinimized =
+		!! floating?.isMinimized && ! ( isSelected && hasFocus );
+	// Whether the thread is open for replies, which selection alone doesn't
+	// tell. Search shows every reply but leaves the thread closed.
+	const isExpanded = isSelected && ! isMinimized;
 
 	const registerThread = floating?.registerThread;
 	const unregisterThread = floating?.unregisterThread;
@@ -281,6 +285,27 @@ export function NoteThread( {
 		onDeselect?.();
 	}
 
+	function onToggleNote( event: MouseEvent ) {
+		// The thread's own click handler would select it again.
+		event.stopPropagation();
+		if ( ! isSelected ) {
+			onSelectNote();
+			return;
+		}
+		// Pressing a minimized thread focuses it, which expands it before the
+		// click, so go by the state at the press. A keyboard click has none.
+		const wasExpanded =
+			floating?.isMinimized && event.detail > 0
+				? wasExpandedOnPressRef.current
+				: isExpanded;
+		if ( ! wasExpanded ) {
+			focusNoteThread( note.id, sidebarRef.current );
+			return;
+		}
+		onDeselectNote();
+		focusThreadOrAdjacent( note, note );
+	}
+
 	function handleResolve() {
 		onEdit( note, { status: 'approved' } );
 		onDeselectNote();
@@ -318,32 +343,6 @@ export function NoteThread( {
 	const restReplies = allReplies.length > 0 ? allReplies.slice( 0, -1 ) : [];
 	// Search can match a collapsed reply, so show them all while searching.
 	const showAllReplies = isSelected || expandReplies;
-
-	const noteExcerpt = getNoteExcerpt(
-		stripHTML( note.content?.rendered ),
-		10
-	);
-	let ariaLabel: string;
-	if ( anchorLabel ) {
-		ariaLabel = sprintf(
-			// translators: %1$s: what the note is about, e.g. "Button". %2$s: note excerpt.
-			__( 'Note on %1$s: %2$s' ),
-			anchorLabel,
-			noteExcerpt
-		);
-	} else if ( note.blockClientId ) {
-		ariaLabel = sprintf(
-			// translators: %s: note excerpt
-			__( 'Note: %s' ),
-			noteExcerpt
-		);
-	} else {
-		ariaLabel = sprintf(
-			// translators: %s: note excerpt
-			__( 'Original block deleted. Note: %s' ),
-			noteExcerpt
-		);
-	}
 
 	if ( isFloating && ( note.id as NoteId ) === 'new' ) {
 		return (
@@ -383,101 +382,134 @@ export function NoteThread( {
 					onKeyDown( event );
 				}
 			} ) }
-			tabIndex={ 0 }
-			role="treeitem"
-			aria-label={ ariaLabel }
-			aria-expanded={ isSelected }
+			// No `aria-label`: screen readers handle one on a list item
+			// inconsistently, so the thread is announced from its content.
+			// Keyboard users expand it through the root note's toggle; the
+			// click handler above is a pointer shortcut.
+			role="listitem"
+			// Holds focus when the thread's text is clicked. Otherwise focus
+			// leaves the thread, which deselects it.
+			tabIndex={ -1 }
 		>
-			<WCButton
-				className="editor-collab-sidebar-panel__skip-to-note"
-				variant="secondary"
-				size="compact"
-				onClick={ () => {
-					focusNoteThread(
-						note.id as unknown as string,
-						sidebarRef.current,
-						'[role="textbox"]'
-					);
-				} }
-			>
-				{ __( 'Add new reply' ) }
-			</WCButton>
-			{ ! note.blockClientId && ! anchorLabel && (
+			{ label && <VisuallyHidden>{ label }</VisuallyHidden> }
+			{ ! note.blockClientId && anchorsToBlock && (
 				<p className="editor-collab-sidebar-panel__deleted-block-notice">
 					{ __( 'Original block deleted.' ) }
 				</p>
 			) }
 			<Note
 				note={ note }
+				contentId={ noteContentId }
+				toggleProps={ {
+					'aria-expanded': isExpanded,
+					'aria-controls': contentId,
+					// Collapsed, the toggle takes the note as its description:
+					// minimized floating threads hide the note text.
+					'aria-describedby': ! isExpanded
+						? noteContentId
+						: undefined,
+					onPointerDown: () => {
+						wasExpandedOnPressRef.current = isExpanded;
+					},
+					onClick: onToggleNote,
+				} }
+				afterToggle={
+					/*
+					 * Only the selected thread has a reply field to skip to.
+					 * Rendered on every thread, the link would be announced
+					 * with each one.
+					 */
+					isSelected && (
+						<WCButton
+							className="editor-collab-sidebar-panel__skip-to-note"
+							variant="secondary"
+							size="compact"
+							onClick={ () => {
+								focusNoteThread(
+									note.id,
+									sidebarRef.current,
+									'[role="textbox"]'
+								);
+							} }
+						>
+							{ __( 'Add new reply' ) }
+						</WCButton>
+					)
+				}
 				isSelected={ isSelected }
 				onEditNote={ onEdit }
 				onDeleteNote={ handleDelete }
 				onResolve={ handleResolve }
 				isThreadResolved={ isThreadResolved }
 			/>
-			{ showAllReplies &&
-				allReplies.map( ( reply ) => (
+			<div
+				id={ contentId }
+				className="editor-collab-sidebar-panel__thread-content"
+			>
+				{ showAllReplies &&
+					allReplies.map( ( reply ) => (
+						<Note
+							key={ reply.id }
+							note={ reply }
+							parentNote={ note }
+							isSelected={ isSelected }
+							onEditNote={ onEdit }
+							onDeleteNote={ handleDelete }
+							isThreadResolved={ isThreadResolved }
+						/>
+					) ) }
+				{ ! showAllReplies && restReplies.length > 0 && (
+					<Stack
+						direction="row"
+						align="center"
+						justify="space-between"
+						className="editor-collab-sidebar-panel__more-reply-separator"
+					>
+						<WCButton
+							size="compact"
+							variant="tertiary"
+							className="editor-collab-sidebar-panel__more-reply-button"
+							onClick={ ( event: MouseEvent ) => {
+								event.stopPropagation();
+								onSelectNote();
+							} }
+						>
+							{ sprintf(
+								// translators: %s: number of replies.
+								_n(
+									'%s more reply',
+									'%s more replies',
+									restReplies.length
+								),
+								restReplies.length as unknown as string
+							) }
+						</WCButton>
+					</Stack>
+				) }
+				{ ! showAllReplies && lastReply && (
 					<Note
-						key={ reply.id }
-						note={ reply }
+						note={ lastReply }
 						parentNote={ note }
-						isSelected={ isSelected }
+						isSelected={ false }
 						onEditNote={ onEdit }
 						onDeleteNote={ handleDelete }
 						isThreadResolved={ isThreadResolved }
 					/>
-				) ) }
-			{ ! showAllReplies && restReplies.length > 0 && (
-				<Stack
-					direction="row"
-					align="center"
-					justify="space-between"
-					className="editor-collab-sidebar-panel__more-reply-separator"
-				>
-					<WCButton
-						size="compact"
-						variant="tertiary"
-						className="editor-collab-sidebar-panel__more-reply-button"
-						onClick={ ( event: MouseEvent ) => {
+				) }
+				{ isSelected && (
+					<NoteReply
+						note={ note }
+						onEditNote={ onEdit }
+						onAddReply={ onCreate }
+						onCancel={ ( event ) => {
+							// Prevent the parent onClick from being triggered.
 							event.stopPropagation();
-							onSelectNote();
+							onDeselectNote();
+							focusThreadOrAdjacent( note, note );
 						} }
-					>
-						{ sprintf(
-							// translators: %s: number of replies.
-							_n(
-								'%s more reply',
-								'%s more replies',
-								restReplies.length
-							),
-							restReplies.length as unknown as string
-						) }
-					</WCButton>
-				</Stack>
-			) }
-			{ ! showAllReplies && lastReply && (
-				<Note
-					note={ lastReply }
-					parentNote={ note }
-					isSelected={ false }
-					onEditNote={ onEdit }
-					onDeleteNote={ handleDelete }
-					isThreadResolved={ isThreadResolved }
-				/>
-			) }
-			{ isSelected && (
-				<NoteReply
-					note={ note }
-					onEditNote={ onEdit }
-					onAddReply={ onCreate }
-					onCancel={ ( event ) => {
-						// Prevent the parent onClick from being triggered.
-						event.stopPropagation();
-						onDeselectNote();
-						focusThreadOrAdjacent( note, note );
-					} }
-				/>
-			) }
+					/>
+				) }
+			</div>
 			{ !! note.blockClientId && (
 				<WCButton
 					className="editor-collab-sidebar-panel__skip-to-block"

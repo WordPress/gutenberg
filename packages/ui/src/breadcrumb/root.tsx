@@ -231,13 +231,6 @@ function getContentBoxInlineSize( element: HTMLElement ) {
 /**
  * Renders a labelled page-navigation landmark or hierarchy-selection list.
  * Automatically moves ancestors that do not fit into an accessible overflow menu.
- *
- * ```jsx
- * <Breadcrumb.Root aria-label="Breadcrumbs">
- *   <Breadcrumb.LinkItem href="/">Dashboard</Breadcrumb.LinkItem>
- *   <Breadcrumb.CurrentItem>Settings</Breadcrumb.CurrentItem>
- * </Breadcrumb.Root>
- * ```
  */
 const Root = forwardRef< HTMLElement, RootProps >( function BreadcrumbRoot(
 	{

@@ -14,16 +14,19 @@ function setupUseSelectMock( {
 	postId,
 	postStatus,
 	currentRevisionId,
+	isTemplate = false,
 }: {
 	postId: number;
 	postStatus: string;
 	currentRevisionId?: number | null;
+	isTemplate?: boolean;
 } ) {
 	( useSelect as Mock ).mockImplementation( () => {
 		return {
 			postId,
 			postStatus,
 			currentRevisionId,
+			isTemplate,
 		};
 	} );
 }
@@ -173,5 +176,43 @@ describe( 'BrowserURL', () => {
 			'Post 1',
 			'post.php?post=1&action=edit'
 		);
+	} );
+
+	it( 'does not update URL when editing a template or template part', () => {
+		setupUseSelectMock( {
+			postId: 42,
+			postStatus: 'publish',
+			isTemplate: true,
+		} );
+
+		render( <BrowserURL /> );
+		flushURLWrites();
+		expect( replaceStateSpy ).not.toHaveBeenCalled();
+	} );
+
+	it( 'preserves existing URL when switching from post to template focus mode', () => {
+		setupUseSelectMock( {
+			postId: 1,
+			postStatus: 'draft',
+			isTemplate: false,
+		} );
+		const { rerender } = render( <BrowserURL /> );
+		flushURLWrites();
+		expect( replaceStateSpy ).toHaveBeenCalledWith(
+			{ id: 1 },
+			'Post 1',
+			'post.php?post=1&action=edit'
+		);
+
+		setupUseSelectMock( {
+			postId: 42,
+			postStatus: 'publish',
+			isTemplate: true,
+		} );
+		replaceStateSpy.mockReset();
+
+		rerender( <BrowserURL /> );
+		flushURLWrites();
+		expect( replaceStateSpy ).not.toHaveBeenCalled();
 	} );
 } );

@@ -50,7 +50,7 @@ export const ButtonRow = forwardRef< HTMLButtonElement, ButtonRowProps >(
 						styles[ 'is-button' ]
 					) }
 				/>
-				{ children }
+				{ row.layout( children ) }
 			</div>
 		);
 	}

@@ -2,9 +2,12 @@
 
 ## Unreleased
 
+## 6.4.0 (2026-12-16)
+
 ### Bug Fixes
 
 -   Link: Fall back to the localized creation error in `InlineLinkUI` when `createPageEntity` resolves without a page ([#88291](https://github.com/WordPress/gutenberg/pull/88291)).
+-   Accept scroll-to-text fragments in anchor links ([#84336](https://github.com/WordPress/gutenberg/pull/84336)).
 
 ## 6.3.0 (2026-12-02)
 

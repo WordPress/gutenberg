@@ -168,4 +168,48 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 
 		remove_all_filters( 'render_block_core/image' );
 	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_use_overridden_image_id() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$parsed_blocks = parse_blocks( '<!-- wp:image {"id":123,"lightbox":{"enabled":true},"metadata":{"name":"Image","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><figure class="wp-block-image"><img src="original.jpg" alt=""/></figure><!-- /wp:image -->' );
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => array( 'Image' => array( 'id' => $attachment_id ) ) ) );
+
+		$block->render();
+		remove_all_filters( 'render_block_core/image' );
+
+		$metadata = wp_interactivity_state( 'core/image' )['metadata'];
+		$this->assertSame( wp_get_attachment_url( $attachment_id ), end( $metadata )['uploadedSrc'] );
+	}
+
+	/**
+	 * An image overridden with a URL has an empty id. On an attachment page,
+	 * an empty id must not resolve to the attachment shown on the page.
+	 *
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_use_img_src_when_overridden_image_id_is_empty() {
+		$GLOBALS['post'] = get_post( self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' ) );
+		$parsed_blocks   = parse_blocks( '<!-- wp:image {"id":123,"lightbox":{"enabled":true},"metadata":{"name":"Image","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><figure class="wp-block-image"><img src="original.jpg" alt=""/></figure><!-- /wp:image -->' );
+		$block           = new WP_Block(
+			$parsed_blocks[0],
+			array(
+				'pattern/overrides' => array(
+					'Image' => array(
+						'id'  => '',
+						'url' => 'https://example.com/override.jpg',
+					),
+				),
+			)
+		);
+
+		$block->render();
+		remove_all_filters( 'render_block_core/image' );
+		unset( $GLOBALS['post'] );
+
+		$metadata = wp_interactivity_state( 'core/image' )['metadata'];
+		$this->assertSame( 'https://example.com/override.jpg', end( $metadata )['uploadedSrc'] );
+	}
 }

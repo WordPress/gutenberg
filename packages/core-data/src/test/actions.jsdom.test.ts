@@ -481,6 +481,7 @@ describe( 'editEntityRecord', () => {
 				getRawEntityRecord: () => ( { id: 1, title: 'Original' } ),
 				getEditedEntityRecord: () => ( { id: 1, title: 'Original' } ),
 				getUndoManager: () => ( {
+					hasUndo: vi.fn( () => false ),
 					hasRedo: vi.fn( () => false ),
 					addRecord: vi.fn(),
 				} ),

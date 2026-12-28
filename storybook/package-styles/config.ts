@@ -12,6 +12,8 @@ import formatLibraryLtr from '../package-styles/format-library-ltr.lazy.scss?inl
 import formatLibraryRtl from '../package-styles/format-library-rtl.lazy.scss?inline';
 import editSiteLtr from '../package-styles/edit-site-ltr.lazy.scss?inline';
 import editSiteRtl from '../package-styles/edit-site-rtl.lazy.scss?inline';
+import globalStylesUiLtr from '../package-styles/global-styles-ui-ltr.lazy.scss?inline';
+import globalStylesUiRtl from '../package-styles/global-styles-ui-rtl.lazy.scss?inline';
 import dataviewsLtr from '../package-styles/dataviews-ltr.lazy.scss?inline';
 import dataviewsRtl from '../package-styles/dataviews-rtl.lazy.scss?inline';
 import fieldsLtr from '../package-styles/fields-ltr.lazy.scss?inline';
@@ -62,6 +64,11 @@ const CONFIG = [
 		componentIdMatcher: /^editsite-/,
 		ltr: [ componentsLtr, editSiteLtr ],
 		rtl: [ componentsRtl, editSiteRtl ],
+	},
+	{
+		componentIdMatcher: /^globalstylesui-/,
+		ltr: [ componentsLtr, globalStylesUiLtr ],
+		rtl: [ componentsRtl, globalStylesUiRtl ],
 	},
 	{
 		componentIdMatcher: /^components-/,

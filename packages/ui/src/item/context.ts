@@ -8,7 +8,7 @@ import type { GroupVariant } from './types';
  */
 export const GroupContext = createContext< GroupVariant | null >( null );
 
-export type RowPart = 'label' | 'description' | 'meta';
+export type RowPart = 'visual' | 'label' | 'description' | 'meta' | 'actions';
 
 export type RowContextValue = {
 	labelId: string;

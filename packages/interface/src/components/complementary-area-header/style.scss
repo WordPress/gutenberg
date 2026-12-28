@@ -8,4 +8,10 @@
 	.interface-complementary-area-header__title {
 		margin: 0 auto 0 0;
 	}
+
+	// Outrank the inherited color of headings in `.components-panel__header`
+	// in either stylesheet order.
+	&.components-panel__header h2 {
+		color: var(--wpds-color-foreground-content-neutral-strong);
+	}
 }

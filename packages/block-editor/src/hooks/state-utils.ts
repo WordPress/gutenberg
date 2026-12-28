@@ -1,5 +1,5 @@
 import type { BlockType } from '@wordpress/blocks';
-import { getBlockDefaultClassName, getBlockType } from '@wordpress/blocks';
+import { getBlockDefaultClassName } from '@wordpress/blocks';
 import { splitSelectorList } from '@wordpress/global-styles-engine';
 
 type BlockSelector = NonNullable< BlockType[ 'selectors' ] >[ string ];
@@ -117,25 +117,4 @@ export function buildScopedBlockSelector(
 				.join( ', ' );
 		} )
 		.join( ', ' );
-}
-
-/**
- * Builds the scoped selector for root block style state styles.
- *
- * Uses the block's `selectors.root` to determine which element should receive
- * root-level state styles. If `selectors.root` describes a descendant element
- * (e.g. `.wp-block-button .wp-block-button__link`), the relative portion is
- * scoped under `baseSelector`. If no descendant is present, falls back to the
- * base selector.
- *
- * @param baseSelector The block-instance scoping class selector.
- * @param name         The block name, used to look up selectors.
- * @return The fully-scoped CSS selector for root state styles.
- */
-export function buildRootStyleStateSelector(
-	baseSelector: string,
-	name: string
-): string {
-	const rootSelector = getBlockType( name )?.selectors?.root;
-	return buildScopedBlockSelector( baseSelector, rootSelector );
 }

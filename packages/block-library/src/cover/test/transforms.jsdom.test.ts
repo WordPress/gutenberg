@@ -12,6 +12,14 @@ import {
 	metadata as groupMetadata,
 	settings as groupSettings,
 } from '../../group';
+import {
+	metadata as paragraphMetadata,
+	settings as paragraphSettings,
+} from '../../paragraph';
+import {
+	metadata as videoMetadata,
+	settings as videoSettings,
+} from '../../video';
 
 describe( 'transforms', () => {
 	beforeAll( () => {
@@ -22,6 +30,14 @@ describe( 'transforms', () => {
 		registerBlockType(
 			groupMetadata as BlockConfiguration,
 			groupSettings as Partial< BlockConfiguration >
+		);
+		registerBlockType(
+			paragraphMetadata as BlockConfiguration,
+			paragraphSettings as Partial< BlockConfiguration >
+		);
+		registerBlockType(
+			videoMetadata as BlockConfiguration,
+			videoSettings as Partial< BlockConfiguration >
 		);
 	} );
 
@@ -297,6 +313,50 @@ describe( 'transforms', () => {
 			expect( transformedBlocks![ 0 ].attributes ).not.toHaveProperty(
 				'gradient'
 			);
+		} );
+	} );
+
+	describe( 'transform from Video to Cover', () => {
+		it( 'should keep the poster image', () => {
+			const block = createBlock( 'core/video', {
+				src: 'https://example.com/video.mp4',
+				id: 1,
+				poster: 'https://example.com/poster.jpg',
+			} );
+
+			const transformedBlocks = switchToBlockType( block, 'core/cover' );
+
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
+				attributes: {
+					url: 'https://example.com/video.mp4',
+					id: 1,
+					backgroundType: 'video',
+					poster: 'https://example.com/poster.jpg',
+				},
+				name: 'core/cover',
+			} );
+		} );
+	} );
+
+	describe( 'transform from Cover to Video', () => {
+		it( 'should keep the poster image', () => {
+			const block = createBlock( 'core/cover', {
+				url: 'https://example.com/video.mp4',
+				id: 1,
+				backgroundType: 'video',
+				poster: 'https://example.com/poster.jpg',
+			} );
+
+			const transformedBlocks = switchToBlockType( block, 'core/video' );
+
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
+				attributes: {
+					src: 'https://example.com/video.mp4',
+					id: 1,
+					poster: 'https://example.com/poster.jpg',
+				},
+				name: 'core/video',
+			} );
 		} );
 	} );
 } );

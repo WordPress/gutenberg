@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useMemo, useContext, useState } from '@wordpress/element';
-import { ENTER } from '@wordpress/keycodes';
+import { ENTER, SPACE } from '@wordpress/keycodes';
 import { _x, sprintf } from '@wordpress/i18n';
 import {
 	areGlobalStylesEqual,
@@ -47,8 +47,8 @@ export default function Variation( {
 
 	const selectVariation = () => setUserConfig( variation );
 
-	const selectOnEnter = ( event: React.KeyboardEvent ) => {
-		if ( event.keyCode === ENTER ) {
+	const selectOnKeyDown = ( event: React.KeyboardEvent ) => {
+		if ( event.keyCode === ENTER || event.keyCode === SPACE ) {
 			event.preventDefault();
 			selectVariation();
 		}
@@ -76,7 +76,7 @@ export default function Variation( {
 			} ) }
 			role="button"
 			onClick={ selectVariation }
-			onKeyDown={ selectOnEnter }
+			onKeyDown={ selectOnKeyDown }
 			tabIndex={ 0 }
 			aria-label={ label }
 			aria-current={ isActive }

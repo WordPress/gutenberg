@@ -312,11 +312,6 @@ function InlineLinkUI( {
 			status: 'draft',
 		} );
 
-		if ( ! page ) {
-			// Let useCreatePage fall back to its localized creation error.
-			throw new Error();
-		}
-
 		return {
 			id: page.id,
 			type: page.type,

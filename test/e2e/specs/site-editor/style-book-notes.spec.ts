@@ -1,6 +1,6 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /**
  * Resolves the current theme's user global styles post - the record Style Book
@@ -119,6 +119,12 @@ test.describe( 'Style Book notes', () => {
 			.getByRole( 'tabpanel', { name: 'Text' } )
 			.frameLocator( '[name="style-book-canvas"]' );
 
+	// The threads listed under an example.
+	const getThreads = ( sidebar: Locator, example: string ) =>
+		sidebar
+			.getByRole( 'list', { name: example, exact: true } )
+			.getByRole( 'listitem' );
+
 	test( 'adds a note to an example and lists it under that example', async ( {
 		admin,
 		page,
@@ -191,7 +197,7 @@ test.describe( 'Style Book notes', () => {
 		await expect( secondInput ).toBeFocused();
 		await secondInput.fill( 'Second note.' );
 		await sidebar
-			.getByRole( 'treeitem', { name: 'New note on Headings' } )
+			.getByRole( 'group', { name: 'New note on Headings' } )
 			.getByRole( 'button', { name: 'Add note' } )
 			.click();
 
@@ -277,8 +283,7 @@ test.describe( 'Style Book notes', () => {
 		await sidebar.getByRole( 'button', { name: 'Add note' } ).click();
 		// Saving selects the new note, which expands its thread.
 		await expect(
-			sidebar.getByRole( 'treeitem', {
-				name: /Note on Headings/,
+			getThreads( sidebar, 'Headings' ).getByRole( 'button', {
 				expanded: true,
 			} )
 		).toBeVisible();
@@ -355,9 +360,7 @@ test.describe( 'Style Book notes', () => {
 		const sidebar = page.getByRole( 'region', {
 			name: 'Editor settings',
 		} );
-		const headingsThread = sidebar.getByRole( 'treeitem', {
-			name: /Note on Headings/,
-		} );
+		const headingsThread = getThreads( sidebar, 'Headings' );
 		await headingsThread.click();
 		await headingsThread.getByRole( 'button', { name: 'Actions' } ).click();
 		await page.getByRole( 'menuitem', { name: 'Delete' } ).click();
@@ -368,8 +371,7 @@ test.describe( 'Style Book notes', () => {
 
 		// The selection moves to the next thread, so the canvas follows it.
 		await expect(
-			sidebar.getByRole( 'treeitem', {
-				name: /Note on Paragraph/,
+			getThreads( sidebar, 'Paragraph' ).getByRole( 'button', {
 				expanded: true,
 			} )
 		).toBeVisible();
@@ -445,9 +447,7 @@ test.describe( 'Style Book notes', () => {
 			sidebar.getByText( 'Still here after a reload.' )
 		).toBeVisible();
 
-		await sidebar
-			.getByRole( 'treeitem', { name: /Note on Headings/ } )
-			.click();
+		await getThreads( sidebar, 'Headings' ).click();
 
 		const example = styleBookFrame( page ).locator(
 			'#example-core\\/heading'
@@ -482,9 +482,10 @@ test.describe( 'Style Book notes', () => {
 			.frameLocator( '[name="style-book-canvas"]' )
 			.getByRole( 'button', { name: '1 note on Image' } )
 			.click();
-		const thread = page
-			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'treeitem', { name: /Note on Image/ } );
+		const thread = getThreads(
+			page.getByRole( 'region', { name: 'Editor settings' } ),
+			'Image'
+		);
 		await expect( thread ).toBeVisible();
 		await expect( mediaTab ).toHaveAttribute( 'aria-selected', 'true' );
 
@@ -515,9 +516,7 @@ test.describe( 'Style Book notes', () => {
 		await sidebar.getByRole( 'button', { name: 'Add note' } ).click();
 		await expect( sidebar.getByText( 'Root note.' ) ).toBeVisible();
 
-		const thread = sidebar.getByRole( 'treeitem', {
-			name: /Note on Headings/,
-		} );
+		const thread = getThreads( sidebar, 'Headings' );
 		await thread.click();
 
 		await sidebar
