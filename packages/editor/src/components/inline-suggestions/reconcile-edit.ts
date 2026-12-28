@@ -17,7 +17,7 @@ import {
 	formatsAdditionRunToExtend,
 	insertInlineAddition,
 	growInlineAddition,
-	rejectInlineAddition,
+	removeInlineAdditionRange,
 	wrapSuggestionMarker,
 } from './operations';
 
@@ -194,14 +194,27 @@ export function widenReplaceToWords(
 	if ( edit.kind !== 'replace' ) {
 		return edit;
 	}
-	const start = Math.max(
+	let start = Math.max(
 		wordBoundsAt( prevText, edit.start )[ 0 ],
 		edit.start - MAX_WORD_WIDEN_CHARS
 	);
-	const end = Math.min(
+	let end = Math.min(
 		wordBoundsAt( prevText, edit.end )[ 1 ],
 		edit.end + MAX_WORD_WIDEN_CHARS
 	);
+	// The cap can land inside a surrogate pair; leave the whole pair out.
+	if (
+		isLowSurrogate( prevText, start ) &&
+		isHighSurrogate( prevText, start - 1 )
+	) {
+		start++;
+	}
+	if (
+		isLowSurrogate( prevText, end ) &&
+		isHighSurrogate( prevText, end - 1 )
+	) {
+		end--;
+	}
 
 	if ( start === edit.start && end === edit.end ) {
 		return edit;
@@ -320,9 +333,9 @@ export interface MarkerAction {
 	html?: string;
 	/** Insertion offset (insert-add, grow-add). */
 	at?: number;
-	/** Range start (wrap-del, replace). */
+	/** Range start (wrap-del, remove-add, replace). */
 	start?: number;
-	/** Range end (wrap-del, replace). */
+	/** Range end (wrap-del, remove-add, replace). */
 	end?: number;
 	/** Existing marker id to reuse (grow-add, remove-add). */
 	id?: string;
@@ -344,7 +357,7 @@ export interface MarkerAction {
  *   - insert inside another author's `add` marker      -> new `add` nested in it
  *   - delete text inside or over another author's
  *     `add` or `del` marker                           -> new `del` nested in or stacked on it
- *   - delete the author's own `add` text              -> remove that marker (un-add)
+ *   - delete the author's own `add` text              -> remove that text, and the marker with the last of it
  *   - replace unmarked text (type-over)               -> one `replace`: `add` for the new text, then `del` over the old, under one id
  *
  * An edit over the author's own markers that none of these covers returns no
@@ -477,14 +490,21 @@ export function planEditMarkers(
 	}
 
 	if ( edit.kind === 'delete' ) {
-		// The author removing their own pending addition: drop that marker.
+		// The author removing text of their own pending addition: drop it.
 		// Another author's addition is not theirs to withdraw; deleting in it
 		// proposes a deletion inside it instead (below).
 		const addId = uniformOwnAddition( edit.start, edit.end );
 		if ( addId !== null ) {
 			return {
 				kind: 'delete',
-				actions: [ { type: 'remove-add', id: addId } ],
+				actions: [
+					{
+						type: 'remove-add',
+						id: addId,
+						start: edit.start,
+						end: edit.end,
+					},
+				],
 			};
 		}
 		/*
@@ -671,7 +691,11 @@ export function applyEditPlan(
 				break;
 			}
 			case 'remove-add': {
-				result = rejectInlineAddition( result, action.id! );
+				result = removeInlineAdditionRange(
+					result,
+					action.start!,
+					action.end!
+				);
 				break;
 			}
 		}
