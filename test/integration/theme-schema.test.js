@@ -523,6 +523,28 @@ describe( 'theme.json schema', () => {
 		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
 	} );
 
+	test( 'rejects nested variations for Query Total in a block style variation', () => {
+		const queryTotal = { color: { text: 'blue' } };
+		const getTheme = ( blockStyles ) => ( {
+			version: 3,
+			styles: {
+				variations: {
+					section: { blocks: { 'core/query-total': blockStyles } },
+				},
+			},
+		} );
+
+		expect( ajv.validate( themeSchema, getTheme( queryTotal ) ) ).toBe(
+			true
+		);
+		expect(
+			ajv.validate(
+				themeSchema,
+				getTheme( { variations: { nested: queryTotal } } )
+			)
+		).toBe( false );
+	} );
+
 	test.each( invalidFiles )( 'invalidates schema for `%s`', ( filepath ) => {
 		// We want to validate the theme.json file using the local schema.
 		const { $schema, ...metadata } = JSON.parse(
