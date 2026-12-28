@@ -69,7 +69,8 @@ function UnforwardedSearchControl(
 		SearchControl,
 		'components-search-control'
 	);
-	const hasSuffix = !! onClose || !! value;
+	const hasSuffix =
+		!! onClose || ( !! value && ! filteredRestProps.readOnly );
 
 	return (
 		<InputControl

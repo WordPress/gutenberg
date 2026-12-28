@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `SearchControl`: Remove the "Reset search" button from the Tab order, like the clear button of a native search field. It still works with a pointer and screen readers. The close button of the deprecated `onClose` prop stays in the Tab order ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
+-   `SearchControl`: Remove the "Reset search" button from the Tab order, like the clear button of a native search field, and hide it on a read-only field ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
 
 ## 45.2.0 (2026-12-16)
 

@@ -90,6 +90,17 @@ describe( 'SearchControl', () => {
 			).toHaveFocus();
 		} );
 
+		it( 'should not render a Reset search button for a read-only field', async () => {
+			await render(
+				<SearchControl value="test" onChange={ vi.fn() } readOnly />
+			);
+
+			expect( screen.getByRole( 'searchbox' ) ).toHaveValue( 'test' );
+			expect(
+				screen.queryByRole( 'button', { name: 'Reset search' } )
+			).not.toBeInTheDocument();
+		} );
+
 		it( 'should render a Close button (instead of Reset) when onClose function is provided', async () => {
 			const onChangeSpy = vi.fn();
 			const onCloseSpy = vi.fn();
