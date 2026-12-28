@@ -19,6 +19,7 @@
 import { RichTextData, slice } from '@wordpress/rich-text';
 import { toRichTextRecord } from './rich-text-record';
 import {
+	formatIdentityKey,
 	SUGGESTION_AUTHOR_ATTRIBUTE,
 	removeAllSuggestionMarkers,
 	SUGGESTION_ID_ATTRIBUTE,
@@ -52,23 +53,6 @@ function sliceToHTML( record: any, start: number, end: number ): string {
 	).toHTMLString();
 }
 
-/**
- * Stable key for a rich-text format so two format instances compare equal when
- * they are the same type with the same attributes (a link and its href, a
- * text-color and its value). Attribute keys are sorted so key order doesn't
- * affect equality.
- *
- * @param format Rich-text format ({ type, attributes? }).
- * @return Comparison key.
- */
-function formatKey( format: any ): string {
-	const attributes = format.attributes ?? {};
-	const parts = Object.keys( attributes )
-		.sort()
-		.map( ( name ) => `${ name }=${ attributes[ name ] }` );
-	return `${ format.type }(${ parts.join( ',' ) })`;
-}
-
 /*
  * Per-stack-array memo for `stackKey`. Rich-text shares one formats-array
  * reference across every character of a contiguous formatted run, so caching
@@ -96,7 +80,7 @@ function stackKey( stack: any ): string {
 	}
 	const key = stack
 		.filter( ( f ) => ! isSuggestionFormat( f ) )
-		.map( formatKey )
+		.map( formatIdentityKey )
 		.sort()
 		.join( '|' );
 	stackKeyCache.set( stack, key );

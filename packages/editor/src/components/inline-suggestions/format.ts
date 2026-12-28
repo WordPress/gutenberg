@@ -261,24 +261,54 @@ export function suggestionMarkersIn( stack: any[] | undefined | null ): any[] {
 }
 
 /**
+ * Comparison key of a type and its attributes, whatever their order.
+ *
+ * @param type       Format type.
+ * @param attributes Attributes.
+ * @return Key.
+ */
+export function formatKey(
+	type: string,
+	attributes: Record< string, unknown >
+): string {
+	return JSON.stringify( [
+		type,
+		...Object.keys( attributes )
+			.filter( ( name ) => attributes[ name ] !== undefined )
+			.sort()
+			.map( ( name ) => [ name, attributes[ name ] ] ),
+	] );
+}
+
+/**
+ * Comparison key of a rich-text format: equal for two formats that serialize
+ * the same. Parsing moves the attributes a type does not declare to
+ * `unregisteredAttributes`, while a format applied in the editor keeps them
+ * all in `attributes`, so the two are read together, as rich text does.
+ *
+ * @param format Rich-text format.
+ * @return Key.
+ */
+export function formatIdentityKey( format: any ): string {
+	return formatKey( format?.type, {
+		...format?.attributes,
+		...format?.unregisteredAttributes,
+	} );
+}
+
+/**
  * Whether two marker formats are the same marker: same kind, same attributes.
  *
  * @param a Marker format.
  * @param b Marker format.
  * @return True when equal.
  */
-function isSameMarker( a: any, b: any ): boolean {
-	if ( a === b ) {
-		return true;
-	}
-	if ( ! a || ! b || a.type !== b.type ) {
-		return false;
-	}
-	const keysA = Object.keys( a.attributes ?? {} );
-	const keysB = Object.keys( b.attributes ?? {} );
+export function isSameMarker( a: any, b: any ): boolean {
 	return (
-		keysA.length === keysB.length &&
-		keysA.every( ( key ) => a.attributes[ key ] === b.attributes?.[ key ] )
+		a === b ||
+		( isSuggestionFormat( a ) &&
+			a.type === b?.type &&
+			formatIdentityKey( a ) === formatIdentityKey( b ) )
 	);
 }
 
@@ -358,7 +388,7 @@ export function canonicalizeSuggestionStack< T extends { formats: any[] } >(
  * @param b Marker format.
  * @return True when they mark the same suggestion.
  */
-function isSameSuggestion( a: any, b: any ): boolean {
+export function isSameSuggestion( a: any, b: any ): boolean {
 	return (
 		suggestionKindOf( a ) === suggestionKindOf( b ) &&
 		suggestionMarkerId( a ) === suggestionMarkerId( b )
