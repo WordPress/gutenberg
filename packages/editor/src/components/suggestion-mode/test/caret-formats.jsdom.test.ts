@@ -33,6 +33,13 @@ describe( 'formatTypedText', () => {
 		);
 	} );
 
+	it( 'keeps an emoji in one piece', () => {
+		publishCaretFormats( at( 'Hello', 5, [ bold ] ) );
+		expect( formatTypedText( '😀', 'Hello', 5 ) ).toBe(
+			'<strong>😀</strong>'
+		);
+	} );
+
 	it( 'gives typed text the formats of the run it is typed into', () => {
 		const value = at( 'a <strong>bold</strong> b', 4 );
 		publishCaretFormats( {

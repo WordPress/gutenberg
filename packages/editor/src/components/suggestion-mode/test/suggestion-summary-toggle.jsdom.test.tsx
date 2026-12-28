@@ -30,6 +30,46 @@ describe( 'summarizeOperations truncate option', () => {
 	} );
 } );
 
+describe( 'summarizeOperations truncate option on values that are not quotes', () => {
+	const long = 'word '.repeat( 40 ).trim();
+	it.each( [
+		[
+			'block text',
+			{
+				type: 'block-insert-after',
+				blockName: 'core/paragraph',
+				text: long,
+			},
+		],
+		[
+			'a scalar attribute',
+			{
+				type: 'attribute-set',
+				attribute: 'className',
+				before: '',
+				after: long,
+			},
+		],
+		[
+			'a style setting',
+			{
+				type: 'attribute-set',
+				attribute: 'style',
+				before: {},
+				after: { typography: { fontFamily: long } },
+			},
+		],
+	] )( 'uncaps %s', ( name, operation ) => {
+		const operations = [ operation ] as unknown as SuggestionOperation[];
+		expect( summarizeOperations( operations )[ 0 ].value ).not.toContain(
+			long
+		);
+		expect(
+			summarizeOperations( operations, { truncate: false } )[ 0 ].value
+		).toContain( long );
+	} );
+} );
+
 describe( 'SuggestionSummary', () => {
 	it( 'shows no toggle when nothing was cut', () => {
 		render(
