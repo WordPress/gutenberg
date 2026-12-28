@@ -1,6 +1,6 @@
 import deprecated from '@wordpress/deprecated';
 import { speak } from '@wordpress/a11y';
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import {
 	getBlockType,
 	isUnmodifiedBlock,
@@ -11,6 +11,7 @@ import type {
 	BlockEditorThunkArgs,
 	BlockRemovalRule,
 	InsertionPoint,
+	InitialPosition,
 	LastFocus,
 	RemovalPromptMessage,
 	Settings,
@@ -19,11 +20,53 @@ import type {
 	TreeBlock,
 } from './types';
 import { unlock } from '../lock-unlock';
+import { filterOutChildClientIds } from './utils';
 
 const { isContentBlock } = unlock( blocksPrivateApis );
 
 const castArray = < T >( maybeArray: T | T[] ): T[] =>
 	Array.isArray( maybeArray ) ? maybeArray : [ maybeArray ];
+
+/**
+ * Selects the supplied whole blocks, including blocks with different parents.
+ *
+ * Do not use this action in editor UI yet. Some editor commands still assume
+ * that selected blocks are contiguous siblings.
+ *
+ * The selection start and end both refer to the last selected block in the
+ * supplied list.
+ *
+ * @param clientIds       Block client IDs to select.
+ * @param initialPosition Initial caret position, or null to retain focus outside the canvas.
+ */
+export const multiSelectClientIds =
+	( clientIds: string[], initialPosition: InitialPosition = 0 ) =>
+	( { select, dispatch }: BlockEditorThunkArgs ) => {
+		const uniqueIds = [ ...new Set( clientIds ) ].filter(
+			( id ) =>
+				select.getBlock( id ) &&
+				select.getBlockEditingMode( id ) !== 'disabled'
+		);
+		const selectedClientIds = filterOutChildClientIds(
+			uniqueIds,
+			select.getBlockParents
+		);
+		dispatch( {
+			type: 'MULTI_SELECT_CLIENT_IDS',
+			clientIds: selectedClientIds,
+			initialPosition,
+		} );
+		const count = select.getSelectedBlockCount();
+		speak(
+			sprintf(
+				/* translators: %s: number of selected blocks */
+				_n( '%s block selected.', '%s blocks selected.', count ),
+				// @ts-expect-error `%s` formats the number too.
+				count
+			),
+			'assertive'
+		);
+	};
 
 /**
  * A list of private/experimental block editor settings that

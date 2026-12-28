@@ -220,7 +220,7 @@ const baseConfig = {
 				issuer: /\.(j|t)sx?$/,
 				use: [
 					require.resolve( '@svgr/webpack' ),
-					require.resolve( 'url-loader' ),
+					require.resolve( './svg-url-loader' ),
 				],
 				type: 'javascript/auto',
 			},
@@ -282,10 +282,15 @@ class BlocksManifestPlugin {
 	 */
 	apply( compiler ) {
 		compiler.hooks.afterEmit.tap( 'BlocksManifest', () => {
+			const outputArg = process.env.WP_BLOCKS_MANIFEST_OUTPUT
+				? ` --output="${ resolve(
+						process.env.WP_BLOCKS_MANIFEST_OUTPUT
+					) }"`
+				: '';
 			exec(
 				`node "${ fromScriptsRoot(
 					'build-blocks-manifest'
-				) }" --input="${ compiler.options.output.path }"`
+				) }" --input="${ compiler.options.output.path }"${ outputArg }`
 			);
 		} );
 	}

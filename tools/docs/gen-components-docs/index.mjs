@@ -1,8 +1,8 @@
+import { globSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
 import docgen from 'react-docgen-typescript';
-import { globSync } from 'glob';
 import { generateMarkdownDocs } from './markdown/index.mjs';
 import { getDescriptionsForSubcomponents } from './get-subcomponent-descriptions.mjs';
 import { getTagsFromStorybook } from './get-tags-from-storybook.mjs';

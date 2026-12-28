@@ -3,7 +3,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import {
 	__experimentalText as WCText,
 	__experimentalVStack as VStack,
-	Button,
+	Button as WCButton,
 	DropZone,
 	Notice as WCNotice,
 	FormFileUpload,
@@ -272,13 +272,13 @@ function UploadFonts() {
 						multiple
 						onChange={ onFilesUpload }
 						render={ ( { openFileDialog } ) => (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								className="font-library__upload-area"
 								onClick={ openFileDialog }
 							>
 								{ __( 'Upload font' ) }
-							</Button>
+							</WCButton>
 						) }
 					/>
 				) }

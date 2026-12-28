@@ -64,7 +64,7 @@ test.describe( 'Preview', () => {
 		const responsiveStyles = page.getByRole( 'menuitemcheckbox', {
 			name: 'Responsive styles',
 		} );
-		await expect( responsiveStyles ).toBeDisabled();
+		await expect( responsiveStyles ).toBeEnabled();
 		await page.getByRole( 'menuitemradio', { name: 'Tablet' } ).click();
 		await expect( responsiveStyles ).toBeEnabled();
 		await responsiveStyles.click();
@@ -72,7 +72,7 @@ test.describe( 'Preview', () => {
 		await expect( view ).toHaveClass( /is-responsive-editing/ );
 
 		await page.getByRole( 'menuitemradio', { name: 'Desktop' } ).click();
-		await expect( responsiveStyles ).toBeDisabled();
+		await expect( responsiveStyles ).toBeEnabled();
 		await expect( responsiveStyles ).toBeChecked();
 		await expect( view ).not.toHaveClass( /is-responsive-editing/ );
 
@@ -86,6 +86,11 @@ test.describe( 'Preview', () => {
 				.getByRole( 'region', { name: 'Editor footer' } )
 				.getByText( 'Responsive styles', { exact: true } )
 		).toBeVisible();
+
+		await view.click();
+		await page.getByRole( 'menuitemradio', { name: 'Desktop' } ).click();
+		await responsiveStyles.click();
+		await expect( responsiveStyles ).not.toBeChecked();
 	} );
 
 	test( 'should open a preview window for a new post', async ( {

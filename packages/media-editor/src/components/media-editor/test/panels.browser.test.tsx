@@ -123,4 +123,32 @@ describe( 'Media editor panels', () => {
 			unregisterPlugin( 'test-media-panels' );
 		}
 	} );
+
+	it( 'drops a plugin whose panel takes a name already in use, and says so', async () => {
+		registerPlugin( 'test-duplicate-panel', {
+			scope: MEDIA_EDITOR_PLUGIN_SCOPE,
+			render: () => (
+				<MediaEditorPanel name="core/details" title="Duplicate">
+					Never shown
+				</MediaEditorPanel>
+			),
+		} );
+		try {
+			await setup();
+
+			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent(
+				'The "test-duplicate-panel" plugin has encountered an error and cannot be rendered.'
+			);
+			// React reports the error it handed to the plugin's boundary.
+			expect( console ).toHaveErrored();
+			expect(
+				screen.getByRole( 'tab', { name: 'Details' } )
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'tab', { name: 'Duplicate' } )
+			).not.toBeInTheDocument();
+		} finally {
+			unregisterPlugin( 'test-duplicate-panel' );
+		}
+	} );
 } );

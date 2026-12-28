@@ -2,12 +2,14 @@ import type { TemplateItem } from '@wordpress/blocks';
 import { contents as icon } from '@wordpress/icons';
 import edit from './edit';
 import save from './save';
-import metadata from './block.json';
+import blockJson from './block.json';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import type { AccordionPanelAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< AccordionPanelAttributes >[ 'metadata' ] =
+	blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 

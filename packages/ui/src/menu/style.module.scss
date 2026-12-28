@@ -30,7 +30,11 @@
 			padding: var(--wp-ui-menu-popup-padding);
 			scroll-padding: var(--wp-ui-menu-popup-padding);
 			border-radius: var(--wpds-border-radius-md);
-			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			/*
+			 * The shadow token draws the edge. The border is transparent, so it
+			 * only shows in forced-colors mode, which draws it in `CanvasText`.
+			 */
+			border: var(--wpds-border-width-xs) solid transparent;
 			box-shadow: var(--wpds-shadow-outer-md);
 			background-color: var(--wpds-color-background-surface-neutral-strong);
 			outline: none;

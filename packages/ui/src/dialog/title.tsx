@@ -15,14 +15,8 @@ import type { TitleProps } from './types';
  * visually hidden. The rendered element is linked to the popup via
  * `aria-labelledby`. Renders an `<h2>` by default.
  *
- * To visually hide the title while keeping it accessible, wrap it with
- * `VisuallyHidden` using the `render` prop:
- *
- * ```jsx
- * <VisuallyHidden render={ <Dialog.Title /> }>
- *   Accessible title text
- * </VisuallyHidden>
- * ```
+ * To visually hide the title while keeping it accessible, render
+ * `VisuallyHidden` with `<Dialog.Title />` as its `render` prop.
  */
 const Title = forwardRef< HTMLHeadingElement, TitleProps >(
 	function DialogTitle( { children, ...props }, forwardedRef ) {

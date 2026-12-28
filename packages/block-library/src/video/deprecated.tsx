@@ -6,7 +6,7 @@ import {
 	__experimentalGetDimensionsClassesAndStyles as getDimensionsClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import metadata from './block.json';
 import Tracks from './tracks';
 import type { VideoAttributes } from './types';
@@ -16,8 +16,7 @@ const { attributes: blockAttributes, supports: blockSupports } = metadata;
 // In #41140 support was added to global styles for caption elements which added a `wp-element-caption` classname
 // to the video figcaption element.
 const v1: BlockDeprecation< VideoAttributes > = {
-	attributes:
-		blockAttributes as BlockDeprecation< VideoAttributes >[ 'attributes' ],
+	attributes: blockAttributes,
 	save( { attributes } ) {
 		const {
 			autoplay,
@@ -58,9 +57,8 @@ const v1: BlockDeprecation< VideoAttributes > = {
 // The inline aspect ratio gained the `auto` keyword so it sizes the content box
 // and a border no longer shrinks the picture.
 const v2: BlockDeprecation< VideoAttributes > = {
-	attributes:
-		blockAttributes as BlockDeprecation< VideoAttributes >[ 'attributes' ],
-	supports: blockSupports as unknown as BlockSupports,
+	attributes: blockAttributes,
+	supports: blockSupports,
 	save( { attributes } ) {
 		const {
 			autoplay,

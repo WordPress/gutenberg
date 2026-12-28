@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import { __, isRTL } from '@wordpress/i18n';
 
@@ -20,7 +20,7 @@ export default function BootBackButton( { length }: { length: number } ) {
 	}
 
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			onClick={ handleBack }
 			label={ __( 'Back' ) }

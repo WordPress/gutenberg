@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 9.1.0 (2026-12-16)
+
+### Bug Fixes
+
+-   `useAnchor`: Type `settings` as only the properties the hook reads (`tagName`, `className` and `isActive`), so callers no longer need to pass a full `FormatType` ([#88085](https://github.com/WordPress/gutenberg/pull/88085)).
+
+## 9.0.0 (2026-12-02)
+
 ### Breaking Changes
 
 -   `__unstableUseRichText`: Remove the `__unstableIsSelected` prop. A field is selected when it has both `selectionStart` and `selectionEnd` ([#31804](https://github.com/WordPress/gutenberg/pull/31804)).

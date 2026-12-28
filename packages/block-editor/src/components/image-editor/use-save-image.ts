@@ -29,10 +29,7 @@ export default function useSaveImage( {
 		return {
 			// The editor sets the media edit function under a private key.
 			editMediaEntity: (
-				settings as unknown as Record<
-					symbol,
-					EditMediaEntity | undefined
-				>
+				settings as Record< symbol, EditMediaEntity | undefined >
 			 )?.[ mediaEditKey ],
 		};
 	}, [] );

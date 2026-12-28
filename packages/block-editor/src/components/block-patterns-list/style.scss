@@ -39,14 +39,14 @@
 		display: flex;
 		align-items: center;
 		overflow: hidden;
-		border-radius: $radius-medium;
+		border-radius: var(--wpds-border-radius-md);
 
 		// Drawn inside the preview, because the list scrolls and would clip
 		// anything outside it.
 		&::after {
 			outline: $border-width solid var(--wpds-color-stroke-interactive-neutral);
 			outline-offset: -$border-width;
-			border-radius: $radius-medium;
+			border-radius: var(--wpds-border-radius-md);
 			@media not ( prefers-reduced-motion ) {
 				transition: outline 0.1s linear;
 			}

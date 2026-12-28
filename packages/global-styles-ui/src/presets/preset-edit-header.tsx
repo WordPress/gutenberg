@@ -1,6 +1,6 @@
 import {
 	__experimentalSpacer as Spacer,
-	Button,
+	Button as WCButton,
 	FlexItem,
 } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
@@ -39,7 +39,7 @@ export default function PresetEditHeader( {
 						<Menu.Root>
 							<Menu.Trigger
 								render={
-									<Button
+									<WCButton
 										size="small"
 										icon={ moreVertical }
 										label={ menuLabel }

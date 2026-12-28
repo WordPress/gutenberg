@@ -35,6 +35,9 @@
 		},
 		"onnxruntime-node": {
 			"adm-zip": "0.6.1"
+		},
+		"@opencode-ai/sdk": {
+			"cross-spawn": "^7.1.0"
 		}
 	},
 	"publishConfig": {

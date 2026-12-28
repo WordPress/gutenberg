@@ -72,7 +72,7 @@
 				bottom: 0;
 				left: 0;
 				right: 0;
-				border-radius: $radius-small;
+				border-radius: var(--wpds-border-radius-sm);
 				background: var(--wpds-color-background-interactive-neutral-weak-active);
 				// This fixes drag-and-drop in Firefox.
 				pointer-events: none;

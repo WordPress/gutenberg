@@ -3,12 +3,13 @@ import { __ } from '@wordpress/i18n';
 import { accordion as icon } from '@wordpress/icons';
 import edit from './edit';
 import save from './save';
-import metadata from './block.json';
+import blockJson from './block.json';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import type { AccordionAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< AccordionAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -55,6 +56,6 @@ export const settings: BlockModule< AccordionAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata: metadata as BlockModule< AccordionAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

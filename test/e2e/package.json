@@ -32,8 +32,8 @@
 		"esbuild": "^0.27.2",
 		"filenamify": "^4.2.0",
 		"playwright": "^1.65.0",
-		"wasm-vips": "^0.0.19",
-		"ws": "^8.18.3",
+		"wasm-vips": "^0.0.20",
+		"ws": "^8.23.0",
 		"y-websocket": "^3.0.0"
 	},
 	"publishConfig": {

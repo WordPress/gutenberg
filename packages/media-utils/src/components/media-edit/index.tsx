@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	DropZone,
 	Icon as WCIcon,
 	Spinner as WCSpinner,
@@ -93,7 +93,7 @@ function normalizeValue( value: number | number[] | undefined ): number[] {
  */
 function ConditionalMediaUpload( { render, multiple, ...props }: any ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	if ( ( window as any ).__experimentalDataViewsMediaModal ) {
+	if ( window.__experimentalDataViewsMediaModal ) {
 		return (
 			<>
 				{ render && render( { open: () => setIsModalOpen( true ) } ) }
@@ -247,7 +247,7 @@ function MoveButtons( {
 	const isHorizontal = orientation === 'horizontal';
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronLeft : chevronUp }
 				label={ isHorizontal ? __( 'Move left' ) : __( 'Move up' ) }
@@ -260,7 +260,7 @@ function MoveButtons( {
 					moveItem( itemId, 'up' );
 				} }
 			/>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronRight : chevronDown }
 				label={ isHorizontal ? __( 'Move right' ) : __( 'Move down' ) }
@@ -436,7 +436,7 @@ function ExpandedMediaEditAttachments( {
 											orientation="horizontal"
 										/>
 									) }
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										icon={ closeSmall }
 										label={ __( 'Remove' ) }
@@ -554,7 +554,7 @@ function CompactMediaEditAttachments( {
 													orientation="vertical"
 												/>
 											) }
-											<Button
+											<WCButton
 												__next40pxDefaultSize
 												icon={ closeSmall }
 												label={ __( 'Remove' ) }
@@ -655,7 +655,6 @@ export function MediaEditControl< Item >( {
 	validity,
 	isPickerFiltered,
 	featuredImageFlow,
-	pickerTitle,
 	getPreviewUrl,
 }: MediaEditProps< Item > & {
 	/**
@@ -668,10 +667,6 @@ export function MediaEditControl< Item >( {
 	 * extending `editor.MediaUpload` recognize the featured image by it.
 	 */
 	featuredImageFlow?: boolean;
-	/**
-	 * Title of the picker, in place of the field label.
-	 */
-	pickerTitle?: string;
 	/**
 	 * The URL an image preview loads, in place of the full-size file.
 	 */
@@ -965,7 +960,7 @@ export function MediaEditControl< Item >( {
 		<Stack direction="column" gap="sm" onBlur={ onBlur }>
 			<fieldset className="media-edit" data-field-id={ field.id }>
 				<MediaUploadComponent
-					title={ pickerTitle ?? field.label }
+					title={ field.label }
 					featuredImageFlow={ featuredImageFlow }
 					// The deprecated name is passed too, because the callbacks on
 					// `editor.MediaUpload` read it from the props and would

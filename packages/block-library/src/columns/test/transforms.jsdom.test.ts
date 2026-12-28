@@ -25,25 +25,19 @@ describe( 'transforms', () => {
 			columnsMetadata as unknown as Parameters<
 				typeof registerBlockType
 			>[ 0 ],
-			columnsSettings as unknown as Parameters<
-				typeof registerBlockType
-			>[ 1 ]
+			columnsSettings as Parameters< typeof registerBlockType >[ 1 ]
 		);
 		registerBlockType(
 			columnMetadata as unknown as Parameters<
 				typeof registerBlockType
 			>[ 0 ],
-			columnSettings as unknown as Parameters<
-				typeof registerBlockType
-			>[ 1 ]
+			columnSettings as Parameters< typeof registerBlockType >[ 1 ]
 		);
 		registerBlockType(
 			groupMetadata as unknown as Parameters<
 				typeof registerBlockType
 			>[ 0 ],
-			groupSettings as unknown as Parameters<
-				typeof registerBlockType
-			>[ 1 ]
+			groupSettings as Parameters< typeof registerBlockType >[ 1 ]
 		);
 		registerBlockType( 'core/paragraph', {
 			apiVersion: 3,

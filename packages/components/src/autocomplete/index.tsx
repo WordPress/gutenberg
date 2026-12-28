@@ -230,6 +230,7 @@ export function useAutocomplete< TReplacement = RichTextValue >( {
 
 			case 'ArrowLeft':
 			case 'ArrowRight':
+			case 'Tab':
 				dispatch( { type: 'RESET' } );
 				return;
 

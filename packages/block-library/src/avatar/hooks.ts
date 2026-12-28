@@ -6,7 +6,7 @@ import { useDefaultAvatar } from '../utils/hooks';
 import type { AvatarData } from './types';
 
 function getAvatarSizes( sizes: string[] | null ) {
-	const minSize = sizes ? sizes[ 0 ] : 24;
+	const minSize = sizes ? Number( sizes[ 0 ] ) : 24;
 	const maxSize = sizes ? Number( sizes[ sizes.length - 1 ] ) : 96;
 	const maxSizeBuffer = Math.floor( maxSize * 2.5 );
 	return {
@@ -53,7 +53,7 @@ export function useUserAvatar( {
 	postId,
 	postType,
 }: {
-	userId?: number;
+	userId?: number | null;
 	postId?: number;
 	postType?: string;
 } ): AvatarData {

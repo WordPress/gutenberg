@@ -43,11 +43,11 @@ export default function CategoriesEdit( {
 }: BlockEditProps< CategoriesAttributes > & { className?: string } ) {
 	const selectId = useInstanceId( CategoriesEdit, 'blocks-category-select' );
 
-	const {
-		records: allTaxonomies,
-		// @ts-expect-error Bug: `useEntityRecords` returns `isResolving`, so this is always `undefined`.
-		isResolvingTaxonomies,
-	} = useEntityRecords< Taxonomy >( 'root', 'taxonomy', { per_page: -1 } );
+	const { records: allTaxonomies } = useEntityRecords< Taxonomy >(
+		'root',
+		'taxonomy',
+		{ per_page: -1 }
+	);
 
 	const taxonomies = allTaxonomies?.filter( ( t ) => t.visibility.public );
 	const taxonomyItems = addUnavailableItem(
@@ -60,8 +60,7 @@ export default function CategoriesEdit( {
 
 	const taxonomy = allTaxonomies?.find( ( t ) => t.slug === taxonomySlug );
 
-	const isHierarchicalTaxonomy =
-		! isResolvingTaxonomies && taxonomy?.hierarchical;
+	const isHierarchicalTaxonomy = taxonomy?.hierarchical;
 
 	const query: Record< string, unknown > = {
 		per_page: -1,

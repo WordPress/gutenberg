@@ -4,10 +4,10 @@
 	gap: var(--wpds-dimension-gap-xl);
 	grid-template-rows: max-content;
 	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-	// Room above the first row for the selection and focus rings of its items,
-	// which the scroll container would clip otherwise. A selected and focused
-	// item reaches the furthest.
-	padding: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
+	// Room above the first row for the selection background of its items and
+	// the focus ring around it, which the scroll container would clip
+	// otherwise.
+	padding: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
 	container-type: inline-size;
 
 	@media not (prefers-reduced-motion) {

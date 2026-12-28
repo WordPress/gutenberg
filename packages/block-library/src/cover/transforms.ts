@@ -66,12 +66,14 @@ const transforms = {
 				align,
 				id,
 				anchor,
+				poster,
 			}: {
 				caption?: string;
 				src?: string;
 				align?: string;
 				id?: number;
 				anchor?: string;
+				poster?: string;
 			} ) =>
 				createBlock(
 					'core/cover',
@@ -82,6 +84,7 @@ const transforms = {
 						id,
 						backgroundType: VIDEO_BACKGROUND_TYPE,
 						anchor,
+						poster,
 					},
 					[
 						createBlock( 'core/paragraph', {
@@ -245,13 +248,21 @@ const transforms = {
 					! customGradient
 				);
 			},
-			transform: ( { title, url, align, id, anchor }: CoverAttributes ) =>
+			transform: ( {
+				title,
+				url,
+				align,
+				id,
+				anchor,
+				poster,
+			}: CoverAttributes ) =>
 				createBlock( 'core/video', {
 					caption: title,
 					src: url,
 					id,
 					align,
 					anchor,
+					poster,
 				} ),
 		},
 		{
@@ -358,4 +369,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockConfiguration< CoverAttributes >[ 'transforms' ];
+export default transforms as BlockConfiguration< CoverAttributes >[ 'transforms' ];

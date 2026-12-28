@@ -54,10 +54,6 @@
 		}
 	}
 
-	&.is-alternate .components-menu-group + .components-menu-group::before {
-		border-top-color: $gray-900;
-	}
-
 	.components-menu-group__label {
 		display: flex;
 		align-items: center;

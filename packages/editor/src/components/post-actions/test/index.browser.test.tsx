@@ -65,14 +65,14 @@ describe( 'PostActions', () => {
 
 			const trigger = screen.getByRole( 'button', { name: 'Actions' } );
 			await user.click( trigger );
+			const modalItem = await screen.findByRole( 'menuitem', {
+				name: label === 'Delete' ? 'Delete…' : label.trim(),
+			} );
+			expect( modalItem ).toHaveAttribute( 'aria-haspopup', 'dialog' );
 			expect(
 				screen.getByRole( 'menuitem', { name: 'View' } )
-			).toBeInTheDocument();
-			await user.click(
-				await screen.findByRole( 'menuitem', {
-					name: label === 'Delete' ? 'Delete…' : label.trim(),
-				} )
-			);
+			).not.toHaveAttribute( 'aria-haspopup' );
+			await user.click( modalItem );
 			expect(
 				await screen.findByRole( 'dialog', { name: label.trim() } )
 			).toBeInTheDocument();

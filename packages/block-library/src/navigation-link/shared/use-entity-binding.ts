@@ -52,6 +52,28 @@ export function buildNavigationLinkEntityBinding( kind?: string ) {
 }
 
 /**
+ * Returns the core-data entity kind and name for a navigation link.
+ *
+ * Shared by the hooks that fetch a link's entity record, so they all use the
+ * same selector arguments and core-data only requests the record once.
+ *
+ * @param kind - The kind of link ('post-type' or 'taxonomy').
+ * @param type - The post type or taxonomy of the link.
+ * @return     The `[ kind, name ]` pair for `getEntityRecord`.
+ */
+export function getNavigationLinkEntity(
+	kind?: string,
+	type?: string
+): [ string, string ] {
+	if ( kind === 'taxonomy' ) {
+		// Convert 'tag' back to 'post_tag' for the API call
+		// (it was converted from 'post_tag' to 'tag' for storage in updateAttributes).
+		return [ 'taxonomy', type === 'tag' ? 'post_tag' : type! ];
+	}
+	return [ 'postType', type! ];
+}
+
+/**
  * Shared hook for entity binding functionality in Navigation blocks.
  *
  * This hook provides common entity binding logic that can be used by both
@@ -101,11 +123,10 @@ export function useEntityBinding( {
 			const { getEntityRecord, hasFinishedResolution } =
 				select( coreStore );
 
-			// Use the correct entity type based on kind.
-			const entityType = isTaxonomy ? 'taxonomy' : 'postType';
-			// Convert 'tag' back to 'post_tag' for the API call
-			// (it was converted from 'post_tag' to 'tag' for storage in updateAttributes)
-			const typeForAPI = type === 'tag' ? 'post_tag' : type!;
+			const [ entityType, typeForAPI ] = getNavigationLinkEntity(
+				kind,
+				type
+			);
 			const record = getEntityRecord( entityType, typeForAPI, id ) as
 				NavigationLinkEntityRecord | undefined;
 			const hasResolved = hasFinishedResolution( 'getEntityRecord', [

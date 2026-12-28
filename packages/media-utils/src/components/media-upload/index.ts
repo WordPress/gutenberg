@@ -22,7 +22,7 @@ const DEFAULT_EMPTY_GALLERY: number[] = [];
  * @return The default media workflow.
  */
 const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
-	const { wp } = window as unknown as MediaWindow;
+	const { wp } = window as MediaWindow;
 
 	return wp.media.view.MediaFrame.Select.extend( {
 		/**
@@ -81,7 +81,7 @@ const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
  * @return The default media workflow.
  */
 const getSingleMediaFrame = (): MediaFrameConstructor => {
-	const { wp } = window as unknown as MediaWindow;
+	const { wp } = window as MediaWindow;
 
 	// Extend the default Select frame, and use the same `createStates` method as in core,
 	// but with the addition of `filterable: 'uploaded'` to the Library state, so that
@@ -121,7 +121,7 @@ const getSingleMediaFrame = (): MediaFrameConstructor => {
  * @return The default media workflow.
  */
 const getGalleryDetailsMediaFrame = (): MediaFrameConstructor => {
-	const { wp } = window as unknown as MediaWindow;
+	const { wp } = window as MediaWindow;
 	/**
 	 * Custom gallery details frame.
 	 *
@@ -169,28 +169,10 @@ const getGalleryDetailsMediaFrame = (): MediaFrameConstructor => {
 		},
 
 		/**
-		 * Handle the edit state requirements of selected media item.
-		 */
-		editState() {
-			const selection = this.state( 'gallery' ).get( 'selection' );
-			const view = new wp.media.view.EditImage( {
-				model: selection.single(),
-				controller: this,
-			} ).render();
-
-			// Set the view to the EditImage frame using the selected image.
-			this.content.set( view );
-
-			// After bringing in the frame, load the actual editor via an ajax call.
-			view.loadEditor();
-		},
-
-		/**
 		 * Create the default states.
 		 */
 		createStates: function createStates() {
 			this.on( 'toolbar:create:main-gallery', this.galleryToolbar, this );
-			this.on( 'content:render:edit-image', this.editState, this );
 
 			this.states.add( [
 				new wp.media.controller.Library( {
@@ -248,7 +230,7 @@ const slimImageObject = ( img: MediaAttachment ) => {
 };
 
 const getAttachmentsCollection = ( ids?: number | number[] ) => {
-	const { wp } = window as unknown as MediaWindow;
+	const { wp } = window as MediaWindow;
 
 	return wp.media.query( {
 		order: 'ASC',
@@ -320,7 +302,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 			return;
 		}
 
-		const { wp } = window as unknown as MediaWindow;
+		const { wp } = window as MediaWindow;
 
 		this.lastGalleryValue = value;
 
@@ -358,7 +340,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	 * Initializes the Media Library requirements for the featured image flow.
 	 */
 	buildAndSetFeatureImageFrame() {
-		const { wp } = window as unknown as MediaWindow;
+		const { wp } = window as MediaWindow;
 		const { value: featuredImageId, multiple, allowedTypes } = this.props;
 		const featuredImageFrame = getFeaturedImageMediaFrame();
 		const attachments = getAttachmentsCollection( featuredImageId );
@@ -387,7 +369,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	 * Initializes the Media Library requirements for the single image flow.
 	 */
 	buildAndSetSingleMediaFrame() {
-		const { wp } = window as unknown as MediaWindow;
+		const { wp } = window as MediaWindow;
 		const {
 			allowedTypes,
 			multiple = false,
@@ -467,7 +449,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	}
 
 	onOpen() {
-		const { wp } = window as unknown as MediaWindow;
+		const { wp } = window as MediaWindow;
 		const { value } = this.props;
 		this.updateCollection();
 

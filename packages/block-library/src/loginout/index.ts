@@ -2,10 +2,11 @@ import { login as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import type { LoginOutAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< LoginOutAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 export { metadata, name };
 
 export const settings: BlockModule< LoginOutAttributes >[ 'settings' ] = {

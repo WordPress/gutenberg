@@ -36,4 +36,5 @@ export interface ListContentSchemaArgs {
 
 export interface ListTransformBlockAttributes {
 	content?: string;
+	anchor?: string;
 }

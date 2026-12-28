@@ -226,7 +226,7 @@ export default function ColorPanel( {
 		() => [
 			{
 				name: 'caption',
-				label: __( 'Captions' ),
+				label: __( 'Caption' ),
 				showPanel: showCaptionPanel,
 			},
 			{

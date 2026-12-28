@@ -316,6 +316,10 @@
     - changed-files:
           - any-glob-to-any-file: 'packages/create-block/**'
 
+'[Tool] Dependency Extraction Rolldown Plugin':
+    - changed-files:
+          - any-glob-to-any-file: 'packages/dependency-extraction-rolldown-plugin/**'
+
 '[Tool] Dependency Extraction Webpack Plugin':
     - changed-files:
           - any-glob-to-any-file: 'packages/dependency-extraction-webpack-plugin/**'
