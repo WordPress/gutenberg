@@ -6,13 +6,20 @@
  * out. Only Reject may use this. A marker does not say everything an accept
  * would write.
  */
-import { create, toHTMLString } from '@wordpress/rich-text';
+import {
+	RichTextData,
+	concat,
+	create,
+	slice,
+	toHTMLString,
+} from '@wordpress/rich-text';
 import {
 	SUGGESTION_TYPE_ADDITION,
 	SUGGESTION_TYPE_DELETION,
 	SUGGESTION_TYPE_FORMAT,
 	SUGGESTION_TYPE_REPLACEMENT,
 	findSuggestionText,
+	suggestionMarkerRuns,
 } from '../inline-suggestions';
 import { findInlineMarker } from './anchor-index';
 import { markerForNote } from './marker';
@@ -41,6 +48,27 @@ function inlineTypeIn( value: any, noteId: number | string ): string {
 	return has( SUGGESTION_TYPE_FORMAT )
 		? SUGGESTION_TYPE_FORMAT
 		: SUGGESTION_TYPE_DELETION;
+}
+
+/**
+ * A formatting change's run without any formatting. Inline objects stay: the
+ * run is matched character by character, and an object counts as one.
+ *
+ * @param value  Attribute value.
+ * @param noteId Note id the marker carries.
+ * @return HTML of the run.
+ */
+function unformattedRun( value: any, noteId: number | string ): string {
+	const record: any =
+		value instanceof RichTextData ? value : create( { html: value } );
+	const run: any = concat(
+		...suggestionMarkerRuns( value, noteId, SUGGESTION_TYPE_FORMAT ).map(
+			( [ start, end ] ) => slice( record, start, end )
+		)
+	);
+	return toHTMLString( {
+		value: { ...run, formats: Array( run.text.length ) },
+	} );
 }
 
 /**
@@ -84,11 +112,7 @@ export function payloadFromContent(
 				 * never keeps what was rejected, such as a link.
 				 */
 				...( suggestionType === SUGGESTION_TYPE_FORMAT && {
-					beforeHTML: toHTMLString( {
-						value: create( {
-							text: findSuggestionText( value, noteId ),
-						} ),
-					} ),
+					beforeHTML: unformattedRun( value, noteId ),
 				} ),
 			},
 		] );
