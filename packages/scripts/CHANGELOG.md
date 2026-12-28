@@ -2,12 +2,13 @@
 
 ## Unreleased
 
-### Bug Fixes
-
--   `start`: With `--experimental-modules`, build the script modules of blocks and view files added after the watch started ([#88962](https://github.com/WordPress/gutenberg/pull/88962)).
 ### Breaking Changes
 
 -   Remove the `url-loader` dependency from the default webpack configuration ([#88214](https://github.com/WordPress/gutenberg/pull/88214)).
+
+### Bug Fixes
+
+-   `start`: With `--experimental-modules`, build the script modules of blocks and view files added after the watch started ([#88962](https://github.com/WordPress/gutenberg/pull/88962)).
 
 ## 38.0.0 (2026-12-16)
 
