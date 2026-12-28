@@ -5,7 +5,7 @@ import {
 	Button as WCButton,
 } from '@wordpress/components';
 import { Stack, Text } from '@wordpress/ui';
-import { useSelect } from '@wordpress/data';
+import { useRegistry, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { check, closeSmall } from '@wordpress/icons';
@@ -18,6 +18,7 @@ import SuggestionSummary from '../suggestion-mode/suggestion-summary';
 import { isSuggestionModeEnabled } from '../suggestion-mode/gate';
 import { structuralOperationText } from '../suggestion-mode/operations';
 import { readSuggestionMarkers } from '../suggestion-mode/marker';
+import { payloadFromContent } from '../suggestion-mode/payload-from-content';
 import {
 	describeAnchor,
 	useSuggestionAnchorPresent,
@@ -91,13 +92,32 @@ type SuggestionPresentation =
  * block-editor subscription rather than two.
  *
  * @param thread The note thread.
- * @return Controls, or null if the thread has no payload.
+ * @return Controls, or null if the thread is not a suggestion.
  */
 export function useSuggestionDecision( thread: any ) {
 	const store = useSuggestionStore();
 	const note = getSuggestionNote( thread );
 	const payload = note?.payload ?? null;
-	const anchorPresent = useSuggestionAnchorPresent( thread );
+	// Written by a newer editor, or malformed: it can only be rejected.
+	const isUnreadable = !! note?.isSuggestion && ! payload;
+	const registry = useRegistry();
+	const payloadAnchorPresent = useSuggestionAnchorPresent( thread );
+	const isMarkerPresent = useSelect(
+		( select ) =>
+			isUnreadable &&
+			!! payloadFromContent(
+				select( blockEditorStore ),
+				thread.id,
+				thread.blockClientId
+			),
+		[ isUnreadable, thread?.id, thread?.blockClientId ]
+	);
+	const anchorPresent = payloadAnchorPresent ?? ( isMarkerPresent || null );
+	/*
+	 * Whether the post still carries the suggestion, so a decision on it did
+	 * not reach the content.
+	 */
+	const stillProposed = anchorPresent === true;
 	const [ isAnchorSettledMissing, setIsAnchorSettledMissing ] =
 		useState( false );
 	useEffect( () => {
@@ -123,6 +143,9 @@ export function useSuggestionDecision( thread: any ) {
 	 */
 	const contextLines = useSelect(
 		( select ) => {
+			// Reject is offered for as long as the post carries the suggestion.
+			const isDecided =
+				! isPendingStatus( note?.status ?? PENDING ) && ! stillProposed;
 			const inlineOp = payload?.operations?.find(
 				( op: any ) => op.type === 'inline-suggestion' && op.attribute
 			);
@@ -140,14 +163,12 @@ export function useSuggestionDecision( thread: any ) {
 					nameOf: ( noteId ) =>
 						store.getSuggestion( Number( noteId ) )?.authorName ||
 						undefined,
-					isResolved: ! isPendingStatus( note?.status ?? PENDING ),
+					isResolved: isDecided,
 				} );
 				return blockLines.length ? blockLines : EMPTY_LINES;
 			}
 			const value = attributes?.[ inlineOp.attribute ];
 			const relations = suggestionRelations( value, thread.id );
-			// Decided at all, provisionally or for good.
-			const isDecided = ! isPendingStatus( note?.status ?? PENDING );
 			// An addition holding only this one's text goes with it.
 			const canEmpty =
 				relations.children.length + relations.parents.length > 0 &&
@@ -170,7 +191,7 @@ export function useSuggestionDecision( thread: any ) {
 			} );
 			return lines.length ? lines : EMPTY_LINES;
 		},
-		[ payload, thread, note, store ]
+		[ payload, thread, note, store, stillProposed ]
 	);
 
 	const decidedBy = note?.decidedBy ?? 0;
@@ -212,17 +233,12 @@ export function useSuggestionDecision( thread: any ) {
 		[ thread?.blockClientId, payload, decidedBy ]
 	);
 
-	if ( ! payload ) {
+	if ( ! payload && ! isUnreadable ) {
 		return null;
 	}
 
 	const suggestionStatus = note?.status ?? PENDING;
 	const decision = getDecision( suggestionStatus );
-	/*
-	 * Whether the post still carries the suggestion, so a decision on it did
-	 * not reach the content.
-	 */
-	const stillProposed = anchorPresent === true;
 	let presentation: SuggestionPresentation = 'pending';
 	if ( suggestionStatus === OUTDATED ) {
 		presentation = 'outdated';
@@ -240,17 +256,18 @@ export function useSuggestionDecision( thread: any ) {
 	// plus removals, stamped with a shared group id. Either decision
 	// resolves them all, so say so — a reviewer who accepts one card and
 	// watches the others resolve on their own is owed the explanation.
-	const isGrouped = !! findGroupId( payload.operations );
+	const isGrouped = !! findGroupId( payload?.operations );
 
 	const runDecision = async (
-		decide: typeof applySuggestion | typeof rejectSuggestion
+		decide: typeof applySuggestion | typeof rejectSuggestion,
+		decidedPayload = payload
 	) => {
 		setBusy( true );
 		try {
 			await decide( {
 				commentId: thread.id,
 				clientId: thread.blockClientId,
-				payload,
+				payload: decidedPayload,
 			} );
 		} catch {
 			// Notice surfaced by the provider.
@@ -268,7 +285,17 @@ export function useSuggestionDecision( thread: any ) {
 		runApply();
 	};
 
-	const onReject = () => runDecision( rejectSuggestion );
+	const onReject = () =>
+		runDecision(
+			rejectSuggestion,
+			isUnreadable
+				? payloadFromContent(
+						registry.select( blockEditorStore ),
+						thread.id,
+						thread.blockClientId
+					)
+				: payload
+		);
 
 	// Derive the disabled state and its reason from ONE predicate so the
 	// button and the explanatory text can't disagree. A thread without a
@@ -283,9 +310,14 @@ export function useSuggestionDecision( thread: any ) {
 		! isTargetMissing &&
 		presentation === 'pending' &&
 		isAnchorSettledMissing;
-	const applyDisabled = busy || isTargetMissing || isAnchorMissing;
+	const applyDisabled =
+		busy || isUnreadable || isTargetMissing || isAnchorMissing;
 	let applyDisabledReason;
-	if ( isTargetMissing ) {
+	if ( isUnreadable ) {
+		applyDisabledReason = __(
+			"This suggestion can't be shown. It may have been made in a newer version of the editor. You can only reject it."
+		);
+	} else if ( isTargetMissing ) {
 		applyDisabledReason = __( 'Target block has been deleted.' );
 	} else if ( isAnchorMissing ) {
 		applyDisabledReason = __(
@@ -295,6 +327,7 @@ export function useSuggestionDecision( thread: any ) {
 
 	return {
 		payload,
+		isUnreadable,
 		suggestionStatus,
 		decision,
 		presentation,
@@ -351,15 +384,17 @@ export function SuggestionActionButtons( {
 				event.stopPropagation();
 			} }
 		>
-			<WCButton
-				size="small"
-				icon={ check }
-				label={ __( 'Accept suggestion' ) }
-				showTooltip
-				disabled={ decision.applyDisabled }
-				accessibleWhenDisabled
-				onClick={ decision.onApplyClick }
-			/>
+			{ ! decision.isUnreadable && (
+				<WCButton
+					size="small"
+					icon={ check }
+					label={ __( 'Accept suggestion' ) }
+					showTooltip
+					disabled={ decision.applyDisabled }
+					accessibleWhenDisabled
+					onClick={ decision.onApplyClick }
+				/>
+			) }
 			<WCButton
 				size="small"
 				icon={ closeSmall }
@@ -645,11 +680,13 @@ export default function SuggestionActions( {
 			gap="sm"
 			className="editor-collab-sidebar-panel__suggestion"
 		>
-			<ResolvedSuggestionSummary
-				thread={ thread }
-				operations={ payload.operations }
-				blockName={ payload.blockName }
-			/>
+			{ payload && (
+				<ResolvedSuggestionSummary
+					thread={ thread }
+					operations={ payload.operations }
+					blockName={ payload.blockName }
+				/>
+			) }
 			{ ! isResolved && <SuggestionSizeNotice thread={ thread } /> }
 			{ contextLines.map( ( line ) => (
 				<Text
@@ -716,15 +753,17 @@ export default function SuggestionActions( {
 				>
 					{ presentation === 'stuck' && (
 						<>
-							<WCButton
-								variant="secondary"
-								size="compact"
-								disabled={ decision.applyDisabled }
-								accessibleWhenDisabled
-								onClick={ decision.onApplyClick }
-							>
-								{ __( 'Accept again' ) }
-							</WCButton>
+							{ ! decision.isUnreadable && (
+								<WCButton
+									variant="secondary"
+									size="compact"
+									disabled={ decision.applyDisabled }
+									accessibleWhenDisabled
+									onClick={ decision.onApplyClick }
+								>
+									{ __( 'Accept again' ) }
+								</WCButton>
+							) }
 							<WCButton
 								variant="secondary"
 								size="compact"
