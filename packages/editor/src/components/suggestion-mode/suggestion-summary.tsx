@@ -216,12 +216,13 @@ function structuralBlockLabel( blockName: any, parentBlockName: any ): string {
  * paragraph never showed what was typed into it. A block with no text (an
  * image, an empty paragraph) keeps the bare label.
  *
- * @param op Structural operation.
+ * @param op  Structural operation.
+ * @param max Length cap on the block's text.
  * @return Display value.
  */
-function structuralBlockValue( op: any ): string {
+function structuralBlockValue( op: any, max: number ): string {
 	const label = structuralBlockLabel( op.blockName, op.parentBlockName );
-	const text = isTextLike( op.text ) ? ellipsize( op.text ) : '';
+	const text = isTextLike( op.text ) ? ellipsize( op.text, max ) : '';
 	if ( text === '' ) {
 		return label;
 	}
@@ -249,13 +250,14 @@ function isScalarAttributeValue( value: any ): boolean {
  * block's default, so say that rather than showing an empty string.
  *
  * @param value Scalar attribute value.
+ * @param max   Length cap.
  * @return Display text.
  */
-function presentAttributeValue( value: any ): string {
+function presentAttributeValue( value: any, max: number ): string {
 	if ( value === null || value === undefined || value === '' ) {
 		return __( 'default' );
 	}
-	return ellipsize( String( value ), REPLACE_SIDE_MAX_CHARS );
+	return ellipsize( String( value ), max );
 }
 
 /**
@@ -338,13 +340,14 @@ function collectStyleChanges(
  * (`var:preset|color|accent-1`); its slug is the readable part.
  *
  * @param value Setting value.
+ * @param max   Length cap.
  * @return Display text.
  */
-function presentStyleValue( value: any ): string {
+function presentStyleValue( value: any, max: number ): string {
 	if ( typeof value === 'string' && value.startsWith( 'var:preset|' ) ) {
-		return presentAttributeValue( value.split( '|' ).pop() );
+		return presentAttributeValue( value.split( '|' ).pop(), max );
 	}
-	return presentAttributeValue( value );
+	return presentAttributeValue( value, max );
 }
 
 /**
@@ -352,11 +355,12 @@ function presentStyleValue( value: any ): string {
  * ("text alignment default → center"). The attribute holds every block
  * support's custom value, so its own name says nothing about the change.
  *
- * @param op `attribute-set` operation on `style`.
+ * @param op  `attribute-set` operation on `style`.
+ * @param max Length cap on each side of a setting.
  * @return One description per setting, or null when the change has no short
  * form.
  */
-function describeStyleChange( op: any ): string[] | null {
+function describeStyleChange( op: any, max: number ): string[] | null {
 	const changes: Array< { path: string[]; before: any; after: any } > = [];
 	collectStyleChanges( op.before, op.after, [], changes );
 	if (
@@ -376,8 +380,8 @@ function describeStyleChange( op: any ): string[] | null {
 			__( '%1$s %2$s → %3$s' ),
 			STYLE_SETTING_LABELS[ change.path.join( '.' ) ] ??
 				humanizeAttributeName( change.path[ change.path.length - 1 ] ),
-			presentStyleValue( change.before ),
-			presentStyleValue( change.after )
+			presentStyleValue( change.before, max ),
+			presentStyleValue( change.after, max )
 		)
 	);
 }
@@ -389,13 +393,14 @@ function describeStyleChange( op: any ): string[] | null {
  * the settings inside it. Other object values have no short form and keep
  * the bare name.
  *
- * @param op `attribute-set` operation.
+ * @param op  `attribute-set` operation.
+ * @param max Length cap on each side of the change.
  * @return Display text, one entry per setting.
  */
-function describeAttributeChange( op: any ): string[] {
+function describeAttributeChange( op: any, max: number ): string[] {
 	const name = attributeLabel( op.attribute );
 	if ( op.attribute === 'style' ) {
-		return describeStyleChange( op ) ?? [ name ];
+		return describeStyleChange( op, max ) ?? [ name ];
 	}
 	if (
 		! isScalarAttributeValue( op.before ) ||
@@ -408,8 +413,8 @@ function describeAttributeChange( op: any ): string[] {
 			/* translators: 1: setting name, e.g. "heading level". 2: current value. 3: proposed value. */
 			__( '%1$s %2$s → %3$s' ),
 			name,
-			presentAttributeValue( op.before ),
-			presentAttributeValue( op.after )
+			presentAttributeValue( op.before, max ),
+			presentAttributeValue( op.after, max )
 		),
 	];
 }
@@ -724,23 +729,64 @@ const ANCHOR_HREF_REGEX =
  * the edit, so callers pass the side that has it.
  *
  * @param html Possibly-HTML content.
- * @return Ordered, deduplicated link targets.
+ * @return Link targets in document order, one per anchor.
  */
 function linkTargets( html: any ): string[] {
 	if ( typeof html !== 'string' || html === '' ) {
 		return [];
 	}
-	const urls = new Set< string >();
+	const urls: string[] = [];
 	let match;
 	ANCHOR_HREF_REGEX.lastIndex = 0;
 	while ( ( match = ANCHOR_HREF_REGEX.exec( html ) ) !== null ) {
 		const raw = match[ 1 ] ?? match[ 2 ] ?? match[ 3 ] ?? '';
 		const url = decodeEntities( raw ).trim();
 		if ( url ) {
-			urls.add( url );
+			urls.push( url );
 		}
 	}
-	return Array.from( urls );
+	return urls;
+}
+
+/**
+ * The link targets an edit takes away and brings in. Anchors that stay as
+ * they are belong to neither side.
+ *
+ * @param before HTML before the edit.
+ * @param after  HTML after the edit.
+ * @return Deduplicated targets of each side, in document order.
+ */
+function diffLinkTargets(
+	before: string,
+	after: string
+): { added: string[]; removed: string[] } {
+	const beforeUrls = linkTargets( before );
+	const afterUrls = linkTargets( after );
+	let removed: string[];
+	let added: string[];
+	if ( beforeUrls.length === afterUrls.length ) {
+		// The same anchors, so each one is compared with itself.
+		removed = beforeUrls.filter( ( url, i ) => url !== afterUrls[ i ] );
+		added = afterUrls.filter( ( url, i ) => url !== beforeUrls[ i ] );
+	} else {
+		const without = ( urls: string[], others: string[] ) => {
+			const rest = [ ...others ];
+			return urls.filter( ( url ) => {
+				const index = rest.indexOf( url );
+				if ( index === -1 ) {
+					return true;
+				}
+				rest.splice( index, 1 );
+				return false;
+			} );
+		};
+		removed = without( beforeUrls, afterUrls );
+		added = without( afterUrls, beforeUrls );
+	}
+	return {
+		added: Array.from( new Set( added ) ),
+		removed: Array.from( new Set( removed ) ),
+	};
 }
 
 /**
@@ -757,8 +803,8 @@ function collectLinkTargets(
 	before: string,
 	after: string
 ) {
-	const urls = linkTargets( after );
-	accumulator.push( ...( urls.length > 0 ? urls : linkTargets( before ) ) );
+	const { added, removed } = diffLinkTargets( before, after );
+	accumulator.push( ...( added.length > 0 ? added : removed ) );
 }
 
 /**
@@ -772,22 +818,18 @@ function collectLinkTargets(
  * @return `old → new`, or `null` when the link targets did not change.
  */
 function describeLinkChange( before: string, after: string ): string | null {
-	const beforeUrls = linkTargets( before );
-	const afterUrls = linkTargets( after );
-	if (
-		afterUrls.length === 0 ||
-		beforeUrls.join( '\n' ) === afterUrls.join( '\n' )
-	) {
+	const { added, removed } = diffLinkTargets( before, after );
+	if ( added.length === 0 ) {
 		return null;
 	}
-	if ( beforeUrls.length === 0 ) {
-		return afterUrls.join( ', ' );
+	if ( removed.length === 0 ) {
+		return added.join( ', ' );
 	}
 	return sprintf(
 		/* translators: 1: link URL before the change. 2: proposed link URL. */
 		__( '%1$s → %2$s' ),
-		beforeUrls.join( ', ' ),
-		afterUrls.join( ', ' )
+		removed.join( ', ' ),
+		added.join( ', ' )
 	);
 }
 
@@ -951,6 +993,18 @@ function presentText( text: string ): string {
 	return describeWhitespace( text ) ?? `“${ text }”`;
 }
 
+/**
+ * `presentText` for literal marker text, capped. Whitespace is described from
+ * the whole text: the ellipsis of a cut run would make it read as visible.
+ *
+ * @param text Literal marker text.
+ * @param max  Length cap.
+ * @return Summary value.
+ */
+function presentClampedText( text: string, max: number ): string {
+	return describeWhitespace( text ) ?? presentText( clampText( text, max ) );
+}
+
 function isTextLike( value: any ): boolean {
 	return typeof value === 'string';
 }
@@ -1008,21 +1062,21 @@ export function summarizeOperations(
 		if ( op.type === 'block-remove' ) {
 			lines.push( {
 				label: __( 'Remove block:' ),
-				value: structuralBlockValue( op ),
+				value: structuralBlockValue( op, textMax ),
 			} );
 			continue;
 		}
 		if ( op.type === 'block-insert-after' ) {
 			lines.push( {
 				label: __( 'Insert block:' ),
-				value: structuralBlockValue( op ),
+				value: structuralBlockValue( op, textMax ),
 			} );
 			continue;
 		}
 		if ( op.type === 'block-move' ) {
 			lines.push( {
 				label: __( 'Move block:' ),
-				value: structuralBlockValue( op ),
+				value: structuralBlockValue( op, textMax ),
 			} );
 			continue;
 		}
@@ -1096,16 +1150,14 @@ export function summarizeOperations(
 						value: sprintf(
 							/* translators: 1: text being replaced. 2: proposed replacement text. */
 							__( '%1$s → %2$s' ),
-							presentText( clampText( removed, sideMax ) ),
-							presentText( clampText( added, sideMax ) )
+							presentClampedText( removed, sideMax ),
+							presentClampedText( added, sideMax )
 						),
 					} );
 				} else if ( added || removed ) {
 					lines.push( {
 						label: added ? __( 'Add:' ) : __( 'Delete:' ),
-						value: presentText(
-							clampText( added || removed, textMax )
-						),
+						value: presentClampedText( added || removed, textMax ),
 					} );
 				} else {
 					attributeLabels.push( attributeLabel( op.attribute ) );
@@ -1117,9 +1169,7 @@ export function summarizeOperations(
 			// of collapsing it the way the word-diff path does. Only fall back
 			// to the attribute label when no text resolved (marker edited away),
 			// signalled by a non-string or empty `op.text`.
-			const text = isTextLike( op.text )
-				? clampText( op.text, textMax )
-				: '';
+			const text = isTextLike( op.text ) ? op.text : '';
 			if ( text === '' ) {
 				attributeLabels.push( attributeLabel( op.attribute ) );
 				continue;
@@ -1129,7 +1179,7 @@ export function summarizeOperations(
 					op.suggestionType === 'del'
 						? __( 'Delete:' )
 						: __( 'Add:' ),
-				value: presentText( text ),
+				value: presentClampedText( text, textMax ),
 			} );
 			continue;
 		}
@@ -1207,7 +1257,7 @@ export function summarizeOperations(
 			attributeLabels.push(
 				...( isContent
 					? [ attributeLabel( op.attribute ) ]
-					: describeAttributeChange( op ) )
+					: describeAttributeChange( op, sideMax ) )
 			);
 			continue;
 		}
