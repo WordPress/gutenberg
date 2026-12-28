@@ -59,7 +59,8 @@ function render_block_core_query_pagination_next( $attributes, $content, $block 
 		if ( $custom_query_max_pages && $custom_query_max_pages !== $page ) {
 			$content = sprintf(
 				'<a href="%1$s" %2$s>%3$s</a>',
-				esc_url( add_query_arg( $page_key, $page + 1 ) ),
+				/** This filter is documented in wp-includes/general-template.php */
+				esc_url( apply_filters( 'paginate_links', add_query_arg( $page_key, $page + 1 ) ) ),
 				$wrapper_attributes,
 				$label
 			);

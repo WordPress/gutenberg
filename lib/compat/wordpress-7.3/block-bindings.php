@@ -12,9 +12,9 @@
  * `get_block_editor_settings()` and `wp-includes/block-bindings/inner-blocks.php`.
  * This file can be removed once the minimum required WordPress version is 7.3.
  *
- * @since 7.3.0
  * @package gutenberg
  * @subpackage Block Bindings
+ * @since 7.3.0
  */
 
 /**
