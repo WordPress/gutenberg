@@ -60,7 +60,10 @@ export function useStyleBookNotesEnabled( {
 			 */
 			const supports = postType?.supports as
 				Record< string, Array< { notes?: boolean } > > | undefined;
-			return !! supports?.editor?.[ 0 ]?.notes;
+			return (
+				Array.isArray( supports?.editor ) &&
+				supports.editor.some( ( item ) => !! item?.notes )
+			);
 		},
 		[ enabled ]
 	);
