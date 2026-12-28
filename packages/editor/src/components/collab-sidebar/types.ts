@@ -3,6 +3,7 @@ import type { NoteId } from './utils/types';
 export interface FloatingBoardProps {
 	y?: number;
 	height?: number;
+	isMinimized?: boolean;
 	registerThread: (
 		id: NoteId,
 		blockEl: HTMLElement | null,

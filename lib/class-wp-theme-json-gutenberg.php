@@ -2614,6 +2614,68 @@ class WP_Theme_JSON_Gutenberg {
 	}
 
 	/**
+	 * Scopes a block's feature selectors, e.g. `$selectors['border']`, to a
+	 * custom state's selector, including the selectors of any subfeatures.
+	 *
+	 * A custom state's selector matches the block's root element, so where a
+	 * feature selector starts with the block's root selector, that part is
+	 * swapped for the state's selector. Otherwise the feature selector is
+	 * scoped as a descendant of the state's selector.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string      $state_selector    The custom state's selector.
+	 * @param string|null $root_selector     The block's root selector.
+	 * @param array|null  $feature_selectors Map of feature selectors to scope.
+	 *
+	 * @return array|null Map of scoped feature selectors.
+	 */
+	protected static function scope_feature_selectors_to_custom_state( $state_selector, $root_selector, $feature_selectors ) {
+		if ( empty( $feature_selectors ) || ! is_string( $state_selector ) ) {
+			return $feature_selectors;
+		}
+
+		// A name character after the root selector means a longer class, not the root.
+		$root_pattern = is_string( $root_selector ) && '' !== $root_selector
+			? '/^' . preg_quote( $root_selector, '/' ) . '(?![\w-])/'
+			: null;
+
+		// The state's selector may be a list, so each part is combined separately.
+		$state_selectors = static::split_selector_list( $state_selector );
+
+		$scope_selector = static function ( $selector ) use ( $state_selectors, $root_selector, $root_pattern ) {
+			$scoped = array();
+			foreach ( $state_selectors as $state_part ) {
+				foreach ( static::split_selector_list( $selector ) as $part ) {
+					$scoped[] = $root_pattern && preg_match( $root_pattern, $part )
+						? $state_part . substr( $part, strlen( $root_selector ) )
+						: $state_part . ' ' . $part;
+				}
+			}
+			return implode( ', ', $scoped );
+		};
+
+		foreach ( $feature_selectors as $feature => $selector ) {
+			// `states` holds the custom states' own selectors, not feature selectors.
+			if ( 'states' === $feature ) {
+				continue;
+			}
+
+			if ( is_string( $selector ) ) {
+				$feature_selectors[ $feature ] = $scope_selector( $selector );
+			} elseif ( is_array( $selector ) ) {
+				foreach ( $selector as $subfeature => $subfeature_selector ) {
+					if ( is_string( $subfeature_selector ) ) {
+						$feature_selectors[ $feature ][ $subfeature ] = $scope_selector( $subfeature_selector );
+					}
+				}
+			}
+		}
+
+		return $feature_selectors;
+	}
+
+	/**
 	 * Gets preset values keyed by slugs based on settings and metadata.
 	 *
 	 * <code>
@@ -3589,11 +3651,21 @@ class WP_Theme_JSON_Gutenberg {
 							isset( $selectors[ $name ]['states'][ $custom_state ] )
 						) {
 							$custom_css_selector = $selectors[ $name ]['states'][ $custom_state ];
-							$nodes[]             = array(
+
+							/*
+							 * A custom state's selector replaces the block's root selector
+							 * rather than being appended to it, so a feature selector that
+							 * targets an inner element has to be scoped to it. Left as is,
+							 * the feature's styles would apply to every instance of the
+							 * block instead of only those in the custom state.
+							 */
+							$custom_state_feature_selectors = static::scope_feature_selectors_to_custom_state( $custom_css_selector, $selector, $feature_selectors );
+
+							$nodes[] = array(
 								'name'       => $name,
 								'path'       => array( 'styles', 'blocks', $name, $custom_state ),
 								'selector'   => $custom_css_selector,
-								'selectors'  => $feature_selectors,
+								'selectors'  => $custom_state_feature_selectors,
 								'elements'   => $selectors[ $name ]['elements'] ?? array(),
 								'duotone'    => $duotone_selector,
 								'variations' => $variation_selectors,
@@ -3609,7 +3681,7 @@ class WP_Theme_JSON_Gutenberg {
 											'name'       => $name,
 											'path'       => array( 'styles', 'blocks', $name, $custom_state, $pseudo ),
 											'selector'   => $compound_css_selector,
-											'selectors'  => $feature_selectors,
+											'selectors'  => static::scope_feature_selectors_to_custom_state( $compound_css_selector, $selector, $feature_selectors ),
 											'elements'   => $selectors[ $name ]['elements'] ?? array(),
 											'duotone'    => $duotone_selector,
 											'variations' => $variation_selectors,
