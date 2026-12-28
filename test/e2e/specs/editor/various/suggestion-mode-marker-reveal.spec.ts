@@ -127,7 +127,7 @@ test.describe( 'Suggestion marker reveal', () => {
 		// Clicking the note brings its marker back into view…
 		await page
 			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'treeitem' )
+			.getByRole( 'listitem' )
 			.first()
 			.click();
 		await expect( marker ).toBeInViewport();
@@ -243,7 +243,7 @@ test.describe( 'Suggestion marker reveal', () => {
 
 		const card = page
 			.getByRole( 'region', { name: 'Notes' } )
-			.getByRole( 'treeitem' )
+			.getByRole( 'listitem' )
 			.filter( { hasText: 'edit' } );
 		await expect( card ).toBeInViewport();
 		await expect
