@@ -274,6 +274,7 @@ test.describe( 'Suggest mode: overlay-retirement safety net (Phase 0)', () => {
 			.first();
 		await paragraph.click();
 		await page.keyboard.press( 'End' );
+		const saved = waitForSuggestionSaved( page );
 		// Fire `deleteWordBackward`. The chord differs by platform: macOS
 		// maps it to Option+Backspace, Windows/Linux (the CI runner) to
 		// Ctrl+Backspace.
@@ -283,7 +284,7 @@ test.describe( 'Suggest mode: overlay-retirement safety net (Phase 0)', () => {
 				: 'Control+Backspace'
 		);
 
-		await waitForSuggestionSaved( page );
+		await saved;
 		await deselect( page );
 
 		await expect(
@@ -311,9 +312,10 @@ test.describe( 'Suggest mode: overlay-retirement safety net (Phase 0)', () => {
 		await paragraph.click();
 		await page.keyboard.press( 'End' );
 		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 5 } );
+		const saved = waitForSuggestionSaved( page );
 		await pageUtils.pressKeys( 'primary+x' ); // deleteByCut
 
-		await waitForSuggestionSaved( page );
+		await saved;
 		await deselect( page );
 
 		await expect(
@@ -354,9 +356,10 @@ test.describe( 'Suggest mode: overlay-retirement safety net (Phase 0)', () => {
 		 * committed raw and never rendered as an overlay inline diff.
 		 */
 		pageUtils.setClipboardData( { plainText: ' one two\nthree four' } );
+		const saved = waitForSuggestionSaved( page );
 		await pageUtils.pressKeys( 'primary+v' );
 
-		await waitForSuggestionSaved( page );
+		await saved;
 		await deselect( page );
 
 		// The suggester sees their pasted text live (proposal merge)…
@@ -391,6 +394,7 @@ test.describe( 'Suggest mode: overlay-retirement safety net (Phase 0)', () => {
 		await paragraph.click();
 		await page.keyboard.press( 'End' );
 
+		const saved = waitForSuggestionSaved( page );
 		/*
 		 * Simulate the browser's autocorrect seam: no `beforeinput` the
 		 * typing keyboards can cancel does the edit — the browser mutates
@@ -435,7 +439,7 @@ test.describe( 'Suggest mode: overlay-retirement safety net (Phase 0)', () => {
 			);
 		} );
 
-		await waitForSuggestionSaved( page );
+		await saved;
 		await deselect( page );
 
 		// The replacement is expressed as markers on the ORIGINAL text: the
