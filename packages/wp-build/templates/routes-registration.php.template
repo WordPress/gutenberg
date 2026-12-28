@@ -11,30 +11,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Load routes registry
-$routes_file = __DIR__ . '/routes/registry.php';
-if ( ! file_exists( $routes_file ) ) {
+// Load routes registry.
+if ( ! file_exists( __DIR__ . '/routes/registry.php' ) ) {
 	return;
 }
 
-$routes = require $routes_file;
+// Scope temporary variables so they do not pollute the global namespace (e.g. $page_slug).
+( static function () {
+	$routes = require __DIR__ . '/routes/registry.php';
 
-// Group routes by page and store in globals for page-specific functions
-$routes_by_page = array();
-foreach ( $routes as $route ) {
-	$page_slug = $route['page'];
-	if ( ! isset( $routes_by_page[ $page_slug ] ) ) {
-		$routes_by_page[ $page_slug ] = array();
+	// Group routes by page and store in globals for page-specific functions.
+	$routes_by_page = array();
+	foreach ( $routes as $route ) {
+		$page_slug = $route['page'];
+		if ( ! isset( $routes_by_page[ $page_slug ] ) ) {
+			$routes_by_page[ $page_slug ] = array();
+		}
+		$routes_by_page[ $page_slug ][] = $route;
 	}
-	$routes_by_page[ $page_slug ][] = $route;
-}
 
-// Store routes data in globals for each page
-foreach ( $routes_by_page as $page_slug => $page_routes ) {
-	$page_slug_underscore = str_replace( '-', '_', $page_slug );
-	$global_name = '{{PREFIX}}_' . $page_slug_underscore . '_routes_data';
-	$GLOBALS[ $global_name ] = $page_routes;
-}
+	// Store routes data in globals for each page.
+	foreach ( $routes_by_page as $page_slug => $page_routes ) {
+		$page_slug_underscore    = str_replace( '-', '_', $page_slug );
+		$global_name             = '{{PREFIX}}_' . $page_slug_underscore . '_routes_data';
+		$GLOBALS[ $global_name ] = $page_routes;
+	}
+} )();
 
 /**
  * Generic helper function to register routes for a page.

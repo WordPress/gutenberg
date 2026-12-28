@@ -10,4 +10,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+( static function () {
 {{PAGE_INCLUDES}}
+} )();

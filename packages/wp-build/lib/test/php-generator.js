@@ -75,3 +75,24 @@ describe( 'page.php template', () => {
 		);
 	} );
 } );
+
+describe( 'global variable scoping in loader templates', () => {
+	it.each( [
+		'routes-registration.php.template',
+		'pages.php.template',
+		'build.php.template',
+	] )(
+		'%s scopes top-level initialization inside a static closure',
+		async ( templateName ) => {
+			const generated = await generateTemplate( templateName, {
+				'{{PREFIX}}': 'wp',
+				'{{HANDLE_PREFIX}}': 'wp',
+				'{{PAGE_INCLUDES}}': 'foreach ( [] as $file ) {}',
+				'{{PAGE_ROUTE_FUNCTIONS}}': '',
+			} );
+
+			expect( generated ).toContain( '( static function () {' );
+			expect( generated ).toContain( '} )();' );
+		}
+	);
+} );
