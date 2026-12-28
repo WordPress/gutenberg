@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Let the server create an image's sub-sizes when the site's Content Security Policy blocks `blob:` workers, instead of failing the upload and deleting the image ([#89152](https://github.com/WordPress/gutenberg/pull/89152)).
+
 ## 0.47.0 (2026-12-16)
 
 ### Bug Fixes
