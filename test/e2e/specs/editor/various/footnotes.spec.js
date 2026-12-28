@@ -459,6 +459,74 @@ test.describe( 'Footnotes', () => {
 		);
 	} );
 
+	test( 'does not scroll back after following a footnote marker in an unselected block', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.canvas
+			.locator( 'role=document[name="Add default block"i]' )
+			.click();
+		await page.keyboard.type( 'paragraph with a footnote' );
+		await editor.showBlockToolbar();
+		await editor.clickBlockToolbarButton( 'More' );
+		await page.locator( 'button:text("Footnote")' ).click();
+		await page.keyboard.type( 'the footnote' );
+
+		const id = await editor.canvas.locator( ':root' ).evaluate( () => {
+			return document.activeElement.id;
+		} );
+
+		// Put enough paragraphs between the marker and the footnotes block
+		// that the footnote is out of view when the marker is in view.
+		await page.evaluate( () => {
+			const { createBlock } = window.wp.blocks;
+			window.wp.data.dispatch( 'core/block-editor' ).insertBlocks(
+				Array.from( { length: 30 }, ( _, i ) =>
+					createBlock( 'core/paragraph', {
+						content: `Paragraph ${ i + 1 }`,
+					} )
+				),
+				1
+			);
+		} );
+
+		const marker = editor.canvas.locator( `a[href="#${ id }"]` );
+		const footnote = editor.canvas.locator( `[id="${ id }"]` );
+		const lastParagraph = editor.canvas.getByText( 'Paragraph 30' );
+
+		async function waitForScrollToSettle() {
+			await expect
+				.poll( async () => {
+					const getScrollTop = () =>
+						editor.canvas
+							.locator( ':root' )
+							.evaluate(
+								() => document.scrollingElement.scrollTop
+							);
+					const before = await getScrollTop();
+					await page.waitForTimeout( 300 );
+					return before === ( await getScrollTop() );
+				} )
+				.toBe( true );
+		}
+
+		// Run it twice: the second click sets the same fragment again.
+		for ( let i = 0; i < 2; i++ ) {
+			// Select another block, then scroll back to the marker.
+			await lastParagraph.click();
+			await marker.scrollIntoViewIfNeeded();
+			await waitForScrollToSettle();
+
+			await marker.click();
+			await waitForScrollToSettle();
+
+			// Right after the jump the footnote is in view even with the bug,
+			// so check once scrolling has settled.
+			await expect( footnote ).toBeInViewport();
+			await expect( marker ).not.toBeInViewport();
+		}
+	} );
+
 	test( 'should leave alone other block attributes', async ( {
 		editor,
 		page,

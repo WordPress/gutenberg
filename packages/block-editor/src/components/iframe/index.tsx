@@ -261,22 +261,18 @@ function Iframe( {
 				//
 				// Links with fragments are used for example with footnotes. Clicking on these
 				// links will scroll smoothly to the anchors in the editor canvas.
-				//
-				// The same click can select the block that holds the link. A newly
-				// selected block checks once whether it is in view, and scrolls itself
-				// into view if not (see `useScrollIntoView`). Wait two frames so that
-				// check sees the block where it was clicked, before the canvas jumps to
-				// the anchor. Otherwise the canvas jumps, then scrolls back.
 				// The loaded document has a window, and the link an `href`.
-				const defaultView = iFrameDocument!.defaultView!;
+				const { location } = iFrameDocument!.defaultView!;
 				const hash = ( event.target as Element )
 					.getAttribute( 'href' )!
 					.slice( 1 );
-				defaultView.requestAnimationFrame( () => {
-					defaultView.requestAnimationFrame( () => {
-						defaultView.location.hash = hash;
-					} );
-				} );
+				// Setting the same hash again scrolls to the anchor but doesn't
+				// fire `hashchange`, which `useScrollIntoView` listens for, so
+				// clear it first.
+				if ( location.hash === `#${ hash }` ) {
+					location.hash = '';
+				}
+				location.hash = hash;
 			}
 		}
 
