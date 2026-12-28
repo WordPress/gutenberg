@@ -27,6 +27,8 @@ import {
 import {
 	SUGGESTION_A11Y_FORMAT_NAME,
 	compareSuggestionIds,
+	formatIdentityKey,
+	formatKey,
 	isSuggestionFormat,
 	suggestionMarkerId,
 	suggestionMarkerListsAt,
@@ -93,17 +95,21 @@ function isContentFormat( format: any ): boolean {
 }
 
 /**
- * Comparison key of a format: type plus sorted attributes.
+ * Comparison key of a format against a stored delta: its type and the
+ * attributes a delta can carry. An attribute `safeAttributes` drops is left
+ * out, or a displayed format would never match its own stored descriptor.
  *
  * @param format Rich-text format or descriptor.
  * @return Key.
  */
 export function formatDescriptorKey( format: any ): string {
-	const attributes = format?.attributes ?? {};
-	const parts = Object.keys( attributes )
-		.sort()
-		.map( ( name ) => `${ name }=${ attributes[ name ] }` );
-	return `${ format?.type }(${ parts.join( ',' ) })`;
+	return formatKey(
+		format?.type,
+		safeAttributes( format?.type, {
+			...format?.attributes,
+			...format?.unregisteredAttributes,
+		} )
+	);
 }
 
 function toDescriptor( format: any ): FormatDescriptor {
@@ -140,26 +146,41 @@ function isAllowedFormatType( type: unknown ): type is string {
 }
 
 /**
+ * What a `style` attribute may not hold: a rule, a comment, an escape or a
+ * resource load.
+ */
+const UNSAFE_CSS = /[{}<>\\]|\/\*|url\s*\(|expression\s*\(|@import/i;
+
+/**
  * Keeps the string attributes of a stored descriptor that cannot run script:
- * no event handlers, inline frames or disallowed protocols. Another author
- * wrote the descriptor, and a reviewer's decision writes it into content.
- * Every value is checked for its protocol, since a format type can map any
- * attribute to `href`.
+ * no event handlers, inline frames, disallowed protocols or unsafe CSS.
+ * Another author wrote the descriptor, and a reviewer's decision writes it
+ * into content. Every value but a `style` is checked for its protocol, since
+ * a format type can map any attribute to `href`.
  *
+ * @param type       Format type, which can map an attribute to another name.
  * @param attributes Descriptor attributes.
  * @return The safe attributes.
  */
-function safeAttributes( attributes: unknown ): Record< string, string > {
+function safeAttributes(
+	type: string,
+	attributes: unknown
+): Record< string, string > {
 	if ( ! attributes || typeof attributes !== 'object' ) {
 		return {};
 	}
+	const names = select( richTextStore ).getFormatType( type )?.attributes;
+	const isStyle = ( name: string ) =>
+		( names?.[ name ] ?? name ).toLowerCase() === 'style';
 	return Object.fromEntries(
 		Object.entries( attributes ).filter(
 			( entry ): entry is [ string, string ] =>
 				typeof entry[ 1 ] === 'string' &&
 				/^[a-z][a-z0-9_:.-]*$/i.test( entry[ 0 ] ) &&
 				! /^(on|srcdoc$|formaction$)/i.test( entry[ 0 ] ) &&
-				! hasDisallowedProtocol( entry[ 1 ] )
+				! ( isStyle( entry[ 0 ] )
+					? UNSAFE_CSS.test( entry[ 1 ] )
+					: hasDisallowedProtocol( entry[ 1 ] ) )
 		)
 	);
 }
@@ -179,8 +200,9 @@ function sanitizeDescriptors( formats: unknown ): FormatDescriptor[] {
 		.filter( ( format ) => isAllowedFormatType( format?.type ) )
 		.map( ( format ) => {
 			const descriptor: FormatDescriptor = { type: format.type };
-			const attributes = safeAttributes( format.attributes );
+			const attributes = safeAttributes( format.type, format.attributes );
 			const unregistered = safeAttributes(
+				format.type,
 				format.unregisteredAttributes
 			);
 			if ( Object.keys( attributes ).length ) {
@@ -239,10 +261,14 @@ function toFormat( descriptor: FormatDescriptor ): any {
 	return {
 		type: descriptor.type,
 		...( descriptor.attributes && {
-			attributes: safeAttributes( descriptor.attributes ),
+			attributes: safeAttributes(
+				descriptor.type,
+				descriptor.attributes
+			),
 		} ),
 		...( descriptor.unregisteredAttributes && {
 			unregisteredAttributes: safeAttributes(
+				descriptor.type,
 				descriptor.unregisteredAttributes
 			),
 		} ),
@@ -255,8 +281,8 @@ function isEmptyEntry( entry: FormatDeltaEntry ): boolean {
 
 function entryKey( entry: FormatDeltaEntry ): string {
 	return JSON.stringify( [
-		entry.added.map( formatDescriptorKey ).sort(),
-		entry.removed.map( formatDescriptorKey ).sort(),
+		entry.added.map( formatIdentityKey ).sort(),
+		entry.removed.map( formatIdentityKey ).sort(),
 	] );
 }
 
@@ -333,7 +359,9 @@ function revertEntry( stack: any[], entry: FormatDeltaEntry ): any[] {
 }
 
 /**
- * The part of an entry that changes a given state.
+ * The part of an entry that changes a given state. A character carries one
+ * format of a type, so a format the entry adds replaces whichever one of its
+ * type is there, not only the one it replaced when it was suggested.
  *
  * @param entry Entry.
  * @param below The state the entry applies to.
@@ -343,14 +371,32 @@ function effectiveEntry(
 	entry: FormatDeltaEntry,
 	below: any[]
 ): FormatDeltaEntry {
+	if ( isEmptyEntry( entry ) ) {
+		return entry;
+	}
 	const keys = new Set( below.map( formatDescriptorKey ) );
+	const addedKeys = new Set( entry.added.map( formatDescriptorKey ) );
+	const addedTypes = new Set( entry.added.map( ( { type } ) => type ) );
+	const removedKeys = new Set( entry.removed.map( formatDescriptorKey ) );
 	return {
 		added: entry.added.filter(
 			( format ) => ! keys.has( formatDescriptorKey( format ) )
 		),
-		removed: entry.removed.filter( ( format ) =>
-			keys.has( formatDescriptorKey( format ) )
-		),
+		removed: [
+			...entry.removed.filter( ( format ) =>
+				keys.has( formatDescriptorKey( format ) )
+			),
+			...below
+				.filter( ( format ) => {
+					const key = formatDescriptorKey( format );
+					return (
+						addedTypes.has( format.type ) &&
+						! addedKeys.has( key ) &&
+						! removedKeys.has( key )
+					);
+				} )
+				.map( toDescriptor ),
+		],
 	};
 }
 
@@ -679,14 +725,12 @@ function unifyFormatObjects( formats: any[] ) {
 		}
 		const byKey = new Map(
 			previous.map( ( format ) => [
-				format.type + formatDescriptorKey( format ),
+				formatIdentityKey( format ),
 				format,
 			] )
 		);
 		const unified = stack.map(
-			( format ) =>
-				byKey.get( format.type + formatDescriptorKey( format ) ) ??
-				format
+			( format ) => byKey.get( formatIdentityKey( format ) ) ?? format
 		);
 		if ( unified.some( ( format, i ) => format !== stack[ i ] ) ) {
 			formats[ index ] = unified;
@@ -826,12 +870,15 @@ export function decideFormatSuggestion(
 		let settled = new Set< string >();
 		if ( decision === 'accept' && pending.includes( target ) ) {
 			const decidedEntry = entryAt( target );
+			const effective = effectiveEntry( decidedEntry, state );
 			settled = new Set(
-				[ ...decidedEntry.added, ...decidedEntry.removed ].map(
-					formatDescriptorKey
-				)
+				[
+					...decidedEntry.added,
+					...decidedEntry.removed,
+					...effective.removed,
+				].map( formatDescriptorKey )
 			);
-			state = applyEntry( state, decidedEntry );
+			state = applyEntry( state, effective );
 		}
 		for ( const markerId of pending ) {
 			if ( markerId === target ) {

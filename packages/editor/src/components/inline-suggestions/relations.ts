@@ -135,9 +135,15 @@ export function suggestionRelations(
 		if ( otherId === target || ! isOtherAuthor( other ) ) {
 			continue;
 		}
+		// Of two additions over the same characters, the older is the outer.
+		const isOuterTwin =
+			other.kind === 'add' &&
+			chars.size === ownAddition.size &&
+			compareSuggestionIds( otherId, target ) < 0;
 		// Others' suggestions wholly inside this addition.
 		if (
 			ownAddition.size &&
+			! isOuterTwin &&
 			[ ...chars ].every( ( index ) => ownAddition.has( index ) )
 		) {
 			relations.children.push( other );
