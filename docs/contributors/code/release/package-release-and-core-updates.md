@@ -212,4 +212,4 @@ Behind the scenes, the release process is fully automated via `npm exec --no rel
 the `wp/next` branch is synchronized with the latest release branch (`release/X.Y`) created for the Gutenberg plugin. To avoid version collisions, development releases include a timestamp, for example, `@wordpress/block-editor@5.2.10-next.v.202607130915.0`.
 
 [plugin repository]: https://plugins.trac.wordpress.org/browser/gutenberg/
-[package release process]: https://github.com/WordPress/gutenberg/blob/HEAD/packages/README.md#releasing-packages
+[package release process]: https://github.com/WordPress/gutenberg/blob/HEAD/packages/README.md#publishing-to-npm

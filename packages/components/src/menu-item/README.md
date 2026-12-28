@@ -39,7 +39,7 @@ Element to render as child of button.
 -   Type: `boolean`
 -   Required: No
 
-Refer to documentation for [Button's `disabled` prop](/packages/components/src/button/README.md#disabled-boolean).
+Refer to documentation for [Button's `disabled` prop](/packages/components/src/button/README.md#disabled).
 
 ### `info`
 
