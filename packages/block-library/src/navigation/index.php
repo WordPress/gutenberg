@@ -1310,6 +1310,8 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 			$tags->set_attribute( 'data-wp-class--is-dismissed', 'context.isDismissed' );
 		}
 
+		$tags->set_bookmark( 'submenu' );
+
 		// Add directives to the toggle submenu button.
 		if ( $tags->next_tag(
 			array(
@@ -1320,6 +1322,11 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 			$tags->set_attribute( 'data-wp-on--click', 'actions.toggleMenuOnClick' );
 			$tags->set_attribute( 'data-wp-bind--aria-expanded', 'state.isSubmenuOpen' );
 			// The `aria-expanded` attribute for SSR is already added in the submenu block.
+		} else {
+			// There is no toggle when the submenu arrows are hidden, so the search
+			// ran to the end of the menu. Go back to the `<li>`, so that this
+			// submenu's list and the next submenus are found.
+			$tags->seek( 'submenu' );
 		}
 		// Add directives to the submenu.
 		if ( $tags->next_tag(

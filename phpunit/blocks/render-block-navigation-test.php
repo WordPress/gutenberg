@@ -200,6 +200,51 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Every submenu should get its directives when the submenu arrows are hidden,
+	 * not only the first one.
+	 *
+	 * @covers ::gutenberg_block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_submenus_without_arrows_all_get_directives() {
+		$html = '<ul class="wp-block-navigation__container">'
+			. '<li class="wp-block-navigation-item has-child open-on-hover-click wp-block-navigation-submenu"><a class="wp-block-navigation-item__content" href="#first">First</a>'
+			. '<ul class="wp-block-navigation__submenu-container">'
+			. '<li class="wp-block-navigation-item has-child open-on-hover-click wp-block-navigation-submenu"><a class="wp-block-navigation-item__content" href="#nested">Nested</a>'
+			. '<ul class="wp-block-navigation__submenu-container"><li class="wp-block-navigation-item"><a href="#grandchild">Grandchild</a></li></ul>'
+			. '</li></ul></li>'
+			. '<li class="wp-block-navigation-item has-child open-on-hover-click wp-block-navigation-submenu"><a class="wp-block-navigation-item__content" href="#second">Second</a>'
+			. '<ul class="wp-block-navigation__submenu-container"><li class="wp-block-navigation-item"><a href="#child">Child</a></li></ul>'
+			. '</li></ul>';
+
+		$result = gutenberg_block_core_navigation_add_directives_to_submenu(
+			new WP_HTML_Tag_Processor( $html ),
+			array(
+				'submenuVisibility' => 'hover',
+				'showSubmenuIcon'   => false,
+			)
+		);
+
+		$tags     = new WP_HTML_Tag_Processor( $result );
+		$submenus = 0;
+		while ( $tags->next_tag( array( 'class_name' => 'has-child' ) ) ) {
+			++$submenus;
+			$this->assertSame( 'core/navigation', $tags->get_attribute( 'data-wp-interactive' ) );
+			$this->assertSame( 'actions.handleMenuKeydown', $tags->get_attribute( 'data-wp-on--keydown' ) );
+			$this->assertSame( 'actions.closeHoverMenuOnEscape', $tags->get_attribute( 'data-wp-on-document--keydown' ) );
+			$this->assertSame( 'context.isDismissed', $tags->get_attribute( 'data-wp-class--is-dismissed' ) );
+		}
+		$this->assertSame( 3, $submenus );
+
+		$tags       = new WP_HTML_Tag_Processor( $result );
+		$containers = 0;
+		while ( $tags->next_tag( array( 'class_name' => 'wp-block-navigation__submenu-container' ) ) ) {
+			++$containers;
+			$this->assertSame( 'actions.openMenuOnFocus', $tags->get_attribute( 'data-wp-on--focus' ) );
+		}
+		$this->assertSame( 3, $containers );
+	}
+
+	/**
 	 * @covers ::block_core_navigation_set_overlay_image_fetch_priority
 	 */
 	public function test_block_core_navigation_set_overlay_image_fetch_priority_adds_low_priority() {
