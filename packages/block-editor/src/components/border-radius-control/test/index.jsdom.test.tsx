@@ -328,23 +328,20 @@ describe( 'BorderRadiusControl', () => {
 				/>
 			);
 
-			// Should start unlinked due to mixed values - shows preset sliders by default
-			const sliders = screen.getAllByRole( 'slider' );
-			expect( sliders ).toHaveLength( 4 );
-
-			// This test is complex due to mixed units and preset interactions
-			// Just verify that the component renders properly with mixed values
-			expect( sliders ).toHaveLength( 4 );
+			// Preset values (4px, 8px) render sliders; custom values (1em, 2rem)
+			// render spinbuttons without sliders.
+			expect( screen.getAllByRole( 'slider' ) ).toHaveLength( 2 );
+			expect( screen.getAllByRole( 'spinbutton' ) ).toHaveLength( 2 );
 
 			// Each corner should have its own control
 			expect(
 				screen.getByRole( 'slider', { name: 'Top left' } )
 			).toBeInTheDocument();
 			expect(
-				screen.getByRole( 'slider', { name: 'Top right' } )
+				screen.getByRole( 'spinbutton', { name: 'Top right' } )
 			).toBeInTheDocument();
 			expect(
-				screen.getByRole( 'slider', { name: 'Bottom left' } )
+				screen.getByRole( 'spinbutton', { name: 'Bottom left' } )
 			).toBeInTheDocument();
 			expect(
 				screen.getByRole( 'slider', { name: 'Bottom right' } )
@@ -611,18 +608,19 @@ describe( 'BorderRadiusControl', () => {
 				/>
 			);
 
-			// Check that individual corner controls have proper labels (sliders with presets)
+			// Check that individual corner controls have proper labels (no sliders without presets).
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 			expect(
-				screen.getByRole( 'slider', { name: 'Top left' } )
+				screen.getByRole( 'spinbutton', { name: 'Top left' } )
 			).toBeInTheDocument();
 			expect(
-				screen.getByRole( 'slider', { name: 'Top right' } )
+				screen.getByRole( 'spinbutton', { name: 'Top right' } )
 			).toBeInTheDocument();
 			expect(
-				screen.getByRole( 'slider', { name: 'Bottom left' } )
+				screen.getByRole( 'spinbutton', { name: 'Bottom left' } )
 			).toBeInTheDocument();
 			expect(
-				screen.getByRole( 'slider', { name: 'Bottom right' } )
+				screen.getByRole( 'spinbutton', { name: 'Bottom right' } )
 			).toBeInTheDocument();
 		} );
 
@@ -631,10 +629,11 @@ describe( 'BorderRadiusControl', () => {
 				<BorderRadiusControl onChange={ mockOnChange } values="8px" />
 			);
 
-			// Without presets, shows both input and range controls
+			// Without presets, shows custom input without a range slider.
 			const borderRadiusInputs =
 				screen.getAllByLabelText( 'Border radius' );
-			expect( borderRadiusInputs ).toHaveLength( 2 ); // Input and range slider
+			expect( borderRadiusInputs ).toHaveLength( 1 );
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'maintains focus management when toggling modes', async () => {
@@ -647,9 +646,9 @@ describe( 'BorderRadiusControl', () => {
 			const linkButton = screen.getByRole( 'button' );
 			await user.click( linkButton );
 
-			// After unlinking, should show 4 individual controls (sliders with presets)
-			const sliders = screen.getAllByRole( 'slider' );
-			expect( sliders ).toHaveLength( 4 );
+			// After unlinking without presets, shows 4 custom inputs with no sliders.
+			expect( screen.getAllByRole( 'spinbutton' ) ).toHaveLength( 4 );
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 		} );
 	} );
 

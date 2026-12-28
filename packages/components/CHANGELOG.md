@@ -4,11 +4,18 @@
 
 ### Enhancements
 
+-   `BoxControl`: Remove the secondary `RangeControl` slider in custom value mode so the `UnitControl` fills the row (preset mode slider is preserved) ([#89142](https://github.com/WordPress/gutenberg/pull/89142)).
+-   `ColorPicker`: Place channel `RangeControl` sliders before numeric inputs in `RGB`, `HSL`, and `Alpha` rows, using logical `margin-inline-start` spacing for RTL parity ([#89142](https://github.com/WordPress/gutenberg/pull/89142)).
 -   `ComboboxControl` and `MenuItemsChoice`: Infer the value type from the option values, which can now be strings or numbers. This may cause type errors in existing TypeScript projects. To keep the previous `string` type, specify it explicitly, e.g. `<ComboboxControl< string > ... />` or `ComponentProps< typeof ComboboxControl< string > >` ([#88253](https://github.com/WordPress/gutenberg/pull/88253)).
 -   `ColorPalette`, `GradientPicker`, and `DuotonePicker`: Mark the selected swatch with a ring and an inner gap, instead of a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).
 -   `FocalPointPicker`: Use standard vertical dragging for both position inputs ([#89002](https://github.com/WordPress/gutenberg/pull/89002)).
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   `Placeholder`: Use a lighter border and a larger corner radius ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
+
+### Deprecations
+
+-   `BorderControl`, `BorderBoxControl`: Deprecate the `withSlider` prop on `BorderControl` (now a no-op) and remove the secondary border width slider so `UnitControl` expands to fill the row ([#89142](https://github.com/WordPress/gutenberg/pull/89142)).
+-   `FontSizePicker`: Deprecate the `withSlider` and `fallbackFontSize` props (now no-ops) and remove the secondary custom font size slider ([#89142](https://github.com/WordPress/gutenberg/pull/89142)).
 
 ### Bug Fixes
 

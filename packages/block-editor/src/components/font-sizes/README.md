@@ -52,7 +52,7 @@ The component accepts the following props:
 
 ### fallbackFontSize
 
-If no value exists, this prop defines the starting position for the font size picker slider. Only relevant if `withSlider` is `true`.
+Deprecated: this prop no longer has any effect since the custom font size slider has been removed.
 
 - Type: `Number`
 - Required: No
@@ -74,7 +74,7 @@ The current font size value.
 
 ### withSlider
 
-If `true`, the UI will contain a slider, instead of a numeric text input field. If `false`, no slider will be present.
+Deprecated: this prop no longer has any effect since the custom font size slider has been removed.
 
 - Type: `Boolean`
 - Required: no

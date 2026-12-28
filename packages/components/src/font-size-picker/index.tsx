@@ -5,7 +5,6 @@ import { settings } from '@wordpress/icons';
 import { useState, forwardRef } from '@wordpress/element';
 import { useInstanceId } from '@wordpress/compose';
 import { Button } from '../button';
-import RangeControl from '../range-control';
 import { Flex, FlexItem } from '../flex';
 import {
 	default as UnitControl,
@@ -29,14 +28,12 @@ const UnforwardedFontSizePicker = (
 	ref: ForwardedRef< any >
 ) => {
 	const {
-		fallbackFontSize,
 		fontSizes = [],
 		disableCustomFontSizes = false,
 		onChange,
 		units: unitsProp = DEFAULT_UNITS,
 		value,
 		valueMode = 'literal',
-		withSlider = false,
 		withReset = true,
 	} = props;
 
@@ -102,8 +99,6 @@ const UnforwardedFontSizePicker = (
 		resolvedValueForControls,
 		units
 	);
-	const isValueUnitRelative =
-		!! valueUnit && [ 'em', 'rem', 'vw', 'vh' ].includes( valueUnit );
 	const isDisabled = value === undefined;
 
 	return (
@@ -220,37 +215,6 @@ const UnforwardedFontSizePicker = (
 								step={ hasUnits ? undefined : 1 }
 							/>
 						</FlexItem>
-						{ withSlider && (
-							<FlexItem isBlock>
-								<Spacer marginX={ 2 } marginBottom={ 0 }>
-									<RangeControl
-										className="components-font-size-picker__custom-input"
-										label={ __( 'Font size' ) }
-										hideLabelFromVision
-										value={ valueQuantity }
-										initialPosition={ fallbackFontSize }
-										withInputField={ false }
-										onChange={ ( newValue ) => {
-											setUserRequestedCustom( true );
-
-											if ( newValue === undefined ) {
-												onChange?.( undefined );
-											} else if ( hasUnits ) {
-												onChange?.(
-													newValue +
-														( valueUnit ?? 'px' )
-												);
-											} else {
-												onChange?.( newValue );
-											}
-										} }
-										min={ 0 }
-										max={ isValueUnitRelative ? 10 : 100 }
-										step={ isValueUnitRelative ? 0.1 : 1 }
-									/>
-								</Spacer>
-							</FlexItem>
-						) }
 						{ withReset && (
 							<FlexItem>
 								<Button

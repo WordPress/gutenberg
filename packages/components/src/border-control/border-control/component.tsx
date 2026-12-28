@@ -2,7 +2,6 @@ import { __ } from '@wordpress/i18n';
 import BorderControlDropdown from '../border-control-dropdown';
 import UnitControl from '../../unit-control';
 import { CSS_UNITS } from '../../unit-control/utils';
-import RangeControl from '../../range-control';
 import { HStack } from '../../h-stack';
 import { StyledLabel } from '../../base-control/styles/base-control-styles';
 import { View } from '../../view';
@@ -46,17 +45,12 @@ const UnconnectedBorderControl = (
 		isStyleSettable,
 		label,
 		onBorderChange,
-		onSliderChange,
 		onWidthChange,
 		placeholder,
 		__unstablePopoverProps,
 		previousStyleSelection,
 		showDropdownHeader,
-		sliderClassName,
 		value: border,
-		widthUnit,
-		widthValue,
-		withSlider,
 		__experimentalIsRenderedInSidebar,
 		...otherProps
 	} = useBorderControl( props );
@@ -101,20 +95,6 @@ const UnconnectedBorderControl = (
 					disableUnits={ disableUnits }
 					__unstableInputWidth={ inputWidth }
 				/>
-				{ withSlider && (
-					<RangeControl
-						label={ __( 'Border width' ) }
-						hideLabelFromVision
-						className={ sliderClassName }
-						initialPosition={ 0 }
-						max={ 100 }
-						min={ 0 }
-						onChange={ onSliderChange }
-						step={ widthUnit === 'px' ? 1 : 0.1 }
-						value={ widthValue || undefined }
-						withInputField={ false }
-					/>
-				) }
 			</HStack>
 		</View>
 	);
@@ -124,7 +104,7 @@ const UnconnectedBorderControl = (
  * The `BorderControl` brings together internal sub-components which allow users to
  * set the various properties of a border. The first sub-component, a
  * `BorderDropdown` contains options representing border color and style. The
- * border width is controlled via a `UnitControl` and an optional `RangeControl`.
+ * border width is controlled via a `UnitControl`.
  *
  * Border radius is not covered by this control as it may be desired separate to
  * color, style, and width. For example, the border radius may be absorbed under

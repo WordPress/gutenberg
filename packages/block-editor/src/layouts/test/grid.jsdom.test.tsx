@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
 import grid from '../grid';
 
@@ -154,6 +155,90 @@ describe( 'GridLayoutInspectorControls', () => {
 		expect(
 			screen.getByRole( 'spinbutton', { name: 'Columns' } )
 		).toHaveDisplayValue( '' );
+	} );
+
+	it( 'renders the Columns input without a slider and updates columnCount in auto mode', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+
+		renderInspectorControls( {
+			layout: { type: 'grid' },
+			onChange,
+		} );
+
+		expect(
+			screen.queryByRole( 'slider', { name: 'Columns' } )
+		).not.toBeInTheDocument();
+
+		const columnsInput = screen.getByRole( 'spinbutton', {
+			name: 'Columns',
+		} );
+		await user.type( columnsInput, '5' );
+
+		expect( onChange ).toHaveBeenCalledWith( {
+			type: 'grid',
+			columnCount: 5,
+		} );
+	} );
+
+	it( 'renders Columns and Rows inputs without a slider in manual placement mode', () => {
+		renderInspectorControls( {
+			layout: {
+				type: 'grid',
+				isManualPlacement: true,
+				columnCount: 3,
+				rowCount: 2,
+			},
+			layoutBlockSupport: { allowSizingOnChildren: true },
+		} );
+
+		expect(
+			screen.getByRole( 'spinbutton', { name: 'Columns' } )
+		).toHaveDisplayValue( '3' );
+		expect(
+			screen.getByRole( 'spinbutton', { name: 'Rows' } )
+		).toHaveDisplayValue( '2' );
+		expect(
+			screen.queryByRole( 'slider', { name: 'Columns' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'renders Columns without Rows or a slider in manual placement mode without allowSizingOnChildren', () => {
+		renderInspectorControls( {
+			layout: {
+				type: 'grid',
+				isManualPlacement: true,
+				columnCount: 3,
+			},
+			layoutBlockSupport: { allowSizingOnChildren: false },
+		} );
+
+		expect(
+			screen.getByRole( 'spinbutton', { name: 'Columns' } )
+		).toHaveDisplayValue( '3' );
+		expect(
+			screen.queryByRole( 'spinbutton', { name: 'Rows' } )
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'slider', { name: 'Columns' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'renders the Min. column width slider before the unit input', () => {
+		renderInspectorControls( {
+			layout: { type: 'grid', minimumColumnWidth: '12rem' },
+		} );
+
+		const slider = screen.getByRole( 'slider', {
+			name: 'Minimum column width',
+		} );
+		const input = screen.getByRole( 'spinbutton', {
+			name: 'Minimum column width',
+		} );
+
+		expect( slider.compareDocumentPosition( input ) ).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING
+		);
 	} );
 } );
 

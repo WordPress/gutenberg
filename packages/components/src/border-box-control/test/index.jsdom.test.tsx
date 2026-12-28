@@ -174,7 +174,7 @@ describe( 'BorderBoxControl', () => {
 			const unitSelect = screen.getByRole( 'combobox', {
 				name: 'Select unit',
 			} );
-			const slider = screen.getByRole( 'slider', {
+			const slider = screen.queryByRole( 'slider', {
 				name: 'Border width',
 			} );
 			const linkedButton = screen.getByLabelText( 'Unlink sides' );
@@ -184,7 +184,7 @@ describe( 'BorderBoxControl', () => {
 			expect( widthInput ).toBeInTheDocument();
 			expect( widthInput ).not.toHaveAttribute( 'placeholder' );
 			expect( unitSelect ).toBeInTheDocument();
-			expect( slider ).toBeInTheDocument();
+			expect( slider ).not.toBeInTheDocument();
 			expect( linkedButton ).toBeInTheDocument();
 		} );
 

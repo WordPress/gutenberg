@@ -30,14 +30,12 @@ export function useBorderControl(
 		__experimentalIsRenderedInSidebar = false,
 		// Deprecated props, no longer used.
 		size: _size,
+		withSlider: _withSlider,
 		__next40pxDefaultSize: _next40pxDefaultSize,
 		...otherProps
 	} = useContextSystem( props, 'BorderControl' );
 
-	const [ widthValue, originalWidthUnit ] = parseQuantityAndUnitFromRawValue(
-		border?.width
-	);
-	const widthUnit = originalWidthUnit || 'px';
+	const [ widthValue ] = parseQuantityAndUnitFromRawValue( border?.width );
 	const hadPreviousZeroWidth = widthValue === 0;
 
 	const [ colorSelection, setColorSelection ] = useState< string >();
@@ -103,13 +101,6 @@ export function useBorderControl(
 		]
 	);
 
-	const onSliderChange = useCallback(
-		( value?: number ) => {
-			onWidthChange( `${ value }${ widthUnit }` );
-		},
-		[ onWidthChange, widthUnit ]
-	);
-
 	const classes = clsx( styles[ 'border-control' ], className );
 
 	let wrapperWidth = width;
@@ -123,8 +114,6 @@ export function useBorderControl(
 		!! wrapperWidth && styles[ 'inner-wrapper-has-width' ]
 	);
 
-	const sliderClassName = styles.slider;
-
 	return {
 		...otherProps,
 		className: classes,
@@ -135,13 +124,9 @@ export function useBorderControl(
 		inputWidth: wrapperWidth,
 		isStyleSettable,
 		onBorderChange,
-		onSliderChange,
 		onWidthChange,
 		previousStyleSelection: styleSelection,
-		sliderClassName,
 		value: border,
-		widthUnit,
-		widthValue,
 		__experimentalIsRenderedInSidebar,
 	};
 }

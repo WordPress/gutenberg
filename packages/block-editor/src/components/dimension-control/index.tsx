@@ -8,7 +8,6 @@ import {
 import { __ } from '@wordpress/i18n';
 import { useSettings } from '../use-settings';
 import PresetInputControl from '../preset-input-control';
-import { CUSTOM_VALUE_SETTINGS } from '../preset-input-control/constants';
 import type {
 	Preset,
 	PresetInputControlProps,
@@ -16,14 +15,6 @@ import type {
 import type { DimensionControlProps, DimensionSizes } from './types';
 
 const EMPTY_ARRAY: Preset[] = [];
-
-// Dimension-specific custom value settings - override defaults for larger dimension values
-const DIMENSION_CUSTOM_VALUE_SETTINGS = {
-	...CUSTOM_VALUE_SETTINGS,
-	px: { max: 1000, steps: 1 },
-	em: { max: 50, steps: 0.1 },
-	rem: { max: 50, steps: 0.1 },
-};
 
 /**
  * Hook to retrieve dimension sizes from theme settings.
@@ -171,7 +162,6 @@ export default function DimensionControl( {
 			<PresetInputControl
 				ariaLabel={ label }
 				className="block-editor-dimension-control"
-				customValueSettings={ DIMENSION_CUSTOM_VALUE_SETTINGS }
 				minimumCustomValue={ 0 }
 				onChange={ onChange }
 				// The unit select always passes a unit.

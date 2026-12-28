@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from '@wordpress/element';
 import BoxControl from '..';
@@ -78,32 +78,10 @@ describe( 'BoxControl', () => {
 			expect( input ).toHaveValue( '14.8' );
 		} );
 
-		it( 'should update input values when interacting with slider', () => {
+		it( 'should not render a slider in custom value mode', () => {
 			render( <UncontrolledBoxControl /> );
 
-			const slider = screen.getByRole( 'slider' );
-
-			fireEvent.change( slider, { target: { value: 50 } } );
-
-			expect( slider ).toHaveValue( '50' );
-			expect(
-				screen.getByRole( 'textbox', { name: 'All sides' } )
-			).toHaveValue( '50' );
-		} );
-
-		it( 'should update slider values when interacting with input', async () => {
-			const user = userEvent.setup();
-			render( <UncontrolledBoxControl /> );
-
-			const input = screen.getByRole( 'textbox', {
-				name: 'All sides',
-			} );
-
-			await user.type( input, '50' );
-			await user.keyboard( '{Enter}' );
-
-			expect( input ).toHaveValue( '50' );
-			expect( screen.getByRole( 'slider' ) ).toHaveValue( '50' );
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'should render the number input with a default min value of 0', () => {
@@ -303,34 +281,6 @@ describe( 'BoxControl', () => {
 			}
 		);
 
-		it( 'should update a single side value when using slider unlinked', async () => {
-			const user = userEvent.setup();
-
-			render( <ControlledBoxControl /> );
-
-			await user.click(
-				screen.getByRole( 'button', { name: 'Unlink sides' } )
-			);
-
-			const slider = screen.getByRole( 'slider', { name: 'Right side' } );
-
-			fireEvent.change( slider, { target: { value: 50 } } );
-
-			expect( slider ).toHaveValue( '50' );
-			expect(
-				screen.getByRole( 'textbox', { name: 'Top side' } )
-			).not.toHaveValue();
-			expect(
-				screen.getByRole( 'textbox', { name: 'Right side' } )
-			).toHaveValue( '50' );
-			expect(
-				screen.getByRole( 'textbox', { name: 'Bottom side' } )
-			).not.toHaveValue();
-			expect(
-				screen.getByRole( 'textbox', { name: 'Left side' } )
-			).not.toHaveValue();
-		} );
-
 		it( 'should update a whole axis when value is changed when unlinked', async () => {
 			const user = userEvent.setup();
 
@@ -353,30 +303,7 @@ describe( 'BoxControl', () => {
 			expect(
 				screen.getByRole( 'textbox', { name: 'Left and right sides' } )
 			).not.toHaveValue();
-		} );
-
-		it( 'should update a whole axis using a slider when value is changed when unlinked', async () => {
-			const user = userEvent.setup();
-
-			render( <ControlledBoxControl splitOnAxis /> );
-
-			await user.click(
-				screen.getByRole( 'button', { name: 'Unlink sides' } )
-			);
-
-			const slider = screen.getByRole( 'slider', {
-				name: 'Left and right sides',
-			} );
-
-			fireEvent.change( slider, { target: { value: 50 } } );
-
-			expect( slider ).toHaveValue( '50' );
-			expect(
-				screen.getByRole( 'textbox', { name: 'Top and bottom sides' } )
-			).not.toHaveValue();
-			expect(
-				screen.getByRole( 'textbox', { name: 'Left and right sides' } )
-			).toHaveValue( '50' );
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'should show "Mixed" label when sides have different values but are linked', async () => {
@@ -488,119 +415,11 @@ describe( 'BoxControl', () => {
 			} );
 		} );
 
-		it( 'should fall back to the first allowed unit when using the slider without a value', () => {
-			const onChangeSpy = vi.fn();
-
-			render(
-				<UncontrolledBoxControl
-					onChange={ onChangeSpy }
-					units={ [ { value: 'em', label: 'em' } ] }
-				/>
-			);
-
-			fireEvent.change( screen.getByRole( 'slider' ), {
-				target: { value: 2 },
-			} );
-
-			expect( onChangeSpy ).toHaveBeenLastCalledWith( {
-				top: '2em',
-				right: '2em',
-				bottom: '2em',
-				left: '2em',
-			} );
-		} );
-
-		it( 'should keep a unit when using the slider after a reset', async () => {
+		it( 'should not render a slider after switching from a preset to custom size', async () => {
 			const user = userEvent.setup();
-			const onChangeSpy = vi.fn();
-
-			render( <UncontrolledBoxControl onChange={ onChangeSpy } /> );
-
-			await user.type(
-				screen.getByRole( 'textbox', { name: 'All sides' } ),
-				'10'
-			);
-			await user.keyboard( '{Enter}' );
-			await user.click( screen.getByRole( 'button', { name: 'Reset' } ) );
-
-			fireEvent.change( screen.getByRole( 'slider' ), {
-				target: { value: 50 },
-			} );
-
-			expect( onChangeSpy ).toHaveBeenLastCalledWith( {
-				top: '50px',
-				right: '50px',
-				bottom: '50px',
-				left: '50px',
-			} );
-		} );
-
-		it( 'should keep only the unit when resetting to mixed values', async () => {
-			const user = userEvent.setup();
-			const onChangeSpy = vi.fn();
 
 			render(
 				<UncontrolledBoxControl
-					onChange={ onChangeSpy }
-					resetValues={ {
-						top: '10px',
-						right: '20px',
-						bottom: '10px',
-						left: '20px',
-					} }
-				/>
-			);
-
-			await user.type(
-				screen.getByRole( 'textbox', { name: 'All sides' } ),
-				'30'
-			);
-			await user.keyboard( '{Enter}' );
-			await user.click( screen.getByRole( 'button', { name: 'Reset' } ) );
-
-			fireEvent.change( screen.getByRole( 'slider' ), {
-				target: { value: 5 },
-			} );
-
-			expect( onChangeSpy ).toHaveBeenLastCalledWith( {
-				top: '5px',
-				right: '5px',
-				bottom: '5px',
-				left: '5px',
-			} );
-		} );
-
-		it( 'should keep a unit when using the slider on an empty axis', () => {
-			const onChangeSpy = vi.fn();
-
-			render(
-				<UncontrolledBoxControl
-					onChange={ onChangeSpy }
-					splitOnAxis
-					values={ { left: '2em', right: '2em' } }
-				/>
-			);
-
-			fireEvent.change(
-				screen.getByRole( 'slider', { name: 'Top and bottom sides' } ),
-				{ target: { value: 4 } }
-			);
-
-			expect( onChangeSpy ).toHaveBeenLastCalledWith( {
-				top: '4px',
-				right: '2em',
-				bottom: '4px',
-				left: '2em',
-			} );
-		} );
-
-		it( 'should keep a unit when using the slider after switching from a preset', async () => {
-			const user = userEvent.setup();
-			const onChangeSpy = vi.fn();
-
-			render(
-				<UncontrolledBoxControl
-					onChange={ onChangeSpy }
 					presetKey="spacing"
 					presets={ [ { name: 'Small', slug: 's', value: '8px' } ] }
 					values={ {
@@ -612,20 +431,13 @@ describe( 'BoxControl', () => {
 				/>
 			);
 
+			expect( screen.getByRole( 'slider' ) ).toBeInTheDocument();
+
 			await user.click(
 				screen.getByRole( 'button', { name: 'Set custom size' } )
 			);
 
-			fireEvent.change( screen.getByRole( 'slider' ), {
-				target: { value: 7 },
-			} );
-
-			expect( onChangeSpy ).toHaveBeenLastCalledWith( {
-				top: '7px',
-				right: '7px',
-				bottom: '7px',
-				left: '7px',
-			} );
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 		} );
 	} );
 
@@ -750,10 +562,7 @@ describe( 'BoxControl', () => {
 				styles[ 'reset-button' ],
 				'component-box-control__reset-button'
 			);
-			expect(
-				// eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
-				container.querySelector( '.components-range-control' )
-			).toHaveClass( styles[ 'range-control' ] );
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'should apply the module input-wrapper class to each side after unlinking', async () => {

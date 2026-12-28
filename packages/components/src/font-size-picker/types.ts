@@ -14,6 +14,9 @@ export type FontSizePickerProps = Pick<
 	/**
 	 * If no value exists, this prop defines the starting position for the font
 	 * size picker slider. Only relevant if `withSlider` is `true`.
+	 *
+	 * @deprecated This prop no longer has any effect.
+	 * @ignore
 	 */
 	fallbackFontSize?: number;
 	/**
@@ -59,6 +62,8 @@ export type FontSizePickerProps = Pick<
 	 * is `true`.
 	 *
 	 * @default false
+	 * @deprecated This prop no longer has any effect.
+	 * @ignore
 	 */
 	withSlider?: boolean;
 	/**

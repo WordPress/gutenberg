@@ -16,7 +16,7 @@
 	height: 40px;
 
 	:global(.components-unit-control) {
-		flex: 1 1 40%;
+		flex: 1 1 auto;
 	}
 
 	/* Preserve the established specificity for UnitSelect's min-height override. */
@@ -26,7 +26,7 @@
 	}
 }
 
-/* Forces a set UnitControl width instead of the default 40/60 split with RangeControl. */
+/* Forces a set UnitControl width instead of expanding to fill the wrapper. */
 .inner-wrapper-has-width {
 	:global(.components-unit-control) {
 		flex: 0 0 auto;
@@ -76,9 +76,4 @@
 	display: flex;
 	justify-content: flex-end;
 	margin-block-start: $grid-unit-15;
-}
-
-.slider {
-	flex: 1 1 60%;
-	margin-inline-end: $grid-unit-15;
 }

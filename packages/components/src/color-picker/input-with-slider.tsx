@@ -28,6 +28,17 @@ export const InputWithSlider = ( {
 
 	return (
 		<HStack spacing={ 4 }>
+			<RangeControl
+				className={ styles.range }
+				label={ label }
+				hideLabelFromVision
+				min={ min }
+				max={ max }
+				value={ value }
+				// @ts-expect-error `RangeControl` may call `onChange` with `undefined`, but this expects a `number`. See: https://github.com/WordPress/gutenberg/pull/40535#issuecomment-1172418185
+				onChange={ onChange }
+				withInputField={ false }
+			/>
 			<NumberControl
 				className={ styles[ 'number-control' ] }
 				min={ min }
@@ -44,18 +55,6 @@ export const InputWithSlider = ( {
 					</InputControlPrefixWrapper>
 				}
 				spinControls="none"
-			/>
-			<RangeControl
-				className={ styles.range }
-				label={ label }
-				hideLabelFromVision
-				min={ min }
-				max={ max }
-				value={ value }
-				// @ts-expect-error `RangeControl` may call `onChange` with `undefined`, but this expects a `number`.
-				// See: https://github.com/WordPress/gutenberg/pull/40535#issuecomment-1172418185
-				onChange={ onChange }
-				withInputField={ false }
 			/>
 		</HStack>
 	);

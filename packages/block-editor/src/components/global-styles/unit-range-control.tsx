@@ -93,18 +93,6 @@ export default function UnitRangeControl( {
 		<Fieldset.Root>
 			<Fieldset.Legend>{ label }</Fieldset.Legend>
 			<Stack direction="row" align="center" gap="md">
-				<UnitControl
-					className="block-editor-global-styles-unit-range-control__input"
-					label={ controlLabel }
-					hideLabelFromVision
-					// A bare unit keeps the select on `selectedUnit` while the field is empty.
-					value={ value || selectedUnit }
-					placeholder={ placeholderQuantity?.toString() }
-					units={ units }
-					onChange={ handleChange }
-					onUnitChange={ setPickedUnit }
-					__unstableStateReducer={ stepFromPlaceholder }
-				/>
 				<RangeControl
 					className="block-editor-global-styles-unit-range-control__slider"
 					label={ controlLabel }
@@ -122,6 +110,18 @@ export default function UnitRangeControl( {
 								: `${ next }${ selectedUnit }`
 						)
 					}
+				/>
+				<UnitControl
+					className="block-editor-global-styles-unit-range-control__input"
+					label={ controlLabel }
+					hideLabelFromVision
+					// A bare unit keeps the select on `selectedUnit` while the field is empty.
+					value={ value || selectedUnit }
+					placeholder={ placeholderQuantity?.toString() }
+					units={ units }
+					onChange={ handleChange }
+					onUnitChange={ setPickedUnit }
+					__unstableStateReducer={ stepFromPlaceholder }
 				/>
 			</Stack>
 		</Fieldset.Root>

@@ -302,7 +302,7 @@
 	},
 	"packages/block-editor/src/components/text-indent-control/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 5
+			"count": 1
 		}
 	},
 	"packages/block-editor/src/components/url-input/index.tsx": {

@@ -16,8 +16,7 @@
 
 .range {
 	flex: 1;
-	/* stylelint-disable-next-line logical-css/require-logical-properties -- Keep the existing physical gap in both LTR and RTL. */
-	margin-right: $grid-unit-10;
+	margin-inline-start: $grid-unit-10;
 }
 
 .auxiliary {

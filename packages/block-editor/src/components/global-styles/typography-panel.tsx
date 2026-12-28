@@ -1070,7 +1070,6 @@ export default function TypographyPanel( {
 						}
 						disableCustomFontSizes={ disableCustomFontSizes }
 						withReset={ false }
-						withSlider
 					/>
 				</ToolsPanelItem>
 			) }
@@ -1171,7 +1170,6 @@ export default function TypographyPanel( {
 						value={ localTextIndent ?? inheritedTextIndent }
 						onChange={ setTextIndentValue }
 						__unstableInputWidth="auto"
-						withSlider
 						hasBottomMargin={ isGlobalStyles }
 						placeholder={
 							isTextIndentPlaceholder

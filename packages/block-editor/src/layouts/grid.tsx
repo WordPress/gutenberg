@@ -402,6 +402,17 @@ function GridLayoutMinimumWidthControl( {
 			<Stack direction="column" gap="md">
 				<Flex gap={ 4 }>
 					<FlexItem isBlock>
+						<RangeControl
+							onChange={ handleSliderChange }
+							value={ quantity || 0 }
+							min={ 0 }
+							max={ RANGE_CONTROL_MAX_VALUES[ unit ] || 600 }
+							withInputField={ false }
+							label={ __( 'Minimum column width' ) }
+							hideLabelFromVision
+						/>
+					</FlexItem>
+					<FlexItem isBlock>
 						<UnitControl
 							onChange={ ( newValue ) => {
 								onChange( {
@@ -415,17 +426,6 @@ function GridLayoutMinimumWidthControl( {
 							value={ value as string | undefined }
 							units={ units }
 							min={ 0 }
-							label={ __( 'Minimum column width' ) }
-							hideLabelFromVision
-						/>
-					</FlexItem>
-					<FlexItem isBlock>
-						<RangeControl
-							onChange={ handleSliderChange }
-							value={ quantity || 0 }
-							min={ 0 }
-							max={ RANGE_CONTROL_MAX_VALUES[ unit ] || 600 }
-							withInputField={ false }
 							label={ __( 'Minimum column width' ) }
 							hideLabelFromVision
 						/>
@@ -458,90 +458,64 @@ function GridLayoutColumnsAndRowsControl( {
 		isManualPlacement,
 	} = layout;
 
+	const showRowsControl = allowSizingOnChildren && isManualPlacement;
+	const columnsControl = (
+		<NumberControl
+			onChange={ ( value ) => {
+				// Allow unsetting the column count when in auto mode.
+				const defaultNewColumnCount = isManualPlacement ? 1 : undefined;
+				const newColumnCount =
+					value === '' || value === '0'
+						? defaultNewColumnCount
+						: // Only an absent value is not a string.
+							parseInt( value as string, 10 );
+				onChange( {
+					...layout,
+					columnCount: newColumnCount,
+				} );
+			} }
+			value={ columnCount ?? '' }
+			min={ 1 }
+			label={ __( 'Columns' ) }
+			hideLabelFromVision={ ! isManualPlacement }
+		/>
+	);
+
 	return (
-		<>
-			<fieldset className="block-editor-hooks__grid-layout-columns-and-rows-controls">
-				{ ! isManualPlacement && (
-					<BaseControl.VisualLabel as="legend">
-						{ __( 'Max. columns' ) }
-					</BaseControl.VisualLabel>
-				) }
+		<fieldset className="block-editor-hooks__grid-layout-columns-and-rows-controls">
+			{ ! isManualPlacement && (
+				<BaseControl.VisualLabel as="legend">
+					{ __( 'Max. columns' ) }
+				</BaseControl.VisualLabel>
+			) }
+			{ showRowsControl ? (
 				<Flex gap={ 4 }>
+					<FlexItem isBlock>{ columnsControl }</FlexItem>
 					<FlexItem isBlock>
 						<NumberControl
 							onChange={ ( value ) => {
-								// Allow unsetting the column count when in auto mode.
-								const defaultNewColumnCount = isManualPlacement
-									? 1
-									: undefined;
-								const newColumnCount =
+								// Don't allow unsetting the row count.
+								const newRowCount =
 									value === '' || value === '0'
-										? defaultNewColumnCount
+										? 1
 										: // Only an absent value is not a string.
 											parseInt( value as string, 10 );
 								onChange( {
 									...layout,
-									columnCount: newColumnCount,
+									rowCount: newRowCount,
 								} );
 							} }
-							value={ columnCount ?? '' }
+							// A `null` count shows an empty field.
+							value={ rowCount as number | undefined }
 							min={ 1 }
-							label={ __( 'Columns' ) }
-							hideLabelFromVision={ ! isManualPlacement }
+							label={ __( 'Rows' ) }
 						/>
 					</FlexItem>
-
-					<FlexItem isBlock>
-						{ allowSizingOnChildren && isManualPlacement ? (
-							<NumberControl
-								onChange={ ( value ) => {
-									// Don't allow unsetting the row count.
-									const newRowCount =
-										value === '' || value === '0'
-											? 1
-											: // Only an absent value is not a string.
-												parseInt( value as string, 10 );
-									onChange( {
-										...layout,
-										rowCount: newRowCount,
-									} );
-								} }
-								// A `null` count shows an empty field.
-								value={ rowCount as number | undefined }
-								min={ 1 }
-								label={ __( 'Rows' ) }
-							/>
-						) : (
-							<RangeControl
-								value={ columnCount ?? 1 }
-								onChange={ ( value ) =>
-									onChange( {
-										...layout,
-										columnCount:
-											// The string checks are kept from before.
-											( value as
-												| number
-												| string
-												| undefined ) === '' ||
-											( value as
-												| number
-												| string
-												| undefined ) === '0'
-												? 1
-												: value,
-									} )
-								}
-								min={ 1 }
-								max={ 16 }
-								withInputField={ false }
-								label={ __( 'Columns' ) }
-								hideLabelFromVision
-							/>
-						) }
-					</FlexItem>
 				</Flex>
-			</fieldset>
-		</>
+			) : (
+				columnsControl
+			) }
+		</fieldset>
 	);
 }
 

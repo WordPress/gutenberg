@@ -28,14 +28,6 @@ export interface Preset {
 }
 
 /**
- * The maximum and steps of the custom value per unit.
- */
-export type CustomValueSettings = Record<
-	string,
-	{ max: number; steps: number }
->;
-
-/**
  * Props of `PresetInputControl`.
  */
 export interface PresetInputControlProps {
@@ -51,10 +43,6 @@ export interface PresetInputControlProps {
 	 * Optional CSS class name.
 	 */
 	className?: string;
-	/**
-	 * Optional custom value settings for max/steps per unit.
-	 */
-	customValueSettings?: CustomValueSettings;
 	/**
 	 * Whether to disable custom value input.
 	 */
@@ -130,13 +118,10 @@ export interface CustomValueControlsProps {
 	computedUnit: string;
 	units?: PresetInputUnit[];
 	isMixed?: boolean;
-	step: number;
-	max: number;
 	showTooltip?: boolean;
 	value?: string;
 	minimumCustomValue?: number;
 	onCustomValueChange: ( newValue?: string ) => void;
-	onCustomValueSliderChange: ( next?: number ) => void;
 	onUnitChange?: PresetInputControlProps[ 'onUnitChange' ];
 	onMouseOut?: PresetInputControlProps[ 'onMouseOut' ];
 	onMouseOver?: PresetInputControlProps[ 'onMouseOver' ];

@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-	fireEvent,
-	render,
-	screen,
-	waitFor,
-	within,
-} from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BorderControl } from '../';
 import type { Border, BorderControlProps } from '../types';
@@ -69,12 +63,6 @@ const queryButton = ( name: string | RegExp ) => {
 	return screen.queryByRole( 'button', { name } );
 };
 
-const getSliderInput = () => {
-	return screen.getByRole< HTMLInputElement >( 'slider', {
-		name: 'Border width',
-	} );
-};
-
 const getWidthInput = () => {
 	return screen.getByRole< HTMLInputElement >( 'spinbutton', {
 		name: 'Border width',
@@ -122,12 +110,14 @@ describe( 'BorderControl', () => {
 			);
 		} );
 
-		it( 'should render with slider', () => {
+		it( 'should not render a slider even when deprecated withSlider prop is set', () => {
 			const props = createProps( { withSlider: true } );
 			render( <TestBorderControl { ...props } /> );
 
-			const slider = getSliderInput();
-			expect( slider ).toBeInTheDocument();
+			const slider = screen.queryByRole( 'slider', {
+				name: 'Border width',
+			} );
+			expect( slider ).not.toBeInTheDocument();
 		} );
 
 		it( 'should render placeholder in UnitControl', () => {
@@ -396,28 +386,6 @@ describe( 'BorderControl', () => {
 	} );
 
 	describe( 'onChange handling', () => {
-		it( 'should update width with slider value', () => {
-			const props = createProps( { withSlider: true } );
-			const { rerender } = render( <TestBorderControl { ...props } /> );
-
-			const slider = getSliderInput();
-			// As per [1], it is not currently possible to reasonably
-			// replicate this interaction using `userEvent`, so leaving
-			// `fireEvent` in place to cover it.
-			// [1]: https://github.com/testing-library/user-event/issues/871
-			fireEvent.change( slider, { target: { value: '5' } } );
-
-			expect( props.onChange ).toHaveBeenNthCalledWith( 1, {
-				...defaultBorder,
-				width: '5px',
-			} );
-
-			rerender( <TestBorderControl { ...props } /> );
-			const widthInput = getWidthInput();
-
-			expect( widthInput.value ).toEqual( '5' );
-		} );
-
 		it( 'should update color selection', async () => {
 			const user = userEvent.setup();
 			const props = createProps();
