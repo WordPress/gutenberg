@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
@@ -216,6 +216,46 @@ describe( 'DimensionsTool', () => {
 					screen.getByRole( 'radio', { name: 'Contain' } )
 				).toBeChecked()
 			);
+		} );
+	} );
+
+	describe( 'aspect ratio options', () => {
+		it( 'groups the options by orientation, after those that have none', async () => {
+			const user = userEvent.setup();
+			render(
+				<Example
+					onChange={ vi.fn() }
+					aspectRatioOptions={ [
+						...ASPECT_RATIO_OPTIONS,
+						{ label: '9/16', value: '9/16' },
+					] }
+				/>
+			);
+
+			await user.click(
+				screen.getByRole( 'combobox', { name: 'Aspect ratio' } )
+			);
+
+			const toLabels = ( options: HTMLElement[] ) =>
+				options.map( ( option ) => option.textContent );
+			const landscape = await screen.findByRole( 'group', {
+				name: 'Landscape',
+			} );
+			const portrait = screen.getByRole( 'group', { name: 'Portrait' } );
+
+			expect(
+				toLabels( within( landscape ).getAllByRole( 'option' ) )
+			).toEqual( [ '16/9', '4/3' ] );
+			expect(
+				toLabels( within( portrait ).getAllByRole( 'option' ) )
+			).toEqual( [ '9/16' ] );
+			expect(
+				toLabels(
+					within( screen.getByRole( 'listbox' ) ).getAllByRole(
+						'option'
+					)
+				)
+			).toEqual( [ 'Original', 'Square', '16/9', '4/3', '9/16' ] );
 		} );
 	} );
 

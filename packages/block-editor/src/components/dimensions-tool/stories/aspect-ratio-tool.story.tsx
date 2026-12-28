@@ -61,7 +61,8 @@ Default.args = {
 
 /**
  * The options can be provided, as the editor does with the default and theme
- * ratios. Each option shows an icon in the shape of its ratio.
+ * ratios. They are grouped by orientation, and each shows an icon in the shape
+ * of its ratio.
  */
 export const WithOptions: StoryFn< AspectRatioToolProps > = Template.bind( {} );
 WithOptions.args = {
