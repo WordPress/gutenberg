@@ -14,7 +14,7 @@
 -   Search: Stop registering the legacy `width` and `widthUnit` attributes ([#89074](https://github.com/WordPress/gutenberg/pull/89074)).
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 -   Query Pagination: Run the `paginate_links` filter on the Next Page and Previous Page links of a custom query, like the Page Numbers block ([#89112](https://github.com/WordPress/gutenberg/pull/89112)).
--   Query Pagination: Add a Text field to the settings of the Next Page and Previous Page blocks, so the label can be edited while it is hidden, and explain in the "Show label text" help that screen readers still announce a hidden label ([#83160](https://github.com/WordPress/gutenberg/pull/83160)).
+-   Query Pagination: Add a Text field to the Next Page and Previous Page blocks, so hidden labels can be edited ([#83160](https://github.com/WordPress/gutenberg/pull/83160)).
 
 ### Bug Fixes
 
