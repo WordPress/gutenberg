@@ -1,5 +1,4 @@
 export type TabsAttributes = {
-	activeTabIndex: number;
 	editorActiveTabIndex?: number;
 };
 
