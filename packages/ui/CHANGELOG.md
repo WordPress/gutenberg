@@ -16,6 +16,7 @@
 
 ### Internal
 
+-   `Tabs`: Draw the selection indicator with a border instead of a background color, so it needs no separate styles for forced colors mode ([#89117](https://github.com/WordPress/gutenberg/pull/89117)).
 -   Remove unused internal re-exports, an unused ref in the `Popover` stories, and exports that only their own module uses ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
 
 ## 0.29.0 (2026-12-16)
