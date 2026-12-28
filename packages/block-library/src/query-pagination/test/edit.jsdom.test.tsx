@@ -72,24 +72,29 @@ describe.each( [
 		);
 	} );
 
-	test( 'resets the label to the default', async () => {
-		const user = userEvent.setup();
-		await setup( name, { label: 'Custom', showLabel: true } );
-		await selectBlock( `Block: ${ title }` );
+	test.each( [ 'Text, reset to default', 'Reset all' ] )(
+		'resets the label with "%s"',
+		async ( menuItem ) => {
+			const user = userEvent.setup();
+			await setup( name, { label: 'Custom', showLabel: true } );
+			await selectBlock( `Block: ${ title }` );
 
-		const field = await screen.findByRole( 'textbox', { name: 'Text' } );
-		await user.click(
-			screen.getByRole( 'button', { name: `${ title } options` } )
-		);
-		await user.click(
-			within( screen.getByRole( 'menu' ) ).getByRole( 'menuitem', {
-				name: 'Text, reset to default',
-			} )
-		);
+			const field = await screen.findByRole( 'textbox', {
+				name: 'Text',
+			} );
+			await user.click(
+				screen.getByRole( 'button', { name: `${ title } options` } )
+			);
+			await user.click(
+				within( screen.getByRole( 'menu' ) ).getByRole( 'menuitem', {
+					name: menuItem,
+				} )
+			);
 
-		expect( field ).toHaveValue( '' );
-		expect( screen.getByLabelText( canvasLabel ) ).not.toHaveTextContent(
-			'Custom'
-		);
-	} );
+			expect( field ).toHaveValue( '' );
+			expect(
+				screen.getByLabelText( canvasLabel )
+			).not.toHaveTextContent( 'Custom' );
+		}
+	);
 } );
