@@ -37,13 +37,10 @@ async function openNotesSidebar( page: any ) {
 }
 
 async function waitForEditor( page: any ) {
-	await page.waitForFunction(
-		() =>
-			( window as any ).wp?.data
-				?.select( 'core/editor' )
-				?.getCurrentPostId?.() &&
-			( window as any ).wp.data.select( 'core/block-editor' ).getBlocks()
-				.length > 0
+	await page.waitForFunction( () =>
+		( window as any ).wp?.data
+			?.select( 'core/editor' )
+			?.__unstableIsEditorReady?.()
 	);
 }
 
@@ -170,7 +167,7 @@ test.describe( 'Suggestion mode: outdated suggestions', () => {
 		expect( note.meta._wp_suggestion_status ).toBe( 'outdated' );
 
 		await page.reload();
-		await waitForEditor( page ).catch( () => {} );
+		await waitForEditor( page );
 		const reloadedSidebar = await openNotesSidebar( page );
 		await expect(
 			reloadedSidebar.getByText(
