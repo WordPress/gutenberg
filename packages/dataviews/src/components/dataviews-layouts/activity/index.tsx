@@ -47,7 +47,7 @@ export default function ViewActivity< Item >(
 		: [];
 
 	// Render grouped activity
-	if ( hasData && groupField && dataByGroup ) {
+	if ( groupField && dataByGroup ) {
 		return (
 			<Stack
 				direction="column"

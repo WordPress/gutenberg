@@ -26,7 +26,7 @@
 }
 
 .dataviews-controls__date-preset {
-	border: 1px solid var(--wpds-color-stroke-surface-neutral);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 
 	&:active {
 		background-color: var(--wpds-color-background-interactive-neutral-strong-active);

@@ -24,6 +24,10 @@ import { MediaTab } from './media-tab';
 import InserterSearchResults from './search-results';
 import useInsertionPoint from './hooks/use-insertion-point';
 import { store as blockEditorStore } from '../../store';
+import {
+	reusableBlocksSelectKey,
+	selectBlockPatternsKey,
+} from '../../store/private-keys';
 import TabbedSidebar from '../tabbed-sidebar';
 import { useZoomOut } from '../../hooks/use-zoom-out';
 import { unlock } from '../../lock-unlock';
@@ -43,20 +47,37 @@ function InserterMenu(
 		__experimentalFilterValue = '',
 		shouldFocusBlock = true,
 		onPatternCategorySelection,
-		onClose,
+		onClose = NOOP,
 		__experimentalInitialTab,
 		__experimentalInitialCategory,
 	}: InserterMenuProps,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
-	const { isZoomOutMode, hasSectionRootClientId } = useSelect( ( select ) => {
-		const { isZoomOut, getSectionRootClientId } = unlock(
-			select( blockEditorStore )
-		);
+	const {
+		isZoomOutMode,
+		hasSectionRootClientId,
+		hasPatternSource,
+		hasMediaCategories,
+	} = useSelect( ( select ) => {
+		const {
+			isZoomOut,
+			getSectionRootClientId,
+			getSettings,
+			getInserterMediaCategories,
+		} = unlock( select( blockEditorStore ) );
+		const settings = getSettings();
 
 		return {
 			isZoomOutMode: isZoomOut(),
 			hasSectionRootClientId: !! getSectionRootClientId(),
+			// Checks for a source of patterns rather than for loaded patterns,
+			// so the tab does not appear late while they are fetched.
+			hasPatternSource:
+				!! settings[ selectBlockPatternsKey ] ||
+				!! settings[ reusableBlocksSelectKey ] ||
+				!! settings.__experimentalBlockPatterns?.length ||
+				!! settings.__experimentalReusableBlocks?.length,
+			hasMediaCategories: !! getInserterMediaCategories()?.length,
 		};
 	}, [] );
 
@@ -68,9 +89,6 @@ function InserterMenu(
 	const [ selectedPatternCategory, setSelectedPatternCategory ] = useState<
 		PatternCategory | null | undefined
 	>( __experimentalInitialCategory );
-	const [ patternFilter, setPatternFilter ] = useState< string | undefined >(
-		'all'
-	);
 	const isLargeViewport = useViewportMatch( 'large' );
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
 	const maybeCloseInserter = isMobileViewport ? onClose : NOOP;
@@ -122,30 +140,30 @@ function InserterMenu(
 				_rootClientId
 			);
 			onSelect( blocks );
-			// @ts-expect-error Bug: this throws on mobile without `onClose`.
 			maybeCloseInserter();
 
 			// Check for focus loss due to filtering blocks by selected block type
-			window.requestAnimationFrame( () => {
-				if (
-					! shouldFocusBlock &&
-					! blockTypesTabRef.current?.contains(
-						// @ts-expect-error Bug: a callback ref has no `current`.
-						ref.current.ownerDocument.activeElement
-					)
-				) {
-					// There has been a focus loss, so focus the first button in the block types tab
-					// @ts-expect-error Bug: the tab has no button when it shows no results.
-					blockTypesTabRef.current?.querySelector( 'button' ).focus();
-				}
-			} );
+			if ( ! shouldFocusBlock ) {
+				window.requestAnimationFrame( () => {
+					// Null when the inserter closed before this frame.
+					const tab = blockTypesTabRef.current;
+					// Focus moved elsewhere, e.g. into the canvas, is not lost.
+					if (
+						tab &&
+						tab.ownerDocument.activeElement ===
+							tab.ownerDocument.body
+					) {
+						// There has been a focus loss, so focus the first button in the block types tab
+						tab.querySelector( 'button' )?.focus();
+					}
+				} );
+			}
 		},
 		[
 			hideInsertionPoint,
 			onInsertBlocks,
 			maybeCloseInserter,
 			onSelect,
-			ref,
 			shouldFocusBlock,
 		]
 	);
@@ -163,7 +181,6 @@ function InserterMenu(
 			hideInsertionPoint();
 			onInsertBlocks( blocks, { patternName }, ...args );
 			onSelect();
-			// @ts-expect-error Bug: this throws on mobile without `onClose`.
 			maybeCloseInserter();
 		},
 		[ hideInsertionPoint, onInsertBlocks, maybeCloseInserter, onSelect ]
@@ -178,9 +195,8 @@ function InserterMenu(
 	);
 
 	const onClickPatternCategory = useCallback(
-		( patternCategory: PatternCategory | undefined, filter?: string ) => {
+		( patternCategory: PatternCategory | undefined ) => {
 			setSelectedPatternCategory( patternCategory );
-			setPatternFilter( filter );
 			onPatternCategorySelection?.();
 		},
 		[ setSelectedPatternCategory, onPatternCategorySelection ]
@@ -319,8 +335,6 @@ function InserterMenu(
 						onInsert={ onInsertPattern }
 						// The panel shows only with a category selected.
 						category={ selectedPatternCategory as PatternCategory }
-						// @ts-expect-error The previews ignore `patternFilter`.
-						patternFilter={ patternFilter }
 						showTitlesAsTooltip
 					/>
 				) }
@@ -330,7 +344,6 @@ function InserterMenu(
 		destinationRootClientId,
 		onInsertPattern,
 		onClickPatternCategory,
-		patternFilter,
 		selectedPatternCategory,
 		showPatternPanel,
 	] );
@@ -352,13 +365,25 @@ function InserterMenu(
 		setSelectedTab( value );
 	};
 
-	// Focus first active tab, if any
+	// With only the Blocks tab, the tab list is hidden.
+	const hasSingleTab = ! hasPatternSource && ! hasMediaCategories;
+
+	// Focus first active tab, if any, or the search when the tabs are hidden.
 	const tabsRef = useRef< HTMLDivElement >( null );
 	useLayoutEffect( () => {
 		if ( ! tabsRef.current ) {
 			return;
 		}
 		const frame = window.requestAnimationFrame( () => {
+			if ( hasSingleTab ) {
+				tabsRef.current
+					?.closest( '.block-editor-tabbed-sidebar' )
+					?.querySelector< HTMLElement >(
+						'.block-editor-inserter__search input'
+					)
+					?.focus();
+				return;
+			}
 			tabsRef.current
 				?.querySelector< HTMLElement >(
 					'[role="tab"][aria-selected="true"]'
@@ -366,13 +391,14 @@ function InserterMenu(
 				?.focus();
 		} );
 		return () => window.cancelAnimationFrame( frame );
-	}, [] );
+	}, [ hasSingleTab ] );
 
 	return (
 		<div
 			className={ clsx( 'block-editor-inserter__menu', {
 				'show-panel': showPatternPanel,
 				'is-zoom-out': isZoomOutMode,
+				'has-single-tab': hasSingleTab,
 			} ) }
 			ref={ ref }
 		>
@@ -380,7 +406,6 @@ function InserterMenu(
 				<TabbedSidebar
 					ref={ tabsRef }
 					onSelect={ handleSetSelectedTab }
-					// @ts-expect-error Bug: the close button throws without `onClose`.
 					onClose={ onClose }
 					selectedTab={ selectedTab }
 					closeButtonLabel={ __( 'Close Block Inserter' ) }
@@ -398,30 +423,40 @@ function InserterMenu(
 								</>
 							),
 						},
-						{
-							name: 'patterns',
-							title: __( 'Patterns' ),
-							panelRef: patternsPanelRef,
-							panel: (
-								<>
-									{ inserterSearch }
-									{ selectedTab === 'patterns' &&
-										! delayedFilterValue &&
-										patternsTab }
-								</>
-							),
-						},
-						{
-							name: 'media',
-							title: __( 'Media' ),
-							panelRef: mediaPanelRef,
-							panel: (
-								<>
-									{ inserterSearch }
-									{ mediaTab }
-								</>
-							),
-						},
+						// The widget editors, for one, have neither patterns nor
+						// media categories, which would leave these tabs empty.
+						...( hasPatternSource
+							? [
+									{
+										name: 'patterns',
+										title: __( 'Patterns' ),
+										panelRef: patternsPanelRef,
+										panel: (
+											<>
+												{ inserterSearch }
+												{ selectedTab === 'patterns' &&
+													! delayedFilterValue &&
+													patternsTab }
+											</>
+										),
+									},
+								]
+							: [] ),
+						...( hasMediaCategories
+							? [
+									{
+										name: 'media',
+										title: __( 'Media' ),
+										panelRef: mediaPanelRef,
+										panel: (
+											<>
+												{ inserterSearch }
+												{ mediaTab }
+											</>
+										),
+									},
+								]
+							: [] ),
 					] }
 				/>
 			</div>

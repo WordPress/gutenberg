@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import {
 	FlexBlock,
-	__experimentalItem as Item,
+	__experimentalItem as WCItem,
 	__experimentalHStack as HStack,
 	Icon as WCIcon,
 	__unstableMotion as motion,
@@ -68,8 +68,10 @@ export default function DropdownItem( {
 	const items = menuItems.filter( ( item ) => item.parent === id );
 	const disableMotion = useReducedMotion();
 	return (
-		<div className={ styles.dropdown }>
-			<Item
+		<div role="listitem" className={ styles.dropdown }>
+			<WCItem
+				// The parent is the list item: it holds the button and its list.
+				role="none"
 				className={ clsx( navigationItemStyles.item, className ) }
 				onClick={ ( e ) => {
 					e.preventDefault();
@@ -92,10 +94,11 @@ export default function DropdownItem( {
 						} ) }
 					/>
 				</HStack>
-			</Item>
+			</WCItem>
 			<AnimatePresence initial={ false }>
 				{ isExpanded && (
 					<motion.div
+						role="list"
 						initial={ { height: 0 } }
 						animate={ { height: 'auto' } }
 						exit={ { height: 0 } }

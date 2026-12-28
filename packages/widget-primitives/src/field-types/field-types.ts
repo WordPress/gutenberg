@@ -148,6 +148,6 @@ export function resolveFields< F extends ResolvableField< any > >(
 			...( isValid || fieldIsValid
 				? { isValid: { ...isValid, ...fieldIsValid } }
 				: {} ),
-		} as unknown as Omit< F, 'type' > & { type?: FieldTypeName };
+		} as Omit< F, 'type' > & { type?: FieldTypeName };
 	} );
 }

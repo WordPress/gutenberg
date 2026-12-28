@@ -37,8 +37,10 @@ function setPath( object: Record< string, any >, path: string[], value: any ) {
 				? // If at end of path, assign the intended value.
 					value
 				: // Otherwise, advance to the next object in the path, creating
-					// it if it does not yet exist.
-					object[ key ] || ( isNextKeyArrayIndex ? [] : {} );
+					// it if it does not yet exist or holds a plain value, as in
+					// `a=1&a[b]=2`. The later key wins, as in PHP.
+					( typeof object[ key ] === 'object' && object[ key ] ) ||
+					( isNextKeyArrayIndex ? [] : {} );
 
 		if ( Array.isArray( object[ key ] ) && ! isNextKeyArrayIndex ) {
 			// If we current key is non-numeric, but the next value is an

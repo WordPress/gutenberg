@@ -1,5 +1,4 @@
-import path from 'node:path';
-import { globSync } from 'glob';
+import { globFiles } from './find-files.mts';
 
 /*
  * Extension glob shared by every pattern below. Node runs `.mts` and `.cts`
@@ -7,26 +6,25 @@ import { globSync } from 'glob';
  */
 const TEST_EXT = '@([cm]js|[cm]ts|js|jsx|ts|tsx)';
 
-export const TEST_PATTERNS = [
+const TEST_PATTERNS = [
 	`**/__tests__/**/*.${ TEST_EXT }`,
 	`**/test/*.${ TEST_EXT }`,
 	`**/?(*.)test.${ TEST_EXT }`,
 ];
 
-export const TEST_IGNORES = [
-	'**/.git/**',
-	'**/node_modules/**',
-	'packages/e2e-tests/**',
+const TEST_EXCLUDES = [
+	'**/node_modules',
+	'packages/e2e-tests',
 	'packages/e2e-test-utils-playwright/src/test.ts',
-	// Runs under `node --test`, not Vitest.
-	'test/ai-development/**',
-	'**/build/**',
-	'**/build-module/**',
-	'**/build-types/**',
+	// Uses Node's test runner.
+	'test/ai-development',
+	'**/build',
+	'**/build-module',
+	'**/build-types',
 	'**/*.d.ts',
 	'**/*.d.mts',
 	'**/*.d.cts',
-	'vendor/**',
+	'vendor',
 ];
 
 export const VITEST_PROJECT_NAMES = [ 'node', 'jsdom', 'browser' ];
@@ -39,23 +37,9 @@ const BROWSER_TEST_PATH_PATTERN = new RegExp(
 	`\\.browser\\.test\\.${ TEST_EXT_PATTERN }$`
 );
 
-function normalizeTestPath( testPath ) {
-	return testPath.split( path.sep ).join( '/' );
-}
-
 export function discoverTestFiles( rootDir ) {
 	return [
-		...new Set(
-			TEST_PATTERNS.flatMap( ( pattern ) =>
-				globSync( pattern, {
-					absolute: false,
-					cwd: rootDir,
-					dot: true,
-					ignore: TEST_IGNORES,
-					nodir: true,
-				} )
-			).map( normalizeTestPath )
-		),
+		...new Set( globFiles( TEST_PATTERNS, rootDir, TEST_EXCLUDES ) ),
 	].sort();
 }
 

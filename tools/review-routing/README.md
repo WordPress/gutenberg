@@ -1,25 +1,39 @@
 # Review routing
 
-Decides which teams to ask for review on a pull request. It sends the pull request to a decision model with one yes or no question for each rule, and a team gets a review request when the probability of one of its rules reaches that rule's threshold.
+Decides who to ask for review on a pull request. It sends the pull request to a decision model with one yes or no question for each rule, and a rule asks its reviewer for review when its probability reaches its threshold.
 
-Unlike `.github/CODEOWNERS`, which asks a team about every change under a path, a rule describes the kind of change that a team should review. A dependency update that touches a team's package does not need that team, and a change outside the package can.
+Unlike `.github/CODEOWNERS`, which asks an owner about every change under a path, a rule describes the kind of change that its reviewer wants to see. A dependency update that touches a package does not need the package's reviewers, and a change outside the package can.
 
 ## Routing files
 
-Each file in `.github/review-routing/` is one rule. The file name is the rule id, the front matter names the team, and the body is the question that the model answers:
+Each file in `.github/review-routing/` is one rule. The file name is the rule id, the front matter names the reviewer, and the body is the question that the model answers:
 
 ```md
 ---
-team: WordPress/gutenberg-components
+reviewer: WordPress/gutenberg-components
 threshold: 0.7
 ---
 
 Does this change add or change a public API of the design system packages? ...
 ```
 
-`threshold` is optional and defaults to 0.7. Write the body in plain language, and say when to answer no if the boundary is not clear.
+`reviewer` is a GitHub username, such as `octocat`, or a team as `org/team-slug`. To name several reviewers, write them as a YAML bracketed array, separated by commas: `reviewer: [octocat, WordPress/gutenberg-components]`. `threshold` is optional and defaults to 0.7. Write the body in plain language, and say when to answer no if the boundary is not clear.
 
-Ask about one kind of change in each file. A question that combines several conditions gives a less useful probability, and the model can let one condition hide another. To route several kinds of change to a team, add a file for each kind with the same `team`. Many files can name the same team. The tool decides each rule on its own and does not combine the rules of a team, so the report shows the probability of each rule. To add a team, add a file.
+Ask about one kind of change in each file. A question that combines several conditions gives a less useful probability, and the model can let one condition hide another. To route several kinds of change to the same reviewer, add a file for each kind with the same `reviewer`. The tool decides each rule on its own and does not combine the rules of a reviewer, so the report shows the probability of each rule. To ask a new reviewer, or to opt yourself in to a kind of change, add a file.
+
+### Reference data
+
+The model knows only what the question and the pull request tell it. To give it reference data, such as a list of names that changes as the project grows, add a TypeScript script file with the same name and the `.mts` extension next to the routing file. Its default export takes no arguments and returns a JSON-serializable object:
+
+```ts
+export default async function () {
+	return { stores: [ 'core', 'core/editor' ] };
+}
+```
+
+The model then reads the question and the data as one object, `{ "question": "...", "stores": [ ... ] }`, so the question can name the field: "Does this change add an action to one of the stores in `stores`?" `--dry-run` prints this object.
+
+The tool runs this file each time that it loads the rules, also with `--dry-run`, so treat it like any other code that you run from a checkout. It runs with Node.js, from the base branch in CI, and can use only Node.js built-in modules. To read a file of the repository, make its path from `import.meta.url`, and add its directory to the sparse checkout in `.github/workflows/review-routing.yml`.
 
 ## What the model reads
 
@@ -41,7 +55,7 @@ Run it from the repository root:
 npm run --workspace @wordpress/review-routing-tools route -- --pr 12345
 ```
 
-It prints a Markdown table of the decisions. `--json` prints them as JSON. `--dry-run` prints the evidence and the questions without calling the model, and needs no credentials: use it to see what the model reads when you change a routing file.
+It prints a Markdown table of the decisions. `--json` prints them as JSON, and `--json-file <path>` also writes the JSON to a file. `--dry-run` prints the evidence and the questions without calling the model, and needs no credentials: use it to see what the model reads when you change a routing file.
 
 ### Credentials
 

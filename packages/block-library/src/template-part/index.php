@@ -245,8 +245,9 @@ function build_template_part_block_instance_variations() {
 		'wp_template_part'
 	);
 
-	$defined_areas = get_allowed_block_template_part_areas();
-	$icon_by_area  = array_combine( array_column( $defined_areas, 'area' ), array_column( $defined_areas, 'icon' ) );
+	$defined_areas       = get_allowed_block_template_part_areas();
+	$icon_by_area        = array_combine( array_column( $defined_areas, 'area' ), array_column( $defined_areas, 'icon' ) );
+	$description_by_area = array_column( $defined_areas, 'description', 'area' );
 
 	foreach ( $template_parts as $template_part ) {
 		// Navigation overlay template parts should not appear in the
@@ -256,14 +257,22 @@ function build_template_part_block_instance_variations() {
 			? array()
 			: array( 'inserter' );
 
+		// If the template part has no description of its own, describe its
+		// area instead. An empty description would fall back to the generic
+		// description of the Template Part block, so when the area has none
+		// either, use a non-breaking space to keep the value from being falsey.
+		$description = $template_part->description;
+		if ( '' === trim( $description ) ) {
+			$area_description = $description_by_area[ $template_part->area ?? '' ] ?? '';
+			$description      = is_string( $area_description ) && '' !== trim( $area_description )
+				? $area_description
+				: "\u{00A0}";
+		}
+
 		$variations[] = array(
 			'name'        => 'instance_' . sanitize_title( $template_part->slug ),
 			'title'       => $template_part->title,
-			// If there's no description for the template part don't show the
-			// block description. This is a bit hacky, but prevent the fallback
-			// by using a non-breaking space so that the value of description
-			// isn't falsey.
-			'description' => '' !== trim( $template_part->description ) ? $template_part->description : "\u{00A0}",
+			'description' => $description,
 			'attributes'  => array(
 				'slug'  => $template_part->slug,
 				'theme' => $template_part->theme,

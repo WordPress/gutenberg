@@ -130,7 +130,7 @@ function render_block_core_home_link( $attributes, $content, $block ) {
 	return sprintf(
 		'<li %1$s><a class="wp-block-home-link__content wp-block-navigation-item__content" href="%2$s" rel="home" %3$s%4$s>%5$s%6$s</a></li>',
 		block_core_home_link_build_li_wrapper_attributes( $block->context ),
-		esc_url( home_url() ),
+		esc_url( home_url( '/' ) ),
 		$target,
 		$aria_current,
 		wp_kses_post( $attributes['label'] ),

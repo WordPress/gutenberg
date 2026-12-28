@@ -13,7 +13,7 @@
 		"emitDeclarationOnly": false,
 		"noEmit": true,
 		"rootDir": ".",
-		"types": [ "node" ]
+		"types": [ "node", "style-imports" ]
 	},
 	"include": [ "." ],
 	"exclude": []

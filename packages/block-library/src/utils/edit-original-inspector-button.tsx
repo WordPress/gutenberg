@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
@@ -68,7 +68,7 @@ export default function EditOriginalInspectorButton( {
 						direction="column"
 						className="block-editor-block-inspector-edit-contents"
 					>
-						<Button
+						<WCButton
 							className="block-editor-block-inspector-edit-contents__button"
 							__next40pxDefaultSize
 							variant="secondary"
@@ -83,7 +83,7 @@ export default function EditOriginalInspectorButton( {
 							disabled={ ! postId }
 						>
 							{ __( 'Edit original' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				)
 			}

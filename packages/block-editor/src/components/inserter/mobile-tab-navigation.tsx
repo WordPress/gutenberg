@@ -1,7 +1,7 @@
 import { __, isRTL } from '@wordpress/i18n';
 import {
 	__experimentalItemGroup as ItemGroup,
-	__experimentalItem as Item,
+	__experimentalItem as WCItem,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	__experimentalSpacer as Spacer,
@@ -55,9 +55,7 @@ export default function MobileTabNavigation< T extends InserterTabCategory >( {
 						<Navigator.Button
 							key={ category.name }
 							path={ `/category/${ category.name }` }
-							as={ Item }
-							// @ts-expect-error TODO: `Item` has no `isAction` prop, so remove it.
-							isAction
+							as={ WCItem }
 						>
 							<HStack>
 								<FlexBlock>{ category.label }</FlexBlock>

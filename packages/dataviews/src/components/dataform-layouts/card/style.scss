@@ -7,6 +7,7 @@
 }
 
 .dataforms-layouts-card__field-header-content-description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
 	display: contents;
 }
 
@@ -22,4 +23,9 @@
 	flex-direction: row;
 	gap: var(--wpds-dimension-gap-lg);
 	align-items: center;
+}
+
+.dataforms-layouts-card__field-header-description {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	margin: 0;
 }

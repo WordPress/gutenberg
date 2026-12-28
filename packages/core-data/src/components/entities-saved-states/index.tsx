@@ -1,12 +1,8 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { Button, Flex, FlexItem } from '@wordpress/components';
+import { Button as WCButton, Flex, FlexItem } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import {
-	useCallback,
-	useRef,
-	createInterpolateElement,
-} from '@wordpress/element';
+import { useCallback, createInterpolateElement } from '@wordpress/element';
 import {
 	__experimentalUseDialog as useDialog,
 	useInstanceId,
@@ -15,8 +11,7 @@ import { useDispatch } from '@wordpress/data';
 import EntityTypeList from './entity-type-list';
 import { useIsDirty } from './hooks/use-is-dirty';
 import { unlock } from '../../lock-unlock';
-import { STORE_NAME } from '../../name';
-import type { store as coreStore } from '../../';
+import { store as coreStore } from '../../';
 import type {
 	EntitiesSavedStatesExtensibleProps,
 	EntitiesSavedStatesProps,
@@ -82,11 +77,7 @@ export function EntitiesSavedStatesExtensible( {
 	variant = 'default',
 	successNoticeContent,
 }: EntitiesSavedStatesExtensibleProps ): ReactNode {
-	const saveButtonRef = useRef< HTMLButtonElement | undefined >( undefined );
-	const { saveDirtyEntities } = unlock(
-		// The store is selected by name, which carries no store types.
-		useDispatch( STORE_NAME as unknown as typeof coreStore )
-	);
+	const { saveDirtyEntities } = unlock( useDispatch( coreStore ) );
 	// To group entities by type.
 	const partitionedSavables = dirtyEntityRecords.reduce<
 		Record< string, Array< EntitySavedStatesRecord > >
@@ -140,7 +131,7 @@ export function EntitiesSavedStatesExtensible( {
 		<>
 			<FlexItem
 				isBlock={ isInline ? false : true }
-				as={ Button }
+				as={ WCButton }
 				variant={ isInline ? 'tertiary' : 'secondary' }
 				size={ isInline ? undefined : 'compact' }
 				onClick={ dismissPanel }
@@ -149,8 +140,7 @@ export function EntitiesSavedStatesExtensible( {
 			</FlexItem>
 			<FlexItem
 				isBlock={ isInline ? false : true }
-				as={ Button }
-				ref={ saveButtonRef }
+				as={ WCButton }
 				variant="primary"
 				size={ isInline ? undefined : 'compact' }
 				disabled={ ! saveEnabled }

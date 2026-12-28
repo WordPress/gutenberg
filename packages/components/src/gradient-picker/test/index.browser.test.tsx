@@ -139,38 +139,34 @@ describe( 'GradientPicker', () => {
 			expect( options[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
 		} );
 
-		it( 'should fall back to value selection and mark all matching duplicates when no selectedSlug is provided', async () => {
-			await render(
-				<GradientPicker
-					aria-label="Gradient"
-					gradients={ DUPLICATE_GRADIENTS }
-					value={ GRADIENT_A }
-					onChange={ vi.fn() }
-					disableCustomGradients
-				/>
-			);
+		it.each( [
+			[ 'no selectedSlug is provided', undefined ],
+			[ 'selectedSlug is an empty string', '' ],
+		] )(
+			'should fall back to value selection and mark all matching duplicates when %s',
+			async ( _, selectedSlug ) => {
+				await render(
+					<GradientPicker
+						aria-label="Gradient"
+						gradients={ DUPLICATE_GRADIENTS }
+						value={ GRADIENT_A }
+						selectedSlug={ selectedSlug }
+						onChange={ vi.fn() }
+						disableCustomGradients
+					/>
+				);
 
-			const options = screen.getAllByRole( 'option' );
-			expect( options[ 0 ] ).toHaveAttribute( 'aria-selected', 'true' );
-			expect( options[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
-		} );
-
-		it( 'should treat an empty-string selectedSlug as no slug and fall back to value selection', async () => {
-			await render(
-				<GradientPicker
-					aria-label="Gradient"
-					gradients={ DUPLICATE_GRADIENTS }
-					value={ GRADIENT_A }
-					selectedSlug=""
-					onChange={ vi.fn() }
-					disableCustomGradients
-				/>
-			);
-
-			const options = screen.getAllByRole( 'option' );
-			expect( options[ 0 ] ).toHaveAttribute( 'aria-selected', 'true' );
-			expect( options[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
-		} );
+				const options = screen.getAllByRole( 'option' );
+				expect( options[ 0 ] ).toHaveAttribute(
+					'aria-selected',
+					'true'
+				);
+				expect( options[ 1 ] ).toHaveAttribute(
+					'aria-selected',
+					'true'
+				);
+			}
+		);
 
 		it( 'should pass slug as third argument to onChange when a swatch is clicked', async () => {
 			const user = userEvent.setup();
@@ -230,6 +226,54 @@ describe( 'GradientPicker', () => {
 			// multiple-origin behavior.
 			expect( onChange ).toHaveBeenCalledWith( GRADIENT_B, 0, 'blush' );
 		} );
+	} );
+
+	it( 'keeps focus on a gradient whose origin is shifted by a removal', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const theme = {
+			slug: 'theme',
+			name: 'Theme',
+			gradients: [
+				{ name: 'Ocean', slug: 'ocean', gradient: GRADIENT_A },
+			],
+		};
+		const custom = {
+			slug: 'custom',
+			name: 'Custom',
+			gradients: [
+				{ name: 'Blush', slug: 'blush', gradient: GRADIENT_B },
+			],
+		};
+		const view = await render(
+			<GradientPicker
+				gradients={ [ theme, custom ] }
+				onChange={ onChange }
+				disableCustomGradients
+			/>
+		);
+		await user.click(
+			screen.getByRole( 'option', { name: 'Gradient: Blush' } )
+		);
+		onChange.mockClear();
+
+		await view.rerender(
+			<GradientPicker
+				gradients={ [ custom ] }
+				onChange={ onChange }
+				disableCustomGradients
+			/>
+		);
+
+		expect(
+			screen.getByRole( 'option', { name: 'Gradient: Blush' } )
+		).toHaveFocus();
+		await user.keyboard( '{Enter}' );
+		expect( onChange ).toHaveBeenCalledExactlyOnceWith(
+			GRADIENT_B,
+			0,
+			'blush'
+		);
 	} );
 
 	it( 'should render only the custom gradient editor without presets or a Clear button', async () => {

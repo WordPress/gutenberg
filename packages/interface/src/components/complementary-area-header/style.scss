@@ -1,12 +1,17 @@
-@use "@wordpress/base-styles/colors" as *;
 @use "@wordpress/base-styles/variables" as *;
 
 .interface-complementary-area-header {
-	background: $white;
+	background: var(--wpds-color-background-surface-neutral-strong);
 	padding-right: $grid-unit-10; // Reduced padding to account for close buttons.
 	gap: $grid-unit-05; // Always ensure space between contents and close buttons.
 
 	.interface-complementary-area-header__title {
 		margin: 0 auto 0 0;
+	}
+
+	// Outrank the inherited color of headings in `.components-panel__header`
+	// in either stylesheet order.
+	&.components-panel__header h2 {
+		color: var(--wpds-color-foreground-content-neutral-strong);
 	}
 }

@@ -160,10 +160,7 @@ test.describe( 'Post title', () => {
 			await expect( pageTitleField.locator( 'css=a' ) ).toBeHidden();
 		} );
 
-		// Reinstate once the PR to fix paste events is merged:
-		// https://github.com/WordPress/gutenberg/pull/55030.
-		// eslint-disable-next-line playwright/no-skipped-test
-		test.skip( 'should retain HTML tags when pasting string of HTML into the post title field in Code view mode', async ( {
+		test( 'should retain HTML tags when pasting string of HTML into the post title field in Code view mode', async ( {
 			page,
 			admin,
 			pageUtils,

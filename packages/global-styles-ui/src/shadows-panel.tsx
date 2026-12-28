@@ -22,14 +22,22 @@ export default function ShadowsPanel() {
 	const custom = usePresets< ShadowPreset >( 'shadow.presets', 'custom' );
 
 	const addCustomShadow = () => {
-		const index = getNewIndexFromPresets( custom.presets, 'shadow-' );
+		// Custom shadows added before the `custom-` prefix use `shadow-N`, so
+		// skip their numbers too and keep the names unique.
+		const index = Math.max(
+			getNewIndexFromPresets(
+				[ ...theme.presets, ...custom.presets ],
+				'custom-'
+			),
+			getNewIndexFromPresets( custom.presets, 'shadow-' )
+		);
 		custom.setPresets( [
 			...custom.presets,
 			{
 				/* translators: %d: is an index for a preset */
 				name: sprintf( __( 'Shadow %d' ), index ),
 				shadow: defaultShadow,
-				slug: `shadow-${ index }`,
+				slug: `custom-${ index }`,
 			},
 		] );
 	};
