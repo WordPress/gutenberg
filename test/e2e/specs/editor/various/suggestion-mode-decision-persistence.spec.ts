@@ -829,10 +829,10 @@ test.describe( 'Suggestion mode decisions are provisional until the post is save
 		await switchIntent( page, 'Editing' );
 		const sidebar = await openNotesSidebar( page );
 		const keptThread = sidebar
-			.getByRole( 'treeitem' )
+			.getByRole( 'listitem' )
 			.filter( { hasText: 'kept' } );
 		const droppedThread = sidebar
-			.getByRole( 'treeitem' )
+			.getByRole( 'listitem' )
 			.filter( { hasText: 'dropped' } );
 		await keptThread
 			.getByRole( 'button', { name: 'Accept suggestion' } )

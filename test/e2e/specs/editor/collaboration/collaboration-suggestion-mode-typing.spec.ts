@@ -741,7 +741,7 @@ test.describe( 'Collaboration - Suggestion mode typing', () => {
 				}
 				const collaboratorNotes = page
 					.getByRole( 'region', { name: 'Editor settings' } )
-					.getByRole( 'treeitem' )
+					.getByRole( 'listitem' )
 					.filter( { hasText: 'Test Collaborator' } );
 				const acceptButton = collaboratorNotes
 					.first()

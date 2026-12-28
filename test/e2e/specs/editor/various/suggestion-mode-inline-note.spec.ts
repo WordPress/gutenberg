@@ -74,9 +74,12 @@ test.describe( 'Suggestion mode: inline notes', () => {
 		await expect( mark ).toHaveAttribute( 'data-id', /^\d+$/ );
 		await expect( mark ).toHaveText( 'going' );
 
-		// Threads, not the notes nested in them.
-		const threads = notesSurface.getByRole( 'treeitem', {
-			name: /Note: /,
+		// Skip the new note form while it still holds the typed text.
+		const threads = notesSurface.getByRole( 'listitem' ).filter( {
+			hasNot: page.getByRole( 'textbox', {
+				name: 'New note',
+				exact: true,
+			} ),
 		} );
 		await expect(
 			threads.filter( { hasText: 'A note, not a suggestion' } )
