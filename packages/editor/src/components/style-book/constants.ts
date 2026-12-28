@@ -269,6 +269,16 @@ export const STYLE_BOOK_IFRAME_STYLES = `
 	}
 
 	/*
+	 * Hidden with opacity so that assistive technology still finds the button.
+	 * Touch screens can't hover, so it stays visible there.
+	 */
+	@media (hover: hover) {
+		.editor-style-book__example-row:not(.has-notes, :hover, :focus-within) .editor-style-book__example-note-button {
+			opacity: 0;
+		}
+	}
+
+	/*
 	 * Matches the outline a selected example gets, so a note-driven jump and a
 	 * Styles-panel selection read as the same kind of emphasis.
 	 */

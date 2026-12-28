@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Button as WCButton, Disabled, Composite } from '@wordpress/components';
-import { __, _n, _x, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, isRTL, sprintf } from '@wordpress/i18n';
 import { comment as commentIcon } from '@wordpress/icons';
 import {
 	BlockList,
@@ -22,6 +22,7 @@ import type {
 	ForwardedRef,
 	KeyboardEvent,
 	MouseEvent,
+	Ref,
 } from 'react';
 import {
 	useMemo,
@@ -916,11 +917,9 @@ const disabledExamples = [ 'example-duotones' ];
 /**
  * The per-example notes affordance.
  *
- * It sits in its own grid cell beside the example rather than inside it: the
- * example is itself a `role="button"` composite item, and nesting a button in
- * a button is both invalid and a good way to break the Style Book's arrow-key
- * navigation. Keeping it out of the composite leaves that navigation exactly
- * as it was; the button is reached with Tab.
+ * It sits in its own grid cell because the example is itself a button. As a
+ * composite item it is reached with the arrow keys: the canvas hands Tab to the
+ * interface around it, so Tab alone can't step from one button to the next.
  */
 const ExampleNoteButton = ( {
 	name,
@@ -928,6 +927,7 @@ const ExampleNoteButton = ( {
 	count,
 	onAddNote,
 	onOpenNotes,
+	buttonRef,
 }: Pick< StyleBookNoteActions, 'onAddNote' | 'onOpenNotes' > & {
 	/**
 	 * Style Book example name, used as the anchor.
@@ -941,33 +941,39 @@ const ExampleNoteButton = ( {
 	 * Notes already left on this example.
 	 */
 	count: number;
+	buttonRef: Ref< HTMLButtonElement >;
 } ) => {
 	const hasNotes = count > 0;
 
 	return (
-		<WCButton
-			className="editor-style-book__example-note-button"
-			size="compact"
-			icon={ commentIcon }
-			variant={ hasNotes ? 'secondary' : 'tertiary' }
-			text={ hasNotes ? String( count ) : undefined }
-			label={
-				hasNotes
-					? sprintf(
-							/* translators: %1$d: number of notes. %2$s: Title of an example, e.g. Heading. */
-							_n(
-								'%1$d note on %2$s',
-								'%1$d notes on %2$s',
-								count
-							),
-							count,
-							title
-						)
-					: sprintf(
-							/* translators: %s: Title of an example, e.g. Heading. */
-							__( 'Add note on %s' ),
-							title
-						)
+		<Composite.Item
+			ref={ buttonRef }
+			render={
+				<WCButton
+					className="editor-style-book__example-note-button"
+					size="compact"
+					icon={ commentIcon }
+					variant={ hasNotes ? 'secondary' : 'tertiary' }
+					text={ hasNotes ? String( count ) : undefined }
+					label={
+						hasNotes
+							? sprintf(
+									/* translators: %1$d: number of notes. %2$s: Title of an example, e.g. Heading. */
+									_n(
+										'%1$d note on %2$s',
+										'%1$d notes on %2$s',
+										count
+									),
+									count,
+									title
+								)
+							: sprintf(
+									/* translators: %s: Title of an example, e.g. Heading. */
+									__( 'Add note on %s' ),
+									title
+								)
+					}
+				/>
 			}
 			onClick={ ( event: MouseEvent ) => {
 				event.stopPropagation();
@@ -1028,15 +1034,40 @@ const Example = ( {
 				}
 			: {};
 
+	const exampleRef = useRef< HTMLButtonElement >( null );
+	const noteButtonRef = useRef< HTMLButtonElement >( null );
+
+	// The canvas claims Left and Right to move the caret between blocks before
+	// the composite sees them, so move within the row in the capture phase.
+	const onRowKeyDownCapture = ( event: KeyboardEvent ) => {
+		if (
+			event.shiftKey ||
+			event.ctrlKey ||
+			event.altKey ||
+			event.metaKey ||
+			( event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' )
+		) {
+			return;
+		}
+		const isForward = ( event.key === 'ArrowRight' ) !== isRTL();
+		event.preventDefault();
+		( isForward ? noteButtonRef : exampleRef ).current?.focus();
+	};
+
+	const noteCount = noteActions?.counts?.[ name ] ?? 0;
+
 	return (
-		<div
+		<Composite.Row
 			role="row"
 			className={ clsx( 'editor-style-book__example-row', {
 				'has-note-actions': !! noteActions,
+				'has-notes': noteCount > 0,
 			} ) }
+			onKeyDownCapture={ onRowKeyDownCapture }
 		>
 			<div role="gridcell">
 				<Composite.Item
+					ref={ exampleRef }
 					className={ clsx( 'editor-style-book__example', {
 						'is-selected': isSelected,
 						'is-disabled-example': !! disabledProps?.disabled,
@@ -1085,13 +1116,14 @@ const Example = ( {
 					<ExampleNoteButton
 						name={ name }
 						title={ title }
-						count={ noteActions.counts?.[ name ] ?? 0 }
+						count={ noteCount }
+						buttonRef={ noteButtonRef }
 						onAddNote={ noteActions.onAddNote }
 						onOpenNotes={ noteActions.onOpenNotes }
 					/>
 				</div>
 			) }
-		</div>
+		</Composite.Row>
 	);
 };
 

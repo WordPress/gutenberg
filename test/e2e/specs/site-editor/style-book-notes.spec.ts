@@ -587,27 +587,85 @@ test.describe( 'Style Book notes', () => {
 		).toBeVisible();
 	} );
 
-	test( 'leaves the example keyboard navigation alone', async ( {
+	test( 'reaches the notes buttons with the arrow keys', async ( {
 		admin,
 		page,
 	} ) => {
 		await openStyleBook( { admin, page } );
 
-		// The notes button sits beside each example rather than inside it, so
-		// the examples remain the only members of the composite and arrow keys
-		// still move between them.
-		const headings = styleBookFrame( page ).getByRole( 'button', {
+		const frame = styleBookFrame( page );
+		const headings = frame.getByRole( 'button', {
 			name: 'Open Headings styles in Styles panel',
 		} );
+		const paragraph = frame.getByRole( 'button', {
+			name: 'Open Paragraph styles in Styles panel',
+		} );
+		const addNote = frame.getByRole( 'button', {
+			name: 'Add note on Headings',
+		} );
+		// The buttons only appear once the notes have loaded.
+		await expect( addNote ).toBeVisible();
 		await headings.focus();
+
+		// Up and Down move between examples, skipping the notes buttons.
+		await page.keyboard.press( 'ArrowDown' );
+		await expect( paragraph ).toBeFocused();
+		await page.keyboard.press( 'ArrowUp' );
 		await expect( headings ).toBeFocused();
 
-		await page.keyboard.press( 'ArrowDown' );
+		// Right and Left move between an example and its notes button.
+		await page.keyboard.press( 'ArrowRight' );
+		await expect( addNote ).toBeFocused();
+		await page.keyboard.press( 'ArrowLeft' );
+		await expect( headings ).toBeFocused();
 
-		// Focus moves to the next example, not to a notes button.
-		const focusedLabel = await styleBookFrame( page )
-			.locator( ':focus' )
-			.getAttribute( 'aria-label' );
-		expect( focusedLabel ).toMatch( /Open .+ styles in Styles panel/ );
+		// The button works from the keyboard.
+		await page.keyboard.press( 'ArrowRight' );
+		await page.keyboard.press( 'Enter' );
+		await expect(
+			page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'textbox', { name: 'New note on Headings' } )
+		).toBeFocused();
+	} );
+
+	test( 'shows a notes button only while its example is in use', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/comments',
+			data: {
+				post: await getGlobalStylesId( requestUtils ),
+				type: 'note',
+				status: 'hold',
+				content: 'Too tight.',
+				meta: { _wp_note_style_book_anchor: 'core/paragraph' },
+			},
+		} );
+		await openStyleBook( { admin, page } );
+
+		const frame = styleBookFrame( page );
+		const headings = frame.getByRole( 'button', {
+			name: 'Open Headings styles in Styles panel',
+		} );
+		const addNote = frame.getByRole( 'button', {
+			name: 'Add note on Headings',
+		} );
+		// A button that counts notes is always visible.
+		await expect(
+			frame.getByRole( 'button', { name: '1 note on Paragraph' } )
+		).toHaveCSS( 'opacity', '1' );
+		await expect( addNote ).toHaveCSS( 'opacity', '0' );
+
+		await headings.hover();
+		await expect( addNote ).toHaveCSS( 'opacity', '1' );
+		await page.getByRole( 'tab', { name: 'Text' } ).hover();
+		await expect( addNote ).toHaveCSS( 'opacity', '0' );
+
+		await headings.focus();
+		await expect( addNote ).toHaveCSS( 'opacity', '1' );
 	} );
 } );
