@@ -521,7 +521,7 @@ test.describe( 'Style Book notes', () => {
 		await thread.click();
 
 		await sidebar
-			.getByRole( 'textbox', { name: /Reply to note/ } )
+			.getByRole( 'textbox', { name: 'Reply or @ mention' } )
 			.fill( 'Agreed.' );
 		await sidebar
 			.getByRole( 'button', { name: 'Reply', exact: true } )
@@ -546,7 +546,7 @@ test.describe( 'Style Book notes', () => {
 
 		await thread.click();
 		await sidebar
-			.getByRole( 'textbox', { name: /Reply to note/ } )
+			.getByRole( 'textbox', { name: 'Reply or @ mention' } )
 			.fill( 'Reopening.' );
 		await sidebar.getByRole( 'button', { name: 'Reopen & Reply' } ).click();
 		await expect( sidebar.getByText( 'Reopening.' ) ).toBeVisible();
