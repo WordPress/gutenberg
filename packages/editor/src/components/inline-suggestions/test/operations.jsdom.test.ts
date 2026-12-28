@@ -45,6 +45,9 @@ const add = ( id: number | string, text: string ) =>
 const fmt = ( id: number | string, inner: string ) =>
 	`<mark class="wp-suggestion-format" data-suggestion-id="${ id }" data-suggestion-type="format">${ inner }</mark>`;
 
+const mark = ( id: number, type: string, author: number, text: string ) =>
+	`<mark class="wp-suggestion-${ type }" data-suggestion-id="${ id }" data-suggestion-type="${ type }" data-author="${ author }">${ text }</mark>`;
+
 describe( 'inline deletion operations', () => {
 	beforeAll( () => {
 		registerSuggestionFormat();
@@ -1185,6 +1188,36 @@ describe( 'reviseOwnAddition', () => {
 			} )
 		).toBeNull();
 	} );
+
+	it( 'keeps a replaced child inside the addition it was nested in', () => {
+		// User 2's "X" opens user 1's addition, whose text before it is gone.
+		const value = RichTextData.fromHTMLString(
+			mark( 3, 'add', 1, `${ mark( 4, 'add', 2, 'X' ) }b` )
+		);
+		const { value: next } = reviseOwnAddition( value, {
+			start: 0,
+			end: 1,
+			text: 'Y',
+			authorToken: '2',
+		} )!;
+		expect( findSuggestionText( next, 3 ) ).toBe( 'Yb' );
+		expect( findSuggestionText( next, 4 ) ).toBe( 'Y' );
+		expect( rejectInlineAddition( next, 3 ).text ).toBe( '' );
+	} );
+
+	it( 'does not put the author’s text in a child it replaces', () => {
+		const value = RichTextData.fromHTMLString(
+			mark( 3, 'add', 1, `a${ mark( 4, 'add', 2, 'X' ) }b` )
+		);
+		const { value: next } = reviseOwnAddition( value, {
+			start: 1,
+			end: 2,
+			text: 'Y',
+			authorToken: '1',
+		} )!;
+		expect( findSuggestionText( next, 3 ) ).toBe( 'aYb' );
+		expect( findSuggestionText( next, 4 ) ).toBe( '' );
+	} );
 } );
 
 describe( 'deleteAcrossOwnMarkers', () => {
@@ -1195,9 +1228,6 @@ describe( 'deleteAcrossOwnMarkers', () => {
 	afterAll( () => {
 		unregisterSuggestionFormats();
 	} );
-
-	const mark = ( id: number, type: string, author: number, text: string ) =>
-		`<mark class="wp-suggestion-${ type }" data-suggestion-id="${ id }" data-suggestion-type="${ type }" data-author="${ author }">${ text }</mark>`;
 
 	it( 'removes an own addition together with another author marker nested in it', () => {
 		// Author 2 proposed deleting "ll" inside author 1's addition. Author

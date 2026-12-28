@@ -17,6 +17,7 @@ import {
 	addSuggestionMarker,
 	canonicalizeSuggestionStack,
 	findSuggestionRange,
+	isSameSuggestion,
 	isSuggestionFormat,
 	removeSuggestionMarker,
 	suggestionFormatNameFor,
@@ -838,6 +839,8 @@ export function insertInlineAddition(
  * @param options.markerStart Current marker start offset.
  * @param options.markerEnd   Current marker end offset.
  * @param options.at          Insertion point within the marker; defaults to `markerEnd`.
+ * @param options.enclosing   Addition markers the text is nested in, when the characters
+ *                            around the insertion point no longer show them.
  * @return New RichTextData with the marker grown, or the original value.
  */
 export function growInlineAddition(
@@ -849,6 +852,7 @@ export function growInlineAddition(
 		markerStart,
 		markerEnd,
 		at,
+		enclosing = [],
 	}: {
 		text?: string;
 		html?: string;
@@ -856,6 +860,7 @@ export function growInlineAddition(
 		markerStart: number;
 		markerEnd: number;
 		at?: number;
+		enclosing?: any[];
 	}
 ) {
 	if ( ! ( value instanceof RichTextData ) ) {
@@ -875,12 +880,19 @@ export function growInlineAddition(
 	);
 	const marker = { type: suggestionFormatNameFor( 'add' ), attributes };
 	// Additions the grown one is nested in hold the new text too.
-	const inherited = enclosingAdditions(
+	const around = enclosingAdditions(
 		record.formats,
 		insertAt - 1,
 		insertAt,
 		suggestionMarkerId( marker )
 	);
+	const inherited = [
+		...enclosing.filter(
+			( outer ) =>
+				! around.some( ( other ) => isSameSuggestion( other, outer ) )
+		),
+		...around,
+	];
 	const formats = new Array( run.text.length );
 	for ( let index = 0; index < formats.length; index++ ) {
 		const stack = run.formats[ index ];
@@ -1024,6 +1036,30 @@ export function reviseOwnAddition(
 	const ownStart = Math.max( start, run.start );
 	const ownEnd = Math.min( end, run.end );
 	const remainingEnd = run.end - ( ownEnd - ownStart );
+	// Additions the replaced text was nested in hold the typed text too. Read
+	// before the removal: the text may have been all that showed them there.
+	const replaced = additionMarkersAt( formats, ownStart );
+	const enclosing = replaced
+		.slice(
+			0,
+			replaced.findIndex(
+				( marker ) => suggestionMarkerId( marker ) === run.id
+			)
+		)
+		.filter( ( marker ) => {
+			for ( let i = ownStart + 1; i < ownEnd; i++ ) {
+				if (
+					! carriesAddition(
+						formats,
+						i,
+						suggestionMarkerId( marker )
+					)
+				) {
+					return false;
+				}
+			}
+			return true;
+		} );
 	let next = growInlineAddition(
 		new RichTextData( remove( record as any, ownStart, ownEnd ) as any ),
 		{
@@ -1033,6 +1069,7 @@ export function reviseOwnAddition(
 			markerStart: run.start,
 			markerEnd: remainingEnd,
 			at: ownStart,
+			enclosing,
 		}
 	);
 	const markerEnd = remainingEnd + typedLength;
@@ -1144,10 +1181,16 @@ export function deleteAcrossOwnMarkers(
 		return null;
 	}
 	let next: any = record;
-	for ( let i = kinds.length - 1; i >= 0; i-- ) {
-		if ( kinds[ i ] === 'add' ) {
-			next = remove( next, start + i, start + i + 1 );
+	// One removal per run, last first: each one copies the whole record.
+	for ( let i = kinds.length; i > 0; i-- ) {
+		if ( kinds[ i - 1 ] !== 'add' ) {
+			continue;
 		}
+		const runEnd = i;
+		while ( i > 1 && kinds[ i - 2 ] === 'add' ) {
+			i--;
+		}
+		next = remove( next, start + i - 1, start + runEnd );
 	}
 	return {
 		value: new RichTextData( next ),
