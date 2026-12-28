@@ -119,6 +119,7 @@ export default function DuotonePalettePanel( {
 				paletteLabel={ __( 'Custom' ) }
 				paletteLabelHeadingLevel={ 3 }
 				slugPrefix="custom-"
+				reservedElements={ asArray( themeDuotone ) }
 				popoverProps={ popoverProps }
 			/>
 		</Stack>

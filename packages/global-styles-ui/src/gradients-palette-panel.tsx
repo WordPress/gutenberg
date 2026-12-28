@@ -82,6 +82,7 @@ export default function GradientPalettePanel( {
 				paletteLabel={ __( 'Custom' ) }
 				paletteLabelHeadingLevel={ 3 }
 				slugPrefix="custom-"
+				reservedElements={ themeGradients }
 				popoverProps={ popoverProps }
 			/>
 		</VStack>

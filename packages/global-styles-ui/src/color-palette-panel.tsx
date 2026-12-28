@@ -78,6 +78,7 @@ export default function ColorPalettePanel( { name }: ColorPalettePanelProps ) {
 				paletteLabel={ __( 'Custom' ) }
 				paletteLabelHeadingLevel={ 3 }
 				slugPrefix="custom-"
+				reservedElements={ themeColors }
 				popoverProps={ popoverProps }
 			/>
 			<ColorVariations title={ __( 'Palettes' ) } />
