@@ -90,4 +90,4 @@ To stop packing, pass `{ signal }` with an `AbortSignal` as the fifth argument. 
 
 ## Publish and recover npm releases
 
-Run the [prepared npm publisher](npm-publication.md) to upload validated archives or resume a prepared release in a fresh publishing clone. The production workflow continues to use the Lerna release CLI.
+Run the [prepared npm publisher](npm-publication.md) to upload validated archives or resume a prepared release in a fresh publishing clone. The development workflow uses the prepared publisher for `npm-next`, including recovery of releases started with Lerna. Stable, bugfix and WordPress releases still use Lerna.

@@ -14,7 +14,7 @@ Release types and their schedule:
 
 There is also an option to perform [Standalone Bugfix Package Releases](#standalone-bugfix-package-releases) at will. It should be reserved only for critical bug fixes or security releases that must be published to _npm_ outside of regular cycles.
 
-To check versions locally before a release, follow the [release tools instructions](https://github.com/WordPress/gutenberg/blob/trunk/tools/release/README.md#prepare-npm-package-versions-locally). The dry run prepares changelogs, versions and Git tags in a temporary repository. The publishing workflows still use Lerna.
+To check versions locally before a release, follow the [release tools instructions](https://github.com/WordPress/gutenberg/blob/trunk/tools/release/README.md#prepare-npm-package-versions-locally). The dry run prepares changelogs, versions and Git tags in a temporary repository. Development releases use the same preparation code. Stable, bugfix and WordPress releases still use Lerna.
 
 ## Synchronizing the Gutenberg plugin
 
@@ -48,6 +48,8 @@ Before restarting any mutating step, inspect the npm registry state for the pack
 First, re-run the failed workflow with the same release type. Before it prepares another release, the release tool looks for the commit and package tags saved by the failed run. If it finds them, it checks out that exact commit and resumes publication, Git metadata, or finalization from the last verified state.
 
 The workflow reads the prepared refs it saved on the remote. A local version preparation record cannot resume a workflow run.
+
+For `development`, the workflow can resume a release that Lerna started. It verifies the saved tags against the version commit, checks the registry and uploads only missing versions. If the refs are incomplete or disagree with npm, stop and [inspect the failed release](https://github.com/WordPress/gutenberg/blob/trunk/tools/release/npm-publication.md#inspect-a-failed-release). Keep the saved refs and avoid `lerna publish from-package` because it can select additional packages.
 
 Prepared state is stored under a namespace for the target release branch:
 
@@ -91,7 +93,7 @@ npm exec --no -- lerna list --json --no-private | jq -r '.[] | "\(.name)@\(.vers
 done
 ```
 
-Resume manually only when each target already on npm reports the expected version, its registry `gitHead` matches the prepared release commit printed by `git rev-parse HEAD`, and the expected dist-tag points to it. If the workflow has no prepared state to resume, continue either with [`npm exec --no -- lerna publish from-package`](https://lerna.js.org/docs/features/version-and-publish#from-package), which publishes local package versions that are not yet on npm and skips the ones that already made it, or the workflow's generated recovery command when one is printed.
+Resume manually only when each target already on npm reports the expected version, its registry `gitHead` matches the prepared release commit printed by `git rev-parse HEAD`, and the expected dist-tag points to it. For stable, bugfix or WordPress releases with no prepared state to resume, continue either with [`npm exec --no -- lerna publish from-package`](https://lerna.js.org/docs/features/version-and-publish#from-package), which publishes local package versions that are not yet on npm and skips the ones that already made it, or the workflow's generated recovery command when one is printed.
 
 When a workflow run prints branch or package-tag recovery commands after npm publishing succeeds but Git metadata publication fails, prefer those run-specific commands over starting a fresh release.
 
@@ -213,5 +215,7 @@ In order to start the publishing process for development version of npm packages
 To publish development packages to npm, select `development` from the "Release type" dropdown and leave empty "WordPress major release" input field. Finally, press the green "Run workflow" button. It triggers the npm publishing job, and this needs to be approved by a Gutenberg Core team member. Locate the ["Publish npm packages" action](https://github.com/WordPress/gutenberg/actions/workflows/publish-npm-packages.yml) for the current publishing, and have it [approved](https://docs.github.com/en/actions/how-tos/managing-workflow-runs-and-deployments/managing-deployments/reviewing-deployments#approving-or-rejecting-a-job).
 
 The workflow runs `node tools/release/cli.js npm-next` to sync `wp/next` from `trunk`. Development versions include a UTC timestamp to avoid version collisions, as in `@wordpress/block-editor@5.2.10-next.v.202607130915.0`.
+
+The CLI prepares the versions and annotated Git tags locally. It uses `--legacy-peer-deps` to generate and install the development lockfile. It saves the prepared release on the remote and validates all pending archives before the first upload. After npm confirms the versions, their `gitHead` values and the `next` dist-tags, the CLI pushes the version commit and package tags and verifies them. If the workflow fails, follow [Recovering from a partial npm publish](#recovering-from-a-partial-npm-publish).
 
 [package release process]: https://github.com/WordPress/gutenberg/blob/HEAD/packages/README.md#releasing-packages
