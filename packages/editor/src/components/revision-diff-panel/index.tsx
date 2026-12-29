@@ -14,17 +14,23 @@ export interface DiffPart {
  * @param props.title       Panel title.
  * @param props.entries     Map of key → diffWords parts arrays.
  * @param props.initialOpen Whether the panel starts open.
+ * @param props.opened      Current open state in controlled mode.
+ * @param props.onToggle    Receives the next open state.
  * @param props.className   Optional class for the content wrapper.
  */
 export default function RevisionDiffPanel( {
 	title,
 	entries,
 	initialOpen,
+	opened,
+	onToggle,
 	className,
 }: {
 	title: string;
 	entries?: Record< string, DiffPart[] > | null;
 	initialOpen?: boolean;
+	opened?: boolean;
+	onToggle?: ( opened: boolean ) => void;
 	className?: string;
 } ) {
 	if ( ! entries ) {
@@ -62,7 +68,12 @@ export default function RevisionDiffPanel( {
 	) );
 
 	return (
-		<PanelBody title={ title } initialOpen={ initialOpen }>
+		<PanelBody
+			title={ title }
+			initialOpen={ initialOpen }
+			opened={ opened }
+			onToggle={ onToggle }
+		>
 			<div className={ className }>{ fields }</div>
 		</PanelBody>
 	);
