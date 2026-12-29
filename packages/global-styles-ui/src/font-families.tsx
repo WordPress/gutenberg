@@ -41,8 +41,10 @@ function FontFamiliesInner() {
 	);
 	const themeFonts = mapFontsWithSource( fontFamilies?.theme, 'theme' );
 	const customFonts = mapFontsWithSource( fontFamilies?.custom, 'custom' );
+	// `name` is backfilled from `fontFamily` or `slug`, so it is still missing
+	// when a theme.json preset defines none of the three.
 	const activeFonts = [ ...themeFonts, ...customFonts ].sort( ( a, b ) =>
-		a.name.localeCompare( b.name )
+		( a.name ?? '' ).localeCompare( b.name ?? '' )
 	);
 	const hasFonts = 0 < activeFonts.length;
 	const hasInstalledFonts =
