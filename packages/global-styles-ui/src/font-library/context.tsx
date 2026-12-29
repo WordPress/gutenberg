@@ -25,6 +25,7 @@ import type {
 import { fetchInstallFontFamily } from './api';
 import {
 	setUIValuesNeeded,
+	compareFontsByName,
 	mergeFontFamilies,
 	loadFontFaceInBrowser,
 	unloadFontFaceInBrowser,
@@ -132,19 +133,19 @@ function FontLibraryProvider( { children }: { children: React.ReactNode } ) {
 	const themeFonts = fontFamilies?.theme
 		? fontFamilies.theme
 				.map( ( f ) => setUIValuesNeeded( f, { source: 'theme' } ) )
-				.sort( ( a, b ) => a.name.localeCompare( b.name ) )
+				.sort( compareFontsByName )
 		: [];
 
 	const customFonts = fontFamilies?.custom
 		? fontFamilies.custom
 				.map( ( f ) => setUIValuesNeeded( f, { source: 'custom' } ) )
-				.sort( ( a, b ) => a.name.localeCompare( b.name ) )
+				.sort( compareFontsByName )
 		: [];
 
 	const baseCustomFonts = libraryFonts
 		? libraryFonts
 				.map( ( f ) => setUIValuesNeeded( f, { source: 'custom' } ) )
-				.sort( ( a, b ) => a.name.localeCompare( b.name ) )
+				.sort( compareFontsByName )
 		: [];
 
 	useEffect( () => {
