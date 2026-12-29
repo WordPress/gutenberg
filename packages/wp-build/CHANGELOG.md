@@ -13,6 +13,10 @@
 
 -   Load the classic scripts listed in a route's asset files. They were never enqueued, so a route importing one that `@wordpress/boot` doesn't already load, such as `lodash`, failed to render ([#86985](https://github.com/WordPress/gutenberg/pull/86985)).
 
+### Bug Fixes
+
+-   Ignore the project's `tsconfig.json` when building, which Rolldown otherwise applies on its own. With Rolldown 1.5, the `customConditions` of a project's `tsconfig.json` made the build resolve packages to their source in place of their build, which fails when the source imports stylesheets. The build's resolve conditions and JSX transform are set by `wp-build` alone.
+
 ### Internal
 
 -   The WordPress externals plugin is now published separately as `@wordpress/dependency-extraction-rolldown-plugin`, so a Rolldown build that does not use `wp-build` can extract WordPress script dependencies too. The build behavior is unchanged ([#88202](https://github.com/WordPress/gutenberg/pull/88202)).

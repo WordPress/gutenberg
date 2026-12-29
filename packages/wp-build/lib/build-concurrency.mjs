@@ -39,11 +39,17 @@ export function setBuildConcurrency( concurrency ) {
 /**
  * Runs a Rolldown build while respecting the global wp-build concurrency limit.
  *
+ * The build ignores any `tsconfig.json`, which Rolldown otherwise finds and
+ * applies on its own. wp-build sets the resolve conditions and the JSX
+ * transform itself, and a project's TypeScript settings must not change them:
+ * a `customConditions` entry for type checking or tests could otherwise
+ * resolve a package to its source in place of its build.
+ *
  * @param {import('rolldown').BuildOptions} buildOptions Rolldown build options.
  * @return {Promise<import('rolldown').RolldownOutput>} Rolldown build output.
  */
 export function buildWithConcurrency( buildOptions ) {
-	return enqueueBuild( () => build( buildOptions ) );
+	return enqueueBuild( () => build( { ...buildOptions, tsconfig: false } ) );
 }
 
 /**
