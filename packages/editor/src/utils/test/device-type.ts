@@ -8,14 +8,14 @@ describe( 'device type utilities', () => {
 	it( 'classifies widths using default viewport breakpoints when viewport settings are not provided', () => {
 		expect( getDeviceTypeByCanvasWidth( 480 ) ).toBe( 'Mobile' );
 		expect( getDeviceTypeByCanvasWidth( 481 ) ).toBe( 'Tablet' );
-		expect( getDeviceTypeByCanvasWidth( 782 ) ).toBe( 'Tablet' );
-		expect( getDeviceTypeByCanvasWidth( 783 ) ).toBe( 'Desktop' );
+		expect( getDeviceTypeByCanvasWidth( 781 ) ).toBe( 'Tablet' );
+		expect( getDeviceTypeByCanvasWidth( 782 ) ).toBe( 'Desktop' );
 		expect( getDeviceTypeByCanvasWidth( undefined ) ).toBe( 'Desktop' );
 	} );
 
 	it( 'places default device preview widths one pixel inside their breakpoints', () => {
 		expect( getCanvasWidthByDeviceType( 'Mobile' ) ).toBe( 479 );
-		expect( getCanvasWidthByDeviceType( 'Tablet' ) ).toBe( 781 );
+		expect( getCanvasWidthByDeviceType( 'Tablet' ) ).toBe( 780 );
 		expect( getCanvasWidthByDeviceType( 'Desktop' ) ).toBeUndefined();
 	} );
 
@@ -37,7 +37,7 @@ describe( 'device type utilities', () => {
 
 	it( 'classifies widths using default viewport breakpoints when viewport settings are empty', () => {
 		expect( getDeviceTypeByCanvasWidth( '480px', {} ) ).toBe( 'Mobile' );
-		expect( getDeviceTypeByCanvasWidth( 782, {} ) ).toBe( 'Tablet' );
+		expect( getDeviceTypeByCanvasWidth( 781, {} ) ).toBe( 'Tablet' );
 	} );
 
 	it( 'uses custom pixel viewport breakpoints', () => {

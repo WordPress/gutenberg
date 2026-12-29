@@ -2,7 +2,7 @@ import type { GlobalStylesConfig } from '../types';
 
 const DEFAULT_VIEWPORT_BREAKPOINTS = {
 	mobile: '480px',
-	tablet: '782px',
+	tablet: '781px',
 };
 
 type ViewportBreakpoint = keyof typeof DEFAULT_VIEWPORT_BREAKPOINTS;

@@ -9,7 +9,7 @@ test.describe( 'Block viewport visibility', () => {
 		editor,
 		page,
 	} ) => {
-		// Wider than the tablet breakpoint (782px), while the open settings
+		// Wider than the tablet breakpoint (781px), while the open settings
 		// sidebar makes the canvas narrower than it.
 		await page.setViewportSize( { width: 1000, height: 800 } );
 		await editor.openDocumentSettingsSidebar();
@@ -36,7 +36,7 @@ test.describe( 'Block viewport visibility', () => {
 			.locator( 'body' )
 			.evaluate( ( body ) => body.ownerDocument.defaultView.innerWidth );
 		expect( canvasWidth ).toBeGreaterThan( 480 );
-		expect( canvasWidth ).toBeLessThanOrEqual( 782 );
+		expect( canvasWidth ).toBeLessThanOrEqual( 781 );
 		expect( await page.evaluate( () => window.innerWidth ) ).toBe( 1000 );
 
 		await expect(

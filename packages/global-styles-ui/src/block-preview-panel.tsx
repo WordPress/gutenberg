@@ -54,7 +54,7 @@ function getPreviewWidthByViewport(
 		}
 		if (
 			breakpoints.mobile === '480px' &&
-			breakpoints.tablet === '782px'
+			breakpoints.tablet === '781px'
 		) {
 			return DEFAULT_PREVIEW_WIDTH_BY_VIEWPORT[ '@tablet' ];
 		}

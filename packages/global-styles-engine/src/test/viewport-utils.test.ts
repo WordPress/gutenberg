@@ -57,7 +57,7 @@ describe( 'viewport utils', () => {
 				} )
 			).toEqual( {
 				mobile: '480px',
-				tablet: '782px',
+				tablet: '781px',
 			} );
 		} );
 
@@ -139,7 +139,7 @@ describe( 'viewport utils', () => {
 				} )
 			).toEqual( {
 				'@mobile': '@media (width <= 480px)',
-				'@tablet': '@media (480px < width <= 782px)',
+				'@tablet': '@media (480px < width <= 781px)',
 			} );
 		} );
 

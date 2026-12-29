@@ -386,7 +386,7 @@ describe( 'layout', () => {
 					hasBlockGapSupport: true,
 				} )
 			).toBe(
-				'@media (480px < width <= 782px){.wp-container-test { gap: 12px; }}'
+				'@media (480px < width <= 781px){.wp-container-test { gap: 12px; }}'
 			);
 		} );
 	} );
