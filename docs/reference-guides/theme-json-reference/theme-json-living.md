@@ -244,7 +244,7 @@ Viewport breakpoint settings used for responsive block styles and block visibili
 | Property | Description | Type | Default |
 | -------- | ----------- | ---- | ------- |
 | mobile | Maximum viewport width for mobile styles. | `string` | `"480px"` |
-| tablet | Maximum viewport width for tablet styles. Tablet styles apply above the mobile width and up to this width when both breakpoints are configured, or up to this width when tablet is the only valid breakpoint. | `string` | `"782px"` |
+| tablet | Maximum viewport width for tablet styles. Tablet styles apply above the mobile width and up to this width when both breakpoints are configured, or up to this width when tablet is the only valid breakpoint. | `string` | `"781px"` |
 
 ---
 
