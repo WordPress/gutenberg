@@ -10,6 +10,12 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 	height: $grid-unit-60;
 	position: relative;
 	z-index: 1;
+	outline: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	outline-offset: calc(-1 * var(--wpds-border-width-xs));
+
+	@media (forced-colors: active) {
+		outline-color: CanvasText;
+	}
 
 	&.has-gradient {
 		@include checkerboard-background( 12px );
@@ -17,7 +23,9 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 
 	.components-custom-gradient-picker__gradient-bar-background {
 		position: absolute;
-		inset: 0;
+		// Leave room for the bar's outline, which the gradient layer would otherwise cover.
+		inset: var(--wpds-border-width-xs);
+		border-radius: max(0px, var(--wpds-border-radius-sm) - var(--wpds-border-width-xs));
 	}
 
 	.components-custom-gradient-picker__markers-container {
