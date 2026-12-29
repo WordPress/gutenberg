@@ -241,16 +241,27 @@ describe( 'MediaEditorImageControls', () => {
 				name: 'Crop to content',
 			} );
 			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
+			expect( button ).toHaveAccessibleDescription( 'Nothing to trim.' );
 			fireEvent.click( button );
 			expect( cropToContent ).not.toHaveBeenCalled();
 		} );
 
-		it( 'is greyed out while saving', () => {
+		it( 'is greyed out while saving, without saying nothing is left', () => {
 			setup( { withLabels: true, disabled: true } );
+
+			const button = screen.getByRole( 'button', {
+				name: 'Crop to content',
+			} );
+			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
+			expect( button ).not.toHaveAccessibleDescription();
+		} );
+
+		it( 'has no description when there is something to trim', () => {
+			setup( { withLabels: true } );
 
 			expect(
 				screen.getByRole( 'button', { name: 'Crop to content' } )
-			).toHaveAttribute( 'aria-disabled', 'true' );
+			).not.toHaveAccessibleDescription();
 		} );
 	} );
 } );

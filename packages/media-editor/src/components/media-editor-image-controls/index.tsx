@@ -2,6 +2,7 @@ import { Button as WCButton } from '@wordpress/components';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
+	Tooltip,
 } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import {
@@ -171,16 +172,34 @@ export default function MediaEditorImageControls( {
 	);
 
 	const { canCropToContent, cropToContent } = useCropToContent();
+	// Say why the button is off, unless it is off only while saving.
+	const hasNothingToTrim = ! disabled && ! canCropToContent;
 	const cropToContentButton = (
-		<WCButton
-			size="compact"
-			icon={ crop }
-			label={ __( 'Crop to content' ) }
-			showTooltip
-			disabled={ disabled || ! canCropToContent }
-			accessibleWhenDisabled
-			onClick={ cropToContent }
-		/>
+		<Tooltip.Root>
+			<Tooltip.Trigger
+				render={
+					<WCButton
+						size="compact"
+						icon={ crop }
+						label={ __( 'Crop to content' ) }
+						description={
+							hasNothingToTrim
+								? __( 'Nothing to trim.' )
+								: undefined
+						}
+						showTooltip={ false }
+						disabled={ disabled || ! canCropToContent }
+						accessibleWhenDisabled
+						onClick={ cropToContent }
+					/>
+				}
+			/>
+			<Tooltip.Popup>
+				{ hasNothingToTrim
+					? __( 'Crop to content: nothing to trim' )
+					: __( 'Crop to content' ) }
+			</Tooltip.Popup>
+		</Tooltip.Root>
 	);
 
 	const aspectRatioDropdown = hasAspectRatioControl ? (
