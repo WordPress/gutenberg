@@ -1,4 +1,7 @@
+import type { ComponentType } from 'react';
 import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { createElement } from '@wordpress/element';
 import postTypeSupports from '../post_type_supports';
 
 describe( 'post_type_supports', () => {
@@ -41,5 +44,27 @@ describe( 'post_type_supports', () => {
 		expect( postTypeSupports[ 'move-to-trash' ].isEligible?.( post ) ).toBe(
 			false
 		);
+	} );
+
+	it.each( [
+		[ 'rename-post', `Bob's "5x5" Q&A` ],
+		[ 'duplicate-post', `Bob's "5x5" Q&A (Copy)` ],
+	] as const )( 'prefills %s with the title as typed', ( id, expected ) => {
+		const { RenderModal } = postTypeSupports[ id ] as {
+			RenderModal: ComponentType< any >;
+		};
+		const post = {
+			id: 1,
+			type: 'page',
+			title: {
+				raw: `Bob's "5x5" Q&amp;A`,
+				rendered: 'Bob&#8217;s &#8220;5&#215;5&#8221; Q&amp;A',
+			},
+			content: '',
+			permissions: { delete: true, update: true },
+		};
+		render( createElement( RenderModal, { items: [ post ] } ) );
+
+		expect( screen.getByRole( 'textbox' ) ).toHaveValue( expected );
 	} );
 } );

@@ -12,7 +12,7 @@ import {
 import { store as noticesStore } from '@wordpress/notices';
 import { unlock } from '../../lock-unlock';
 import {
-	getItemTitle,
+	getEditableItemTitle,
 	isTemplateRemovable,
 	isTemplate,
 	isTemplatePart,
@@ -58,7 +58,9 @@ const renamePost: ActionScriptParts< PostWithPermissions > = {
 	},
 	RenderModal: ( { items, closeModal, onActionPerformed } ) => {
 		const [ item ] = items;
-		const [ title, setTitle ] = useState( () => getItemTitle( item, '' ) );
+		const [ title, setTitle ] = useState( () =>
+			getEditableItemTitle( item, '' )
+		);
 		const { editEntityRecord, saveEditedEntityRecord } =
 			useDispatch( coreStore );
 		const { createSuccessNotice, createErrorNotice } =
