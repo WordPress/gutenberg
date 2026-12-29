@@ -386,7 +386,10 @@
 	}
 
 	.wp-lightbox-navigation-icon svg {
+		display: inline-block; // Needed so that the transform works.
 		vertical-align: middle;
+		// Flip for RTL.
+		transform: scaleX(1) #{"/*rtl:scaleX(-1);*/"};
 	}
 
 	.lightbox-image-container {
