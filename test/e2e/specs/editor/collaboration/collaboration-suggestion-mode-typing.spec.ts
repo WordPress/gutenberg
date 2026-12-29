@@ -96,6 +96,31 @@ async function setSuggestionExperiment(
 }
 
 /*
+ * The text of the paragraph holding `token`, and the ids of the suggestions
+ * marked in it.
+ */
+function readSuggestions( page: Page, token: string ) {
+	return page.evaluate( ( t ) => {
+		const { data } = ( window as any ).wp;
+		const value = data
+			.select( 'core/block-editor' )
+			.getBlocks()
+			.map( ( block: any ) => block.attributes.content )
+			.find( ( content: any ) => content?.text?.includes( t ) );
+		const ids = ( value.formats as any[] )
+			.flat()
+			.map(
+				( format: any ) => format?.attributes?.[ 'data-suggestion-id' ]
+			)
+			.filter( Boolean );
+		return {
+			text: value.text as string,
+			ids: [ ...new Set( ids ) ] as string[],
+		};
+	}, token );
+}
+
+/*
  * Main-thread time that was not idle, from a CPU profile.
  */
 function busyTime( profile: any ) {
@@ -764,6 +789,8 @@ test.describe( 'Collaboration - Suggestion mode typing', () => {
 						} ) + '\n'
 					);
 				}
+				const pending = await readSuggestions( page, TOKEN_B );
+				expect( pending.ids ).toHaveLength( collaboratorNoteCount );
 				accept = await runPhase( 'accept', [], async () => {
 					const start = Date.now();
 					await acceptButton.click();
@@ -771,7 +798,27 @@ test.describe( 'Collaboration - Suggestion mode typing', () => {
 						.locator( '.components-snackbar-list' )
 						.getByText( 'Suggestion accepted.' )
 						.waitFor();
-					return Date.now() - start;
+					const duration = Date.now() - start;
+					// Every peer has the decision: one suggestion less, with
+					// its text kept.
+					for ( const pg of Object.values( pages ) ) {
+						await expect
+							.poll(
+								async () => {
+									const { text, ids } = await readSuggestions(
+										pg,
+										TOKEN_B
+									);
+									return { text, pending: ids.length };
+								},
+								{ timeout: 60_000 }
+							)
+							.toEqual( {
+								text: pending.text,
+								pending: collaboratorNoteCount - 1,
+							} );
+					}
+					return duration;
 				} );
 			}
 
