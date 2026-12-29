@@ -586,12 +586,10 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 	$global_settings          = wp_get_global_settings();
 	$viewport_settings        = $global_settings['viewport'] ?? null;
 	$responsive_media_queries = array();
-	if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+	if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+		$responsive_media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+	} elseif ( function_exists( 'wp_get_viewport_media_queries' ) ) {
 		$responsive_media_queries = wp_get_viewport_media_queries( $viewport_settings );
-	} else {
-		if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
-			$responsive_media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
-		}
 	}
 
 	// Aspect ratio, caption position, and Grid cropping can require instance styles.
