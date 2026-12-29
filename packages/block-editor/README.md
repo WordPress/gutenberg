@@ -329,10 +329,6 @@ _Returns_
 
 - `Element`: Element.
 
-### BlockStyle
-
-A block's `style` attribute, or a part of it.
-
 ### BlockSettingsMenuControlsProps
 
 The props of the `BlockSettingsMenuControls` component.
@@ -340,6 +336,10 @@ The props of the `BlockSettingsMenuControls` component.
 ### BlockSettingsMenuProps
 
 The props of the `BlockSettingsMenu` component.
+
+### BlockStyle
+
+A block's `style` attribute, or a part of it.
 
 ### BlockStyles
 
@@ -988,10 +988,6 @@ _Related_
 
 The props of the `MediaUploadCheck` component.
 
-### MediaUploadProps
-
-The props of the `MediaUpload` component.
-
 ### MediaUploadFunction
 
 A media upload function, flagged when it is the provider's interceptor.
@@ -999,6 +995,10 @@ A media upload function, flagged when it is the provider's interceptor.
 ### MediaUploadOptions
 
 Parameters of the media upload function.
+
+### MediaUploadProps
+
+The props of the `MediaUpload` component.
 
 ### MultiSelectScrollIntoView
 
