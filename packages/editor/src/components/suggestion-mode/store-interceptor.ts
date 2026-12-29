@@ -1184,6 +1184,7 @@ export default function SuggestionStoreInterceptor() {
 		clearStructuralCapture,
 		consumeInterceptorBypass,
 		hasInterceptorBypass,
+		clearInterceptorBypasses,
 		markDeferredInsertion,
 		unmarkDeferredInsertion,
 		isDeferredInsertion,
@@ -1247,6 +1248,11 @@ export default function SuggestionStoreInterceptor() {
 		// snapshot below like any other pre-existing block, so stale entries
 		// must not survive into this session.
 		clearDeferredInsertions();
+
+		// Nothing consumes a bypass outside Suggestion mode. One left over
+		// from a write the snapshot below already holds would let the next
+		// real edit skip capture.
+		clearInterceptorBypasses();
 
 		// Snapshot of every block's attributes at the moment Suggest mode
 		// activated. New blocks added during the session are slotted in as
@@ -2772,6 +2778,7 @@ export default function SuggestionStoreInterceptor() {
 		isDeferredInsertion,
 		clearDeferredInsertions,
 		hasInterceptorBypass,
+		clearInterceptorBypasses,
 		noteHistoryCapture,
 		onRecordStructuralCapture,
 		onGetStructuralCaptures,

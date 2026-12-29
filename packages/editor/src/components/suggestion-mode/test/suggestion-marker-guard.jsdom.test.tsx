@@ -20,7 +20,10 @@ import {
 	unregisterSuggestionFormats,
 } from '../../inline-suggestions';
 import SuggestionMarkerGuard from '../suggestion-marker-guard';
-import { SuggestionSessionProvider } from '../suggestion-session';
+import {
+	SuggestionSessionProvider,
+	useSuggestionSessionActions,
+} from '../suggestion-session';
 
 // Attribute values are `unknown` in the store types; the tests read them
 // as the blocks define them.
@@ -66,7 +69,10 @@ function registerNotes( registry: any, userId?: number ) {
 	} );
 	registry.registerStore( 'core/editor', {
 		reducer: () => ( {} ),
-		selectors: { getCurrentPostId: () => 10 },
+		selectors: {
+			getCurrentPostId: () => 10,
+			getCurrentPostType: () => 'post',
+		},
 	} );
 }
 
@@ -87,15 +93,21 @@ function setup(
 		registry.dispatch( blockEditorStore ),
 		'updateBlockAttributes'
 	);
+	let session: any;
+	function CaptureSession() {
+		session = useSuggestionSessionActions();
+		return null;
+	}
 	render(
 		<RegistryProvider value={ registry }>
 			<SuggestionSessionProvider>
+				<CaptureSession />
 				<SuggestionMarkerGuard />
 			</SuggestionSessionProvider>
 		</RegistryProvider>
 	);
 	const content = () => attributesOf( registry, block.clientId ).content;
-	return { registry, block, writes, content };
+	return { registry, block, writes, content, session };
 }
 
 describe( 'SuggestionMarkerGuard', () => {
@@ -125,6 +137,22 @@ describe( 'SuggestionMarkerGuard', () => {
 			`a${ mark( 21, 'b' ) }${ mark( 20, mark( 21, 'cd' ) ) }e`
 		);
 		expect( writes ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not count a correction as something the user did', async () => {
+		const { registry, block, content, session } = setup( 'plain' );
+		const before = session.getLastContentCaptureSeq();
+		await act( async () => {
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( block.clientId, {
+					content: RichTextData.fromHTMLString(
+						`x${ mark( 9, `y${ mark( 4, 'z' ) }` ) }`
+					),
+				} );
+		} );
+		expect( findSuggestionText( content(), 9 ) ).toBe( 'yz' );
+		expect( session.getLastContentCaptureSeq() ).toBe( before );
 	} );
 
 	it( 'leaves a canonical stack alone', async () => {
