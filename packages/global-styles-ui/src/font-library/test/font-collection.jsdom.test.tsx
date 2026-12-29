@@ -91,7 +91,7 @@ describe( 'FontCollection', () => {
 		expect( speak ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'announces when a search matches no fonts', async () => {
+	it( 'announces no results and disables Next page', async () => {
 		renderFontCollection();
 
 		fireEvent.change( screen.getByRole( 'searchbox' ), {
@@ -103,5 +103,8 @@ describe( 'FontCollection', () => {
 				'No fonts found. Try with a different search term.'
 			)
 		);
+		expect(
+			screen.getByRole( 'button', { name: 'Next page' } )
+		).toHaveAttribute( 'aria-disabled', 'true' );
 	} );
 } );
