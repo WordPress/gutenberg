@@ -1,38 +1,32 @@
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
-import { store as interfaceStore } from '@wordpress/interface';
+import { store as editorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 
 /**
- * Name the welcome guides register themselves under in the interface store.
- * Registration happens in each editor, so this only ever reflects a guide that
- * is actually rendered — unlike the underlying preferences, which are shared
- * between editors and would leak across them.
- */
-export const WELCOME_GUIDE_MODAL_NAME = 'editor/welcome-guide';
-
-/**
- * Registers a visible welcome guide with the interface store so that other
- * editor UI, such as the "Choose a pattern" modal, can wait for the guide to be
+ * Registers a visible welcome guide with the editor store so that other editor
+ * UI, such as the "Choose a pattern" modal, can wait for the guide to be
  * dismissed before showing itself.
+ *
+ * The preferences that turn the guides on can't be used for this: they are
+ * shared between editors, so they don't say whether a guide is on screen.
  *
  * @param isVisible Whether the guide is currently on screen.
  */
 export default function useRegisterWelcomeGuide( isVisible: boolean ) {
-	const { openModal, closeModal } = useDispatch( interfaceStore );
-	const { isModalActive } = useSelect( interfaceStore );
+	const { registerWelcomeGuide, unregisterWelcomeGuide } = unlock(
+		useDispatch( editorStore )
+	);
 
 	useEffect( () => {
 		if ( ! isVisible ) {
 			return;
 		}
 
-		openModal( WELCOME_GUIDE_MODAL_NAME );
+		registerWelcomeGuide();
 
 		return () => {
-			// Only close if another modal hasn't taken over in the meantime.
-			if ( isModalActive( WELCOME_GUIDE_MODAL_NAME ) ) {
-				closeModal();
-			}
+			unregisterWelcomeGuide();
 		};
-	}, [ isVisible, openModal, closeModal, isModalActive ] );
+	}, [ isVisible, registerWelcomeGuide, unregisterWelcomeGuide ] );
 }
