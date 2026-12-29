@@ -570,4 +570,71 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 			"The excerpt should not be longer than the block's excerpt length setting"
 		);
 	}
+
+	/**
+	 * Tests that the block's text decoration is applied to the post title links
+	 * and not serialized on the list wrapper, which would paint it over them.
+	 *
+	 * @covers ::render_block_core_latest_posts
+	 */
+	public function test_render_block_core_latest_posts_applies_text_decoration_to_title_links() {
+		$output = render_block(
+			array(
+				'blockName'    => 'core/latest-posts',
+				'attrs'        => array(
+					'postsToShow' => 2,
+					'style'       => array(
+						'typography' => array(
+							'textDecoration' => 'line-through',
+							'letterSpacing'  => '2px',
+						),
+					),
+				),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'ul' ), 'The block should render a list' );
+		$this->assertSame( 1, preg_match( '/wp-block-latest-posts-\d+/', (string) $processor->get_attribute( 'class' ), $matches ), 'The list should have a unique class name' );
+		$this->assertStringContainsString(
+			".{$matches[0]} > li > a:where(.wp-block-latest-posts__post-title), .{$matches[0]}.{$matches[0]} > li > a.wp-block-latest-posts__post-title:not(:hover){text-decoration:line-through;}",
+			gutenberg_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) ),
+			'The text decoration should be output as a rule for the post title links'
+		);
+		$wrapper_style = (string) $processor->get_attribute( 'style' );
+		$this->assertStringNotContainsString( 'text-decoration', $wrapper_style, 'The text decoration should not be serialized on the list wrapper' );
+		$this->assertStringContainsString( 'letter-spacing:2px', $wrapper_style, 'The other typography styles should still be serialized on the list wrapper' );
+
+		$title_links = 0;
+		while ( $processor->next_tag( array( 'class_name' => 'wp-block-latest-posts__post-title' ) ) ) {
+			++$title_links;
+			$this->assertNull( $processor->get_attribute( 'style' ), 'The text decoration should not be inline, so link :hover styles can override it' );
+		}
+		$this->assertSame( 2, $title_links, 'Both post title links should be rendered' );
+	}
+
+	/**
+	 * Tests that no text decoration rule is output when the block sets none, so
+	 * the theme's link styles apply, while an explicit "none" is output.
+	 *
+	 * @covers ::render_block_core_latest_posts
+	 */
+	public function test_render_block_core_latest_posts_outputs_text_decoration_only_when_set() {
+		$this->assertDoesNotMatchRegularExpression(
+			'/wp-block-latest-posts-\d/',
+			do_blocks( '<!-- wp:latest-posts /-->' ),
+			'A block without a text decoration should have no unique class name'
+		);
+
+		$output = do_blocks( '<!-- wp:latest-posts {"style":{"typography":{"textDecoration":"none"}}} /-->' );
+		$this->assertSame( 1, preg_match( '/wp-block-latest-posts-\d+/', $output, $matches ), 'A block with "none" should have a unique class name' );
+		$this->assertMatchesRegularExpression(
+			"/\.{$matches[0]} [^{]+\{text-decoration:none;\}/",
+			gutenberg_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) ),
+			'An explicit "none" should be output as a rule'
+		);
+	}
 }

@@ -73,6 +73,7 @@ function render_block_core_latest_posts( $attributes ) {
 	}
 
 	$list_items_markup = '';
+
 	// Snapshot the current global post so it can be restored after the loop.
 	// We use have_posts()/the_post() rather than foreach so that setup_postdata()
 	// is called for each post, establishing the correct global context for
@@ -278,6 +279,29 @@ function render_block_core_latest_posts( $attributes ) {
 	}
 	if ( isset( $attributes['style']['elements']['link']['color']['text'] ) ) {
 		$classes[] = 'has-link-color';
+	}
+
+	/*
+	 * The text decoration skips serialization on the list wrapper, which would
+	 * paint it over the title links. It is output as a scoped rule rather than
+	 * inline so the block's link :hover styles can still override it.
+	 *
+	 * The first selector stays below that hover rule, while still beating Global
+	 * Styles. The second one skips :hover, so it can also beat themes that style
+	 * the title links with several classes, like Twenty Nineteen. The child
+	 * combinators keep out Latest Posts blocks inside the content of a post.
+	 */
+	$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
+	if ( is_string( $text_decoration ) && '' !== $text_decoration ) {
+		$unique_classname = wp_unique_id( 'wp-block-latest-posts-' );
+		$classes[]        = $unique_classname;
+		wp_style_engine_get_styles(
+			array( 'typography' => array( 'textDecoration' => $text_decoration ) ),
+			array(
+				'selector' => ".{$unique_classname} > li > a:where(.wp-block-latest-posts__post-title), .{$unique_classname}.{$unique_classname} > li > a.wp-block-latest-posts__post-title:not(:hover)",
+				'context'  => 'block-supports',
+			)
+		);
 	}
 
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => implode( ' ', $classes ) ) );

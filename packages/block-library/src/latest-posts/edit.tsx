@@ -21,6 +21,7 @@ import {
 	BlockControls,
 	__experimentalImageSizeControl as ImageSizeControl,
 	useBlockProps,
+	useStyleOverride,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -544,6 +545,7 @@ function Controls( {
 export default function LatestPostsEdit( {
 	attributes,
 	setAttributes,
+	clientId,
 	__unstableLayoutClassNames,
 }: BlockEditProps< LatestPostsAttributes > & {
 	__unstableLayoutClassNames?: string;
@@ -571,6 +573,17 @@ export default function LatestPostsEdit( {
 		featuredImageSizeHeight,
 		addLinkToFeaturedImage,
 	} = attributes;
+	// The text decoration skips serialization so it can target the title links
+	// with a scoped rule, matching the front end.
+	const textDecoration = attributes.style?.typography?.textDecoration;
+	const titleLinkClassName = textDecoration
+		? `wp-block-latest-posts-${ clientId }`
+		: undefined;
+	useStyleOverride( {
+		css: titleLinkClassName
+			? `.${ titleLinkClassName } > li > a:where(.wp-block-latest-posts__post-title), .${ titleLinkClassName }.${ titleLinkClassName } > li > a.wp-block-latest-posts__post-title:not(:hover) { text-decoration: ${ textDecoration }; }`
+			: '',
+	} );
 	const { type: savedLayoutType, minimumColumnWidth } = layout || {};
 	const layoutType =
 		savedLayoutType || ( postLayout === 'grid' ? 'grid' : 'default' );
@@ -628,7 +641,7 @@ export default function LatestPostsEdit( {
 	);
 
 	const blockProps = useBlockProps( {
-		className: clsx( __unstableLayoutClassNames, {
+		className: clsx( __unstableLayoutClassNames, titleLinkClassName, {
 			'wp-block-latest-posts__list': true,
 			'is-grid': layoutType === 'grid',
 			'has-dates': displayPostDate,
