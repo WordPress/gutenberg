@@ -9,8 +9,8 @@
  * Controller which provides a REST endpoint for retrieving the default
  * view configuration for a given entity type.
  *
- * Extends the 7.2 controller to add the item count of each view in the `page`
- * view list.
+ * Extends the 7.2 controller to add an item count to each view list entry.
+ * list.
  *
  * @since 7.3.0
  *
@@ -21,9 +21,10 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	/**
 	 * Returns the view configuration for the given entity type.
 	 *
-	 * Adds the item count of each view in the `page` view list. The counts are
-	 * added here rather than through the view config filter, so that they are
-	 * computed from the view list after every filter has changed it.
+	 * Adds an item count to each view list entry, or `null` when the view's
+	 * total cannot be counted. The counts are added here, after every
+	 * `get_entity_view_config_{$kind}_{$name}` callback has run, so a callback
+	 * that changes a view can't leave it with a stale count.
 	 *
 	 * @since 7.3.0
 	 *
@@ -32,7 +33,7 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	 */
 	public function get_items( $request ) {
 		$response = parent::get_items( $request );
-		if ( is_wp_error( $response ) || 'postType' !== $request->get_param( 'kind' ) || 'page' !== $request->get_param( 'name' ) ) {
+		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
 
@@ -44,8 +45,10 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 
 		$data = $response->get_data();
 		if ( is_array( $data ) && isset( $data['view_list'] ) && is_array( $data['view_list'] ) ) {
+			$name              = $request->get_param( 'name' );
+			$post_type         = 'postType' === $request->get_param( 'kind' ) && is_string( $name ) ? $name : '';
 			$data['view_list'] = $this->add_counts_to_view_list(
-				'page',
+				$post_type,
 				$data['view_list'],
 				$data['default_view'] ?? array(),
 				$data['default_layouts'] ?? array()
@@ -54,6 +57,27 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 		}
 
 		return $response;
+	}
+
+	/**
+	 * Checks whether the views of a post type can be counted.
+	 *
+	 * A post type served by `WP_REST_Posts_Controller` lists only the posts
+	 * stored in the database, which `wp_count_posts()` counts. Post types with
+	 * their own controller, such as patterns and templates, can also list items
+	 * that themes and plugins register, which no post count holds.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string $post_type The post type name.
+	 * @return bool Whether the post type's views can be counted.
+	 */
+	protected function is_countable_post_type( $post_type ) {
+		$post_type_object = get_post_type_object( $post_type );
+		$controller       = $post_type_object ? $post_type_object->get_rest_controller() : null;
+
+		// Not `instanceof`: a subclass can list items that the post counts don't hold.
+		return $controller && WP_REST_Posts_Controller::class === get_class( $controller );
 	}
 
 	/**
@@ -75,8 +99,8 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 						'items' => array(
 							'properties' => array(
 								'count' => array(
-									'description' => __( 'Number of items the view holds.', 'gutenberg' ),
-									'type'        => 'integer',
+									'description' => __( 'Number of items the view holds, or null when it cannot be counted.', 'gutenberg' ),
+									'type'        => array( 'integer', 'null' ),
 									'readonly'    => true,
 								),
 							),
@@ -88,14 +112,16 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	}
 
 	/**
-	 * Adds the item count of each view to a post type's view list.
+	 * Adds the item count of each view to a view list.
 	 *
 	 * Runs on the view list as the client receives it, after every view config
-	 * filter, so a count always describes the view it sits on. Only a view whose
-	 * total a status count answers gets one: a view without filters, which lists
-	 * every status but trash, and a view whose only filter is on the status. A view
-	 * narrowed by anything else, such as a date filter a plugin added, is left
-	 * without a count rather than showing a total it does not hold. That includes
+	 * filter, so a count always describes the view it sits on. Every entry gets a
+	 * `count`, so that the field is present whatever the entity. It is `null`
+	 * unless a status count answers the view's total: the post type must be
+	 * countable (see is_countable_post_type()), and the view must have no
+	 * filters, which lists every status but trash, or a single filter on the
+	 * status. A view narrowed by anything else, such as a date filter a plugin
+	 * added, gets `null` rather than a total it does not hold. That includes
 	 * filters a view inherits from the default view or from the defaults of any
 	 * layout it can be shown in.
 	 *
@@ -105,30 +131,30 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	 *
 	 * @since 7.3.0
 	 *
-	 * @param string       $post_type       The post type the view list belongs to.
+	 * @param string       $post_type       The post type the view list belongs to,
+	 *                                      or an empty string for another entity.
 	 * @param array<mixed> $view_list       The view list.
 	 * @param mixed        $default_view    The default view the views inherit from.
 	 * @param mixed        $default_layouts The default view properties of each layout.
-	 * @return array<mixed> The view list, with a count on each view a status total answers.
+	 * @return array<mixed> The view list, with a count, or `null`, on each entry.
 	 */
 	protected function add_counts_to_view_list( $post_type, $view_list, $default_view = array(), $default_layouts = array() ) {
-		$counts = (array) wp_count_posts( $post_type, 'readable' );
+		$counts = $this->is_countable_post_type( $post_type ) ? (array) wp_count_posts( $post_type, 'readable' ) : null;
 
 		foreach ( $view_list as $index => $entry ) {
 			if ( ! is_array( $entry ) ) {
 				continue;
 			}
 
-			$statuses = $this->get_view_list_entry_statuses( $entry, $default_view, $default_layouts );
-			if ( null === $statuses ) {
-				continue;
-			}
-
-			$count = 0;
-			foreach ( $statuses as $status ) {
-				// wp_count_posts() can give numeric strings, and its filter anything.
-				if ( isset( $counts[ $status ] ) && is_numeric( $counts[ $status ] ) ) {
-					$count += (int) $counts[ $status ];
+			$statuses = null === $counts ? null : $this->get_view_list_entry_statuses( $entry, $default_view, $default_layouts );
+			$count    = null;
+			if ( null !== $statuses ) {
+				$count = 0;
+				foreach ( $statuses as $status ) {
+					// wp_count_posts() can give numeric strings, and its filter anything.
+					if ( isset( $counts[ $status ] ) && is_numeric( $counts[ $status ] ) ) {
+						$count += (int) $counts[ $status ];
+					}
 				}
 			}
 			$entry['count']      = $count;
@@ -145,7 +171,7 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	 * The user can switch a view to any layout on offer, and each layout's defaults
 	 * can bring filters of their own. The server cannot see which layout the user
 	 * picked, so a count has to hold in all of them: when the layouts disagree, the
-	 * entry gets none.
+	 * entry has no count.
 	 *
 	 * The entry and defaults come from view config filters, so their shape is not
 	 * trusted.

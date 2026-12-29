@@ -9,10 +9,8 @@ import PluginPostPublishPanel from '../plugin-post-publish-panel';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
-const { Fill, Slot } = createSlotFill( 'ActionsPanel' );
+const { Slot } = createSlotFill( 'ActionsPanel' );
 const { EntitiesSavedStates } = unlock( coreDataPrivateApis );
-
-export const ActionsPanelFill = Fill;
 
 export interface SavePublishPanelsProps {
 	setEntitiesSavedStatesCallback: ( callback: boolean ) => void;

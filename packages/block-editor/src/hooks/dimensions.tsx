@@ -34,8 +34,6 @@ import type {
 
 export const DIMENSIONS_SUPPORT_KEY = 'dimensions';
 export const SPACING_SUPPORT_KEY = 'spacing';
-export const ALL_SIDES = [ 'top', 'right', 'bottom', 'left' ];
-export const AXIAL_SIDES = [ 'vertical', 'horizontal' ];
 
 function useVisualizer() {
 	const [ property, setProperty ] = useState< string | false >( false );

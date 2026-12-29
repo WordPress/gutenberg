@@ -5,7 +5,7 @@ import {
 	Button as WCButton,
 } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { dateI18n, getSettings as getDateSettings } from '@wordpress/date';
 import { useCallback, useMemo, useRef } from '@wordpress/element';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
@@ -221,7 +221,7 @@ export function RevisionsSlider( {
 	return (
 		<Stack direction="row" gap="sm" align="center" style={ { flex: 1 } }>
 			<WCButton
-				icon={ chevronLeft }
+				icon={ isRTL() ? chevronRight : chevronLeft }
 				label={
 					revisionPage! < totalPages
 						? getPageRangeLabel( revisionPage! + 1 )
@@ -243,7 +243,7 @@ export function RevisionsSlider( {
 				{ sliderOrSpinner }
 			</div>
 			<WCButton
-				icon={ chevronRight }
+				icon={ isRTL() ? chevronLeft : chevronRight }
 				label={
 					revisionPage! > 1
 						? getPageRangeLabel( revisionPage! - 1 )

@@ -23,6 +23,7 @@ import {
 	useRevisionDiffBlocks,
 } from './components/post-revisions-preview/block-diff-view';
 import { RevisionsCodeDiff } from './components/post-revisions-preview/revisions-code-diff';
+import useRegisterWelcomeGuide from './components/start-page-options/use-register-welcome-guide';
 
 const { store: interfaceStore, ...remainingInterfaceApis } = interfaceApis;
 
@@ -42,6 +43,7 @@ lock( privateApis, {
 	ViewMoreMenuGroup,
 	ResizableEditor,
 	UploadProgressSnackbar,
+	useRegisterWelcomeGuide,
 	// Global Styles
 	GlobalStylesUIWrapper,
 	GlobalStylesActionMenu,

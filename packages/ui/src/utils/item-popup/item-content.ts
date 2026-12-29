@@ -6,7 +6,7 @@ import {
 } from '@wordpress/element';
 import type { ElementType, ReactElement, ReactNode } from 'react';
 
-export type ItemContentComponents = {
+type ItemContentComponents = {
 	Label: ElementType;
 	Description: ElementType;
 	validationMessage: string;
@@ -21,7 +21,7 @@ export type ItemAriaProps = {
 
 const VALIDATION_ENABLED = process.env.NODE_ENV !== 'production';
 
-export function parseItemContent(
+function parseItemContent(
 	children: ReactNode,
 	{ Label, Description, validationMessage }: ItemContentComponents
 ) {

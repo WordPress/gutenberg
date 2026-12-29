@@ -12,6 +12,94 @@ test.describe( 'Block Toolbar', () => {
 	} );
 
 	test.describe( 'Contextual Toolbar', () => {
+		test( 'places the parent selector before the block', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Paragraph' },
+					},
+				],
+			} );
+			const blockToolbar = page.getByRole( 'toolbar', {
+				name: 'Block tools',
+			} );
+			const paragraph = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+			const parentSelector = blockToolbar.getByRole( 'button', {
+				name: 'Select parent block: Group',
+			} );
+
+			// How far the toolbar's first button is from the block's start.
+			async function getToolbarStart( title ) {
+				const block = await editor.canvas
+					.getByRole( 'document', { name: `Block: ${ title }` } )
+					.boundingBox();
+				const button = await blockToolbar
+					.getByRole( 'button', { name: title, exact: true } )
+					.boundingBox();
+				return button.x - block.x;
+			}
+
+			await paragraph.click();
+			await expect
+				.poll( async () => {
+					const selectorBox = await parentSelector.boundingBox();
+					const paragraphBox = await paragraph.boundingBox();
+					return selectorBox.x + selectorBox.width - paragraphBox.x;
+				} )
+				.toBeLessThanOrEqual( 0 );
+			const paragraphToolbarStart = await getToolbarStart( 'Paragraph' );
+
+			// Without a parent selector, the toolbar starts at the same place.
+			await parentSelector.click();
+			await expect
+				.poll( () => getToolbarStart( 'Group' ) )
+				.toBeCloseTo( paragraphToolbarStart, 0 );
+		} );
+
+		test( "places the parent selector at the block's start when there is no room before the block", async ( {
+			editor,
+			page,
+		} ) => {
+			// The space before the paragraph is smaller than the parent selector.
+			await editor.insertBlock( {
+				name: 'core/group',
+				attributes: {
+					align: 'full',
+					style: {
+						spacing: { padding: { left: '20px', right: '20px' } },
+					},
+				},
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Paragraph', align: 'full' },
+					},
+				],
+			} );
+			const paragraph = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+			const parentSelector = page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Select parent block: Group' } );
+
+			await paragraph.click();
+			await expect
+				.poll( async () => {
+					const selectorBox = await parentSelector.boundingBox();
+					const paragraphBox = await paragraph.boundingBox();
+					return selectorBox.x - paragraphBox.x;
+				} )
+				.toBeCloseTo( 0, 0 );
+		} );
+
 		test( 'should not scroll page', async ( { page, pageUtils } ) => {
 			while (
 				await page.evaluate( () => {
