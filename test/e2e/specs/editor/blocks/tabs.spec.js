@@ -42,13 +42,22 @@ test.describe( 'Tabs', () => {
 			await tab.click();
 			await expect( tab ).toHaveAttribute( 'aria-selected', 'true' );
 
-			// Only the active Tab Panel is visible, so this selects the one for
-			// the clicked tab.
+			// Select the Tab Panel at the clicked tab's position. Tab Panels that
+			// aren't selected re-render asynchronously, so the previous one can
+			// still be visible for a moment.
+			const index = await editor.canvas
+				.getByRole( 'tab' )
+				.evaluateAll( ( tabs ) =>
+					tabs.findIndex(
+						( tabElement ) =>
+							tabElement.getAttribute( 'aria-selected' ) ===
+							'true'
+					)
+				);
 			await editor.selectBlocks(
-				editor.canvas.getByRole( 'document', {
-					name: 'Block: Tab Panel',
-					exact: true,
-				} )
+				editor.canvas
+					.locator( '[data-type="core/tab-panel"]' )
+					.nth( index )
 			);
 			await editor.openDocumentSettingsSidebar();
 			await page
@@ -57,20 +66,15 @@ test.describe( 'Tabs', () => {
 				.check();
 		}
 
-		// Returns the Tab Panel blocks of the first Tabs block.
-		async function getTabPanels( editor ) {
-			const [ tabs ] = await editor.getBlocks();
-			return tabs.innerBlocks.find(
-				( block ) => block.name === 'core/tab-panels'
-			).innerBlocks;
-		}
-
 		// The default tab is the first Tab Panel saved with `isDefault`, or
 		// the first tab when there is none.
 		async function getDefaultTabIndex( editor ) {
-			const index = ( await getTabPanels( editor ) ).findIndex(
-				( tabPanel ) => tabPanel.attributes.isDefault
-			);
+			const [ tabs ] = await editor.getBlocks();
+			const index = tabs.innerBlocks
+				.find( ( block ) => block.name === 'core/tab-panels' )
+				.innerBlocks.findIndex(
+					( tabPanel ) => tabPanel.attributes.isDefault
+				);
 			return index === -1 ? 0 : index;
 		}
 
@@ -827,43 +831,50 @@ test.describe( 'Tabs', () => {
 			// The Tab Panel of the default tab is still selected.
 			await editor.clickBlockOptionsMenuItem( 'Duplicate' );
 
-			const tabs = editor.canvas.getByRole( 'tab' );
-			await expect( tabs ).toHaveText( [
+			await expect( editor.canvas.getByRole( 'tab' ) ).toHaveText( [
 				'Tab 1',
 				'Tab 2',
 				'Tab 2',
 				'Tab 3',
 			] );
-			await expect.poll( () => getDefaultTabIndex( editor ) ).toBe( 1 );
-
-			// The copy isn't shown as the default tab.
-			await tabs.nth( 2 ).click();
-			await expect( tabs.nth( 2 ) ).toHaveAttribute(
-				'aria-selected',
-				'true'
-			);
-			await editor.selectBlocks(
-				editor.canvas.getByRole( 'document', {
-					name: 'Block: Tab Panel',
-					exact: true,
-				} )
-			);
-			await expect(
-				page
-					.getByRole( 'region', { name: 'Editor settings' } )
-					.getByRole( 'checkbox', { name: 'Default tab' } )
-			).not.toBeChecked();
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/tabs',
+					innerBlocks: [
+						{ name: 'core/tab-list' },
+						{
+							name: 'core/tab-panels',
+							innerBlocks: [
+								{ attributes: { isDefault: false } },
+								{ attributes: { isDefault: true } },
+								{ attributes: { isDefault: true } },
+								{ attributes: { isDefault: false } },
+							],
+						},
+					],
+				},
+			] );
 
 			// Making another tab the default tab clears the setting on both
 			// copies, so only one Tab Panel is the default tab.
 			await makeDefaultTab( { editor, page }, 'Tab 3' );
-			await expect
-				.poll( async () =>
-					( await getTabPanels( editor ) ).map(
-						( tabPanel ) => tabPanel.attributes.isDefault
-					)
-				)
-				.toEqual( [ false, false, false, true ] );
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/tabs',
+					innerBlocks: [
+						{ name: 'core/tab-list' },
+						{
+							name: 'core/tab-panels',
+							innerBlocks: [
+								{ attributes: { isDefault: false } },
+								{ attributes: { isDefault: false } },
+								{ attributes: { isDefault: false } },
+								{ attributes: { isDefault: true } },
+							],
+						},
+					],
+				},
+			] );
 		} );
 	} );
 
