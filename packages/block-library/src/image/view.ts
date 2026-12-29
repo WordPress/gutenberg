@@ -471,10 +471,21 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				if ( state.overlayEnabled ) {
 					if ( event.key === 'Escape' ) {
 						actions.hideLightbox();
-					} else if ( event.key === 'ArrowLeft' ) {
-						actions.showPreviousImage( event );
-					} else if ( event.key === 'ArrowRight' ) {
-						actions.showNextImage( event );
+					} else if (
+						event.key === 'ArrowLeft' ||
+						event.key === 'ArrowRight'
+					) {
+						// Swap the left and right arrows on RTL sites.
+						const [ previousKey, nextKey ] = (
+							getConfig() as LightboxConfig
+						 ).isRTL
+							? [ 'ArrowRight', 'ArrowLeft' ]
+							: [ 'ArrowLeft', 'ArrowRight' ];
+						if ( event.key === previousKey ) {
+							actions.showPreviousImage( event );
+						} else if ( event.key === nextKey ) {
+							actions.showNextImage( event );
+						}
 					} else if ( event.key === 'Tab' ) {
 						const { ref } = getElement();
 						if ( ! ref || event.defaultPrevented ) {
