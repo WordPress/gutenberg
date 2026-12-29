@@ -109,13 +109,25 @@ function expectCentred( state: { cropRect: NormalizedRect } ) {
 	expect( cropRect.y + cropRect.height / 2 ).toBeCloseTo( 0.5, 6 );
 }
 
+// The hook keeps the last image's content, so each render loads a new
+// URL and scans the pixels the test mocks.
+let renders = 0;
+
 function renderCropToContent( image = IMAGE ) {
 	const { result } = renderHook(
 		() => ( { session: useMediaEditor(), ...useCropToContent() } ),
 		{ wrapper: MediaEditorStateProvider }
 	);
-	act( () => result.current.session.setSourceImage( image ) );
-	return { result };
+	const src = `${ ++renders }-${ image.src }`;
+	act( () => result.current.session.setSourceImage( { ...image, src } ) );
+	return { result, src };
+}
+
+/**
+ * Wait for the last pixels the mock gave to be scanned.
+ */
+async function finishScan() {
+	await vi.mocked( loadPixels ).mock.results.at( -1 )?.value;
 }
 
 async function renderReady( image = IMAGE ) {
@@ -128,21 +140,43 @@ async function renderReady( image = IMAGE ) {
 
 describe( 'useCropToContent', () => {
 	beforeEach( () => {
-		vi.mocked( loadPixels ).mockResolvedValue( LOGO );
+		vi.mocked( loadPixels ).mockReset().mockResolvedValue( LOGO );
 	} );
 
-	it( 'offers nothing when the image has no background to remove', async () => {
-		vi.mocked( loadPixels ).mockResolvedValue(
+	it.each( [
+		[
+			'has no transparent border',
 			makePixels( 400, 200, RED, [
-				{ x: 399, y: 199, width: 1, height: 1, c: WHITE },
-			] )
-		);
-		const { result } = renderCropToContent();
+				{ x: 399, y: 199, width: 1, height: 1, c: TRANSPARENT },
+			] ),
+		],
+		[
+			'has a solid colour background',
+			makePixels( 400, 200, WHITE, [ { ...BOUNDS, c: RED } ] ),
+		],
+		[ 'cannot be read', null ],
+	] )( 'offers nothing when the image %s', async ( _, pixels ) => {
+		vi.mocked( loadPixels ).mockResolvedValue( pixels );
+		const { result, src } = renderCropToContent();
 
-		await waitFor( () =>
-			expect( loadPixels ).toHaveBeenCalledWith( 'logo.png' )
-		);
+		await waitFor( () => expect( loadPixels ).toHaveBeenCalledWith( src ) );
+		await act( () => finishScan() );
 		expect( result.current.canCropToContent ).toBe( false );
+	} );
+
+	it( 'reads the pixels once per image', async () => {
+		const { src } = await renderReady();
+
+		// The Crop panel opens again on the same image.
+		const { result } = renderHook(
+			() => ( { session: useMediaEditor(), ...useCropToContent() } ),
+			{ wrapper: MediaEditorStateProvider }
+		);
+		act( () => result.current.session.setSourceImage( { ...IMAGE, src } ) );
+		await waitFor( () =>
+			expect( result.current.canCropToContent ).toBe( true )
+		);
+		expect( loadPixels ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it.each( [
@@ -218,76 +252,82 @@ describe( 'useCropToContent', () => {
 		expect( result.current.session.imageEditor.state ).toEqual( before );
 	} );
 
-	it( 'fits a locked ratio around the content and keeps the ratio', async () => {
+	it( 'is disabled while the aspect ratio is locked', async () => {
 		const { result } = await renderReady();
-		act( () => result.current.session.setAspectRatioValue( '1' ) );
-		await waitFor( () =>
-			expect( result.current.canCropToContent ).toBe( true )
-		);
 
-		act( () => result.current.cropToContent() );
+		// A 2:1 lock keeps the whole image, and all of the content, in
+		// the crop.
+		act( () => result.current.session.setAspectRatioValue( '2' ) );
+		expect( result.current.canCropToContent ).toBe( false );
 
-		const { state } = result.current.session.imageEditor;
-		expect( result.current.session.cropOptions.aspectRatioValue ).toBe(
-			'1'
-		);
-		// A 100x100 square around the 100x60 content, centred on it.
-		expectSize( state, 100, 100 );
-		expectCropCloseTo( getImageEdit( state )?.crop, {
-			x: 0.1,
-			y: 0,
-			width: 0.25,
-			height: 0.5,
-		} );
-		expectCentred( state );
-		await waitFor( () =>
-			expect( result.current.canCropToContent ).toBe( false )
-		);
+		act( () => result.current.session.setAspectRatioValue( '0' ) );
+		expect( result.current.canCropToContent ).toBe( true );
 	} );
 
-	it( 'reads a locked ratio as the turned image shows it', async () => {
+	it( 'never brings back content the crop cuts out', async () => {
 		const { result } = await renderReady();
-		act( () => {
-			result.current.session.imageEditor.snapRotate90( 1 );
-			result.current.session.setAspectRatioValue( '2' );
-		} );
-		await waitFor( () =>
-			expect( result.current.canCropToContent ).toBe( true )
-		);
 
+		// Zoomed in, the crop shows x 133–267: it cuts into the content.
+		act( () => result.current.session.imageEditor.setZoom( 3 ) );
+		expect( result.current.canCropToContent ).toBe( false );
+		const before = result.current.session.imageEditor.state;
 		act( () => result.current.cropToContent() );
+		expect( result.current.session.imageEditor.state ).toBe( before );
 
-		// The turned content shows 60x100; a 2:1 box around it is 200x100.
-		expectSize( result.current.session.imageEditor.state, 200, 100 );
+		// Zooming back out shows all of it again.
+		act( () => result.current.session.imageEditor.setZoom( 1 ) );
+		expect( result.current.canCropToContent ).toBe( true );
 	} );
 
-	it( 'trims a background nested inside the first crop', async () => {
-		const image = {
-			src: 'card.png',
-			naturalWidth: 400,
-			naturalHeight: 300,
-		};
-		vi.mocked( loadPixels ).mockResolvedValue(
-			makePixels( 400, 300, TRANSPARENT, [
-				{ x: 50, y: 40, width: 300, height: 200, c: WHITE },
-				{ x: 120, y: 90, width: 100, height: 60, c: RED },
-			] )
-		);
-		const { result } = await renderReady( image );
+	it( 'trims a crop that still holds all of the content', async () => {
+		const { result } = await renderReady();
 
+		// Zoomed in a little, the crop shows x 36–364 and y 18–182.
+		act( () => result.current.session.imageEditor.setZoom( 1.1 ) );
+		expect( result.current.canCropToContent ).toBe( true );
 		act( () => result.current.cropToContent() );
-		expectSize( result.current.session.imageEditor.state, 300, 200 );
 
-		// Inside the card, its white is the background.
-		await waitFor( () =>
-			expect( result.current.canCropToContent ).toBe( true )
-		);
-		act( () => result.current.cropToContent() );
-		expectSize( result.current.session.imageEditor.state, 100, 60 );
-		await waitFor( () =>
-			expect( result.current.canCropToContent ).toBe( false )
+		expectSize(
+			result.current.session.imageEditor.state,
+			BOUNDS.width,
+			BOUNDS.height
 		);
 	} );
+
+	it.each( [
+		[ 'is disabled', 1, false ],
+		[ 'is offered', 3, true ],
+	] )(
+		'%s for a %ipx border on a large image',
+		async ( _, border, expected ) => {
+			const size = 2400;
+			const data = new Uint8ClampedArray( size * size * 4 );
+			for ( let y = border; y < size - border; y++ ) {
+				for ( let x = border; x < size - border; x++ ) {
+					data[ ( y * size + x ) * 4 + 3 ] = 255;
+				}
+			}
+			vi.mocked( loadPixels ).mockResolvedValue( {
+				data,
+				width: size,
+				height: size,
+			} );
+			const { result, src } = renderCropToContent( {
+				src: 'large.png',
+				naturalWidth: size,
+				naturalHeight: size,
+			} );
+
+			await waitFor( () =>
+				expect( loadPixels ).toHaveBeenCalledWith( src )
+			);
+			await act( () => finishScan() );
+			// A crop this close to the whole image saves no crop at all.
+			await waitFor( () =>
+				expect( result.current.canCropToContent ).toBe( expected )
+			);
+		}
+	);
 
 	it( 'crops tiny content past the zoom limit, centred', async () => {
 		vi.mocked( loadPixels ).mockResolvedValue(

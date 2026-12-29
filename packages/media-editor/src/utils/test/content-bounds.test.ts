@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	getContentBounds,
-	getContentBoundsInRegion,
-	type PixelData,
-} from '../content-bounds';
+import { getContentBounds, type PixelData } from '../content-bounds';
 
 type Rgba = [ number, number, number, number ];
 
@@ -77,201 +73,34 @@ describe( 'getContentBounds', () => {
 		} );
 	} );
 
-	it( 'finds content on a near-white background', () => {
-		const pixels = makePixels(
-			20,
-			10,
-			[ 252, 251, 254, 255 ],
-			[ { x: 0, y: 4, w: 6, h: 3, c: RED } ]
-		);
+	it( 'trims a logo that covers a corner', () => {
+		const pixels = makePixels( 20, 10, TRANSPARENT, [
+			{ x: 0, y: 0, w: 6, h: 5, c: RED },
+		] );
 		expect( getContentBounds( pixels ) ).toEqual( {
 			x: 0,
-			y: 4,
+			y: 0,
 			width: 6,
-			height: 3,
-		} );
-	} );
-
-	it( 'reads JPEG ringing next to the content as white background', () => {
-		const pixels = makePixels( 20, 10, WHITE, [
-			{ x: 4, y: 3, w: 1, h: 4, c: [ 253, 247, 241, 255 ] },
-			{ x: 5, y: 3, w: 6, h: 4, c: RED },
-		] );
-		expect( getContentBounds( pixels ) ).toEqual( {
-			x: 5,
-			y: 3,
-			width: 6,
-			height: 4,
-		} );
-	} );
-
-	it( 'keeps light grey content on a white background', () => {
-		const pixels = makePixels( 20, 10, WHITE, [
-			{ x: 2, y: 2, w: 3, h: 3, c: [ 230, 230, 230, 255 ] },
-			{ x: 8, y: 4, w: 4, h: 4, c: RED },
-		] );
-		expect( getContentBounds( pixels ) ).toEqual( {
-			x: 2,
-			y: 2,
-			width: 10,
-			height: 6,
-		} );
-	} );
-
-	it( 'finds content on a solid colour background', () => {
-		const pixels = makePixels(
-			20,
-			10,
-			[ 30, 90, 200, 255 ],
-			[ { x: 6, y: 2, w: 8, h: 5, c: WHITE } ]
-		);
-		expect( getContentBounds( pixels ) ).toEqual( {
-			x: 6,
-			y: 2,
-			width: 8,
 			height: 5,
 		} );
 	} );
 
-	it( 'finds content on light grey', () => {
-		const pixels = makePixels(
-			20,
-			10,
-			[ 245, 245, 245, 255 ],
-			[ { x: 3, y: 3, w: 4, h: 4, c: RED } ]
-		);
+	it( 'keeps a card on a transparent canvas whole', () => {
+		const pixels = makePixels( 24, 16, TRANSPARENT, [
+			{ x: 8, y: 6, w: 4, h: 3, c: RED },
+			{ x: 3, y: 2, w: 18, h: 12, c: WHITE },
+		] );
 		expect( getContentBounds( pixels ) ).toEqual( {
 			x: 3,
-			y: 3,
-			width: 4,
-			height: 4,
-		} );
-	} );
-
-	it( 'looks only inside the given region, reading its own corners', () => {
-		// A white card on a transparent canvas, with a logo on the card.
-		// `makePixels` paints the first box that covers a pixel.
-		const pixels = makePixels( 20, 12, TRANSPARENT, [
-			{ x: 6, y: 4, w: 5, h: 3, c: RED },
-			{ x: 2, y: 2, w: 16, h: 8, c: WHITE },
-		] );
-		expect( getContentBounds( pixels ) ).toEqual( {
-			x: 2,
 			y: 2,
-			width: 16,
-			height: 8,
-		} );
-		expect(
-			getContentBoundsInRegion(
-				pixels,
-				{
-					x: 2,
-					y: 2,
-					width: 16,
-					height: 8,
-				},
-				getContentBounds( pixels )
-			)
-		).toEqual( { x: 6, y: 4, width: 5, height: 3 } );
-	} );
-
-	it( 'finds the logo on a card whose corners are transparent', () => {
-		// Rounded corners, or the faint rim a resized export leaves around
-		// the card: either way the crop fitted to the card has transparent
-		// corners, with the card a pixel or two in from them.
-		const FAINT_WHITE: Rgba = [ 255, 255, 255, 17 ];
-		const pixels = makePixels( 24, 16, TRANSPARENT, [
-			{ x: 2, y: 2, w: 1, h: 1, c: TRANSPARENT },
-			{ x: 21, y: 2, w: 1, h: 1, c: TRANSPARENT },
-			{ x: 2, y: 13, w: 1, h: 1, c: TRANSPARENT },
-			{ x: 21, y: 13, w: 1, h: 1, c: TRANSPARENT },
-			{ x: 9, y: 6, w: 5, h: 3, c: RED },
-			{ x: 3, y: 3, w: 18, h: 10, c: WHITE },
-			{ x: 2, y: 2, w: 20, h: 12, c: FAINT_WHITE },
-		] );
-		const imageContent = getContentBounds( pixels );
-		expect( imageContent ).toEqual( {
-			x: 2,
-			y: 2,
-			width: 20,
+			width: 18,
 			height: 12,
 		} );
-		expect(
-			getContentBoundsInRegion( pixels, imageContent!, imageContent )
-		).toEqual( { x: 9, y: 6, width: 5, height: 3 } );
 	} );
 
-	it( 'takes a transparent corner beside coloured ones for content', () => {
-		const pixels = makePixels( 20, 12, RED, [
-			{ x: 0, y: 0, w: 4, h: 4, c: TRANSPARENT },
-		] );
-		expect(
-			getContentBoundsInRegion(
-				pixels,
-				{ x: 0, y: 0, width: 20, height: 12 },
-				null
-			)
-		).toBeNull();
-	} );
-
-	it( 'returns the whole content when the region cuts through it', () => {
-		const pixels = makePixels( 20, 10, TRANSPARENT, [
-			{ x: 4, y: 2, w: 8, h: 5, c: RED },
-		] );
-		expect(
-			getContentBoundsInRegion(
-				pixels,
-				{
-					x: 8,
-					y: 0,
-					width: 10,
-					height: 10,
-				},
-				getContentBounds( pixels )
-			)
-		).toEqual( { x: 4, y: 2, width: 8, height: 5 } );
-	} );
-
-	it( 'returns the whole content when the region holds none', () => {
-		const pixels = makePixels( 20, 10, TRANSPARENT, [
-			{ x: 1, y: 2, w: 4, h: 5, c: RED },
-		] );
-		expect(
-			getContentBoundsInRegion(
-				pixels,
-				{
-					x: 10,
-					y: 0,
-					width: 10,
-					height: 10,
-				},
-				getContentBounds( pixels )
-			)
-		).toEqual( { x: 1, y: 2, width: 4, height: 5 } );
-	} );
-
-	it( 'returns null when the region fits its content', () => {
-		const pixels = makePixels( 20, 10, TRANSPARENT, [
-			{ x: 4, y: 2, w: 8, h: 5, c: RED },
-		] );
-		expect(
-			getContentBoundsInRegion(
-				pixels,
-				{
-					x: 4,
-					y: 2,
-					width: 8,
-					height: 5,
-				},
-				getContentBounds( pixels )
-			)
-		).toBeNull();
-	} );
-
-	it( 'leaves an image alone when one corner is not background', () => {
+	it( 'leaves an image on a solid colour background alone', () => {
 		const pixels = makePixels( 20, 10, WHITE, [
 			{ x: 5, y: 3, w: 4, h: 4, c: RED },
-			{ x: 19, y: 9, w: 1, h: 1, c: RED },
 		] );
 		expect( getContentBounds( pixels ) ).toBeNull();
 	} );

@@ -2,12 +2,10 @@ import { Button as WCButton } from '@wordpress/components';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
-	Tooltip,
 } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import {
 	aspectRatio as aspectRatioIcon,
-	crop,
 	getAspectRatioIcon,
 	rotateLeft,
 	rotateRight,
@@ -19,7 +17,6 @@ import {
 import { useMediaEditor } from '../../state';
 import type { AspectRatioPreset } from '../../state/aspect-ratio-presets';
 import { useCropOptions } from '../media-editor/use-crop-options';
-import { useCropToContent } from '../media-editor/use-crop-to-content';
 
 /**
  * Default zoom factor per +/- click. Zooming is geometric, so a fixed
@@ -171,37 +168,6 @@ export default function MediaEditorImageControls( {
 		</>
 	);
 
-	const { canCropToContent, cropToContent } = useCropToContent();
-	// Say why the button is off, unless it is off only while saving.
-	const hasNothingToTrim = ! disabled && ! canCropToContent;
-	const cropToContentButton = (
-		<Tooltip.Root>
-			<Tooltip.Trigger
-				render={
-					<WCButton
-						size="compact"
-						icon={ crop }
-						label={ __( 'Crop to content' ) }
-						description={
-							hasNothingToTrim
-								? __( 'Nothing to trim.' )
-								: undefined
-						}
-						showTooltip={ false }
-						disabled={ disabled || ! canCropToContent }
-						accessibleWhenDisabled
-						onClick={ cropToContent }
-					/>
-				}
-			/>
-			<Tooltip.Popup>
-				{ hasNothingToTrim
-					? __( 'Crop to content: nothing to trim' )
-					: __( 'Crop to content' ) }
-			</Tooltip.Popup>
-		</Tooltip.Root>
-	);
-
 	const aspectRatioDropdown = hasAspectRatioControl ? (
 		<Menu.Root>
 			<Menu.Trigger
@@ -282,36 +248,19 @@ export default function MediaEditorImageControls( {
 						</div>
 					</div>
 				</div>
-				<div className="media-editor-image-controls__transforms">
-					<div
-						className="media-editor-image-controls__group"
-						role="group"
-						aria-label={ __( 'Zoom' ) }
+				<div
+					className="media-editor-image-controls__group"
+					role="group"
+					aria-label={ __( 'Zoom' ) }
+				>
+					<span
+						className="media-editor-image-controls__label"
+						aria-hidden="true"
 					>
-						<span
-							className="media-editor-image-controls__label"
-							aria-hidden="true"
-						>
-							{ __( 'Zoom' ) }
-						</span>
-						<div className="media-editor-image-controls__buttons">
-							{ zoomButtons }
-						</div>
-					</div>
-					<div
-						className="media-editor-image-controls__group"
-						role="group"
-						aria-label={ __( 'Trim' ) }
-					>
-						<span
-							className="media-editor-image-controls__label"
-							aria-hidden="true"
-						>
-							{ __( 'Trim' ) }
-						</span>
-						<div className="media-editor-image-controls__buttons">
-							{ cropToContentButton }
-						</div>
+						{ __( 'Zoom' ) }
+					</span>
+					<div className="media-editor-image-controls__buttons">
+						{ zoomButtons }
 					</div>
 				</div>
 			</div>
@@ -323,7 +272,6 @@ export default function MediaEditorImageControls( {
 			{ rotateButtons }
 			{ flipButtons }
 			{ zoomButtons }
-			{ cropToContentButton }
 			{ aspectRatioDropdown }
 		</div>
 	);

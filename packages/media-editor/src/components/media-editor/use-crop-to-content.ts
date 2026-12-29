@@ -1,36 +1,28 @@
-import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
+import { useCallback, useEffect, useState } from '@wordpress/element';
 import {
+	applyImageEdit,
 	getImageEdit,
 	type Flip,
-	type ImageEditorController,
 	type ImageEditorState,
 	type NormalizedRect,
-	type Size,
 } from '@wordpress/image-editor';
 import { useMediaEditor } from '../../state';
 import {
 	getContentBounds,
-	getContentBoundsInRegion,
 	loadPixels,
 	type PixelBounds,
-	type PixelData,
 } from '../../utils/content-bounds';
 
 interface UseCropToContentReturn {
 	/**
-	 * Whether fitting the crop to the content would change it: the crop
-	 * holds a background to remove and the image sits at a quarter turn.
+	 * Whether a click would remove empty space from the crop: the crop
+	 * holds all of the content and transparent space around it, the
+	 * aspect ratio is free and the image sits at a quarter turn.
 	 */
 	canCropToContent: boolean;
 	/** Fit the crop to the content, in one undo entry. */
 	cropToContent: () => void;
 }
-
-/**
- * How long the crop must hold still, in milliseconds, before the content
- * inside it is looked for again.
- */
-const RESCAN_DELAY = 100;
 
 const FULL_FRAME: NormalizedRect = { x: 0, y: 0, width: 1, height: 1 };
 
@@ -40,28 +32,6 @@ function isQuarterTurn( degrees: number ) {
 
 function getQuarterTurns( degrees: number ) {
 	return ( ( Math.round( degrees / 90 ) % 4 ) + 4 ) % 4;
-}
-
-function getImageSize( image: NonNullable< ImageEditorState[ 'image' ] > ) {
-	return { width: image.naturalWidth, height: image.naturalHeight };
-}
-
-function toFractions( box: PixelBounds, size: Size ): NormalizedRect {
-	return {
-		x: box.x / size.width,
-		y: box.y / size.height,
-		width: box.width / size.width,
-		height: box.height / size.height,
-	};
-}
-
-function toPixels( rect: NormalizedRect, size: Size ): PixelBounds {
-	return {
-		x: rect.x * size.width,
-		y: rect.y * size.height,
-		width: rect.width * size.width,
-		height: rect.height * size.height,
-	};
 }
 
 /**
@@ -89,31 +59,6 @@ function flipRect( rect: NormalizedRect, flip?: Flip ): NormalizedRect {
 }
 
 /**
- * The content's bounds as a crop area in the view the canvas shows, with
- * the image at zoom 1 and no pan, where the view is the image itself.
- *
- * The view turns the image by its rotation and then mirrors it for the
- * flip: the editor applies the flip on screen, after the rotation.
- *
- * @param bounds   The content's bounds, in source pixels.
- * @param size     The image's natural size.
- * @param rotation Clockwise rotation, a multiple of 90 degrees.
- * @param flip     The flip in force.
- * @return The crop area, as fractions of the view.
- */
-export function getContentCropRect(
-	bounds: PixelBounds,
-	size: Size,
-	rotation: number,
-	flip: Flip
-): NormalizedRect {
-	return flipRect(
-		rotateRect( toFractions( bounds, size ), getQuarterTurns( rotation ) ),
-		flip
-	);
-}
-
-/**
  * The part of the image the crop keeps, in source pixels, at a quarter
  * turn. It undoes the edit's rotation and then its flip, the reverse of
  * the order `getImageEdit` applies them in.
@@ -128,189 +73,128 @@ export function getCropSourceRegion(
 	if ( ! edit || ! state.image ) {
 		return null;
 	}
+	const { naturalWidth, naturalHeight } = state.image;
 	const turns = getQuarterTurns( edit.rotation ?? 0 );
-	return toPixels(
-		flipRect( rotateRect( edit.crop ?? FULL_FRAME, 4 - turns ), edit.flip ),
-		getImageSize( state.image )
+	const rect = flipRect(
+		rotateRect( edit.crop ?? FULL_FRAME, 4 - turns ),
+		edit.flip
 	);
-}
-
-/**
- * A region rounded to whole pixels and kept inside the image, to scan.
- *
- * @param region The region, in source pixels.
- * @param pixels The image's pixels.
- * @return The region on the pixel grid.
- */
-function snapToPixelGrid( region: PixelBounds, pixels: PixelData ) {
-	const left = Math.max( 0, Math.round( region.x ) );
-	const top = Math.max( 0, Math.round( region.y ) );
-	const right = Math.min(
-		pixels.width,
-		Math.round( region.x + region.width )
-	);
-	const bottom = Math.min(
-		pixels.height,
-		Math.round( region.y + region.height )
-	);
-	return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
-/**
- * The locked ratio as the image lies. The editor locks width / height as
- * the turned image shows it, so a quarter turn inverts it.
- *
- * @param state The editor state.
- * @return The ratio, or `undefined` for none.
- */
-function getSourceAspectRatio( state: ImageEditorState ) {
-	const { aspectRatio, rotation } = state;
-	return aspectRatio && getQuarterTurns( rotation ) % 2 === 1
-		? 1 / aspectRatio
-		: aspectRatio;
-}
-
-/**
- * The box to crop to: the content's bounds, or with a ratio locked the
- * smallest box of that ratio that holds them, centred on the content and
- * kept inside the image. Content wider than the image allows at that
- * ratio gets the largest box of the ratio.
- *
- * @param bounds      The content's bounds, in source pixels.
- * @param size        The image's natural size.
- * @param aspectRatio Locked width / height in source pixels, as the image
- *                    lies, or `undefined` for none.
- * @return The box, in source pixels.
- */
-export function fitContentToRatio(
-	bounds: PixelBounds,
-	size: Size,
-	aspectRatio: number | undefined
-): PixelBounds {
-	if ( ! aspectRatio || aspectRatio <= 0 ) {
-		return bounds;
-	}
-	let width = Math.max( bounds.width, bounds.height * aspectRatio );
-	let height = width / aspectRatio;
-	if ( width > size.width ) {
-		width = size.width;
-		height = width / aspectRatio;
-	}
-	if ( height > size.height ) {
-		height = size.height;
-		width = height * aspectRatio;
-	}
-	const clamp = ( value: number, max: number ) =>
-		Math.min( Math.max( value, 0 ), max );
 	return {
-		x: clamp( bounds.x + ( bounds.width - width ) / 2, size.width - width ),
-		y: clamp(
-			bounds.y + ( bounds.height - height ) / 2,
-			size.height - height
-		),
-		width,
-		height,
+		x: rect.x * naturalWidth,
+		y: rect.y * naturalHeight,
+		width: rect.width * naturalWidth,
+		height: rect.height * naturalHeight,
 	};
 }
 
-function isSameBox( a: PixelBounds, b: PixelBounds ) {
-	// Half a pixel: closer than that, the saved image would not change.
+// Half a pixel: closer than that, the saved image would not change.
+const PIXEL_TOLERANCE = 0.5;
+
+/**
+ * Whether the region holds all of the content, and empty space besides.
+ *
+ * @param region  The part of the image the crop keeps, in source pixels.
+ * @param content The content's bounds, in source pixels.
+ */
+function hasSpaceAroundContent( region: PixelBounds, content: PixelBounds ) {
+	const gaps = [
+		content.x - region.x,
+		content.y - region.y,
+		region.x + region.width - ( content.x + content.width ),
+		region.y + region.height - ( content.y + content.height ),
+	];
 	return (
-		Math.abs( a.x - b.x ) < 0.5 &&
-		Math.abs( a.y - b.y ) < 0.5 &&
-		Math.abs( a.x + a.width - ( b.x + b.width ) ) < 0.5 &&
-		Math.abs( a.y + a.height - ( b.y + b.height ) ) < 0.5
+		gaps.every( ( gap ) => gap > -PIXEL_TOLERANCE ) &&
+		gaps.some( ( gap ) => gap >= PIXEL_TOLERANCE )
 	);
 }
 
 /**
- * Where "Crop to content" would put the crop, given the current one.
+ * The editor state "Crop to content" would leave: the crop fitted to the
+ * content, centred and filling the view, as `applyImageEdit` places it.
  *
- * @param pixels       The image's pixels.
- * @param imageContent The whole image's content, from `getContentBounds`.
- * @param state        The editor state.
- * @return The box to crop to, in source pixels, or `null` when it would
- *         not change the crop, or the image sits at a fine rotation.
+ * A click only ever removes empty space, so there is none when the crop
+ * cuts into the content or fits it already, when the aspect ratio is
+ * locked, or at a fine rotation. Nor is there when the new crop is so
+ * close to the whole image that `getImageEdit` leaves it out, as Save
+ * would then have no crop to send.
+ *
+ * @param content The image's content, from `getContentBounds`.
+ * @param state   The editor state.
+ * @return The state, or `null` when a click would change nothing.
  */
-export function getCropToContentTarget(
-	pixels: PixelData,
-	imageContent: PixelBounds | null,
+export function getCropToContentState(
+	content: PixelBounds | null,
 	state: ImageEditorState
-): PixelBounds | null {
+): ImageEditorState | null {
+	const { image } = state;
+	if (
+		! content ||
+		! image ||
+		state.aspectRatio ||
+		! isQuarterTurn( state.rotation )
+	) {
+		return null;
+	}
+	const edit = getImageEdit( state );
 	const region = getCropSourceRegion( state );
-	if ( ! region || ! state.image || ! isQuarterTurn( state.rotation ) ) {
+	if ( ! edit || ! region || ! hasSpaceAroundContent( region, content ) ) {
 		return null;
 	}
-	const bounds = getContentBoundsInRegion(
-		pixels,
-		snapToPixelGrid( region, pixels ),
-		imageContent
+	const turns = getQuarterTurns( edit.rotation ?? 0 );
+	const crop = rotateRect(
+		flipRect(
+			{
+				x: content.x / image.naturalWidth,
+				y: content.y / image.naturalHeight,
+				width: content.width / image.naturalWidth,
+				height: content.height / image.naturalHeight,
+			},
+			edit.flip
+		),
+		turns
 	);
-	if ( ! bounds ) {
+	const result = applyImageEdit( state, { ...edit, crop }, { strict: true } );
+	if ( ! ( 'state' in result ) || ! getImageEdit( result.state )?.crop ) {
 		return null;
 	}
-	const target = fitContentToRatio(
-		bounds,
-		getImageSize( state.image ),
-		getSourceAspectRatio( state )
-	);
-	return isSameBox( target, region ) ? null : target;
+	return result.state;
 }
 
 /**
- * Put the crop on an area of the view and leave it at rest the way a
- * resize settles it: centred and scaled up, with zoom and pan holding the
- * area under it. The canvas magnifies around the centre, so an
- * off-centre crop would drift off screen.
- *
- * @param imageEditor The image editor's controller.
- * @param rect        The area, as fractions of the view at zoom 1.
+ * The last image's content, so the scan runs once per image however often
+ * the Crop panel opens. Only the box is kept; the pixels are let go.
  */
-export function placeCropAtRest(
-	imageEditor: ImageEditorController,
-	rect: NormalizedRect
-) {
-	// Show the whole image, so the view is the image itself.
-	imageEditor.setCropRect( FULL_FRAME );
-	imageEditor.setZoom( 1 );
-	imageEditor.setPan( { x: 0, y: 0 } );
+let lastScan: { src: string; content: Promise< PixelBounds | null > } | null =
+	null;
 
-	const scale = Math.min(
-		1 / Math.max( rect.width, rect.height ),
-		imageEditor.maxZoom
-	);
-	const width = rect.width * scale;
-	const height = rect.height * scale;
-	imageEditor.setCropRect( {
-		x: ( 1 - width ) / 2,
-		y: ( 1 - height ) / 2,
-		width,
-		height,
-	} );
-	imageEditor.setZoom( scale );
-	imageEditor.setPan( {
-		x: ( 0.5 - ( rect.x + rect.width / 2 ) ) * scale,
-		y: ( 0.5 - ( rect.y + rect.height / 2 ) ) * scale,
-	} );
+function findContent( src: string ) {
+	if ( lastScan?.src !== src ) {
+		lastScan = {
+			src,
+			content: loadPixels( src )
+				.then( ( pixels ) =>
+					pixels ? getContentBounds( pixels ) : null
+				)
+				.catch( () => null ),
+		};
+	}
+	return lastScan.content;
 }
 
 /**
- * Finds the content inside the crop, and fits the crop to it on request:
- * the smallest crop that holds everything but a transparent or solid
- * colour background, as the "Crop to content" button offers. Looking
- * inside the crop rather than the whole image lets a second click trim a
- * background nested inside the first one, such as a card on a
- * transparent canvas.
+ * Finds the image's content once it loads, and fits the crop to it on
+ * request: the smallest crop that holds everything but a fully transparent
+ * border, as the "Crop to content" button offers.
  */
 export function useCropToContent(): UseCropToContentReturn {
 	const { imageEditor, beginGesture, endGesture } = useMediaEditor();
 	const { state } = imageEditor;
-	const image = state.image;
-	const src = image?.src;
+	const src = state.image?.src;
 
-	const [ loaded, setLoaded ] = useState< {
+	const [ found, setFound ] = useState< {
 		src: string;
-		pixels: PixelData | null;
+		content: PixelBounds | null;
 	} | null >( null );
 
 	useEffect( () => {
@@ -318,82 +202,35 @@ export function useCropToContent(): UseCropToContentReturn {
 			return;
 		}
 		let isCurrent = true;
-		loadPixels( src )
-			.catch( () => null )
-			.then( ( pixels ) => {
-				if ( isCurrent ) {
-					setLoaded( { src, pixels } );
-				}
-			} );
+		findContent( src ).then( ( content ) => {
+			if ( isCurrent ) {
+				setFound( { src, content } );
+			}
+		} );
 		return () => {
 			isCurrent = false;
 		};
 	}, [ src ] );
 
-	const pixels = loaded && loaded.src === src ? loaded.pixels : null;
-	const imageContent = useMemo(
-		() => ( pixels ? getContentBounds( pixels ) : null ),
-		[ pixels ]
-	);
-
-	// Whether the button is enabled follows the crop after it holds still,
-	// so a drag does not scan the image on every move. Until then the last
-	// answer stands, so the button does not flicker; a click always checks
-	// the crop as it is.
-	const [ canCrop, setCanCrop ] = useState< {
-		pixels: PixelData;
-		value: boolean;
-	} | null >( null );
-	useEffect( () => {
-		if ( ! pixels || ! imageContent ) {
-			return;
-		}
-		const timeout = setTimeout( () => {
-			const value = !! getCropToContentTarget(
-				pixels,
-				imageContent,
-				state
-			);
-			setCanCrop( ( previous ) =>
-				previous?.pixels === pixels && previous.value === value
-					? previous
-					: { pixels, value }
-			);
-		}, RESCAN_DELAY );
-		return () => clearTimeout( timeout );
-	}, [ pixels, imageContent, state ] );
-
-	const canCropToContent =
-		isQuarterTurn( state.rotation ) &&
-		canCrop?.pixels === pixels &&
-		canCrop.value;
+	const content = found && found.src === src ? found.content : null;
+	const canCropToContent = !! getCropToContentState( content, state );
 
 	const cropToContent = useCallback( () => {
-		const target =
-			pixels && getCropToContentTarget( pixels, imageContent, state );
-		if ( ! target || ! image ) {
+		const next = getCropToContentState( content, state );
+		if ( ! next ) {
 			return;
 		}
 		beginGesture();
-		placeCropAtRest(
-			imageEditor,
-			getContentCropRect(
-				target,
-				getImageSize( image ),
-				state.rotation,
-				state.flip
-			)
-		);
+		// Show the whole image first, so no step on the way is held back
+		// by the crop or the zoom it replaces.
+		imageEditor.setCropRect( FULL_FRAME );
+		imageEditor.setZoom( 1 );
+		imageEditor.setPan( { x: 0, y: 0 } );
+		imageEditor.setCropRect( next.cropRect );
+		imageEditor.setZoom( next.zoom );
+		imageEditor.setPan( next.pan );
 		endGesture();
-	}, [
-		pixels,
-		imageContent,
-		state,
-		image,
-		imageEditor,
-		beginGesture,
-		endGesture,
-	] );
+	}, [ content, state, imageEditor, beginGesture, endGesture ] );
 
 	return { canCropToContent, cropToContent };
 }

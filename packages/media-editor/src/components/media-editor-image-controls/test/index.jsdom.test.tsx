@@ -1,17 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useEffect, useState } from '@wordpress/element';
 import MediaEditorImageControls from '..';
 import type { MediaEditorImageControlsProps } from '..';
 import { MediaEditorStateProvider, useMediaEditor } from '../../../state';
-import { useCropToContent } from '../../media-editor/use-crop-to-content';
-
-vi.mock( import( '../../media-editor/use-crop-to-content' ), () => ( {
-	useCropToContent: vi.fn( () => ( {
-		canCropToContent: false,
-		cropToContent: () => {},
-	} ) ),
-} ) );
 
 function setup(
 	props: MediaEditorImageControlsProps = {},
@@ -192,76 +184,5 @@ describe( 'MediaEditorImageControls', () => {
 		expect(
 			screen.queryByRole( 'button', { name: 'Aspect ratio' } )
 		).not.toBeInTheDocument();
-	} );
-
-	describe( 'Crop to content', () => {
-		const cropToContent = vi.fn();
-
-		beforeEach( () => {
-			cropToContent.mockClear();
-			vi.mocked( useCropToContent ).mockReturnValue( {
-				canCropToContent: true,
-				cropToContent,
-			} );
-		} );
-
-		it.each( [
-			[ 'the flat row', {} ],
-			[ 'the labelled groups', { withLabels: true } ],
-		] )( 'crops to the content from %s', ( _, props ) => {
-			setup( props );
-
-			fireEvent.click(
-				screen.getByRole( 'button', { name: 'Crop to content' } )
-			);
-
-			expect( cropToContent ).toHaveBeenCalledOnce();
-		} );
-
-		it( 'sits in a Trim group beside Zoom', () => {
-			setup( { withLabels: true } );
-
-			expect(
-				screen.getByRole( 'group', { name: 'Trim' } ).contains(
-					screen.getByRole( 'button', {
-						name: 'Crop to content',
-					} )
-				)
-			).toBe( true );
-		} );
-
-		it( 'is greyed out when there is nothing to crop', () => {
-			vi.mocked( useCropToContent ).mockReturnValue( {
-				canCropToContent: false,
-				cropToContent,
-			} );
-			setup( { withLabels: true } );
-
-			const button = screen.getByRole( 'button', {
-				name: 'Crop to content',
-			} );
-			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
-			expect( button ).toHaveAccessibleDescription( 'Nothing to trim.' );
-			fireEvent.click( button );
-			expect( cropToContent ).not.toHaveBeenCalled();
-		} );
-
-		it( 'is greyed out while saving, without saying nothing is left', () => {
-			setup( { withLabels: true, disabled: true } );
-
-			const button = screen.getByRole( 'button', {
-				name: 'Crop to content',
-			} );
-			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
-			expect( button ).not.toHaveAccessibleDescription();
-		} );
-
-		it( 'has no description when there is something to trim', () => {
-			setup( { withLabels: true } );
-
-			expect(
-				screen.getByRole( 'button', { name: 'Crop to content' } )
-			).not.toHaveAccessibleDescription();
-		} );
 	} );
 } );
