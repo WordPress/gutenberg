@@ -147,11 +147,11 @@ export default function UploadProgressSnackbar() {
 		};
 	}, [ removeNotice ] );
 
-	// An image that uploaded without all of its image sizes counts as
-	// uploaded, so nothing above reports it. One snackbar covers every warning
-	// added since it was last dismissed, so a gallery on a full site does not
-	// stack one per image. Starting at the current length keeps a remount from
-	// bringing back warnings that were already shown.
+	// An image that uploaded without all of its image sizes, or as HEIC,
+	// counts as uploaded, so nothing above reports it. One snackbar covers
+	// every warning added since it was last dismissed, so a gallery on a full
+	// site does not stack one per image. Starting at the current length keeps
+	// a remount from bringing back warnings that were already shown.
 	const handledWarningsRef = useRef( warnings.length );
 	useEffect( () => {
 		const added = warnings.slice( handledWarningsRef.current ) as Array< {
@@ -168,28 +168,54 @@ export default function UploadProgressSnackbar() {
 
 		let message = added[ 0 ].message;
 		if ( count > 1 ) {
-			const isOutOfStorage = added.every(
-				( { code } ) => code === ErrorCode.STORAGE_LIMIT_REACHED
-			);
-			message = isOutOfStorage
-				? sprintf(
-						/* translators: %d: number of images */
-						_n(
-							'%d image was uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
-							'%d images were uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
-							count
-						),
+			const isUnconvertedHeic = ( { code }: { code: string } ) =>
+				code === ErrorCode.HEIC_DECODE_ERROR;
+
+			if ( added.every( isUnconvertedHeic ) ) {
+				message = sprintf(
+					/* translators: %d: number of photos */
+					_n(
+						'%d photo was uploaded, but may not display in most browsers.',
+						'%d photos were uploaded, but may not display in most browsers.',
 						count
-					)
-				: sprintf(
-						/* translators: %d: number of images */
-						_n(
-							'%d image was uploaded, but some of the image sizes could not be saved.',
-							'%d images were uploaded, but some of the image sizes could not be saved.',
-							count
-						),
+					),
+					count
+				);
+			} else if ( added.some( isUnconvertedHeic ) ) {
+				message = sprintf(
+					/* translators: %d: number of images */
+					_n(
+						'%d image was uploaded, but may not display correctly.',
+						'%d images were uploaded, but may not display correctly.',
 						count
-					);
+					),
+					count
+				);
+			} else if (
+				added.every(
+					( { code } ) => code === ErrorCode.STORAGE_LIMIT_REACHED
+				)
+			) {
+				message = sprintf(
+					/* translators: %d: number of images */
+					_n(
+						'%d image was uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
+						'%d images were uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
+						count
+					),
+					count
+				);
+			} else {
+				message = sprintf(
+					/* translators: %d: number of images */
+					_n(
+						'%d image was uploaded, but some of the image sizes could not be saved.',
+						'%d images were uploaded, but some of the image sizes could not be saved.',
+						count
+					),
+					count
+				);
+			}
 		}
 
 		createNotice( 'warning', message, {

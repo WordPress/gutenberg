@@ -1,5 +1,6 @@
 import {
 	type BatchId,
+	isVideoProcessingOperation,
 	OperationType,
 	type QueueItem,
 	type QueueItemId,
@@ -35,7 +36,8 @@ export function getFailureCount( state: State ): number {
 }
 
 /**
- * Returns the uploads that succeeded without all of their sub-sizes.
+ * Returns the uploads that succeeded without all of their sub-sizes, or in a
+ * format most browsers cannot display.
  *
  * The list only ever grows, so consumers keep track of how many they have
  * already handled.
@@ -152,18 +154,37 @@ export function getActiveImageProcessingCount( state: State ): number {
 }
 
 /**
+ * Determines whether an attachment being uploaded is the still frame of an
+ * image sequence whose motion is still being converted.
+ *
+ * @param state        Upload state.
+ * @param attachmentId Attachment ID.
+ *
+ * @return Whether an image sequence is being uploaded for the attachment.
+ */
+export function isUploadingImageSequence(
+	state: State,
+	attachmentId: number
+): boolean {
+	return state.queue.some(
+		( item ) =>
+			!! item.heicSequenceFile && item.attachment?.id === attachmentId
+	);
+}
+
+/**
  * Returns the number of items currently performing video processing operations.
  *
- * This counts items whose current operation is TranscodeGif,
- * used to enforce the video processing concurrency limit (1 at a time).
+ * This counts items whose current operation encodes video, used to enforce the
+ * video processing concurrency limit (1 at a time).
  *
  * @param state Upload state.
  *
  * @return Number of items currently processing video.
  */
 export function getActiveVideoProcessingCount( state: State ): number {
-	return state.queue.filter(
-		( item ) => item.currentOperation === OperationType.TranscodeGif
+	return state.queue.filter( ( item ) =>
+		isVideoProcessingOperation( item.currentOperation )
 	).length;
 }
 
@@ -190,8 +211,8 @@ export function getPendingImageProcessing( state: State ): QueueItem[] {
 }
 
 /**
- * Returns items waiting for video processing (next operation is TranscodeGif
- * but not yet started).
+ * Returns items waiting for video processing (next operation encodes video but
+ * has not yet started).
  *
  * @param state Upload state.
  *
@@ -203,8 +224,8 @@ export function getPendingVideoProcessing( state: State ): QueueItem[] {
 			? item.operations[ 0 ][ 0 ]
 			: item.operations?.[ 0 ];
 		return (
-			nextOperation === OperationType.TranscodeGif &&
-			item.currentOperation !== OperationType.TranscodeGif
+			isVideoProcessingOperation( nextOperation ) &&
+			! isVideoProcessingOperation( item.currentOperation )
 		);
 	} );
 }

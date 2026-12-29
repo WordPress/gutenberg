@@ -3,6 +3,7 @@ import { isBlobURL } from '@wordpress/blob';
 import {
 	Spinner as WCSpinner,
 	Placeholder,
+	ToolbarButton,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
@@ -12,6 +13,7 @@ import {
 	InspectorControls,
 	MediaPlaceholder,
 	MediaReplaceFlow,
+	store as blockEditorStore,
 	useBlockProps,
 	useBlockEditingMode,
 	__experimentalUseBorderProps as useBorderProps,
@@ -21,12 +23,14 @@ import {
 import { useReducedMotion, useRefEffect } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { inertValue } from '@wordpress/react-inert-value';
-import { useDispatch } from '@wordpress/data';
-import { video as icon } from '@wordpress/icons';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { image as imageIcon, video as icon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { store as coreStore } from '@wordpress/core-data';
+import { createBlock } from '@wordpress/blocks';
 import { getFilename, prependHTTPS } from '@wordpress/url';
 import type { BlockEditProps } from '@wordpress/blocks';
-import type { ReactNode } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import {
 	useTemporaryURL,
@@ -38,7 +42,17 @@ import TracksEditor from './tracks-editor';
 import Tracks from './tracks';
 import { Caption } from '../utils/caption';
 import PosterImage from '../utils/poster-image';
+import {
+	getCarriedMotionConversionAttributes,
+	isConvertedImageSequence,
+} from '../utils/motion-companion';
+import {
+	handleLivePhotoEvent,
+	isLivePhoto as hasLivePhotoPlayback,
+} from './live-photo';
+import LivePhotoStillFrame from './live-photo-still-frame';
 import type { MediaVideo, VideoAttributes } from './types';
+import type { ImageMedia } from '../image/types';
 import { MediaControl } from '../utils/media-control';
 
 const ALLOWED_MEDIA_TYPES = [ 'video' ];
@@ -47,6 +61,7 @@ function VideoEdit( {
 	isSelected: isSingleSelected,
 	attributes,
 	className,
+	clientId,
 	setAttributes,
 	insertBlocksAfter,
 	onReplace,
@@ -100,6 +115,51 @@ function VideoEdit( {
 		},
 		[ poster, prefersReducedMotion ]
 	);
+
+	/*
+	 * A Live photo plays a companion video of an image attachment, so this
+	 * block can be turned back into the still image it was converted from.
+	 * The companion also tells it apart from an ordinary video that plays the
+	 * same way. Both need the attachment record, which only resolves
+	 * asynchronously — hence a dedicated control rather than a block-switcher
+	 * transform, which has to decide synchronously whether it applies.
+	 */
+	const mayBeLivePhoto = hasLivePhotoPlayback( attributes );
+	const attachment = useSelect(
+		( select ) =>
+			mayBeLivePhoto && id && isSingleSelected
+				? select( coreStore ).getEntityRecord(
+						'postType',
+						'attachment',
+						id,
+						{ context: 'view' }
+					)
+				: null,
+		[ mayBeLivePhoto, id, isSingleSelected ]
+	) as ImageMedia | null | undefined;
+	const stillImage = isConvertedImageSequence( attachment )
+		? attachment
+		: undefined;
+	const isLivePhoto = mayBeLivePhoto && !! stillImage;
+
+	// A Live photo plays on hover, keyboard focus, or tap, as on the front end.
+	function onLivePhotoEvent( event: SyntheticEvent< HTMLVideoElement > ) {
+		handleLivePhotoEvent(
+			event.currentTarget,
+			event.type,
+			( event.nativeEvent as PointerEvent ).pointerType
+		);
+	}
+
+	const livePhotoProps = isLivePhoto
+		? {
+				onPointerEnter: onLivePhotoEvent,
+				onPointerLeave: onLivePhotoEvent,
+				onFocus: onLivePhotoEvent,
+				onBlur: onLivePhotoEvent,
+				onClick: onLivePhotoEvent,
+			}
+		: undefined;
 
 	// TODO: Whether the video was obtained from the media library or was provided by URL, obtain the `videoWidth` and `videoHeight` of the video once its metadata has loaded and persist in the block attributes.
 	function onSelectVideo( media?: MediaVideo ) {
@@ -164,6 +224,26 @@ function VideoEdit( {
 	const { createErrorNotice } = useDispatch( noticesStore );
 	function onUploadError( message: string ) {
 		createErrorNotice( message, { type: 'snackbar' } );
+	}
+
+	const { replaceBlocks } = useDispatch( blockEditorStore );
+
+	function convertToStillImage() {
+		if ( ! stillImage ) {
+			return;
+		}
+		replaceBlocks(
+			clientId,
+			createBlock( 'core/image', {
+				...getCarriedMotionConversionAttributes( attributes ),
+				id,
+				// Show the frame the Live photo rests on, which the author may
+				// have picked from the motion.
+				url: poster || stillImage.source_url,
+				alt: stillImage.alt_text,
+				caption: attributes.caption,
+			} )
+		);
 	}
 
 	// Much of this description is duplicated from MediaPlaceholder.
@@ -276,14 +356,25 @@ function VideoEdit( {
 	return (
 		<>
 			{ isSingleSelected && (
-				<BlockControls>
-					<TracksEditor
-						tracks={ tracks }
-						onChange={ ( newTracks ) => {
-							setAttributes( { tracks: newTracks } );
-						} }
-					/>
-				</BlockControls>
+				<>
+					<BlockControls>
+						<TracksEditor
+							tracks={ tracks }
+							onChange={ ( newTracks ) => {
+								setAttributes( { tracks: newTracks } );
+							} }
+						/>
+					</BlockControls>
+					{ isLivePhoto && (
+						<BlockControls group="other">
+							<ToolbarButton
+								icon={ imageIcon }
+								label={ __( 'Display as still image' ) }
+								onClick={ convertToStillImage }
+							/>
+						</BlockControls>
+					) }
+				</>
 			) }
 			{ mediaToolbar }
 			{ mediaInspectorPanel }
@@ -307,15 +398,33 @@ function VideoEdit( {
 						setAttributes={ setAttributes }
 						attributes={ attributes }
 					/>
-					<PosterImage
-						poster={ poster }
-						onChange={ ( posterImage ) =>
-							setAttributes( {
-								poster: posterImage?.url as string | undefined,
-							} )
-						}
-					/>
+					{ ! isLivePhoto && (
+						<PosterImage
+							poster={ poster }
+							onChange={ ( posterImage ) =>
+								setAttributes( {
+									poster: posterImage?.url as
+										string | undefined,
+								} )
+							}
+						/>
+					) }
 				</ToolsPanel>
+				{ /* A Live photo's poster is a frame of its own motion. */ }
+				{ isLivePhoto &&
+					!! id &&
+					!! src &&
+					!! stillImage?.source_url && (
+						<LivePhotoStillFrame
+							src={ src }
+							poster={ poster }
+							attachmentId={ id }
+							stillUrl={ stillImage.source_url }
+							onChange={ ( newPoster ) =>
+								setAttributes( { poster: newPoster } )
+							}
+						/>
+					) }
 			</InspectorControls>
 			<figure { ...blockProps }>
 				<video
@@ -329,6 +438,7 @@ function VideoEdit( {
 					loop={ loop }
 					muted={ muted }
 					playsInline={ playsInline }
+					{ ...livePhotoProps }
 					width={ width }
 					height={ height }
 					style={

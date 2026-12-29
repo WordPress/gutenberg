@@ -21,12 +21,18 @@ figure.wp-block-image:not(.wp-block) {
 	// centered spinner lands on the image. A preview narrower than the content
 	// width (e.g. a small animated GIF being transcoded to a video) otherwise
 	// leaves the spinner off to one side. Wide and full alignments keep their
-	// own width.
+	// own width, and the placeholder has no width of its own to hug.
 	// The media editor swap state marks the img rather than the figure (its
 	// state lives alongside the img's load handlers), hence the :has() variant.
-	&.is-transient:not(.alignwide):not(.alignfull),
+	&.is-transient:not(.alignwide):not(.alignfull):not(.is-becoming-live-photo):not(:has(.wp-block-image__placeholder)),
 	&:has(img.is-swapping-media):not(.alignwide):not(.alignfull) {
 		width: fit-content;
+	}
+
+	// Match the width of the Video block that replaces the still once its
+	// motion is converted, so a small photo does not jump in size.
+	&.is-becoming-live-photo img {
+		width: 100%;
 	}
 
 	.is-applying img,
@@ -113,6 +119,14 @@ figure.wp-block-image:not(.wp-block) {
 			display: table-caption;
 			caption-side: bottom;
 		}
+	}
+}
+
+// `display: table` shrinks to the content, which here should fill the width.
+.wp-block[data-align="center"] > .wp-block-image {
+	&.is-becoming-live-photo,
+	&:has(> .wp-block-image__placeholder) {
+		width: 100%;
 	}
 }
 

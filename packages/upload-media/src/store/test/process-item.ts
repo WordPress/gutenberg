@@ -18,7 +18,12 @@ import {
 } from 'vitest';
 import { createRegistry } from '@wordpress/data';
 import { store as uploadStore } from '..';
-import { ItemStatus, OperationType } from '../types';
+import {
+	ItemStatus,
+	OperationType,
+	type Attachment,
+	type Settings,
+} from '../types';
 import { unlock } from '../../lock-unlock';
 import { vipsResizeImage } from '../utils';
 
@@ -195,6 +200,61 @@ describe( 'processItem re-entrancy', () => {
 		await unlock( registry.dispatch( uploadStore ) ).resumeQueue();
 
 		expect( mediaUpload ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	describe( 'HEIC attachments', () => {
+		const heicAttachment = {
+			id: 7,
+			url: 'https://example.com/live-photo.heic',
+		} as Attachment;
+		const mediaUpload: Settings[ 'mediaUpload' ] = ( { onFileChange } ) =>
+			onFileChange?.( [ heicAttachment ] );
+
+		it( 'reports a HEIC attachment once nothing more will replace it', async () => {
+			unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+				mediaUpload,
+			} );
+
+			const onChange = vi.fn();
+			await unlock( registry.dispatch( uploadStore ) ).addItem( {
+				file: jpegFile,
+				onChange,
+				operations: [ OperationType.Upload ],
+			} );
+
+			await vi.waitFor( () =>
+				expect( onChange ).toHaveBeenCalledWith( [
+					expect.objectContaining( heicAttachment ),
+				] )
+			);
+		} );
+
+		it( 'withholds a HEIC attachment that finalizing replaces', async () => {
+			const jpegUrl = 'https://example.com/live-photo.jpg';
+			unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+				mediaUpload,
+				mediaFinalize: async () => ( {
+					...heicAttachment,
+					url: jpegUrl,
+				} ),
+			} );
+
+			const onChange = vi.fn();
+			await unlock( registry.dispatch( uploadStore ) ).addItem( {
+				file: jpegFile,
+				onChange,
+				operations: [ OperationType.Upload, OperationType.Finalize ],
+			} );
+
+			await vi.waitFor( () =>
+				expect( onChange ).toHaveBeenCalledWith( [
+					expect.objectContaining( { url: jpegUrl } ),
+				] )
+			);
+			expect( onChange ).not.toHaveBeenCalledWith( [
+				expect.objectContaining( heicAttachment ),
+			] );
+		} );
 	} );
 
 	describe( 'retries', () => {

@@ -390,6 +390,40 @@ describe( 'UploadProgressSnackbar', () => {
 		);
 	} );
 
+	it.each( [
+		[
+			'photos that may not display',
+			[ 'HEIC_DECODE_ERROR', 'HEIC_DECODE_ERROR' ],
+			'2 photos were uploaded, but may not display in most browsers.',
+		],
+		[
+			'uploads with different problems',
+			[ 'HEIC_DECODE_ERROR', 'GENERAL' ],
+			'2 images were uploaded, but may not display correctly.',
+		],
+	] )( 'counts %s in one warning', ( _description, codes, message ) => {
+		mockQueue( [] );
+		const { rerender } = render( <UploadProgressSnackbar /> );
+
+		mockQueue(
+			[],
+			0,
+			codes.map( ( code, index ) => ( {
+				id: `item-${ index }`,
+				code,
+				message: `Warning ${ index }`,
+			} ) )
+		);
+		rerender( <UploadProgressSnackbar /> );
+
+		expect( mockCreateNotice ).toHaveBeenCalledTimes( 1 );
+		expect( mockCreateNotice ).toHaveBeenCalledWith(
+			'warning',
+			message,
+			expect.objectContaining( { id: 'upload-warning' } )
+		);
+	} );
+
 	it( 'starts the count again once the warning is dismissed', () => {
 		const warnings = [ 'a', 'b', 'c' ].map( ( id ) => ( {
 			id,
