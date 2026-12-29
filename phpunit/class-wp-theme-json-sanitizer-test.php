@@ -409,6 +409,33 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @dataProvider data_css_that_is_not_a_string
+	 *
+	 * @param array $path Path to the `css` value.
+	 */
+	public function test_css_that_is_not_a_string_is_reported_and_kept( $path ) {
+		$css        = array( 'body { margin: 0 }' );
+		$theme_json = array( 'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA );
+		_wp_array_set( $theme_json, $path, $css );
+		$diagnostics = gutenberg_validate_theme_json( $theme_json );
+		$raw_data    = ( new WP_Theme_JSON_Gutenberg( $theme_json ) )->get_raw_data();
+
+		$this->assertCount( 1, $diagnostics );
+		$this->assertSame( array( 'theme_json_expected_string', $path ), array( $diagnostics[0]['code'], $diagnostics[0]['path'] ) );
+		$this->assertSame( $css, _wp_array_get( $raw_data, $path ) );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public function data_css_that_is_not_a_string() {
+		return array(
+			'root styles'      => array( array( 'styles', 'css' ) ),
+			'styles for block' => array( array( 'styles', 'blocks', 'core/button', 'css' ) ),
+		);
+	}
+
+	/**
 	 * @dataProvider data_nested_objects
 	 *
 	 * @param array $theme_json Structure that contains a PHP object.

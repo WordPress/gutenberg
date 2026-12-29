@@ -419,6 +419,12 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 				continue;
 			}
 
+			// Report the value but keep it, because removing it would change the output for existing sites.
+			if ( 'css' === $key && ! is_string( $value ) ) {
+				self::add_diagnostic( 'theme_json_expected_string', $key_path );
+				continue;
+			}
+
 			if ( is_array( $schema[ $key ] ) ) {
 				if ( ! is_array( $value ) ) {
 					self::add_diagnostic( 'theme_json_expected_object', $key_path );
@@ -655,6 +661,10 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 			case 'theme_json_expected_scalar':
 				/* translators: %s: dot-separated theme.json path. */
 				return sprintf( __( '"%s" must be a string or a number.', 'gutenberg' ), $dotted );
+
+			case 'theme_json_expected_string':
+				/* translators: %s: dot-separated theme.json path. */
+				return sprintf( __( '"%s" must be a string.', 'gutenberg' ), $dotted );
 
 			case 'theme_json_invalid_viewport':
 				return __( 'Viewport breakpoints were normalized, or replaced by the defaults because no valid breakpoint was found.', 'gutenberg' );
