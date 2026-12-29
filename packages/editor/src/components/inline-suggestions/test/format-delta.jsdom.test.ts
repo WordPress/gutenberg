@@ -459,6 +459,20 @@ describe( 'formatting deltas', () => {
 		);
 	} );
 
+	it( 'keeps apart links whose undeclared attribute is named like a declared one', () => {
+		const links =
+			'<a href="/x" url="/same">b</a><a href="/y" url="/same">c</a>';
+		const effect = decide(
+			rtd( `${ mark( 'format', 1, '<strong>a</strong>' ) }${ links }` ),
+			{ '1': [ { offset: 0, length: 1, added: [ bold ], removed: [] } ] },
+			1,
+			'reject'
+		);
+		expect( effect.value.toHTMLString() ).toBe(
+			rtd( `a${ links }` ).toHTMLString()
+		);
+	} );
+
 	it( 'records a change to an attribute no format type declares', () => {
 		const prev = rtd( '<strong data-x="1">a</strong>' );
 		const next = rtd( '<strong data-x="2">a</strong>' );
