@@ -33,6 +33,7 @@ function SuffixItem( { searchRef, onChange, onClose }: SuffixItemProps ) {
 				icon={ closeSmall }
 				label={ onClose ? __( 'Close search' ) : __( 'Reset search' ) }
 				onClick={ onClose ?? onReset }
+				tabIndex={ onClose ? undefined : -1 }
 			/>
 		</InputControlSuffixWrapper>
 	);
@@ -68,7 +69,8 @@ function UnforwardedSearchControl(
 		SearchControl,
 		'components-search-control'
 	);
-	const hasSuffix = !! onClose || !! value;
+	const hasSuffix =
+		!! onClose || ( !! value && ! filteredRestProps.readOnly );
 
 	return (
 		<InputControl
