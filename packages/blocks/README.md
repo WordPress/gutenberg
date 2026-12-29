@@ -712,7 +712,7 @@ const ExampleComponent = () => {
                 } );
             } }
          >
-             __( 'Add a custom variation for core/embed' ) }
+             { __( 'Add a custom variation for core/embed' ) }
         </Button>
     );
 };
