@@ -15,17 +15,24 @@
  * not an edit: it bypasses Suggestion mode's interceptor and stays off the
  * undo stack.
  */
-import { useEffect } from '@wordpress/element';
-import { useRegistry } from '@wordpress/data';
+import { useEffect, useRef } from '@wordpress/element';
+import { useRegistry, useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { store as coreStore } from '@wordpress/core-data';
+import {
+	privateApis as coreDataPrivateApis,
+	store as coreStore,
+} from '@wordpress/core-data';
 import { RichTextData } from '@wordpress/rich-text';
 import { guardSyncedValue } from '../inline-suggestions';
 import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
+import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
 import { getBlockTreeVersion } from './block-tree-version';
+import { isOldestOwnSession } from './is-oldest-own-session';
 import { useSuggestionSession } from './suggestion-session';
 import { useSuggestionStore } from './suggestion-store';
+
+const { useActiveCollaborators } = unlock( coreDataPrivateApis );
 
 /**
  * Invisible component that guards every rich-text attribute in the editor.
@@ -38,6 +45,19 @@ export default function SuggestionMarkerGuard() {
 	const registry = useRegistry();
 	const store = useSuggestionStore();
 	const { requestInterceptorBypass } = useSuggestionSession();
+	const { postId, postType } = useSelect( ( select ) => {
+		const editor = select( editorStore );
+		return {
+			postId: ( editor?.getCurrentPostId() ?? null ) as number | null,
+			postType: editor?.getCurrentPostType() ?? null,
+		};
+	}, [] );
+	const collaborators = useActiveCollaborators( postId, postType );
+	// Read from the store subscription, which outlives a render.
+	const collaboratorsRef = useRef( collaborators );
+	useEffect( () => {
+		collaboratorsRef.current = collaborators;
+	}, [ collaborators ] );
 
 	useEffect( () => {
 		const blockEditor = registry.select( blockEditorStore );
@@ -76,7 +96,15 @@ export default function SuggestionMarkerGuard() {
 			return foreign;
 		};
 
+		/*
+		 * The election picks a user, who can have the post open in more than
+		 * one tab. Only one of those tabs stands for them: an empty id is
+		 * never elected.
+		 */
 		const userId = () => {
+			if ( ! isOldestOwnSession( collaboratorsRef.current ) ) {
+				return '';
+			}
 			const id = registry.select( coreStore )?.getCurrentUser?.()?.id;
 			return id ? String( id ) : undefined;
 		};
