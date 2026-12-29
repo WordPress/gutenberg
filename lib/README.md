@@ -113,7 +113,7 @@ When to use which prefix is a judgement call, but the general rule is that if yo
 
 #### Block registration functions
 
-The `wp_` prefix does not apply to the functions plugin and theme authors call to register or unregister a block type, pattern, style, bindings source or template. Core names these without a prefix (`register_block_type()`, `register_block_pattern()`, `register_block_style()`, `register_block_bindings_source()`, `register_block_template()`), and a function that joins that family has to follow the same convention. Its name is what extenders write in their code, so it cannot be renamed when the function is merged into Core: it must be declared with its final name from the start, wrapped in a `function_exists()` check as described in [Avoiding duplicate declarations](#avoiding-duplicate-declarations).
+Most Core functions that register or unregister a block type, pattern, pattern category, style, bindings source or template have no `wp_` prefix (`register_block_type()`, `register_block_pattern()`, `register_block_style()`, `register_block_bindings_source()`, `register_block_template()`), and a function that joins that family has to follow the same convention. Its name is what extenders write in their code, so it cannot be renamed when the function is merged into Core: it must be declared with its final name from the start, wrapped in a `function_exists()` check as described in [Avoiding duplicate declarations](#avoiding-duplicate-declarations).
 
 ```php
 if ( ! function_exists( 'register_block_template' ) ) {
