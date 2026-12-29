@@ -223,8 +223,10 @@ function safeAttributes(
 		return {};
 	}
 	const names = select( richTextStore ).getFormatType( type )?.attributes;
-	const isStyle = ( name: string ) =>
-		( names?.[ name ] ?? name ).toLowerCase() === 'style';
+	const serializedName = ( name: string ) => names?.[ name ] ?? name;
+	// Rich text writes `data-disable-rich-text-onclick` as `onclick`.
+	const isUnsafeName = ( name: string ) =>
+		/^(on|srcdoc$|formaction$|data-disable-rich-text-)/i.test( name );
 	return Object.fromEntries(
 		Object.entries( attributes ).filter(
 			( entry ): entry is [ string, string ] =>
@@ -232,8 +234,9 @@ function safeAttributes(
 				/^[a-z][a-z0-9_:.-]*$/i.test( entry[ 0 ] ) &&
 				// A lookup by such a name finds the inherited method.
 				! ( entry[ 0 ] in Object.prototype ) &&
-				! /^(on|srcdoc$|formaction$)/i.test( entry[ 0 ] ) &&
-				! ( isStyle( entry[ 0 ] )
+				! isUnsafeName( entry[ 0 ] ) &&
+				! isUnsafeName( serializedName( entry[ 0 ] ) ) &&
+				! ( serializedName( entry[ 0 ] ).toLowerCase() === 'style'
 					? ! isSafeStyle( entry[ 1 ] )
 					: hasDisallowedProtocol( entry[ 1 ] ) )
 		)

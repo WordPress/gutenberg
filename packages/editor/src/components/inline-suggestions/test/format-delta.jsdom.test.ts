@@ -585,6 +585,9 @@ describe( 'formatting deltas', () => {
 								type: BOLD,
 								unregisteredAttributes: {
 									onclick: 'alert(1)',
+									// Rich text serializes this as `onclick`.
+									'data-disable-rich-text-onclick':
+										'alert(1)',
 									'data-x': 'y',
 								},
 							},
