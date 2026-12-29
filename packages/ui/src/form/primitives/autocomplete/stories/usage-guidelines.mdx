@@ -20,7 +20,7 @@ Consider a clear button when the text is:
 -   A saved, optional value that users may want to remove.
 -   Long and awkward to delete on a touch screen, such as a URL.
 
-Deleting the text must have the same result as pressing the button. Respond to both in `onValueChange` on `Autocomplete.Root`, not in `onClick` on the button.
+Deleting the text must have the same result as pressing the button. To handle both, check for an empty value in `onValueChange` on `Autocomplete.Root`. Do not rely on `onClick` on the button, or on the `clear-press` reason in `onValueChange`, because neither covers deleting the text.
 
 ## Clear buttons in other components
 
