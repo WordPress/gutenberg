@@ -1,26 +1,23 @@
-/**
- * Internal dependencies
- */
 import type { ShortcutProps } from '../shortcut/types';
 import type { ButtonAsButtonProps } from '../button/types';
 
-export type MenuItemsChoiceProps = {
+export type MenuItemsChoiceProps< T extends string | number = string > = {
 	/**
 	 * Array of choices.
 	 *
 	 * @default []
 	 */
-	choices: readonly MenuItemChoice[];
+	choices: readonly MenuItemChoice< T >[];
 	/**
 	 * Value of currently selected choice (should match a `value` property
 	 * from a choice in `choices`).
 	 */
-	value: string;
+	value?: NoInfer< T > | null;
 	/**
 	 * Callback function to be called with the selected choice when user
 	 * selects a new choice.
 	 */
-	onSelect: ( value: string ) => void;
+	onSelect: ( value: NoInfer< T > ) => void;
 
 	/**
 	 * Callback function to be called with a choice when user
@@ -28,10 +25,10 @@ export type MenuItemsChoiceProps = {
 	 *
 	 * @default noop
 	 */
-	onHover: ( value: string | null ) => void;
+	onHover?: ( value: NoInfer< T > | null ) => void;
 };
 
-export type MenuItemChoice = {
+export type MenuItemChoice< T extends string | number = string > = {
 	/**
 	 * Human-readable label for choice.
 	 */
@@ -39,7 +36,7 @@ export type MenuItemChoice = {
 	/**
 	 * Unique value for choice.
 	 */
-	value: string;
+	value: T;
 	/**
 	 * Whether the menu item is disabled.
 	 */

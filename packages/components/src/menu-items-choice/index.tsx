@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { check } from '@wordpress/icons';
-
-/**
- * Internal dependencies
- */
 import MenuItem from '../menu-item';
 import type { MenuItemsChoiceProps } from './types';
 
@@ -44,12 +37,12 @@ const noop = () => {};
  * };
  * ```
  */
-function MenuItemsChoice( {
+function MenuItemsChoice< T extends string | number = string >( {
 	choices = [],
 	onHover = noop,
 	onSelect,
 	value,
-}: MenuItemsChoiceProps ) {
+}: MenuItemsChoiceProps< T > ) {
 	return (
 		<>
 			{ choices.map( ( item ) => {

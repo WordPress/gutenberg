@@ -1,19 +1,19 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useMemo, useState } from '@wordpress/element';
 import {
 	privateApis,
 	type PostEditorAwarenessState,
 } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
-
 import Avatar from './avatar';
 import AvatarGroup from './avatar-group';
 import { CollaboratorsList } from './list';
 import { unlock } from '../../lock-unlock';
 import { getAvatarUrl } from '../collaborators-overlay/get-avatar-url';
-import { getAvatarBorderColor } from '../collab-sidebar/utils';
+import { getAvatarBorderColor } from '../collab-sidebar/utils/display';
 import { createCursorRegistry } from '../collaborators-overlay/cursor-registry';
 import { CollaboratorsOverlay } from '../collaborators-overlay';
+import { getCollaboratorDisplayName } from '../../utils/get-collaborator-display-name';
 
 const { useActiveCollaborators } = unlock( privateApis );
 
@@ -45,7 +45,7 @@ export function CollaboratorsPresence( {
 
 	// Always include self in the list sorted first.
 	const collaboratorsForList = useMemo( () => {
-		return [ ...activeCollaborators ].sort( ( a, b ) => {
+		return activeCollaborators.toSorted( ( a, b ) => {
 			if ( a.isMe && ! b.isMe ) {
 				return -1;
 			}
@@ -75,8 +75,8 @@ export function CollaboratorsPresence( {
 	return (
 		<>
 			<div className="editor-collaborators-presence">
-				<Button
-					__next40pxDefaultSize
+				<WCButton
+					size="compact"
 					className="editor-collaborators-presence__button"
 					onClick={ () => setIsPopoverVisible( ! isPopoverVisible ) }
 					isPressed={ isPopoverVisible }
@@ -94,7 +94,9 @@ export function CollaboratorsPresence( {
 								src={ getAvatarUrl(
 									me.collaboratorInfo.avatar_urls
 								) }
-								name={ me.collaboratorInfo.name }
+								name={ getCollaboratorDisplayName(
+									me.collaboratorInfo
+								) }
 								borderColor="var(--wp-admin-theme-color)"
 								size="small"
 							/>
@@ -107,18 +109,19 @@ export function CollaboratorsPresence( {
 										collaboratorState.collaboratorInfo
 											.avatar_urls
 									) }
-									name={
-										collaboratorState.collaboratorInfo.name
-									}
+									name={ getCollaboratorDisplayName(
+										collaboratorState.collaboratorInfo
+									) }
 									borderColor={ getAvatarBorderColor(
-										collaboratorState.collaboratorInfo.id
+										collaboratorState.collaboratorInfo.id ??
+											collaboratorState.clientId
 									) }
 									size="small"
 								/>
 							)
 						) }
 					</AvatarGroup>
-				</Button>
+				</WCButton>
 				{ isPopoverVisible && (
 					<CollaboratorsList
 						activeCollaborators={ collaboratorsForList }

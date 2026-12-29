@@ -5,11 +5,14 @@
 	"title": "Comment Reply Link",
 	"category": "theme",
 	"ancestor": [ "core/comment-template" ],
-	"description": "Displays a link to reply to a comment.",
+	"description": "Display a link to reply to a comment.",
 	"textdomain": "default",
 	"usesContext": [ "commentId" ],
 	"supports": {
 		"anchor": true,
+		"background": {
+			"gradient": true
+		},
 		"color": {
 			"gradients": true,
 			"link": true,

@@ -1,19 +1,14 @@
-/**
- * WordPress dependencies
- */
 import { useSelect, select } from '@wordpress/data';
 import { useCopyToClipboard } from '@wordpress/compose';
-// @ts-ignore No exported types.
 import { serialize } from '@wordpress/blocks';
 import {
 	store as coreDataStore,
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
-// @ts-expect-error - No type declarations available for @wordpress/block-editor
 // prettier-ignore
 import { privateApis, store as blockEditorStore } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -21,10 +16,6 @@ import {
 import { applyFilters } from '@wordpress/hooks';
 import { useState, useEffect } from '@wordpress/element';
 import { __, sprintf, _n } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
 import {
 	getSyncErrorMessages,
 	PROTOCOL_MISMATCH,
@@ -181,7 +172,7 @@ export function SyncConnectionErrorModal() {
 		? () => {
 				onManualRetry();
 				retrySyncConnection();
-		  }
+			}
 		: undefined;
 
 	const messages = getSyncErrorMessages( error );
@@ -227,7 +218,7 @@ export function SyncConnectionErrorModal() {
 						</p>
 					) }
 					<HStack justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							href={ editPostHref }
 							isDestructive
@@ -238,16 +229,16 @@ export function SyncConnectionErrorModal() {
 								__( 'Back to %s' ),
 								postType?.labels?.name ?? __( 'Posts' )
 							) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							ref={ copyButtonRef }
 							variant={ manualRetry ? 'secondary' : 'primary' }
 						>
 							{ __( 'Copy Post Content' ) }
-						</Button>
+						</WCButton>
 						{ manualRetry && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								accessibleWhenDisabled
 								aria-disabled={ isRetrying }
@@ -257,7 +248,7 @@ export function SyncConnectionErrorModal() {
 								onClick={ manualRetry }
 							>
 								{ __( 'Retry' ) }
-							</Button>
+							</WCButton>
 						) }
 					</HStack>
 				</VStack>

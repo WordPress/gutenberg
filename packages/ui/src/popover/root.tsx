@@ -1,5 +1,7 @@
 import { Popover as _Popover } from '@base-ui/react/popover';
 import type { RootProps } from './types';
+import { DirectionProvider } from '../utils/direction-provider';
+import { useCloseOnFrameFocus } from '../utils/use-close-on-frame-focus';
 
 /**
  * An accessible popup anchored to a trigger element.
@@ -24,21 +26,18 @@ import type { RootProps } from './types';
  * - `Popover.Close` — a button that closes the popover when clicked.
  *   **Required** when `modal` is `true` or `'trap-focus'` so that focus
  *   can cycle correctly and the user can dismiss the popover.
- *
- * ```jsx
- * <Popover.Root>
- *   <Popover.Trigger>Open</Popover.Trigger>
- *   <Popover.Popup>
- *     <Popover.Arrow />
- *     <Popover.Title>Popover title</Popover.Title>
- *     <Popover.Description>Popover description</Popover.Description>
- *     <Popover.Close>Close</Popover.Close>
- *   </Popover.Popup>
- * </Popover.Root>
- * ```
  */
 function Root( props: RootProps ) {
-	return <_Popover.Root { ...props } />;
+	const frameFocusProps = useCloseOnFrameFocus<
+		_Popover.Root.Actions,
+		_Popover.Root.ChangeEventDetails
+	>( props );
+
+	return (
+		<DirectionProvider>
+			<_Popover.Root { ...props } { ...frameFocusProps } />
+		</DirectionProvider>
+	);
 }
 
 export { Root };

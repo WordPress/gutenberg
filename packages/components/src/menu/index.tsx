@@ -1,19 +1,8 @@
-/**
- * External dependencies
- */
 import * as Ariakit from '@ariakit/react';
-
-/**
- * WordPress dependencies
- */
 import { useContext, useMemo } from '@wordpress/element';
 import { isRTL as isRTLFn } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
 import { useContextSystem, contextConnectWithoutRef } from '../context';
-import type { ContextProps, Props } from './types';
+import type { Props } from './types';
 import { Context } from './context';
 import { Item } from './item';
 import { CheckboxItem } from './checkbox-item';
@@ -34,12 +23,9 @@ const UnconnectedMenu = ( props: Props ) => {
 		open,
 		onOpenChange,
 		placement,
-
-		// From internal components context
-		variant,
 	} = useContextSystem<
 		// @ts-expect-error TODO: missing 'className' in MenuProps
-		typeof props & Pick< ContextProps, 'variant' >
+		typeof props
 	>( props, 'Menu' );
 
 	const parentContext = useContext( Context );
@@ -79,8 +65,8 @@ const UnconnectedMenu = ( props: Props ) => {
 	} );
 
 	const contextValue = useMemo(
-		() => ( { store: menuStore, variant } ),
-		[ menuStore, variant ]
+		() => ( { store: menuStore } ),
+		[ menuStore ]
 	);
 
 	return (
@@ -97,6 +83,10 @@ const UnconnectedMenu = ( props: Props ) => {
  * It is responsible for managing the state of the menu and its items, and for
  * rendering the `Menu.TriggerButton` (or the `Menu.SubmenuTriggerItem`)
  * component, and the `Menu.Popover` component.
+ *
+ * This component is deprecated. When building for the Gutenberg repo, use `Menu` from `@wordpress/ui` instead. Otherwise, continue using `DropdownMenu` for now.
+ *
+ * @deprecated
  */
 export const Menu = Object.assign(
 	contextConnectWithoutRef( UnconnectedMenu, 'Menu' ),

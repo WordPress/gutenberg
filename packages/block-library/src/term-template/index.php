@@ -17,17 +17,22 @@
  * @return string Returns the output of the term template.
  */
 function render_block_core_term_template( $attributes, $content, $block ) {
-	if ( ! isset( $block->context ) || empty( $block->context['termQuery'] ) ) {
+	if ( empty( $block->context['termQuery'] ) ) {
 		return '';
 	}
 
 	$query = $block->context['termQuery'];
 
-	$query_args = array(
-		'number'     => $query['perPage'],
-		'order'      => $query['order'],
-		'orderby'    => $query['orderBy'],
-		'hide_empty' => $query['hideEmpty'],
+	// Markup written by hand or shipped in a pattern can leave out `termQuery`
+	// keys. Fall back to what the editor shows for such markup: its REST request
+	// omits the missing keys, so the terms endpoint defaults apply (ordered by
+	// name, ascending, empty terms included) and every term is listed.
+	$query_taxonomy = $query['taxonomy'] ?? 'category';
+	$query_args     = array(
+		'number'     => $query['perPage'] ?? 0,
+		'order'      => $query['order'] ?? 'asc',
+		'orderby'    => $query['orderBy'] ?? 'name',
+		'hide_empty' => $query['hideEmpty'] ?? false,
 	);
 
 	$inherit_query = isset( $query['inherit'] )
@@ -52,22 +57,21 @@ function render_block_core_term_template( $attributes, $content, $block ) {
 		$query_args['taxonomy'] = $queried_object->taxonomy;
 	} else {
 		// If not inheriting set `taxonomy` from the block attribute.
-		$query_args['taxonomy'] = $query['taxonomy'];
+		$query_args['taxonomy'] = $query_taxonomy;
 
 		// If we are including specific terms we ignore `showNested` argument.
 		if ( ! empty( $query['include'] ) ) {
 			$query_args['include'] = array_unique( array_map( 'intval', $query['include'] ) );
 			$query_args['orderby'] = 'include';
 			$query_args['order']   = 'asc';
-		} elseif ( is_taxonomy_hierarchical( $query['taxonomy'] ) && empty( $query['showNested'] ) ) {
+		} elseif ( is_taxonomy_hierarchical( $query_taxonomy ) && empty( $query['showNested'] ) ) {
 			// We set parent only when inheriting from the taxonomy archive context or not
 			// showing nested terms, otherwise nested terms are not displayed.
 			$query_args['parent'] = 0;
 		}
 	}
 
-	$terms_query = new WP_Term_Query( $query_args );
-	$terms       = $terms_query->get_terms();
+	$terms = get_terms( $query_args );
 
 	if ( ! $terms || is_wp_error( $terms ) ) {
 		return '';
@@ -85,9 +89,10 @@ function render_block_core_term_template( $attributes, $content, $block ) {
 		$term_id  = $term->term_id;
 		$taxonomy = $term->taxonomy;
 
-		$filter_block_context = static function ( $context ) use ( $term_id, $taxonomy ) {
+		$filter_block_context = static function ( $context ) use ( $term_id, $taxonomy, $term ) {
 			$context['termId']   = $term_id;
 			$context['taxonomy'] = $taxonomy;
+			$context['termData'] = $term;
 			return $context;
 		};
 

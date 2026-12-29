@@ -92,7 +92,9 @@ function render_block_core_navigation_submenu( $attributes, $content, $block ) {
 	// Render inner blocks first to check if any menu items will actually display.
 	$inner_blocks_html = '';
 	foreach ( $block->inner_blocks as $inner_block ) {
-		$inner_blocks_html .= $inner_block->render();
+		// Wraps blocks from the Navigation's list of listable blocks, such as
+		// Login/out, in a list item, as the Navigation block does.
+		$inner_blocks_html .= WP_Navigation_Block_Renderer::get_markup_for_inner_block( $inner_block );
 	}
 	$has_submenu = ! empty( trim( $inner_blocks_html ) );
 
@@ -273,6 +275,15 @@ function render_block_core_navigation_submenu( $attributes, $content, $block ) {
 			$style_attribute = $colors_supports['style'];
 		}
 
+		/*
+		 * Shadow serialization is skipped for this block so the shadow lands on the
+		 * dropdown panel, the floating layer it is meant for, and not the menu item.
+		 */
+		$shadow_attributes = wp_get_shadow_classes_and_styles( $attributes );
+		if ( ! empty( $shadow_attributes['style'] ) ) {
+			$style_attribute .= $shadow_attributes['style'];
+		}
+
 		if ( strpos( $inner_blocks_html, 'current-menu-item' ) ) {
 			$tag_processor = new WP_HTML_Tag_Processor( $html );
 			while ( $tag_processor->next_tag( array( 'class_name' => 'wp-block-navigation-item' ) ) ) {
@@ -307,7 +318,6 @@ function render_block_core_navigation_submenu( $attributes, $content, $block ) {
  * @since 5.9.0
  *
  * @uses render_block_core_navigation_submenu()
- * @throws WP_Error An WP_Error exception parsing the block definition.
  */
 function register_block_core_navigation_submenu() {
 	register_block_type_from_metadata(

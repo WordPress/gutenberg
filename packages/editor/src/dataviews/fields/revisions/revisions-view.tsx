@@ -1,15 +1,7 @@
-/**
- * WordPress dependencies
- */
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { _n, sprintf } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
-
-/**
- * Internal dependencies
- */
-// @ts-ignore
 import { store as editorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
 
@@ -20,13 +12,11 @@ export default function RevisionsView() {
 				getCurrentPostLastRevisionId,
 				getCurrentPostRevisionsCount,
 				getEditorSettings,
-				// @ts-ignore
 			} = select( editorStore );
 			return {
 				lastRevisionId: getCurrentPostLastRevisionId(),
 				revisionsCount: getCurrentPostRevisionsCount(),
 				disableVisualRevisions:
-					// @ts-ignore
 					!! getEditorSettings().disableVisualRevisions,
 			};
 		}, [] );
@@ -37,11 +27,11 @@ export default function RevisionsView() {
 				href: addQueryArgs( 'revision.php', {
 					revision: lastRevisionId,
 				} ),
-		  }
+			}
 		: { onClick: () => setCurrentRevisionId( lastRevisionId ) };
 
 	return (
-		<Button
+		<WCButton
 			{ ...buttonProps }
 			variant="link"
 			text={ String( revisionsCount ) }

@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Sidebar', () => {
@@ -74,6 +71,35 @@ test.describe( 'Sidebar', () => {
 		await expect( settingsSideber ).toBeVisible();
 	} );
 
+	test( 'should not show the sidebar and the inserter at the same time on mobile', async ( {
+		page,
+		pageUtils,
+	} ) => {
+		await pageUtils.setBrowserViewport( 'small' );
+		const topBar = page.getByRole( 'region', { name: 'Editor top bar' } );
+		const settingsSidebar = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		const blockLibrary = page.getByRole( 'region', {
+			name: 'Block Library',
+		} );
+
+		await topBar.getByRole( 'button', { name: 'Settings' } ).click();
+		await expect( settingsSidebar ).toBeVisible();
+
+		// Opening the inserter closes the sidebar.
+		await topBar
+			.getByRole( 'button', { name: 'Block Inserter', exact: true } )
+			.click();
+		await expect( blockLibrary ).toBeVisible();
+		await expect( settingsSidebar ).toBeHidden();
+
+		// Opening the sidebar closes the inserter.
+		await topBar.getByRole( 'button', { name: 'Settings' } ).click();
+		await expect( settingsSidebar ).toBeVisible();
+		await expect( blockLibrary ).toBeHidden();
+	} );
+
 	test( 'should preserve tab order while changing active tab', async ( {
 		page,
 		pageUtils,
@@ -103,6 +129,37 @@ test.describe( 'Sidebar', () => {
 		await expect( activeTab ).toBeFocused();
 	} );
 
+	test( 'should focus the selected tab when tabbing into the sidebar', async ( {
+		editor,
+		page,
+	} ) => {
+		for ( const content of [ '0', '1' ] ) {
+			await editor.insertBlock( { name: 'core/paragraph' } );
+			await page.keyboard.type( content );
+		}
+
+		const activeTab = page
+			.getByRole( 'region', {
+				name: 'Editor settings',
+			} )
+			.getByRole( 'tab', { selected: true } );
+
+		// A selected block puts the sidebar on the "Block" tab.
+		await page.keyboard.press( 'Escape' );
+		await page.keyboard.press( 'Tab' );
+		await expect( activeTab ).toHaveText( 'Block' );
+		await expect( activeTab ).toBeFocused();
+
+		// Moving to the title clears the block selection, which switches the
+		// sidebar back to the "Post" tab.
+		await editor.canvas
+			.getByRole( 'textbox', { name: 'Add title' } )
+			.click();
+		await page.keyboard.press( 'Tab' );
+		await expect( activeTab ).toHaveText( 'Post' );
+		await expect( activeTab ).toBeFocused();
+	} );
+
 	test( 'should be possible to programmatically remove Document Settings panels', async ( {
 		page,
 	} ) => {
@@ -117,21 +174,23 @@ test.describe( 'Sidebar', () => {
 		] );
 		// Also check 'panels' that are not rendered as TabPanels.
 		const postExcerptPanel = page.getByRole( 'button', {
-			name: 'Add an excerpt…',
+			name: 'Edit Excerpt',
 		} );
 		const postFeaturedImagePanel = page.getByRole( 'button', {
 			name: 'Set featured image',
 		} );
 		const postDiscussionPanel = page.getByRole( 'button', {
-			name: 'Change discussion options',
+			name: 'Edit Discussion',
 		} );
 		const postAuthorPanel = page.getByRole( 'button', {
-			name: 'admin',
+			name: 'Edit Author',
 		} );
 
 		await expect( postExcerptPanel ).toBeVisible();
 		await expect( postFeaturedImagePanel ).toBeVisible();
 		await expect( postAuthorPanel ).toBeVisible();
+		// The description also carries the alt text of the author's avatar.
+		await expect( postAuthorPanel ).toHaveAccessibleDescription( /admin$/ );
 		await expect( postDiscussionPanel ).toHaveCount( 1 );
 
 		await page.evaluate( () => {

@@ -2,10 +2,9 @@ import {
 	createPortal,
 	forwardRef,
 	useCallback,
-	useRef,
 	useState,
 } from '@wordpress/element';
-import { useIsomorphicLayoutEffect, useMergeRefs } from '@wordpress/compose';
+import { useIsomorphicLayoutEffect } from '@wordpress/compose';
 import type { RefCallback } from 'react';
 
 /**
@@ -60,18 +59,16 @@ export function useMeasure< TRef extends HTMLElement >() {
 export const GenericIframe = forwardRef<
 	HTMLIFrameElement,
 	GenericIframeProps
->( function GenericIframe( { children, ...props }, ref ) {
+>( function UnforwardedGenericIframe( { children, ...props }, ref ) {
 	const [ containerNode, setContainerNode ] = useState< HTMLElement | null >(
 		null
 	);
-	const iframeRef = useRef< HTMLIFrameElement >( null );
-	const mergedRef = useMergeRefs( [ ref, iframeRef ] );
 
 	return (
 		<iframe
 			title="Iframe"
 			{ ...props }
-			ref={ mergedRef }
+			ref={ ref }
 			srcDoc="<!doctype html><html><body></body></html>"
 			onLoad={ ( event ) => {
 				const doc = event.currentTarget.contentDocument;

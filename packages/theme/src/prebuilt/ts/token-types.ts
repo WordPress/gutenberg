@@ -17,14 +17,7 @@ export type GapSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
  * Size scale for element sizing tokens.
  */
 export type ElementSize =
-	| '5xs'
-	| '4xs'
-	| '3xs'
-	| '2xs'
-	| 'xs'
-	| 'sm'
-	| 'md'
-	| 'lg';
+	'5xs' | '4xs' | '3xs' | '2xs' | 'xs' | 'sm' | 'md' | 'lg';
 
 /**
  * Size scale for surface width tokens.
@@ -54,7 +47,8 @@ export type BorderWidthSize = 'xs' | 'sm' | 'md' | 'lg' | 'focus';
 /**
  * Target elements that tokens can be applied to.
  */
-export type Target = 'surface' | 'interactive' | 'track' | 'thumb' | 'content';
+export type Target =
+	'surface' | 'interactive' | 'track' | 'thumb' | 'indicator' | 'content';
 
 /**
  * Background color variants for surface elements.
@@ -79,6 +73,7 @@ export type SurfaceBackgroundColor =
  * Background color variants for interactive elements.
  */
 export type InteractiveBackgroundColor =
+	| 'neutral'
 	| 'neutral-strong'
 	| 'neutral-weak'
 	| 'brand-strong'
@@ -92,6 +87,7 @@ export type InteractiveBackgroundColor =
  */
 export type ContentForegroundColor =
 	| 'neutral'
+	| 'neutral-strong'
 	| 'neutral-weak'
 	| 'success'
 	| 'success-weak'
@@ -140,17 +136,14 @@ export type SurfaceStrokeColor =
  * Stroke color variants for interactive element borders.
  */
 export type InteractiveStrokeColor =
-	| 'neutral'
-	| 'neutral-strong'
-	| 'brand'
-	| 'error'
-	| 'error-strong';
+	'neutral' | 'neutral-strong' | 'brand' | 'error' | 'error-strong';
 
 /**
  * Foreground color variants for text elements.
  */
 export type ForegroundColor =
 	| 'neutral'
+	| 'neutral-strong'
 	| 'neutral-weak'
 	| 'success'
 	| 'success-weak'
@@ -164,7 +157,6 @@ export type ForegroundColor =
 	| 'error-weak'
 	| 'neutral-active'
 	| 'neutral-disabled'
-	| 'neutral-strong'
 	| 'neutral-strong-active'
 	| 'neutral-strong-disabled'
 	| 'neutral-weak-active'

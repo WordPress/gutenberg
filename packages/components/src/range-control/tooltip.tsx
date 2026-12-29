@@ -1,18 +1,8 @@
-/**
- * External dependencies
- */
 import clsx from 'clsx';
-
-/**
- * WordPress dependencies
- */
+import { isRTL } from '@wordpress/i18n';
 import { useCallback, useEffect, useState } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
-import { Tooltip } from './styles/range-control-styles';
-
+import { PolymorphicElement } from '../utils/polymorphic-element';
+import moduleStyles from './style.module.scss';
 import type { TooltipProps } from './types';
 import type { WordPressComponentProps } from '../context';
 
@@ -27,28 +17,35 @@ export default function SimpleTooltip(
 		style = {},
 		value = 0,
 		renderTooltipContent = ( v ) => v,
-		zIndex = 100,
 		...restProps
 	} = props;
 	const placement = useTooltipPlacement( { inputRef, tooltipPlacement } );
-	const classes = clsx( 'components-simple-tooltip', className );
+	const classes = clsx(
+		'components-simple-tooltip',
+		moduleStyles.tooltip,
+		className,
+		{
+			[ moduleStyles[ 'is-visible' ] ]: show,
+			[ moduleStyles[ 'is-rtl' ] ]: isRTL(),
+			[ moduleStyles[ 'is-bottom' ] ]: placement === 'bottom',
+		}
+	);
 	const styles = {
 		...style,
-		zIndex,
+		zIndex: 100,
 	};
 
 	return (
-		<Tooltip
+		<PolymorphicElement
+			as="span"
 			{ ...restProps }
 			aria-hidden="false"
 			className={ classes }
-			placement={ placement }
-			show={ show }
 			role="tooltip"
 			style={ styles }
 		>
 			{ renderTooltipContent( value ) }
-		</Tooltip>
+		</PolymorphicElement>
 	);
 }
 

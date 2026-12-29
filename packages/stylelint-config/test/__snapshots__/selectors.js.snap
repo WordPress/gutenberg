@@ -1,7 +1,25 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`flags warnings with invalid selectors css snapshot matches warnings 1`] = `
+exports[`flags warnings with invalid selectors css > snapshot matches warnings 1`] = `
 [
+  {
+    "column": 47,
+    "endColumn": 48,
+    "endLine": 18,
+    "line": 18,
+    "rule": "@stylistic/block-closing-brace-newline-before",
+    "severity": "error",
+    "text": "Expected newline before "}" (@stylistic/block-closing-brace-newline-before)",
+  },
+  {
+    "column": 18,
+    "endColumn": 19,
+    "endLine": 18,
+    "line": 18,
+    "rule": "@stylistic/declaration-block-trailing-semicolon",
+    "severity": "error",
+    "text": "Expected a trailing semicolon (@stylistic/declaration-block-trailing-semicolon)",
+  },
   {
     "column": 12,
     "endColumn": 13,
@@ -18,7 +36,7 @@ exports[`flags warnings with invalid selectors css snapshot matches warnings 1`]
     "line": 18,
     "rule": "declaration-property-unit-allowed-list",
     "severity": "error",
-    "text": "Unexpected unit "%" for property "line-height" (declaration-property-unit-allowed-list)",
+    "text": "Disallowed unit "%" for property "line-height" (declaration-property-unit-allowed-list)",
   },
   {
     "column": 1,

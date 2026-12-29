@@ -1,11 +1,22 @@
-/**
- * Internal dependencies
- */
+import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+
+// "All notes" has no toggle before the first note.
+async function showAllNotes( page: Page ) {
+	await page.evaluate( () =>
+		window.wp.data
+			.dispatch( 'core/interface' )
+			.enableComplementaryArea(
+				'core',
+				'edit-post/collab-history-sidebar'
+			)
+	);
+}
 
 test.describe( 'Collaboration - Notes Sync', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllComments( 'note' );
+		await requestUtils.resetPreferences();
 	} );
 
 	test( 'User A adds a note, User B sees it', async ( {
@@ -24,6 +35,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		await collaborationUtils.openCollaborativeSession( post.id );
 
 		const { page2 } = collaborationUtils;
+		await showAllNotes( page );
+		await showAllNotes( page2 );
 
 		// User A inserts a block and adds a note.
 		await editor.insertBlock( {
@@ -44,7 +57,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		await expect(
 			page
 				.getByRole( 'region', { name: 'Editor settings' } )
-				.getByRole( 'treeitem', { name: 'Note: Hello from User A' } )
+				.getByRole( 'listitem' )
+				.filter( { hasText: 'Hello from User A' } )
 		).toBeVisible();
 
 		// Wait for sync to propagate the block metadata and the
@@ -68,7 +82,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		await expect(
 			page2
 				.getByRole( 'region', { name: 'Editor settings' } )
-				.getByRole( 'treeitem', { name: 'Note: Hello from User A' } )
+				.getByRole( 'listitem' )
+				.filter( { hasText: 'Hello from User A' } )
 		).toBeVisible( { timeout: 10000 } );
 	} );
 
@@ -86,6 +101,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		await collaborationUtils.openCollaborativeSession( post.id );
 
 		const { page2 } = collaborationUtils;
+		await showAllNotes( page );
+		await showAllNotes( page2 );
 
 		// User A inserts a block so both users have content.
 		await editor.insertBlock( {
@@ -118,7 +135,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		await expect(
 			page2
 				.getByRole( 'region', { name: 'Editor settings' } )
-				.getByRole( 'treeitem', { name: 'Note: Note from User B' } )
+				.getByRole( 'listitem' )
+				.filter( { hasText: 'Note from User B' } )
 		).toBeVisible();
 
 		// Wait for sync cycles.
@@ -139,7 +157,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		await expect(
 			page
 				.getByRole( 'region', { name: 'Editor settings' } )
-				.getByRole( 'treeitem', { name: 'Note: Note from User B' } )
+				.getByRole( 'listitem' )
+				.filter( { hasText: 'Note from User B' } )
 		).toBeVisible( { timeout: 10000 } );
 	} );
 
@@ -157,6 +176,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		await collaborationUtils.openCollaborativeSession( post.id );
 
 		const { page2 } = collaborationUtils;
+		await showAllNotes( page );
+		await showAllNotes( page2 );
 
 		// User A inserts a block and adds a note with a reply.
 		await editor.insertBlock( {
@@ -177,7 +198,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		await expect(
 			page
 				.getByRole( 'region', { name: 'Editor settings' } )
-				.getByRole( 'treeitem', { name: 'Note: Main note' } )
+				.getByRole( 'listitem' )
+				.filter( { hasText: 'Main note' } )
 		).toBeVisible();
 
 		/*
@@ -189,7 +211,7 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		 * single-user block-notes spec.)
 		 */
 		const replyTextbox = page.getByRole( 'textbox', {
-			name: 'Reply to',
+			name: 'Reply or @ mention',
 		} );
 		await expect( replyTextbox ).toBeVisible();
 		await expect( replyTextbox ).not.toBeFocused();
@@ -223,7 +245,8 @@ test.describe( 'Collaboration - Notes Sync', () => {
 		// User B should see the main note.
 		const thread = page2
 			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'treeitem', { name: 'Note: Main note' } );
+			.getByRole( 'listitem' )
+			.filter( { hasText: 'Main note' } );
 		await expect( thread ).toBeVisible( { timeout: 10000 } );
 
 		// Expand the thread to see the reply.

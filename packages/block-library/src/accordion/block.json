@@ -4,7 +4,7 @@
 	"name": "core/accordion",
 	"title": "Accordion",
 	"category": "design",
-	"description": "Displays a foldable layout that groups content in collapsible sections.",
+	"description": "Display a foldable layout that groups content in collapsible sections.",
 	"example": {},
 	"supports": {
 		"anchor": true,
@@ -20,7 +20,10 @@
 		},
 		"color": {
 			"background": true,
-			"gradients": true
+			"gradients": true,
+			"link": true,
+			"heading": true,
+			"button": true
 		},
 		"__experimentalBorder": {
 			"color": true,

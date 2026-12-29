@@ -1,31 +1,20 @@
-/**
- * External dependencies
- */
 import type { ForwardedRef } from 'react';
-import { colord, extend } from 'colord';
-import namesPlugin from 'colord/plugins/names';
-import a11yPlugin from 'colord/plugins/a11y';
 import clsx from 'clsx';
-
-/**
- * WordPress dependencies
- */
 import { useInstanceId } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { useCallback, useMemo, useState, forwardRef } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import Dropdown from '../dropdown';
 import { ColorPicker } from '../color-picker';
 import CircularOptionPicker, {
 	getComputeCircularOptionPickerCommonProps,
+	getOptionGroupKeys,
+	warnIfCircularOptionPickerAsButtonsIsSet,
 } from '../circular-option-picker';
 import { VStack } from '../v-stack';
 import { Truncate } from '../truncate';
-import { ColorHeading } from './styles';
+import { Heading } from '../heading';
 import DropdownContentWrapper from '../dropdown/dropdown-content-wrapper';
+import styles from './style.module.scss';
 import type {
 	ColorObject,
 	ColorPaletteProps,
@@ -42,8 +31,6 @@ import {
 	normalizeColorValue,
 } from './utils';
 
-extend( [ namesPlugin, a11yPlugin ] );
-
 function SinglePalette( {
 	className,
 	clearColor,
@@ -51,36 +38,25 @@ function SinglePalette( {
 	onChange,
 	value,
 	selectedSlug,
+	presentation,
 	...additionalProps
 }: SinglePaletteProps ) {
 	const colorOptions = useMemo( () => {
 		return colors.map( ( { color, name, slug }, index ) => {
-			const colordColor = colord( color );
 			// When a non-empty selectedSlug is provided, selection is decided
 			// strictly by slug — entries without a slug or with a different slug
 			// are not selected, even when their color value matches `value`.
 			// This correctly handles mixed palettes where some entries have slugs
 			// and others don't. Fall back to color value matching otherwise
 			// (including when selectedSlug is an empty string).
-			const isSelected = selectedSlug
-				? slug === selectedSlug
-				: value === color;
+			const isSelected =
+				presentation !== 'command-buttons' &&
+				( selectedSlug ? slug === selectedSlug : value === color );
 
 			return (
 				<CircularOptionPicker.Option
 					key={ slug ?? `${ color }-${ index }` }
 					isSelected={ isSelected }
-					selectedIconProps={
-						isSelected
-							? {
-									fill:
-										colordColor.contrast() >
-										colordColor.contrast( '#000' )
-											? '#fff'
-											: '#000',
-							  }
-							: {}
-					}
 					tooltipText={
 						name ||
 						// translators: %s: color hex code e.g: "#f00".
@@ -95,7 +71,7 @@ function SinglePalette( {
 				/>
 			);
 		} );
-	}, [ colors, value, selectedSlug, onChange, clearColor ] );
+	}, [ colors, value, selectedSlug, onChange, clearColor, presentation ] );
 
 	return (
 		<CircularOptionPicker.OptionGroup
@@ -114,6 +90,7 @@ function MultiplePalettes( {
 	value,
 	selectedSlug,
 	headingLevel,
+	presentation,
 }: MultiplePalettesProps ) {
 	const instanceId = useInstanceId( MultiplePalettes, 'color-palette' );
 
@@ -121,15 +98,21 @@ function MultiplePalettes( {
 		return null;
 	}
 
+	const keys = getOptionGroupKeys( colors );
+
 	return (
 		<VStack spacing={ 3 } className={ className }>
 			{ colors.map( ( { name, colors: colorPalette }, index ) => {
 				const id = `${ instanceId }-${ index }`;
 				return (
-					<VStack spacing={ 2 } key={ index }>
-						<ColorHeading id={ id } level={ headingLevel }>
+					<VStack spacing={ 2 } key={ keys[ index ] }>
+						<Heading
+							className={ styles[ 'color-heading' ] }
+							id={ id }
+							level={ headingLevel }
+						>
 							{ name }
-						</ColorHeading>
+						</Heading>
 						<SinglePalette
 							clearColor={ clearColor }
 							colors={ colorPalette }
@@ -138,6 +121,7 @@ function MultiplePalettes( {
 							}
 							value={ value }
 							selectedSlug={ selectedSlug }
+							presentation={ presentation }
 							aria-labelledby={ id }
 						/>
 					</VStack>
@@ -165,12 +149,12 @@ export function CustomColorPickerDropdown( {
 						// leaving the same gap as the parent popover.
 						placement: 'left-start',
 						offset: 34,
-				  }
+					}
 				: {
 						// Default behavior: open below the anchor
 						placement: 'bottom',
 						offset: 8,
-				  } ),
+					} ),
 			...receivedPopoverProps,
 		} ),
 		[ isRenderedInSidebar, receivedPopoverProps ]
@@ -191,6 +175,7 @@ function UnforwardedColorPalette(
 ) {
 	const {
 		asButtons,
+		presentation,
 		loop,
 		clearable = true,
 		colors = [],
@@ -205,6 +190,7 @@ function UnforwardedColorPalette(
 		'aria-labelledby': ariaLabelledby,
 		...additionalProps
 	} = props;
+	warnIfCircularOptionPickerAsButtonsIsSet( 'ColorPalette', asButtons );
 	const [ normalizedColorValue, setNormalizedColorValue ] = useState( value );
 
 	const clearColor = useCallback( () => onChange( undefined ), [ onChange ] );
@@ -249,14 +235,24 @@ function UnforwardedColorPalette(
 				),
 				buttonLabelName,
 				displayValue
-		  )
+			)
 		: __( 'Custom color picker' );
+
+	const { metaProps, labelProps, resolvedPresentation } =
+		getComputeCircularOptionPickerCommonProps(
+			asButtons,
+			loop,
+			ariaLabel,
+			ariaLabelledby,
+			presentation
+		);
 
 	const paletteCommonProps = {
 		clearColor,
 		onChange,
 		value,
 		selectedSlug,
+		presentation: resolvedPresentation,
 	};
 
 	const actions = !! clearable && (
@@ -267,13 +263,6 @@ function UnforwardedColorPalette(
 		>
 			{ __( 'Clear' ) }
 		</CircularOptionPicker.ButtonAction>
-	);
-
-	const { metaProps, labelProps } = getComputeCircularOptionPickerCommonProps(
-		asButtons,
-		loop,
-		ariaLabel,
-		ariaLabelledby
 	);
 
 	// If disableCustomColors is true and colors.length is 0, return null to avoid rendering an empty palette wrapper.

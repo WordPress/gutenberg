@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 import {
 	useCallback,
 	useEffect,
@@ -8,10 +5,6 @@ import {
 	useRef,
 } from '@wordpress/element';
 import { throttle } from '@wordpress/compose';
-
-/**
- * Internal dependencies
- */
 import type { View } from '../types';
 
 /**
@@ -20,19 +13,15 @@ import type { View } from '../types';
  *
  * @param container        The scrollable container element.
  * @param anchorElementRef Ref to store the anchor element data.
- * @param direction        The scroll direction ('up' or 'down').
- * @return Whether an anchor element was successfully captured.
  */
 function captureAnchorElement(
 	container: HTMLElement,
-	anchorElementRef: React.MutableRefObject< {
+	anchorElementRef: React.RefObject< {
 		posinset: number;
 		viewportOffset: number;
 		scrollTop: number;
-		direction: 'up' | 'down' | null;
-	} | null >,
-	direction: 'up' | 'down'
-): boolean {
+	} | null >
+) {
 	// Find a visible element to use as anchor - prefer one in the middle of the viewport
 	const containerRect = container.getBoundingClientRect();
 	const centerY = containerRect.top + containerRect.height / 2;
@@ -41,7 +30,7 @@ function captureAnchorElement(
 	const items = Array.from( container.querySelectorAll( '[aria-posinset]' ) );
 
 	if ( items.length === 0 ) {
-		return false;
+		return;
 	}
 
 	// Find the item closest to the center of the viewport
@@ -63,9 +52,7 @@ function captureAnchorElement(
 		posinset,
 		viewportOffset: anchorRect.top - containerRect.top,
 		scrollTop: container.scrollTop,
-		direction,
 	};
-	return true;
 }
 
 type UseInfiniteScrollProps = {
@@ -76,7 +63,7 @@ type UseInfiniteScrollProps = {
 		totalItems: number;
 		totalPages: number;
 	};
-	containerRef: React.MutableRefObject< HTMLDivElement | null >;
+	containerRef: React.RefObject< HTMLDivElement | null >;
 	setVisibleEntries?: React.Dispatch< React.SetStateAction< number[] > >;
 };
 
@@ -98,7 +85,6 @@ export function useInfiniteScroll( {
 		posinset: number;
 		viewportOffset: number;
 		scrollTop: number;
-		direction: 'up' | 'down' | null;
 	} | null >( null );
 	const viewRef = useRef( view );
 	const isLoadingRef = useRef( isLoading );
@@ -199,7 +185,7 @@ export function useInfiniteScroll( {
 		null
 	);
 	useEffect( () => {
-		if ( ! view.infiniteScrollEnabled || ! intersectionObserverCallback ) {
+		if ( ! view.infiniteScrollEnabled ) {
 			if ( intersectionObserverRef.current ) {
 				intersectionObserverRef.current.disconnect();
 				intersectionObserverRef.current = null;
@@ -265,7 +251,7 @@ export function useInfiniteScroll( {
 					const newStartPosition = currentEndPosition;
 
 					// Capture anchor element for scroll position preservation
-					captureAnchorElement( target, anchorElementRef, 'down' );
+					captureAnchorElement( target, anchorElementRef );
 
 					onChangeViewRef.current( {
 						...currentView,
@@ -287,7 +273,7 @@ export function useInfiniteScroll( {
 							: calculatedStartPosition;
 
 					// Capture anchor element for scroll position preservation
-					captureAnchorElement( target, anchorElementRef, 'up' );
+					captureAnchorElement( target, anchorElementRef );
 
 					onChangeViewRef.current( {
 						...currentView,

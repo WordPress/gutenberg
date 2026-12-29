@@ -1,16 +1,5 @@
-/**
- * External dependencies
- */
 import type { SyntheticEvent, ChangeEvent, PointerEvent } from 'react';
-
-/**
- * WordPress dependencies
- */
 import { useReducer, useLayoutEffect, useRef } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import type { InputState, StateReducer } from './state';
 import { initialInputControlState, initialStateReducer } from './state';
 import * as actions from './actions';
@@ -139,7 +128,7 @@ function inputControlStateReducer(
  * @param stateReducer    An external state reducer.
  * @param initialState    The initial state for the reducer.
  * @param onChangeHandler A handler for the onChange event.
- * @return State, dispatch, and a collection of actions.
+ * @return State and a collection of actions.
  */
 export function useInputControlStateReducer(
 	stateReducer: StateReducer = initialStateReducer,
@@ -236,7 +225,6 @@ export function useInputControlStateReducer(
 	return {
 		change,
 		commit,
-		dispatch,
 		drag,
 		dragEnd,
 		dragStart,

@@ -49,7 +49,7 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 		$block         = new WP_Block( $parsed_block );
 
 		$rendered_block = gutenberg_render_block_core_image( $attributes, $content, $block );
-		$this->assertEquals( '', $rendered_block );
+		$this->assertSame( '', $rendered_block );
 	}
 
 	/**
@@ -65,7 +65,7 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 		$block         = new WP_Block( $parsed_block );
 
 		$rendered_block = gutenberg_render_block_core_image( $attributes, $content, $block );
-		$this->assertEquals( '', $rendered_block );
+		$this->assertSame( '', $rendered_block );
 	}
 
 	public function test_should_use_image_id_from_block_bindings_in_classname() {
@@ -125,5 +125,91 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 
 		$rendered_block = gutenberg_render_block_core_image( $attributes, $content, $block );
 		$this->assertSame( '<figure class="wp-block-image"><img src="canola.jpg"/></figure>', $rendered_block );
+	}
+
+	/**
+	 * Ensures `$`/`\` sequences in image attributes (e.g. a price in the alt
+	 * text, or a filename containing `$1`) are not interpreted as regular
+	 * expression backreferences when the lightbox trigger button is injected.
+	 *
+	 * The lightbox button is added by the `render_block_core/image` filter, so
+	 * the block must be rendered through `WP_Block::render()` for the filter to
+	 * run — calling the render callback directly does not exercise this path.
+	 *
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_should_not_treat_dollar_sequences_in_img_as_backreferences_in_lightbox() {
+		$content = '<figure class="wp-block-image"><img src="http://' . WP_TESTS_DOMAIN . '/wp-content/uploads/2021/04/price-$1-canola.jpg" alt="Only $1 today"/></figure>';
+
+		$parsed_blocks = parse_blocks( '<!-- wp:image {"lightbox":{"enabled":true}} -->' . $content . '<!-- /wp:image -->' );
+		$parsed_block  = $parsed_blocks[0];
+		$block         = new WP_Block( $parsed_block );
+
+		$rendered_block = $block->render();
+
+		// The lightbox trigger button should have been injected.
+		$this->assertStringContainsString(
+			'class="lightbox-trigger"',
+			$rendered_block,
+			'The lightbox trigger button was not injected, so the regression path was not exercised.'
+		);
+
+		// The `$1` sequences must survive unchanged in both alt and src.
+		$this->assertStringContainsString(
+			'alt="Only $1 today"',
+			$rendered_block,
+			'The alt text containing "$1" was corrupted by backreference interpretation.'
+		);
+		$this->assertStringContainsString(
+			'price-$1-canola.jpg',
+			$rendered_block,
+			'The src filename containing "$1" was corrupted by backreference interpretation.'
+		);
+
+		remove_all_filters( 'render_block_core/image' );
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_use_overridden_image_id() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$parsed_blocks = parse_blocks( '<!-- wp:image {"id":123,"lightbox":{"enabled":true},"metadata":{"name":"Image","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><figure class="wp-block-image"><img src="original.jpg" alt=""/></figure><!-- /wp:image -->' );
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => array( 'Image' => array( 'id' => $attachment_id ) ) ) );
+
+		$block->render();
+		remove_all_filters( 'render_block_core/image' );
+
+		$metadata = wp_interactivity_state( 'core/image' )['metadata'];
+		$this->assertSame( wp_get_attachment_url( $attachment_id ), end( $metadata )['uploadedSrc'] );
+	}
+
+	/**
+	 * An image overridden with a URL has an empty id. On an attachment page,
+	 * an empty id must not resolve to the attachment shown on the page.
+	 *
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_use_img_src_when_overridden_image_id_is_empty() {
+		$GLOBALS['post'] = get_post( self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' ) );
+		$parsed_blocks   = parse_blocks( '<!-- wp:image {"id":123,"lightbox":{"enabled":true},"metadata":{"name":"Image","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><figure class="wp-block-image"><img src="original.jpg" alt=""/></figure><!-- /wp:image -->' );
+		$block           = new WP_Block(
+			$parsed_blocks[0],
+			array(
+				'pattern/overrides' => array(
+					'Image' => array(
+						'id'  => '',
+						'url' => 'https://example.com/override.jpg',
+					),
+				),
+			)
+		);
+
+		$block->render();
+		remove_all_filters( 'render_block_core/image' );
+		unset( $GLOBALS['post'] );
+
+		$metadata = wp_interactivity_state( 'core/image' )['metadata'];
+		$this->assertSame( 'https://example.com/override.jpg', end( $metadata )['uploadedSrc'] );
 	}
 }

@@ -1,8 +1,4 @@
-/**
- * Internal dependencies
- */
 import type { Context, PostFormat, RenderedText, OmitNevers } from './helpers';
-
 import type { BaseEntityRecords as _BaseEntityRecords } from './base-entity-records';
 
 declare module './base-entity-records' {
@@ -69,6 +65,10 @@ declare module './base-entity-records' {
 			 * A named status for the theme.
 			 */
 			status: ThemeStatus;
+			/**
+			 * Whether the theme is a block-based theme.
+			 */
+			is_block_theme: boolean;
 		}
 
 		export type ThemeStatus = 'active' | 'inactive';
@@ -86,6 +86,14 @@ declare module './base-entity-records' {
 			 * Whether posts and comments RSS feed links are added to head.
 			 */
 			'automatic-feed-links': boolean;
+			/**
+			 * Whether a theme uses block-based template parts.
+			 */
+			'block-template-parts': boolean;
+			/**
+			 * Whether a theme uses block-based templates.
+			 */
+			'block-templates': boolean;
 			/**
 			 * Whether border settings are enabled.
 			 */

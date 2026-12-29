@@ -1,6 +1,3 @@
-/**
- * External dependencies
- */
 import type {
 	ComponentPropsWithRef,
 	MouseEventHandler,
@@ -54,11 +51,10 @@ export interface TokenItem {
 	onMouseLeave?: MouseEventHandler< HTMLSpanElement >;
 }
 
-export interface FormTokenFieldProps
-	extends Pick<
-		ComponentPropsWithRef< 'input' >,
-		'autoCapitalize' | 'autoComplete' | 'className'
-	> {
+export interface FormTokenFieldProps extends Pick<
+	ComponentPropsWithRef< 'input' >,
+	'autoCapitalize' | 'autoComplete' | 'className'
+> {
 	label?: string;
 	/**
 	 * An array of strings to present to the user as suggested tokens.
@@ -211,10 +207,10 @@ export interface FormTokenFieldProps
 }
 
 /**
- * `T` can be either a `string` or an object which must have a `value` prop as a string.
+ * `T` can be a string or an object with a `value` of type `string | number`.
  */
 export interface SuggestionsListProps<
-	T = string | ( Record< string, unknown > & { value: string } ),
+	T = string | ( Record< string, unknown > & { value: string | number } ),
 > {
 	selectedIndex: number;
 	scrollIntoView: boolean;

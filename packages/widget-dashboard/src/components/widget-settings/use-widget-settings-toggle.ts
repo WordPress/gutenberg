@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { useCallback } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import { useDashboardInternalContext } from '../../context/dashboard-context';
 import { useDashboardUIContext } from '../../context/ui-context';
 import type { DashboardWidget } from '../../types';
@@ -15,11 +8,6 @@ interface WidgetSettingsToggle {
 	 * Whether this instance's settings surface is the open one.
 	 */
 	isOpen: boolean;
-
-	/**
-	 * Opens the settings surface for this instance.
-	 */
-	open: () => void;
 
 	/**
 	 * Closes the surface when this instance already owns it (discarding
@@ -63,5 +51,5 @@ export function useWidgetSettingsToggle(
 		open();
 	}, [ isOpen, cancel, setSettingsWidgetUuid, open ] );
 
-	return { isOpen, open, toggle };
+	return { isOpen, toggle };
 }

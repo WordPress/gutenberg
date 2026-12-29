@@ -1,20 +1,29 @@
-/**
- * WordPress dependencies
- */
 import { resolveSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
+import { notFound } from '@wordpress/route';
 import { ensureView, viewToQuery } from './view-utils';
 
 /**
  * Route configuration for template part list.
  */
 export const route = {
-	title: () => __( 'Template Parts' ),
+	async beforeLoad() {
+		// The content reads `wp.patterns`, one of the editor assets, as soon as it loads.
+		const { loadEditorAssets } = await import( '@wordpress/lazy-editor' );
+		await loadEditorAssets();
+		// `block-template-parts` lets a classic theme opt into template parts
+		// alone, as the Template Part block itself allows.
+		const theme = await resolveSelect( coreStore ).getCurrentTheme();
+		const supports = theme?.theme_supports;
+		if (
+			! supports?.[ 'block-templates' ] &&
+			! supports?.[ 'block-template-parts' ]
+		) {
+			throw notFound();
+		}
+	},
+	title: () => __( 'Template parts' ),
 	async canvas( context: {
 		params: {
 			area: string;
@@ -45,9 +54,6 @@ export const route = {
 				postType: 'wp_template_part',
 				postId,
 				isPreview: true,
-				editLink: `/types/wp_template_part/edit/${ encodeURIComponent(
-					postId
-				) }`,
 			};
 		}
 
@@ -56,7 +62,7 @@ export const route = {
 		const posts = await resolveSelect( coreStore ).getEntityRecords(
 			'postType',
 			'wp_template_part',
-			{ ...query, per_page: 1 }
+			query
 		);
 
 		// Return first template part if available
@@ -66,9 +72,6 @@ export const route = {
 				postType: 'wp_template_part',
 				postId,
 				isPreview: true,
-				editLink: `/types/wp_template_part/edit/${ encodeURIComponent(
-					postId
-				) }`,
 			};
 		}
 

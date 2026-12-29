@@ -5,13 +5,16 @@
 	"title": "Comments Page Numbers",
 	"category": "theme",
 	"parent": [ "core/comments-pagination" ],
-	"description": "Displays a list of page numbers for comments pagination.",
+	"description": "Display a list of page numbers for comments pagination.",
 	"textdomain": "default",
 	"usesContext": [ "postId" ],
 	"supports": {
 		"anchor": true,
 		"reusable": false,
 		"html": false,
+		"background": {
+			"gradient": true
+		},
 		"color": {
 			"gradients": true,
 			"text": false,
@@ -41,6 +44,12 @@
 			"__experimentalDefaultControls": {
 				"padding": true
 			}
+		},
+		"__experimentalBorder": {
+			"radius": true,
+			"color": true,
+			"width": true,
+			"style": true
 		}
 	}
 }

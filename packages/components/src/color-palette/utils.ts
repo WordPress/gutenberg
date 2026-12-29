@@ -1,21 +1,9 @@
-/**
- * External dependencies
- */
 import { colord, extend } from 'colord';
 import namesPlugin from 'colord/plugins/names';
-import a11yPlugin from 'colord/plugins/a11y';
-
-/**
- * WordPress dependencies
- */
 import { __ } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
 import type { ColorObject, ColorPaletteProps, PaletteObject } from './types';
 
-extend( [ namesPlugin, a11yPlugin ] );
+extend( [ namesPlugin ] );
 
 /**
  * Checks if a color value is a simple CSS color.

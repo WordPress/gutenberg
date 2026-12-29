@@ -1,12 +1,5 @@
 'use strict';
-/**
- * External dependencies
- */
 const path = require( 'path' );
-
-/**
- * Internal dependencies
- */
 const readRawConfigFile = require( './read-raw-config-file' );
 const {
 	parseSourceString,
@@ -18,6 +11,7 @@ const {
 	checkStringArray,
 	checkObjectWithValues,
 	checkVersion,
+	checkMariaDBVersion,
 	checkValidURL,
 } = require( './validate-config' );
 const getConfigFromEnvironmentVars = require( './get-config-from-environment-vars' );
@@ -40,6 +34,7 @@ const mergeConfigs = require( './merge-configs' );
  * @property {Object.<string, string|null>}         lifecycleScripts.afterStart   The script to run after the "start" command has completed.
  * @property {Object.<string, string|null>}         lifecycleScripts.afterClean   The script to run after the "clean" command has completed.
  * @property {Object.<string, string|null>}         lifecycleScripts.afterDestroy The script to run after the "destroy" command has completed.
+ * @property {string}                               [runtime]                     The runtime to use ("docker", "playground" or "php").
  * @property {Object.<string, WPEnvironmentConfig>} env                           The environment-specific configuration options.
  */
 
@@ -58,6 +53,7 @@ const mergeConfigs = require( './merge-configs' );
  * @property {Object}                    config         Mapping of wp-config.php constants to their desired values.
  * @property {Object.<string, WPSource>} mappings       Mapping of WordPress directories to local directories which should be mounted.
  * @property {string|null}               phpVersion     Version of PHP to use in the environments, of the format 0.0.
+ * @property {string|null}               mariadbVersion Version of MariaDB to use in the environments: "lts", "latest", or of the format 0.0. Null uses the default.
  */
 
 /**
@@ -86,6 +82,7 @@ const mergeConfigs = require( './merge-configs' );
 const DEFAULT_ENVIRONMENT_CONFIG = {
 	core: null,
 	phpVersion: null,
+	mariadbVersion: null,
 	plugins: [],
 	themes: [],
 	port: 8888,
@@ -334,6 +331,13 @@ function getEnvironmentVarOverrides( cacheDirectoryPath ) {
 		overrideConfig.env.tests.phpVersion = overrides.phpVersion;
 	}
 
+	if ( overrides.mariadbVersion ) {
+		overrideConfig.mariadbVersion = overrides.mariadbVersion;
+		overrideConfig.env.development.mariadbVersion =
+			overrides.mariadbVersion;
+		overrideConfig.env.tests.mariadbVersion = overrides.mariadbVersion;
+	}
+
 	if ( overrides.multisite ) {
 		overrideConfig.multisite = overrides.multisite;
 		overrideConfig.env.development.multisite = overrides.multisite;
@@ -402,6 +406,20 @@ async function parseRootConfig( configFile, rawConfig, options ) {
 			);
 		}
 		parsedConfig.testsEnvironment = rawConfig.testsEnvironment;
+	}
+	if ( rawConfig.runtime !== undefined ) {
+		// Required here rather than at the top of the file to avoid a circular
+		// dependency: the runtime modules load the config modules.
+		const { getAvailableRuntimes } = require( '../runtime' );
+		const availableRuntimes = getAvailableRuntimes();
+		if ( ! availableRuntimes.includes( rawConfig.runtime ) ) {
+			throw new ValidationError(
+				`Invalid ${ configFile }: "runtime" must be one of: ${ availableRuntimes.join(
+					', '
+				) }.`
+			);
+		}
+		parsedConfig.runtime = rawConfig.runtime;
 	}
 	parsedConfig.lifecycleScripts = {};
 	if ( rawConfig.lifecycleScripts ) {
@@ -482,6 +500,7 @@ async function parseEnvironmentConfig(
 			case 'testsPort':
 			case 'autoPort':
 			case 'testsEnvironment':
+			case 'runtime':
 			case 'lifecycleScripts':
 			case 'env': {
 				if ( options.rootConfig ) {
@@ -537,6 +556,18 @@ async function parseEnvironmentConfig(
 			);
 		}
 		parsedConfig.phpVersion = config.phpVersion;
+	}
+
+	if ( config.mariadbVersion !== undefined ) {
+		// Support null as a valid input.
+		if ( config.mariadbVersion !== null ) {
+			checkMariaDBVersion(
+				configFile,
+				`${ environmentPrefix }mariadbVersion`,
+				config.mariadbVersion
+			);
+		}
+		parsedConfig.mariadbVersion = config.mariadbVersion;
 	}
 
 	if ( config.core !== undefined ) {
