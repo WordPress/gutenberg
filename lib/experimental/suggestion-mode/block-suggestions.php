@@ -318,6 +318,10 @@ function gutenberg_sanitize_suggestion_format_delta( $delta ): ?array {
 					if ( str_starts_with( $lower, 'on' ) || in_array( $lower, array( 'srcdoc', 'formaction' ), true ) ) {
 						continue;
 					}
+					// Rich text writes `data-disable-rich-text-onclick` as `onclick`.
+					if ( str_starts_with( $lower, 'data-disable-rich-text-' ) ) {
+						continue;
+					}
 					$value = wp_strip_all_tags( (string) $value );
 					if ( 'style' === $lower ) {
 						$value = safecss_filter_attr( $value );
