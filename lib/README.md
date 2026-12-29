@@ -130,7 +130,7 @@ if ( ! function_exists( 'register_block_template' ) ) {
 }
 ```
 
-The block template registration API was first added to the plugin as `wp_register_block_template()`, following the rules above, and had to be renamed to `register_block_template()` before it shipped in WordPress 6.7, with a deprecated alias left behind in the plugin. See the discussion in [#61577](https://github.com/WordPress/gutenberg/pull/61577#issuecomment-2391640435) and the rename in [#65958](https://github.com/WordPress/gutenberg/pull/65958).
+The block template registration API was first added to the plugin as `wp_register_block_template()`, following the rules above, and had to be renamed to `register_block_template()` before it shipped in WordPress 6.7. See the discussion in [#61577](https://github.com/WordPress/gutenberg/pull/61577#issuecomment-2391640435) and the rename in [#65958](https://github.com/WordPress/gutenberg/pull/65958).
 
 The exception is about matching the existing Core API, not about registration functions in general. Other registration APIs in Core do use the prefix, for example `wp_register_script_module()`, `wp_register_font_collection()` and even `wp_register_block_types_from_metadata_collection()`, so check the naming of the closest existing Core function before choosing a name. Internal callbacks that register something, like the `wp_register_navigation_cpt()` example further down, are not public API and follow the general rules.
 
