@@ -139,7 +139,6 @@ describe( 'useCropToContent', () => {
 		await waitFor( () =>
 			expect( loadPixels ).toHaveBeenCalledWith( 'logo.png' )
 		);
-		expect( result.current.hasContentToCrop ).toBe( false );
 		expect( result.current.canCropToContent ).toBe( false );
 	} );
 
@@ -194,7 +193,6 @@ describe( 'useCropToContent', () => {
 		await waitFor( () =>
 			expect( result.current.canCropToContent ).toBe( false )
 		);
-		expect( result.current.hasContentToCrop ).toBe( true );
 
 		act( () => result.current.session.undo() );
 		await waitFor( () =>

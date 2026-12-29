@@ -6,6 +6,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import {
 	aspectRatio as aspectRatioIcon,
+	crop,
 	getAspectRatioIcon,
 	rotateLeft,
 	rotateRight,
@@ -17,6 +18,7 @@ import {
 import { useMediaEditor } from '../../state';
 import type { AspectRatioPreset } from '../../state/aspect-ratio-presets';
 import { useCropOptions } from '../media-editor/use-crop-options';
+import { useCropToContent } from '../media-editor/use-crop-to-content';
 
 /**
  * Default zoom factor per +/- click. Zooming is geometric, so a fixed
@@ -168,6 +170,19 @@ export default function MediaEditorImageControls( {
 		</>
 	);
 
+	const { canCropToContent, cropToContent } = useCropToContent();
+	const cropToContentButton = (
+		<WCButton
+			size="compact"
+			icon={ crop }
+			label={ __( 'Crop to content' ) }
+			showTooltip
+			disabled={ disabled || ! canCropToContent }
+			accessibleWhenDisabled
+			onClick={ cropToContent }
+		/>
+	);
+
 	const aspectRatioDropdown = hasAspectRatioControl ? (
 		<Menu.Root>
 			<Menu.Trigger
@@ -248,19 +263,36 @@ export default function MediaEditorImageControls( {
 						</div>
 					</div>
 				</div>
-				<div
-					className="media-editor-image-controls__group"
-					role="group"
-					aria-label={ __( 'Zoom' ) }
-				>
-					<span
-						className="media-editor-image-controls__label"
-						aria-hidden="true"
+				<div className="media-editor-image-controls__transforms">
+					<div
+						className="media-editor-image-controls__group"
+						role="group"
+						aria-label={ __( 'Zoom' ) }
 					>
-						{ __( 'Zoom' ) }
-					</span>
-					<div className="media-editor-image-controls__buttons">
-						{ zoomButtons }
+						<span
+							className="media-editor-image-controls__label"
+							aria-hidden="true"
+						>
+							{ __( 'Zoom' ) }
+						</span>
+						<div className="media-editor-image-controls__buttons">
+							{ zoomButtons }
+						</div>
+					</div>
+					<div
+						className="media-editor-image-controls__group"
+						role="group"
+						aria-label={ __( 'Trim' ) }
+					>
+						<span
+							className="media-editor-image-controls__label"
+							aria-hidden="true"
+						>
+							{ __( 'Trim' ) }
+						</span>
+						<div className="media-editor-image-controls__buttons">
+							{ cropToContentButton }
+						</div>
 					</div>
 				</div>
 			</div>
@@ -272,6 +304,7 @@ export default function MediaEditorImageControls( {
 			{ rotateButtons }
 			{ flipButtons }
 			{ zoomButtons }
+			{ cropToContentButton }
 			{ aspectRatioDropdown }
 		</div>
 	);

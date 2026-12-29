@@ -1,4 +1,3 @@
-import { Button as WCButton } from '@wordpress/components';
 import { SelectControl, Stack, VisuallyHidden } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { Icon, getAspectRatioIcon } from '@wordpress/icons';
@@ -19,18 +18,6 @@ export interface MediaEditorCropPanelProps {
 	aspectRatioOptions: AspectRatioPreset[];
 	/** Disable every control in the panel while the edit is saving. */
 	disabled?: boolean;
-	/** Fit the crop to the image's content. */
-	onCropToContent?: () => void;
-	/**
-	 * Whether the image has a background for "Crop to content" to remove.
-	 * The button shows only then.
-	 */
-	hasContentToCrop?: boolean;
-	/**
-	 * Whether "Crop to content" would change the crop. The button is
-	 * disabled otherwise, such as right after it is used.
-	 */
-	canCropToContent?: boolean;
 }
 
 /**
@@ -42,18 +29,12 @@ export interface MediaEditorCropPanelProps {
  * @param props.onAspectRatioChange
  * @param props.aspectRatioOptions
  * @param props.disabled
- * @param props.onCropToContent
- * @param props.hasContentToCrop
- * @param props.canCropToContent
  */
 export default function MediaEditorCropPanel( {
 	aspectRatioValue,
 	onAspectRatioChange,
 	aspectRatioOptions,
 	disabled = false,
-	onCropToContent,
-	hasContentToCrop = false,
-	canCropToContent = false,
 }: MediaEditorCropPanelProps ) {
 	const items = aspectRatioOptions.map( ( preset ) => ( {
 		label: preset.label,
@@ -122,17 +103,6 @@ export default function MediaEditorCropPanel( {
 					</SelectControl.Item>
 				) ) }
 			</SelectControl>
-			{ onCropToContent && hasContentToCrop && (
-				<WCButton
-					__next40pxDefaultSize
-					variant="secondary"
-					onClick={ onCropToContent }
-					disabled={ disabled || ! canCropToContent }
-					accessibleWhenDisabled
-				>
-					{ __( 'Crop to content' ) }
-				</WCButton>
-			) }
 		</Stack>
 	);
 }

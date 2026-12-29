@@ -16,11 +16,6 @@ import {
 
 interface UseCropToContentReturn {
 	/**
-	 * Whether the image has a background to remove at all, so the Crop
-	 * panel shows "Crop to content".
-	 */
-	hasContentToCrop: boolean;
-	/**
 	 * Whether fitting the crop to the content would change it: the crop
 	 * holds a background to remove and the image sits at a quarter turn.
 	 */
@@ -239,7 +234,7 @@ export function getCropToContentTarget(
 /**
  * Finds the content inside the crop, and fits the crop to it on request:
  * the smallest crop that holds everything but a transparent or solid
- * colour background, as the Crop panel's "Crop to content" button offers.
+ * colour background, as the "Crop to content" button offers.
  * Looking inside the crop rather than the whole image lets a second click
  * trim a background nested inside the first one, such as a card on a
  * transparent canvas.
@@ -343,5 +338,5 @@ export function useCropToContent(): UseCropToContentReturn {
 		endGesture();
 	}, [ pixels, state, image, imageEditor, beginGesture, endGesture ] );
 
-	return { hasContentToCrop, canCropToContent, cropToContent };
+	return { canCropToContent, cropToContent };
 }
