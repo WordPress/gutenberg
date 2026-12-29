@@ -1,0 +1,53 @@
+.editor-post-revisions-preview__image-comparison {
+	display: grid;
+	container-type: inline-size;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--wpds-dimension-gap-lg);
+}
+
+.editor-post-revisions-preview__image {
+	margin: 0;
+	min-width: 0;
+
+	figcaption {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--wpds-dimension-gap-sm);
+		margin-bottom: var(--wpds-dimension-gap-sm);
+
+		span {
+			color: var(--wpds-color-foreground-content-neutral-weak);
+			font-size: var(--wpds-typography-font-size-sm);
+		}
+	}
+}
+
+.editor-post-revisions-preview__image-frame {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: min(44dvh, 400px);
+	overflow: hidden;
+	background: var(--wpds-color-background-surface-neutral-weak);
+}
+
+@container (width < 600px) {
+	.editor-post-revisions-preview__image {
+		grid-column: 1 / -1;
+	}
+
+	.editor-post-revisions-preview__image-frame {
+		height: min(32dvh, 320px);
+	}
+}
+
+.editor-post-revisions-preview__image-preview {
+	width: 100%;
+
+	// Fit the entire block, including previews taller than BlockPreview's 2000px cap.
+	.block-editor-block-preview__content,
+	.block-editor-block-preview__content iframe {
+		max-height: none !important;
+	}
+}

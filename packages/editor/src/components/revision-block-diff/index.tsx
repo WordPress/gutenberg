@@ -2,7 +2,8 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import RevisionDiffPanel from '../revision-diff-panel';
-import type { DiffPart } from '../revision-diff-panel';
+import ImageRevisionComparison from '../post-revisions-preview/image-comparison';
+import type { RevisionDiffStatus } from '../post-revisions-preview/block-diff';
 
 /**
  * Panel that shows changed block attributes for the selected block
@@ -20,21 +21,19 @@ export default function RevisionBlockDiffPanel() {
 		return null;
 	}
 
-	const changedAttributes = (
-		block.attributes as
-			| {
-					__revisionDiffStatus?: {
-						changedAttributes?: Record< string, DiffPart[] >;
-					};
-			  }
-			| undefined
-	 )?.__revisionDiffStatus?.changedAttributes;
+	const diff = block.attributes.__revisionDiffStatus as
+		RevisionDiffStatus | undefined;
 
 	return (
-		<RevisionDiffPanel
-			title={ __( 'Changed attributes' ) }
-			entries={ changedAttributes }
-			initialOpen
-		/>
+		<>
+			{ diff?.imageComparison && (
+				<ImageRevisionComparison { ...diff.imageComparison } />
+			) }
+			<RevisionDiffPanel
+				title={ __( 'Changed attributes' ) }
+				entries={ diff?.changedAttributes }
+				initialOpen
+			/>
+		</>
 	);
 }
