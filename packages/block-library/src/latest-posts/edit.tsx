@@ -581,7 +581,7 @@ export default function LatestPostsEdit( {
 		: undefined;
 	useStyleOverride( {
 		css: titleLinkClassName
-			? `.${ titleLinkClassName } a:where(.wp-block-latest-posts__post-title) { text-decoration: ${ textDecoration }; }`
+			? `.${ titleLinkClassName } > li > a:where(.wp-block-latest-posts__post-title) { text-decoration: ${ textDecoration }; }`
 			: '',
 	} );
 	const { type: savedLayoutType, minimumColumnWidth } = layout || {};
