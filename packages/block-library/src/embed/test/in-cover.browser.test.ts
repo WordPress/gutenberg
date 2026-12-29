@@ -64,7 +64,7 @@ describe( 'Embed inside a Cover', () => {
 		{ name: 'a direct child', nested: false },
 		{ name: 'nested in another block', nested: true },
 	] )( 'as $name', ( { nested } ) => {
-		test.each( [ undefined, 'top-left', 'center-right' ] )(
+		test.each( [ 'center', 'top-left', 'center-right' ] )(
 			'fits a Cover narrower than 320px with content position %s',
 			( position ) => {
 				const { available, embed } = renderCover( {
