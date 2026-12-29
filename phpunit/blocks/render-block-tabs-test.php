@@ -297,11 +297,11 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 	 *
 	 * @dataProvider data_default_tab_index
 	 *
-	 * @param string $tabs_attrs     JSON attributes of the tabs block.
-	 * @param array  $panel_attrs    JSON attributes of each tab panel.
-	 * @param int    $expected_index Default tab index passed to the front end.
+	 * @param array $tabs_attrs     Attributes of the tabs block.
+	 * @param array $is_default     `isDefault` of each tab panel, or null when it isn't set.
+	 * @param int   $expected_index Default tab index passed to the front end.
 	 */
-	public function test_should_pass_the_default_tab_index_to_the_front_end( string $tabs_attrs, array $panel_attrs, int $expected_index ): void {
+	public function test_should_pass_the_default_tab_index_to_the_front_end( array $tabs_attrs, array $is_default, int $expected_index ): void {
 		$tabs_block = <<<'BLOCK_CONTENT'
 			<!-- wp:tabs %s -->
 			<div class="wp-block-tabs"><!-- wp:tab-list -->
@@ -324,7 +324,21 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 			<!-- /wp:tabs -->
 		BLOCK_CONTENT;
 
-		$processor = new WP_HTML_Tag_Processor( do_blocks( sprintf( $tabs_block, $tabs_attrs, ...$panel_attrs ) ) );
+		$labels      = array( 'Description', 'Reviews', 'Shipping' );
+		$panel_attrs = array_map(
+			static function ( $label, $is_default ) {
+				$attrs = array( 'label' => $label );
+				if ( null !== $is_default ) {
+					$attrs['isDefault'] = $is_default;
+				}
+				return wp_json_encode( $attrs );
+			},
+			$labels,
+			$is_default
+		);
+		$tabs_json   = $tabs_attrs ? wp_json_encode( $tabs_attrs ) : '';
+
+		$processor = new WP_HTML_Tag_Processor( do_blocks( sprintf( $tabs_block, $tabs_json, ...$panel_attrs ) ) );
 		$processor->next_tag( array( 'class_name' => 'wp-block-tabs' ) );
 
 		$context = json_decode( (string) $processor->get_attribute( 'data-wp-context' ), true );
@@ -337,47 +351,45 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 	 * @return array
 	 */
 	public function data_default_tab_index(): array {
-		$panels = array( '{"label":"Description"}', '{"label":"Reviews"}', '{"label":"Shipping"}' );
-
 		return array(
 			'no default tab'                      => array(
-				'tabs_attrs'     => '',
-				'panel_attrs'    => $panels,
+				'tabs_attrs'     => array(),
+				'is_default'     => array( null, null, null ),
 				'expected_index' => 0,
 			),
 			'default tab panel'                   => array(
-				'tabs_attrs'     => '',
-				'panel_attrs'    => array( $panels[0], $panels[1], '{"label":"Shipping","isDefault":true}' ),
+				'tabs_attrs'     => array(),
+				'is_default'     => array( null, null, true ),
 				'expected_index' => 2,
 			),
 			'first of two default tab panels'     => array(
-				'tabs_attrs'     => '',
-				'panel_attrs'    => array( $panels[0], '{"label":"Reviews","isDefault":true}', '{"label":"Shipping","isDefault":true}' ),
+				'tabs_attrs'     => array(),
+				'is_default'     => array( null, true, true ),
 				'expected_index' => 1,
 			),
 			'non-boolean isDefault'               => array(
-				'tabs_attrs'     => '',
-				'panel_attrs'    => array( $panels[0], '{"label":"Reviews","isDefault":"true"}', $panels[2] ),
+				'tabs_attrs'     => array(),
+				'is_default'     => array( null, 'true', null ),
 				'expected_index' => 0,
 			),
 			'default tab panel over legacy index' => array(
-				'tabs_attrs'     => '{"activeTabIndex":1}',
-				'panel_attrs'    => array( $panels[0], $panels[1], '{"label":"Shipping","isDefault":true}' ),
+				'tabs_attrs'     => array( 'activeTabIndex' => 1 ),
+				'is_default'     => array( null, null, true ),
 				'expected_index' => 2,
 			),
 			'legacy index'                        => array(
-				'tabs_attrs'     => '{"activeTabIndex":1}',
-				'panel_attrs'    => $panels,
+				'tabs_attrs'     => array( 'activeTabIndex' => 1 ),
+				'is_default'     => array( null, null, null ),
 				'expected_index' => 1,
 			),
 			'legacy index past the last tab'      => array(
-				'tabs_attrs'     => '{"activeTabIndex":3}',
-				'panel_attrs'    => $panels,
+				'tabs_attrs'     => array( 'activeTabIndex' => 3 ),
+				'is_default'     => array( null, null, null ),
 				'expected_index' => 0,
 			),
 			'non-integer legacy index'            => array(
-				'tabs_attrs'     => '{"activeTabIndex":"1"}',
-				'panel_attrs'    => $panels,
+				'tabs_attrs'     => array( 'activeTabIndex' => '1' ),
+				'is_default'     => array( null, null, null ),
 				'expected_index' => 0,
 			),
 		);
