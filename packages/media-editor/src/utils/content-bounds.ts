@@ -29,6 +29,8 @@ const COLOR_TOLERANCE = 20;
 
 type Rgb = [ number, number, number ];
 
+type BackgroundTest = ( index: number ) => boolean;
+
 function isTransparentAt( data: Uint8ClampedArray, index: number ) {
 	// Only fully transparent pixels are background: a faint shadow or an
 	// anti-aliased edge is still part of the image, and the crop is tight.
@@ -57,7 +59,7 @@ function isColorAt( data: Uint8ClampedArray, index: number, color: Rgb ) {
 function getBackgroundTest(
 	pixels: PixelData,
 	region: PixelBounds
-): ( ( index: number ) => boolean ) | null {
+): BackgroundTest | null {
 	const { data, width } = pixels;
 	const right = region.x + region.width - 1;
 	const bottom = region.y + region.height - 1;
@@ -91,7 +93,36 @@ function getBackgroundTest(
 		isTransparentAt( data, index ) || isColorAt( data, index, color );
 }
 
-type BackgroundTest = ( index: number ) => boolean;
+/**
+ * Tests for whether a run of pixels along a row or a column is all
+ * background.
+ *
+ * @param pixels         The pixels to scan.
+ * @param isBackgroundAt The background test, by index into the pixel data.
+ * @return `isRowEmpty( y, fromX, toX )` and `isColumnEmpty( x, fromY, toY )`,
+ *         each over a half-open range.
+ */
+function createLineTests( pixels: PixelData, isBackgroundAt: BackgroundTest ) {
+	const { width } = pixels;
+	return {
+		isRowEmpty( y: number, fromX: number, toX: number ) {
+			for ( let x = fromX; x < toX; x++ ) {
+				if ( ! isBackgroundAt( ( y * width + x ) * 4 ) ) {
+					return false;
+				}
+			}
+			return true;
+		},
+		isColumnEmpty( x: number, fromY: number, toY: number ) {
+			for ( let y = fromY; y < toY; y++ ) {
+				if ( ! isBackgroundAt( ( y * width + x ) * 4 ) ) {
+					return false;
+				}
+			}
+			return true;
+		},
+	};
+}
 
 /**
  * The smallest box inside `region` that holds every pixel the test does
@@ -107,23 +138,10 @@ function scanForContent(
 	region: PixelBounds,
 	isBackgroundAt: BackgroundTest
 ): PixelBounds | null {
-	const { width } = pixels;
-	const isRowEmpty = ( y: number, fromX: number, toX: number ) => {
-		for ( let x = fromX; x < toX; x++ ) {
-			if ( ! isBackgroundAt( ( y * width + x ) * 4 ) ) {
-				return false;
-			}
-		}
-		return true;
-	};
-	const isColumnEmpty = ( x: number, fromY: number, toY: number ) => {
-		for ( let y = fromY; y < toY; y++ ) {
-			if ( ! isBackgroundAt( ( y * width + x ) * 4 ) ) {
-				return false;
-			}
-		}
-		return true;
-	};
+	const { isRowEmpty, isColumnEmpty } = createLineTests(
+		pixels,
+		isBackgroundAt
+	);
 
 	// Scan inward from each edge and stop at the first content, so the
 	// middle of the region is never read.
@@ -200,15 +218,18 @@ export function getContentBounds( pixels: PixelData ): PixelBounds | null {
  * the card. When the crop cuts through content, or lies wholly off it, as
  * a locked ratio can leave it, this is the whole image's content instead.
  *
- * @param pixels The pixels to scan.
- * @param region The part of the image the crop keeps, in whole source
- *               pixels.
+ * @param pixels       The pixels to scan.
+ * @param region       The part of the image the crop keeps, in whole
+ *                     source pixels.
+ * @param imageContent The whole image's content, from `getContentBounds`,
+ *                     so it is not scanned again.
  * @return The content's bounds, or `null` when the crop has nothing to
  *         trim: its corners are content, or it fits the content already.
  */
 export function getContentBoundsInRegion(
 	pixels: PixelData,
-	region: PixelBounds
+	region: PixelBounds,
+	imageContent: PixelBounds | null
 ): PixelBounds | null {
 	if ( region.width <= 0 || region.height <= 0 ) {
 		return null;
@@ -221,43 +242,34 @@ export function getContentBoundsInRegion(
 	if ( ! bounds ) {
 		// One colour throughout: content the crop already fits, such as a
 		// solid logo, unless the crop lies wholly off the image's content.
-		const content = getContentBounds( pixels );
-		return content && ! isOverlapping( content, region ) ? content : null;
+		return imageContent && ! isOverlapping( imageContent, region )
+			? imageContent
+			: null;
 	}
 
 	// Content on an edge of the crop that carries on past it was cut.
-	const { width } = pixels;
-	const hasContent = ( indexes: number[] ) =>
-		indexes.some( ( index ) => ! isBackgroundAt( index ) );
-	const column = ( x: number ) =>
-		Array.from(
-			{ length: bounds.height },
-			( _, i ) => ( ( bounds.y + i ) * width + x ) * 4
-		);
-	const row = ( y: number ) =>
-		Array.from(
-			{ length: bounds.width },
-			( _, i ) => ( y * width + bounds.x + i ) * 4
-		);
+	const { isRowEmpty, isColumnEmpty } = createLineTests(
+		pixels,
+		isBackgroundAt
+	);
 	const right = region.x + region.width;
 	const bottom = region.y + region.height;
+	const boundsRight = bounds.x + bounds.width;
+	const boundsBottom = bounds.y + bounds.height;
 	const isCut =
 		( bounds.x === region.x &&
 			region.x > 0 &&
-			hasContent( column( region.x - 1 ) ) ) ||
+			! isColumnEmpty( region.x - 1, bounds.y, boundsBottom ) ) ||
 		( bounds.y === region.y &&
 			region.y > 0 &&
-			hasContent( row( region.y - 1 ) ) ) ||
-		( bounds.x + bounds.width === right &&
+			! isRowEmpty( region.y - 1, bounds.x, boundsRight ) ) ||
+		( boundsRight === right &&
 			right < pixels.width &&
-			hasContent( column( right ) ) ) ||
-		( bounds.y + bounds.height === bottom &&
+			! isColumnEmpty( right, bounds.y, boundsBottom ) ) ||
+		( boundsBottom === bottom &&
 			bottom < pixels.height &&
-			hasContent( row( bottom ) ) );
-	if ( isCut ) {
-		return getContentBounds( pixels );
-	}
-	return bounds;
+			! isRowEmpty( bottom, bounds.x, boundsRight ) );
+	return isCut ? imageContent : bounds;
 }
 
 /**

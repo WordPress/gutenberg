@@ -162,12 +162,16 @@ describe( 'getContentBounds', () => {
 			height: 8,
 		} );
 		expect(
-			getContentBoundsInRegion( pixels, {
-				x: 2,
-				y: 2,
-				width: 16,
-				height: 8,
-			} )
+			getContentBoundsInRegion(
+				pixels,
+				{
+					x: 2,
+					y: 2,
+					width: 16,
+					height: 8,
+				},
+				getContentBounds( pixels )
+			)
 		).toEqual( { x: 6, y: 4, width: 5, height: 3 } );
 	} );
 
@@ -176,12 +180,16 @@ describe( 'getContentBounds', () => {
 			{ x: 4, y: 2, w: 8, h: 5, c: RED },
 		] );
 		expect(
-			getContentBoundsInRegion( pixels, {
-				x: 8,
-				y: 0,
-				width: 10,
-				height: 10,
-			} )
+			getContentBoundsInRegion(
+				pixels,
+				{
+					x: 8,
+					y: 0,
+					width: 10,
+					height: 10,
+				},
+				getContentBounds( pixels )
+			)
 		).toEqual( { x: 4, y: 2, width: 8, height: 5 } );
 	} );
 
@@ -190,12 +198,16 @@ describe( 'getContentBounds', () => {
 			{ x: 1, y: 2, w: 4, h: 5, c: RED },
 		] );
 		expect(
-			getContentBoundsInRegion( pixels, {
-				x: 10,
-				y: 0,
-				width: 10,
-				height: 10,
-			} )
+			getContentBoundsInRegion(
+				pixels,
+				{
+					x: 10,
+					y: 0,
+					width: 10,
+					height: 10,
+				},
+				getContentBounds( pixels )
+			)
 		).toEqual( { x: 1, y: 2, width: 4, height: 5 } );
 	} );
 
@@ -204,12 +216,16 @@ describe( 'getContentBounds', () => {
 			{ x: 4, y: 2, w: 8, h: 5, c: RED },
 		] );
 		expect(
-			getContentBoundsInRegion( pixels, {
-				x: 4,
-				y: 2,
-				width: 8,
-				height: 5,
-			} )
+			getContentBoundsInRegion(
+				pixels,
+				{
+					x: 4,
+					y: 2,
+					width: 8,
+					height: 5,
+				},
+				getContentBounds( pixels )
+			)
 		).toBeNull();
 	} );
 
