@@ -50,6 +50,14 @@ function suggestionSavedPromise( page: any ) {
 	);
 }
 
+/*
+ * The text of every top-level block, in order.
+ */
+async function getParagraphs( editor: any ) {
+	const blocks: any[] = await editor.getBlocks();
+	return blocks.map( ( { attributes } ) => attributes.content );
+}
+
 /**
  * Opens the "All notes" sidebar (if not already open) and returns the
  * settings-region locator the note threads render into.
@@ -194,10 +202,10 @@ test.describe( 'Suggestion mode review flows', () => {
 
 		// The live document already reflects the proposed order (the marker
 		// records the origin so Reject can restore it).
-		const serialized = await editor.getEditedPostContent();
-		expect( serialized.indexOf( 'Second paragraph' ) ).toBeLessThan(
-			serialized.indexOf( 'First paragraph' )
-		);
+		expect( await getParagraphs( editor ) ).toEqual( [
+			'Second paragraph',
+			'First paragraph',
+		] );
 
 		await suggestionSaved;
 
@@ -273,9 +281,11 @@ test.describe( 'Suggestion mode review flows', () => {
 		// Rejecting restores the original order.
 		await decideSuggestion( page, 'Reject' );
 		const serialized = await editor.getEditedPostContent();
-		expect( serialized.indexOf( 'Alpha' ) ).toBeLessThan(
-			serialized.indexOf( 'Beta' )
-		);
+		expect( await getParagraphs( editor ) ).toEqual( [
+			'Alpha',
+			'Beta',
+			'Gamma',
+		] );
 		expect( serialized ).not.toContain( 'pending-move' );
 	} );
 
@@ -330,10 +340,12 @@ test.describe( 'Suggestion mode review flows', () => {
 
 		// Rejecting the single note restores the original order.
 		await decideSuggestion( page, 'Reject' );
-		const restored: any[] = await editor.getBlocks();
-		expect(
-			restored.map( ( { attributes } ) => attributes.content )
-		).toEqual( [ 'Alpha', 'Beta', 'Gamma', 'Delta' ] );
+		expect( await getParagraphs( editor ) ).toEqual( [
+			'Alpha',
+			'Beta',
+			'Gamma',
+			'Delta',
+		] );
 	} );
 
 	// --- Review: attribute-set (heading level) ------------------------------
@@ -732,10 +744,10 @@ test.describe( 'Suggestion mode review flows', () => {
 		await expect(
 			editor.canvas.locator( '.is-suggestion-move-ghost' )
 		).toHaveCount( 0 );
-		const serialized = await editor.getEditedPostContent();
-		expect( serialized.indexOf( 'Second paragraph' ) ).toBeLessThan(
-			serialized.indexOf( 'First paragraph' )
-		);
+		expect( await getParagraphs( editor ) ).toEqual( [
+			'Second paragraph',
+			'First paragraph',
+		] );
 
 		await expect(
 			sidebar.getByText( 'Accepted', { exact: true } )
@@ -776,10 +788,10 @@ test.describe( 'Suggestion mode review flows', () => {
 		await expect(
 			editor.canvas.locator( '.is-suggestion-move-ghost' )
 		).toHaveCount( 0 );
-		const serialized = await editor.getEditedPostContent();
-		expect( serialized.indexOf( 'First paragraph' ) ).toBeLessThan(
-			serialized.indexOf( 'Second paragraph' )
-		);
+		expect( await getParagraphs( editor ) ).toEqual( [
+			'First paragraph',
+			'Second paragraph',
+		] );
 
 		await expect(
 			sidebar.getByText( 'Rejected', { exact: true } )
@@ -828,9 +840,10 @@ test.describe( 'Suggestion mode review flows', () => {
 			editor.canvas.locator( '.is-suggestion-move-ghost' )
 		).toHaveCount( 0 );
 		let serialized = await editor.getEditedPostContent();
-		expect( serialized.indexOf( 'First paragraph' ) ).toBeLessThan(
-			serialized.indexOf( 'Second paragraph' )
-		);
+		expect( await getParagraphs( editor ) ).toEqual( [
+			'First paragraph',
+			'Second paragraph',
+		] );
 		expect( serialized ).not.toContain( 'pending-move' );
 
 		await switchIntent( page, 'Editing' );
@@ -845,9 +858,10 @@ test.describe( 'Suggestion mode review flows', () => {
 		// Rejecting the removal leaves the post exactly as it was.
 		await expect( mover ).not.toHaveClass( /is-suggestion-pending/ );
 		serialized = await editor.getEditedPostContent();
-		expect( serialized.indexOf( 'First paragraph' ) ).toBeLessThan(
-			serialized.indexOf( 'Second paragraph' )
-		);
+		expect( await getParagraphs( editor ) ).toEqual( [
+			'First paragraph',
+			'Second paragraph',
+		] );
 		expect( serialized ).not.toContain( '"suggestion"' );
 	} );
 

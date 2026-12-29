@@ -7,6 +7,8 @@
 import type { Page } from '@playwright/test';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 import { test, expect } from './fixtures';
+import { SECOND_USER } from './fixtures/collaboration-utils';
+import type CollaborationUtils from './fixtures/collaboration-utils';
 
 const SUGGESTION_EXPERIMENT = 'gutenberg-suggestion-mode';
 const TEXT = 'The quick brown fox jumps.';
@@ -98,7 +100,99 @@ function readParagraph( page: Page ) {
 	} );
 }
 
+/**
+ * The id of the note each user saved on a post.
+ *
+ * @param requestUtils Request utils.
+ * @param postId       Post id.
+ * @return Note ids by author id.
+ */
+async function getNoteIdsByAuthor(
+	requestUtils: RequestUtils,
+	postId: number
+) {
+	const notes = await requestUtils.rest< { id: number; author: number }[] >( {
+		path: '/wp/v2/comments',
+		params: { post: postId, type: 'note', status: 'all', per_page: 100 },
+	} );
+	expect( notes ).toHaveLength( 2 );
+	return new Map(
+		notes.map( ( { author, id } ) => [ author, String( id ) ] )
+	);
+}
+
+const getUserId = ( page: Page ): Promise< number > =>
+	page.evaluate(
+		() => ( window as any ).wp.data.select( 'core' ).getCurrentUser().id
+	);
+
+/**
+ * Has the first two users delete "quick brown" and "brown fox" at once, and
+ * checks what every open session ends up with.
+ *
+ * @param collaborationUtils Collaboration utils.
+ * @param requestUtils       Request utils.
+ * @param postId             Post id.
+ */
+async function deleteOverlappingWords(
+	collaborationUtils: CollaborationUtils,
+	requestUtils: RequestUtils,
+	postId: number
+) {
+	const pages = collaborationUtils.allPages;
+	const [ page, page2 ] = pages;
+	await switchIntent( page, 'Suggesting' );
+	await switchIntent( page2, 'Suggesting' );
+
+	// "quick brown" and "brown fox", sharing "brown".
+	await selectRange( page, 4, 15 );
+	await selectRange( page2, 10, 19 );
+	await Promise.all( [
+		page.keyboard.press( 'Delete' ),
+		page2.keyboard.press( 'Delete' ),
+	] );
+
+	// Both deletions arrive on every peer.
+	for ( const peer of pages ) {
+		await expect
+			.poll(
+				async () =>
+					new Set(
+						( await readParagraph( peer ) ).deletions
+							.join()
+							.split( ',' )
+							.filter( Boolean )
+					).size,
+				{ timeout: 20_000 }
+			)
+			.toBe( 2 );
+	}
+	await collaborationUtils.waitForConvergence();
+
+	const [ one, ...others ] = await Promise.all( pages.map( readParagraph ) );
+	for ( const other of others ) {
+		expect( other.html ).toBe( one.html );
+	}
+	expect( one.text ).toBe( TEXT );
+	// "brown", which both selected, carries both deletions, and every other
+	// selected character only the deletion of the user that selected it.
+	const noteIds = await getNoteIdsByAuthor( requestUtils, postId );
+	const quick = noteIds.get( await getUserId( page ) );
+	const fox = noteIds.get( await getUserId( page2 ) );
+	expect( one.deletions ).toEqual( [
+		...Array( 4 ).fill( '' ),
+		...Array( 6 ).fill( quick ),
+		...Array( 5 ).fill( [ quick, fox ].sort().join() ),
+		...Array( 4 ).fill( fox ),
+		...Array( 7 ).fill( '' ),
+	] );
+}
+
 test.describe( 'Suggestion mode overlaps with real-time collaboration', () => {
+	test.beforeEach( async ( { requestUtils } ) => {
+		await setSuggestionExperiment( requestUtils, true );
+	} );
+
 	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllComments( 'note' );
 		await setSuggestionExperiment( requestUtils, false );
@@ -107,9 +201,7 @@ test.describe( 'Suggestion mode overlaps with real-time collaboration', () => {
 	test( 'two peers suggest deleting overlapping words at the same time', async ( {
 		collaborationUtils,
 		requestUtils,
-		page,
 	} ) => {
-		await setSuggestionExperiment( requestUtils, true );
 		const post = await requestUtils.createPost( {
 			title: 'Concurrent overlapping deletions',
 			content: `<!-- wp:paragraph --><p>${ TEXT }</p><!-- /wp:paragraph -->`,
@@ -117,56 +209,30 @@ test.describe( 'Suggestion mode overlaps with real-time collaboration', () => {
 			date_gmt: new Date().toISOString(),
 		} );
 		await collaborationUtils.openCollaborativeSession( post.id );
-		const { page2 } = collaborationUtils;
+		await deleteOverlappingWords(
+			collaborationUtils,
+			requestUtils,
+			post.id
+		);
+	} );
 
-		await switchIntent( page, 'Suggesting' );
-		await switchIntent( page2, 'Suggesting' );
-
-		// "quick brown" and "brown fox", sharing "brown".
-		await selectRange( page, 4, 15 );
-		await selectRange( page2, 10, 19 );
-		await Promise.all( [
-			page.keyboard.press( 'Delete' ),
-			page2.keyboard.press( 'Delete' ),
-		] );
-
-		// Both deletions arrive on both peers.
-		for ( const peer of [ page, page2 ] ) {
-			await expect
-				.poll(
-					async () =>
-						new Set(
-							( await readParagraph( peer ) ).deletions
-								.join()
-								.split( ',' )
-								.filter( Boolean )
-						).size,
-					{ timeout: 20_000 }
-				)
-				.toBe( 2 );
-		}
-		await collaborationUtils.waitForConvergence();
-
-		const one = await readParagraph( page );
-		const two = await readParagraph( page2 );
-		expect( two.html ).toBe( one.html );
-		expect( one.text ).toBe( TEXT );
-		const ids = [ ...new Set( one.deletions.join().split( ',' ) ) ]
-			.filter( Boolean )
-			.sort();
-		expect( ids ).toHaveLength( 2 );
-		// "brown", which both selected, carries both deletions, and every
-		// other selected character only the deletion of the peer that
-		// selected it.
-		const quick = one.deletions[ 4 ];
-		const fox = one.deletions[ 15 ];
-		expect( [ quick, fox ].sort() ).toEqual( ids );
-		expect( one.deletions ).toEqual( [
-			...Array( 4 ).fill( '' ),
-			...Array( 6 ).fill( quick ),
-			...Array( 5 ).fill( ids.join() ),
-			...Array( 4 ).fill( fox ),
-			...Array( 7 ).fill( '' ),
-		] );
+	test( 'the overlap settles when one of the two has the post open in a second tab', async ( {
+		collaborationUtils,
+		requestUtils,
+	} ) => {
+		const post = await requestUtils.createPost( {
+			title: 'Concurrent overlapping deletions in three tabs',
+			content: `<!-- wp:paragraph --><p>${ TEXT }</p><!-- /wp:paragraph -->`,
+			status: 'draft',
+			date_gmt: new Date().toISOString(),
+		} );
+		await collaborationUtils.openCollaborativeSession( post.id );
+		await collaborationUtils.joinUser( post.id, SECOND_USER );
+		await collaborationUtils.waitForMutualDiscovery();
+		await deleteOverlappingWords(
+			collaborationUtils,
+			requestUtils,
+			post.id
+		);
 	} );
 } );
