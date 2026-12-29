@@ -3220,6 +3220,102 @@ test.describe( 'Navigation block submenu toggle styles', () => {
 	} );
 } );
 
+test.describe( 'Navigation block link padding', () => {
+	// Submenus can only be always open in vertical menus.
+	const getNavigation = ( submenuVisibility ) =>
+		`<!-- wp:navigation {"submenuVisibility":"${ submenuVisibility }","layout":{"type":"flex","orientation":"vertical"}} -->` +
+		'<!-- wp:navigation-link {"label":"Home","url":"#"} /-->' +
+		'<!-- wp:navigation-submenu {"label":"About","url":"#"} -->' +
+		'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+		'<!-- /wp:navigation-submenu -->' +
+		'<!-- /wp:navigation -->';
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+		const stylesPostId =
+			await requestUtils.getCurrentThemeGlobalStylesPostId();
+		const linkPadding = ( padding ) => ( {
+			elements: { link: { spacing: { padding } } },
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			data: {
+				id: stylesPostId,
+				styles: {
+					// Set different sides so neither block's styles mask the other.
+					blocks: {
+						'core/navigation': linkPadding( { top: '10px' } ),
+						'core/navigation-link': linkPadding( { left: '30px' } ),
+					},
+				},
+			},
+		} );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.resetThemeGlobalStyles();
+		await requestUtils.deleteAllPosts();
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	[
+		{ submenuVisibility: 'hover', defaultPadding: '16px' },
+		{ submenuVisibility: 'always', defaultPadding: '0px' },
+	].forEach( ( { submenuVisibility, defaultPadding } ) => {
+		test( `applies Global Styles link padding in the overlay menu when submenu visibility is "${ submenuVisibility }"`, async ( {
+			page,
+			pageUtils,
+			requestUtils,
+		} ) => {
+			const { id: postId } = await requestUtils.createPost( {
+				title: 'Link padding',
+				status: 'publish',
+				content: getNavigation( submenuVisibility ),
+			} );
+
+			// The overlay menu is used below 600px.
+			await pageUtils.setBrowserViewport( { width: 599, height: 700 } );
+			await page.goto( `/?p=${ postId }` );
+			await page.getByRole( 'button', { name: 'Open menu' } ).click();
+
+			const menu = page.getByRole( 'dialog', { name: 'Menu' } );
+			for ( const name of [ 'Home', 'Team' ] ) {
+				const link = menu.getByRole( 'link', { name } );
+				await expect( link ).toHaveCSS( 'padding-top', '10px' );
+				await expect( link ).toHaveCSS( 'padding-left', '30px' );
+			}
+
+			// Global Styles don't set the right padding, so it keeps the default.
+			await expect(
+				menu.getByRole( 'link', { name: 'Team' } )
+			).toHaveCSS( 'padding-right', defaultPadding );
+		} );
+	} );
+
+	test( 'keeps the default submenu link padding when the theme resets link padding', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const { id: postId } = await requestUtils.createPost( {
+			title: 'Link padding',
+			status: 'publish',
+			content: getNavigation( 'hover' ),
+		} );
+
+		await page.goto( `/?p=${ postId }` );
+		// Classic themes such as Twenty Twelve ship a reset like this one.
+		await page.addStyleTag( { content: 'a { padding: 0; }' } );
+		await page.getByRole( 'link', { name: 'About' } ).hover();
+
+		// The right padding is the default, as Global Styles don't set it.
+		await expect( page.getByRole( 'link', { name: 'Team' } ) ).toHaveCSS(
+			'padding-right',
+			'16px'
+		);
+	} );
+} );
+
 class Navigation {
 	constructor( { page, pageUtils, editor } ) {
 		this.page = page;
