@@ -223,15 +223,20 @@ function safeAttributes(
 		return {};
 	}
 	const names = select( richTextStore ).getFormatType( type )?.attributes;
-	const isStyle = ( name: string ) =>
-		( names?.[ name ] ?? name ).toLowerCase() === 'style';
+	const serializedName = ( name: string ) => names?.[ name ] ?? name;
+	// Rich text writes `data-disable-rich-text-onclick` as `onclick`.
+	const isUnsafeName = ( name: string ) =>
+		/^(on|srcdoc$|formaction$|data-disable-rich-text-)/i.test( name );
 	return Object.fromEntries(
 		Object.entries( attributes ).filter(
 			( entry ): entry is [ string, string ] =>
 				typeof entry[ 1 ] === 'string' &&
 				/^[a-z][a-z0-9_:.-]*$/i.test( entry[ 0 ] ) &&
-				! /^(on|srcdoc$|formaction$)/i.test( entry[ 0 ] ) &&
-				! ( isStyle( entry[ 0 ] )
+				// A lookup by such a name finds the inherited method.
+				! ( entry[ 0 ] in Object.prototype ) &&
+				! isUnsafeName( entry[ 0 ] ) &&
+				! isUnsafeName( serializedName( entry[ 0 ] ) ) &&
+				! ( serializedName( entry[ 0 ] ).toLowerCase() === 'style'
 					? ! isSafeStyle( entry[ 1 ] )
 					: hasDisallowedProtocol( entry[ 1 ] ) )
 		)
@@ -916,11 +921,13 @@ export function decideFormatSuggestion(
 			state = revertEntry( state, entryAt( markerId ) );
 		}
 		/*
-		 * An accepted change settles the formats it touches: an older pending
-		 * change can no longer decide them, since the newer one applies after
-		 * it. Folding it into the base then commutes with the older ones.
+		 * An accepted change settles the formats it touches, and every format
+		 * of a type it adds: an older pending change can no longer decide
+		 * them, since the newer one applies after it. Folding it into the base
+		 * then commutes with the older ones.
 		 */
 		let settled = new Set< string >();
+		let settledTypes = new Set< string >();
 		if ( decision === 'accept' && pending.includes( target ) ) {
 			const decidedEntry = entryAt( target );
 			const effective = effectiveEntry( decidedEntry, state );
@@ -930,6 +937,9 @@ export function decideFormatSuggestion(
 					...decidedEntry.removed,
 					...effective.removed,
 				].map( formatDescriptorKey )
+			);
+			settledTypes = new Set(
+				decidedEntry.added.map( ( { type } ) => type )
 			);
 			state = applyEntry( state, effective );
 		}
@@ -945,6 +955,7 @@ export function decideFormatSuggestion(
 				compareSuggestionIds( markerId, target ) < 0
 			) {
 				const open = ( format: FormatDescriptor ) =>
+					! settledTypes.has( format.type ) &&
 					! settled.has( formatDescriptorKey( format ) );
 				entry = {
 					added: entry.added.filter( open ),
