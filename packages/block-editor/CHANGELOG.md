@@ -14,6 +14,7 @@
 
 ### Bug Fixes
 
+-   Block List: "Attempt recovery" now repairs an invalid block whose parent or post type has a template lock, instead of doing nothing ([#88957](https://github.com/WordPress/gutenberg/pull/88957)).
 -   Convert to blocks: Change blocks that are not allowed into allowed ones, such as a link in a Paragraph instead of an Embed, so converting Custom HTML or an invalid block no longer does nothing ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
 -   Writing flow: Pasting a single line of text over a selection that spans blocks now replaces the selection ([#79878](https://github.com/WordPress/gutenberg/pull/79878)).
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
@@ -28,6 +29,8 @@
 -   Keep the selection inside controlled inner blocks when the root blocks are reset ([#89011](https://github.com/WordPress/gutenberg/pull/89011)).
 -   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
 -   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
+-   Background image control: Fix an error when another block is selected while a background image is uploading ([#89121](https://github.com/WordPress/gutenberg/pull/89121)).
+-   Background: Don't add `has-background` to the wrapper of a block that skips background gradient serialization when migrating a legacy gradient ([#87225](https://github.com/WordPress/gutenberg/pull/87225)).
 
 ### Internal
 
