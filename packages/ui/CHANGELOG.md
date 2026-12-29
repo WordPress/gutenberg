@@ -22,7 +22,7 @@
 
 ### Documentation
 
--   `Autocomplete`: Add usage guidelines that discourage adding a clear button.
+-   `Autocomplete`: Add usage guidelines that discourage adding a clear button ([#89181](https://github.com/WordPress/gutenberg/pull/89181)).
 
 ## 0.29.0 (2026-12-16)
 
