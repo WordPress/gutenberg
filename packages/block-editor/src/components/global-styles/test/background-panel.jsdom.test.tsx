@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UserEvent } from '@testing-library/user-event';
+import { SlotFillProvider } from '@wordpress/components';
 import BackgroundPanel, {
 	hasBackgroundImageValue,
 	hasBackgroundGradientValue,
@@ -749,6 +750,67 @@ describe( 'BackgroundPanel text gradient ownership', () => {
 			backgroundClip: 'text',
 		} );
 	} );
+
+	it.each( [
+		{
+			name: 'keeps the local gradient and clip',
+			background: { gradient: TEXT_GRADIENT, backgroundClip: 'text' },
+			expected: { gradient: TEXT_GRADIENT, backgroundClip: 'text' },
+		},
+		{
+			name: 'clears a text clip that has no gradient',
+			background: { backgroundClip: 'text' },
+			expected: {},
+		},
+	] )(
+		'$name when removing an inherited image',
+		async ( { background, expected } ) => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			render(
+				<BackgroundPanel
+					value={ {
+						background: {
+							...background,
+							backgroundSize: 'contain',
+						},
+					} }
+					inheritedValue={ {
+						background: {
+							backgroundImage: {
+								url: 'https://example.com/image.jpg',
+								title: 'Inherited image',
+							},
+						},
+					} }
+					settings={ {
+						...baseSettings,
+						background: {
+							...baseSettings.background,
+							// Shows the media menu without the size dropdown around it.
+							backgroundSize: false,
+						},
+					} }
+					onChange={ onChange }
+					panelId="test-panel"
+				/>,
+				{ wrapper: SlotFillProvider }
+			);
+
+			await user.click(
+				screen.getByRole( 'button', { name: /Inherited image/ } )
+			);
+			await user.click(
+				screen.getByRole( 'menuitem', { name: 'Remove' } )
+			);
+
+			const result = onChange.mock.calls.at( -1 )![ 0 ];
+			expect( result.background ).toEqual( {
+				...expected,
+				backgroundImage: 'none',
+			} );
+		}
+	);
 
 	it( 'clears a text gradient through Reset all once the clip control is shown', async () => {
 		const user = userEvent.setup();

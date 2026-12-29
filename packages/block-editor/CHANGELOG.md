@@ -30,6 +30,7 @@
 -   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
 -   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
 -   Background image control: Fix an error when another block is selected while a background image is uploading ([#89121](https://github.com/WordPress/gutenberg/pull/89121)).
+-   Background image control: Keep the block's own gradient and background clip when removing an inherited background image ([#83305](https://github.com/WordPress/gutenberg/issues/83305)).
 
 ### Internal
 

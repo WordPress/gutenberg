@@ -411,12 +411,19 @@ function BackgroundImageControls( {
 
 	const hasValue = hasBackgroundImageValue( style );
 
-	const onRemove = () =>
+	const onRemove = () => {
+		const { gradient, backgroundClip } = style?.background ?? {};
 		onChange(
 			setImmutably( style, [ 'background' ], {
+				gradient,
+				backgroundClip:
+					! gradient && 'text' === backgroundClip
+						? undefined
+						: backgroundClip,
 				backgroundImage: 'none',
 			} )
 		);
+	};
 	const canRemove = ! hasValue && hasBackgroundImageValue( inheritedValue );
 	// theme.json accepts a plain string for `backgroundImage`; the editor
 	// stores an object with a `url`. Resolve either for the URL field.
