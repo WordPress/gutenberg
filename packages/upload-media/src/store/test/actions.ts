@@ -12,7 +12,7 @@ import { store as uploadStore } from '..';
 import { ItemStatus, OperationType, type QueueItem } from '../types';
 import { unlock } from '../../lock-unlock';
 import { ErrorCode, UploadError } from '../../upload-error';
-import { isWorkerBlocked } from '../../feature-detection';
+import { isClientSideMediaSupportedAsync } from '../../feature-detection';
 import { vipsCancelOperations, vipsResizeImage } from '../utils';
 import { cancelGifToVideoOperations } from '../utils/video-conversion';
 type WPDataRegistry = ReturnType< typeof createRegistry >;
@@ -48,7 +48,7 @@ vi.mock(
 
 vi.mock( import( '../../feature-detection' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
-	isWorkerBlocked: vi.fn( () => Promise.resolve( false ) ),
+	isClientSideMediaSupportedAsync: vi.fn( () => Promise.resolve( true ) ),
 } ) );
 
 /*
@@ -234,7 +234,9 @@ describe( 'actions', () => {
 		} );
 
 		it( 'lets the server create the sub-sizes when the browser blocks the worker', async () => {
-			vi.mocked( isWorkerBlocked ).mockResolvedValueOnce( true );
+			vi.mocked( isClientSideMediaSupportedAsync ).mockResolvedValueOnce(
+				false
+			);
 			unlock( registry.dispatch( uploadStore ) ).addItem( {
 				file: jpegFile,
 			} );

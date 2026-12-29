@@ -29,11 +29,8 @@ export interface FeatureDetectionResult {
  */
 let cachedResult: FeatureDetectionResult | null = null;
 
-/**
- * Whether the browser blocked the test worker. Browsers report this in an
- * event, after `detectClientSideMediaSupport()` has already returned.
- */
-let workerBlocked: Promise< boolean > = Promise.resolve( false );
+// The browser may report a blocked worker after the synchronous check returns.
+let workerSupport: Promise< boolean > | undefined;
 
 /**
  * How long to wait for the test worker before assuming it is allowed, so a
@@ -161,14 +158,15 @@ export function detectClientSideMediaSupport(): FeatureDetectionResult {
 			const testUrl = URL.createObjectURL( testBlob );
 			try {
 				const testWorker = new Worker( testUrl );
-				workerBlocked = new Promise( ( resolve ) => {
+				const probe = new Promise< boolean >( ( resolve ) => {
 					const finish = ( isBlocked: boolean ) => {
 						clearTimeout( timer );
 						testWorker.terminate();
-						if ( isBlocked ) {
+						// Clearing the cache may have started a new probe.
+						if ( isBlocked && workerSupport === probe ) {
 							cachedResult = blockedResult;
 						}
-						resolve( isBlocked );
+						resolve( ! isBlocked );
 					};
 					const timer = setTimeout(
 						() => finish( false ),
@@ -177,11 +175,12 @@ export function detectClientSideMediaSupport(): FeatureDetectionResult {
 					testWorker.onmessage = () => finish( false );
 					testWorker.onerror = () => finish( true );
 				} );
+				workerSupport = probe;
 			} finally {
 				URL.revokeObjectURL( testUrl );
 			}
 		} catch {
-			workerBlocked = Promise.resolve( true );
+			workerSupport = undefined;
 			cachedResult = blockedResult;
 			return cachedResult;
 		}
@@ -203,15 +202,14 @@ export function isClientSideMediaSupported(): boolean {
 }
 
 /**
- * Resolves to whether the browser blocked the worker that processes images.
+ * Checks support for uploads made directly through the store and waits for
+ * the worker if the synchronous checks passed.
  *
- * @return Whether the worker is blocked.
+ * @return Whether client-side media processing is supported.
  */
-export function isWorkerBlocked(): Promise< boolean > {
-	// Starts the check when nothing else has, such as when a file is added to
-	// the upload store directly.
-	detectClientSideMediaSupport();
-	return workerBlocked;
+export function isClientSideMediaSupportedAsync(): Promise< boolean > {
+	const { supported } = detectClientSideMediaSupport();
+	return workerSupport ?? Promise.resolve( supported );
 }
 
 /**
@@ -238,7 +236,7 @@ export function isHeicCanvasSupported(): boolean {
  */
 export function clearFeatureDetectionCache(): void {
 	cachedResult = null;
-	workerBlocked = Promise.resolve( false );
+	workerSupport = undefined;
 }
 
 /**

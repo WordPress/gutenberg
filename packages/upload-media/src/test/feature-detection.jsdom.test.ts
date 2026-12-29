@@ -3,7 +3,7 @@ import {
 	detectClientSideMediaSupport,
 	isClientSideMediaSupported,
 	isHeicCanvasSupported,
-	isWorkerBlocked,
+	isClientSideMediaSupportedAsync,
 	clearFeatureDetectionCache,
 	exceedsClientProcessingMemory,
 } from '../feature-detection';
@@ -133,7 +133,7 @@ describe( 'feature-detection', () => {
 			expect( result.reason ).toContain( 'SharedArrayBuffer' );
 		} );
 
-		it( 'returns not supported when Worker is unavailable', () => {
+		it( 'returns not supported when Worker is unavailable', async () => {
 			// @ts-expect-error - Intentionally setting Worker to undefined for testing.
 			global.Worker = undefined;
 
@@ -143,6 +143,7 @@ describe( 'feature-detection', () => {
 			expect( result.reason ).toBe(
 				'Web Workers are not supported in this browser.'
 			);
+			expect( await isClientSideMediaSupportedAsync() ).toBe( false );
 		} );
 
 		it( 'returns not supported when device memory is 2 GB or less', () => {
@@ -257,7 +258,7 @@ describe( 'feature-detection', () => {
 			expect( result.supported ).toBe( false );
 			expect( result.reason ).toContain( 'Content Security Policy' );
 			expect( result.reason ).toContain( 'worker-src' );
-			expect( await isWorkerBlocked() ).toBe( true );
+			expect( await isClientSideMediaSupportedAsync() ).toBe( false );
 		} );
 
 		it( 'returns not supported once the browser reports that CSP blocked the worker', async () => {
@@ -272,7 +273,7 @@ describe( 'feature-detection', () => {
 
 			detectClientSideMediaSupport();
 
-			expect( await isWorkerBlocked() ).toBe( true );
+			expect( await isClientSideMediaSupportedAsync() ).toBe( false );
 			const result = detectClientSideMediaSupport();
 			expect( result.supported ).toBe( false );
 			expect( result.reason ).toContain( 'Content Security Policy' );
@@ -287,7 +288,7 @@ describe( 'feature-detection', () => {
 				terminate() {}
 			} as unknown as typeof Worker;
 
-			expect( await isWorkerBlocked() ).toBe( true );
+			expect( await isClientSideMediaSupportedAsync() ).toBe( false );
 		} );
 
 		it( 'stays supported when the worker runs', async () => {
@@ -301,7 +302,7 @@ describe( 'feature-detection', () => {
 
 			detectClientSideMediaSupport();
 
-			expect( await isWorkerBlocked() ).toBe( false );
+			expect( await isClientSideMediaSupportedAsync() ).toBe( true );
 			expect( isClientSideMediaSupported() ).toBe( true );
 		} );
 
@@ -390,6 +391,26 @@ describe( 'feature-detection', () => {
 	} );
 
 	describe( 'clearFeatureDetectionCache', () => {
+		it( 'ignores an old worker error after a new check succeeds', async () => {
+			const workers: Worker[] = [];
+			global.Worker = class MockWorker {
+				constructor() {
+					workers.push( this as unknown as Worker );
+				}
+				terminate() {}
+			} as unknown as typeof Worker;
+
+			const first = isClientSideMediaSupportedAsync();
+			clearFeatureDetectionCache();
+			const second = isClientSideMediaSupportedAsync();
+
+			workers[ 1 ].onmessage?.( new MessageEvent( 'message' ) );
+			expect( await second ).toBe( true );
+			workers[ 0 ].onerror?.( new ErrorEvent( 'error' ) );
+			expect( await first ).toBe( false );
+			expect( isClientSideMediaSupported() ).toBe( true );
+		} );
+
 		it( 'clears the cached result', () => {
 			const result1 = detectClientSideMediaSupport();
 			expect( result1.supported ).toBe( true );

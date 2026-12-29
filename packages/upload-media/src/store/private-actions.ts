@@ -19,8 +19,7 @@ import {
 import { getHeicUnsupportedMessage } from '../heic-support';
 import { getUnappliedExifOrientation } from '../heic-parser';
 import {
-	isClientSideMediaSupported,
-	isWorkerBlocked,
+	isClientSideMediaSupportedAsync,
 	exceedsClientProcessingMemory,
 } from '../feature-detection';
 import { getImageDimensions } from '../get-image-dimensions';
@@ -783,10 +782,9 @@ export function prepareItem( id: QueueItemId ) {
 		const operations: Operation[] = [];
 		const settings = select.getSettings();
 
-		// Animated GIF → video. WebCodecs is required; client-side media
-		// already runs only under cross-origin isolation, so this is a
-		// capability check, not a browser-support fallback path.
-		//
+		const vipsAvailable = await isClientSideMediaSupportedAsync();
+
+		// Animated GIF → video requires vips for the transparency check.
 		// The GIF uploads through the normal image pipeline so the block
 		// starts as a valid core/image. The converted video is sideloaded as
 		// a companion file of this same attachment after upload (see
@@ -797,6 +795,7 @@ export function prepareItem( id: QueueItemId ) {
 		// packages/block-library/src/image/transforms.js).
 		if (
 			file.type === 'image/gif' &&
+			vipsAvailable &&
 			settings.gifConvert !== false &&
 			typeof ImageDecoder !== 'undefined' &&
 			typeof VideoEncoder !== 'undefined'
@@ -861,14 +860,10 @@ export function prepareItem( id: QueueItemId ) {
 
 		const isImage = file.type.startsWith( 'image/' ) || isHeic;
 
-		// Awaited for every file, HEIC included: `isClientSideMediaSupported()`
-		// below is only reliable once this has resolved.
-		const workerBlocked = await isWorkerBlocked();
-
 		// A misnamed HEIC file claims a vips-processable type. vips cannot
 		// decode HEIC, and taking that branch is what strands the upload.
 		const isVipsSupported =
-			! workerBlocked &&
+			vipsAvailable &&
 			! isHeic &&
 			CLIENT_SIDE_SUPPORTED_MIME_TYPES.includes( file.type );
 
@@ -941,7 +936,7 @@ export function prepareItem( id: QueueItemId ) {
 			// When vips is available it encodes the decoded pixels so the
 			// source EXIF block carries over into the JPEG; the canvas
 			// encoder used otherwise produces a JPEG without metadata.
-			const encode: JpegEncoder | undefined = isClientSideMediaSupported()
+			const encode: JpegEncoder | undefined = vipsAvailable
 				? ( canvas, quality ) =>
 						vipsEncodeCanvasAsJpeg( id, canvas, heicFile, quality )
 				: undefined;
@@ -1005,7 +1000,6 @@ export function prepareItem( id: QueueItemId ) {
 			// a separate field so it can be sideloaded as the "original"
 			// after upload, preserving the user's file without leaking it
 			// into paths that expect an editor-supported image.
-			const vipsAvailable = isClientSideMediaSupported();
 			updates = {
 				file: heicJpeg,
 				sourceFile: heicJpeg,

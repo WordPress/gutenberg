@@ -15,6 +15,7 @@ import {
 } from '../private-actions';
 import type { ThunkArgs } from '../private-actions';
 import { OperationType, Type } from '../types';
+import { isClientSideMediaSupportedAsync } from '../../feature-detection';
 import { ErrorCode } from '../../upload-error';
 import {
 	vipsHasTransparency,
@@ -32,6 +33,11 @@ import { canvasConvertToJpeg, HeicUnsupportedError } from '../../canvas-utils';
 vi.mock( import( '@wordpress/blob' ), () => ( {
 	createBlobURL: vi.fn( () => 'blob:mock-url' ),
 	revokeBlobURL: vi.fn(),
+} ) );
+
+vi.mock( import( '../../feature-detection' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	isClientSideMediaSupportedAsync: vi.fn( () => Promise.resolve( true ) ),
 } ) );
 
 // Mock vips utilities. The isAnimatedGif() that prepareItem needs, and the
@@ -678,6 +684,18 @@ describe( 'private actions', () => {
 			expect( dispatch.finishOperation ).toHaveBeenCalledWith( 'gif-id', {
 				animatedGifFile: item.file,
 			} );
+		} );
+
+		it( 'uploads the GIF without checking transparency when workers are blocked', async () => {
+			vi.mocked( isClientSideMediaSupportedAsync ).mockResolvedValueOnce(
+				false
+			);
+			vi.mocked( vipsHasTransparency ).mockClear();
+
+			const { operations } = await runPrepareItem();
+
+			expect( vipsHasTransparency ).not.toHaveBeenCalled();
+			expect( operations ).toEqual( [ OperationType.Upload ] );
 		} );
 
 		it( 'does not stash animatedGifFile when WebCodecs is unavailable', async () => {
