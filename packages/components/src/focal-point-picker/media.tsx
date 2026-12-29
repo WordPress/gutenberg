@@ -1,4 +1,3 @@
-import type { Ref } from 'react';
 import clsx from 'clsx';
 import styles from './style.module.scss';
 import { isVideoType } from './utils';
@@ -9,7 +8,6 @@ export default function Media( {
 	autoPlay,
 	src,
 	onLoad,
-	mediaRef,
 	// Exposing muted prop for test rendering purposes
 	// https://github.com/testing-library/react-testing-library/issues/470
 	muted = true,
@@ -22,7 +20,6 @@ export default function Media( {
 					styles[ 'media-placeholder' ],
 					'components-focal-point-picker__media components-focal-point-picker__media--placeholder'
 				) }
-				ref={ mediaRef as Ref< HTMLDivElement > }
 				{ ...props }
 			/>
 		);
@@ -38,7 +35,6 @@ export default function Media( {
 			loop
 			muted={ muted }
 			onLoadedData={ onLoad }
-			ref={ mediaRef as Ref< HTMLVideoElement > }
 			src={ src }
 		/>
 	) : (
@@ -47,7 +43,6 @@ export default function Media( {
 			alt={ alt }
 			className="components-focal-point-picker__media components-focal-point-picker__media--image"
 			onLoad={ onLoad }
-			ref={ mediaRef as Ref< HTMLImageElement > }
 			src={ src }
 		/>
 	);

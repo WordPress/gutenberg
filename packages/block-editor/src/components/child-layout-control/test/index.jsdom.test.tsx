@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
-import type { useDispatch, useSelect } from '@wordpress/data';
+import type { useDispatch } from '@wordpress/data';
 import ChildLayoutControl from '../';
 import type { ChildLayoutControlProps } from '../types';
 
@@ -30,12 +30,12 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 				getBlockOrder: () => [],
 			};
 		}
-	) as unknown as typeof useSelect,
+	),
 	// Only the actions the control dispatches.
 	useDispatch: ( () => ( {
 		__unstableMarkNextChangeAsNotPersistent: vi.fn(),
 		moveBlocksToPosition: vi.fn(),
-	} ) ) as unknown as typeof useDispatch,
+	} ) ) as typeof useDispatch,
 } ) );
 
 describe( 'ChildLayoutControl', () => {
@@ -48,7 +48,12 @@ describe( 'ChildLayoutControl', () => {
 		panelId: 'client-id',
 	};
 
+	const originalGridInteractivity =
+		window.__experimentalEnableGridInteractivity;
+
 	afterEach( () => {
+		window.__experimentalEnableGridInteractivity =
+			originalGridInteractivity;
 		vi.clearAllMocks();
 	} );
 
@@ -103,6 +108,28 @@ describe( 'ChildLayoutControl', () => {
 		).toHaveValue( 2 );
 	} );
 
+	it( 'shows column and row start controls for auto-placement grids', () => {
+		window.__experimentalEnableGridInteractivity = false;
+
+		renderControl( {
+			parentLayout: {
+				type: 'grid',
+				isManualPlacement: false,
+			},
+			value: {
+				columnStart: 2,
+				rowStart: 3,
+			},
+		} );
+
+		expect(
+			screen.getByRole( 'spinbutton', { name: 'Column start' } )
+		).toHaveValue( 2 );
+		expect(
+			screen.getByRole( 'spinbutton', { name: 'Row start' } )
+		).toHaveValue( 3 );
+	} );
+
 	it( 'sets a numeric span when entering 1 into an empty span control', async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
@@ -119,9 +146,6 @@ describe( 'ChildLayoutControl', () => {
 		);
 
 		expect( onChange ).toHaveBeenCalledWith( {
-			columnStart: undefined,
-			rowStart: undefined,
-			rowSpan: undefined,
 			columnSpan: 1,
 		} );
 	} );

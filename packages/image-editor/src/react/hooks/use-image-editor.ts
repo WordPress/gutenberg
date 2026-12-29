@@ -12,21 +12,19 @@ import type {
 	InternalImageEditorState,
 	NormalizedPoint,
 	NormalizedRect,
+	Size,
 } from '../../core/types';
-import {
-	DEFAULT_STATE,
-	MAX_ROTATION_OFFSET,
-	MAX_ZOOM,
-} from '../../core/constants';
-import { getMinZoom } from '../../core/containment';
-import { exportCroppedImage } from '../../core/export/canvas-renderer';
+import { DEFAULT_STATE, MAX_ROTATION_OFFSET } from '../../core/constants';
+import { getMaxZoom, getMinZoom } from '../../core/containment';
 import {
 	imageEditorReducer,
 	areImageEditorStatesEqual,
+	clearDisallowedEdits,
 	enforceContainment,
 	fitCropToLockedRatio,
 	isStateDirty,
 	withBaseValues,
+	type ImageEditorReducerOptions,
 } from '../../core/state';
 import {
 	buildImageEditorSetters,
@@ -41,12 +39,8 @@ import {
 declare const imageEditorController: unique symbol;
 
 /**
- * The editor controller surface — the contract the ImageEditorCanvas component
- * and its interaction hooks consume.
- *
- * History (undo / redo) is not part of this interface. Keep the state
- * yourself (`useInternalImageEditor( { state, onChange } )`) to put it in
- * your own undo history.
+ * The controller the canvas and its interaction hooks use: what
+ * `ImageEditorController` has, plus the methods only the canvas calls.
  */
 export interface InternalImageEditorController extends ImageEditorSetters {
 	readonly [ imageEditorController ]: true;
@@ -66,15 +60,16 @@ export interface InternalImageEditorController extends ImageEditorSetters {
 	isDirty: boolean;
 	/** The smallest zoom that still covers the crop area. */
 	minZoom: number;
-	/** The largest zoom. */
+	/** The largest zoom. Changes with the crop under `minCropSize`. */
 	maxZoom: number;
 	/** How far fine rotation goes either way of a quarter turn, in degrees. */
 	maxRotationOffset: number;
-	/**
-	 * Export the cropped image as a Blob. Throws on failure — see
-	 * `exportCroppedImage` for error semantics.
-	 */
-	getCroppedImage: ( mimeType?: string, quality?: number ) => Promise< Blob >;
+	/** The smallest crop allowed, in source pixels. The canvas reads it for the resize floor. */
+	minCropSize?: Size;
+	/** Whether the image can be rotated. The canvas reads it for the R key. */
+	allowRotation: boolean;
+	/** Whether the image can be flipped. The canvas reads it for the H and V keys. */
+	allowFlip: boolean;
 	/**
 	 * Called by `ImageEditorCanvas` when the viewport changes (window or canvas
 	 * resize); not for consumers to call. Like `setCropRect`, except that
@@ -152,12 +147,17 @@ export interface InternalImageEditorOptions {
 		nextState: InternalImageEditorState,
 		details: { isEdit: boolean }
 	) => void;
+	/** The smallest crop in source pixels, per axis. */
+	minCropSize?: Size;
+	/** Whether the editor rotates. Defaults to true. */
+	allowRotation?: boolean;
+	/** Whether the editor flips. Defaults to true. */
+	allowFlip?: boolean;
 }
 
 /**
- * Controller for the image editor: the state, the named setters and the
- * export helpers. It keeps no undo history; keep the state yourself
- * (`state` and `onChange`) to add one.
+ * The hook behind `useImageEditor`. Leave out `state` and `onChange` and
+ * it keeps its own state, which the package's tests and debug story use.
  *
  * @param options Starting state, or the state and change handler when
  *                you keep the state yourself.
@@ -166,11 +166,41 @@ export interface InternalImageEditorOptions {
 export function useInternalImageEditor(
 	options: InternalImageEditorOptions = {}
 ): InternalImageEditorController {
-	const { initialState, state: controlledState, onChange } = options;
+	const {
+		initialState,
+		state: controlledState,
+		onChange,
+		allowRotation = true,
+		allowFlip = true,
+	} = options;
 	const isControlled = controlledState !== undefined;
 
+	// Keep one object while the numbers stay the same, so an inline
+	// `{ width, height }` does not give a new controller on every render.
+	const minWidth = options.minCropSize?.width;
+	const minHeight = options.minCropSize?.height;
+	const minCropSize = useMemo(
+		() =>
+			minWidth !== undefined && minHeight !== undefined
+				? { width: minWidth, height: minHeight }
+				: undefined,
+		[ minWidth, minHeight ]
+	);
+	const reducerOptions = useMemo< ImageEditorReducerOptions >(
+		() => ( { minCropSize, allowRotation, allowFlip } ),
+		[ minCropSize, allowRotation, allowFlip ]
+	);
+	const reducerOptionsRef = useRef( reducerOptions );
+	useLayoutEffect( () => {
+		reducerOptionsRef.current = reducerOptions;
+	}, [ reducerOptions ] );
+
 	const [ ownState, setOwnState ] = useState< InternalImageEditorState >(
-		() => enforceContainment( { ...DEFAULT_STATE, ...initialState } )
+		() =>
+			clearDisallowedEdits(
+				enforceContainment( { ...DEFAULT_STATE, ...initialState } ),
+				reducerOptions
+			)
 	);
 	// A state the consumer passes back is usually one the editor handed
 	// out, which carries the values the editor keeps for itself. One built
@@ -178,13 +208,18 @@ export function useInternalImageEditor(
 	const suppliedState = isControlled
 		? withBaseValues( controlledState )
 		: ownState;
+	// Keep the supplied state above as the comparison point: adding internal
+	// base values alone must not notify the consumer of a change.
+	const allowedState = isControlled
+		? clearDisallowedEdits( suppliedState, reducerOptions )
+		: suppliedState;
 	const state =
-		isControlled && fitCropToLockedRatio( suppliedState ) !== suppliedState
-			? imageEditorReducer( suppliedState, {
+		isControlled && fitCropToLockedRatio( allowedState ) !== allowedState
+			? imageEditorReducer( allowedState, {
 					type: 'SET_CROP_RECT',
-					payload: suppliedState.cropRect,
+					payload: allowedState.cropRect,
 				} )
-			: suppliedState;
+			: allowedState;
 
 	// The clean state `isDirty` compares against and `reset` returns to.
 	// It starts as the consumer's starting state, and follows the changes
@@ -208,7 +243,7 @@ export function useInternalImageEditor(
 	useLayoutEffect( () => {
 		onChangeRef.current = onChange;
 	}, [ onChange ] );
-	// Correct a supplied crop before it can be read or edited. Send the
+	// Correct a supplied edit before it can be read or edited. Send the
 	// correction back to the consumer without adding an undo entry.
 	useLayoutEffect( () => {
 		if ( ! isControlled || state === suppliedState ) {
@@ -224,7 +259,11 @@ export function useInternalImageEditor(
 
 	const apply = useCallback(
 		( action: ImageEditorAction, isEdit = true ) => {
-			const next = imageEditorReducer( latestRef.current, action );
+			const next = imageEditorReducer(
+				latestRef.current,
+				action,
+				reducerOptionsRef.current
+			);
 			if ( next === latestRef.current ) {
 				return next;
 			}
@@ -302,29 +341,17 @@ export function useInternalImageEditor(
 				( action ) => {
 					apply( action );
 				},
-				() => latestRef.current
+				() => latestRef.current,
+				() =>
+					getMaxZoom(
+						latestRef.current,
+						reducerOptionsRef.current.minCropSize
+					)
 			),
 		[ apply ]
 	);
 
 	const isDirty = isStateDirty( state, baseline );
-
-	const getCroppedImage = useCallback(
-		( mimeType?: string, quality?: number ): Promise< Blob > => {
-			if ( ! state.image ) {
-				return Promise.reject(
-					new Error( 'No image loaded — call setImage first.' )
-				);
-			}
-			return exportCroppedImage(
-				state.image.src,
-				state,
-				mimeType,
-				quality
-			);
-		},
-		[ state ]
-	);
 
 	// A refit after a window resize is not something the person did.
 	const adjustCropRectForViewport = useCallback(
@@ -335,6 +362,7 @@ export function useInternalImageEditor(
 	);
 
 	const minZoom = getMinZoom( state );
+	const maxZoom = getMaxZoom( state, minCropSize );
 
 	return useMemo(
 		() =>
@@ -347,9 +375,11 @@ export function useInternalImageEditor(
 				reset,
 				isDirty,
 				minZoom,
-				maxZoom: MAX_ZOOM,
+				maxZoom,
 				maxRotationOffset: MAX_ROTATION_OFFSET,
-				getCroppedImage,
+				minCropSize,
+				allowRotation,
+				allowFlip,
 				adjustCropRectForViewport,
 			} ) as InternalImageEditorController,
 		[
@@ -359,7 +389,10 @@ export function useInternalImageEditor(
 			reset,
 			isDirty,
 			minZoom,
-			getCroppedImage,
+			maxZoom,
+			minCropSize,
+			allowRotation,
+			allowFlip,
 			adjustCropRectForViewport,
 		]
 	);
@@ -380,7 +413,7 @@ export interface ImageEditorController {
 	readonly isDirty: boolean;
 	/** The smallest zoom that still covers the crop area. */
 	readonly minZoom: number;
-	/** The largest zoom. */
+	/** The largest zoom. Changes with the crop under `minCropSize`. */
 	readonly maxZoom: number;
 	/** How far, in degrees, fine rotation goes either way of a quarter turn. */
 	readonly maxRotationOffset: number;
@@ -403,9 +436,9 @@ export interface ImageEditorController {
 	setRotation: ( rotation: number ) => void;
 	/** Rotate a quarter turn: `1` clockwise, `-1` counter-clockwise. */
 	snapRotate90: ( direction: 1 | -1 ) => void;
-	/** Mirror the image along each axis that is `true`. */
+	/** Flip the image along each axis that is `true`. */
 	setFlip: ( flip: Flip ) => void;
-	/** Mirror the image along one axis, or undo that. */
+	/** Flip the image along one axis, or undo that. */
 	toggleFlip: ( direction: 'horizontal' | 'vertical' ) => void;
 	/** Set the crop area, in fractions of the view the canvas shows. */
 	setCropRect: ( rect: NormalizedRect ) => void;
@@ -434,6 +467,23 @@ export interface ImageEditorOptions {
 		nextState: ImageEditorState,
 		details: { isEdit: boolean }
 	) => void;
+	/**
+	 * The smallest crop allowed, in source pixels. Resize handles and zoom
+	 * cannot go below it. A crop set from code is not checked against it.
+	 */
+	minCropSize?: Size;
+	/**
+	 * Whether the image can be rotated. Defaults to `true`. When `false`,
+	 * the rotation methods and the R key do nothing, and a rotation in a
+	 * supplied state is cleared.
+	 */
+	allowRotation?: boolean;
+	/**
+	 * Whether the image can be flipped. Defaults to `true`. When `false`,
+	 * the flip methods and the H and V keys do nothing, and a flip in a
+	 * supplied state is cleared.
+	 */
+	allowFlip?: boolean;
 }
 
 /**

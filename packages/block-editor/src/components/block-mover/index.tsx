@@ -1,11 +1,21 @@
 import clsx from 'clsx';
 import { dragHandle } from '@wordpress/icons';
-import { ToolbarGroup, ToolbarItem, Button } from '@wordpress/components';
+import {
+	ToolbarGroup,
+	ToolbarItem,
+	Button as WCButton,
+} from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import BlockDraggable from '../block-draggable';
 import { BlockMoverUpButton, BlockMoverDownButton } from './button';
+import AutoGridItemMovers from '../grid/auto-grid-item-movers';
 import { store as blockEditorStore } from '../../store';
+import {
+	getLayoutBlockSupport,
+	normalizeLegacyLayout,
+} from '../../layouts/utils';
+import type { Layout } from '../../layouts/types';
 import type { BlockMoverProps } from './types';
 
 function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
@@ -16,6 +26,8 @@ function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
 		isLast,
 		orientation,
 		isManualGrid,
+		isAutoGrid,
+		isAutoFit,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -25,6 +37,7 @@ function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
 				getBlockOrder,
 				getBlockRootClientId,
 				getBlockAttributes,
+				getBlockName,
 			} = select( blockEditorStore );
 			const normalizedClientIds = Array.isArray( clientIds )
 				? clientIds
@@ -37,10 +50,12 @@ function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
 			);
 			const blockOrder = getBlockOrder( _rootClientId );
 			// The layout attribute of a container describes its grid.
-			const { layout = {} } = ( getBlockAttributes( _rootClientId! ) ??
-				{} ) as {
-				layout?: { type?: string; isManualPlacement?: boolean };
-			};
+			const { layout } = ( getBlockAttributes( _rootClientId! ) ??
+				{} ) as { layout?: Layout };
+			const parentName = getBlockName( _rootClientId! );
+			const layoutSupport = getLayoutBlockSupport( parentName );
+			const parentLayout =
+				normalizeLegacyLayout( layout ) || layoutSupport?.default;
 
 			return {
 				canMove: canMoveBlocks( clientIds ),
@@ -49,9 +64,15 @@ function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
 				isLast: lastIndex === blockOrder.length - 1,
 				orientation: getBlockListSettings( _rootClientId )?.orientation,
 				isManualGrid:
-					layout.type === 'grid' &&
-					layout.isManualPlacement &&
+					parentLayout?.type === 'grid' &&
+					parentLayout.isManualPlacement &&
 					window.__experimentalEnableGridInteractivity,
+				isAutoGrid:
+					normalizedClientIds.length === 1 &&
+					parentLayout?.type === 'grid' &&
+					! parentLayout.isManualPlacement &&
+					!! layoutSupport?.allowSizingOnChildren,
+				isAutoFit: parentLayout?.autoFit === true,
 			};
 		},
 		[ clientIds ]
@@ -78,7 +99,7 @@ function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
 			{ ! hideDragHandle && (
 				<BlockDraggable clientIds={ clientIds } fadeWhenDisabled>
 					{ ( draggableProps ) => (
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							icon={ dragHandle }
 							className="block-editor-block-mover__drag-handle"
@@ -92,25 +113,35 @@ function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
 					) }
 				</BlockDraggable>
 			) }
-			{ ! isManualGrid && (
-				<div className="block-editor-block-mover__move-button-container">
-					<ToolbarItem>
-						{ ( itemProps ) => (
-							<BlockMoverUpButton
-								clientIds={ clientIds }
-								{ ...itemProps }
-							/>
-						) }
-					</ToolbarItem>
-					<ToolbarItem>
-						{ ( itemProps ) => (
-							<BlockMoverDownButton
-								clientIds={ clientIds }
-								{ ...itemProps }
-							/>
-						) }
-					</ToolbarItem>
-				</div>
+			{ isAutoGrid && rootClientId && hasBlocks ? (
+				<AutoGridItemMovers
+					blockClientId={
+						Array.isArray( clientIds ) ? clientIds[ 0 ] : clientIds
+					}
+					gridClientId={ rootClientId }
+					isAutoFit={ isAutoFit }
+				/>
+			) : (
+				! isManualGrid && (
+					<div className="block-editor-block-mover__move-button-container">
+						<ToolbarItem>
+							{ ( itemProps ) => (
+								<BlockMoverUpButton
+									clientIds={ clientIds }
+									{ ...itemProps }
+								/>
+							) }
+						</ToolbarItem>
+						<ToolbarItem>
+							{ ( itemProps ) => (
+								<BlockMoverDownButton
+									clientIds={ clientIds }
+									{ ...itemProps }
+								/>
+							) }
+						</ToolbarItem>
+					</div>
+				)
 			) }
 		</ToolbarGroup>
 	);

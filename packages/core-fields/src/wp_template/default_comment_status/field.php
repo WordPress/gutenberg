@@ -17,7 +17,7 @@ return array(
 			'description' => __( 'Visitors can add new comments and replies.' ),
 		),
 		array(
-			'value'       => '',
+			'value'       => 'closed',
 			'label'       => __( 'Closed' ),
 			'description' => __( 'Visitors cannot add new comments or replies. Existing comments remain visible.' ),
 		),

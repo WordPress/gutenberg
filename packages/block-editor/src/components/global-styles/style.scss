@@ -33,17 +33,6 @@
 	min-height: $grid-unit-30;
 }
 
-.block-editor-global-styles-state-control__badge-infotip {
-	display: inline-flex;
-	align-items: center;
-	padding: 0;
-	border: 0;
-	border-radius: var(--wpds-border-radius-sm);
-	background: none;
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	cursor: var(--wpds-cursor-control);
-}
-
 .block-editor-global-styles-state-control__badge-infotip-popup {
 	max-width: 240px;
 }
@@ -54,7 +43,7 @@
 	padding: 0;
 	position: relative;
 	border: 1px solid $gray-300;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 }
 
 .block-editor-global-styles-filters-panel__dropdown-toggle,
@@ -104,7 +93,7 @@
 	background: none;
 	color: $gray-800;
 	border: $gray-200 $border-width solid;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	cursor: var(--wpds-cursor-control);
 	display: inline-flex;
 	align-items: center;
@@ -178,7 +167,7 @@
 	justify-content: center;
 	height: 80px;
 	border: $gray-300 1px solid;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	font-size: 24px;
 	margin-bottom: $grid-unit-20;
 	@include mixins.checkerboard-background( 8px );
@@ -200,7 +189,7 @@
 	padding: 0;
 	position: relative;
 	border: 1px solid $gray-300;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 }
 
 .block-editor-global-styles__text-shadow-dropdown-toggle {
@@ -232,4 +221,9 @@
 		// Show reset button on devices that do not support hover.
 		opacity: 1;
 	}
+}
+
+.block-editor-global-styles-unit-range-control__input,
+.block-editor-global-styles-unit-range-control__slider {
+	flex: 1;
 }

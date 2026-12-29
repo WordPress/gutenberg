@@ -176,14 +176,11 @@ function _gutenberg_json_schema_matches_type( $value, array $schema, string $typ
 
 /**
  * Registers the View Config REST API routes.
- *
- * Replaces the 7.1 registration so the route is served by the 7.2 controller.
  */
 function gutenberg_register_view_config_controller_endpoints_7_2() {
 	$view_config_controller = new Gutenberg_REST_View_Config_Controller_7_2();
 	$view_config_controller->register_routes();
 }
-remove_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoints', PHP_INT_MAX );
 add_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoints_7_2', PHP_INT_MAX );
 
 /**
@@ -457,7 +454,7 @@ add_filter( 'rest_prepare_page', 'gutenberg_add_page_homepage_action_links', 10,
  * this leaves those responses unchanged. Unlike the Core fix, this doesn't
  * change the `meta` schema.
  *
- * @see https://core.trac.wordpress.org/ticket/66329
+ * @link https://core.trac.wordpress.org/ticket/66329
  *
  * @param WP_REST_Response $response The response object.
  * @param WP_Post          $post     The revision or autosave.

@@ -91,6 +91,13 @@ When designing props for a new component:
 
 -   Provide a `@default` JSDoc tag for the uncontrolled prop when there is a sensible default.
 
+### Code examples in JSDoc
+
+Put usage examples in Storybook stories, not in JSDoc. Stories render and run, they show in the docs, and the Design System MCP reads them. This differs from `@wordpress/components`, where the main export's JSDoc includes an example.
+
+-   Do not add code blocks or `@example` tags to JSDoc. Describe what the component, prop, or type does, and when to use it.
+-   To explain a pattern that is easy to get wrong, describe it in the JSDoc and add a story that shows it. For example, `Dialog.Title` explains how to hide the title visually, and the `WithVisuallyHiddenTitle` story shows it.
+
 ### Component status
 
 When you change a component's Storybook `parameters.componentStatus.status` or its public export, check the `@wordpress/ui` entry in the [`use-recommended-components`](../eslint-plugin/docs/rules/use-recommended-components.md) ESLint rule. `recommended` components belong in `allowed`, `use-with-caution` components in `caution`, and other statuses in neither.
@@ -368,7 +375,7 @@ When the override also `composes` the primitive it extends, keep the override in
 
 Do not add new `--wp-ui-*` custom properties. Names in that prefix are public API. Existing ones remain supported; renaming or removing them is a breaking change.
 
-Private custom properties must use an underscore after `--`. New private variables should be `--_wp-ui-*` (for example `--_wp-ui-elevation-lg`). `--_gcd-*` is reserved for global CSS defense bridges. A shorter `--_*` name is fine when it only aliases an existing public `--wp-ui-*` value locally (for example `--_checkbox-input-size`).
+Private custom properties must use an underscore after `--`. New private variables should be `--_wp-ui-*` (for example `--_wp-ui-switch-height`). `--_gcd-*` is reserved for global CSS defense bridges. A shorter `--_*` name is fine when it only aliases an existing public `--wp-ui-*` value locally (for example `--_checkbox-input-size`).
 
 Style with semantic `--wpds-*` tokens, existing `--wp-ui-*` variables, props, or class composition. Do not introduce a new public CSS variable to make a value themeable.
 

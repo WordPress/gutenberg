@@ -3,7 +3,7 @@ import { useEffect, useRef } from '@wordpress/element';
 import {
 	useNavigator,
 	__experimentalText as WCText,
-	Button,
+	Button as WCButton,
 	Flex,
 	FlexItem,
 } from '@wordpress/components';
@@ -40,7 +40,7 @@ function FontCard( {
 	}, [ shouldFocus ] );
 
 	return (
-		<Button
+		<WCButton
 			ref={ ref }
 			__next40pxDefaultSize
 			onClick={ () => {
@@ -74,7 +74,7 @@ function FontCard( {
 					</FlexItem>
 				</Flex>
 			</Flex>
-		</Button>
+		</WCButton>
 	);
 }
 

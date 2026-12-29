@@ -87,5 +87,3 @@ export interface FontFace {
 export type WpFontFamily< C extends Context = 'edit' > = OmitNevers<
 	_BaseEntityRecords.WpFontFamily< C >
 >;
-
-export type { _BaseEntityRecords as BaseEntityRecords };

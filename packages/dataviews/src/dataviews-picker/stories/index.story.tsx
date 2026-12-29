@@ -1,6 +1,6 @@
 import type { Meta } from '@storybook/react-vite';
 import { useState, useMemo, useEffect } from '@wordpress/element';
-import { Modal, Button } from '@wordpress/components';
+import { Modal, Button as WCButton } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import DataViewsPicker from '../index';
 import { LAYOUT_PICKER_GRID } from '../../constants';
@@ -303,21 +303,21 @@ export const WithModal = ( {
 	return (
 		<>
 			<Stack direction="row" justify="left" gap="sm">
-				<Button
+				<WCButton
 					variant="primary"
 					__next40pxDefaultSize
 					onClick={ () => setIsModalOpen( true ) }
 				>
 					Open Picker Modal
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					onClick={ () => setSelectedItems( [] ) }
 					disabled={ ! selectedItems.length }
 					accessibleWhenDisabled
 					__next40pxDefaultSize
 				>
 					Clear Selection
-				</Button>
+				</WCButton>
 			</Stack>
 			{ selectedItems.length > 0 && (
 				<p>

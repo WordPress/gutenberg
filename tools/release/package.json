@@ -28,25 +28,24 @@
 		"adm-zip": "^0.6.1",
 		"chalk": "^4.1.1",
 		"commander": "^9.2.0",
-		"execa": "^4.0.2",
+		"cross-spawn": "^7.0.6",
 		"fast-glob": "^3.2.7",
-		"node-fetch": "^2.7.0",
-		"rimraf": "^5.0.10",
-		"semver": "^7.5.4",
-		"simple-git": "^4.0.2",
-		"sprintf-js": "^1.1.1"
+		"semver": "^7.8.6",
+		"signal-exit": "^3.0.7",
+		"simple-git": "^4.0.2"
 	},
 	"devDependencies": {
-		"@types/node": "^24.13.3",
-		"vitest": "^5.0.5"
+		"@types/node": "^24.19.2",
+		"@types/semver": "^7.8.0",
+		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
 		"access": "public"
 	},
 	"scripts": {
 		"build-plugin-zip": "node ./build-plugin-zip.mts",
-		"cherry-pick": "node ./cherry-pick.mjs",
-		"generate-php-sync-issue": "node ./generate-php-sync-issue.mjs",
+		"cherry-pick": "node ./cherry-pick.mts",
+		"generate-php-sync-issue": "node ./generate-php-sync-issue.mts",
 		"log-performance-results": "node ./log-performance-results.js",
 		"publish-to-svn": "node ./publish-to-svn.mts",
 		"test:svn": "node --test ./test-publish-to-svn.mts"

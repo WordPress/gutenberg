@@ -10,6 +10,7 @@ import {
 	isTemplatePart,
 } from '@wordpress/blocks';
 import { ToolbarGroup } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import BlockMover from '../block-mover';
 import BlockParentSelector from '../block-parent-selector';
 import BlockControls from '../block-controls';
@@ -27,7 +28,6 @@ import ChangeDesign from './change-design';
 import SwitchSectionStyle from './switch-section-style';
 import EditSectionButton from './edit-section-button';
 import { unlock } from '../../lock-unlock';
-import { deviceTypeKey } from '../../store/private-keys';
 import BlockToolbarIcon from './block-toolbar-icon';
 import { hasViewportBlockStyleState } from '../../hooks/block-style-state';
 import type { BlockToolbarProps, PrivateBlockToolbarProps } from './types';
@@ -42,8 +42,10 @@ import type { BlockToolbarProps, PrivateBlockToolbarProps } from './types';
  * @param props.focusOnMount                Focus the toolbar when mounted.
  * @param props.__experimentalInitialIndex  The initial index of the toolbar item to focus.
  * @param props.__experimentalOnIndexChange Callback function to be called when the index of the focused toolbar item changes.
- * @param props.variant                     Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+ * @param props.variant                     Style variant of the toolbar: `toolbar` for a toolbar with its own surface, `unstyled` for a flat bar.
  * @param props.showPlaceholder             While no block is selected, show the default block's icon and the mover, disabled.
+ * @param props.isFloating                  For the toolbar that floats next to the block: show the parent selector before the toolbar, on its own surface.
+ * @param props.toolbarRef                  Receives the toolbar box, which follows the parent selector.
  */
 export function PrivateBlockToolbar( {
 	hideDragHandle,
@@ -52,6 +54,8 @@ export function PrivateBlockToolbar( {
 	__experimentalOnIndexChange,
 	variant = 'unstyled',
 	showPlaceholder = false,
+	isFloating = false,
+	toolbarRef,
 }: PrivateBlockToolbarProps ) {
 	const {
 		blockClientId,
@@ -70,7 +74,6 @@ export function PrivateBlockToolbar( {
 		showLockButtons,
 		showBlockVisibilityButton,
 		showSwitchSectionStyleButton,
-		areSelectedBlocksHiddenOnViewport,
 		showStyleStateSlot,
 		canEdit,
 	} = useSelect( ( select ) => {
@@ -82,13 +85,11 @@ export function PrivateBlockToolbar( {
 			isBlockValid,
 			getBlockEditingMode,
 			getBlockAttributes,
-			getSettings,
 			getTemplateLock,
 			getParentSectionBlock,
 			getEnabledBlockParents,
 			isZoomOut,
 			isSectionBlock,
-			isBlockHiddenAtViewport,
 			getSelectedBlockStyleState,
 			isResponsiveEditing,
 		} = unlock( select( blockEditorStore ) );
@@ -130,13 +131,6 @@ export function PrivateBlockToolbar( {
 		const _showSwitchSectionStyleButton =
 			_canEditBlock && ( _isZoomOut || _isSectionBlock );
 
-		const _currentDeviceType =
-			getSettings()?.[ deviceTypeKey ]?.toLowerCase() || 'desktop';
-		const _areSelectedBlocksHiddenOnViewport =
-			selectedBlockClientIds.length > 0 &&
-			selectedBlockClientIds.every( ( id: string ) =>
-				isBlockHiddenAtViewport( id, _currentDeviceType )
-			);
 		const _isEditingResponsiveStyleState =
 			!! selectedBlockClientId &&
 			isResponsiveEditing() &&
@@ -172,13 +166,9 @@ export function PrivateBlockToolbar( {
 			showLockButtons: ! _isZoomOut,
 			showBlockVisibilityButton: ! _isZoomOut,
 			showSwitchSectionStyleButton: _showSwitchSectionStyleButton,
-			areSelectedBlocksHiddenOnViewport:
-				_areSelectedBlocksHiddenOnViewport,
 			canEdit: _canEditBlock,
 		};
 	}, [] );
-
-	const toolbarWrapperRef = useRef( null );
 
 	// Handles highlighting the current block outline on hover or focus of the
 	// block type toolbar area.
@@ -199,16 +189,109 @@ export function PrivateBlockToolbar( {
 	const isSynced =
 		isReusableBlock( blockType ) || isTemplatePart( blockType );
 
-	// Shifts the toolbar to make room for the parent block selector.
 	const classes = clsx( 'block-editor-block-contextual-toolbar', {
-		'has-parent': showParentSelector,
 		'is-placeholder': isPlaceholder,
+		'is-floating': isFloating,
 	} );
 
 	const innerClasses = clsx( 'block-editor-block-toolbar', {
 		'is-synced': isSynced,
 		'is-connected': isUsingBindings,
 	} );
+
+	const parentSelector = showParentSelector &&
+		! isMultiToolbar &&
+		isLargeViewport && <BlockParentSelector />;
+
+	const toolbar = (
+		<div ref={ toolbarRef } className={ innerClasses }>
+			{ ! isFloating && parentSelector }
+			{ ( shouldShowVisualToolbar ||
+				isMultiToolbar ||
+				isPlaceholder ) && (
+				<div ref={ nodeRef } { ...showHoveredOrFocusedGestures }>
+					<ToolbarGroup className="block-editor-block-toolbar__block-controls">
+						<BlockToolbarIcon
+							clientIds={ blockClientIds }
+							isSynced={ isSynced }
+						/>
+						{ ! isPlaceholder &&
+							isDefaultEditingMode &&
+							showBlockVisibilityButton && (
+								<ViewportVisibilityToolbar
+									clientIds={ blockClientIds }
+								/>
+							) }
+						{ ! isPlaceholder &&
+							! isMultiToolbar &&
+							isDefaultEditingMode &&
+							showLockButtons && (
+								<BlockLockToolbar clientId={ blockClientId } />
+							) }
+						<BlockMover
+							clientIds={ blockClientIds }
+							hideDragHandle={ hideDragHandle }
+						/>
+					</ToolbarGroup>
+				</div>
+			) }
+			{ ! hasContentOnlyLocking &&
+				shouldShowVisualToolbar &&
+				isMultiToolbar &&
+				showGroupButtons && <BlockGroupToolbar /> }
+			{ ! isPlaceholder && ! isMultiToolbar && canEdit && (
+				<EditSectionButton clientId={ blockClientIds[ 0 ] } />
+			) }
+			{ showShuffleButton && (
+				<ChangeDesign clientId={ blockClientIds[ 0 ] } />
+			) }
+			{ showSwitchSectionStyleButton && (
+				<SwitchSectionStyle clientId={ blockClientIds[ 0 ] } />
+			) }
+			{ ! isPlaceholder && shouldShowVisualToolbar && (
+				<>
+					{ ! isSectionContainer && (
+						<>
+							{ showSlots && (
+								<>
+									<BlockControls.Slot
+										group="parent"
+										className="block-editor-block-toolbar__slot"
+									/>
+									<BlockControls.Slot
+										group="block"
+										className="block-editor-block-toolbar__slot"
+									/>
+									<BlockControls.Slot className="block-editor-block-toolbar__slot" />
+									<BlockControls.Slot
+										group="inline"
+										className="block-editor-block-toolbar__slot"
+									/>
+								</>
+							) }
+							{ showStyleStateSlot && (
+								<BlockControls.Slot
+									group="style-state"
+									className="block-editor-block-toolbar__slot"
+								/>
+							) }
+						</>
+					) }
+					{ showSlots && (
+						<>
+							<BlockControls.Slot
+								group="other"
+								className="block-editor-block-toolbar__slot"
+							/>
+							<__unstableBlockToolbarLastItem.Slot />
+						</>
+					) }
+				</>
+			) }
+			<BlockEditVisuallyButton clientIds={ blockClientIds } />
+			<BlockSettingsMenu clientIds={ blockClientIds } />
+		</div>
+	);
 
 	return (
 		<NavigableToolbar
@@ -217,7 +300,8 @@ export function PrivateBlockToolbar( {
 			className={ classes }
 			/* translators: accessibility text for the block toolbar */
 			aria-label={ __( 'Block tools' ) }
-			// The variant is applied as "toolbar" when undefined, which is the black border style of the dropdown from the toolbar popover.
+			// `"toolbar"` selects the surfaced toolbar. `PrivateBlockToolbar`
+			// defaults to `"unstyled"`, which is the flat docked bar.
 			variant={ variant === 'toolbar' ? undefined : variant }
 			focusOnMount={ focusOnMount }
 			__experimentalInitialIndex={ __experimentalInitialIndex }
@@ -226,101 +310,21 @@ export function PrivateBlockToolbar( {
 			// this is not persisted. See https://github.com/WordPress/gutenberg/pull/25760#issuecomment-717906169
 			key={ toolbarKey }
 		>
-			<div ref={ toolbarWrapperRef } className={ innerClasses }>
-				{ showParentSelector && ! isMultiToolbar && isLargeViewport && (
-					<BlockParentSelector />
-				) }
-				{ ( shouldShowVisualToolbar ||
-					isMultiToolbar ||
-					isPlaceholder ) && (
-					<div ref={ nodeRef } { ...showHoveredOrFocusedGestures }>
-						<ToolbarGroup className="block-editor-block-toolbar__block-controls">
-							<BlockToolbarIcon
-								clientIds={ blockClientIds }
-								isSynced={ isSynced }
-							/>
-							{ ! isPlaceholder &&
-								isDefaultEditingMode &&
-								showBlockVisibilityButton && (
-									<ViewportVisibilityToolbar
-										clientIds={ blockClientIds }
-									/>
-								) }
-							{ ! isPlaceholder &&
-								! isMultiToolbar &&
-								isDefaultEditingMode &&
-								showLockButtons && (
-									<BlockLockToolbar
-										clientId={ blockClientId }
-									/>
-								) }
-							<BlockMover
-								clientIds={ blockClientIds }
-								hideDragHandle={ hideDragHandle }
-							/>
-						</ToolbarGroup>
-					</div>
-				) }
-				{ ! areSelectedBlocksHiddenOnViewport &&
-					! hasContentOnlyLocking &&
-					shouldShowVisualToolbar &&
-					isMultiToolbar &&
-					showGroupButtons && <BlockGroupToolbar /> }
-				{ ! isPlaceholder && ! isMultiToolbar && canEdit && (
-					<EditSectionButton clientId={ blockClientIds[ 0 ] } />
-				) }
-				{ ! areSelectedBlocksHiddenOnViewport && showShuffleButton && (
-					<ChangeDesign clientId={ blockClientIds[ 0 ] } />
-				) }
-				{ ! areSelectedBlocksHiddenOnViewport &&
-					showSwitchSectionStyleButton && (
-						<SwitchSectionStyle clientId={ blockClientIds[ 0 ] } />
-					) }
-				{ ! isPlaceholder &&
-					! areSelectedBlocksHiddenOnViewport &&
-					shouldShowVisualToolbar && (
-						<>
-							{ ! isSectionContainer && (
-								<>
-									{ showSlots && (
-										<>
-											<BlockControls.Slot
-												group="parent"
-												className="block-editor-block-toolbar__slot"
-											/>
-											<BlockControls.Slot
-												group="block"
-												className="block-editor-block-toolbar__slot"
-											/>
-											<BlockControls.Slot className="block-editor-block-toolbar__slot" />
-											<BlockControls.Slot
-												group="inline"
-												className="block-editor-block-toolbar__slot"
-											/>
-										</>
-									) }
-									{ showStyleStateSlot && (
-										<BlockControls.Slot
-											group="style-state"
-											className="block-editor-block-toolbar__slot"
-										/>
-									) }
-								</>
-							) }
-							{ showSlots && (
-								<>
-									<BlockControls.Slot
-										group="other"
-										className="block-editor-block-toolbar__slot"
-									/>
-									<__unstableBlockToolbarLastItem.Slot />
-								</>
-							) }
-						</>
-					) }
-				<BlockEditVisuallyButton clientIds={ blockClientIds } />
-				<BlockSettingsMenu clientIds={ blockClientIds } />
-			</div>
+			{ isFloating ? (
+				// The parent selector sits before the toolbar, on its own
+				// surface, so the toolbar can start at the block's edge.
+				<Stack
+					direction="row"
+					gap="sm"
+					align="flex-start"
+					className="block-editor-block-contextual-toolbar__stack"
+				>
+					{ parentSelector }
+					{ toolbar }
+				</Stack>
+			) : (
+				toolbar
+			) }
 		</NavigableToolbar>
 	);
 }
@@ -338,7 +342,7 @@ export const showPlaceholderKey = Symbol( 'showPlaceholder' );
  *
  * @param {Object}  props                Components props.
  * @param {boolean} props.hideDragHandle Show or hide the Drag Handle for drag and drop functionality.
- * @param {string}  props.variant        Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+ * @param {string}  props.variant        Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
  */
 export default function BlockToolbar(
 	props: BlockToolbarProps & { [ showPlaceholderKey ]?: boolean }

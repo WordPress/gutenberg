@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rimrafSync } from 'rimraf';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const currentDirectory = path.dirname( fileURLToPath( import.meta.url ) );
@@ -70,7 +69,7 @@ describe( 'format script', () => {
 	} );
 
 	afterEach( () => {
-		rimrafSync( workingDirectory );
+		fs.rmSync( workingDirectory, { recursive: true, force: true } );
 	} );
 
 	it( 'formats every supported module extension in a directory', () => {

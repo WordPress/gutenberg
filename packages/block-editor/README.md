@@ -329,6 +329,10 @@ _Returns_
 
 - `Element`: Element.
 
+### BlockStyle
+
+A block's `style` attribute, or a part of it.
+
 ### BlockSettingsMenuControlsProps
 
 The props of the `BlockSettingsMenuControls` component.
@@ -344,6 +348,10 @@ Undocumented declaration.
 ### BlockStylesProps
 
 The props of the `BlockStyles` component.
+
+### BlockStyleState
+
+The viewport and pseudo state whose styles a block's controls edit.
 
 ### BlockTitle
 
@@ -385,7 +393,7 @@ _Parameters_
 
 - _props_ `Object`: Components props.
 - _props.hideDragHandle_ `boolean`: Show or hide the Drag Handle for drag and drop functionality.
-- _props.variant_ `string`: Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+- _props.variant_ `string`: Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
 
 ### BlockToolbarProps
 
@@ -759,6 +767,18 @@ _Returns_
 
 - `Object`: The style object for the selected state, if found.
 
+### getTransformClassesAndStyles
+
+Provides the class name and inline styles for a block's transform support attributes.
+
+_Parameters_
+
+- _attributes_ `StyleAttributes`: Block attributes.
+
+_Returns_
+
+- Transform block support derived class name and inline styles.
+
 ### getTypographyClassesAndStyles
 
 Provides the CSS class names and inline styles for a block's typography support attributes.
@@ -972,6 +992,14 @@ The props of the `MediaUploadCheck` component.
 
 The props of the `MediaUpload` component.
 
+### MediaUploadFunction
+
+A media upload function, flagged when it is the provider's interceptor.
+
+### MediaUploadOptions
+
+Parameters of the media upload function.
+
 ### MultiSelectScrollIntoView
 
 > **Deprecated**
@@ -1151,6 +1179,7 @@ _Properties_
 - _hasFixedToolbar_ `boolean`: Whether or not the editor toolbar is fixed
 - _distractionFree_ `boolean`: Whether or not the editor UI is distraction free
 - _focusMode_ `boolean`: Whether the focus mode is enabled or not
+- _showBlockBoundaries_ `boolean`: Whether block boundaries are shown
 - _styles_ `Array`: Editor Styles
 - _keepCaretInsideBlock_ `boolean`: Whether caret should move between blocks in edit mode
 - _bodyPlaceholder_ `string`: Empty post placeholder
@@ -1320,7 +1349,10 @@ Undocumented declaration.
 
 ### useBlockDisplayInformation
 
-Hook used to try to find a matching block variation and return the appropriate information for display reasons. In order to to try to find a match we need to things: 1. Block's client id to extract it's current attributes. 2. A block variation should have set `isActive` prop to a proper function.
+Hook used to try to find a matching block variation and return the appropriate information for display reasons. In order to to try to find a match we need to things:
+
+1.  Block's client id to extract it's current attributes.
+2.  A block variation should have set `isActive` prop to a proper function.
 
 If for any reason a block variation match cannot be found, the returned information come from the Block Type. If no blockType is found with the provided clientId, returns null.
 

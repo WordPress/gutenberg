@@ -169,6 +169,8 @@ add_filter( 'comments_list_table_query_args', 'gutenberg_hide_note_from_comment_
  *
  * Core's default count excludes only 'note'; this also excludes 'reaction'.
  *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
  * @param int|null $new_count The new comment count. Default null.
  * @param int      $old_count The old comment count.
  * @param int      $post_id   Post ID.

@@ -106,7 +106,7 @@ module.exports = ( sourceFile, options ) => {
 		process.stderr.write( '\n\n' );
 		process.exit( 1 );
 	}
-	sourceFile = path.join( processDir, sourceFile );
+	sourceFile = path.resolve( processDir, sourceFile );
 
 	const debugMode = options.debug;
 
@@ -118,7 +118,7 @@ module.exports = ( sourceFile, options ) => {
 	const tokens = inputBase + '-exports.json';
 	const ir = inputBase + '-ir.json';
 	const doc = options.output
-		? path.join( processDir, options.output )
+		? path.resolve( processDir, options.output )
 		: inputBase + '-api.md';
 
 	// Process.
@@ -147,7 +147,7 @@ module.exports = ( sourceFile, options ) => {
 
 	if ( options.formatter ) {
 		runCustomFormatter(
-			path.join( processDir, options.formatter ),
+			path.resolve( processDir, options.formatter ),
 			processDir,
 			doc,
 			filteredIR,

@@ -76,9 +76,9 @@ If this property is added, a help text will be generated using help property as 
 
 #### options
 
-The options that can be chosen from.
+The options that can be chosen from. Option values can be strings or numbers, such as post IDs. The `value` and `onChange` props use the same type as the option values.
 
--   Type: `Array<{ value: string, label: string, disabled?: boolean }>`
+-   Type: `Array<{ value: string | number, label: string, disabled?: boolean }>`
 -   Required: Yes
 
 #### onFilterValueChange
@@ -92,14 +92,14 @@ Function called when the control's search input value changes. The argument cont
 
 Function called when the selected value changes.
 
--   Type: `( value: string | null ) => void`
+-   Type: `( value: string | number | null ) => void`
 -   Required: No
 
 #### value
 
 The current value of the control.
 
--   Type: `string | null`
+-   Type: `string | number | null`
 -   Required: No
 
 #### expandOnFocus
@@ -134,7 +134,7 @@ Custom renderer invoked for each option in the suggestion list. The render prop 
 
 ## Related components
 
--   Like this component, but without a search input, the [`CustomSelectControl`](https://developer.wordpress.org/block-editor/reference-guides/components/custom-select-control/) component.
+-   For a select without a search input, use [`SelectControl`](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-form-selectcontrol--docs) from `@wordpress/ui`.
 
 -   To select one option from a set, when you want to show all the available options at once, use the [`RadioControl`](https://developer.wordpress.org/block-editor/reference-guides/components/radio-control/) component.
 -   To select one or more items from a set, use the [`CheckboxControl`](https://developer.wordpress.org/block-editor/reference-guides/components/checkbox-control/) component.

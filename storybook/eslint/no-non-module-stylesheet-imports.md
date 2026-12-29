@@ -2,7 +2,7 @@
 
 A non-module stylesheet imported from a Storybook file is injected into the preview document and stays there after you leave the story.
 
-Story-only styles should be a CSS module. Package styles load through a matcher in `storybook/package-styles/config.js`. Imports that use `?raw`, `?inline`, or `?url` do not inject a stylesheet, so they are allowed.
+Story-only styles should be a CSS module. Package styles load through a matcher in `storybook/package-styles/config.ts`. Imports that use `?raw`, `?inline`, or `?url` do not inject a stylesheet, so they are allowed.
 
 ## Rule details
 
