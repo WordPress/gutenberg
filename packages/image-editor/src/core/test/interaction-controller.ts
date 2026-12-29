@@ -120,6 +120,7 @@ function createWheelEvent(
 	return {
 		preventDefault: vi.fn(),
 		DOM_DELTA_PIXEL: 0,
+		DOM_DELTA_LINE: 1,
 		deltaMode: 0,
 		deltaY: 0,
 		clientX: 0,
@@ -493,12 +494,23 @@ describe( 'InteractionController', () => {
 			expect( pinch( [ 1.1, 1.25 * 1.25 ] ) ).toBeCloseTo( separate );
 		} );
 
+		it( 'counts a line as 16 pixels for a wheel that scrolls in lines', () => {
+			const { controller } = createController( makeState( { zoom: 2 } ) );
+			controller.handleWheel(
+				createWheelEvent( { deltaMode: 1, deltaY: -3 } )
+			);
+
+			expect( actionMocks.setZoom ).toHaveBeenCalledWith(
+				expect.closeTo( 2 * Math.exp( 48 * DEFAULT_WHEEL_ZOOM_SPEED ) )
+			);
+		} );
+
 		it.each( [
-			{ unit: 'line', deltaMode: 1 },
-			{ unit: 'page', deltaMode: 2 },
+			{ unit: 'line', deltaMode: 1, pixels: 48 },
+			{ unit: 'page', deltaMode: 2, pixels: 3 },
 		] )(
 			'keeps wheel speed for Ctrl+$unit scrolling',
-			( { deltaMode } ) => {
+			( { deltaMode, pixels } ) => {
 				const { controller } = createController(
 					makeState( { zoom: 2 } )
 				);
@@ -508,7 +520,7 @@ describe( 'InteractionController', () => {
 
 				expect( actionMocks.setZoom ).toHaveBeenCalledWith(
 					expect.closeTo(
-						2 * Math.exp( 3 * DEFAULT_WHEEL_ZOOM_SPEED )
+						2 * Math.exp( pixels * DEFAULT_WHEEL_ZOOM_SPEED )
 					)
 				);
 			}

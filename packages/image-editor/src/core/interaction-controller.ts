@@ -4,6 +4,7 @@ import {
 	DEFAULT_WHEEL_ZOOM_SPEED,
 	MAX_PINCH_WHEEL_DELTA,
 	PINCH_WHEEL_ZOOM_SPEED,
+	WHEEL_LINE_HEIGHT_PX,
 	KEYBOARD_SHIFT_STEP_MULTIPLIER,
 	MIN_ZOOM,
 	MAX_ZOOM,
@@ -414,6 +415,11 @@ export class InteractionController {
 			return;
 		}
 
+		const deltaY =
+			e.deltaMode === e.DOM_DELTA_LINE
+				? e.deltaY * WHEEL_LINE_HEIGHT_PX
+				: e.deltaY;
+
 		// Debounced gesture boundaries for wheel zoom.
 		// Start on first wheel event, end after 300ms of no events.
 		const canPinch = e.deltaMode === e.DOM_DELTA_PIXEL && e.ctrlKey;
@@ -423,7 +429,7 @@ export class InteractionController {
 		} else if ( isNewGesture || this.wheelGesture === 'scroll' ) {
 			// Only check the first delta with Ctrl pressed. Merged pinch updates can exceed the threshold.
 			this.wheelGesture =
-				Math.abs( e.deltaY ) < MAX_PINCH_WHEEL_DELTA
+				Math.abs( deltaY ) < MAX_PINCH_WHEEL_DELTA
 					? 'pinch'
 					: 'ctrl-scroll';
 		}
@@ -443,7 +449,7 @@ export class InteractionController {
 				: this.zoomSpeed;
 		const newZoom = Math.min(
 			this.maxZoom,
-			Math.max( this.minZoom, s.zoom * Math.exp( -e.deltaY * speed ) )
+			Math.max( this.minZoom, s.zoom * Math.exp( -deltaY * speed ) )
 		);
 
 		if ( newZoom === s.zoom ) {

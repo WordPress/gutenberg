@@ -75,6 +75,12 @@ export const PINCH_WHEEL_ZOOM_SPEED = 0.01;
  */
 export const MAX_PINCH_WHEEL_DELTA = 40;
 
+/**
+ * Pixels per line for a wheel event that scrolls in lines, as Firefox can
+ * report a mouse wheel.
+ */
+export const WHEEL_LINE_HEIGHT_PX = 16;
+
 /** Fine step for keyboard-driven editor movement, in normalized coordinates. */
 export const DEFAULT_KEYBOARD_STEP = 0.01;
 
