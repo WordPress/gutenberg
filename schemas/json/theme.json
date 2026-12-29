@@ -2604,9 +2604,6 @@
 							}
 						}
 					]
-				},
-				"core/query-total": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
 				}
 			},
 			"propertyNames": {
