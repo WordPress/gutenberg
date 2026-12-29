@@ -45,6 +45,8 @@ Before restarting any mutating step, inspect the npm registry state for the pack
 
 First, re-run the failed workflow with the same release type. Before it prepares another release, the release tool looks for the commit and package tags saved by the failed run. If it finds them, it checks out that exact commit and resumes publication, Git metadata, or finalization from the last verified state.
 
+If the run failed while deleting the prepared refs, list the refs for its target with the `git ls-remote` command below. If it lists nothing, the release finished: do not re-run it, because a new run prepares and publishes a new release.
+
 Prepared state is stored under a namespace for the target release branch:
 
 -   `latest` and `bugfix`: `refs/npm-release/wp-latest/*`
@@ -59,6 +61,10 @@ Inspect all prepared releases, or one target, without changing them:
 git ls-remote --refs origin 'refs/npm-release/*'
 git ls-remote --refs origin 'refs/npm-release/wp-latest/*'
 ```
+
+If you backport release commits manually for `latest` or `bugfix`, use `git cherry-pick -x` to record the full source commit hash. After resolving conflicts, check that each backport's commit message includes `(cherry picked from commit <full-source-commit-hash>)`. If a backport without that line has different surrounding patch context, a retry repeats the cherry-pick. If that cherry-pick conflicts, the retry stops and keeps the prepared refs. A retry checks the npm name and version of each package whose version the version commit changed. It does not check changelog content, so a manual backport must keep each `## <version>` heading that the changelog commit added.
+
+Keep the prepared refs until you confirm that the release backports are on `trunk` and, for `latest`, on the corresponding `release/X.Y` branch.
 
 Do not delete prepared state to bypass an unknown or incomplete release. Re-run the matching release type first. If registry, release-branch, and package-tag checks prove that the prepared release is complete or no longer needed, delete each exact ref returned by `git ls-remote` individually:
 
