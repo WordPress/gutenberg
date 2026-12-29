@@ -194,6 +194,11 @@ export function resolveInlineSuggestion(
 	}
 ): ResolutionEffect {
 	const target = String( id );
+	// The decisions below only change `RichTextData`.
+	const source = value;
+	if ( typeof source === 'string' ) {
+		value = new RichTextData( toRichTextRecord( source ) as any );
+	}
 	const kind = removedKind( suggestionType, decision );
 	const removed = kind ? suggestionMarkerRuns( value, id, kind ) : [];
 
@@ -228,10 +233,7 @@ export function resolveInlineSuggestion(
 		// restoring it would undo those too: only the marker goes.
 		if ( sharesFormatRun( value, target ) ) {
 			restored = false;
-			next = acceptInlineFormat(
-				new RichTextData( toRichTextRecord( value ) as any ),
-				id
-			);
+			next = acceptInlineFormat( value, id );
 		} else {
 			restored = formatOriginalAligns( value, id, beforeHTML ?? '' );
 			next = rejectInlineFormat( value, id, beforeHTML ?? '' );
@@ -323,7 +325,8 @@ export function resolveInlineSuggestion(
 	}
 
 	return {
-		value: next,
+		// Nothing to decide leaves the value as it was given.
+		value: next === value ? source : next,
 		removed,
 		affected,
 		formatRemovals,

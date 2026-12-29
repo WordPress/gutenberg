@@ -292,6 +292,36 @@ describe( 'resolving nested suggestions', () => {
 				} ).value.toHTMLString()
 			).toBe( 'aoldz' );
 		} );
+
+		it.each( [
+			[ 'add', 'accept', 'abc' ],
+			[ 'add', 'reject', 'ac' ],
+			[ 'del', 'accept', 'ac' ],
+			[ 'del', 'reject', 'abc' ],
+		] as const )(
+			'decides on a value held as an HTML string: %s, %s',
+			( suggestionType, decision, expected ) => {
+				const effect = resolveInlineSuggestion(
+					`a${ mark( suggestionType, 1, 'b' ) }c`,
+					{ id: 1, suggestionType, decision }
+				);
+				expect( effect.value.toHTMLString() ).toBe( expected );
+				expect( effect.removed ).toEqual(
+					expected === 'ac' ? [ [ 1, 2 ] ] : []
+				);
+			}
+		);
+
+		it( 'returns an HTML string without the marker as it is', () => {
+			const value = 'a &amp; b';
+			expect(
+				resolveInlineSuggestion( value, {
+					id: 1,
+					suggestionType: 'add',
+					decision: 'reject',
+				} ).value
+			).toBe( value );
+		} );
 	} );
 
 	describe( 'rebaseFormatOriginal', () => {
