@@ -507,6 +507,76 @@ test.describe( 'List View', () => {
 		await expect( listView ).toBeHidden();
 	} );
 
+	test.describe( 'when always open by default', () => {
+		test.beforeEach( async ( { editor, page } ) => {
+			await editor.insertBlock( {
+				name: 'core/heading',
+				attributes: { content: 'First' },
+			} );
+			await editor.insertBlock( { name: 'core/paragraph' } );
+			await editor.setPreferences( 'core', {
+				showListViewByDefault: true,
+			} );
+			await editor.saveDraft();
+			await page.reload();
+		} );
+
+		test.afterEach( async ( { editor } ) => {
+			await editor.setPreferences( 'core', {
+				showListViewByDefault: false,
+			} );
+		} );
+
+		test( 'should not move focus when the editor loads', async ( {
+			page,
+			pageUtils,
+		} ) => {
+			const firstBlockItem = page
+				.getByRole( 'treegrid', {
+					name: 'Block navigation structure',
+				} )
+				.getByRole( 'link', { name: 'First' } );
+
+			await expect( firstBlockItem ).toBeVisible();
+			await expect( page.locator( 'body' ) ).toBeFocused();
+
+			// The shortcut moves focus into an open List View, and would close
+			// it if focus was already there.
+			await pageUtils.pressKeys( 'access+o' );
+			await expect( firstBlockItem ).toBeFocused();
+		} );
+
+		test( 'should move focus to the List View when opened manually', async ( {
+			page,
+			pageUtils,
+		} ) => {
+			const listView = page.getByRole( 'treegrid', {
+				name: 'Block navigation structure',
+			} );
+			const firstBlockItem = listView.getByRole( 'link', {
+				name: 'First',
+			} );
+			const toggleButton = page
+				.getByRole( 'region', { name: 'Editor top bar' } )
+				.getByRole( 'button', { name: 'Document Overview' } );
+
+			// Close the List View that opened with the editor.
+			await expect( listView ).toBeVisible();
+			await toggleButton.click();
+			await expect( listView ).toBeHidden();
+
+			// Open with the toolbar button.
+			await toggleButton.click();
+			await expect( firstBlockItem ).toBeFocused();
+
+			// Close and open with the shortcut.
+			await pageUtils.pressKeys( 'access+o' );
+			await expect( listView ).toBeHidden();
+			await pageUtils.pressKeys( 'access+o' );
+			await expect( firstBlockItem ).toBeFocused();
+		} );
+	} );
+
 	test( 'should place focus on the currently selected block in the canvas', async ( {
 		editor,
 		page,

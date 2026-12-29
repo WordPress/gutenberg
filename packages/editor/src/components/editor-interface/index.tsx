@@ -151,6 +151,15 @@ export default function EditorInterface( {
 	const { setIsListViewOpened } = useDispatch( editorStore );
 	const registry = useRegistry();
 
+	// Whether the list view is open because of the preference and not because
+	// the user opened it. Only the latter should move focus. Closing the list
+	// view clears it, so that opening it again counts as the user's action.
+	const [ isListViewOpenedByDefault, setIsListViewOpenedByDefault ] =
+		useState( false );
+	if ( isListViewOpenedByDefault && ! isListViewOpened ) {
+		setIsListViewOpenedByDefault( false );
+	}
+
 	// Apply the `showListViewByDefault` preference whenever the editor enters
 	// edit mode: on mount for editors that are always editable (the post
 	// editor), and on the preview → edit transition for the site editors,
@@ -162,12 +171,13 @@ export default function EditorInterface( {
 		const isMediumOrBigger =
 			window.matchMedia( '(min-width: 782px)' ).matches;
 		const { get } = registry.select( preferencesStore );
-		setIsListViewOpened(
+		const shouldOpenByDefault =
 			! isPreviewMode &&
-				isMediumOrBigger &&
-				!! get( 'core', 'showListViewByDefault' ) &&
-				! get( 'core', 'distractionFree' )
-		);
+			isMediumOrBigger &&
+			!! get( 'core', 'showListViewByDefault' ) &&
+			! get( 'core', 'distractionFree' );
+		setIsListViewOpened( shouldOpenByDefault );
+		setIsListViewOpenedByDefault( shouldOpenByDefault );
 	}, [ isPreviewMode, registry, setIsListViewOpened ] );
 
 	// Runs unconditionally so join/leave/save notifications are dispatched
@@ -249,7 +259,11 @@ export default function EditorInterface( {
 				! isPreviewMode &&
 				mode === 'visual' &&
 				( ( isInserterOpened && <InserterSidebar /> ) ||
-					( isListViewOpened && <ListViewSidebar /> ) )
+					( isListViewOpened && (
+						<ListViewSidebar
+							focusOnMount={ ! isListViewOpenedByDefault }
+						/>
+					) ) )
 			}
 			sidebar={
 				! isPreviewMode &&

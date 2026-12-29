@@ -16,7 +16,14 @@ import { store as editorStore } from '../../store';
 
 const { TabbedSidebar } = unlock( blockEditorPrivateApis );
 
-export default function ListViewSidebar() {
+interface ListViewSidebarProps {
+	/** Whether to move focus into the list view when the sidebar opens. */
+	focusOnMount: boolean;
+}
+
+export default function ListViewSidebar( {
+	focusOnMount,
+}: ListViewSidebarProps ) {
 	const { setIsListViewOpened } = useDispatch( editorStore );
 	const { getListViewToggleRef } = unlock( useSelect( editorStore ) );
 
@@ -94,7 +101,7 @@ export default function ListViewSidebar() {
 								<div className="editor-list-view-sidebar__list-view-panel-content">
 									<ListView
 										dropZoneElement={ dropZoneElement }
-										focusOnMount
+										focusOnMount={ focusOnMount }
 									/>
 								</div>
 							</div>

@@ -24,6 +24,7 @@ test.describe( 'Site Editor List View', () => {
 	test( 'should open by default when preference is enabled', async ( {
 		page,
 		editor,
+		pageUtils,
 	} ) => {
 		await expect(
 			page.locator( 'role=region[name="Document Overview"i]' )
@@ -39,6 +40,18 @@ test.describe( 'Site Editor List View', () => {
 		await expect(
 			page.locator( 'role=region[name="Document Overview"i]' )
 		).toBeVisible();
+
+		// Loading the editor should not move focus to the List View.
+		const siteTitleItem = page
+			.getByRole( 'treegrid', { name: 'Block navigation structure' } )
+			.getByRole( 'link', { name: 'Site Title', exact: true } );
+		await expect( siteTitleItem ).toBeVisible();
+		await expect( siteTitleItem ).not.toBeFocused();
+
+		// The shortcut moves focus into an open List View, and would close it
+		// if focus was already there.
+		await pageUtils.pressKeys( 'access+o' );
+		await expect( siteTitleItem ).toBeFocused();
 
 		// The preferences cleanup.
 		await editor.setPreferences( 'core', {
