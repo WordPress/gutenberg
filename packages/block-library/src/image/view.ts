@@ -476,15 +476,13 @@ const { state, actions, callbacks } = store< LightboxStore >(
 						event.key === 'ArrowRight'
 					) {
 						// Swap the left and right arrows on RTL sites.
-						const [ previousKey, nextKey ] = (
-							getConfig() as LightboxConfig
-						 ).isRTL
-							? [ 'ArrowRight', 'ArrowLeft' ]
-							: [ 'ArrowLeft', 'ArrowRight' ];
-						if ( event.key === previousKey ) {
-							actions.showPreviousImage( event );
-						} else if ( event.key === nextKey ) {
+						const nextKey = ( getConfig() as LightboxConfig ).isRTL
+							? 'ArrowLeft'
+							: 'ArrowRight';
+						if ( event.key === nextKey ) {
 							actions.showNextImage( event );
+						} else {
+							actions.showPreviousImage( event );
 						}
 					} else if ( event.key === 'Tab' ) {
 						const { ref } = getElement();
