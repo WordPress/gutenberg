@@ -1,6 +1,6 @@
 export type TabPanelAttributes = {
 	label: string;
-	isDefault?: boolean;
+	isDefault: boolean;
 	metadata?: {
 		name?: string;
 	};
