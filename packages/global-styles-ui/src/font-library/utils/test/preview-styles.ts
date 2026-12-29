@@ -112,4 +112,9 @@ describe( 'formatFontFamily', () => {
 	] )( 'formats %p as %p', ( input, expected ) => {
 		expect( formatFontFamily( input ) ).toBe( expected );
 	} );
+
+	it( 'returns an empty string when a preset has no font family', () => {
+		// A theme.json font family preset can omit `fontFamily`.
+		expect( formatFontFamily( undefined as unknown as string ) ).toBe( '' );
+	} );
 } );
