@@ -307,19 +307,21 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 				}
 				foreach ( $preset_node_paths as $node_path ) {
 					foreach ( WP_Theme_JSON_Gutenberg::PRESETS_METADATA as $preset_metadata ) {
-						$path    = array_merge( $node_path, $preset_metadata['path'] );
-						$presets = _wp_array_get( $result, $path, null );
+						$path = array_merge( $node_path, $preset_metadata['path'] );
+						// "unset prop" marks a missing list, because null is a value to report.
+						$presets = _wp_array_get( $result, $path, 'unset prop' );
+						if ( 'unset prop' === $presets ) {
+							continue;
+						}
 						if ( ! is_array( $presets ) ) {
-							if ( null !== $presets ) {
-								self::add_diagnostic( 'theme_json_expected_array', array_merge( array( 'settings' ), $path ) );
-							}
+							self::add_diagnostic( 'theme_json_expected_array', array_merge( array( 'settings' ), $path ) );
 							continue;
 						}
 						if ( isset( $presets[0] ) ) {
 							$presets = self::remove_invalid_preset_items( $presets, $path );
 						} else {
 							foreach ( WP_Theme_JSON_Gutenberg::VALID_ORIGINS as $origin ) {
-								if ( ! isset( $presets[ $origin ] ) ) {
+								if ( ! array_key_exists( $origin, $presets ) ) {
 									continue;
 								}
 								if ( is_array( $presets[ $origin ] ) ) {
