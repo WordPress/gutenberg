@@ -519,6 +519,45 @@ describe( 'theme.json schema', () => {
 		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
 	} );
 
+	describe( 'typography presets', () => {
+		const presets = {
+			fontSizes: { name: 'Small', slug: 'small', size: '1rem' },
+			fontFamilies: {
+				name: 'Body',
+				slug: 'body',
+				fontFamily: 'sans-serif',
+			},
+		};
+		const withPreset = ( key, preset ) => ( {
+			version: 3,
+			settings: { typography: { [ key ]: [ preset ] } },
+		} );
+
+		test.each( Object.keys( presets ) )(
+			'accepts a complete `%s` preset',
+			( key ) => {
+				expect(
+					ajv.validate(
+						themeSchema,
+						withPreset( key, presets[ key ] )
+					)
+				).toBe( true );
+			}
+		);
+
+		test.each(
+			Object.entries( presets ).flatMap( ( [ key, preset ] ) =>
+				Object.keys( preset ).map( ( field ) => [ key, field ] )
+			)
+		)( 'rejects a `%s` preset missing `%s`', ( key, field ) => {
+			const { [ field ]: omitted, ...preset } = presets[ key ];
+
+			expect(
+				ajv.validate( themeSchema, withPreset( key, preset ) )
+			).toBe( false );
+		} );
+	} );
+
 	test.each( invalidFiles )( 'invalidates schema for `%s`', ( filepath ) => {
 		// We want to validate the theme.json file using the local schema.
 		const { $schema, ...metadata } = JSON.parse(
