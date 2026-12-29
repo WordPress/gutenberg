@@ -16,11 +16,9 @@
 	}
 }
 
-// Supply a minimum size when inside a cover block, to prevent it from collapsing.
-// The width is capped at the space available, so an embed inside a cover narrower
-// than that, one in a column say, stays within it instead of overflowing.
-// :root :where() matches Global Styles specificity so a minimum set there can
-// win, since block library styles load first.
+// Supply a minimum size inside a cover block to prevent collapsing, capped at the
+// space available. :root :where() matches Global Styles specificity so a minimum
+// set there can win, since block library styles load first.
 :root :where(.wp-block-cover .wp-block-embed) {
 	min-width: min(320px, 100%);
 }
