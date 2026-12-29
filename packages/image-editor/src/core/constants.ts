@@ -70,10 +70,8 @@ export const DEFAULT_WHEEL_ZOOM_SPEED = 0.0025;
 export const PINCH_WHEEL_ZOOM_SPEED = 0.01;
 
 /**
- * With Ctrl pressed, a deltaY smaller than this is a trackpad pinch and a larger
- * one is a mouse wheel. Browsers send both as the same event, so the size is the
- * only clue. Chromium merges pinch events that are waiting, and this leaves room
- * for one that grows the image by up to 49%.
+ * Treat a Ctrl-modified pixel scroll as a pinch if its first delta is smaller
+ * than this threshold. Later updates can be larger when the browser merges them.
  */
 export const MAX_PINCH_WHEEL_DELTA = 40;
 

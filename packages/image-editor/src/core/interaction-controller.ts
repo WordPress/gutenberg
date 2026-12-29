@@ -199,8 +199,8 @@ export class InteractionController {
 	/** Timer for wheel gesture debounce. */
 	private wheelGestureTimer: ReturnType< typeof setTimeout > | undefined;
 
-	/** Whether a wheel gesture is currently active. */
-	private wheelGestureActive = false;
+	/** Input detected at the start of the current wheel gesture. */
+	private wheelGesture: 'scroll' | 'pinch' | undefined;
 
 	/** Current requestAnimationFrame ID. */
 	private rafId = 0;
@@ -316,9 +316,9 @@ export class InteractionController {
 
 		// End a pending wheel gesture now, so its debounce timer cannot
 		// fire mid-drag and end the drag's gesture along with it.
-		if ( this.wheelGestureActive ) {
+		if ( this.wheelGesture ) {
 			clearTimeout( this.wheelGestureTimer );
-			this.wheelGestureActive = false;
+			this.wheelGesture = undefined;
 			this.options.onGestureEnd?.();
 		}
 
@@ -413,20 +413,28 @@ export class InteractionController {
 
 		// Debounced gesture boundaries for wheel zoom.
 		// Start on first wheel event, end after 300ms of no events.
-		if ( ! this.wheelGestureActive ) {
-			this.wheelGestureActive = true;
+		const canPinch = e.deltaMode === e.DOM_DELTA_PIXEL && e.ctrlKey;
+		if ( ! this.wheelGesture ) {
+			// Only check the first delta. Merged pinch updates can exceed the threshold.
+			this.wheelGesture =
+				canPinch && Math.abs( e.deltaY ) < MAX_PINCH_WHEEL_DELTA
+					? 'pinch'
+					: 'scroll';
 			this.options.onGestureStart?.();
+		} else if ( ! canPinch ) {
+			this.wheelGesture = 'scroll';
 		}
 		clearTimeout( this.wheelGestureTimer );
 		this.wheelGestureTimer = setTimeout( () => {
-			this.wheelGestureActive = false;
+			this.wheelGesture = undefined;
 			this.options.onGestureEnd?.();
 		}, DOUBLE_TAP_TIME );
 
 		const s = this.options.getState();
-		const isPinch =
-			e.ctrlKey && Math.abs( e.deltaY ) < MAX_PINCH_WHEEL_DELTA;
-		const speed = isPinch ? PINCH_WHEEL_ZOOM_SPEED : this.zoomSpeed;
+		const speed =
+			this.wheelGesture === 'pinch'
+				? PINCH_WHEEL_ZOOM_SPEED
+				: this.zoomSpeed;
 		const newZoom = Math.min(
 			this.maxZoom,
 			Math.max( this.minZoom, s.zoom * Math.exp( -e.deltaY * speed ) )
@@ -995,10 +1003,10 @@ export class InteractionController {
 		this.lastTap = null;
 		// Reset the gesture bookkeeping too. The timers above are cancelled
 		// rather than run, so these flags would otherwise stay set: a stale
-		// `wheelGestureActive` suppresses the next wheel gesture's start,
+		// `wheelGesture` suppresses the next wheel gesture's start,
 		// and `setStatus` dedupes against `isDragging` / `isZooming`, so a
 		// stale value swallows the next real change.
-		this.wheelGestureActive = false;
+		this.wheelGesture = undefined;
 		this.isDragging = false;
 		this.isZooming = false;
 	}

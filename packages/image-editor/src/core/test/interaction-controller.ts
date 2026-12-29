@@ -119,6 +119,8 @@ function createWheelEvent(
 ): WheelEvent {
 	return {
 		preventDefault: vi.fn(),
+		DOM_DELTA_PIXEL: 0,
+		deltaMode: 0,
 		deltaY: 0,
 		clientX: 0,
 		clientY: 0,
@@ -465,37 +467,78 @@ describe( 'InteractionController', () => {
 			);
 		} );
 
-		it( 'zooms as far for one merged pinch event as for the two it replaces', () => {
-			const pinch = ( zoom: number, scale: number ) => {
-				const { controller } = createController(
-					makeState( { zoom } )
-				);
-				controller.handleWheel(
-					createWheelEvent( {
-						ctrlKey: true,
-						deltaY: -100 * Math.log( scale ),
-						currentTarget: null,
-					} )
-				);
-				return actionMocks.setZoom.mock.lastCall![ 0 ];
+		it( 'keeps pinch speed when the browser merges updates across the wheel threshold', () => {
+			const pinch = ( scales: number[] ) => {
+				let state = makeState( { zoom: 2 } );
+				actionMocks.setZoom.mockImplementation( ( zoom ) => {
+					state = { ...state, zoom };
+				} );
+				const { controller } = createController( state, {
+					getState: () => state,
+				} );
+				for ( const scale of scales ) {
+					controller.handleWheel(
+						createWheelEvent( {
+							ctrlKey: true,
+							deltaY: -100 * Math.log( scale ),
+						} )
+					);
+				}
+				return state.zoom;
 			};
 
-			const separate = pinch( pinch( 2, 1.2 ), 1.2 );
+			// After the first update, two 25% increases merge into a delta of -44.63.
+			const separate = pinch( [ 1.1, 1.25, 1.25 ] );
+			expect( separate ).toBeCloseTo( 2 * 1.1 * 1.25 * 1.25 );
+			expect( pinch( [ 1.1, 1.25 * 1.25 ] ) ).toBeCloseTo( separate );
+		} );
 
-			expect( pinch( 2, 1.2 * 1.2 ) ).toBeCloseTo( separate );
+		it.each( [
+			{ unit: 'line', deltaMode: 1 },
+			{ unit: 'page', deltaMode: 2 },
+		] )(
+			'keeps wheel speed for Ctrl+$unit scrolling',
+			( { deltaMode } ) => {
+				const { controller } = createController(
+					makeState( { zoom: 2 } )
+				);
+				controller.handleWheel(
+					createWheelEvent( { ctrlKey: true, deltaMode, deltaY: -3 } )
+				);
+
+				expect( actionMocks.setZoom ).toHaveBeenCalledWith(
+					expect.closeTo(
+						2 * Math.exp( 3 * DEFAULT_WHEEL_ZOOM_SPEED )
+					)
+				);
+			}
+		);
+
+		it( 'uses wheel speed for a new Ctrl+wheel gesture after a pinch ends', () => {
+			vi.useFakeTimers( { toFake: [ 'setTimeout', 'clearTimeout' ] } );
+			const { controller } = createController( makeState( { zoom: 2 } ) );
+			controller.handleWheel(
+				createWheelEvent( { ctrlKey: true, deltaY: -10 } )
+			);
+			vi.advanceTimersByTime( 350 );
+			controller.handleWheel(
+				createWheelEvent( { ctrlKey: true, deltaY: -100 } )
+			);
+			vi.useRealTimers();
+
+			expect( actionMocks.setZoom ).toHaveBeenLastCalledWith(
+				expect.closeTo( 2 * Math.exp( 100 * DEFAULT_WHEEL_ZOOM_SPEED ) )
+			);
 		} );
 
 		it.each( [ -120, -100, -50, 50, 100, 120 ] )(
 			'makes the same step with and without Ctrl for a mouse wheel deltaY of %d',
 			( deltaY ) => {
-				const { controller } = createController(
-					makeState( { zoom: 4 } )
-				);
-
-				controller.handleWheel(
+				const state = makeState( { zoom: 4 } );
+				createController( state ).controller.handleWheel(
 					createWheelEvent( { deltaY, currentTarget: null } )
 				);
-				controller.handleWheel(
+				createController( state ).controller.handleWheel(
 					createWheelEvent( {
 						deltaY,
 						ctrlKey: true,
