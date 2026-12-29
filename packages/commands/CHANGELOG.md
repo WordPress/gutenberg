@@ -8,7 +8,7 @@
 
 ### Internal
 
--   Replace the `cmdk` dependency with the `Autocomplete` primitive from `@wordpress/ui` to resolve accessibility issues ([#83263](https://github.com/WordPress/gutenberg/pull/83263)).
+-   Replace the `cmdk` dependency with the `Autocomplete` primitive from `@wordpress/ui` to resolve accessibility issues. The command palette no longer supports `Ctrl+N`/`Ctrl+J` and `Ctrl+P`/`Ctrl+K` for moving through results; use the arrow keys instead ([#83263](https://github.com/WordPress/gutenberg/pull/83263)).
 
 ## 2.4.0 (2026-12-16)
 
