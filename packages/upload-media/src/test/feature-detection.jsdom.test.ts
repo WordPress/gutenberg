@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRegistry } from '@wordpress/data';
+import { unlock } from '../lock-unlock';
+import { store as uploadStore } from '../store';
 import {
 	detectClientSideMediaSupport,
 	isClientSideMediaSupported,
@@ -12,6 +15,7 @@ describe( 'feature-detection', () => {
 	const originalWebAssembly = global.WebAssembly;
 	const originalSharedArrayBuffer = global.SharedArrayBuffer;
 	const originalWorker = global.Worker;
+	const workers: Worker[] = [];
 	const originalCreateObjectURL = global.URL.createObjectURL;
 	const originalRevokeObjectURL = global.URL.revokeObjectURL;
 
@@ -35,8 +39,11 @@ describe( 'feature-detection', () => {
 		global.WebAssembly = originalWebAssembly;
 		global.SharedArrayBuffer = originalSharedArrayBuffer;
 
-		// By default, provide a mock Worker that does not throw (CSP allows blob workers).
+		workers.length = 0;
 		global.Worker = class MockWorker {
+			constructor() {
+				workers.push( this as unknown as Worker );
+			}
 			terminate() {}
 		} as unknown as typeof Worker;
 
@@ -291,19 +298,54 @@ describe( 'feature-detection', () => {
 			expect( await isClientSideMediaSupportedAsync() ).toBe( false );
 		} );
 
-		it( 'stays supported when the worker runs', async () => {
-			global.Worker = class RunningWorker {
-				onmessage?: () => void;
-				constructor() {
-					setTimeout( () => this.onmessage?.() );
-				}
-				terminate() {}
-			} as unknown as typeof Worker;
+		it.each( [
+			[
+				'uses server sizing when the worker cannot fetch a blob URL',
+				'fetch',
+				expect.stringContaining( 'connect-src' ),
+			],
+			[
+				'uses server sizing when the worker cannot compile WebAssembly',
+				'compile',
+				expect.stringContaining( 'script-src' ),
+			],
+			[
+				'uses server sizing when the worker times out',
+				'timeout',
+				expect.stringContaining( 'timed out' ),
+			],
+			[ 'keeps client sizing when both checks pass', null, undefined ],
+		] )( '%s', async ( _name, failure, reason ) => {
+			const registry = createRegistry();
+			registry.register( uploadStore );
+			const actions = unlock( registry.dispatch( uploadStore ) );
+			const selectors = registry.select( uploadStore );
+			actions.pauseQueue();
+			await actions.addItem( {
+				file: new File( [ 'jpeg' ], 'photo.jpg', {
+					type: 'image/jpeg',
+				} ),
+			} );
 
-			detectClientSideMediaSupport();
+			vi.useFakeTimers();
+			const preparing = actions.prepareItem(
+				selectors.getItems()[ 0 ].id
+			);
+			if ( failure === 'timeout' ) {
+				vi.runOnlyPendingTimers();
+			} else {
+				workers[ 0 ].onmessage?.(
+					new MessageEvent( 'message', { data: failure } )
+				);
+			}
+			vi.useRealTimers();
+			await preparing;
 
-			expect( await isClientSideMediaSupportedAsync() ).toBe( true );
-			expect( isClientSideMediaSupported() ).toBe( true );
+			expect(
+				selectors.getItems()[ 0 ].additionalData?.generate_sub_sizes
+			).toBe( failure !== null );
+			expect( isClientSideMediaSupported() ).toBe( failure === null );
+			expect( detectClientSideMediaSupport().reason ).toEqual( reason );
 		} );
 
 		it( 'caches the result', () => {
@@ -392,14 +434,6 @@ describe( 'feature-detection', () => {
 
 	describe( 'clearFeatureDetectionCache', () => {
 		it( 'ignores an old worker error after a new check succeeds', async () => {
-			const workers: Worker[] = [];
-			global.Worker = class MockWorker {
-				constructor() {
-					workers.push( this as unknown as Worker );
-				}
-				terminate() {}
-			} as unknown as typeof Worker;
-
 			const first = isClientSideMediaSupportedAsync();
 			clearFeatureDetectionCache();
 			const second = isClientSideMediaSupportedAsync();
