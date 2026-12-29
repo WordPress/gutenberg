@@ -816,7 +816,7 @@ The easiest way to use PHPCS is [local environment](/docs/contributors/code/gett
 
 If you prefer to install PHPCS locally, you should use `composer`. [Install `composer`](https://getcomposer.org/download/) on your computer, then run `composer install`. This will install `phpcs` and `WordPress-Coding-Standards` which you can then run via `composer lint`.
 
-The naming conventions for the plugin's PHP code, including when to use the `gutenberg_` or `wp_` prefix, are documented in the [Gutenberg PHP guide](/lib/README.md).
+The naming conventions for the plugin's PHP code, including when to use the `gutenberg_` or `wp_` prefix, are documented in the [Gutenberg PHP guide](https://github.com/WordPress/gutenberg/blob/HEAD/lib/README.md).
 
 ### Static analysis with PHPStan
 
