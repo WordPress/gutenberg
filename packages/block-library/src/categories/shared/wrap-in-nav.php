@@ -1,0 +1,89 @@
+<?php
+/**
+ * Shared filter for the blocks that list links and can be wrapped in a `<nav>`.
+ *
+ * @package WordPress
+ */
+
+/**
+ * Wraps a block that lists links in a `<nav>` element.
+ *
+ * The block's own element keeps its classes and styles, so theme and block
+ * styles keep applying to it. The `<nav>` only takes what positions the block in
+ * its parent. This is a filter rather than part of the render callbacks so that
+ * it runs after block supports have styled the block's own element.
+ *
+ * @since 7.3.0
+ *
+ * @param string   $block_content The rendered block.
+ * @param array    $block         The parsed block.
+ * @param WP_Block $instance      The block instance.
+ *
+ * @return string The block, wrapped if `nav` is its chosen HTML element.
+ */
+function block_core_shared_wrap_in_nav( $block_content, $block, $instance ) {
+	$attributes = $instance->attributes;
+
+	// The Navigation block already is a `<nav>`.
+	if (
+		'nav' !== ( $attributes['tagName'] ?? '' ) ||
+		array_key_exists( 'showSubmenuIcon', $instance->context ) ||
+		! empty( $instance->context['core/isInsideSubmenu'] )
+	) {
+		return $block_content;
+	}
+
+	// A landmark with nowhere to navigate to only adds noise.
+	$links           = new WP_HTML_Tag_Processor( $block_content );
+	$has_destination = false;
+	while ( ! $has_destination && $links->next_tag() ) {
+		// The dropdown's first option has the value `-1` and leads nowhere.
+		$has_destination = 'A' === $links->get_tag() ||
+			( 'OPTION' === $links->get_tag() && '-1' !== $links->get_attribute( 'value' ) );
+	}
+
+	// A `<nav>` comes first when the block is wrapped already, as it is when
+	// both WordPress and the Gutenberg plugin add this filter.
+	$element = new WP_HTML_Tag_Processor( $block_content );
+	if ( ! $has_destination || ! $element->next_tag() || 'NAV' === $element->get_tag() ) {
+		return $block_content;
+	}
+
+	// Alignment, size in a parent layout and visibility apply to the outermost element.
+	$nav_classes = array( wp_get_block_default_classname( $instance->name ) . '__nav' );
+	foreach ( iterator_to_array( $element->class_list(), false ) as $class_name ) {
+		if ( 'aligncenter' === $class_name ) {
+			// Themes also use this one to center what is inside the block, so it stays there too.
+			$nav_classes[] = $class_name;
+		} elseif ( preg_match( '/^(align(wide|full|left|right)$|wp-container-content-|wp-block-hidden-)/', $class_name ) ) {
+			$element->remove_class( $class_name );
+			$nav_classes[] = $class_name;
+		}
+	}
+
+	// The parent layout sets margins on the `<nav>`, so the chosen ones move there.
+	$margin = $attributes['style']['spacing']['margin'] ?? null;
+	$styles = wp_style_engine_get_styles( array( 'spacing' => array( 'margin' => $margin ) ) );
+	$style  = $element->get_attribute( 'style' );
+	if ( ! empty( $styles['declarations'] ) && is_string( $style ) ) {
+		// Zero rather than remove them, so that a theme's margins don't take their place.
+		$properties = implode( '|', array_keys( $styles['declarations'] ) );
+		$element->set_attribute( 'style', preg_replace( "/(?<![\w-])($properties)\s*:[^;]*/", '$1:0', $style ) );
+	}
+
+	// Only the taxonomy blocks have a `taxonomy` attribute.
+	$taxonomy = isset( $attributes['taxonomy'] ) ? get_taxonomy( $attributes['taxonomy'] ) : false;
+
+	return sprintf(
+		'<nav class="%1$s" aria-label="%2$s"%3$s>%4$s</nav>',
+		esc_attr( implode( ' ', $nav_classes ) ),
+		esc_attr( $taxonomy ? $taxonomy->labels->name : __( 'Pages' ) ),
+		empty( $styles['css'] ) ? '' : ' style="' . esc_attr( $styles['css'] ) . '"',
+		$element->get_updated_html()
+	);
+}
+
+// Late, so that other filters on these blocks still see the block's own element first.
+add_filter( 'render_block_core/categories', 'block_core_shared_wrap_in_nav', 20, 3 );
+add_filter( 'render_block_core/tag-cloud', 'block_core_shared_wrap_in_nav', 20, 3 );
+add_filter( 'render_block_core/page-list', 'block_core_shared_wrap_in_nav', 20, 3 );

@@ -5,45 +5,7 @@
  * @package WordPress
  */
 
-/**
- * Wraps the rendered Categories block in a `<nav>` element.
- *
- * The block's own element keeps its classes and styles, so theme styles keep
- * applying to it. The `<nav>` only takes what positions the block in its parent.
- *
- * @since 7.2.0
- *
- * @param string $markup     The rendered block.
- * @param array  $attributes The block attributes.
- * @param string $label      The accessible name of the `<nav>` element.
- *
- * @return string The wrapped block.
- */
-function block_core_categories_wrap_in_nav( $markup, $attributes, $label ) {
-	$processor = new WP_HTML_Tag_Processor( $markup );
-	$classes   = 'wp-block-categories__nav';
-	$align     = $attributes['align'] ?? '';
-
-	// These alignments only work on a direct child of the parent layout.
-	if ( in_array( $align, array( 'wide', 'full', 'left', 'right' ), true ) && $processor->next_tag() ) {
-		$processor->remove_class( "align{$align}" );
-		$classes .= " align{$align}";
-	}
-
-	// The parent layout sets block margins on the `<nav>`, so it needs the chosen ones too.
-	$margin = $attributes['style']['spacing']['margin'] ?? null;
-	$margin = is_array( $margin ) ? array_intersect_key( $margin, array_flip( array( 'top', 'bottom' ) ) ) : null;
-	$styles = wp_style_engine_get_styles( array( 'spacing' => array( 'margin' => $margin ) ) );
-	$style  = empty( $styles['css'] ) ? '' : ' style="' . esc_attr( $styles['css'] ) . '"';
-
-	return sprintf(
-		'<nav class="%1$s" aria-label="%2$s"%3$s>%4$s</nav>',
-		esc_attr( $classes ),
-		esc_attr( $label ),
-		$style,
-		$processor->get_updated_html()
-	);
-}
+require_once __DIR__ . '/categories/shared/wrap-in-nav.php';
 
 /**
  * Renders the `core/categories` block on server.
@@ -129,18 +91,12 @@ function render_block_core_categories( $attributes, $content, $block ) {
 
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => "wp-block-categories-{$type} wp-block-categories-taxonomy-{$attributes['taxonomy']}" ) );
 
-	$markup = sprintf(
+	return sprintf(
 		$wrapper_markup,
 		$wrapper_attributes,
 		$items_markup,
 		$label_text
 	);
-
-	if ( 'nav' === ( $attributes['tagName'] ?? '' ) ) {
-		$markup = block_core_categories_wrap_in_nav( $markup, $attributes, $taxonomy->labels->name );
-	}
-
-	return $markup;
 }
 
 /**

@@ -37,11 +37,25 @@
 
 // The optional `<nav>` wrapper takes the block's place in its parent. The element
 // inside keeps its own look, without the margins the parent would have replaced.
-:where(.is-layout-flow, .is-layout-constrained, .is-layout-flex, .is-layout-grid) > nav:where(.wp-block-tag-cloud__nav) > * {
-	margin-block: 0;
+nav:where(.wp-block-tag-cloud__nav) {
+	:where(.is-layout-flow, .is-layout-constrained) > & > * {
+		margin-block: 0;
+	}
+
+	// Beats a theme's `p` rule, and gives way to any class rule.
+	> p {
+		margin-inline: 0;
+	}
 }
 
-// Beats a theme's `p` rule, and gives way to any class rule.
-nav:where(.wp-block-tag-cloud__nav) > p {
-	margin-inline: 0;
+// A Row, Stack or Grid resets its children's margins with a rule this strong.
+:where(.is-layout-flex, .is-layout-grid) > nav.wp-block-tag-cloud__nav > * {
+	margin: 0;
+}
+
+// There, or when floated, the element inside still fills the space given to it.
+// The class outranks the `nav { display: block }` of some themes.
+:where(.is-layout-flex, .is-layout-grid) > nav.wp-block-tag-cloud__nav,
+nav.wp-block-tag-cloud__nav:where(.alignleft, .alignright) {
+	display: grid;
 }

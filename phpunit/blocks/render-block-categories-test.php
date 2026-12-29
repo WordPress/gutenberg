@@ -113,31 +113,106 @@ class Tests_Blocks_Render_Categories extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @covers ::gutenberg_block_core_categories_wrap_in_nav
+	 * @covers ::gutenberg_block_core_shared_wrap_in_nav
 	 */
-	public function test_nav_takes_the_alignment_and_block_margins() {
-		$attributes = array(
-			'align' => 'wide',
-			'style' => array(
-				'spacing' => array(
-					'margin' => array(
-						'top'  => '10px',
-						'left' => '20px',
-					),
-				),
-			),
-		);
+	public function test_nav_takes_only_what_positions_the_block() {
+		$category_id = self::factory()->category->create();
+		self::factory()->post->create( array( 'post_category' => array( $category_id ) ) );
 
 		$processor = new WP_HTML_Tag_Processor(
-			gutenberg_block_core_categories_wrap_in_nav( '<ul class="alignwide kept"></ul>', $attributes, 'Test' )
+			do_blocks(
+				get_comment_delimited_block_content(
+					'core/categories',
+					array(
+						'tagName'  => 'nav',
+						'align'    => 'wide',
+						'metadata' => array( 'blockVisibility' => array( 'viewport' => array( 'mobile' => false ) ) ),
+						'style'    => array(
+							'background' => array( 'gradient' => 'linear-gradient(90deg,#000,#fff)' ),
+							'css'        => 'padding: 10px;',
+							'spacing'    => array(
+								'margin' => array(
+									'top'  => '10px',
+									'left' => '20px',
+								),
+							),
+							'@mobile'    => array( 'spacing' => array( 'padding' => array( 'left' => '40px' ) ) ),
+						),
+					),
+					''
+				)
+			)
 		);
 
-		$this->assertTrue( $processor->next_tag() );
-		$this->assertTrue( $processor->has_class( 'alignwide' ) );
-		$this->assertSame( 'margin-top:10px;', $processor->get_attribute( 'style' ) );
-		$this->assertTrue( $processor->next_tag() );
+		$this->assertTrue( $processor->next_tag( 'nav' ) );
+		$this->assertSame( 'wp-block-categories__nav alignwide wp-block-hidden-mobile', $processor->get_attribute( 'class' ) );
+		$this->assertSame( 'margin-top:10px;margin-left:20px;', $processor->get_attribute( 'style' ) );
+
+		$this->assertTrue( $processor->next_tag( 'ul' ) );
+		$this->assertTrue( $processor->has_class( 'has-background' ) );
+		$this->assertTrue( $processor->has_class( 'has-custom-css' ) );
 		$this->assertFalse( $processor->has_class( 'alignwide' ) );
-		$this->assertTrue( $processor->has_class( 'kept' ) );
+		$this->assertFalse( $processor->has_class( 'wp-block-hidden-mobile' ) );
+		$this->assertStringContainsString( 'margin-top:0;', $processor->get_attribute( 'style' ) );
+		$this->assertStringContainsString( 'margin-left:0;', $processor->get_attribute( 'style' ) );
+		$this->assertStringContainsString( 'linear-gradient', $processor->get_attribute( 'style' ) );
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_shared_wrap_in_nav
+	 */
+	public function test_center_alignment_applies_to_the_nav_and_the_block() {
+		$category_id = self::factory()->category->create();
+		self::factory()->post->create( array( 'post_category' => array( $category_id ) ) );
+
+		$processor = new WP_HTML_Tag_Processor( do_blocks( '<!-- wp:categories {"tagName":"nav","align":"center"} /-->' ) );
+
+		$this->assertTrue( $processor->next_tag( 'nav' ) );
+		$this->assertTrue( $processor->has_class( 'aligncenter' ) );
+		$this->assertTrue( $processor->next_tag( 'ul' ) );
+		$this->assertTrue( $processor->has_class( 'aligncenter' ) );
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_shared_wrap_in_nav
+	 */
+	public function test_nav_is_added_only_once() {
+		$category_id = self::factory()->category->create();
+		self::factory()->post->create( array( 'post_category' => array( $category_id ) ) );
+		$block = new WP_Block(
+			array(
+				'blockName' => 'core/categories',
+				'attrs'     => array( 'tagName' => 'nav' ),
+			)
+		);
+
+		$output = $block->render();
+
+		$this->assertSame( $output, gutenberg_block_core_shared_wrap_in_nav( $output, $block->parsed_block, $block ) );
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_shared_wrap_in_nav
+	 *
+	 * @dataProvider data_nav_tag_name
+	 *
+	 * @param bool $display_as_dropdown Whether the terms are shown in a dropdown.
+	 */
+	public function test_nav_is_left_out_when_there_are_no_terms( $display_as_dropdown ) {
+		$block = new WP_Block(
+			array(
+				'blockName' => 'core/categories',
+				'attrs'     => array(
+					'displayAsDropdown' => $display_as_dropdown,
+					'tagName'           => 'nav',
+				),
+			)
+		);
+
+		$output = $block->render();
+
+		$this->assertStringContainsString( 'wp-block-categories', $output );
+		$this->assertStringNotContainsString( '<nav', $output );
 	}
 
 	/**
