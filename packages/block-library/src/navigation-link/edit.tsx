@@ -173,11 +173,15 @@ export default function NavigationLinkEdit( {
 	const { getBlocks } = useSelect( blockEditorStore );
 
 	// URL binding logic
-	const { hasUrlBinding, isBoundEntityAvailable, entityRecord } =
-		useEntityBinding( {
-			clientId,
-			attributes,
-		} );
+	const {
+		hasUrlBinding,
+		isBoundEntityAvailable,
+		entityRecord,
+		isEntityHomepage,
+	} = useEntityBinding( {
+		clientId,
+		attributes,
+	} );
 
 	const handleLinkChange = useHandleLinkChange( {
 		clientId,
@@ -487,6 +491,7 @@ export default function NavigationLinkEdit( {
 								entityRecord,
 								hasBinding: hasUrlBinding,
 								isEntityAvailable: isBoundEntityAvailable,
+								isEntityHomepage,
 							} }
 							onClose={ () => {
 								setIsLinkOpen( false );
