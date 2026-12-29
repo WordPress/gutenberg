@@ -600,7 +600,7 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 		$this->assertTrue( $processor->next_tag( 'ul' ), 'The block should render a list' );
 		$this->assertSame( 1, preg_match( '/wp-block-latest-posts-\d+/', (string) $processor->get_attribute( 'class' ), $matches ), 'The list should have a unique class name' );
 		$this->assertStringContainsString(
-			".{$matches[0]} > li > a:where(.wp-block-latest-posts__post-title){text-decoration:line-through;}",
+			".{$matches[0]} > li > a:where(.wp-block-latest-posts__post-title), .{$matches[0]}.{$matches[0]} > li > a.wp-block-latest-posts__post-title:not(:hover){text-decoration:line-through;}",
 			gutenberg_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) ),
 			'The text decoration should be output as a rule for the post title links'
 		);

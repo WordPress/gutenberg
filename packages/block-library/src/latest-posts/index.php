@@ -284,8 +284,11 @@ function render_block_core_latest_posts( $attributes ) {
 	/*
 	 * The text decoration skips serialization on the list wrapper, which would
 	 * paint it over the title links. It is output as a scoped rule rather than
-	 * inline so the block's link :hover styles can still override it. `:where()`
-	 * keeps it below that hover rule, while still beating Global Styles. The child
+	 * inline so the block's link :hover styles can still override it.
+	 *
+	 * The first selector stays below that hover rule, while still beating Global
+	 * Styles. The second one skips :hover, so it can also beat themes that style
+	 * the title links with several classes, like Twenty Nineteen. The child
 	 * combinators keep out Latest Posts blocks inside the content of a post.
 	 */
 	$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
@@ -295,7 +298,7 @@ function render_block_core_latest_posts( $attributes ) {
 		wp_style_engine_get_styles(
 			array( 'typography' => array( 'textDecoration' => $text_decoration ) ),
 			array(
-				'selector' => ".{$unique_classname} > li > a:where(.wp-block-latest-posts__post-title)",
+				'selector' => ".{$unique_classname} > li > a:where(.wp-block-latest-posts__post-title), .{$unique_classname}.{$unique_classname} > li > a.wp-block-latest-posts__post-title:not(:hover)",
 				'context'  => 'block-supports',
 			)
 		);
