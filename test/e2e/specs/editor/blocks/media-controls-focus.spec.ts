@@ -196,4 +196,49 @@ test.describe( 'Media controls focus', () => {
 			).toBeFocused();
 		} );
 	}
+
+	test( 'focuses the block after media is selected with the placeholder button', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const media = await requestUtils.uploadMedia(
+			'./assets/10x10_e2e_test_image_green.png'
+		);
+		await editor.insertBlock( { name: 'core/image' } );
+		await editor.canvas
+			.getByRole( 'button', { name: 'Media Library' } )
+			.press( 'Enter' );
+
+		const dialog = page.getByRole( 'dialog', {
+			name: 'Select or Upload Media',
+		} );
+		await dialog.getByRole( 'tab', { name: 'Media Library' } ).click();
+		await dialog.getByRole( 'checkbox' ).first().click();
+		await dialog
+			.getByRole( 'button', { name: 'Select', exact: true } )
+			.press( 'Enter' );
+
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Image' } )
+		).toBeFocused();
+		await requestUtils.deleteMedia( media.id );
+	} );
+
+	test( 'returns focus to the placeholder button when the media library is closed', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/image' } );
+		const button = editor.canvas.getByRole( 'button', {
+			name: 'Media Library',
+		} );
+		await button.press( 'Enter' );
+		await expect(
+			page.getByRole( 'dialog', { name: 'Select or Upload Media' } )
+		).toBeVisible();
+		await page.keyboard.press( 'Escape' );
+
+		await expect( button ).toBeFocused();
+	} );
 } );

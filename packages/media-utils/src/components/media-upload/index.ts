@@ -242,7 +242,19 @@ const getAttachmentsCollection = ( ids?: number | number[] ) => {
 	} );
 };
 
+/**
+ * Returns the focused element inside a focused same-origin iframe, such as the
+ * editor canvas.
+ */
+const getFocusedElementInIframe = () => {
+	const { activeElement } = document;
+	return activeElement instanceof window.HTMLIFrameElement
+		? ( activeElement.contentDocument?.activeElement as HTMLElement | null )
+		: null;
+};
+
 class MediaUpload extends Component< MediaUploadProps > {
+	declare iframeOpener: HTMLElement | null | undefined;
 	declare frame: MediaFrame;
 	declare lastGalleryValue: number[] | undefined;
 	declare GalleryDetailsMediaFrame: MediaFrameConstructor | undefined;
@@ -499,6 +511,10 @@ class MediaUpload extends Component< MediaUploadProps > {
 		const { onClose } = this.props;
 		this.detachUndoRedoGuard();
 
+		// The modal only returns focus to the iframe, not to the element in it.
+		this.iframeOpener?.focus();
+		this.iframeOpener = null;
+
 		if ( onClose ) {
 			onClose();
 		}
@@ -565,6 +581,9 @@ class MediaUpload extends Component< MediaUploadProps > {
 				}
 			);
 		}
+
+		// Opening the modal clears the focus inside the iframe.
+		this.iframeOpener = getFocusedElementInIframe();
 
 		if ( gallery ) {
 			this.buildAndSetGalleryFrame();
