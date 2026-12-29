@@ -2,6 +2,7 @@
  * The media the REST API embeds for the featured image of a post.
  */
 interface FeaturedMedia {
+	alt_text?: string;
 	source_url?: string;
 	media_details?: {
 		sizes?: Record< string, { width?: number; source_url?: string } >;

@@ -36,7 +36,7 @@ export default function FeaturedImageView( {
 				styles.image
 			) }
 			src={ url }
-			alt=""
+			alt={ media?.alt_text ?? '' }
 			srcSet={
 				sizes
 					? Object.values( sizes )
