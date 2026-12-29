@@ -24,8 +24,9 @@ export interface MediaEditorCropPanelProps {
 
 /**
  * Sidebar panel for crop controls: rotate, flip and zoom above the
- * aspect-ratio selector and the "Crop to content" button. Rendered where the panel docks; below that the
- * transform controls sit under the canvas instead, placed by the editor.
+ * aspect-ratio selector and the "Crop to content" button. Rendered where
+ * the panel docks; below that the transform controls sit under the canvas
+ * instead, placed by the editor.
  * @param props
  * @param props.aspectRatioValue
  * @param props.onAspectRatioChange
