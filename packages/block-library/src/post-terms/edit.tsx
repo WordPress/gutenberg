@@ -87,8 +87,8 @@ export default function PostTermsEdit( {
 					autoComplete="off"
 					label={ __( 'Separator' ) }
 					value={ separator || '' }
-					onChange={ ( event ) => {
-						setAttributes( { separator: event.target.value } );
+					onValueChange={ ( nextValue ) => {
+						setAttributes( { separator: nextValue } );
 					} }
 					description={ __(
 						'Enter character(s) used to separate terms.'
