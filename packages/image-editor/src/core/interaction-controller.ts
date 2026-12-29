@@ -199,8 +199,11 @@ export class InteractionController {
 	/** Timer for wheel gesture debounce. */
 	private wheelGestureTimer: ReturnType< typeof setTimeout > | undefined;
 
-	/** Input detected at the start of the current wheel gesture. */
-	private wheelGesture: 'scroll' | 'pinch' | undefined;
+	/**
+	 * Input behind the current wheel gesture. `ctrl-scroll` is a mouse wheel
+	 * turned with Ctrl pressed, kept apart from a pinch.
+	 */
+	private wheelGesture: 'scroll' | 'ctrl-scroll' | 'pinch' | undefined;
 
 	/** Current requestAnimationFrame ID. */
 	private rafId = 0;
@@ -414,15 +417,18 @@ export class InteractionController {
 		// Debounced gesture boundaries for wheel zoom.
 		// Start on first wheel event, end after 300ms of no events.
 		const canPinch = e.deltaMode === e.DOM_DELTA_PIXEL && e.ctrlKey;
-		if ( ! this.wheelGesture ) {
-			// Only check the first delta. Merged pinch updates can exceed the threshold.
-			this.wheelGesture =
-				canPinch && Math.abs( e.deltaY ) < MAX_PINCH_WHEEL_DELTA
-					? 'pinch'
-					: 'scroll';
-			this.options.onGestureStart?.();
-		} else if ( ! canPinch ) {
+		const isNewGesture = ! this.wheelGesture;
+		if ( ! canPinch ) {
 			this.wheelGesture = 'scroll';
+		} else if ( isNewGesture || this.wheelGesture === 'scroll' ) {
+			// Only check the first delta with Ctrl pressed. Merged pinch updates can exceed the threshold.
+			this.wheelGesture =
+				Math.abs( e.deltaY ) < MAX_PINCH_WHEEL_DELTA
+					? 'pinch'
+					: 'ctrl-scroll';
+		}
+		if ( isNewGesture ) {
+			this.options.onGestureStart?.();
 		}
 		clearTimeout( this.wheelGestureTimer );
 		this.wheelGestureTimer = setTimeout( () => {
