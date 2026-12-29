@@ -359,6 +359,25 @@ describe( 'local npm release preparation', () => {
 		);
 	} );
 
+	it.each( [
+		[ 'next', 'wp/next', [ '--legacy-peer-deps' ] ],
+		[ 'latest', 'wp/latest', [] ],
+		[ 'bugfix', 'wp/latest', [] ],
+		[ 'wp', 'wp/7.2', [] ],
+	] )(
+		'records the npm install flags for %s',
+		( route, branch, installArgs ) => {
+			write( 'packages/a-first/CHANGELOG.md', initialChangelog );
+			commit();
+			git( 'switch', '--quiet', '--force-create', branch );
+			const args =
+				route === 'wp' ? [ 'wp', '--wp-version', '7.2' ] : [ route ];
+			expect( prepare( [ ...args, '--dry-run' ] ).installArgs ).toEqual(
+				installArgs
+			);
+		}
+	);
+
 	function withNpm( script: string ) {
 		write( 'packages/a-first/CHANGELOG.md', initialChangelog );
 		write( 'package-lock.json', '{"lockfileVersion":3,"packages":{}}' );
