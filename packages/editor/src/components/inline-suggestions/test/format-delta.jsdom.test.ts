@@ -593,6 +593,29 @@ describe( 'formatting deltas', () => {
 			);
 		} );
 
+		it( 'drops attributes named like an object method', () => {
+			const [ sanitized ] = sanitizeFormatDelta( [
+				{
+					offset: 0,
+					length: 1,
+					added: [
+						{
+							type: LINK,
+							attributes: {
+								url: '/x',
+								constructor: 'x',
+								toString: 'x',
+							},
+						},
+					],
+					removed: [],
+				},
+			] )!;
+			expect( sanitized.added ).toEqual( [
+				{ type: LINK, attributes: { url: '/x' } },
+			] );
+		} );
+
 		it( 'keeps only whole, non-overlapping runs', () => {
 			const formats = [ bold ];
 			expect(

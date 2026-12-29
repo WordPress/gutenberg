@@ -230,6 +230,8 @@ function safeAttributes(
 			( entry ): entry is [ string, string ] =>
 				typeof entry[ 1 ] === 'string' &&
 				/^[a-z][a-z0-9_:.-]*$/i.test( entry[ 0 ] ) &&
+				// A lookup by such a name finds the inherited method.
+				! ( entry[ 0 ] in Object.prototype ) &&
 				! /^(on|srcdoc$|formaction$)/i.test( entry[ 0 ] ) &&
 				! ( isStyle( entry[ 0 ] )
 					? ! isSafeStyle( entry[ 1 ] )
