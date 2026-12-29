@@ -184,7 +184,7 @@ function render_block_core_search( $attributes ) {
 	);
 	$wrapper_attributes = get_block_wrapper_attributes(
 		array(
-			'class' => $classnames,
+			'class' => trim( $classnames . ' ' . $inline_styles['class'] ),
 			'style' => $inline_styles['block'],
 		)
 	);
@@ -424,24 +424,42 @@ function block_core_search_get_width( $attributes ) {
 /**
  * Returns the width and minimum width Global Styles set for the search block.
  *
+ * A block style variation's values win over the block's, as they do in the
+ * global stylesheet.
+ *
  * @since 7.3.0
+ *
+ * @param array $attributes The block attributes.
  *
  * @return array The `width` and `minWidth` strings that are set.
  */
-function block_core_search_get_global_dimensions() {
+function block_core_search_get_global_dimensions( $attributes ) {
 	/*
 	 * Reads global styles once per request. wp_get_global_styles() has no
 	 * cache of its own.
 	 */
-	static $dimensions = null;
+	static $styles = null;
 
-	if ( null === $dimensions ) {
-		$styles     = wp_get_global_styles( array( 'dimensions' ), array( 'block_name' => 'core/search' ) );
-		$dimensions = array();
-		foreach ( array( 'width', 'minWidth' ) as $property ) {
-			$value = is_array( $styles ) ? ( $styles[ $property ] ?? null ) : null;
+	if ( null === $styles ) {
+		$styles = wp_get_global_styles( array(), array( 'block_name' => 'core/search' ) );
+		$styles = is_array( $styles ) ? $styles : array();
+	}
+
+	$sources = array();
+	if ( isset( $attributes['className'] ) && is_string( $attributes['className'] ) && preg_match_all( '/\bis-style-([^\s]+)/', $attributes['className'], $matches ) ) {
+		foreach ( $matches[1] as $variation ) {
+			$sources[] = $styles['variations'][ $variation ]['dimensions'] ?? null;
+		}
+	}
+	$sources[] = $styles['dimensions'] ?? null;
+
+	$dimensions = array();
+	foreach ( array( 'width', 'minWidth' ) as $property ) {
+		foreach ( $sources as $source ) {
+			$value = is_array( $source ) ? ( $source[ $property ] ?? null ) : null;
 			if ( is_string( $value ) && '' !== $value && '0' !== $value ) {
 				$dimensions[ $property ] = $value;
+				break;
 			}
 		}
 	}
@@ -524,45 +542,50 @@ function styles_for_block_core_search( $attributes ) {
 	$min_width          = is_string( $min_width ) && '' !== $min_width ? $min_width : null;
 
 	/*
-	 * Global Styles put their width on the inner wrapper too, where a floated
-	 * or Row block can't resolve a percentage. The block can only be sized
-	 * from its parent if it knows that width, so it is read here as well.
+	 * A floated block or a Row item shrinks to fit its content, so the
+	 * percentage width the inner wrapper gets can't be resolved. The block is
+	 * sized from its parent instead; see style.scss. Only a percentage needs
+	 * this, so every other width renders as before. Global Styles put their
+	 * width on the inner wrapper too, so it is read here as well. A Row child
+	 * set to Fill or Fixed gets its size from the Row.
 	 */
 	$global_dimensions = null === $width && ! $is_sized_by_parent
-		? block_core_search_get_global_dimensions()
+		? block_core_search_get_global_dimensions( $attributes )
 		: array();
 	$block_width       = $width ?? $global_dimensions['width'] ?? null;
+	$block_width       = null === $block_width ? null : block_core_search_resolve_dimension_preset( $block_width );
+	$is_percentage     = ! $is_sized_by_parent && null !== $block_width && str_contains( $block_width, '%' );
 
-	// Add minimum width and height styles, and the block's own width when a
-	// Row sets it to Fill or Fixed.
+	// Add width and minimum width and height styles.
 	$dimensions_styles = wp_style_engine_get_styles(
 		array(
 			'dimensions' => array(
-				'width'     => $is_sized_by_parent ? $width : null,
+				'width'     => $is_percentage ? null : $width,
 				'minWidth'  => $min_width,
 				'minHeight' => $attributes['style']['dimensions']['minHeight'] ?? null,
 			),
 		)
 	);
 
-	if ( ! $is_sized_by_parent && null !== $block_width ) {
-		/*
-		 * Read by style.scss to size floated and Row blocks; see the comment
-		 * there. A Row child set to Fill or Fixed gets its size from the Row,
-		 * so its width stays on the inner wrapper only.
-		 */
-		$block_width = block_core_search_resolve_dimension_preset( $block_width );
+	if ( $is_percentage ) {
 		$block_style = sprintf( '--wp--block-search--width: %s;', $block_width );
 
 		// Keeps a minimum width the block has, and otherwise leaves room for
 		// the button and the field's own minimum width.
 		$block_min_width = $min_width ?? $global_dimensions['minWidth'] ?? null;
-		$block_style    .= sprintf(
-			' --wp--block-search--min-width: %s;',
-			null === $block_min_width ? 'min-content' : block_core_search_resolve_dimension_preset( $block_min_width )
-		);
+		if ( null !== $block_min_width ) {
+			$block_style .= sprintf( ' --wp--block-search--min-width: %s;', block_core_search_resolve_dimension_preset( $block_min_width ) );
+		}
 
-		$wrapper_styles[] = sprintf( 'width: var(--wp--block-search--inner-width, %s);', esc_attr( $block_width ) );
+		/*
+		 * The block's own width stays on the inner wrapper unless the block is
+		 * floated or in a Row. A Global Styles width is left to the global
+		 * stylesheet, so a block style variation's width still wins.
+		 */
+		if ( null !== $width ) {
+			$wrapper_width    = wp_style_engine_get_styles( array( 'dimensions' => array( 'width' => $width ) ) );
+			$wrapper_styles[] = sprintf( 'width: var(--wp--block-search--inner-width, %s);', esc_attr( $wrapper_width['declarations']['width'] ?? $block_width ) );
+		}
 	}
 
 	if ( ! empty( $dimensions_styles['css'] ) ) {
@@ -725,6 +748,8 @@ function styles_for_block_core_search( $attributes ) {
 	return array(
 		// Not escaped, because get_block_wrapper_attributes() escapes it.
 		'block'   => safecss_filter_attr( $block_style ),
+		// Matched by style.scss to size a floated or Row block from its parent.
+		'class'   => $is_percentage ? 'wp-block-search__percentage-width' : '',
 		'input'   => ! empty( $input_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $input_styles ) ) ) ) : '',
 		'button'  => ! empty( $button_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $button_styles ) ) ) ) : '',
 		'wrapper' => ! empty( $wrapper_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $wrapper_styles ) ) ) ) : '',

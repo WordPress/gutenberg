@@ -105,36 +105,29 @@ const resolveDimensionPreset = (
 		.toLowerCase() })`;
 };
 
-// The padding and border a `border-box` block adds around the inner wrapper.
-const getHorizontalEdges = ( style: CSSStyleDeclaration ) =>
-	[
-		style.paddingLeft,
-		style.paddingRight,
-		style.borderLeftWidth,
-		style.borderRightWidth,
-	].reduce( ( sum, length ) => sum + parseFloat( length ), 0 );
+type SearchDimensions = { width?: unknown; minWidth?: unknown };
 
-// The width to store for a dragged inner wrapper. A floated block or Row item
-// is sized from its parent (see style.scss), and the wrapper only fills its
-// content box, so the stored width has to include the block's padding and
-// border.
-const getDraggedWidth = ( overlay: HTMLElement ) => {
-	const wrapper = overlay.parentElement;
-	const block = wrapper?.parentElement;
-	const view = overlay.ownerDocument.defaultView!;
-	if (
-		! wrapper ||
-		! block ||
-		! view
-			.getComputedStyle( wrapper )
-			.getPropertyValue( '--wp--block-search--inner-width' )
-	) {
-		return overlay.offsetWidth;
-	}
-	return (
-		overlay.offsetWidth +
-		getHorizontalEdges( view.getComputedStyle( block ) )
-	);
+type SearchGlobalStyles = {
+	dimensions?: SearchDimensions;
+	variations?: Record< string, { dimensions?: SearchDimensions } >;
+};
+
+// The width and minimum width Global Styles set for the block. A block style
+// variation's values win over the block's, as they do in the global
+// stylesheet. Mirrors `block_core_search_get_global_dimensions()`.
+const getGlobalDimensions = (
+	styles: SearchGlobalStyles | undefined,
+	className: string | undefined
+) => {
+	const variations = [
+		...( className ?? '' ).matchAll( /\bis-style-(\S+)/g ),
+	].map( ( [ , name ] ) => styles?.variations?.[ name ]?.dimensions );
+	const sources = [ ...variations, styles?.dimensions ];
+	const find = ( property: keyof SearchDimensions ) =>
+		sources
+			.map( ( source ) => getDimension( source?.[ property ] ) )
+			.find( Boolean );
+	return { width: find( 'width' ), minWidth: find( 'minWidth' ) };
 };
 
 // A Row child set to Fill or Fixed gets its width from the Row.
@@ -198,7 +191,12 @@ function getWidthLimits( wrapper: HTMLElement ) {
 			blockStyle.flexBasis === 'auto' )
 	) {
 		const parentWidth = getContentWidth( layoutParent, parentStyle );
-		const edges = getHorizontalEdges( blockStyle );
+		const edges = [
+			blockStyle.paddingLeft,
+			blockStyle.paddingRight,
+			blockStyle.borderLeftWidth,
+			blockStyle.borderRightWidth,
+		].reduce( ( sum, length ) => sum + parseFloat( length ), 0 );
 		maxWidth =
 			parentWidth -
 			parseFloat( blockStyle.marginLeft ) -
@@ -358,7 +356,7 @@ export default function SearchEdit( {
 		'layout',
 		'dimensions.dimensionSizes'
 	);
-	const globalDimensions = useSelect(
+	const globalSearchStyles = useSelect(
 		( select ) =>
 			(
 				(
@@ -367,19 +365,9 @@ export default function SearchEdit( {
 						unknown
 					>
 				 )?.[ globalStylesDataKey ] as
-					| {
-							blocks?: Record<
-								string,
-								{
-									dimensions?: {
-										width?: unknown;
-										minWidth?: unknown;
-									};
-								}
-							>;
-					  }
+					| { blocks?: Record< string, SearchGlobalStyles > }
 					| undefined
-			 )?.blocks?.[ 'core/search' ]?.dimensions,
+			 )?.blocks?.[ 'core/search' ],
 		[]
 	);
 	const typographyProps = useTypographyProps( attributes, {
@@ -745,34 +733,43 @@ export default function SearchEdit( {
 	};
 
 	const width = temporaryWidth ?? widthStyle;
+	// A floated block or a Row item can't resolve a percentage set on the inner
+	// wrapper, so for a percentage width it is sized from its parent instead;
+	// see style.scss. Every other width renders as before. Global Styles put
+	// their width on the inner wrapper too, so it is read here as well. A Row
+	// child set to Fill or Fixed gets its size from the Row. Mirrors
+	// `styles_for_block_core_search()`.
 	const isSizedByParent = isSizedByParentLayout( style?.layout?.selfStretch );
-	// Read by style.scss to size floated and Row blocks; see the comment there.
-	// Global Styles put their width on the inner wrapper too, where a floated
-	// or Row block can't resolve a percentage, so the block reads it as well.
 	const ownWidth = temporaryWidth ?? getDimension( rawWidth );
+	const globalDimensions =
+		ownWidth || isSizedByParent
+			? undefined
+			: getGlobalDimensions( globalSearchStyles, attributes.className );
 	const blockWidth = isSizedByParent
 		? undefined
 		: resolveDimensionPreset(
-				ownWidth ?? getDimension( globalDimensions?.width ),
+				ownWidth ?? globalDimensions?.width,
 				dimensionSizes
 			);
-	const blockMinWidth = blockWidth
-		? ( resolveDimensionPreset(
+	const isPercentage = !! blockWidth?.includes( '%' );
+	const blockMinWidth = isPercentage
+		? resolveDimensionPreset(
 				getDimension( style?.dimensions?.minWidth ) ??
-					( ownWidth
-						? undefined
-						: getDimension( globalDimensions?.minWidth ) ),
+					globalDimensions?.minWidth,
 				dimensionSizes
-			) ?? 'min-content' )
+			)
 		: undefined;
 
 	const blockProps = useBlockProps( {
-		className: getBlockClassNames(),
+		className: clsx(
+			getBlockClassNames(),
+			isPercentage && 'wp-block-search__percentage-width'
+		),
 		style: {
 			...typographyProps.style,
 			// Input opts out of text decoration.
 			textDecoration: undefined,
-			'--wp--block-search--width': blockWidth,
+			'--wp--block-search--width': isPercentage ? blockWidth : undefined,
 			'--wp--block-search--min-width': blockMinWidth,
 		} as React.CSSProperties,
 	} );
@@ -817,9 +814,12 @@ export default function SearchEdit( {
 					style={ {
 						...getWrapperStyles(),
 						...dimensionsProps.style,
-						width: blockWidth
-							? `var(--wp--block-search--inner-width, ${ blockWidth })`
-							: width,
+						// A Global Styles width is left to the global
+						// stylesheet, so a style variation's width still wins.
+						width:
+							isPercentage && ownWidth
+								? `var(--wp--block-search--inner-width, ${ width })`
+								: width,
 					} }
 				>
 					{ isSelected && wrapperBox && (
@@ -853,12 +853,10 @@ export default function SearchEdit( {
 								);
 							} }
 							onResize={ ( event, direction, elt ) =>
-								setTemporaryWidth(
-									`${ getDraggedWidth( elt ) }px`
-								)
+								setTemporaryWidth( `${ elt.offsetWidth }px` )
 							}
 							onResizeStop={ ( event, direction, elt ) => {
-								setWidth( `${ getDraggedWidth( elt ) }px` );
+								setWidth( `${ elt.offsetWidth }px` );
 								setTemporaryWidth( null );
 								toggleSelection!( true );
 							} }
