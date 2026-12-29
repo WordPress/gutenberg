@@ -326,7 +326,7 @@ function VisualEditor( {
 	const {
 		layout = {},
 		align = '',
-		className: postContentCustomClassName = '',
+		className: postContentClassName,
 	}: {
 		layout?: {
 			type?: string;
@@ -337,6 +337,14 @@ function VisualEditor( {
 		align?: string;
 		className?: string;
 	} = newestPostContentAttributes || {};
+
+	const postContentCustomClassName = clsx(
+		postContentClassName
+			?.split( /\s+/ )
+			.filter(
+				( name ) => Boolean( name ) && ! name.startsWith( 'is-style-' )
+			)
+	);
 
 	const postContentLayoutClasses = useLayoutClasses(
 		newestPostContentAttributes,
