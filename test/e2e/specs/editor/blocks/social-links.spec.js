@@ -5,6 +5,79 @@ test.describe( 'Social Icons', () => {
 		await admin.createNewPost();
 	} );
 
+	test( 'uses contrasting colors for social icons and labels unless an icon color is set @firefox @webkit', async ( {
+		editor,
+		page,
+	} ) => {
+		const cases = [
+			{
+				service: 'chain',
+				background: '#444444',
+				expected: 'rgb(255, 255, 255)',
+			},
+			{
+				service: 'facebook',
+				preset: 'white',
+				background: '#ffffff',
+				expected: 'rgb(0, 0, 0)',
+			},
+			{
+				service: 'goodreads',
+				preset: 'black',
+				background: '#000000',
+				expected: 'rgb(255, 255, 255)',
+			},
+			{
+				service: 'mail',
+				background: '#444444',
+				color: '#ffcc00',
+				expected: 'rgb(255, 204, 0)',
+			},
+			{
+				service: 'feed',
+				expected: 'rgb(68, 68, 68)',
+			},
+		];
+
+		for ( const { service, preset, background, color } of cases ) {
+			await editor.insertBlock( {
+				name: 'core/social-links',
+				attributes: {
+					showLabels: true,
+					iconBackgroundColor: preset,
+					customIconBackgroundColor: preset ? undefined : background,
+					iconBackgroundColorValue: background,
+					customIconColor: color,
+					iconColorValue: color,
+				},
+				innerBlocks: [
+					{
+						name: 'core/social-link',
+						attributes: { service, url: 'https://example.com/' },
+					},
+				],
+			} );
+		}
+
+		async function checkColors( root ) {
+			for ( const { service, expected } of cases ) {
+				const item = root.locator( `.wp-social-link-${ service }` );
+				await expect( item.locator( 'svg' ) ).toHaveCSS(
+					'fill',
+					expected
+				);
+				await expect(
+					item.locator( '.wp-block-social-link-label' )
+				).toHaveCSS( 'color', expected );
+			}
+		}
+
+		await checkColors( editor.canvas );
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+		await checkColors( page );
+	} );
+
 	test( 'edits a Social Icon link and text from the inspector', async ( {
 		editor,
 		page,

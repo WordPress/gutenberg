@@ -110,6 +110,14 @@
 	@include socials-with-bg;
 }
 
+// Override the foreground some themes assign to background color presets.
+// Keep service colors in browsers without contrast-color() support.
+@supports (color: contrast-color(black)) {
+	.wp-block-social-links.has-icon-background-color:not(.has-icon-color) .wp-social-link {
+		color: contrast-color(var(--wp--social-links--icon-background-color));
+	}
+}
+
 // Treatment for logos only style.
 // The specificity for this selector has not been reduced to 0-1-0 as per
 // global styles variation selectors as the lack of background should be
