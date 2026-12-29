@@ -1913,7 +1913,7 @@ function block_core_navigation_typographic_presets_backcompatibility( $parsed_bl
 			'textTransform'  => 'var:preset|text-transform|',
 		);
 		foreach ( $attribute_to_prefix_map as $style_attribute => $prefix ) {
-			if ( ! empty( $parsed_block['attrs']['style']['typography'][ $style_attribute ] ) ) {
+			if ( is_string( $parsed_block['attrs']['style']['typography'][ $style_attribute ] ?? null ) ) {
 				$prefix_len      = strlen( $prefix );
 				$attribute_value = &$parsed_block['attrs']['style']['typography'][ $style_attribute ];
 				if ( 0 === strncmp( $attribute_value, $prefix, $prefix_len ) ) {
