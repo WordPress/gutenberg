@@ -310,6 +310,9 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 						$path    = array_merge( $node_path, $preset_metadata['path'] );
 						$presets = _wp_array_get( $result, $path, null );
 						if ( ! is_array( $presets ) ) {
+							if ( null !== $presets ) {
+								self::add_diagnostic( 'theme_json_expected_object', array_merge( array( 'settings' ), $path ) );
+							}
 							continue;
 						}
 						if ( isset( $presets[0] ) ) {

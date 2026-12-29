@@ -409,6 +409,47 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @dataProvider data_nested_objects
+	 *
+	 * @param array $theme_json Structure that contains a PHP object.
+	 * @param array $expected   The expected code and path.
+	 */
+	public function test_php_object_inside_the_structure_is_reported( $theme_json, $expected ) {
+		$diagnostics = gutenberg_validate_theme_json( $theme_json );
+
+		$this->assertCount( 1, $diagnostics, 'Exactly one diagnostic is expected: ' . wp_json_encode( $diagnostics ) );
+		$this->assertSame( $expected, array( $diagnostics[0]['code'], $diagnostics[0]['path'] ) );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public function data_nested_objects() {
+		$cases = array(
+			'settings'                           => array( 3, array( 'settings' ) ),
+			'settings in version 1'              => array( 1, array( 'settings' ) ),
+			'typography settings in version 2'   => array( 2, array( 'settings', 'typography' ) ),
+			'color palette'                      => array( 3, array( 'settings', 'color', 'palette' ) ),
+			'styles'                             => array( 3, array( 'styles' ) ),
+			'block styles'                       => array( 3, array( 'styles', 'blocks' ) ),
+			'styles for one block'               => array( 3, array( 'styles', 'blocks', 'core/button' ) ),
+			'style variations for one block'     => array( 3, array( 'styles', 'blocks', 'core/button', 'variations' ) ),
+			'shared style variations'            => array( 3, array( 'styles', 'variations' ) ),
+			'preset slug, which can be a number' => array( 3, array( 'settings', 'color', 'palette', 0, 'slug' ), 'theme_json_expected_scalar' ),
+		);
+
+		return array_map(
+			static function ( $test_case ) {
+				list( $version, $path ) = $test_case;
+				$theme_json             = array( 'version' => $version );
+				_wp_array_set( $theme_json, $path, new stdClass() );
+				return array( $theme_json, array( $test_case[2] ?? 'theme_json_expected_object', $path ) );
+			},
+			$cases
+		);
+	}
+
+	/**
 	 * @dataProvider data_empty_shared_variations
 	 *
 	 * @param array $styles Styles with an absent, empty or invalid shared variation container.

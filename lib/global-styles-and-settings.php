@@ -449,6 +449,19 @@ function gutenberg_validate_theme_json( $theme_json, $args = array() ) {
 		);
 	}
 
+	/*
+	 * Reading a PHP object as an array is a fatal error. Replace each object with a number, so it is reported as a value of the wrong type.
+	 * A slug can be a number, so leave it for the sanitizer to report.
+	 */
+	array_walk_recursive(
+		$theme_json,
+		static function ( &$value, $key ) {
+			if ( is_object( $value ) && 'slug' !== $key ) {
+				$value = 0;
+			}
+		}
+	);
+
 	$args = wp_parse_args( $args, array( 'origin' => 'theme' ) );
 
 	$diagnostics = WP_Theme_JSON_Sanitizer_Gutenberg::collect(
