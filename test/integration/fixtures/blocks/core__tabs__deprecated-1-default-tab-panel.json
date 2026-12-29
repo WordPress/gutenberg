@@ -1,0 +1,91 @@
+[
+	{
+		"name": "core/tabs",
+		"isValid": true,
+		"attributes": {},
+		"innerBlocks": [
+			{
+				"name": "core/tab-list",
+				"isValid": true,
+				"attributes": {
+					"tabs": [
+						{
+							"label": "Tab 1"
+						},
+						{
+							"label": "Tab 2"
+						},
+						{
+							"label": "Tab 3"
+						}
+					]
+				},
+				"innerBlocks": []
+			},
+			{
+				"name": "core/tab-panels",
+				"isValid": true,
+				"attributes": {},
+				"innerBlocks": [
+					{
+						"name": "core/tab-panel",
+						"isValid": true,
+						"attributes": {
+							"label": "Tab 1",
+							"isDefault": false
+						},
+						"innerBlocks": [
+							{
+								"name": "core/paragraph",
+								"isValid": true,
+								"attributes": {
+									"content": "Panel 1",
+									"dropCap": false
+								},
+								"innerBlocks": []
+							}
+						]
+					},
+					{
+						"name": "core/tab-panel",
+						"isValid": true,
+						"attributes": {
+							"label": "Tab 2",
+							"isDefault": false
+						},
+						"innerBlocks": [
+							{
+								"name": "core/paragraph",
+								"isValid": true,
+								"attributes": {
+									"content": "Panel 2",
+									"dropCap": false
+								},
+								"innerBlocks": []
+							}
+						]
+					},
+					{
+						"name": "core/tab-panel",
+						"isValid": true,
+						"attributes": {
+							"label": "Tab 3",
+							"isDefault": true
+						},
+						"innerBlocks": [
+							{
+								"name": "core/paragraph",
+								"isValid": true,
+								"attributes": {
+									"content": "Panel 3",
+									"dropCap": false
+								},
+								"innerBlocks": []
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+]

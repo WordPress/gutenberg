@@ -7,7 +7,8 @@ type V1TabsAttributes = TabsAttributes & {
 };
 
 /**
- * Marks the tab panel at the given index as the default tab.
+ * Marks the tab panel at the given index as the default tab, unless a tab
+ * panel is already marked.
  *
  * @param innerBlocks The inner blocks of the tabs block.
  * @param index       The index of the default tab.
@@ -16,6 +17,15 @@ type V1TabsAttributes = TabsAttributes & {
 function markDefaultTabPanel( innerBlocks: Block[], index: number ): Block[] {
 	return innerBlocks.map( ( block ) => {
 		if ( block.name !== 'core/tab-panels' ) {
+			return block;
+		}
+
+		// A tab panel already marked wins, as on the server.
+		if (
+			block.innerBlocks.some(
+				( tabPanel ) => tabPanel.attributes?.isDefault === true
+			)
+		) {
 			return block;
 		}
 
