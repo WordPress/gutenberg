@@ -398,9 +398,9 @@ export function BackgroundImagePanel( {
 		// When migrating from color.gradient to background.gradient, preserve
 		// the has-background class so existing styles relying on it (e.g.
 		// theme padding) are not silently broken. Only add the class when a
-		// gradient value is being set (not cleared) and serializes onto the
-		// wrapper; a block that skips serialization paints it elsewhere.
-		// Conversely, if the gradient is cleared and has-background was added
+		// gradient is being set and the block relies on automatic
+		// serialization. Blocks that skip serialization handle their own
+		// background classes. Conversely, if the gradient is cleared and has-background was added
 		// during a previous migration, remove it so it does not linger.
 		const hasNewGradient = !! newGradientSlug || !! newGradientValue;
 		const isTextGradient = 'text' === newStyle?.background?.backgroundClip;

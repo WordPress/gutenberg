@@ -402,7 +402,7 @@ describe( 'background', () => {
 			'does not add has-background when %s skips serialization',
 			async ( blockName ) => {
 				const attributes = await pickGradient( blockName );
-				expect( attributes.className ).toBeUndefined();
+				expect( attributes ).not.toHaveProperty( 'className' );
 				expect( attributes.style ).toEqual( {
 					background: { gradient: 'var:preset|gradient|vivid' },
 				} );
