@@ -16,12 +16,26 @@
 	}
 }
 
-// Supply a min-width when inside a cover block, to prevent it from collapsing.
-// :root :where() matches Global Styles specificity so a minimum set there can
-// win, since block library styles load first.
+// Supply a minimum size inside a cover block to prevent collapsing, capped at the
+// space available. :root :where() matches Global Styles specificity so a minimum
+// set there can win, since block library styles load first.
 :root :where(.wp-block-cover .wp-block-embed) {
-	min-width: 320px;
+	min-width: min(320px, 100%);
+}
+
+// Responsive embeds take their height from their aspect ratio.
+:root :where(.wp-block-cover .wp-block-embed:not(.wp-embed-responsive .wp-has-aspect-ratio)) {
 	min-height: 240px;
+}
+
+// With a side or corner content position the inner container shrinks to fit its
+// content, where the 100% above counts as zero. This gives each embed a 320px width
+// to be measured by, which shrinks where there is less room, unless the block sets
+// its own minimum width.
+.wp-block-cover .wp-block-embed:not([style*="min-width"]) > .wp-block-embed__wrapper::after {
+	content: "";
+	display: grid;
+	grid-template-columns: minmax(0, 320px);
 }
 
 // Allow embeds to grow and shrink inside flex group blocks (Stack/Row), preventing collapse while fitting available space.
