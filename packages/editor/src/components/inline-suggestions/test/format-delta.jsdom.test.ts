@@ -397,6 +397,47 @@ describe( 'formatting deltas', () => {
 			);
 			expect( effect.affected.get( '1' ) ).toBe( 'emptied' );
 		} );
+
+		it( 'settles every older change of the type when the newest is accepted', () => {
+			// As above, then C (id 3) changes B's /z to /w. A also bolded.
+			const { deltas } = replaced();
+			deltas[ '1' ][ 0 ].added.push( bold );
+			deltas[ '3' ] = [
+				{
+					offset: 0,
+					length: 4,
+					added: [ link( '/w' ) ],
+					removed: [ link( '/z' ) ],
+				},
+			];
+			const effect = decide(
+				rtd(
+					mark(
+						'format',
+						1,
+						mark(
+							'format',
+							2,
+							mark(
+								'format',
+								3,
+								'<a href="/w"><strong>word</strong></a>'
+							)
+						)
+					)
+				),
+				deltas,
+				3,
+				'accept'
+			);
+			expect( effect.value.toHTMLString() ).toBe(
+				mark( 'format', 1, '<a href="/w"><strong>word</strong></a>' )
+			);
+			expect( [ ...effect.affected ] ).toEqual( [ [ '2', 'emptied' ] ] );
+			expect( effect.formatRevisions.get( '1' )!.delta ).toEqual( [
+				{ offset: 0, length: 4, added: [ bold ], removed: [] },
+			] );
+		} );
 	} );
 
 	it( 'keeps attributes no format type declares when deciding another change', () => {
