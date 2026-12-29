@@ -1380,7 +1380,7 @@ function block_core_navigation_build_css_colors( $attributes ) {
 
 	if ( $has_named_text_color ) {
 		// Add the color class.
-		$colors['css_classes'][] = sprintf( 'has-%s-color', $attributes['textColor'] );
+		$colors['css_classes'][] = sprintf( 'has-%s-color', _wp_to_kebab_case( $attributes['textColor'] ) );
 	} elseif ( $has_custom_text_color ) {
 		// Add the custom color inline style.
 		$colors['inline_styles'] .= sprintf( 'color: %s;', $attributes['customTextColor'] );
@@ -1398,7 +1398,7 @@ function block_core_navigation_build_css_colors( $attributes ) {
 
 	if ( $has_named_background_color ) {
 		// Add the background-color class.
-		$colors['css_classes'][] = sprintf( 'has-%s-background-color', $attributes['backgroundColor'] );
+		$colors['css_classes'][] = sprintf( 'has-%s-background-color', _wp_to_kebab_case( $attributes['backgroundColor'] ) );
 	} elseif ( $has_custom_background_color ) {
 		// Add the custom background-color inline style.
 		$colors['inline_styles'] .= sprintf( 'background-color: %s;', $attributes['customBackgroundColor'] );
@@ -1416,7 +1416,7 @@ function block_core_navigation_build_css_colors( $attributes ) {
 
 	if ( $has_named_overlay_text_color ) {
 		// Add the overlay color class.
-		$colors['overlay_css_classes'][] = sprintf( 'has-%s-color', $attributes['overlayTextColor'] );
+		$colors['overlay_css_classes'][] = sprintf( 'has-%s-color', _wp_to_kebab_case( $attributes['overlayTextColor'] ) );
 	} elseif ( $has_custom_overlay_text_color ) {
 		// Add the custom overlay color inline style.
 		$colors['overlay_inline_styles'] .= sprintf( 'color: %s;', $attributes['customOverlayTextColor'] );
@@ -1434,7 +1434,7 @@ function block_core_navigation_build_css_colors( $attributes ) {
 
 	if ( $has_named_overlay_background_color ) {
 		// Add the overlay background-color class.
-		$colors['overlay_css_classes'][] = sprintf( 'has-%s-background-color', $attributes['overlayBackgroundColor'] );
+		$colors['overlay_css_classes'][] = sprintf( 'has-%s-background-color', _wp_to_kebab_case( $attributes['overlayBackgroundColor'] ) );
 	} elseif ( $has_custom_overlay_background_color ) {
 		// Add the custom overlay background-color inline style.
 		$colors['overlay_inline_styles'] .= sprintf( 'background-color: %s;', $attributes['customOverlayBackgroundColor'] );
@@ -1465,7 +1465,7 @@ function block_core_navigation_build_css_font_sizes( $attributes ) {
 
 	if ( $has_named_font_size ) {
 		// Add the font size class.
-		$font_sizes['css_classes'][] = sprintf( 'has-%s-font-size', $attributes['fontSize'] );
+		$font_sizes['css_classes'][] = sprintf( 'has-%s-font-size', _wp_to_kebab_case( $attributes['fontSize'] ) );
 	} elseif ( $has_custom_font_size ) {
 		// Add the custom font size inline style.
 		$font_sizes['inline_styles'] = sprintf( 'font-size: %spx;', $attributes['customFontSize'] );

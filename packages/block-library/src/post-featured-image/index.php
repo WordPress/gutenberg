@@ -172,7 +172,7 @@ function get_block_core_post_featured_image_overlay_element_markup( $attributes 
 	$class_names[] = "has-background-dim-{$attributes['dimRatio']}";
 
 	if ( $has_solid_overlay ) {
-		$class_names[] = "has-{$attributes['overlayColor']}-background-color";
+		$class_names[] = 'has-' . _wp_to_kebab_case( $attributes['overlayColor'] ) . '-background-color';
 	}
 
 	if ( $has_gradient || $has_custom_gradient ) {
@@ -180,7 +180,7 @@ function get_block_core_post_featured_image_overlay_element_markup( $attributes 
 	}
 
 	if ( $has_gradient ) {
-		$class_names[] = "has-{$attributes['gradient']}-gradient-background";
+		$class_names[] = 'has-' . _wp_to_kebab_case( $attributes['gradient'] ) . '-gradient-background';
 	}
 
 	// Apply background styles.

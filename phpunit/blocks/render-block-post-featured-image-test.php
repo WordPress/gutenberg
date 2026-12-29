@@ -76,6 +76,25 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 		$this->assertSame( 'border-color:#ff0000;border-radius:10px;object-fit:cover;box-shadow:1px 1px 1px #000;', $actual['style'] );
 	}
 
+	public function test_overlay_preset_slugs_are_kebab_cased_in_class_names() {
+		$block = new WP_Block(
+			array(
+				'blockName' => 'core/post-featured-image',
+				'attrs'     => array(
+					'dimRatio'     => 50,
+					'overlayColor' => 'brand1',
+					'gradient'     => 'brand2',
+				),
+			),
+			array( 'postId' => self::$post_id )
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $block->render() );
+		$this->assertTrue( $processor->next_tag( 'span' ) );
+		$this->assertTrue( $processor->has_class( 'has-brand-1-background-color' ) );
+		$this->assertTrue( $processor->has_class( 'has-brand-2-gradient-background' ) );
+	}
+
 	public function test_image_and_overlay_border_styles() {
 		$block = new WP_Block(
 			array(
