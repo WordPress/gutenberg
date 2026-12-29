@@ -15,6 +15,8 @@ This skill applies only to interfaces that load the design tokens stylesheet, wh
 -   An interface inside WordPress relies on the `wp-theme` stylesheet that PHP enqueues, directly or as a dependency of another stylesheet. Do not also import the CSS file there.
 -   Each iframe or popup window needs the stylesheet in its own document.
 
+`ThemeProvider` does not replace the stylesheet. It sets most color tokens and the shadow tokens when it has a `color` setting, and the cursor token when it has a `cursor` setting, whether set or inherited. Spacing, typography, motion and border tokens, including the radii that `cornerRadius` changes, come only from the stylesheet.
+
 If the section does not load the tokens, do not assume that `--wpds-*` values work there. Tell the user, and follow the section's existing styling approach unless they ask you to set up the tokens.
 
 ## Choose tokens
@@ -44,4 +46,12 @@ Check whether the repository has the setup below. If something is missing, sugge
 
 ## Use `ThemeProvider`
 
-For `ThemeProvider` props, nesting, light and dark themes, and use across iframes and portals, read the **Theme Provider** section of the `README.md` in the installed `@wordpress/theme` package and follow it. Check that a popup rendered outside your provider still receives the tokens, because tokens follow the DOM tree.
+For `ThemeProvider` props, nesting, light and dark themes, and use across iframes and portals, read the **Theme Provider** section of the `README.md` in the installed `@wordpress/theme` package and follow it.
+
+Tokens follow the DOM tree, not the React tree. A popup that renders through a portal, such as a `Dialog` from `@wordpress/ui`, usually mounts in the document `body`, outside your provider's element. It then gets the stylesheet's default values and not your provider's settings, even though it is inside the provider in React. To theme it, use one of these:
+
+-   For the theme of the whole app or page, set `isRoot` on the top-level provider, and on only one provider per document. It also applies the settings to the document root, so portaled popups receive them.
+-   For the theme of a nested provider, render the portal into a container element inside that provider, for example with the `container` prop of `Dialog.Portal`. `isRoot` on the top-level provider is not enough here, because the popup gets the root theme and not the nested one.
+-   For your own portal, you can instead wrap the portal's content in a `ThemeProvider` with no settings. It inherits the settings of the provider around it in React and applies them again inside the portal.
+
+`isRoot` reaches only the document that the provider renders into. In an iframe or popup window, load the stylesheet and render a `ThemeProvider` with `isRoot` inside that document.
