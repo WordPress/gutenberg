@@ -73,4 +73,34 @@ describe( 'MediaEditorCropPanel', () => {
 			Node.DOCUMENT_POSITION_FOLLOWING
 		);
 	} );
+
+	it( 'calls back from Crop to content when the image has content to crop', async () => {
+		const user = userEvent.setup();
+		const controls = setupCropPanel( {
+			onCropToContent: vi.fn(),
+			canCropToContent: true,
+		} );
+
+		await user.click(
+			screen.getByRole( 'button', { name: 'Crop to content' } )
+		);
+
+		expect( controls.onCropToContent ).toHaveBeenCalledOnce();
+	} );
+
+	it( 'disables Crop to content when there is nothing to crop', () => {
+		setupCropPanel( { onCropToContent: vi.fn() } );
+
+		expect(
+			screen.getByRole( 'button', { name: 'Crop to content' } )
+		).toHaveAttribute( 'aria-disabled', 'true' );
+	} );
+
+	it( 'leaves out Crop to content without a callback', () => {
+		setupCropPanel();
+
+		expect(
+			screen.queryByRole( 'button', { name: 'Crop to content' } )
+		).not.toBeInTheDocument();
+	} );
 } );

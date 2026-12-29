@@ -78,6 +78,7 @@ import {
 	type MediaEditorSaveResult,
 } from './use-save-media-editor';
 import { useCropOptions } from './use-crop-options';
+import { useCropToContent } from './use-crop-to-content';
 
 export type { MediaEditorSaveResult } from './use-save-media-editor';
 
@@ -309,12 +310,15 @@ function CropPanelContent( { disabled }: MediaEditorPanelFillProps ) {
 	const { aspectRatioPresets } = useMediaEditorFrameContext();
 	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
 		useCropOptions( { aspectRatioPresets } );
+	const { canCropToContent, cropToContent } = useCropToContent();
 	return (
 		<MediaEditorCropPanel
 			aspectRatioValue={ aspectRatioValue }
 			onAspectRatioChange={ setAspectRatioValue }
 			aspectRatioOptions={ aspectRatioOptions }
 			disabled={ disabled }
+			onCropToContent={ cropToContent }
+			canCropToContent={ canCropToContent }
 		/>
 	);
 }

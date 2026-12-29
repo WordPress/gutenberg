@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   `MediaEditor`: Add a "Crop to content" button to the Crop panel. It fits the crop to the image's content, leaving out a transparent or white background ([#70588](https://github.com/WordPress/gutenberg/issues/70588)).
+
 ## 0.25.0 (2026-12-16)
 
 ### Enhancements
