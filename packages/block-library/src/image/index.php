@@ -534,21 +534,20 @@ function block_core_image_print_lightbox_overlay() {
 	}
 
 	echo <<<HTML
-		<div
+		<dialog
 			class="wp-lightbox-overlay zoom"
 			aria-label="{$dialog_label}"
 			data-wp-interactive="core/image"
 			data-wp-router-region='{ "id": "core/image-overlay", "attachTo": "body" }'
 			data-wp-key="wp-lightbox-overlay"
 			data-wp-context='{}'
-			data-wp-bind--role="state.roleAttribute"
 			data-wp-bind--aria-label="state.ariaLabel"
-			data-wp-bind--aria-modal="state.ariaModal"
 			data-wp-class--active="state.overlayEnabled"
 			data-wp-class--show-closing-animation="state.overlayOpened"
 			data-wp-watch---focus="callbacks.setOverlayFocus"
-			data-wp-watch---inert="callbacks.setInertElements"
 			data-wp-on--keydown="actions.handleKeydown"
+			data-wp-on--cancel="actions.handleCancel"
+			data-wp-on--close="actions.handleClose"
 			data-wp-on--touchstart="actions.handleTouchStart"
 			data-wp-on--touchmove="actions.handleTouchMove"
 			data-wp-on--touchend="actions.handleTouchEnd"
@@ -603,7 +602,7 @@ function block_core_image_print_lightbox_overlay() {
 				<div data-wp-text="state.ariaLabel" aria-live="polite" aria-atomic="true" class="screen-reader-text"></div>
 				<div class="scrim" style="background-color: {$background_color}" aria-hidden="true" data-wp-on--click="actions.hideLightbox"></div>
 				<svg class="wp-lightbox-loading-indicator" style="color:{$close_button_color}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="m 12 0 a 12 12 0 0 1 0 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
-		</div>
+		</dialog>
 HTML;
 }
 
