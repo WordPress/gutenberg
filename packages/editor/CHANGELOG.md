@@ -22,6 +22,10 @@
 -   Post transform panel and start-template modal: Don't crash the Template tab of the sidebar or the "Choose a pattern" modal for a new template when they render before the active theme has loaded ([#88990](https://github.com/WordPress/gutenberg/pull/88990)).
 -   Revisions slider: Point the arrows of the older and newer revisions buttons the right way in right-to-left languages ([#89072](https://github.com/WordPress/gutenberg/pull/89072)).
 
+### Internal
+
+-   Revisions: Expose a hook that diffs two block lists and a component with the styles diffed blocks need through the private APIs ([#88584](https://github.com/WordPress/gutenberg/pull/88584)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements
