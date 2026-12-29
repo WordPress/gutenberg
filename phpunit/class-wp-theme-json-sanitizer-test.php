@@ -331,6 +331,21 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'styles', 'blocks', 'core/button', 'variations', 'not-a-variation' ), $paths['theme_json_unregistered_variation'] );
 	}
 
+	public function test_each_structure_reports_its_own_unknown_key() {
+		$theme_json  = array(
+			'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+			'styles'  => array( 'invention' => true ),
+		);
+		$diagnostics = WP_Theme_JSON_Sanitizer_Gutenberg::collect(
+			static function () use ( $theme_json ) {
+				new WP_Theme_JSON_Gutenberg( $theme_json );
+				new WP_Theme_JSON_Gutenberg( $theme_json );
+			}
+		);
+
+		$this->assertSame( array( 'theme_json_unknown_key', 'theme_json_unknown_key' ), array_column( $diagnostics, 'code' ) );
+	}
+
 	public function test_nothing_is_collected_outside_collect() {
 		$outside = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( array( 'invention' => true ), array(), array(), array() );
 		$inside  = WP_Theme_JSON_Sanitizer_Gutenberg::collect( static function () {} );
