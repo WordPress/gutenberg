@@ -8,13 +8,15 @@ const transforms: BlockConfiguration< TagCloudAttributes >[ 'transforms' ] = {
 			type: 'block',
 			blocks: [ 'core/categories' ],
 			transform: ( attributes ) => {
-				const { taxonomy, showPostCounts } = attributes as {
+				const { taxonomy, showPostCounts, tagName } = attributes as {
 					taxonomy?: string;
 					showPostCounts?: boolean;
+					tagName?: string;
 				};
 				return createBlock( 'core/tag-cloud', {
 					taxonomy,
 					showTagCounts: showPostCounts,
+					tagName,
 				} );
 			},
 		},
@@ -24,11 +26,12 @@ const transforms: BlockConfiguration< TagCloudAttributes >[ 'transforms' ] = {
 			type: 'block',
 			blocks: [ 'core/categories' ],
 			transform: ( attributes ) => {
-				const { taxonomy, showTagCounts } =
+				const { taxonomy, showTagCounts, tagName } =
 					attributes as TagCloudAttributes;
 				return createBlock( 'core/categories', {
 					taxonomy,
 					showPostCounts: showTagCounts,
+					tagName,
 				} );
 			},
 		},

@@ -2,11 +2,13 @@
 	// This block has customizable padding, border-box makes that more predictable.
 	box-sizing: border-box;
 
-	&.alignleft {
+	&.alignleft,
+	&__nav.alignleft {
 		/*rtl:ignore*/
 		margin-right: 2em;
 	}
-	&.alignright {
+	&.alignright,
+	&__nav.alignright {
 		/*rtl:ignore*/
 		margin-left: 2em;
 	}
@@ -18,4 +20,15 @@
 :where(.wp-block-categories__label:not(.screen-reader-text)) {
 	width: 100%;
 	display: block;
+}
+
+// The optional `<nav>` wrapper takes the block's place in its parent. The element
+// inside keeps its own look, without the margins the parent would have replaced.
+:where(.is-layout-flow, .is-layout-constrained, .is-layout-flex, .is-layout-grid) > nav:where(.wp-block-categories__nav) > * {
+	margin-block: 0;
+}
+
+// Beats a theme's `ul` rule, and gives way to any class rule.
+nav:where(.wp-block-categories__nav) > ul {
+	margin-inline: 0;
 }

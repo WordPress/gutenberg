@@ -246,6 +246,33 @@ function block_core_page_list_nest_pages( $current_level, $children ) {
 }
 
 /**
+ * Wraps the rendered Page List block in a `<nav>` element.
+ *
+ * The list keeps its classes and styles, so theme styles keep applying to it.
+ *
+ * @since 7.2.0
+ *
+ * @param string $markup     The rendered block.
+ * @param array  $attributes The block attributes.
+ *
+ * @return string The wrapped block.
+ */
+function block_core_page_list_wrap_in_nav( $markup, $attributes ) {
+	// The parent layout sets block margins on the `<nav>`, so it needs the chosen ones too.
+	$margin = $attributes['style']['spacing']['margin'] ?? null;
+	$margin = is_array( $margin ) ? array_intersect_key( $margin, array_flip( array( 'top', 'bottom' ) ) ) : null;
+	$styles = wp_style_engine_get_styles( array( 'spacing' => array( 'margin' => $margin ) ) );
+	$style  = empty( $styles['css'] ) ? '' : ' style="' . esc_attr( $styles['css'] ) . '"';
+
+	return sprintf(
+		'<nav class="wp-block-page-list__nav" aria-label="%1$s"%2$s>%3$s</nav>',
+		esc_attr__( 'Pages' ),
+		$style,
+		$markup
+	);
+}
+
+/**
  * Renders the `core/page-list` block on server.
  *
  * @since 5.8.0
@@ -347,11 +374,18 @@ function render_block_core_page_list( $attributes, $content, $block ) {
 		)
 	);
 
-	return sprintf(
+	$markup = sprintf(
 		$wrapper_markup,
 		$wrapper_attributes,
 		$items_markup
 	);
+
+	// The Navigation block already is a `<nav>`, so the setting does not apply inside it.
+	if ( 'nav' === ( $attributes['tagName'] ?? '' ) && ! $is_navigation_child && ! $is_nested ) {
+		$markup = block_core_page_list_wrap_in_nav( $markup, $attributes );
+	}
+
+	return $markup;
 }
 
 /**

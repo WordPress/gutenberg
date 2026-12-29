@@ -28,6 +28,9 @@
 		"largestFontSize": {
 			"type": "string",
 			"default": "22pt"
+		},
+		"tagName": {
+			"type": "string"
 		}
 	},
 	"styles": [

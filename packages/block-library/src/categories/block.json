@@ -39,6 +39,9 @@
 		"showLabel": {
 			"type": "boolean",
 			"default": true
+		},
+		"tagName": {
+			"type": "string"
 		}
 	},
 	"usesContext": [ "enhancedPagination" ],
