@@ -220,6 +220,8 @@ class Tests_Suggestion_Format_Delta extends WP_UnitTestCase {
 									'unregisteredAttributes' => array(
 										'OnMouseOver' => 'alert(1)',
 										'srcdoc'      => '<script>alert(1)</script>',
+										// Rich text serializes this as `onclick`.
+										'Data-Disable-Rich-Text-onclick' => 'alert(1)',
 										'data-href'   => ' java	script:alert(1)',
 										'data-x'      => 'kept',
 									),
