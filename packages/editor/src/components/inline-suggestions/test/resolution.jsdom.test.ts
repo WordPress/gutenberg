@@ -322,6 +322,35 @@ describe( 'resolving nested suggestions', () => {
 				} ).value
 			).toBe( value );
 		} );
+
+		it( 'counts a repeated marker once per character', () => {
+			// Formatting change 2 wraps "ab" twice. Accepting the deletion
+			// of "a" leaves it "b".
+			const inner = `${ mark(
+				'del',
+				3,
+				'<strong>a</strong>'
+			) }<strong>b</strong>`;
+			const effect = resolveInlineSuggestion(
+				rtd( mark( 'format', 2, mark( 'format', 2, inner ) ) ),
+				{
+					id: 3,
+					suggestionType: 'del',
+					decision: 'accept',
+					formatDeltas: () => [
+						{
+							offset: 0,
+							length: 2,
+							added: [ { type: BOLD } ],
+							removed: [],
+						},
+					],
+				}
+			);
+			expect( effect.formatRemovals.get( '2' ) ).toEqual( [ 0 ] );
+			expect( [ ...effect.affected ] ).toEqual( [ [ '2', 'shrunk' ] ] );
+			expect( findSuggestionText( effect.value, 2 ) ).toBe( 'b' );
+		} );
 	} );
 
 	describe( 'rebaseFormatOriginal', () => {

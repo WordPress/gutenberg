@@ -20,6 +20,7 @@ import {
 } from '@wordpress/rich-text';
 import {
 	canonicalizeSuggestionStack,
+	isSameSuggestion,
 	removeSuggestionMarker,
 	SUGGESTION_ID_ATTRIBUTE,
 	SUGGESTION_TYPE_FORMAT,
@@ -257,7 +258,14 @@ export function resolveInlineSuggestion(
 		const formatPosition = new Map< string, number >();
 		for ( let i = 0; i < record.text.length; i++ ) {
 			const gone = isRemoved( i );
-			for ( const marker of suggestionMarkersIn( record.formats[ i ] ) ) {
+			// A merge can leave a marker repeated on a character.
+			const markers = suggestionMarkersIn( record.formats[ i ] ).filter(
+				( marker, position, all ) =>
+					all.findIndex( ( other ) =>
+						isSameSuggestion( other, marker )
+					) === position
+			);
+			for ( const marker of markers ) {
 				const markerId = String(
 					marker.attributes?.[ SUGGESTION_ID_ATTRIBUTE ]
 				);
