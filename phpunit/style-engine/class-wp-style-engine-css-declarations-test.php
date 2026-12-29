@@ -162,6 +162,24 @@ class WP_Style_Engine_CSS_Declarations_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that declarations whose values contain curly braces are removed.
+	 *
+	 * @covers ::get_declarations_string
+	 * @covers ::filter_declaration
+	 */
+	public function test_should_remove_declarations_with_curly_braces_in_values() {
+		$css_declarations = new WP_Style_Engine_CSS_Declarations_Gutenberg(
+			array(
+				'color'  => 'var(--wp--preset--color--{slug)',
+				'width'  => 'calc(100% - gap})',
+				'margin' => '10px',
+			)
+		);
+
+		$this->assertSame( 'margin:10px;', $css_declarations->get_declarations_string() );
+	}
+
+	/**
 	 * Tests that important declarations are added after CSS sanitization.
 	 *
 	 * @covers ::get_declarations_string

@@ -61,7 +61,7 @@ function useStartPatterns( fallbackContent: string ) {
 	}, [] );
 
 	const currentThemeStylesheet = useSelect(
-		( select ) => select( coreStore ).getCurrentTheme()!.stylesheet
+		( select ) => select( coreStore ).getCurrentTheme()?.stylesheet
 	);
 
 	return useMemo( () => {
