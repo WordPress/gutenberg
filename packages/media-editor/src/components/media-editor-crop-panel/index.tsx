@@ -1,9 +1,11 @@
+import { Button as WCButton } from '@wordpress/components';
 import { SelectControl, Stack, VisuallyHidden } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { Icon, getAspectRatioIcon } from '@wordpress/icons';
 import type { AspectRatioPreset } from '../../state/aspect-ratio-presets';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorImageControls from '../media-editor-image-controls';
+import { useCropToContent } from '../media-editor/use-crop-to-content';
 
 export interface MediaEditorCropPanelProps {
 	/**
@@ -22,7 +24,7 @@ export interface MediaEditorCropPanelProps {
 
 /**
  * Sidebar panel for crop controls: rotate, flip and zoom above the
- * aspect-ratio selector. Rendered where the panel docks; below that the
+ * aspect-ratio selector and the "Crop to content" button. Rendered where the panel docks; below that the
  * transform controls sit under the canvas instead, placed by the editor.
  * @param props
  * @param props.aspectRatioValue
@@ -36,6 +38,7 @@ export default function MediaEditorCropPanel( {
 	aspectRatioOptions,
 	disabled = false,
 }: MediaEditorCropPanelProps ) {
+	const { canCropToContent, cropToContent } = useCropToContent();
 	const items = aspectRatioOptions.map( ( preset ) => ( {
 		label: preset.label,
 		value: preset.value.toString(),
@@ -103,6 +106,18 @@ export default function MediaEditorCropPanel( {
 					</SelectControl.Item>
 				) ) }
 			</SelectControl>
+			{ /* Wrapped, so the panel's column does not stretch it. */ }
+			<div>
+				<WCButton
+					variant="tertiary"
+					size="compact"
+					disabled={ disabled || ! canCropToContent }
+					accessibleWhenDisabled
+					onClick={ cropToContent }
+				>
+					{ __( 'Crop to content' ) }
+				</WCButton>
+			</div>
 		</Stack>
 	);
 }
