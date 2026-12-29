@@ -1,6 +1,6 @@
 ---
 name: wp-package-ui
-description: "Use when creating or changing an interface with the WordPress Design System components from `@wordpress/ui` (choosing, composing and styling components), or when replacing `@wordpress/components` components with `@wordpress/ui` ones or deciding whether to."
+description: "Use when creating or changing an interface with the WordPress Design System components from `@wordpress/ui` (choosing, composing and styling components), or when replacing `@wordpress/components` components with `@wordpress/ui` ones or deciding whether to migrate."
 ---
 
 # Build interfaces with `@wordpress/ui`
