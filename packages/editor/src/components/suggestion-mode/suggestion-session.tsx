@@ -70,9 +70,13 @@ export interface StructuralCapture {
 type SuggestionRequestHandler = ( request: any ) => unknown;
 
 export interface SuggestionSessionActions {
-	requestInterceptorBypass: ( clientId: string ) => void;
+	requestInterceptorBypass: (
+		clientId: string,
+		options?: { isCapture?: boolean }
+	) => void;
 	consumeInterceptorBypass: ( clientId: string ) => boolean;
 	hasInterceptorBypass: () => boolean;
+	clearInterceptorBypasses: () => void;
 	registerFormatHandler: ( handler: SuggestionRequestHandler ) => () => void;
 	requestFormatSuggestion: ( request: any ) => boolean;
 	registerContentHandler: ( handler: SuggestionRequestHandler ) => () => void;
@@ -104,6 +108,7 @@ const DEFAULT_ACTIONS: SuggestionSessionActions = {
 	requestInterceptorBypass: () => {},
 	consumeInterceptorBypass: () => false,
 	hasInterceptorBypass: () => false,
+	clearInterceptorBypasses: () => {},
 	registerFormatHandler: () => () => {},
 	requestFormatSuggestion: () => false,
 	registerContentHandler: () => () => {},
@@ -201,19 +206,27 @@ export function SuggestionSessionProvider( {
 	// the dispatch is processed.
 	const bypassClientIdsRef = useRef( new Set< string >() );
 
-	const requestInterceptorBypass = useCallback( ( clientId: string ) => {
-		if ( clientId ) {
+	const requestInterceptorBypass = useCallback(
+		( clientId: string, { isCapture = true } = {} ) => {
+			if ( ! clientId ) {
+				return;
+			}
 			bypassClientIdsRef.current.add( clientId );
 			/*
 			 * Every inline marker write (addition/deletion/format keyboards,
 			 * content reconciler) requests a bypass first, so this doubles as
 			 * the "an inline capture happened" stamp for the undo guard.
 			 * Apply/reject flows bump it too, which is harmless; ordering
-			 * only matters relative to the structural captures above.
+			 * only matters relative to the structural captures above. A write
+			 * that no user action caused must not: the user's last structural
+			 * suggestion is still the one Ctrl+Z withdraws.
 			 */
-			lastContentCaptureSeqRef.current = nextCaptureSeq();
-		}
-	}, [] );
+			if ( isCapture ) {
+				lastContentCaptureSeqRef.current = nextCaptureSeq();
+			}
+		},
+		[]
+	);
 
 	const consumeInterceptorBypass = useCallback( ( clientId: string ) => {
 		const set = bypassClientIdsRef.current;
@@ -228,6 +241,10 @@ export function SuggestionSessionProvider( {
 		() => bypassClientIdsRef.current.size > 0,
 		[]
 	);
+
+	const clearInterceptorBypasses = useCallback( () => {
+		bypassClientIdsRef.current.clear();
+	}, [] );
 
 	// Single slot for the format-suggestion handler. The per-block HOC only
 	// *detects* a formatting-only edit (cheap, no store access); the actual
@@ -393,6 +410,7 @@ export function SuggestionSessionProvider( {
 			requestInterceptorBypass,
 			consumeInterceptorBypass,
 			hasInterceptorBypass,
+			clearInterceptorBypasses,
 			registerFormatHandler,
 			requestFormatSuggestion,
 			registerContentHandler,
@@ -414,6 +432,7 @@ export function SuggestionSessionProvider( {
 			requestInterceptorBypass,
 			consumeInterceptorBypass,
 			hasInterceptorBypass,
+			clearInterceptorBypasses,
 			registerFormatHandler,
 			requestFormatSuggestion,
 			registerContentHandler,

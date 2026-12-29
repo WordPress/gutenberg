@@ -284,16 +284,23 @@ export function formatKey(
  * Comparison key of a rich-text format: equal for two formats that serialize
  * the same. Parsing moves the attributes a type does not declare to
  * `unregisteredAttributes`, while a format applied in the editor keeps them
- * all in `attributes`, so the two are read together, as rich text does.
+ * all in `attributes`, so the two are read together, as rich text does: by
+ * the names they serialize to, where a declared attribute wins.
  *
  * @param format Rich-text format.
  * @return Key.
  */
 export function formatIdentityKey( format: any ): string {
-	return formatKey( format?.type, {
-		...format?.attributes,
-		...format?.unregisteredAttributes,
-	} );
+	const names: Record< string, string > =
+		select( richTextStore ).getFormatType( format?.type )?.attributes ?? {};
+	const attributes = { ...format?.unregisteredAttributes };
+	for ( const [ name, value ] of Object.entries(
+		format?.attributes ?? {}
+	) ) {
+		attributes[ Object.hasOwn( names, name ) ? names[ name ] : name ] =
+			value;
+	}
+	return formatKey( format?.type, attributes );
 }
 
 /**
