@@ -617,24 +617,24 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests that the post title links have no inline style when the block sets
-	 * no text decoration, so the theme's link styles apply.
+	 * Tests that no text decoration rule is output when the block sets none, so
+	 * the theme's link styles apply, while an explicit "none" is output.
 	 *
 	 * @covers ::render_block_core_latest_posts
 	 */
-	public function test_render_block_core_latest_posts_title_links_have_no_style_without_text_decoration() {
-		$output = render_block(
-			array(
-				'blockName'    => 'core/latest-posts',
-				'attrs'        => array( 'postsToShow' => 1 ),
-				'innerBlocks'  => array(),
-				'innerHTML'    => '',
-				'innerContent' => array(),
-			)
+	public function test_render_block_core_latest_posts_outputs_text_decoration_only_when_set() {
+		$this->assertDoesNotMatchRegularExpression(
+			'/wp-block-latest-posts-\d/',
+			do_blocks( '<!-- wp:latest-posts /-->' ),
+			'A block without a text decoration should have no unique class name'
 		);
 
-		$processor = new WP_HTML_Tag_Processor( $output );
-		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-latest-posts__post-title' ) ), 'The post title link should be rendered' );
-		$this->assertNull( $processor->get_attribute( 'style' ), 'The post title link should have no inline style' );
+		$output = do_blocks( '<!-- wp:latest-posts {"style":{"typography":{"textDecoration":"none"}}} /-->' );
+		$this->assertSame( 1, preg_match( '/wp-block-latest-posts-\d+/', $output, $matches ), 'A block with "none" should have a unique class name' );
+		$this->assertMatchesRegularExpression(
+			"/\.{$matches[0]} [^{]+\{text-decoration:none;\}/",
+			gutenberg_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) ),
+			'An explicit "none" should be output as a rule'
+		);
 	}
 }
