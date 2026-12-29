@@ -125,9 +125,28 @@ export function useCropToContent(): UseCropToContentReturn {
 		imageEditor.setCropRect( { x: 0, y: 0, width: 1, height: 1 } );
 		imageEditor.setZoom( 1 );
 		imageEditor.setPan( { x: 0, y: 0 } );
-		imageEditor.setCropRect(
-			getContentCropRect( bounds, image, rotation, flip )
+		// Leave the crop at rest the way a resize settles it: centred and
+		// scaled up, with zoom and pan holding the content under it. The
+		// canvas magnifies around the centre, so an off-centre crop would
+		// drift off screen.
+		const rect = getContentCropRect( bounds, image, rotation, flip );
+		const scale = Math.min(
+			1 / Math.max( rect.width, rect.height ),
+			imageEditor.maxZoom
 		);
+		const width = rect.width * scale;
+		const height = rect.height * scale;
+		imageEditor.setCropRect( {
+			x: ( 1 - width ) / 2,
+			y: ( 1 - height ) / 2,
+			width,
+			height,
+		} );
+		imageEditor.setZoom( scale );
+		imageEditor.setPan( {
+			x: ( 0.5 - ( rect.x + rect.width / 2 ) ) * scale,
+			y: ( 0.5 - ( rect.y + rect.height / 2 ) ) * scale,
+		} );
 		endGesture();
 	}, [
 		bounds,

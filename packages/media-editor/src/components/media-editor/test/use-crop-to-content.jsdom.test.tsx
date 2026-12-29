@@ -113,6 +113,10 @@ describe( 'useCropToContent', () => {
 				edit?.crop,
 				expectedCrop( edit?.rotation, edit?.flip )
 			);
+			// At rest the crop is centred, as the canvas expects.
+			const { cropRect } = result.current.session.imageEditor.state;
+			expect( cropRect.x + cropRect.width / 2 ).toBeCloseTo( 0.5, 6 );
+			expect( cropRect.y + cropRect.height / 2 ).toBeCloseTo( 0.5, 6 );
 			// Tight: the saved image is the content's size, to the pixel.
 			const size = getOutputSize(
 				result.current.session.imageEditor.state
@@ -152,6 +156,29 @@ describe( 'useCropToContent', () => {
 		expect( result.current.session.cropOptions.aspectRatioValue ).toBe(
 			'1'
 		);
+	} );
+
+	it( 'crops tiny content past the zoom limit, centred', async () => {
+		const tiny = { x: 300, y: 170, width: 6, height: 4 };
+		vi.mocked( loadContentBounds ).mockResolvedValue( tiny );
+		const { result } = renderCropToContent();
+		await waitFor( () =>
+			expect( result.current.canCropToContent ).toBe( true )
+		);
+
+		act( () => result.current.cropToContent() );
+
+		const { state, maxZoom } = result.current.session.imageEditor;
+		expect( state.zoom ).toBeCloseTo( maxZoom, 6 );
+		expect( state.cropRect.x + state.cropRect.width / 2 ).toBeCloseTo(
+			0.5,
+			6
+		);
+		expect( state.cropRect.y + state.cropRect.height / 2 ).toBeCloseTo(
+			0.5,
+			6
+		);
+		expect( getOutputSize( state ) ).toEqual( { width: 6, height: 4 } );
 	} );
 
 	it( 'is unavailable at a fine rotation', async () => {
