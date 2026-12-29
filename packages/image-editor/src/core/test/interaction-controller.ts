@@ -465,7 +465,27 @@ describe( 'InteractionController', () => {
 			);
 		} );
 
-		it.each( [ -100, 100 ] )(
+		it( 'zooms as far for one merged pinch event as for the two it replaces', () => {
+			const pinch = ( zoom: number, scale: number ) => {
+				const { controller } = createController(
+					makeState( { zoom } )
+				);
+				controller.handleWheel(
+					createWheelEvent( {
+						ctrlKey: true,
+						deltaY: -100 * Math.log( scale ),
+						currentTarget: null,
+					} )
+				);
+				return actionMocks.setZoom.mock.lastCall![ 0 ];
+			};
+
+			const separate = pinch( pinch( 2, 1.2 ), 1.2 );
+
+			expect( pinch( 2, 1.2 * 1.2 ) ).toBeCloseTo( separate );
+		} );
+
+		it.each( [ -120, -100, -50, 50, 100, 120 ] )(
 			'makes the same step with and without Ctrl for a mouse wheel deltaY of %d',
 			( deltaY ) => {
 				const { controller } = createController(

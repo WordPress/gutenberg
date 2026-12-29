@@ -70,11 +70,12 @@ export const DEFAULT_WHEEL_ZOOM_SPEED = 0.0025;
 export const PINCH_WHEEL_ZOOM_SPEED = 0.01;
 
 /**
- * The most one pinch event can change the zoom, as an exponent. A mouse wheel
- * turned with Ctrl pressed looks like a pinch but sends a much larger deltaY.
- * This keeps it at the step the wheel makes without Ctrl.
+ * With Ctrl pressed, a deltaY smaller than this is a trackpad pinch and a larger
+ * one is a mouse wheel. Browsers send both as the same event, so the size is the
+ * only clue. Chromium merges pinch events that are waiting, and this leaves room
+ * for one that grows the image by up to 49%.
  */
-export const MAX_PINCH_WHEEL_STEP = 0.25;
+export const MAX_PINCH_WHEEL_DELTA = 40;
 
 /** Fine step for keyboard-driven editor movement, in normalized coordinates. */
 export const DEFAULT_KEYBOARD_STEP = 0.01;

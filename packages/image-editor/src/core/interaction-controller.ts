@@ -2,7 +2,7 @@ import type { InternalImageEditorState, NormalizedPoint, Size } from './types';
 import {
 	DEFAULT_KEYBOARD_STEP,
 	DEFAULT_WHEEL_ZOOM_SPEED,
-	MAX_PINCH_WHEEL_STEP,
+	MAX_PINCH_WHEEL_DELTA,
 	PINCH_WHEEL_ZOOM_SPEED,
 	KEYBOARD_SHIFT_STEP_MULTIPLIER,
 	MIN_ZOOM,
@@ -424,18 +424,12 @@ export class InteractionController {
 		}, DOUBLE_TAP_TIME );
 
 		const s = this.options.getState();
-		const step = e.ctrlKey
-			? Math.min(
-					MAX_PINCH_WHEEL_STEP,
-					Math.max(
-						-MAX_PINCH_WHEEL_STEP,
-						-e.deltaY * PINCH_WHEEL_ZOOM_SPEED
-					)
-				)
-			: -e.deltaY * this.zoomSpeed;
+		const isPinch =
+			e.ctrlKey && Math.abs( e.deltaY ) < MAX_PINCH_WHEEL_DELTA;
+		const speed = isPinch ? PINCH_WHEEL_ZOOM_SPEED : this.zoomSpeed;
 		const newZoom = Math.min(
 			this.maxZoom,
-			Math.max( this.minZoom, s.zoom * Math.exp( step ) )
+			Math.max( this.minZoom, s.zoom * Math.exp( -e.deltaY * speed ) )
 		);
 
 		if ( newZoom === s.zoom ) {
