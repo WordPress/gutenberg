@@ -205,6 +205,40 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame( 'balance', $actual['styles']['blocks']['core/list']['typography']['textWrap'] ?? null );
 	}
 
+	public function test_text_decoration_properties_are_kept_and_output_after_the_shorthand() {
+		$typography = array(
+			'textUnderlineOffset'     => '4px',
+			'textDecorationThickness' => '2px',
+			'textDecorationStyle'     => 'wavy',
+			'textDecorationColor'     => 'var:preset|color|vivid-red',
+			'textDecoration'          => 'underline',
+		);
+
+		$sanitized = WP_Theme_JSON_Gutenberg::remove_insecure_properties(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'elements' => array(
+						'link' => array(
+							'typography' => $typography,
+						),
+					),
+				),
+			)
+		);
+
+		// Sanitization converts the preset reference to a CSS variable.
+		$typography['textDecorationColor'] = 'var(--wp--preset--color--vivid-red)';
+		$this->assertSameSetsWithIndex( $typography, $sanitized['styles']['elements']['link']['typography'] ?? null );
+
+		$theme_json = new WP_Theme_JSON_Gutenberg( $sanitized );
+
+		$this->assertStringContainsString(
+			'{text-decoration: underline;text-decoration-color: var(--wp--preset--color--vivid-red);text-decoration-style: wavy;text-decoration-thickness: 2px;text-underline-offset: 4px;}',
+			$theme_json->get_stylesheet( array( 'styles' ) )
+		);
+	}
+
 	public function test_get_settings_presets_are_keyed_by_origin() {
 		$default_origin = new WP_Theme_JSON_Gutenberg(
 			array(

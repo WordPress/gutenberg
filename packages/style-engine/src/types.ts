@@ -88,6 +88,10 @@ export interface Style {
 		lineHeight?: CSSProperties[ 'lineHeight' ];
 		textColumns?: CSSProperties[ 'columnCount' ];
 		textDecoration?: CSSProperties[ 'textDecoration' ];
+		textDecorationColor?: CSSProperties[ 'textDecorationColor' ];
+		textDecorationStyle?: CSSProperties[ 'textDecorationStyle' ];
+		textDecorationThickness?: CSSProperties[ 'textDecorationThickness' ];
+		textUnderlineOffset?: CSSProperties[ 'textUnderlineOffset' ];
 		textIndent?: CSSProperties[ 'textIndent' ];
 		textShadow?: CSSProperties[ 'textShadow' ];
 		textTransform?: CSSProperties[ 'textTransform' ];

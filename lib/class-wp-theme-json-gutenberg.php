@@ -254,7 +254,8 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 6.6.0 Added `background-[image|position|repeat|size]` properties.
 	 * @since 7.0.0 Added `dimensions.width`, `dimensions.height`, and
 	 *              `typography.textIndent` properties.
-	 * @since 7.3.0 Added `text-wrap` property.
+	 * @since 7.3.0 Added `text-wrap`, `text-decoration-[color|style|thickness]`, and
+	 *              `text-underline-offset` properties.
 	 * @since 7.3.0 Added the `transform.rotate`, `transform.translate` and
 	 *              `transform.scale` properties.
 	 *
@@ -326,6 +327,10 @@ class WP_Theme_JSON_Gutenberg {
 		'--wp--style--root--padding-bottom' => array( 'spacing', 'padding', 'bottom' ),
 		'--wp--style--root--padding-left'   => array( 'spacing', 'padding', 'left' ),
 		'text-decoration'                   => array( 'typography', 'textDecoration' ),
+		'text-decoration-color'             => array( 'typography', 'textDecorationColor' ),
+		'text-decoration-style'             => array( 'typography', 'textDecorationStyle' ),
+		'text-decoration-thickness'         => array( 'typography', 'textDecorationThickness' ),
+		'text-underline-offset'             => array( 'typography', 'textUnderlineOffset' ),
 		'text-shadow'                       => array( 'typography', 'textShadow' ),
 		'text-transform'                    => array( 'typography', 'textTransform' ),
 		'text-indent'                       => array( 'typography', 'textIndent' ),
@@ -566,7 +571,9 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 6.6.0 Added `dimensions.aspectRatio`.
 	 * @since 7.0.0 Added `dimensions.width`, `dimensions.height`, and
 	 *              `typography.textIndent` properties.
-	 * @since 7.3.0 Added `typography.textWrap`.
+	 * @since 7.3.0 Added `typography.textWrap`, `typography.textDecorationColor`,
+	 *              `typography.textDecorationStyle`, `typography.textDecorationThickness`,
+	 *              and `typography.textUnderlineOffset`.
 	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`, for blocks and block style variations only.
 	 * @var array
 	 */
@@ -626,20 +633,24 @@ class WP_Theme_JSON_Gutenberg {
 			'scale'     => null,
 		),
 		'typography' => array(
-			'fontFamily'     => null,
-			'fontSize'       => null,
-			'fontStyle'      => null,
-			'fontWeight'     => null,
-			'letterSpacing'  => null,
-			'lineHeight'     => null,
-			'textAlign'      => null,
-			'textColumns'    => null,
-			'textDecoration' => null,
-			'textIndent'     => null,
-			'textShadow'     => null,
-			'textTransform'  => null,
-			'textWrap'       => null,
-			'writingMode'    => null,
+			'fontFamily'              => null,
+			'fontSize'                => null,
+			'fontStyle'               => null,
+			'fontWeight'              => null,
+			'letterSpacing'           => null,
+			'lineHeight'              => null,
+			'textAlign'               => null,
+			'textColumns'             => null,
+			'textDecoration'          => null,
+			'textDecorationColor'     => null,
+			'textDecorationStyle'     => null,
+			'textDecorationThickness' => null,
+			'textIndent'              => null,
+			'textShadow'              => null,
+			'textTransform'           => null,
+			'textUnderlineOffset'     => null,
+			'textWrap'                => null,
+			'writingMode'             => null,
 		),
 		'css'        => null,
 	);
