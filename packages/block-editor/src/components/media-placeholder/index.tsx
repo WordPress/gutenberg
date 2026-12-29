@@ -20,6 +20,7 @@ import URLPopover from '../url-popover';
 import { store as blockEditorStore } from '../../store';
 import { parseDropEvent } from '../use-on-block-drop';
 import { getComputedAcceptAttribute } from './utils';
+import { RestoreBlockFocus } from './restore-block-focus';
 import type { MediaUploadFunction } from '../provider/types';
 import type {
 	InsertFromURLPopoverProps,
@@ -579,11 +580,14 @@ export function MediaPlaceholder( {
 	}
 
 	return (
-		<MediaUploadCheck
-			fallback={ renderPlaceholder( renderUrlSelectionUI() ) }
-		>
-			{ renderMediaUploadChecked() }
-		</MediaUploadCheck>
+		<>
+			<RestoreBlockFocus />
+			<MediaUploadCheck
+				fallback={ renderPlaceholder( renderUrlSelectionUI() ) }
+			>
+				{ renderMediaUploadChecked() }
+			</MediaUploadCheck>
+		</>
 	);
 }
 
