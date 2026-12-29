@@ -40,6 +40,24 @@ describe( 'getInitialAttributes', () => {
 		} );
 	} );
 
+	test( 'sets the current date when the date is reset outside a Query Loop', () => {
+		expect( getInitialAttributes( { datetime: null }, false ) ).toEqual( {
+			datetime: expect.any( Date ),
+		} );
+	} );
+
+	test( 'binds to the post date when the date is reset inside a Query Loop', () => {
+		const initialAttributes = getInitialAttributes(
+			{ datetime: null },
+			true
+		);
+
+		expect( initialAttributes ).toStrictEqual( {
+			datetime: undefined,
+			metadata: { bindings: { datetime: postDateBinding } },
+		} );
+	} );
+
 	test.each( [ true, false ] )(
 		'leaves a block with a date unchanged (in Query Loop: %p)',
 		( isDescendentOfQueryLoop ) => {

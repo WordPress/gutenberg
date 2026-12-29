@@ -266,7 +266,8 @@ export default function PostDateEdit(
 
 /**
  * Returns the attributes to set on a Date block that has neither a `datetime`
- * attribute nor a binding for it, which is the case right after insertion.
+ * attribute nor a binding for it, which is the case right after insertion and
+ * after the date is reset.
  *
  * Setting one of them discerns the block from its legacy version, which
  * displayed the containing post's publish date. Outside a Query Loop, the
@@ -284,12 +285,17 @@ export function getInitialAttributes(
 	{ datetime, metadata }: Pick< PostDateAttributes, 'datetime' | 'metadata' >,
 	isDescendentOfQueryLoop: boolean
 ): Partial< PostDateAttributes > | null {
-	if ( datetime !== undefined || metadata?.bindings?.datetime ) {
+	// The date picker's "Reset" button sets `datetime` to `null`, which is
+	// treated the same as a missing date.
+	const hasDatetime = datetime !== undefined && datetime !== null;
+	if ( hasDatetime || metadata?.bindings?.datetime ) {
 		return null;
 	}
 
 	if ( isDescendentOfQueryLoop ) {
 		return {
+			// Clear a `null` date so it isn't saved next to the binding.
+			datetime: undefined,
 			metadata: {
 				...metadata,
 				bindings: {
