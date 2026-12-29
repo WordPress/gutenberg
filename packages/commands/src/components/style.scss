@@ -34,11 +34,17 @@
 }
 
 .commands-command-menu__list {
-	max-height: 320px; // Specific to not have commands overflow oddly.
+	// Keep the list within the modal's own max height (`70%` on large
+	// viewports, `100% - 2 * $header-height` otherwise), minus the input and
+	// its margins, so on short viewports (or when zoomed in) the search input
+	// stays in view while arrowing through results.
+	max-height: min(320px, calc(70vh - #{$grid-unit-70}), calc(100vh - #{$header-height * 2} - #{$grid-unit-70}));
 }
 
 .commands-command-menu__list-body {
 	padding: 0 $grid-unit-10 $grid-unit-10;
+	// Match the bottom padding, so the last item doesn't touch the edge.
+	scroll-padding-block-end: $grid-unit-10;
 }
 
 .commands-command-menu__option > * {
