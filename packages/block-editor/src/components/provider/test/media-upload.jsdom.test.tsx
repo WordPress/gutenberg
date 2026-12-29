@@ -77,20 +77,18 @@ function setUpMediaUpload( onRegistry?: ( registry: DataRegistry ) => void ) {
 }
 
 describe( 'mediaUpload with client-side media processing', () => {
-	it( 'reports the current upload in file order through onFilesChange', async () => {
+	it( 'reports every file of the upload so far, in file order', async () => {
 		const mediaUpload = setUpMediaUpload();
-		const onFilesChange = vi.fn();
 		const onFileChange = vi.fn();
 
 		mediaUpload( {
 			filesList: createFiles( 'one.txt', 'two.txt', 'three.txt' ),
 			onFileChange,
-			onFilesChange,
 		} );
 
 		await finishServerUpload( 'three.txt' );
 		await waitFor( () =>
-			expect( onFilesChange ).toHaveBeenLastCalledWith( [
+			expect( onFileChange ).toHaveBeenLastCalledWith( [
 				expect.objectContaining( { url: 'blob:one.txt' } ),
 				expect.objectContaining( { url: 'blob:two.txt' } ),
 				expect.objectContaining( { id: 'three.txt' } ),
@@ -99,7 +97,7 @@ describe( 'mediaUpload with client-side media processing', () => {
 
 		await finishServerUpload( 'one.txt' );
 		await waitFor( () =>
-			expect( onFilesChange ).toHaveBeenLastCalledWith( [
+			expect( onFileChange ).toHaveBeenLastCalledWith( [
 				expect.objectContaining( { id: 'one.txt' } ),
 				expect.objectContaining( { url: 'blob:two.txt' } ),
 				expect.objectContaining( { id: 'three.txt' } ),
@@ -108,36 +106,11 @@ describe( 'mediaUpload with client-side media processing', () => {
 
 		await finishServerUpload( 'two.txt' );
 		await waitFor( () =>
-			expect( onFilesChange ).toHaveBeenLastCalledWith( [
+			expect( onFileChange ).toHaveBeenLastCalledWith( [
 				expect.objectContaining( { id: 'one.txt' } ),
 				expect.objectContaining( { id: 'two.txt' } ),
 				expect.objectContaining( { id: 'three.txt' } ),
 			] )
-		);
-		expect( onFileChange ).not.toHaveBeenCalled();
-	} );
-
-	it( 'keeps onFileChange as a one-file callback without opting in', async () => {
-		const mediaUpload = setUpMediaUpload();
-		const onFileChange = vi.fn();
-
-		mediaUpload( {
-			filesList: createFiles( 'legacy-one.txt', 'legacy-two.txt' ),
-			onFileChange,
-		} );
-
-		await finishServerUpload( 'legacy-two.txt' );
-		await waitFor( () =>
-			expect( onFileChange ).toHaveBeenCalledWith( [
-				expect.objectContaining( { id: 'legacy-two.txt' } ),
-			] )
-		);
-		expect(
-			onFileChange.mock.calls.every( ( [ files ] ) => files.length === 1 )
-		).toBe( true );
-		await finishServerUpload( 'legacy-one.txt' );
-		await waitFor( () =>
-			expect( selectStore( uploadStore ).getItems() ).toHaveLength( 0 )
 		);
 	} );
 
@@ -170,13 +143,11 @@ describe( 'mediaUpload with client-side media processing', () => {
 					: originalDispatch( store )
 			);
 		const onFileChange = vi.fn();
-		const onFilesChange = vi.fn();
 
 		try {
 			mediaUpload( {
 				filesList: createFiles( 'old-one.txt', 'old-two.txt' ),
 				onFileChange,
-				onFilesChange,
 			} );
 		} finally {
 			dispatchSpy.mockRestore();
@@ -193,17 +164,16 @@ describe( 'mediaUpload with client-side media processing', () => {
 			[ [ { url: 'blob:old-one.txt' } ] ],
 			[ [ { url: 'blob:old-two.txt' } ] ],
 		] );
-		expect( onFilesChange ).not.toHaveBeenCalled();
 	} );
 
 	it( 'reports only files from the current upload when uploading again', async () => {
 		const mediaUpload = setUpMediaUpload();
-		const onFilesChange = vi.fn();
+		const onFileChange = vi.fn();
 		const onBatchSuccess = vi.fn();
 
 		mediaUpload( {
 			filesList: createFiles( 'earlier.txt' ),
-			onFilesChange,
+			onFileChange,
 			onBatchSuccess,
 		} );
 
@@ -211,22 +181,22 @@ describe( 'mediaUpload with client-side media processing', () => {
 		await waitFor( () =>
 			expect( onBatchSuccess ).toHaveBeenCalledTimes( 1 )
 		);
-		onFilesChange.mockClear();
+		onFileChange.mockClear();
 
 		mediaUpload( {
 			filesList: createFiles( 'later.txt' ),
-			onFilesChange,
+			onFileChange,
 		} );
 
 		await waitFor( () =>
-			expect( onFilesChange ).toHaveBeenLastCalledWith( [
+			expect( onFileChange ).toHaveBeenLastCalledWith( [
 				expect.objectContaining( { url: 'blob:later.txt' } ),
 			] )
 		);
 
 		await finishServerUpload( 'later.txt' );
 		await waitFor( () =>
-			expect( onFilesChange ).toHaveBeenLastCalledWith( [
+			expect( onFileChange ).toHaveBeenLastCalledWith( [
 				expect.objectContaining( { id: 'later.txt' } ),
 			] )
 		);
@@ -234,12 +204,12 @@ describe( 'mediaUpload with client-side media processing', () => {
 
 	it( 'drops a failed file from the files it reports', async () => {
 		const mediaUpload = setUpMediaUpload();
-		const onFilesChange = vi.fn();
+		const onFileChange = vi.fn();
 		const onError = vi.fn();
 
 		mediaUpload( {
 			filesList: createFiles( 'four.txt', 'five.txt', 'six.txt' ),
-			onFilesChange,
+			onFileChange,
 			onError,
 		} );
 
@@ -248,7 +218,7 @@ describe( 'mediaUpload with client-side media processing', () => {
 		await finishServerUpload( 'six.txt' );
 
 		await waitFor( () =>
-			expect( onFilesChange ).toHaveBeenLastCalledWith( [
+			expect( onFileChange ).toHaveBeenLastCalledWith( [
 				expect.objectContaining( { id: 'four.txt' } ),
 				expect.objectContaining( { id: 'six.txt' } ),
 			] )

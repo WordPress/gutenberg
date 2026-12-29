@@ -41,7 +41,6 @@ export interface MediaUploadArgs {
 	maxUploadFileSize?: number;
 	onError?: ( message: string ) => void;
 	onFileChange?: UploadMediaArgs[ 'onFileChange' ];
-	onFilesChange?: UploadMediaArgs[ 'onFileChange' ];
 	onSuccess?: UploadMediaArgs[ 'onFileChange' ];
 	multiple?: boolean;
 	isTransportOnly?: boolean;
