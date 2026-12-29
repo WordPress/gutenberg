@@ -212,4 +212,61 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 		$metadata = wp_interactivity_state( 'core/image' )['metadata'];
 		$this->assertSame( 'https://example.com/override.jpg', end( $metadata )['uploadedSrc'] );
 	}
+
+	/**
+	 * An image edited in the Media Library gets a new file, but the saved post
+	 * keeps the old one. The lightbox must show the image the post shows.
+	 *
+	 * @covers ::block_core_image_render_lightbox
+	 * @covers ::block_core_image_is_current_attachment_src
+	 */
+	public function test_lightbox_should_use_img_src_when_attachment_file_was_edited() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$edited_file   = preg_replace( '/\.jpg$/', '-e1700000000000.jpg', get_post_meta( $attachment_id, '_wp_attached_file', true ) );
+		update_post_meta( $attachment_id, '_wp_attached_file', $edited_file );
+
+		$saved_src     = 'https://example.com/wp-content/uploads/canola.jpg';
+		$parsed_blocks = parse_blocks( '<!-- wp:image {"id":' . $attachment_id . ',"lightbox":{"enabled":true}} --><figure class="wp-block-image"><img src="' . $saved_src . '" alt=""/></figure><!-- /wp:image -->' );
+		$block         = new WP_Block( $parsed_blocks[0] );
+
+		$block->render();
+		remove_all_filters( 'render_block_core/image' );
+
+		$all_metadata = wp_interactivity_state( 'core/image' )['metadata'];
+		$metadata     = end( $all_metadata );
+		$this->assertSame( $saved_src, $metadata['uploadedSrc'] );
+		$this->assertFalse( $metadata['lightboxSrcset'] );
+		$this->assertSame( 'none', $metadata['targetWidth'] );
+		$this->assertSame( 'none', $metadata['targetHeight'] );
+	}
+
+	/**
+	 * An image placed after the edit already points to the edited file, so the
+	 * lightbox keeps using the attachment's data.
+	 *
+	 * @covers ::block_core_image_is_current_attachment_src
+	 */
+	public function test_lightbox_should_use_attachment_when_img_src_has_same_edit() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$edited_file   = preg_replace( '/\.jpg$/', '-e1700000000000.jpg', get_post_meta( $attachment_id, '_wp_attached_file', true ) );
+		update_post_meta( $attachment_id, '_wp_attached_file', $edited_file );
+
+		$saved_src = str_replace( '.jpg', '-300x200.jpg', wp_get_attachment_url( $attachment_id ) );
+
+		$this->assertTrue( gutenberg_block_core_image_is_current_attachment_src( $saved_src, $attachment_id ) );
+		$this->assertFalse( gutenberg_block_core_image_is_current_attachment_src( 'https://example.com/canola-e1600000000000.jpg', $attachment_id ) );
+		$this->assertFalse( gutenberg_block_core_image_is_current_attachment_src( 'https://example.com/canola.jpg', $attachment_id ) );
+		$this->assertFalse( gutenberg_block_core_image_is_current_attachment_src( 'https://example.com/canola-e1700000000000-300x200-e1600000000000.jpg', $attachment_id ) );
+	}
+
+	/**
+	 * An image that was never edited keeps using the attachment's data.
+	 *
+	 * @covers ::block_core_image_is_current_attachment_src
+	 */
+	public function test_lightbox_should_use_attachment_when_never_edited() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+
+		$this->assertTrue( gutenberg_block_core_image_is_current_attachment_src( 'https://example.com/canola-300x200.jpg', $attachment_id ) );
+	}
 }
