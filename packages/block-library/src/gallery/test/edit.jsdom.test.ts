@@ -364,6 +364,41 @@ describe( 'Gallery block', () => {
 			] );
 		} );
 
+		test( 'lists a theme ratio that is not a string with those that have no orientation', async () => {
+			const { dimensions } = ASPECT_RATIO_SETTINGS.__experimentalFeatures;
+			await setup( createGallery(), {
+				__experimentalFeatures: {
+					dimensions: {
+						...dimensions,
+						aspectRatios: {
+							...dimensions.aspectRatios,
+							theme: [
+								{ name: 'Number', slug: 'number', ratio: 1.5 },
+								{ name: 'No ratio', slug: 'no-ratio' },
+							],
+						},
+					},
+				},
+			} );
+			await selectBlock( 'Block: Gallery' );
+			await userEvent.click(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			);
+
+			expect(
+				within( await screen.findByRole( 'listbox' ) )
+					.getAllByRole( 'option' )
+					.map( ( option ) => option.textContent )
+			).toEqual( [
+				'Original',
+				'Square - 1:1',
+				'Number',
+				'No ratio',
+				'Wide - 16:9',
+				'Tall - 9:16',
+			] );
+		} );
+
 		test( 'keeps the control for a saved ratio when no ratios are offered', async () => {
 			// Without ratios from the theme or the defaults, only Original is
 			// offered.

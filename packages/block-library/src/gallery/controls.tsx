@@ -190,9 +190,13 @@ export default function GalleryControls( {
 		activeAspectRatio
 	);
 	// "Original" has no orientation, so it is listed first with the square
-	// ratios, outside a group. So is a saved ratio that is no longer offered.
+	// ratios, outside a group. So is a saved ratio that is no longer offered,
+	// and a theme ratio that is not a string.
 	const getRatio = ( item: ( typeof aspectRatioItems )[ number ] ) => {
-		const ratio = item.disabled ? NaN : evalAspectRatio( item.value );
+		const ratio =
+			item.disabled || typeof item.value !== 'string'
+				? NaN
+				: evalAspectRatio( item.value );
 		return ratio > 0 ? ratio : 1;
 	};
 	const aspectRatioGroups = [
