@@ -150,12 +150,12 @@ type MarkerSwap = { index: number; lost: any; gained: any };
  * Every marker id in a record.
  *
  * @param record  Rich-text record.
- * @param ignored Swaps whose incoming marker does not count.
+ * @param ignored Markers that do not count, by character.
  * @return Ids.
  */
 function suggestionIdsIn(
 	record: MarkerRecord,
-	ignored: MarkerSwap[] = []
+	ignored?: Map< number, Set< any > >
 ): Set< string > {
 	const ids = new Set< string >();
 	record.formats.forEach( ( stack, index ) => {
@@ -165,9 +165,7 @@ function suggestionIdsIn(
 		for ( const format of stack ) {
 			if (
 				isSuggestionFormat( format ) &&
-				! ignored.some(
-					( swap ) => swap.index === index && swap.gained === format
-				)
+				! ignored?.get( index )?.has( format )
 			) {
 				ids.add( suggestionMarkerId( format ) );
 			}
@@ -298,6 +296,8 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 	const prevIds = suggestionIdsIn( prev );
 	const swaps: MarkerSwap[] = [];
 	const overruns: MarkerSwap[] = [];
+	// The overruns of the last character that had any.
+	let ongoingOverruns: MarkerSwap[] = [];
 	/*
 	 * The same wrong pairing of close tags (see `resolve`), seen by a peer
 	 * that only had the marker that runs on: it grew from exactly where it
@@ -310,7 +310,7 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 		kind: SuggestionMarkerKind,
 		marker: any
 	) => {
-		const ongoing = overruns.find(
+		const ongoing = ongoingOverruns.find(
 			( overrun ) =>
 				overrun.index === index - 1 &&
 				isSameSuggestion( overrun.gained, marker )
@@ -343,6 +343,7 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 		}
 		const before = suggestionMarkerListsAt( prev.formats[ prevIndex ] );
 		const after = suggestionMarkerListsAt( next.formats[ index ] );
+		const overrunsHere: MarkerSwap[] = [];
 		for ( const kind of KINDS ) {
 			const beforeIds = before[ kind ].map( suggestionMarkerId );
 			const afterIds = after[ kind ].map( suggestionMarkerId );
@@ -362,16 +363,27 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 			for ( const marker of gained.slice( lost.length ) ) {
 				const owner = overrunOwner( index, kind, marker );
 				if ( owner ) {
-					overruns.push( { index, lost: owner, gained: marker } );
+					overrunsHere.push( { index, lost: owner, gained: marker } );
 				}
 			}
+		}
+		if ( overrunsHere.length ) {
+			overruns.push( ...overrunsHere );
+			ongoingOverruns = overrunsHere;
 		}
 	}
 
 	let formats: any[] | null = null;
 	if ( swaps.length || overruns.length ) {
 		const nextIds = suggestionIdsIn( next );
-		const settledIds = suggestionIdsIn( next, swaps );
+		const swapped = new Map< number, Set< any > >();
+		for ( const { index, gained } of swaps ) {
+			swapped.set(
+				index,
+				( swapped.get( index ) ?? new Set() ).add( gained )
+			);
+		}
+		const settledIds = suggestionIdsIn( next, swapped );
 		/*
 		 * Two crossing markers can come out of a merge with their close tags
 		 * paired the wrong way round, so one runs on over characters only the
@@ -389,18 +401,20 @@ export function guardMarkerIntegrity< T extends MarkerRecord >(
 			}
 			return isPending( gainedId ) ? [ lost, gained ] : [ lost ];
 		};
-		for ( const swap of [ ...swaps, ...overruns ] ) {
-			const kept = overruns.includes( swap )
-				? [ swap.lost ]
-				: resolve( swap );
-			if ( kept[ 0 ] === swap.gained ) {
-				continue;
-			}
+		const replace = ( { index, gained }: MarkerSwap, kept: any[] ) => {
 			formats ??= next.formats.slice();
-			formats[ swap.index ] = formats[ swap.index ].flatMap(
-				( format: any ) =>
-					format === swap.gained ? kept : [ format ]
+			formats[ index ] = formats[ index ].flatMap( ( format: any ) =>
+				format === gained ? kept : [ format ]
 			);
+		};
+		for ( const swap of swaps ) {
+			const kept = resolve( swap );
+			if ( kept[ 0 ] !== swap.gained ) {
+				replace( swap, kept );
+			}
+		}
+		for ( const overrun of overruns ) {
+			replace( overrun, [ overrun.lost ] );
 		}
 	}
 	return normalizeSuggestionMarkers(

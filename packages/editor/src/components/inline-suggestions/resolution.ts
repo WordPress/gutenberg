@@ -20,6 +20,7 @@ import {
 } from '@wordpress/rich-text';
 import {
 	canonicalizeSuggestionStack,
+	isSameSuggestion,
 	removeSuggestionMarker,
 	SUGGESTION_ID_ATTRIBUTE,
 	SUGGESTION_TYPE_FORMAT,
@@ -194,6 +195,11 @@ export function resolveInlineSuggestion(
 	}
 ): ResolutionEffect {
 	const target = String( id );
+	// The decisions below only change `RichTextData`.
+	const source = value;
+	if ( typeof source === 'string' ) {
+		value = new RichTextData( toRichTextRecord( source ) as any );
+	}
 	const kind = removedKind( suggestionType, decision );
 	const removed = kind ? suggestionMarkerRuns( value, id, kind ) : [];
 
@@ -228,10 +234,7 @@ export function resolveInlineSuggestion(
 		// restoring it would undo those too: only the marker goes.
 		if ( sharesFormatRun( value, target ) ) {
 			restored = false;
-			next = acceptInlineFormat(
-				new RichTextData( toRichTextRecord( value ) as any ),
-				id
-			);
+			next = acceptInlineFormat( value, id );
 		} else {
 			restored = formatOriginalAligns( value, id, beforeHTML ?? '' );
 			next = rejectInlineFormat( value, id, beforeHTML ?? '' );
@@ -255,7 +258,14 @@ export function resolveInlineSuggestion(
 		const formatPosition = new Map< string, number >();
 		for ( let i = 0; i < record.text.length; i++ ) {
 			const gone = isRemoved( i );
-			for ( const marker of suggestionMarkersIn( record.formats[ i ] ) ) {
+			// A merge can leave a marker repeated on a character.
+			const markers = suggestionMarkersIn( record.formats[ i ] ).filter(
+				( marker, position, all ) =>
+					all.findIndex( ( other ) =>
+						isSameSuggestion( other, marker )
+					) === position
+			);
+			for ( const marker of markers ) {
 				const markerId = String(
 					marker.attributes?.[ SUGGESTION_ID_ATTRIBUTE ]
 				);
@@ -323,7 +333,8 @@ export function resolveInlineSuggestion(
 	}
 
 	return {
-		value: next,
+		// Nothing to decide leaves the value as it was given.
+		value: next === value ? source : next,
 		removed,
 		affected,
 		formatRemovals,

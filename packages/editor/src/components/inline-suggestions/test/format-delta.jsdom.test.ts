@@ -397,6 +397,47 @@ describe( 'formatting deltas', () => {
 			);
 			expect( effect.affected.get( '1' ) ).toBe( 'emptied' );
 		} );
+
+		it( 'settles every older change of the type when the newest is accepted', () => {
+			// As above, then C (id 3) changes B's /z to /w. A also bolded.
+			const { deltas } = replaced();
+			deltas[ '1' ][ 0 ].added.push( bold );
+			deltas[ '3' ] = [
+				{
+					offset: 0,
+					length: 4,
+					added: [ link( '/w' ) ],
+					removed: [ link( '/z' ) ],
+				},
+			];
+			const effect = decide(
+				rtd(
+					mark(
+						'format',
+						1,
+						mark(
+							'format',
+							2,
+							mark(
+								'format',
+								3,
+								'<a href="/w"><strong>word</strong></a>'
+							)
+						)
+					)
+				),
+				deltas,
+				3,
+				'accept'
+			);
+			expect( effect.value.toHTMLString() ).toBe(
+				mark( 'format', 1, '<a href="/w"><strong>word</strong></a>' )
+			);
+			expect( [ ...effect.affected ] ).toEqual( [ [ '2', 'emptied' ] ] );
+			expect( effect.formatRevisions.get( '1' )!.delta ).toEqual( [
+				{ offset: 0, length: 4, added: [ bold ], removed: [] },
+			] );
+		} );
 	} );
 
 	it( 'keeps attributes no format type declares when deciding another change', () => {
@@ -409,6 +450,20 @@ describe( 'formatting deltas', () => {
 		);
 		const effect = decide(
 			value,
+			{ '1': [ { offset: 0, length: 1, added: [ bold ], removed: [] } ] },
+			1,
+			'reject'
+		);
+		expect( effect.value.toHTMLString() ).toBe(
+			rtd( `a${ links }` ).toHTMLString()
+		);
+	} );
+
+	it( 'keeps apart links whose undeclared attribute is named like a declared one', () => {
+		const links =
+			'<a href="/x" url="/same">b</a><a href="/y" url="/same">c</a>';
+		const effect = decide(
+			rtd( `${ mark( 'format', 1, '<strong>a</strong>' ) }${ links }` ),
 			{ '1': [ { offset: 0, length: 1, added: [ bold ], removed: [] } ] },
 			1,
 			'reject'
@@ -530,6 +585,9 @@ describe( 'formatting deltas', () => {
 								type: BOLD,
 								unregisteredAttributes: {
 									onclick: 'alert(1)',
+									// Rich text serializes this as `onclick`.
+									'data-disable-rich-text-onclick':
+										'alert(1)',
 									'data-x': 'y',
 								},
 							},
@@ -591,6 +649,29 @@ describe( 'formatting deltas', () => {
 			expect( effect.value.toHTMLString() ).toBe(
 				'a<strong data-safe="https://example.com">bc</strong>d'
 			);
+		} );
+
+		it( 'drops attributes named like an object method', () => {
+			const [ sanitized ] = sanitizeFormatDelta( [
+				{
+					offset: 0,
+					length: 1,
+					added: [
+						{
+							type: LINK,
+							attributes: {
+								url: '/x',
+								constructor: 'x',
+								toString: 'x',
+							},
+						},
+					],
+					removed: [],
+				},
+			] )!;
+			expect( sanitized.added ).toEqual( [
+				{ type: LINK, attributes: { url: '/x' } },
+			] );
 		} );
 
 		it( 'keeps only whole, non-overlapping runs', () => {
