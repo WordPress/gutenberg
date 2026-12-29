@@ -473,7 +473,7 @@ class Tests_Blocks_Render_Gallery extends WP_UnitTestCase {
 		);
 
 		$this->assertMatchesRegularExpression( '/\bwp-block-gallery-\d+\b/', $output );
-		$this->assertStringContainsString( '@media (480px < width <= 782px)', $stylesheet );
+		$this->assertStringContainsString( '@media (480px < width <= 781px)', $stylesheet );
 		$this->assertStringContainsString( 'aspect-ratio:4/3 !important', $stylesheet );
 	}
 
@@ -527,7 +527,7 @@ class Tests_Blocks_Render_Gallery extends WP_UnitTestCase {
 			array( 'prettify' => false )
 		);
 
-		$this->assertStringContainsString( '@media (480px < width <= 782px)', $stylesheet );
+		$this->assertStringContainsString( '@media (480px < width <= 781px)', $stylesheet );
 		$this->assertStringContainsString( 'object-fit:fill', $stylesheet );
 		$this->assertStringContainsString( 'display:block', $stylesheet );
 	}

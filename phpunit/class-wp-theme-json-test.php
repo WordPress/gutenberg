@@ -1208,8 +1208,8 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				'@mobile'  => '@media (width <= 480px)',
-				'@tablet'  => '@media (480px < width <= 782px)',
-				'@desktop' => '@media (width > 782px)',
+				'@tablet'  => '@media (480px < width <= 781px)',
+				'@desktop' => '@media (width > 781px)',
 			),
 			WP_Theme_JSON_Gutenberg::get_viewport_media_queries(
 				array(
@@ -1279,7 +1279,7 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				'mobile' => '480px',
-				'tablet' => '782px',
+				'tablet' => '781px',
 			),
 			$theme_json->get_raw_data()['settings']['viewport']
 		);
@@ -2249,7 +2249,7 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 
 		$link_selector = ':root :where(.wp-block-group a:where(:not(.wp-element-button)))';
 		$expected      = '@media (width <= 480px){' . $link_selector . '{color: red;}}' .
-			'@media (480px < width <= 782px){' . $link_selector . '{color: blue;}}';
+			'@media (480px < width <= 781px){' . $link_selector . '{color: blue;}}';
 
 		$this->assertSameCSS(
 			$expected,
@@ -7716,7 +7716,7 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 				'scope'                          => '.is-style-outline--3',
 			)
 		);
-		$expected      = ':root :where(.wp-block-button.is-style-outline--3){width: 10rem;}@media (480px < width <= 782px){:root :where(.wp-block-button.is-style-outline--3){width: 30rem;}}:root :where(.wp-block-button.is-style-outline--3:hover){width: 20rem;}:root :where(.wp-block-button.is-style-outline--3 .wp-block-button__link:hover){background-color: red;}@media (480px < width <= 782px){:root :where(.wp-block-button.is-style-outline--3:hover){width: 40rem;}}@media (480px < width <= 782px){:root :where(.wp-block-button.is-style-outline--3 .wp-block-button__link:hover){background-color: blue;}}';
+		$expected      = ':root :where(.wp-block-button.is-style-outline--3){width: 10rem;}@media (480px < width <= 781px){:root :where(.wp-block-button.is-style-outline--3){width: 30rem;}}:root :where(.wp-block-button.is-style-outline--3:hover){width: 20rem;}:root :where(.wp-block-button.is-style-outline--3 .wp-block-button__link:hover){background-color: red;}@media (480px < width <= 781px){:root :where(.wp-block-button.is-style-outline--3:hover){width: 40rem;}}@media (480px < width <= 781px){:root :where(.wp-block-button.is-style-outline--3 .wp-block-button__link:hover){background-color: blue;}}';
 
 		unregister_block_style( 'core/button', 'outline--3' );
 

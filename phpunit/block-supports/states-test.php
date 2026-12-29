@@ -1908,7 +1908,7 @@ class WP_Block_Supports_States_Test extends WP_UnitTestCase {
 		$actual_stylesheet = gutenberg_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) );
 
 		$this->assertStringContainsString(
-			'@media (480px < width <= 782px){.' . $matches[0] . '{background-image:linear-gradient(135deg,rgb(119,255,112) 0%,rgb(253,254,215) 99%) !important;}}',
+			'@media (480px < width <= 781px){.' . $matches[0] . '{background-image:linear-gradient(135deg,rgb(119,255,112) 0%,rgb(253,254,215) 99%) !important;}}',
 			$actual_stylesheet
 		);
 	}
@@ -2677,15 +2677,15 @@ class WP_Block_Supports_States_Test extends WP_UnitTestCase {
 			$actual_stylesheet = gutenberg_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) );
 
 			$this->assertStringContainsString(
-				'@media (480px < width <= 782px){.' . $container_class . '{gap:12px;}}',
+				'@media (480px < width <= 781px){.' . $container_class . '{gap:12px;}}',
 				$actual_stylesheet
 			);
 			$this->assertStringNotContainsString(
-				'@media (480px < width <= 782px){.' . $container_class . '{grid-template-columns:',
+				'@media (480px < width <= 781px){.' . $container_class . '{grid-template-columns:',
 				$actual_stylesheet
 			);
 			$this->assertStringNotContainsString(
-				'@media (480px < width <= 782px){.' . $container_class . '{container-type:',
+				'@media (480px < width <= 781px){.' . $container_class . '{container-type:',
 				$actual_stylesheet
 			);
 		} finally {

@@ -687,7 +687,7 @@ class WP_Theme_JSON_Gutenberg {
 	 */
 	const DEFAULT_VIEWPORT_BREAKPOINTS = array(
 		'mobile' => '480px',
-		'tablet' => '782px',
+		'tablet' => '781px',
 	);
 
 	/**
