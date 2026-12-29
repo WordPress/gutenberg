@@ -158,6 +158,23 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_expected_object', array( 'styles', 'blocks', 'core/button', 'variations' ) ),
 			),
+			'block style variation that is null, beside a shared one' => array(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => array(
+						'variations' => array( 'outline' => array( 'color' => array( 'text' => 'red' ) ) ),
+						'blocks'     => array( 'core/button' => array( 'variations' => array( 'outline' => null ) ) ),
+					),
+				),
+				array( 'theme_json_expected_object', array( 'styles', 'blocks', 'core/button', 'variations', 'outline' ) ),
+			),
+			'origin-keyed preset list that is not an array' => array(
+				array(
+					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'settings' => array( 'color' => array( 'palette' => array( 'theme' => 'bad' ) ) ),
+				),
+				array( 'theme_json_expected_array', array( 'settings', 'color', 'palette', 'theme' ) ),
+			),
 			'block style variation value that is null'   => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
@@ -346,6 +363,28 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'theme_json_unknown_key', 'theme_json_unknown_key' ), array_column( $diagnostics, 'code' ) );
 	}
 
+	public function test_variation_named_css_is_sanitized() {
+		$theme_json = array(
+			'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+			'styles'  => array(
+				'blocks' => array(
+					'core/button' => array(
+						'variations' => array(
+							'css' => array(
+								'color'     => array( 'text' => 'red' ),
+								'invention' => true,
+							),
+						),
+					),
+				),
+			),
+		);
+		$expected   = $theme_json;
+		unset( $expected['styles']['blocks']['core/button']['variations']['css']['invention'] );
+
+		$this->assertSame( $expected, WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( $theme_json, array( 'core/button' ), array(), array( 'core/button' => array( 'css' ) ) ) );
+	}
+
 	public function test_nothing_is_collected_outside_collect() {
 		$outside = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( array( 'invention' => true ), array(), array(), array() );
 		$inside  = WP_Theme_JSON_Sanitizer_Gutenberg::collect( static function () {} );
@@ -456,7 +495,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 			'settings'                           => array( 3, array( 'settings' ) ),
 			'settings in version 1'              => array( 1, array( 'settings' ) ),
 			'typography settings in version 2'   => array( 2, array( 'settings', 'typography' ) ),
-			'color palette'                      => array( 3, array( 'settings', 'color', 'palette' ) ),
+			'color palette'                      => array( 3, array( 'settings', 'color', 'palette' ), 'theme_json_expected_array' ),
 			'styles'                             => array( 3, array( 'styles' ) ),
 			'block styles'                       => array( 3, array( 'styles', 'blocks' ) ),
 			'styles for one block'               => array( 3, array( 'styles', 'blocks', 'core/button' ) ),
