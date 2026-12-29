@@ -77,6 +77,12 @@ export interface ResizeImageOptions {
 	 * like WordPress core.
 	 */
 	preserveAnimation?: boolean;
+	/**
+	 * Whether to keep an UltraHDR gain map in the resized image. Defaults to
+	 * true. Images are saved without the gain map when the UltraHDR encoder
+	 * can't encode it.
+	 */
+	preserveGainmap?: boolean;
 }
 
 /**

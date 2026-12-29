@@ -517,6 +517,47 @@ function isPaletteImage( image: Vips.Image ): boolean {
 }
 
 /**
+ * Returns a copy of an image without its UltraHDR gain map, so it is saved as
+ * a plain (SDR) image.
+ *
+ * libvips stores the gain map in several metadata fields (`gainmap`, the
+ * encoded `gainmap-data` and the `gainmap-*` parameters), and JPEG saving
+ * hands the image to the UltraHDR encoder while they are present.
+ * See https://www.libvips.org/API/current/uhdr.html.
+ *
+ * @param image Image that may carry a gain map.
+ * @return Copy of the image without the gain map fields.
+ */
+function removeGainmap< T extends Vips.Image >( image: T ): T {
+	const copy = image.copy() as T;
+	for ( const field of copy.getFields() ) {
+		if ( 'gainmap' === field || field.startsWith( 'gainmap-' ) ) {
+			copy.remove( field );
+		}
+	}
+	return copy;
+}
+
+/**
+ * Logs that an image was saved without its HDR gain map.
+ *
+ * libultrahdr cannot encode every gain map that it can decode, such as the
+ * ISO 21496-1 gain maps in iPhone HDR photos. Saving without the gain map
+ * keeps the upload working, with an SDR image like the one WordPress core
+ * generates on the server.
+ * See https://github.com/WordPress/gutenberg/issues/89145.
+ *
+ * @param error The error from saving with the gain map.
+ */
+function logGainmapFallback( error: unknown ) {
+	// eslint-disable-next-line no-console -- Deliberately log the degradation.
+	console.warn(
+		'[vips] Saving the image without its HDR gain map: the UltraHDR encoder could not encode it.',
+		error
+	);
+}
+
+/**
  * Reads the source bit depth of a decoded HEIF/AVIF image.
  *
  * High-bit-depth (10/12-bit) AVIF/HEIF images decode into a 16-bit `ushort`
@@ -778,7 +819,10 @@ function resizeAndCropAnimation(
  * UltraHDR JPEGs are auto-detected and preserved: libvips's `uhdrload*`
  * has higher priority than `jpegload*`, so `newFromBuffer`/`thumbnailBuffer`
  * decode the gain map alongside the base image, and `jpegsave*` delegates
- * to `uhdrsave*` on output when a gain map is attached.
+ * to `uhdrsave*` on output when a gain map is attached. Some gain maps that
+ * libvips can decode can't be encoded again, such as those in iPhone HDR
+ * photos, so those sub-sizes are saved without the gain map instead.
+ * See https://github.com/WordPress/gutenberg/issues/89145.
  *
  * Sub-sizes of animated GIF and WebP images keep every frame when
  * `preserveAnimation` is set, as it is by default from the
@@ -820,6 +864,7 @@ export async function resizeImage(
 		stripMeta = true,
 		maxBitdepth = 16,
 		preserveAnimation = false,
+		preserveGainmap = true,
 	} = options;
 	const ext = type.split( '/' )[ 1 ];
 
@@ -931,6 +976,10 @@ export async function resizeImage(
 			);
 		}
 
+		if ( ! preserveGainmap ) {
+			image = removeGainmap( image );
+		}
+
 		const saveOptions = buildSaveOptions( {
 			type,
 			quality,
@@ -971,10 +1020,26 @@ export async function resizeImage(
 		try {
 			outBuffer = image.writeToBuffer( `.${ ext }`, saveOptions );
 		} catch ( error ) {
+			if ( ! inProgressOperations.has( id ) ) {
+				throw error;
+			}
+			// The UltraHDR encoder rejects some gain maps that libvips can
+			// decode. Generate the sub-size again without the gain map: the
+			// pipeline has already been read, so it can't be saved again.
+			if ( preserveGainmap && sourceImage.gainmap ) {
+				logGainmapFallback( error );
+				// Awaited, so that the `finally` below doesn't end the
+				// operation while the retry is still running, which would
+				// cancel it.
+				return await resizeImage( id, buffer, type, resize, {
+					...options,
+					preserveGainmap: false,
+				} );
+			}
 			// A frame that fails to decode only surfaces here, when the
 			// pipeline runs. Fall back to a first-frame sub-size, as for
 			// animations over the memory budget.
-			if ( ! strOptions || ! inProgressOperations.has( id ) ) {
+			if ( ! strOptions ) {
 				throw error;
 			}
 			// eslint-disable-next-line no-console -- Deliberately log the degradation.
@@ -1198,7 +1263,19 @@ export async function rotateImage(
 			saveOptions.palette = true;
 		}
 
-		const outBuffer = image.writeToBuffer( `.${ ext }`, saveOptions );
+		let outBuffer;
+		try {
+			outBuffer = image.writeToBuffer( `.${ ext }`, saveOptions );
+		} catch ( error ) {
+			// The UltraHDR encoder rejects some gain maps that libvips can
+			// decode, so save the rotated image without the gain map instead.
+			if ( ! gainmap || ! inProgressOperations.has( id ) ) {
+				throw error;
+			}
+			logGainmapFallback( error );
+			image = removeGainmap( image );
+			outBuffer = image.writeToBuffer( `.${ ext }`, saveOptions );
+		}
 
 		const result = {
 			buffer: outBuffer.buffer,

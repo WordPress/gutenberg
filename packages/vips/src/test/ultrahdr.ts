@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type VipsFactory from 'wasm-vips';
-import { getUltraHdrInfo, resizeImage, rotateImage } from '../';
+import {
+	cancelOperations,
+	getUltraHdrInfo,
+	resizeImage,
+	rotateImage,
+} from '../';
 
 const {
 	MockImage,
@@ -35,6 +40,7 @@ const {
 		copy = vi.fn( () => this );
 		setImage = setImageMock;
 		remove = vi.fn();
+		getFields = vi.fn( (): string[] => [] );
 		flipHor = vi.fn( () => this );
 		flipVer = vi.fn( () => this );
 		rot90 = vi.fn( () => this );
@@ -74,6 +80,21 @@ vi.mock( import( 'wasm-vips' ), () => ( {
 		Cache: { max: vi.fn() },
 	} ) ) as unknown as typeof VipsFactory,
 } ) );
+
+// Fields libvips attaches to an UltraHDR image, plus an unrelated one.
+const GAINMAP_FIELDS = [
+	'gainmap',
+	'gainmap-data',
+	'gainmap-gamma',
+	'gainmap-use-base-cg',
+];
+const ULTRAHDR_FIELDS = [ 'icc-profile-data', ...GAINMAP_FIELDS ];
+
+// The error libultrahdr reports for the ISO 21496-1 gain map in iPhone HDR
+// photos. See https://github.com/WordPress/gutenberg/issues/89145.
+const uhdrError = new Error(
+	'unable to call VipsForeignSaveJpegTarget\nuhdr: The ICC marker in gainmap jpeg is missing. (UHDR_CODEC_UNSUPPORTED_FEATURE, 6)'
+);
 
 describe( 'UltraHDR helpers', () => {
 	beforeEach( () => {
@@ -277,6 +298,158 @@ describe( 'UltraHDR helpers', () => {
 			expect( thumb.crop ).toHaveBeenCalledWith( 50, 0, 100, 100 );
 			expect( mockSetImage ).not.toHaveBeenCalled();
 		} );
+
+		it( 'saves the sub-size without the gain map when the UltraHDR encoder rejects it', async () => {
+			const source = new MockImage();
+			source.gainmap = new MockImage();
+			mockNewFromBuffer.mockImplementation( () => source );
+
+			const thumb = new MockImage();
+			thumb.gainmap = new MockImage();
+			const retryThumb = new MockImage();
+			retryThumb.width = 300;
+			retryThumb.gainmap = new MockImage();
+			retryThumb.getFields.mockReturnValue( ULTRAHDR_FIELDS );
+			mockThumbnailBuffer
+				.mockImplementationOnce( () => thumb )
+				.mockImplementationOnce( () => retryThumb );
+
+			mockWriteToBuffer.mockImplementationOnce( () => {
+				throw uhdrError;
+			} );
+
+			const result = await resizeImage(
+				'itemId',
+				new ArrayBuffer( 16 ),
+				'image/jpeg',
+				{ width: 300, height: 0 }
+			);
+
+			// The first pipeline has already been read, so the sub-size is
+			// generated again rather than saved a second time.
+			expect( mockThumbnailBuffer ).toHaveBeenCalledTimes( 2 );
+			expect( mockWriteToBuffer ).toHaveBeenCalledTimes( 2 );
+			for ( const field of GAINMAP_FIELDS ) {
+				expect( retryThumb.remove ).toHaveBeenCalledWith( field );
+			}
+			// The colour profile is kept.
+			expect( retryThumb.remove ).not.toHaveBeenCalledWith(
+				'icc-profile-data'
+			);
+			expect( thumb.remove ).not.toHaveBeenCalled();
+			expect( result.width ).toBe( 300 );
+			expect( console ).toHaveWarnedWith(
+				expect.stringContaining( 'without its HDR gain map' ),
+				uhdrError
+			);
+		} );
+
+		it( 'keeps the operation in progress while saving without the gain map', async () => {
+			const source = new MockImage();
+			source.gainmap = new MockImage();
+			mockNewFromBuffer.mockImplementation( () => source );
+
+			// The retry checks whether the operation was cancelled while it
+			// runs, so it must still be in progress then.
+			let wasInProgress: Promise< boolean > | undefined;
+			mockWriteToBuffer
+				.mockImplementationOnce( () => {
+					throw uhdrError;
+				} )
+				.mockImplementationOnce( () => {
+					wasInProgress = cancelOperations( 'itemId' );
+					return { buffer: new ArrayBuffer( 0 ) };
+				} );
+			await resizeImage( 'itemId', new ArrayBuffer( 16 ), 'image/jpeg', {
+				width: 300,
+				height: 0,
+			} );
+
+			expect( await wasInProgress ).toBe( true );
+			expect( console ).toHaveWarnedWith(
+				expect.stringContaining( 'without its HDR gain map' ),
+				uhdrError
+			);
+		} );
+
+		it( 'does not remove the gain map when the sub-size saves', async () => {
+			const source = new MockImage();
+			source.gainmap = new MockImage();
+			mockNewFromBuffer.mockImplementation( () => source );
+
+			const thumb = new MockImage();
+			thumb.gainmap = new MockImage();
+			thumb.getFields.mockReturnValue( ULTRAHDR_FIELDS );
+			mockThumbnailBuffer.mockImplementationOnce( () => thumb );
+
+			await resizeImage( 'itemId', new ArrayBuffer( 16 ), 'image/jpeg', {
+				width: 300,
+				height: 0,
+			} );
+
+			expect( mockWriteToBuffer ).toHaveBeenCalledTimes( 1 );
+			expect( thumb.remove ).not.toHaveBeenCalled();
+		} );
+
+		it( 'rethrows the error when an image without a gain map fails to save', async () => {
+			mockWriteToBuffer.mockImplementationOnce( () => {
+				throw new Error( 'encode failed' );
+			} );
+
+			await expect(
+				resizeImage( 'itemId', new ArrayBuffer( 16 ), 'image/jpeg', {
+					width: 300,
+					height: 0,
+				} )
+			).rejects.toThrow( 'encode failed' );
+			expect( mockWriteToBuffer ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'rethrows the error when saving without the gain map also fails', async () => {
+			const source = new MockImage();
+			source.gainmap = new MockImage();
+			mockNewFromBuffer.mockImplementation( () => source );
+
+			mockWriteToBuffer
+				.mockImplementationOnce( () => {
+					throw uhdrError;
+				} )
+				.mockImplementationOnce( () => {
+					throw new Error( 'still failing' );
+				} );
+
+			await expect(
+				resizeImage( 'itemId', new ArrayBuffer( 16 ), 'image/jpeg', {
+					width: 300,
+					height: 0,
+				} )
+			).rejects.toThrow( 'still failing' );
+			// Only one retry, without the gain map.
+			expect( mockWriteToBuffer ).toHaveBeenCalledTimes( 2 );
+			expect( console ).toHaveWarnedWith(
+				expect.stringContaining( 'without its HDR gain map' ),
+				uhdrError
+			);
+		} );
+
+		it( 'does not retry without the gain map when the operation was cancelled', async () => {
+			const source = new MockImage();
+			source.gainmap = new MockImage();
+			mockNewFromBuffer.mockImplementation( () => source );
+
+			mockWriteToBuffer.mockImplementationOnce( () => {
+				cancelOperations( 'itemId' );
+				throw uhdrError;
+			} );
+
+			await expect(
+				resizeImage( 'itemId', new ArrayBuffer( 16 ), 'image/jpeg', {
+					width: 300,
+					height: 0,
+				} )
+			).rejects.toBe( uhdrError );
+			expect( mockWriteToBuffer ).toHaveBeenCalledTimes( 1 );
+		} );
 	} );
 
 	describe( 'rotateImage', () => {
@@ -358,6 +531,48 @@ describe( 'UltraHDR helpers', () => {
 
 			expect( image.rot90 ).toHaveBeenCalled();
 			expect( mockSetImage ).not.toHaveBeenCalled();
+		} );
+
+		it( 'saves the rotated image without the gain map when the UltraHDR encoder rejects it', async () => {
+			const image = new MockImage();
+			image.gainmap = new MockImage();
+			image.getFields.mockReturnValue( ULTRAHDR_FIELDS );
+			mockNewFromBuffer.mockReturnValueOnce( image );
+
+			mockWriteToBuffer.mockImplementationOnce( () => {
+				throw uhdrError;
+			} );
+
+			await rotateImage(
+				'itemId',
+				new ArrayBuffer( 16 ),
+				'image/jpeg',
+				6
+			);
+
+			expect( mockWriteToBuffer ).toHaveBeenCalledTimes( 2 );
+			for ( const field of GAINMAP_FIELDS ) {
+				expect( image.remove ).toHaveBeenCalledWith( field );
+			}
+			expect( image.remove ).not.toHaveBeenCalledWith(
+				'icc-profile-data'
+			);
+			expect( console ).toHaveWarnedWith(
+				expect.stringContaining( 'without its HDR gain map' ),
+				uhdrError
+			);
+		} );
+
+		it( 'rethrows the error when a rotated image without a gain map fails to save', async () => {
+			mockNewFromBuffer.mockReturnValueOnce( new MockImage() );
+			mockWriteToBuffer.mockImplementationOnce( () => {
+				throw new Error( 'encode failed' );
+			} );
+
+			await expect(
+				rotateImage( 'itemId', new ArrayBuffer( 16 ), 'image/jpeg', 6 )
+			).rejects.toThrow( 'encode failed' );
+			expect( mockWriteToBuffer ).toHaveBeenCalledTimes( 1 );
 		} );
 	} );
 } );
