@@ -23,15 +23,11 @@
 // win, since block library styles load first.
 :root :where(.wp-block-cover .wp-block-embed) {
 	min-width: min(320px, 100%);
-	min-height: 240px;
 }
 
-// Responsive embeds take their height from their aspect ratio, so the fallback
-// minimum height would only leave dead space beneath them.
-// Kept at :root :where() specificity like the rule above: a plain selector would
-// outrank Global Styles and discard a minimum height set there for the Embed block.
-:root :where(.wp-embed-responsive .wp-block-cover .wp-block-embed.wp-has-aspect-ratio) {
-	min-height: 0;
+// Responsive embeds take their height from their aspect ratio.
+:root :where(.wp-block-cover .wp-block-embed:not(.wp-embed-responsive .wp-has-aspect-ratio)) {
+	min-height: 240px;
 }
 
 // With a side or corner content position the inner container shrinks to fit its
