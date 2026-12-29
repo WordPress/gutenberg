@@ -106,6 +106,7 @@ export type ControlPointButtonProps = {
 	isOpen: boolean;
 	position: ControlPoint[ 'position' ];
 	color: string;
+	canRemove: boolean;
 	disablePositioning?: boolean;
 };
 

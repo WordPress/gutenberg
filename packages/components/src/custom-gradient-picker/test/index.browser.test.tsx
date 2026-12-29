@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
+import { speak } from '@wordpress/a11y';
 import { Suspense, startTransition, useState } from '@wordpress/element';
 import '../../button/style.scss';
 import '../style.scss';
@@ -11,6 +12,11 @@ import CustomGradientPicker from '../';
 import DeprecatedCustomGradientPicker from '../deprecated';
 import CustomGradientBar from '../gradient-bar';
 import { KEYBOARD_CONTROL_POINT_VARIATION } from '../gradient-bar/constants';
+
+vi.mock( import( '@wordpress/a11y' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	speak: vi.fn(),
+} ) );
 
 function ControlledCustomGradientPicker( {
 	initialValue = 'linear-gradient(90deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)',
@@ -32,6 +38,10 @@ function ControlledCustomGradientPicker( {
 }
 
 describe( 'CustomGradientPicker', () => {
+	beforeEach( () => {
+		vi.mocked( speak ).mockClear();
+	} );
+
 	describe( 'new gradient stop color picker', () => {
 		it( 'preserves visual saturation when setting a new stop color through black', async () => {
 			const { container } = await render(
@@ -158,6 +168,205 @@ describe( 'CustomGradientPicker', () => {
 		} );
 	} );
 
+	describe( 'control point keyboard removal', () => {
+		const THREE_POINTS =
+			'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,255,0) 50%,rgb(0,0,255) 100%)';
+
+		it.each( [ 'Delete', 'Backspace' ] )(
+			'removes the focused control point with %s and focuses the next one',
+			async ( key ) => {
+				const user = userEvent.setup();
+				const onChange = vi.fn();
+				const onKeyDown = vi.fn();
+				await render(
+					// eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Stands in for an ancestor with its own key handling.
+					<div onKeyDown={ onKeyDown }>
+						<ControlledCustomGradientPicker
+							initialValue={ THREE_POINTS }
+							onChange={ onChange }
+						/>
+					</div>
+				);
+
+				screen.getByRole( 'button', { name: /position 50%/ } ).focus();
+				await user.keyboard( `{${ key }}` );
+
+				expect( onChange ).toHaveBeenCalledExactlyOnceWith(
+					'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,255) 100%)'
+				);
+				expect(
+					screen.getByRole( 'button', { name: /position 100%/ } )
+				).toHaveFocus();
+				expect( onKeyDown ).not.toHaveBeenCalled();
+				expect( speak ).toHaveBeenCalledExactlyOnceWith(
+					'Control point removed.',
+					'assertive'
+				);
+			}
+		);
+
+		it( 'focuses the new last control point after removing the last one', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue={ THREE_POINTS } />
+			);
+
+			screen.getByRole( 'button', { name: /position 100%/ } ).focus();
+			await user.keyboard( '{Delete}' );
+
+			expect(
+				screen.queryByRole( 'button', { name: /position 100%/ } )
+			).not.toBeInTheDocument();
+			expect(
+				screen.getByRole( 'button', { name: /position 50%/ } )
+			).toHaveFocus();
+		} );
+
+		it( 'closes the color picker of the removed control point', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue={ THREE_POINTS } />
+			);
+
+			const point = screen.getByRole( 'button', {
+				name: /position 50%/,
+			} );
+			await user.click( point );
+			expect(
+				screen.getByRole( 'slider', { name: 'Color' } )
+			).toBeVisible();
+			point.focus();
+			await user.keyboard( '{Delete}' );
+
+			await waitFor( () => {
+				expect(
+					screen.queryByRole( 'slider', { name: 'Color' } )
+				).not.toBeInTheDocument();
+			} );
+			expect(
+				screen.getByRole( 'button', { name: /position 100%/ } )
+			).toHaveFocus();
+		} );
+
+		it( 'closes the open color picker of another control point', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue={ THREE_POINTS } />
+			);
+
+			const point = screen.getByRole( 'button', {
+				name: /position 50%/,
+			} );
+			await user.click( point );
+			point.focus();
+			await user.tab( { shift: true } );
+			expect(
+				screen.getByRole( 'button', { name: /position 0%/ } )
+			).toHaveFocus();
+			expect(
+				screen.getByRole( 'slider', { name: 'Color' } )
+			).toBeVisible();
+			await user.keyboard( '{Delete}' );
+
+			await waitFor( () => {
+				expect(
+					screen.queryByRole( 'slider', { name: 'Color' } )
+				).not.toBeInTheDocument();
+			} );
+			expect(
+				screen.getByRole( 'button', { name: /position 50%/ } )
+			).toHaveFocus();
+		} );
+
+		it( 'removes only one control point while the key is held', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			await render(
+				<ControlledCustomGradientPicker
+					initialValue="linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,255,0) 25%,rgb(0,0,0) 50%,rgb(255,255,255) 75%,rgb(0,0,255) 100%)"
+					onChange={ onChange }
+				/>
+			);
+
+			screen.getByRole( 'button', { name: /position 25%/ } ).focus();
+			await user.keyboard( '{Delete>5/}' );
+
+			expect( onChange ).toHaveBeenCalledExactlyOnceWith(
+				'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,0) 50%,rgb(255,255,255) 75%,rgb(0,0,255) 100%)'
+			);
+		} );
+
+		it( 'does not restore a control point removed during a drag', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = await render(
+				<ControlledCustomGradientPicker
+					initialValue={ THREE_POINTS }
+					onChange={ onChange }
+				/>
+			);
+
+			// eslint-disable-next-line testing-library/no-node-access
+			const bar = container.querySelector(
+				'.components-custom-gradient-picker__gradient-bar'
+			) as HTMLElement;
+			const { width, height } = bar.getBoundingClientRect();
+			const point = screen.getByRole( 'button', {
+				name: /position 50%/,
+			} );
+			point.focus();
+			// `userEvent` cannot press the mouse button without releasing it.
+			fireEvent.mouseDown( point );
+			await user.hover( bar, {
+				position: { x: width * 0.7, y: height / 2 },
+			} );
+			expect( onChange ).toHaveBeenCalled();
+
+			onChange.mockClear();
+			await user.keyboard( '{Delete}' );
+			await user.hover( bar, {
+				position: { x: width * 0.3, y: height / 2 },
+			} );
+
+			expect( onChange ).toHaveBeenCalledExactlyOnceWith(
+				'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,255) 100%)'
+			);
+		} );
+
+		it( 'describes the removal keys only while a control point can be removed', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue={ THREE_POINTS } />
+			);
+
+			const point = screen.getByRole( 'button', { name: /position 0%/ } );
+			expect( point ).toHaveAccessibleDescription(
+				/Press Delete or Backspace to remove the control point/
+			);
+
+			point.focus();
+			await user.keyboard( '{Delete}' );
+
+			expect(
+				screen.getByRole( 'button', { name: /position 50%/ } )
+			).not.toHaveAccessibleDescription( /Delete or Backspace/ );
+		} );
+
+		it( 'keeps the last two control points', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			await render(
+				<ControlledCustomGradientPicker onChange={ onChange } />
+			);
+
+			screen.getByRole( 'button', { name: /position 0%/ } ).focus();
+			await user.keyboard( '{Delete}{Backspace}' );
+
+			expect( onChange ).not.toHaveBeenCalled();
+			expect( speak ).not.toHaveBeenCalled();
+		} );
+	} );
+
 	describe( 'control point removal', () => {
 		it.each( [
 			[ 'next', 'a middle', 50, 100 ],
@@ -192,6 +401,10 @@ describe( 'CustomGradientPicker', () => {
 						),
 					} )
 				).toHaveFocus();
+				expect( speak ).toHaveBeenCalledExactlyOnceWith(
+					'Control point removed.',
+					'assertive'
+				);
 			}
 		);
 	} );
@@ -512,10 +725,10 @@ describe( 'CustomGradientBar', () => {
 			name: /Gradient control point/,
 		} );
 
-		// The description still offers positioning and removal, which the
-		// duotone bar's shorter one drops.
+		// The description still offers positioning, which the duotone bar's
+		// shorter one drops.
 		expect( firstPoint ).toHaveAccessibleDescription(
-			/change the gradient position.+remove the control point/
+			/change the gradient position/
 		);
 
 		firstPoint.focus();
@@ -621,6 +834,29 @@ describe( 'CustomGradientBar', () => {
 		} );
 		firstPoint.focus();
 		await user.keyboard( '[ArrowRight]' );
+
+		expect( onChange ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does not remove a control point when the inserter is disabled', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+
+		await render(
+			<CustomGradientBar
+				{ ...BAR_PROPS }
+				disableInserter
+				value={ [
+					POINTS[ 0 ],
+					{ position: 50, color: 'rgb(0,255,0)' },
+					POINTS[ 1 ],
+				] }
+				onChange={ onChange }
+			/>
+		);
+
+		screen.getByRole( 'button', { name: /position 50%/ } ).focus();
+		await user.keyboard( '{Delete}{Backspace}' );
 
 		expect( onChange ).not.toHaveBeenCalled();
 	} );
