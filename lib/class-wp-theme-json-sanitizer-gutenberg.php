@@ -309,12 +309,13 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 						$preset_node_paths[] = array( 'blocks', $block_name );
 					}
 				}
+				// Marks a missing list. A new object cannot match any value in the input.
+				$missing = new stdClass();
 				foreach ( $preset_node_paths as $node_path ) {
 					foreach ( WP_Theme_JSON_Gutenberg::PRESETS_METADATA as $preset_metadata ) {
-						$path = array_merge( $node_path, $preset_metadata['path'] );
-						// "unset prop" marks a missing list, because null is a value to report.
-						$presets = _wp_array_get( $result, $path, 'unset prop' );
-						if ( 'unset prop' === $presets ) {
+						$path    = array_merge( $node_path, $preset_metadata['path'] );
+						$presets = _wp_array_get( $result, $path, $missing );
+						if ( $missing === $presets ) {
 							continue;
 						}
 						if ( ! is_array( $presets ) ) {
