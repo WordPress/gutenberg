@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Save sub-sizes and EXIF-rotated images without their UltraHDR gain map when the UltraHDR encoder can't encode it, such as for iPhone HDR photos, instead of failing the upload ([#89164](https://github.com/WordPress/gutenberg/pull/89164)).
+
 ## 5.4.0 (2026-12-16)
 
 ### Bug Fixes
