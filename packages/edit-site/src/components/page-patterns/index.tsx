@@ -43,7 +43,7 @@ function usePagePatternsHeader( type: string, categoryId: string ) {
 		const templatePartArea = templatePartAreas.find(
 			( area: TemplatePartArea ) => area.area === categoryId
 		);
-		title = templatePartArea?.label || __( 'All Template Parts' );
+		title = templatePartArea?.label || __( 'All template parts' );
 		description =
 			templatePartArea?.description ||
 			__( 'Includes every template part defined for any area.' );

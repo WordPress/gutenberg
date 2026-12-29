@@ -2,7 +2,6 @@ import clsx from 'clsx';
 import type { CSSProperties, ForwardedRef } from 'react';
 import { useInstanceId, useIsomorphicLayoutEffect } from '@wordpress/compose';
 import { forwardRef, useContext } from '@wordpress/element';
-import { Icon, check } from '@wordpress/icons';
 import { CircularOptionPickerContext } from './circular-option-picker-context';
 import Button from '../button';
 import { Composite } from '../composite';
@@ -74,7 +73,6 @@ const OptionAsOption = forwardRef( UnforwardedOptionAsOption );
 export function Option( {
 	className,
 	isSelected,
-	selectedIconProps = {},
 	tooltipText,
 	...additionalProps
 }: OptionProps ) {
@@ -132,9 +130,6 @@ export function Option( {
 			) }
 		>
 			{ optionControl }
-			{ presentation !== 'command-buttons' && isSelected && (
-				<Icon icon={ check } { ...selectedIconProps } />
-			) }
 		</div>
 	);
 }
