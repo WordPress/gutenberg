@@ -4,15 +4,11 @@
 
 ### New Features
 
--   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
-
-### Enhancements
-
--   Image: Render the lightbox overlay as a native `<dialog>` element, so the focus can't move to the page behind it and Escape closes it wherever the focus is ([#88042](https://github.com/WordPress/gutenberg/pull/88042)).
 -   Add Description List, Description Term, and Description Detail blocks ([#81728](https://github.com/WordPress/gutenberg/pull/81728)).
 
 ### Enhancements
 
+-   Image: Render the lightbox overlay as a native `<dialog>` element, so the focus can't move to the page behind it and Escape closes it wherever the focus is ([#88042](https://github.com/WordPress/gutenberg/pull/88042)).
 -   Navigation and Custom HTML: Match the lighter border and larger corner radius of the `Placeholder` component in the selected Navigation placeholder and the Custom HTML marker ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
 -   Image: Show a spinner in the lightbox while the next image loads after a swipe ([#88793](https://github.com/WordPress/gutenberg/pull/88793)).
 -   Search: Move the block's own Width setting to the `dimensions.width` block support, so width is set from the Dimensions panel and can be set in Global Styles. Existing `width` and `widthUnit` attributes keep rendering and migrate when a post is re-saved ([#82224](https://github.com/WordPress/gutenberg/pull/82224)).
