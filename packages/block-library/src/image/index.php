@@ -379,8 +379,10 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 	if ( $alt ) {
 		/* translators: %s: Image alt text. */
 		$custom_aria_label = sprintf( __( 'Enlarged image: %s' ), $alt );
+		// Escape first, as wp_trim_words() strips anything that looks like a tag.
+		$trimmed_alt = htmlspecialchars_decode( wp_trim_words( htmlspecialchars( $alt, ENT_NOQUOTES ), 15, '…' ), ENT_NOQUOTES );
 		/* translators: %s: Image alt text. */
-		$trigger_button_aria_label = sprintf( __( 'Enlarge image: %s' ), wp_trim_words( $alt, 15, '…' ) );
+		$trigger_button_aria_label = sprintf( __( 'Enlarge image: %s' ), $trimmed_alt );
 	}
 
 	// Read the id from the block instance, which has the values from block bindings.

@@ -189,13 +189,14 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 
 	public function data_lightbox_trigger_aria_label() {
 		return array(
-			'with alt'  => array( ' alt="A red barn"', 'Enlarge image: A red barn' ),
-			'long alt'  => array(
+			'with alt'   => array( ' alt="A red barn"', 'Enlarge image: A red barn' ),
+			'long alt'   => array(
 				' alt="A red barn surrounded by green fields under a bright blue sky on a sunny summer afternoon"',
 				'Enlarge image: A red barn surrounded by green fields under a bright blue sky on a sunny…',
 			),
-			'empty alt' => array( ' alt=""', 'Enlarge image' ),
-			'no alt'    => array( '', 'Enlarge image' ),
+			'alt with <' => array( ' alt="Chart: cost&lt;revenue"', 'Enlarge image: Chart: cost<revenue' ),
+			'empty alt'  => array( ' alt=""', 'Enlarge image' ),
+			'no alt'     => array( '', 'Enlarge image' ),
 		);
 	}
 

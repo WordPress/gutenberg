@@ -840,12 +840,14 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 						$total,
 						$alt
 					);
+					// Escape first, as wp_trim_words() strips anything that looks like a tag.
+					$trimmed_alt               = htmlspecialchars_decode( wp_trim_words( htmlspecialchars( $alt, ENT_NOQUOTES ), 15, '…' ), ENT_NOQUOTES );
 					$trigger_button_aria_label = sprintf(
 						/* translators: %1$s: current image index, %2$s: total number of images, %3$s: Image alt text. */
 						__( 'Enlarge image %1$s of %2$s: %3$s' ),
 						$lightbox_index + 1,
 						$total,
-						wp_trim_words( $alt, 15, '…' )
+						$trimmed_alt
 					);
 				}
 

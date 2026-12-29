@@ -537,7 +537,7 @@ class Tests_Blocks_Render_Gallery extends WP_UnitTestCase {
 
 		$output = do_blocks(
 			'<!-- wp:gallery --><figure class="wp-block-gallery has-nested-images columns-default is-cropped">'
-			. sprintf( $image, ' alt="A red barn"' )
+			. sprintf( $image, ' alt="Chart: cost&lt;revenue"' )
 			. sprintf( $image, '' )
 			. sprintf( $image, ' alt="A red barn surrounded by green fields under a bright blue sky on a sunny summer afternoon"' )
 			. '</figure><!-- /wp:gallery -->'
@@ -548,7 +548,7 @@ class Tests_Blocks_Render_Gallery extends WP_UnitTestCase {
 
 		$this->assertSame(
 			array(
-				'Enlarge image 1 of 3: A red barn',
+				'Enlarge image 1 of 3: Chart: cost<revenue',
 				'Enlarge image 2 of 3',
 				'Enlarge image 3 of 3: A red barn surrounded by green fields under a bright blue sky on a sunny…',
 			),
@@ -557,7 +557,7 @@ class Tests_Blocks_Render_Gallery extends WP_UnitTestCase {
 
 		preg_match_all( '/<button[^>]*class="lightbox-trigger"[^>]*>/', $output, $buttons );
 		$this->assertCount( 3, $buttons[0] );
-		$this->assertStringContainsString( 'aria-label="Enlarge image 1 of 3: A red barn"', $buttons[0][0] );
+		$this->assertStringContainsString( 'aria-label="Enlarge image 1 of 3: Chart: cost&lt;revenue"', $buttons[0][0] );
 		$this->assertStringContainsString( 'aria-label="Enlarge image 2 of 3"', $buttons[0][1] );
 		$this->assertStringContainsString( 'sunny…"', $buttons[0][2] );
 
