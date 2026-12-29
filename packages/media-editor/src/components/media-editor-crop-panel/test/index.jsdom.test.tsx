@@ -78,6 +78,7 @@ describe( 'MediaEditorCropPanel', () => {
 		const user = userEvent.setup();
 		const controls = setupCropPanel( {
 			onCropToContent: vi.fn(),
+			hasContentToCrop: true,
 			canCropToContent: true,
 		} );
 
@@ -88,12 +89,20 @@ describe( 'MediaEditorCropPanel', () => {
 		expect( controls.onCropToContent ).toHaveBeenCalledOnce();
 	} );
 
-	it( 'disables Crop to content when there is nothing to crop', () => {
-		setupCropPanel( { onCropToContent: vi.fn() } );
+	it( 'disables Crop to content when it would not change the crop', () => {
+		setupCropPanel( { onCropToContent: vi.fn(), hasContentToCrop: true } );
 
 		expect(
 			screen.getByRole( 'button', { name: 'Crop to content' } )
 		).toHaveAttribute( 'aria-disabled', 'true' );
+	} );
+
+	it( 'leaves out Crop to content when the image has nothing to crop', () => {
+		setupCropPanel( { onCropToContent: vi.fn() } );
+
+		expect(
+			screen.queryByRole( 'button', { name: 'Crop to content' } )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'leaves out Crop to content without a callback', () => {

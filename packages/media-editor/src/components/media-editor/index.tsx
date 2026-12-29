@@ -310,7 +310,8 @@ function CropPanelContent( { disabled }: MediaEditorPanelFillProps ) {
 	const { aspectRatioPresets } = useMediaEditorFrameContext();
 	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
 		useCropOptions( { aspectRatioPresets } );
-	const { canCropToContent, cropToContent } = useCropToContent();
+	const { hasContentToCrop, canCropToContent, cropToContent } =
+		useCropToContent();
 	return (
 		<MediaEditorCropPanel
 			aspectRatioValue={ aspectRatioValue }
@@ -318,6 +319,7 @@ function CropPanelContent( { disabled }: MediaEditorPanelFillProps ) {
 			aspectRatioOptions={ aspectRatioOptions }
 			disabled={ disabled }
 			onCropToContent={ cropToContent }
+			hasContentToCrop={ hasContentToCrop }
 			canCropToContent={ canCropToContent }
 		/>
 	);

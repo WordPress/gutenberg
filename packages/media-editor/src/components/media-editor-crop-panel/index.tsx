@@ -19,12 +19,17 @@ export interface MediaEditorCropPanelProps {
 	aspectRatioOptions: AspectRatioPreset[];
 	/** Disable every control in the panel while the edit is saving. */
 	disabled?: boolean;
-	/**
-	 * Fit the crop to the image's content. The "Crop to content" button
-	 * shows only when this is passed.
-	 */
+	/** Fit the crop to the image's content. */
 	onCropToContent?: () => void;
-	/** Whether the image has a background for "Crop to content" to remove. */
+	/**
+	 * Whether the image has a background for "Crop to content" to remove.
+	 * The button shows only then.
+	 */
+	hasContentToCrop?: boolean;
+	/**
+	 * Whether "Crop to content" would change the crop. The button is
+	 * disabled otherwise, such as right after it is used.
+	 */
 	canCropToContent?: boolean;
 }
 
@@ -38,6 +43,7 @@ export interface MediaEditorCropPanelProps {
  * @param props.aspectRatioOptions
  * @param props.disabled
  * @param props.onCropToContent
+ * @param props.hasContentToCrop
  * @param props.canCropToContent
  */
 export default function MediaEditorCropPanel( {
@@ -46,6 +52,7 @@ export default function MediaEditorCropPanel( {
 	aspectRatioOptions,
 	disabled = false,
 	onCropToContent,
+	hasContentToCrop = false,
 	canCropToContent = false,
 }: MediaEditorCropPanelProps ) {
 	const items = aspectRatioOptions.map( ( preset ) => ( {
@@ -115,7 +122,7 @@ export default function MediaEditorCropPanel( {
 					</SelectControl.Item>
 				) ) }
 			</SelectControl>
-			{ onCropToContent && (
+			{ onCropToContent && hasContentToCrop && (
 				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
