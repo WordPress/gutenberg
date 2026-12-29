@@ -988,4 +988,8 @@ function gutenberg_render_block_states_support( $block_content, $block ) {
 	}
 	return $processor->get_updated_html();
 }
+
+if ( function_exists( 'wp_render_block_states_support' ) ) {
+	remove_filter( 'render_block', 'wp_render_block_states_support' );
+}
 add_filter( 'render_block', 'gutenberg_render_block_states_support', 10, 2 );
