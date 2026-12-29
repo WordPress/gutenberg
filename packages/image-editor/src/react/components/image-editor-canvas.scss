@@ -12,8 +12,7 @@ $accent-color: var(--wp-image-editor-accent-color, var(--wpds-color-stroke-focus
 $foreground-color: var(--wp-image-editor-foreground-color, var(--wpds-color-foreground-content-neutral, #1e1e1e));
 $surface-color: var(--wp-image-editor-surface-color, var(--wpds-color-background-surface-neutral-strong, #fff));
 $canvas-inset: var(--wp-image-editor-canvas-inset, var(--wpds-dimension-padding-2xl, 24px));
-// Matches the `outset-ring__focus` mixin in @wordpress/base-styles, which
-// this package does not depend on.
+// Matches the `outset-ring__focus` mixin in @wordpress/base-styles.
 $focus-ring-width: var(--wpds-border-width-focus, var(--wp-admin-border-width-focus, 2px));
 // The default wash follows the neutral surface from light or dark token
 // scopes. The mix resolves to #e0e0e0 at 60% opacity in the default theme.
@@ -159,7 +158,7 @@ $dimming-color: var(--wp-image-editor-dimming-color, color-mix(in srgb, color-mi
 	// itself is focused, not when focus is on a child handle.
 	&__canvas--focus-visible:focus &__stencil-rect {
 		outline: $focus-ring-width solid $accent-color;
-		outline-offset: $focus-ring-width;
+		outline-offset: 0;
 
 		// The ring sits on a child of the focused canvas, so forced colors
 		// would paint it as CanvasText rather than the focus Highlight.
