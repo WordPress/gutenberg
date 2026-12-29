@@ -175,6 +175,45 @@ describe( 'getContentBounds', () => {
 		).toEqual( { x: 6, y: 4, width: 5, height: 3 } );
 	} );
 
+	it( 'finds the logo on a card whose corners are transparent', () => {
+		// Rounded corners, or the faint rim a resized export leaves around
+		// the card: either way the crop fitted to the card has transparent
+		// corners, with the card a pixel or two in from them.
+		const FAINT_WHITE: Rgba = [ 255, 255, 255, 17 ];
+		const pixels = makePixels( 24, 16, TRANSPARENT, [
+			{ x: 2, y: 2, w: 1, h: 1, c: TRANSPARENT },
+			{ x: 21, y: 2, w: 1, h: 1, c: TRANSPARENT },
+			{ x: 2, y: 13, w: 1, h: 1, c: TRANSPARENT },
+			{ x: 21, y: 13, w: 1, h: 1, c: TRANSPARENT },
+			{ x: 9, y: 6, w: 5, h: 3, c: RED },
+			{ x: 3, y: 3, w: 18, h: 10, c: WHITE },
+			{ x: 2, y: 2, w: 20, h: 12, c: FAINT_WHITE },
+		] );
+		const imageContent = getContentBounds( pixels );
+		expect( imageContent ).toEqual( {
+			x: 2,
+			y: 2,
+			width: 20,
+			height: 12,
+		} );
+		expect(
+			getContentBoundsInRegion( pixels, imageContent!, imageContent )
+		).toEqual( { x: 9, y: 6, width: 5, height: 3 } );
+	} );
+
+	it( 'takes a transparent corner beside coloured ones for content', () => {
+		const pixels = makePixels( 20, 12, RED, [
+			{ x: 0, y: 0, w: 4, h: 4, c: TRANSPARENT },
+		] );
+		expect(
+			getContentBoundsInRegion(
+				pixels,
+				{ x: 0, y: 0, width: 20, height: 12 },
+				null
+			)
+		).toBeNull();
+	} );
+
 	it( 'returns the whole content when the region cuts through it', () => {
 		const pixels = makePixels( 20, 10, TRANSPARENT, [
 			{ x: 4, y: 2, w: 8, h: 5, c: RED },

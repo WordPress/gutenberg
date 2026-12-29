@@ -46,51 +46,105 @@ function isColorAt( data: Uint8ClampedArray, index: number, color: Rgb ) {
 }
 
 /**
- * The background inside `region`, read from its four corners: a corner is
- * the one place a padded logo or icon is sure to show its background.
- * The corners must all be transparent or all one solid colour, so a
- * photo, a gradient or a corner on content is not taken for background.
+ * How far in from a corner, along the diagonal, to look for a solid
+ * background colour. A card on a transparent canvas has transparent
+ * corners when they are rounded, and an anti-aliased or resized export
+ * leaves a faint rim around it, so a crop fitted to the card can have
+ * transparent corners although the card fills it. 8 pixels reaches past
+ * a rim and inside corners rounded up to about 27 pixels.
+ */
+const EDGE_DEPTH = 8;
+
+/**
+ * Below this alpha a pixel's colour says little: a canvas stores colour
+ * premultiplied by alpha, so a faint pixel comes back rounded off. On a
+ * solid colour background such pixels are the rim of the shape.
+ */
+const FAINT_ALPHA = 128;
+
+function isFaintAt( data: Uint8ClampedArray, index: number ) {
+	return data[ index + 3 ] < FAINT_ALPHA;
+}
+
+/**
+ * The ways to read the background inside `region`, from its four corners,
+ * in the order to try them: a corner is the one place a padded logo or
+ * icon is sure to show its background. The corners must all be
+ * transparent or all one solid colour, so a photo, a gradient or a corner
+ * on content is not taken for background.
+ *
+ * Transparent corners give two readings: a transparent background, and
+ * if a solid colour lies a little way in from every corner, that colour,
+ * for a card that fills the region.
  *
  * @param pixels The pixels to scan.
  * @param region The box to read the corners of.
- * @return A test for background pixels, or `null` when the corners show
- *         no background.
+ * @return Tests for background pixels, none when the corners show no
+ *         background.
  */
-function getBackgroundTest(
+function getBackgroundTests(
 	pixels: PixelData,
 	region: PixelBounds
-): BackgroundTest | null {
+): BackgroundTest[] {
 	const { data, width } = pixels;
 	const right = region.x + region.width - 1;
 	const bottom = region.y + region.height - 1;
 	const corners = [
-		[ region.x, region.y ],
-		[ right, region.y ],
-		[ region.x, bottom ],
-		[ right, bottom ],
-	].map( ( [ x, y ] ) => ( y * width + x ) * 4 );
+		[ region.x, region.y, 1, 1 ],
+		[ right, region.y, -1, 1 ],
+		[ region.x, bottom, 1, -1 ],
+		[ right, bottom, -1, -1 ],
+	];
+	const toIndex = ( x: number, y: number ) => ( y * width + x ) * 4;
+	const tests: BackgroundTest[] = [];
 
-	if ( corners.every( ( index ) => isTransparentAt( data, index ) ) ) {
-		return ( index ) => isTransparentAt( data, index );
+	const isTransparent = corners.every( ( [ x, y ] ) =>
+		isTransparentAt( data, toIndex( x, y ) )
+	);
+	if ( isTransparent ) {
+		tests.push( ( index ) => isTransparentAt( data, index ) );
 	}
-	// A mix of transparent and coloured corners is a corner on content.
-	if ( corners.some( ( index ) => isTransparentAt( data, index ) ) ) {
-		return null;
+
+	// Each corner's colour, from the first solid pixel inward. A solid
+	// corner is read where it is; a transparent one only when all four
+	// are, since one beside coloured corners is a corner on content.
+	const depth = isTransparent
+		? Math.min(
+				EDGE_DEPTH,
+				Math.floor( region.width / 2 ),
+				Math.floor( region.height / 2 )
+			)
+		: 1;
+	const samples: number[] = [];
+	for ( const [ x, y, stepX, stepY ] of corners ) {
+		let sample: number | undefined;
+		for ( let step = 0; step < depth && sample === undefined; step++ ) {
+			const index = toIndex( x + step * stepX, y + step * stepY );
+			if ( ! isFaintAt( data, index ) ) {
+				sample = index;
+			}
+		}
+		if ( sample === undefined ) {
+			return tests;
+		}
+		samples.push( sample );
 	}
 
 	const color = [ 0, 1, 2 ].map( ( channel ) =>
 		Math.round(
-			corners.reduce(
+			samples.reduce(
 				( sum, index ) => sum + data[ index + channel ],
 				0
-			) / corners.length
+			) / samples.length
 		)
 	) as Rgb;
-	if ( ! corners.every( ( index ) => isColorAt( data, index, color ) ) ) {
-		return null;
+	if ( samples.every( ( index ) => isColorAt( data, index, color ) ) ) {
+		tests.push(
+			( index ) =>
+				isFaintAt( data, index ) || isColorAt( data, index, color )
+		);
 	}
-	return ( index ) =>
-		isTransparentAt( data, index ) || isColorAt( data, index, color );
+	return tests;
 }
 
 /**
@@ -203,11 +257,52 @@ export function getContentBounds( pixels: PixelData ): PixelBounds | null {
 	if ( ! image.width || ! image.height ) {
 		return null;
 	}
-	const isBackgroundAt = getBackgroundTest( pixels, image );
+	// The first reading: on a transparent canvas, a card is content.
+	const [ isBackgroundAt ] = getBackgroundTests( pixels, image );
 	const bounds = isBackgroundAt
 		? scanForContent( pixels, image, isBackgroundAt )
 		: null;
 	return bounds && ! isSameRegion( bounds, image ) ? bounds : null;
+}
+
+/**
+ * Whether content on an edge of the region carries on past it: the region
+ * cuts through the content.
+ *
+ * @param pixels         The pixels to scan.
+ * @param region         The region, in whole source pixels.
+ * @param bounds         The content found inside the region.
+ * @param isBackgroundAt The background test the content was found with.
+ * @return Whether the region cuts through the content.
+ */
+function isCut(
+	pixels: PixelData,
+	region: PixelBounds,
+	bounds: PixelBounds,
+	isBackgroundAt: BackgroundTest
+) {
+	const { isRowEmpty, isColumnEmpty } = createLineTests(
+		pixels,
+		isBackgroundAt
+	);
+	const right = region.x + region.width;
+	const bottom = region.y + region.height;
+	const boundsRight = bounds.x + bounds.width;
+	const boundsBottom = bounds.y + bounds.height;
+	return (
+		( bounds.x === region.x &&
+			region.x > 0 &&
+			! isColumnEmpty( region.x - 1, bounds.y, boundsBottom ) ) ||
+		( bounds.y === region.y &&
+			region.y > 0 &&
+			! isRowEmpty( region.y - 1, bounds.x, boundsRight ) ) ||
+		( boundsRight === right &&
+			right < pixels.width &&
+			! isColumnEmpty( right, bounds.y, boundsBottom ) ) ||
+		( boundsBottom === bottom &&
+			bottom < pixels.height &&
+			! isRowEmpty( bottom, bounds.x, boundsRight ) )
+	);
 }
 
 /**
@@ -234,42 +329,26 @@ export function getContentBoundsInRegion(
 	if ( region.width <= 0 || region.height <= 0 ) {
 		return null;
 	}
-	const isBackgroundAt = getBackgroundTest( pixels, region );
-	if ( ! isBackgroundAt ) {
-		return null;
+	const tests = getBackgroundTests( pixels, region );
+	for ( const isBackgroundAt of tests ) {
+		const bounds = scanForContent( pixels, region, isBackgroundAt );
+		if ( ! bounds ) {
+			// One colour throughout: content the crop already fits, such as
+			// a solid logo, unless the crop lies wholly off the image's
+			// content.
+			return imageContent && ! isOverlapping( imageContent, region )
+				? imageContent
+				: null;
+		}
+		if ( isCut( pixels, region, bounds, isBackgroundAt ) ) {
+			return imageContent;
+		}
+		if ( ! isSameRegion( bounds, region ) ) {
+			return bounds;
+		}
+		// The content fills the region under this reading: try the next.
 	}
-	const bounds = scanForContent( pixels, region, isBackgroundAt );
-	if ( ! bounds ) {
-		// One colour throughout: content the crop already fits, such as a
-		// solid logo, unless the crop lies wholly off the image's content.
-		return imageContent && ! isOverlapping( imageContent, region )
-			? imageContent
-			: null;
-	}
-
-	// Content on an edge of the crop that carries on past it was cut.
-	const { isRowEmpty, isColumnEmpty } = createLineTests(
-		pixels,
-		isBackgroundAt
-	);
-	const right = region.x + region.width;
-	const bottom = region.y + region.height;
-	const boundsRight = bounds.x + bounds.width;
-	const boundsBottom = bounds.y + bounds.height;
-	const isCut =
-		( bounds.x === region.x &&
-			region.x > 0 &&
-			! isColumnEmpty( region.x - 1, bounds.y, boundsBottom ) ) ||
-		( bounds.y === region.y &&
-			region.y > 0 &&
-			! isRowEmpty( region.y - 1, bounds.x, boundsRight ) ) ||
-		( boundsRight === right &&
-			right < pixels.width &&
-			! isColumnEmpty( right, bounds.y, boundsBottom ) ) ||
-		( boundsBottom === bottom &&
-			bottom < pixels.height &&
-			! isRowEmpty( bottom, bounds.x, boundsRight ) );
-	return isCut ? imageContent : bounds;
+	return null;
 }
 
 /**
