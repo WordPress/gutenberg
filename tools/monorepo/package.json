@@ -39,6 +39,6 @@
 	},
 	"scripts": {
 		"list-experimental-apis": "node scripts/list-experimental-apis.mts",
-		"wpds:admin-scheme-tokens": "node wpds/generate-admin-scheme-tokens.mjs"
+		"wpds:admin-scheme-tokens": "node wpds/generate-admin-scheme-tokens.mts"
 	}
 }
