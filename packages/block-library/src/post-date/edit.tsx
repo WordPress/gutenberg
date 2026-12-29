@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
-import { useEffect, useMemo, useState } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import {
 	dateI18n,
 	humanTimeDiff,
@@ -46,7 +46,8 @@ export default function PostDateEdit(
 	} = props;
 	useDeprecatedTextAlign( props );
 	const { datetime, format, isLink, metadata } = attributes;
-	const blockProps = useBlockProps();
+	const blockRef = useRef< HTMLDivElement >( null );
+	const blockProps = useBlockProps( { ref: blockRef } );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	// Use internal state instead of a ref to make sure that the component
@@ -81,6 +82,22 @@ export default function PostDateEdit(
 		setAttributes,
 		__unstableMarkNextChangeAsNotPersistent,
 	] );
+
+	const onChangeDatetime = ( newDatetime: string | null ) => {
+		const resetAttributes =
+			newDatetime === null && isDescendentOfQueryLoop
+				? getInitialAttributes( { datetime: null, metadata }, true )
+				: null;
+		if ( ! resetAttributes ) {
+			setAttributes( { datetime: newDatetime } );
+			return;
+		}
+		// Resetting the date inside a Query Loop binds the block to the post
+		// date, which removes the "Change Date" toolbar button. Move focus to
+		// the block first, so that it isn't lost.
+		blockRef.current?.focus();
+		setAttributes( resetAttributes );
+	};
 
 	const dateSettings = getDateSettings();
 
@@ -155,11 +172,7 @@ export default function PostDateEdit(
 												: __( 'Date' )
 										}
 										currentDate={ datetime }
-										onChange={ ( newDatetime ) =>
-											setAttributes( {
-												datetime: newDatetime,
-											} )
-										}
+										onChange={ onChangeDatetime }
 										is12Hour={ is12HourFormat(
 											siteTimeFormat
 										) }
