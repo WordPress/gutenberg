@@ -143,7 +143,7 @@ export default function SuggestionMarkerGuard() {
 					checked.add( fixed );
 					previous.set( slot, fixed );
 					const dispatch = registry.dispatch( blockEditorStore );
-					requestInterceptorBypass( clientId );
+					requestInterceptorBypass( clientId, { isCapture: false } );
 					dispatch.__unstableMarkNextChangeAsNotPersistent?.();
 					dispatch.updateBlockAttributes( clientId, {
 						[ key ]: fixed,
