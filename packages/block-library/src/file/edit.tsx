@@ -28,6 +28,7 @@ import { getFilename } from '@wordpress/url';
 import type { BlockEditProps } from '@wordpress/blocks';
 import FileBlockInspector from './inspector';
 import { browserSupportsPdfs } from './utils';
+import { isPdfUrl } from './utils/is-pdf-url';
 import removeAnchorTag from '../utils/remove-anchor-tag';
 import {
 	useTemporaryURL,
@@ -136,9 +137,7 @@ function FileEdit( {
 		const isPdf =
 			// Media Library and REST API use different properties for mime type.
 			( newMedia.mime || newMedia.mime_type ) === 'application/pdf' ||
-			( getFilename( newMedia.url ) as string )
-				.toLowerCase()
-				.endsWith( '.pdf' );
+			isPdfUrl( newMedia.url );
 		const pdfAttributes = {
 			displayPreview: isPdf
 				? ( attributes.displayPreview ?? true )
