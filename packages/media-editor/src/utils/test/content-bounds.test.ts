@@ -88,6 +88,32 @@ describe( 'getContentBounds', () => {
 		} );
 	} );
 
+	it( 'reads JPEG ringing next to the content as white background', () => {
+		const pixels = makePixels( 20, 10, WHITE, [
+			{ x: 4, y: 3, w: 1, h: 4, c: [ 253, 247, 241, 255 ] },
+			{ x: 5, y: 3, w: 6, h: 4, c: RED },
+		] );
+		expect( getContentBounds( pixels ) ).toEqual( {
+			x: 5,
+			y: 3,
+			width: 6,
+			height: 4,
+		} );
+	} );
+
+	it( 'keeps light grey content on a white background', () => {
+		const pixels = makePixels( 20, 10, WHITE, [
+			{ x: 2, y: 2, w: 3, h: 3, c: [ 230, 230, 230, 255 ] },
+			{ x: 8, y: 4, w: 4, h: 4, c: RED },
+		] );
+		expect( getContentBounds( pixels ) ).toEqual( {
+			x: 2,
+			y: 2,
+			width: 10,
+			height: 6,
+		} );
+	} );
+
 	it( 'leaves an image alone when one corner is not background', () => {
 		const pixels = makePixels( 20, 10, WHITE, [
 			{ x: 5, y: 3, w: 4, h: 4, c: RED },

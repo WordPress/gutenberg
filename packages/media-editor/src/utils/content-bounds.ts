@@ -19,10 +19,12 @@ export interface PixelData {
 
 /**
  * The lowest value every RGB channel must reach for a pixel to count as
- * white background. JPEG compression leaves near-white noise in a white
- * background, so pure white alone would miss most of it.
+ * white background. JPEG compression rings around hard edges, leaving
+ * off-white pixels in a white background next to the content: measured
+ * down to 241 at quality 90, lower at lower quality. Very light content
+ * at the edge, such as a #f0f0f0 border, is read as background too.
  */
-const WHITE_THRESHOLD = 250;
+const WHITE_THRESHOLD = 235;
 
 type Background = 'transparent' | 'white';
 
