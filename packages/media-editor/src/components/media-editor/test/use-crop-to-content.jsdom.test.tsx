@@ -9,10 +9,13 @@ import { useCropToContent } from '../use-crop-to-content';
 import { MediaEditorStateProvider, useMediaEditor } from '../../../state';
 import { loadPixels, type PixelData } from '../../../utils/content-bounds';
 
-vi.mock( '../../../utils/content-bounds', async ( importOriginal ) => ( {
-	...( await importOriginal< object >() ),
-	loadPixels: vi.fn(),
-} ) );
+vi.mock(
+	import( '../../../utils/content-bounds' ),
+	async ( importOriginal ) => ( {
+		...( await importOriginal() ),
+		loadPixels: vi.fn(),
+	} )
+);
 
 type Rgba = [ number, number, number, number ];
 type Box = { x: number; y: number; width: number; height: number; c: Rgba };

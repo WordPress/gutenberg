@@ -6,7 +6,7 @@ import type { MediaEditorImageControlsProps } from '..';
 import { MediaEditorStateProvider, useMediaEditor } from '../../../state';
 import { useCropToContent } from '../../media-editor/use-crop-to-content';
 
-vi.mock( '../../media-editor/use-crop-to-content', () => ( {
+vi.mock( import( '../../media-editor/use-crop-to-content' ), () => ( {
 	useCropToContent: vi.fn( () => ( {
 		canCropToContent: false,
 		cropToContent: () => {},
