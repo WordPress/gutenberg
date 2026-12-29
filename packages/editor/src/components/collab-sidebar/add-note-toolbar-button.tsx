@@ -9,6 +9,7 @@ import { getUnregisteredTypeHandlerName } from '@wordpress/blocks';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { comment as commentIcon } from '@wordpress/icons';
 import { unlock } from '../../lock-unlock';
+import { getSeparatelySavedAncestor } from './utils/note-target';
 
 const { NoteIconToolbarSlotFill } = unlock( blockEditorPrivateApis );
 
@@ -32,7 +33,8 @@ function NoteToolbarButton( {
 					return (
 						isBlockValid( clientId ) &&
 						blockName !== 'core/freeform' &&
-						blockName !== getUnregisteredTypeHandlerName()
+						blockName !== getUnregisteredTypeHandlerName() &&
+						! getSeparatelySavedAncestor( select, clientId )
 					);
 				} ),
 				shortcut: select(

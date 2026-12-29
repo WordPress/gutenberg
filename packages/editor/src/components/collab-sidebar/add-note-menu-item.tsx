@@ -8,6 +8,7 @@ import { useSelect } from '@wordpress/data';
 import { getUnregisteredTypeHandlerName } from '@wordpress/blocks';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { unlock } from '../../lock-unlock';
+import { getSeparatelySavedAncestor } from './utils/note-target';
 
 const { NoteIconSlotFill } = unlock( blockEditorPrivateApis );
 
@@ -20,7 +21,7 @@ function NoteMenuItem( {
 	onClick: () => void;
 	isDistractionFree?: boolean;
 } ) {
-	const { isValid, isClassicBlock, shortcut } = useSelect(
+	const { isValid, isClassicBlock, savedByAncestor, shortcut } = useSelect(
 		( select ) => {
 			const { getBlockName, isBlockValid } = select( blockEditorStore );
 			return {
@@ -33,6 +34,11 @@ function NoteMenuItem( {
 				isClassicBlock: clientIds.some(
 					( clientId ) => getBlockName( clientId ) === 'core/freeform'
 				),
+				savedByAncestor: clientIds
+					.map( ( clientId ) =>
+						getSeparatelySavedAncestor( select, clientId )
+					)
+					.find( Boolean ),
 				shortcut: select(
 					keyboardShortcutsStore
 				).getShortcutRepresentation( 'core/editor/new-note' ),
@@ -45,7 +51,8 @@ function NoteMenuItem( {
 		return null;
 	}
 
-	const isDisabled = isDistractionFree || isClassicBlock;
+	const isDisabled =
+		isDistractionFree || isClassicBlock || !! savedByAncestor;
 
 	let infoText: string | undefined;
 
@@ -53,6 +60,10 @@ function NoteMenuItem( {
 		infoText = __( 'Notes are disabled in distraction free mode.' );
 	} else if ( isClassicBlock ) {
 		infoText = __( 'Convert to blocks to add notes.' );
+	} else if ( savedByAncestor === 'core/template-part' ) {
+		infoText = __( 'Edit the template part to add notes.' );
+	} else if ( savedByAncestor === 'core/navigation' ) {
+		infoText = __( 'Add notes to the Navigation block instead.' );
 	}
 
 	return (
