@@ -190,6 +190,13 @@ test.describe( 'Widgets Customizer', () => {
 		// Expect the inserter outer section to be found.
 		await expect( inserterHeading ).toBeVisible();
 
+		const inserter = page.locator( '.block-editor-inserter__menu' );
+		await expect( inserter.getByRole( 'tablist' ) ).toHaveCount( 0 );
+		await expect( inserter.getByRole( 'tabpanel' ) ).toHaveCount( 0 );
+		await expect(
+			inserter.getByRole( 'searchbox', { name: 'Search' } )
+		).toBeFocused();
+
 		// Expect to close the inserter outer section when pressing Escape.
 		await page.keyboard.press( 'Escape' );
 
