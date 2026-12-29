@@ -241,7 +241,7 @@ describe( 'feature-detection', () => {
 			expect( result.reason ).toContain( 'too slow' );
 		} );
 
-		it( 'returns not supported when CSP blocks blob workers', () => {
+		it( 'returns not supported when CSP blocks blob workers', async () => {
 			// Simulate CSP blocking blob URL workers by throwing a SecurityError.
 			global.Worker = class ThrowingWorker {
 				constructor() {
@@ -257,6 +257,7 @@ describe( 'feature-detection', () => {
 			expect( result.supported ).toBe( false );
 			expect( result.reason ).toContain( 'Content Security Policy' );
 			expect( result.reason ).toContain( 'worker-src' );
+			expect( await isWorkerBlocked() ).toBe( true );
 		} );
 
 		it( 'returns not supported once the browser reports that CSP blocked the worker', async () => {
@@ -275,6 +276,18 @@ describe( 'feature-detection', () => {
 			const result = detectClientSideMediaSupport();
 			expect( result.supported ).toBe( false );
 			expect( result.reason ).toContain( 'Content Security Policy' );
+		} );
+
+		it( 'checks the worker when nothing has checked support before', async () => {
+			global.Worker = class BlockedWorker {
+				onerror?: () => void;
+				constructor() {
+					setTimeout( () => this.onerror?.() );
+				}
+				terminate() {}
+			} as unknown as typeof Worker;
+
+			expect( await isWorkerBlocked() ).toBe( true );
 		} );
 
 		it( 'stays supported when the worker runs', async () => {

@@ -181,6 +181,7 @@ export function detectClientSideMediaSupport(): FeatureDetectionResult {
 				URL.revokeObjectURL( testUrl );
 			}
 		} catch {
+			workerBlocked = Promise.resolve( true );
 			cachedResult = blockedResult;
 			return cachedResult;
 		}
@@ -204,9 +205,12 @@ export function isClientSideMediaSupported(): boolean {
 /**
  * Resolves to whether the browser blocked the worker that processes images.
  *
- * @return Whether the worker is blocked. `false` if support was never checked.
+ * @return Whether the worker is blocked.
  */
 export function isWorkerBlocked(): Promise< boolean > {
+	// Starts the check when nothing else has, such as when a file is added to
+	// the upload store directly.
+	detectClientSideMediaSupport();
 	return workerBlocked;
 }
 
