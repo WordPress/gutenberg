@@ -400,8 +400,9 @@ export function BackgroundImagePanel( {
 		// theme padding) are not silently broken. Only add the class when a
 		// gradient is being set and the block relies on automatic
 		// serialization. Blocks that skip serialization handle their own
-		// background classes. Conversely, if the gradient is cleared and has-background was added
-		// during a previous migration, remove it so it does not linger.
+		// background classes. Conversely, if the gradient is cleared and
+		// has-background was added during a previous migration, remove it so
+		// it does not linger.
 		const hasNewGradient = !! newGradientSlug || !! newGradientValue;
 		const isTextGradient = 'text' === newStyle?.background?.backgroundClip;
 		if (
