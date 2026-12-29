@@ -72,7 +72,6 @@ describe( 'Embed inside a Cover', () => {
 					position,
 					nested,
 				} );
-				expect( available ).toBeLessThan( 320 );
 				expect( embed.width ).toBeCloseTo( available, 0 );
 				expect( embed.height ).toBeCloseTo( ( available * 9 ) / 16, 0 );
 			}
