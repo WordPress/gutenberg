@@ -113,7 +113,7 @@ When to use which prefix is a judgement call, but the general rule is that if yo
 
 #### Block registration functions
 
-Most Core functions that register or unregister a block type, pattern, pattern category, style, bindings source or template have no `wp_` prefix (`register_block_type()`, `register_block_pattern()`, `register_block_style()`, `register_block_bindings_source()`, `register_block_template()`), and a function that joins that family has to follow the same convention. Its name is what extenders write in their code, so it cannot be renamed when the function is merged into Core: it must be declared with its final name from the start, wrapped in a `function_exists()` check as described in [Avoiding duplicate declarations](#avoiding-duplicate-declarations).
+Most Core functions that register or unregister a block type, pattern, pattern category, style, bindings source or template have no `wp_` prefix (`register_block_type()`, `register_block_pattern()`, `register_block_style()`, `register_block_bindings_source()`, `register_block_template()`), and a function that joins that family has to follow the same convention. Plugins and themes call it by name, so it cannot be renamed when it is merged into Core. Declare it with its final name from the start, inside a `function_exists()` check as described in [Avoiding duplicate declarations](#avoiding-duplicate-declarations).
 
 ```php
 if ( ! function_exists( 'register_block_template' ) ) {
@@ -132,7 +132,7 @@ if ( ! function_exists( 'register_block_template' ) ) {
 
 The block template registration API was first added to the plugin as `wp_register_block_template()`, following the rules above, and had to be renamed to `register_block_template()` before it shipped in WordPress 6.7. See the discussion in [#61577](https://github.com/WordPress/gutenberg/pull/61577#issuecomment-2391640435) and the rename in [#65958](https://github.com/WordPress/gutenberg/pull/65958).
 
-The exception is about matching the existing Core API, not about registration functions in general. Other registration APIs in Core do use the prefix, for example `wp_register_script_module()`, `wp_register_font_collection()` and even `wp_register_block_types_from_metadata_collection()`, so check the naming of the closest existing Core function before choosing a name. Internal callbacks that register something, like the `wp_register_navigation_cpt()` example further down, are not public API and follow the general rules.
+This exception does not cover all registration functions. Others in Core use the prefix, for example `wp_register_script_module()`, `wp_register_font_collection()` and `wp_register_block_types_from_metadata_collection()`, so check the name of the closest existing Core function before choosing one. Internal callbacks that register something, like `wp_register_navigation_cpt()` in the example further down, are not public API and follow the general rules.
 
 #### When not to use plugin-specific prefixes/suffixes
 
