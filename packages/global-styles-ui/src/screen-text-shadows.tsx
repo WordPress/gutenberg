@@ -28,9 +28,14 @@ export default function ScreenTextShadows() {
 	);
 
 	const addCustomTextShadow = () => {
-		const index = getNewIndexFromPresets(
-			[ ...theme.presets, ...custom.presets ],
-			'custom-'
+		// Custom text shadows added before the `custom-` prefix use
+		// `text-shadow-N`, so skip their numbers too and keep the names unique.
+		const index = Math.max(
+			getNewIndexFromPresets(
+				[ ...theme.presets, ...custom.presets ],
+				'custom-'
+			),
+			getNewIndexFromPresets( custom.presets, 'text-shadow-' )
 		);
 		custom.setPresets( [
 			...custom.presets,

@@ -51,8 +51,10 @@
 	inset-inline: 39px;
 	border-top: var(--wp-components-border-box-visualizer-top);
 	border-bottom: var(--wp-components-border-box-visualizer-bottom);
-	border-inline-start: var(--wp-components-border-box-visualizer-start);
-	border-inline-end: var(--wp-components-border-box-visualizer-end);
+	/* stylelint-disable-next-line logical-css/require-logical-properties -- Border values are physical sides. */
+	border-left: var(--wp-components-border-box-visualizer-left);
+	/* stylelint-disable-next-line logical-css/require-logical-properties -- Border values are physical sides. */
+	border-right: var(--wp-components-border-box-visualizer-right);
 }
 
 .split-controls {

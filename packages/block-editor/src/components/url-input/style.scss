@@ -102,7 +102,9 @@ $input-size: 300px;
 
 .block-editor-url-input__button-modal {
 	box-shadow: var(--wpds-shadow-outer-xs);
-	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	// The shadow token draws the edge. The border is transparent, so it only
+	// shows in forced-colors mode, which draws it in `CanvasText`.
+	border: var(--wpds-border-width-xs) solid transparent;
 	background: var(--wpds-color-background-surface-neutral-strong);
 }
 

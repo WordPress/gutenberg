@@ -67,21 +67,6 @@ export function useHasBackgroundPanel( settings: StyleSettings | undefined ) {
 }
 
 /**
- * Checks if there is a current value in the background size block support
- * attributes. Background size values include background size as well
- * as background position.
- *
- * @param style Style attribute.
- * @return Whether the block has a background size value set.
- */
-export function hasBackgroundSizeValue( style: PanelStyle | undefined ) {
-	return (
-		style?.background?.backgroundPosition !== undefined ||
-		style?.background?.backgroundSize !== undefined
-	);
-}
-
-/**
  * Returns the `background-clip` values a theme allows.
  *
  * @param settings Block settings.

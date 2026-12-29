@@ -9,7 +9,7 @@ const getInspectorSectionId = ( sidebarId: string ) =>
 export default function getSidebarSection() {
 	const {
 		wp: { customize },
-	} = window as unknown as CustomizeWindow;
+	} = window as CustomizeWindow;
 
 	const reduceMotionMediaQuery = window.matchMedia(
 		'(prefers-reduced-motion: reduce)'

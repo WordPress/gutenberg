@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { hasBlockSupport, getBlockSupport } from '@wordpress/blocks';
+import { getBlockSupport } from '@wordpress/blocks';
 import type { BlockType } from '@wordpress/blocks';
 import { __experimentalHasSplitBorders as hasSplitBorders } from '@wordpress/components';
 import { useCallback, useMemo } from '@wordpress/element';
@@ -281,39 +281,6 @@ export function hasBorderSupport(
 	}
 
 	return !! support?.[ feature ];
-}
-
-/**
- * Determine whether there is block support for shadow properties.
- *
- * @param blockName Block name.
- *
- * @return Whether there is support.
- */
-export function hasShadowSupport( blockName: string | BlockType ) {
-	return hasBlockSupport( blockName, SHADOW_SUPPORT_KEY );
-}
-
-/**
- * Returns a new style object where the specified border attribute has been
- * removed.
- *
- * @param style     Styles from block attributes.
- * @param attribute The border style attribute to clear.
- *
- * @return Style object with the specified attribute removed.
- */
-export function removeBorderAttribute(
-	style: PanelStyle | undefined,
-	attribute: string
-) {
-	return cleanEmptyObject( {
-		...style,
-		border: {
-			...style?.border,
-			[ attribute ]: undefined,
-		},
-	} );
 }
 
 /**

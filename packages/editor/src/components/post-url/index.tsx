@@ -12,7 +12,6 @@ import {
 } from '@wordpress/components';
 import { store as noticesStore } from '@wordpress/notices';
 import { copy } from '@wordpress/icons';
-import { store as coreStore } from '@wordpress/core-data';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
 import { Link } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
@@ -42,8 +41,6 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 		permalink,
 	} = useSelect( ( select ) => {
 		const post = select( editorStore ).getCurrentPost();
-		const postTypeSlug = select( editorStore ).getCurrentPostType();
-		const postType = select( coreStore ).getPostType( postTypeSlug! );
 		const permalinkParts = select( editorStore ).getPermalinkParts();
 		const hasPublishAction = post._links?.[ 'wp:action-publish' ] ?? false;
 
@@ -53,7 +50,6 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 			postSlug: safeDecodeURIComponent(
 				select( editorStore ).getEditedPostSlug()
 			),
-			viewPostLabel: postType?.labels?.view_item,
 			postId: post.id,
 			postLink: post.link!,
 			permalinkPrefix: permalinkParts?.prefix,

@@ -216,6 +216,10 @@ export function getGalleryResponsiveCSS(
 				css += getImageCropCSS( selector, viewportStyle.imageCrop );
 			}
 
+			if ( typeof viewportStyle.gridImageCrop === 'boolean' ) {
+				css += `${ getGallerySelector( selector ) }:where(.is-layout-grid){--wp--gallery-grid-image-crop:${ viewportStyle.gridImageCrop } !important;}`;
+			}
+
 			if ( isValidGalleryAspectRatio( viewportStyle.aspectRatio ) ) {
 				css += getAspectRatioCSS( selector, viewportStyle.aspectRatio );
 			}

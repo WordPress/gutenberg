@@ -1,7 +1,6 @@
 == Changelog ==
 
-= 24.7.0-rc.1 =
-
+= 24.7.0 =
 
 ## Changelog
 
@@ -598,6 +597,8 @@ The following PRs were merged by first-time contributors:
 The following contributors merged PRs in this release:
 
 @aaronrobertshaw @adamsilverstein @aduth @alienxviking @andrewserong @bjhomer @ChetanChekuri @ciampo @CookieDarb @crstauf @DANNER5472 @deepakpra @desrosj @dhananjaykuber @dhruvikpatel18 @DHrymajllo @dilipom13 @draganescu @drewmt @ellatrix @faisalahammad @getdave @hassanhere99 @hbhalodia @himanshupathak95 @hmbashar @HrithikDalal @huzaifaalmesbah @im3dabasia @jameskoster @jasmussen @jeryj @jigneshbhavani @jorgefilipecosta @jsnajdr @juanfra @Kgupta62 @lazerg @LiamSarsfield @louwie17 @lucatume @luisherranz @MaggieCabrera @maheshbohara @Malayt04 @Mamaduka @manzoorwanijk @maulikpaddhariya @Mayank-Tripathi32 @megane9988 @mikachan @mirka @natachaaaaa @ndiego @noruzzamans @NoumaanAhamed @ntsekouras @oandregal @Pathan-Amaankhan @pratik-londhe4 @R1shabh-Gupta @ramonjd @Razepriv @SainathPoojary @salvatorecorsi @saranshsinhaa @sarthaknagoshe2002 @scruffian @seths10 @shimotmk @simison @sirreal @StevQuiro @Sukhendu2002 @Swanand01 @swissspidy @t-hamano @tellthemachines @xavier-lc @yashjawale
+
+
 
 
 = 24.6.0 =

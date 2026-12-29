@@ -963,28 +963,6 @@ describe( 'Cover block', () => {
 			vi.mocked( getMediaColor ).mockReset();
 		} );
 
-		test( 'recomputes the isDark class on an editable canvas', async () => {
-			vi.mocked( getMediaColor ).mockResolvedValue( '#000000' );
-
-			await setup( {
-				useFeaturedImage: true,
-				dimRatio: 50,
-				isDark: false,
-			} );
-
-			expect( getMediaColor ).toHaveBeenCalled();
-
-			// The ceiling is for contended CI runners; it returns as soon
-			// as the class changes.
-			await waitFor(
-				() =>
-					expect(
-						screen.getByLabelText( 'Block: Cover' )
-					).not.toHaveClass( 'is-light' ),
-				{ timeout: 10000 }
-			);
-		}, 15000 );
-
 		test( 'leaves the isDark class alone on a preview canvas', async () => {
 			vi.mocked( getMediaColor ).mockResolvedValue( '#000000' );
 

@@ -1,5 +1,4 @@
 export {
-	getFieldType,
 	registerFieldType,
 	resolveFields,
 	unregisterFieldType,

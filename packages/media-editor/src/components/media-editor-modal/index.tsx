@@ -171,5 +171,3 @@ export function MediaEditorModal( {
 		/>
 	);
 }
-
-export default MediaEditorModal;

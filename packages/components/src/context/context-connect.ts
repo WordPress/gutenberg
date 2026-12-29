@@ -102,7 +102,7 @@ function _contextConnect<
  * @param Component The component to retrieve a namespace from.
  * @return The connected namespaces.
  */
-export function getConnectNamespace(
+function getConnectNamespace(
 	Component: ReactElement | number | string | undefined | {}
 ): string[] {
 	if ( ! Component ) {
