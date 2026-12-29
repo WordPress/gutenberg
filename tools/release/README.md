@@ -77,3 +77,13 @@ node tools/release/version-plan.mts /path/to/disposable-checkout prepatch next.v
 ```
 
 The updates are left unstaged for comparison with `lerna version`. While it runs, `--apply` holds `version-plan.lock` in the Git directory; if a killed run leaves the lock behind, discard the checkout's changes and delete the lock before applying again. Use the release CLI for publication.
+
+## Pack a prepared release
+
+`packPackages` in `pack-packages.mts` takes a clean publishing checkout at the prepared commit, the exact name and version of each package still missing from the registry, and an output directory. Install the publishing branch's dependencies with its release toolchain before calling it. Supply an output directory outside the publishing checkout.
+
+The packer runs the publishing branch's `prepublish`, `prepare`, `prepublishOnly`, `prepack` and `postpack` hooks where present, including the root build. It uses npm's file selection and preserves each package's license or includes the root license. It temporarily converts directory links such as `file:../icons` and `../icons` in runtime, optional and peer fields to caret ranges for the prepared workspace versions. A runtime or optional dependency on a workspace package must be such a link. The packer rejects any other specifier there, where Lerna publishes a registry range raised to `^<local version>`. Peer ranges on workspace packages and packed development dependencies retain their committed values. The archive manifest records the prepared commit as `gitHead`.
+
+The function restores the package manifests and removes temporary licenses after packing. It returns absolute tarball paths and SHA-512 integrity values after validating every archive. An empty package list returns immediately. Use the release CLI for production publication.
+
+To stop packing, pass `{ signal }` with an `AbortSignal` as the fifth argument. The packer then leaves process signals to the caller. Abort the signal on an interrupt so that the packer restores the checkout before the process exits. Without a signal, the packer stops on SIGINT, SIGTERM, SIGHUP and SIGQUIT and removes its listeners before it returns. In both cases it restores the checkout, discards the staged archives and rejects with an `Error`. After a process signal, the error's `cause` is the signal name, and the caller chooses how the process exits. A process that ends without the restore, for example after SIGKILL, leaves the rewritten manifests and copied licenses in the checkout. The next run refuses the checkout and lists the changed paths.
