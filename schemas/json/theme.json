@@ -272,6 +272,7 @@
 										"type": "string"
 									}
 								},
+								"required": [ "name", "slug", "size" ],
 								"additionalProperties": false
 							}
 						}
@@ -460,7 +461,8 @@
 										"description": "Aspect ratio expressed as a division or decimal.",
 										"type": "string"
 									}
-								}
+								},
+								"required": [ "name", "slug", "ratio" ]
 							}
 						},
 						"height": {
@@ -502,6 +504,7 @@
 										"type": "string"
 									}
 								},
+								"required": [ "name", "slug", "size" ],
 								"additionalProperties": false
 							}
 						}
@@ -707,6 +710,7 @@
 										"type": "string"
 									}
 								},
+								"required": [ "name", "slug", "size" ],
 								"additionalProperties": false
 							}
 						},
