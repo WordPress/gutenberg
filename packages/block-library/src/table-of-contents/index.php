@@ -202,6 +202,8 @@ function block_core_table_of_contents_normalize_heading_context( $content, $cont
 /**
  * Collects heading data from block content.
  *
+ * Headings in blocks omitted from the published content are left out.
+ *
  * @param string $content   Block content to scan.
  * @param int    $max_level Maximum heading level to include.
  * @param array  $context   Heading resolution context.
@@ -218,12 +220,36 @@ function block_core_table_of_contents_get_headings_from_content( $content, $max_
 	$headings  = array();
 	$processor = new WP_Block_Processor( $content );
 
+	$may_have_hidden_blocks = str_contains( $content, 'blockVisibility' );
+	$hidden_block_depth     = null;
+
 	while ( $processor->next_block() ) {
 		$block_type = $processor->get_block_type();
 
 		if ( 'core/nextpage' === $block_type ) {
 			++$context['current_page'];
 			continue;
+		}
+
+		// Skip the inner blocks of a block omitted from the published content.
+		if ( null !== $hidden_block_depth ) {
+			if ( $processor->get_depth() > $hidden_block_depth ) {
+				continue;
+			}
+			$hidden_block_depth = null;
+		}
+
+		// Matches the block visibility support, which omits a registered block
+		// and leaves an unregistered one in place.
+		if ( $may_have_hidden_blocks ) {
+			$attributes = $processor->allocate_and_return_parsed_attributes();
+			if (
+				false === ( $attributes['metadata']['blockVisibility'] ?? null ) &&
+				WP_Block_Type_Registry::get_instance()->is_registered( $block_type )
+			) {
+				$hidden_block_depth = $processor->get_depth();
+				continue;
+			}
 		}
 
 		// `only_include_current_page` is the normalized form of the block's

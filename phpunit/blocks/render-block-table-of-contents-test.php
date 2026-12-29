@@ -134,6 +134,91 @@ class Tests_Blocks_Render_Table_Of_Contents_Test extends WP_UnitTestCase {
 	/**
 	 * @covers ::gutenberg_block_core_table_of_contents_render
 	 */
+	public function test_render_omits_headings_in_blocks_hidden_from_published_content() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => implode(
+					"\n",
+					array(
+						$this->table_of_contents_block(),
+						$this->heading_block( 'Hidden heading', 'hidden-heading', 2, array( 'blockVisibility' => false ) ),
+						$this->group_block(
+							array( 'blockVisibility' => false ),
+							$this->heading_block( 'Heading in hidden group', 'heading-in-hidden-group' )
+						),
+						$this->heading_block( 'Public section', 'public-section' ),
+					)
+				),
+			)
+		);
+
+		$nav = $this->get_table_of_contents_html( $this->render_post_content( $post_id ) );
+
+		$this->assertStringContainsString(
+			'<ol><li><a class="wp-block-table-of-contents__entry" href="#public-section">Public section</a></li></ol>',
+			$nav
+		);
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_table_of_contents_render
+	 */
+	public function test_render_keeps_headings_in_blocks_hidden_on_some_viewports() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => implode(
+					"\n",
+					array(
+						$this->table_of_contents_block(),
+						$this->group_block(
+							array( 'blockVisibility' => array( 'viewport' => array( 'mobile' => false ) ) ),
+							$this->heading_block( 'Desktop section', 'desktop-section' )
+						),
+					)
+				),
+			)
+		);
+
+		$nav = $this->get_table_of_contents_html( $this->render_post_content( $post_id ) );
+
+		$this->assertStringContainsString(
+			'<a class="wp-block-table-of-contents__entry" href="#desktop-section">Desktop section</a>',
+			$nav
+		);
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_table_of_contents_render
+	 */
+	public function test_render_keeps_headings_in_unregistered_hidden_blocks() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => implode(
+					"\n",
+					array(
+						$this->table_of_contents_block(),
+						'<!-- wp:test/unregistered {"metadata":{"blockVisibility":false}} --><div>'
+						. $this->heading_block( 'Unregistered section', 'unregistered-section' )
+						. '</div><!-- /wp:test/unregistered -->',
+					)
+				),
+			)
+		);
+
+		$nav = $this->get_table_of_contents_html( $this->render_post_content( $post_id ) );
+
+		$this->assertStringContainsString(
+			'<a class="wp-block-table-of-contents__entry" href="#unregistered-section">Unregistered section</a>',
+			$nav
+		);
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_table_of_contents_render
+	 */
 	public function test_render_uses_a_span_for_unanchored_headings() {
 		$post_id = self::factory()->post->create(
 			array(
@@ -354,12 +439,15 @@ class Tests_Blocks_Render_Table_Of_Contents_Test extends WP_UnitTestCase {
 		return '<!-- wp:table-of-contents' . $serialized_attributes . ' -->' . $content . '<!-- /wp:table-of-contents -->';
 	}
 
-	private function heading_block( $content, $anchor = '', $level = 2 ) {
+	private function heading_block( $content, $anchor = '', $level = 2, $metadata = array() ) {
 		$attributes = array(
 			'level' => $level,
 		);
 		if ( '' !== $anchor ) {
 			$attributes['anchor'] = $anchor;
+		}
+		if ( ! empty( $metadata ) ) {
+			$attributes['metadata'] = $metadata;
 		}
 
 		$id = '' === $anchor ? '' : ' id="' . esc_attr( $anchor ) . '"';
@@ -370,6 +458,14 @@ class Tests_Blocks_Render_Table_Of_Contents_Test extends WP_UnitTestCase {
 			$level,
 			$id,
 			esc_html( $content )
+		);
+	}
+
+	private function group_block( $metadata, $inner_blocks ) {
+		return sprintf(
+			'<!-- wp:group %1$s --><div class="wp-block-group">%2$s</div><!-- /wp:group -->',
+			wp_json_encode( array( 'metadata' => $metadata ) ),
+			$inner_blocks
 		);
 	}
 
