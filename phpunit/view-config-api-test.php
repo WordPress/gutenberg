@@ -4,7 +4,7 @@
  *
  * @package gutenberg
  *
- * @covers ::gutenberg_get_entity_view_config
+ * @covers ::wp_get_entity_view_config
  */
 class Tests_View_Config_API extends WP_UnitTestCase {
 
@@ -100,7 +100,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			register_post_type( $post_type );
 		}
 
-		$config = gutenberg_get_entity_view_config( 'postType', $post_type );
+		$config = wp_get_entity_view_config( 'postType', $post_type );
 
 		foreach ( array( 'status', 'discussion' ) as $group ) {
 			$field = $this->get_form_field( $config, $group );
@@ -142,7 +142,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * @param string $post_type The post type.
 	 */
 	public function test_own_form_post_types_do_not_get_default_groups( $post_type ) {
-		$config = gutenberg_get_entity_view_config( 'postType', $post_type );
+		$config = wp_get_entity_view_config( 'postType', $post_type );
 
 		$this->assertNull( $this->get_form_field( $config, 'status' ) );
 		$this->assertNull( $this->get_form_field( $config, 'discussion' ) );
@@ -175,7 +175,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			register_post_type( $post_type );
 		}
 
-		$config = gutenberg_get_entity_view_config( 'postType', $post_type );
+		$config = wp_get_entity_view_config( 'postType', $post_type );
 
 		$this->assertSame(
 			array(
@@ -214,7 +214,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * @param string $post_type The post type.
 	 */
 	public function test_excerpt_layout_is_not_appended_to_own_forms( $post_type ) {
-		$config = gutenberg_get_entity_view_config( 'postType', $post_type );
+		$config = wp_get_entity_view_config( 'postType', $post_type );
 
 		$this->assertNull( $this->get_form_field( $config, 'excerpt' ) );
 	}
@@ -237,7 +237,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * the description is empty, like the excerpt of posts and patterns.
 	 */
 	public function test_wp_template_description_layout_shows_placeholder_if_empty() {
-		$config = gutenberg_get_entity_view_config( 'postType', 'wp_template' );
+		$config = wp_get_entity_view_config( 'postType', 'wp_template' );
 
 		$this->assertSame(
 			array(
@@ -262,7 +262,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			register_post_type( $post_type );
 		}
 
-		$config = gutenberg_get_entity_view_config( 'postType', $post_type );
+		$config = wp_get_entity_view_config( 'postType', $post_type );
 
 		$this->assertSame(
 			array(
@@ -304,7 +304,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			register_post_type( $post_type );
 		}
 
-		$config = gutenberg_get_entity_view_config( 'postType', $post_type );
+		$config = wp_get_entity_view_config( 'postType', $post_type );
 
 		$this->assertSame(
 			array(
@@ -328,7 +328,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * @param string $post_type The post type.
 	 */
 	public function test_date_summary_is_not_applied_to_own_forms( $post_type ) {
-		$config = gutenberg_get_entity_view_config( 'postType', $post_type );
+		$config = wp_get_entity_view_config( 'postType', $post_type );
 		$date   = $this->get_form_field( $config, 'date' );
 
 		$this->assertTrue( null === $date || ! isset( $date['layout']['summary'] ) );
@@ -343,7 +343,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * @param string $post_type The post type.
 	 */
 	public function test_author_layout_is_not_appended_to_own_forms( $post_type ) {
-		$config = gutenberg_get_entity_view_config( 'postType', $post_type );
+		$config = wp_get_entity_view_config( 'postType', $post_type );
 
 		$this->assertNotContains( 'author', $config['form']['fields'] );
 		$this->assertNull( $this->get_form_field( $config, 'author' ) );
@@ -367,7 +367,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * editable fields in a regular layout, then the rest in panels.
 	 */
 	public function test_attachment_form() {
-		$config = gutenberg_get_entity_view_config( 'postType', 'attachment' );
+		$config = wp_get_entity_view_config( 'postType', 'attachment' );
 
 		$this->assertSame( array( 'type' => 'panel' ), $config['form']['layout'] );
 
@@ -416,7 +416,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * keeping its slug, and the table aligns the author column to the start.
 	 */
 	public function test_wp_block_site_patterns_view_and_author_alignment() {
-		$config = gutenberg_get_entity_view_config( 'postType', 'wp_block' );
+		$config = wp_get_entity_view_config( 'postType', 'wp_block' );
 
 		$this->assertSame(
 			array( 'all-patterns', 'my-patterns' ),
@@ -433,10 +433,22 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The `wp_block` form shows the status before the sync status.
+	 */
+	public function test_wp_block_form_shows_the_status_before_the_sync_status() {
+		$config = wp_get_entity_view_config( 'postType', 'wp_block' );
+
+		$this->assertSame(
+			array( 'status', 'sync-status', 'revisions' ),
+			array_slice( $config['form']['fields'], -3 )
+		);
+	}
+
+	/**
 	 * The default configuration exposes the documented shape for an unknown entity.
 	 */
 	public function test_default_config_for_unknown_entity() {
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		$this->assertIsArray( $config );
 		$this->assertSameSets( self::CONFIG_KEYS, array_keys( $config ) );
@@ -450,7 +462,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * The base "all items" view falls back to a generic title for an unknown post type.
 	 */
 	public function test_view_list_falls_back_to_generic_all_items_title() {
-		$config = gutenberg_get_entity_view_config( 'postType', 'does_not_exist' );
+		$config = wp_get_entity_view_config( 'postType', 'does_not_exist' );
 
 		$this->assertCount( 1, $config['view_list'] );
 		$this->assertSame( 'all', $config['view_list'][0]['slug'] );
@@ -470,7 +482,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			)
 		);
 
-		$config = gutenberg_get_entity_view_config( 'postType', 'view_config_cpt' );
+		$config = wp_get_entity_view_config( 'postType', 'view_config_cpt' );
 
 		$this->assertSame( 'All Custom Things', $config['view_list'][0]['title'] );
 
@@ -494,9 +506,9 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			2
 		);
 
-		gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
-		$this->assertInstanceOf( 'Gutenberg_View_Config_Data', $received_data );
+		$this->assertInstanceOf( 'WP_View_Config_Data', $received_data );
 		$this->assertSame(
 			array(
 				'kind' => 'custom_kind',
@@ -519,7 +531,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			}
 		);
 
-		gutenberg_get_entity_view_config( 'postType', 'Unregistered_CPT' );
+		wp_get_entity_view_config( 'postType', 'Unregistered_CPT' );
 
 		$this->assertTrue( $called );
 		$this->assertSame(
@@ -542,13 +554,13 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			}
 		);
 
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		$this->assertSame( 'grid', $config['default_view']['type'] );
 	}
 
 	/**
-	 * Successive filters share the same Gutenberg_View_Config_Data instance, so
+	 * Successive filters share the same WP_View_Config_Data instance, so
 	 * their effects compose: a later filter can add a form field to a group that
 	 * an earlier one defined.
 	 */
@@ -592,7 +604,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			11
 		);
 
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		$this->assertSame(
 			array( 'comment_status', 'ping_status' ),
@@ -606,7 +618,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 	 * from the defaults.
 	 */
 	public function test_filter_data_normalized() {
-		$this->setExpectedIncorrectUsage( 'Gutenberg_View_Config_Data::set' );
+		$this->setExpectedIncorrectUsage( 'WP_View_Config_Data::set' );
 
 		add_filter(
 			'get_entity_view_config_custom_kind_custom_name',
@@ -623,7 +635,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			2
 		);
 
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		// Undocumented key dropped; shape is exactly the documented keys.
 		$this->assertSameSets( self::CONFIG_KEYS, array_keys( $config ) );
@@ -647,7 +659,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			}
 		);
 
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		$this->assertSame( self::DEFAULT_VIEW, $config['default_view'] );
 	}
@@ -667,7 +679,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			}
 		);
 
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		$this->assertSame(
 			array( 'author', 'status', 'title' ),
@@ -690,7 +702,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			}
 		);
 
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		$this->assertSame(
 			array( 'title' ),
@@ -722,7 +734,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			}
 		);
 
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		$this->assertSame(
 			array( 'author' ),
@@ -748,7 +760,7 @@ class Tests_View_Config_API extends WP_UnitTestCase {
 			}
 		);
 
-		$config = gutenberg_get_entity_view_config( 'custom_kind', 'custom_name' );
+		$config = wp_get_entity_view_config( 'custom_kind', 'custom_name' );
 
 		$this->assertSame(
 			array(

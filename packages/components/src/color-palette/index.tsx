@@ -1,7 +1,4 @@
 import type { ForwardedRef } from 'react';
-import { colord, extend } from 'colord';
-import namesPlugin from 'colord/plugins/names';
-import a11yPlugin from 'colord/plugins/a11y';
 import clsx from 'clsx';
 import { useInstanceId } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
@@ -34,8 +31,6 @@ import {
 	normalizeColorValue,
 } from './utils';
 
-extend( [ namesPlugin, a11yPlugin ] );
-
 function SinglePalette( {
 	className,
 	clearColor,
@@ -48,7 +43,6 @@ function SinglePalette( {
 }: SinglePaletteProps ) {
 	const colorOptions = useMemo( () => {
 		return colors.map( ( { color, name, slug }, index ) => {
-			const colordColor = colord( color );
 			// When a non-empty selectedSlug is provided, selection is decided
 			// strictly by slug — entries without a slug or with a different slug
 			// are not selected, even when their color value matches `value`.
@@ -63,17 +57,6 @@ function SinglePalette( {
 				<CircularOptionPicker.Option
 					key={ slug ?? `${ color }-${ index }` }
 					isSelected={ isSelected }
-					selectedIconProps={
-						isSelected
-							? {
-									color:
-										colordColor.contrast() >
-										colordColor.contrast( '#000' )
-											? '#fff'
-											: '#000',
-								}
-							: {}
-					}
 					tooltipText={
 						name ||
 						// translators: %s: color hex code e.g: "#f00".

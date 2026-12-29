@@ -26,7 +26,6 @@ import {
 } from '../../store/constants';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-import { WELCOME_GUIDE_MODAL_NAME } from './use-register-welcome-guide';
 
 const { getPopulatedCategories, searchItems } = unlock(
 	blockEditorPrivateApis
@@ -331,9 +330,9 @@ export default function StartPageOptions() {
 				postId: getCurrentPostId(),
 				// Read reactively so that dismissing the guide re-renders this
 				// component and shows the queued modal.
-				isWelcomeGuideActive: select( interfaceStore ).isModalActive(
-					WELCOME_GUIDE_MODAL_NAME
-				),
+				isWelcomeGuideActive: unlock(
+					select( editorStore )
+				).isWelcomeGuideOpen(),
 				enabled:
 					choosePatternModalEnabled &&
 					ATTACHMENT_POST_TYPE !== currentPostType &&

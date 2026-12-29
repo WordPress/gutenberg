@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   Remove the `url-loader` dependency from the default webpack configuration ([#88214](https://github.com/WordPress/gutenberg/pull/88214)).
+
 ## 38.0.0 (2026-12-16)
 
 ### Breaking Changes
@@ -15,6 +19,7 @@
 ### Bug Fixes
 
 -   `test-e2e`: Find tests in the project's `specs` folder when no Playwright config is provided ([#87484](https://github.com/WordPress/gutenberg/pull/87484)).
+-   `--blocks-manifest`: Wait for the manifest to be written before the compilation ends, and report a failure to generate it as a compilation error, so `build` no longer exits 0 with a missing or stale manifest ([#87194](https://github.com/WordPress/gutenberg/pull/87194)).
 
 ## 37.3.0 (2026-12-02)
 

@@ -495,7 +495,7 @@ class WP_Block_Supports_Background_Test extends WP_UnitTestCase {
 	 * Tests that background gradients using functions beyond rgb()/rgba(), and
 	 * gradients combined with a url() image, survive KSES sanitization.
 	 *
-	 * @covers ::gutenberg_allow_extended_gradient_backgrounds
+	 * @covers ::safecss_filter_attr
 	 *
 	 * @dataProvider data_background_gradient_values_pass_kses
 	 *
