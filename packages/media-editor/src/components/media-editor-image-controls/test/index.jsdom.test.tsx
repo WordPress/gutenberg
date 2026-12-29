@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react';
 import { useEffect, useState } from '@wordpress/element';
 import MediaEditorImageControls from '..';
 import type { MediaEditorImageControlsProps } from '..';
@@ -130,7 +136,7 @@ describe( 'MediaEditorImageControls', () => {
 			screen.getByRole( 'button', { name: 'Aspect ratio' } )
 		);
 		fireEvent.click(
-			screen.getByRole( 'menuitemradio', { name: 'Square (1:1)' } )
+			screen.getByRole( 'menuitemradio', { name: 'Square - 1:1' } )
 		);
 
 		await waitFor( () =>
@@ -138,6 +144,34 @@ describe( 'MediaEditorImageControls', () => {
 				screen.getByTestId( 'current-aspect-ratio' )
 			).toHaveTextContent( '1' )
 		);
+	} );
+
+	it( 'groups the aspect ratios by orientation, after those that have none', () => {
+		setup( {
+			showAspectRatioControl: true,
+			aspectRatioPresets: [
+				{ label: 'Wide', value: 16 / 9 },
+				{ label: 'Tall', value: 9 / 16 },
+				{ label: 'Square', value: 1 },
+			],
+		} );
+
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Aspect ratio' } )
+		);
+
+		const getLabels = ( groupName: string ) =>
+			within( screen.getByRole( 'group', { name: groupName } ) )
+				.getAllByRole( 'menuitemradio' )
+				.map( ( item ) => item.textContent );
+
+		expect( getLabels( 'Aspect ratio' ) ).toEqual( [
+			'Free',
+			'Original',
+			'Square',
+		] );
+		expect( getLabels( 'Landscape' ) ).toEqual( [ 'Wide' ] );
+		expect( getLabels( 'Portrait' ) ).toEqual( [ 'Tall' ] );
 	} );
 
 	it( 'ignores an aspect ratio chosen from a menu left open when disabled', async () => {
@@ -165,7 +199,7 @@ describe( 'MediaEditorImageControls', () => {
 		// the items have to refuse the change themselves.
 		fireEvent.click( screen.getByRole( 'button', { name: 'lock' } ) );
 		fireEvent.click(
-			screen.getByRole( 'menuitemradio', { name: 'Square (1:1)' } )
+			screen.getByRole( 'menuitemradio', { name: 'Square - 1:1' } )
 		);
 
 		await waitFor( () =>

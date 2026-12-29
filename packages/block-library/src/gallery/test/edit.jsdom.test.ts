@@ -54,6 +54,7 @@ const ASPECT_RATIO_SETTINGS = {
 				default: [
 					{ name: 'Square - 1:1', slug: 'square', ratio: '1' },
 					{ name: 'Wide - 16:9', slug: '16-9', ratio: '16/9' },
+					{ name: 'Tall - 9:16', slug: '9-16', ratio: '9/16' },
 				],
 				theme: [ { name: 'Avatar', slug: 'avatar', ratio: '1' } ],
 			},
@@ -320,6 +321,82 @@ describe( 'Gallery block', () => {
 			expect(
 				await screen.findByRole( 'option', { name: 'Original' } )
 			).not.toHaveAttribute( 'aria-disabled' );
+		} );
+
+		test( 'groups the ratios by orientation, after those that have none', async () => {
+			// 4/3 is not offered, so it stays first as unavailable instead of
+			// joining the landscape ratios.
+			await setup(
+				createGallery( { aspectRatio: '4/3' } ),
+				ASPECT_RATIO_SETTINGS
+			);
+			await selectBlock( 'Block: Gallery' );
+			await userEvent.click(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			);
+
+			const toLabels = ( options: HTMLElement[] ) =>
+				options.map( ( option ) => option.textContent );
+			const landscape = await screen.findByRole( 'group', {
+				name: 'Landscape',
+			} );
+			const portrait = screen.getByRole( 'group', { name: 'Portrait' } );
+
+			expect(
+				toLabels( within( landscape ).getAllByRole( 'option' ) )
+			).toEqual( [ 'Wide - 16:9' ] );
+			expect(
+				toLabels( within( portrait ).getAllByRole( 'option' ) )
+			).toEqual( [ 'Tall - 9:16' ] );
+			expect(
+				toLabels(
+					within( screen.getByRole( 'listbox' ) ).getAllByRole(
+						'option'
+					)
+				)
+			).toEqual( [
+				'4/3 (unavailable)',
+				'Original',
+				'Square - 1:1',
+				'Avatar',
+				'Wide - 16:9',
+				'Tall - 9:16',
+			] );
+		} );
+
+		test( 'lists a theme ratio that is not a string with those that have no orientation', async () => {
+			const { dimensions } = ASPECT_RATIO_SETTINGS.__experimentalFeatures;
+			await setup( createGallery(), {
+				__experimentalFeatures: {
+					dimensions: {
+						...dimensions,
+						aspectRatios: {
+							...dimensions.aspectRatios,
+							theme: [
+								{ name: 'Number', slug: 'number', ratio: 1.5 },
+								{ name: 'No ratio', slug: 'no-ratio' },
+							],
+						},
+					},
+				},
+			} );
+			await selectBlock( 'Block: Gallery' );
+			await userEvent.click(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			);
+
+			expect(
+				within( await screen.findByRole( 'listbox' ) )
+					.getAllByRole( 'option' )
+					.map( ( option ) => option.textContent )
+			).toEqual( [
+				'Original',
+				'Square - 1:1',
+				'Number',
+				'No ratio',
+				'Wide - 16:9',
+				'Tall - 9:16',
+			] );
 		} );
 
 		test( 'keeps the control for a saved ratio when no ratios are offered', async () => {

@@ -14,6 +14,7 @@
 -   Search: Stop registering the legacy `width` and `widthUnit` attributes ([#89074](https://github.com/WordPress/gutenberg/pull/89074)).
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 -   Query Pagination: Run the `paginate_links` filter on the Next Page and Previous Page links of a custom query, like the Page Numbers block ([#89112](https://github.com/WordPress/gutenberg/pull/89112)).
+-   Gallery: Group the aspect ratio options under "Landscape" and "Portrait" headings, after "Original" and square ratios ([#89154](https://github.com/WordPress/gutenberg/pull/89154)).
 
 ### Bug Fixes
 

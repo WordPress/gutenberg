@@ -242,7 +242,7 @@ describe( 'Restore original', () => {
 				screen.getByRole( 'combobox', { name: 'Aspect ratio' } )
 			);
 			await userEvent.click(
-				await screen.findByRole( 'option', { name: 'Square (1:1)' } )
+				await screen.findByRole( 'option', { name: 'Square - 1:1' } )
 			);
 		}
 

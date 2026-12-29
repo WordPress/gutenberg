@@ -3,6 +3,7 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
 } from '@wordpress/ui';
+import { Fragment } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import {
 	aspectRatio as aspectRatioIcon,
@@ -15,7 +16,10 @@ import {
 	plus,
 } from '@wordpress/icons';
 import { useMediaEditor } from '../../state';
-import type { AspectRatioPreset } from '../../state/aspect-ratio-presets';
+import {
+	groupAspectRatioPresets,
+	type AspectRatioPreset,
+} from '../../state/aspect-ratio-presets';
 import { useCropOptions } from '../media-editor/use-crop-options';
 
 /**
@@ -184,31 +188,45 @@ export default function MediaEditorImageControls( {
 			<Menu.Popup
 				positioner={ <Menu.Positioner side="top" align="center" /> }
 			>
-				<Menu.RadioGroup
-					value={ aspectRatioValue }
-					onValueChange={ ( value ) => {
-						if ( ! disabled ) {
-							setAspectRatioValue( value );
-						}
-					} }
-				>
-					<Menu.GroupLabel>{ __( 'Aspect ratio' ) }</Menu.GroupLabel>
-					{ aspectRatioOptions.map( ( preset ) => (
-						<Menu.RadioItem
-							key={ preset.value }
-							value={ preset.value.toString() }
-							closeOnClick
-							disabled={ disabled }
-							prefix={
-								<Menu.PrefixIcon
-									icon={ getAspectRatioIcon( preset.value ) }
-								/>
-							}
-						>
-							<Menu.ItemLabel>{ preset.label }</Menu.ItemLabel>
-						</Menu.RadioItem>
+				{ /* A menu cannot nest groups, so each group of presets is its own radio group. */ }
+				{ groupAspectRatioPresets( aspectRatioOptions )
+					.filter( ( group ) => group.presets.length > 0 )
+					.map( ( group, index ) => (
+						<Fragment key={ group.label ?? '' }>
+							{ index > 0 && <Menu.Separator /> }
+							<Menu.RadioGroup
+								value={ aspectRatioValue }
+								onValueChange={ ( value ) => {
+									if ( ! disabled ) {
+										setAspectRatioValue( value );
+									}
+								} }
+							>
+								<Menu.GroupLabel>
+									{ group.label ?? __( 'Aspect ratio' ) }
+								</Menu.GroupLabel>
+								{ group.presets.map( ( preset ) => (
+									<Menu.RadioItem
+										key={ preset.value }
+										value={ preset.value.toString() }
+										closeOnClick
+										disabled={ disabled }
+										prefix={
+											<Menu.PrefixIcon
+												icon={ getAspectRatioIcon(
+													preset.value
+												) }
+											/>
+										}
+									>
+										<Menu.ItemLabel>
+											{ preset.label }
+										</Menu.ItemLabel>
+									</Menu.RadioItem>
+								) ) }
+							</Menu.RadioGroup>
+						</Fragment>
 					) ) }
-				</Menu.RadioGroup>
 			</Menu.Popup>
 		</Menu.Root>
 	) : null;

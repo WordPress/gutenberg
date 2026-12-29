@@ -24,6 +24,7 @@ import {
 } from '../utils/image-caption-position';
 import { ImageCaptionPositionControl } from '../utils/image-caption-position-control';
 import {
+	evalAspectRatio,
 	getUpdatedLinkTargetSettings,
 	getImageSizeAttributes,
 } from '../image/utils';
@@ -188,6 +189,31 @@ export default function GalleryControls( {
 		aspectRatioOptions,
 		activeAspectRatio
 	);
+	// "Original" has no orientation, so it is listed first with the square
+	// ratios, outside a group. So is a saved ratio that is no longer offered,
+	// and a theme ratio that is not a string.
+	const getRatio = ( item: ( typeof aspectRatioItems )[ number ] ) => {
+		const ratio =
+			item.disabled || typeof item.value !== 'string'
+				? NaN
+				: evalAspectRatio( item.value );
+		return ratio > 0 ? ratio : 1;
+	};
+	const aspectRatioGroups = [
+		{
+			items: aspectRatioItems.filter(
+				( item ) => getRatio( item ) === 1
+			),
+		},
+		{
+			label: __( 'Landscape' ),
+			items: aspectRatioItems.filter( ( item ) => getRatio( item ) > 1 ),
+		},
+		{
+			label: __( 'Portrait' ),
+			items: aspectRatioItems.filter( ( item ) => getRatio( item ) < 1 ),
+		},
+	];
 
 	// Hide aspect ratio for multi-selection because it doesn't work across multiple blocks.
 	// A viewport override keeps the control shown even when Original is the
@@ -633,18 +659,35 @@ export default function GalleryControls( {
 							}
 						} }
 					>
-						{ aspectRatioItems.map( ( item, index ) => (
-							<SelectControl.Item
-								key={ `${ item.value }-${ index }` }
-								value={ item }
-								label={ item.label }
-								disabled={ item.disabled }
-							>
-								<SelectControl.ItemLabel>
-									{ item.label }
-								</SelectControl.ItemLabel>
-							</SelectControl.Item>
-						) ) }
+						{ aspectRatioGroups.map( ( group ) => {
+							const groupItems = group.items.map(
+								( item, index ) => (
+									<SelectControl.Item
+										key={ `${ item.value }-${ index }` }
+										value={ item }
+										label={ item.label }
+										disabled={ item.disabled }
+									>
+										<SelectControl.ItemLabel>
+											{ item.label }
+										</SelectControl.ItemLabel>
+									</SelectControl.Item>
+								)
+							);
+							if ( ! group.label ) {
+								return groupItems;
+							}
+							return (
+								groupItems.length > 0 && (
+									<SelectControl.Group key={ group.label }>
+										<SelectControl.GroupLabel>
+											{ group.label }
+										</SelectControl.GroupLabel>
+										{ groupItems }
+									</SelectControl.Group>
+								)
+							);
+						} ) }
 					</SelectControl>
 				</ToolsPanelItem>
 			) }

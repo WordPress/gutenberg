@@ -63,6 +63,22 @@ export default function AspectRatioTool( {
 	const resolvedOptions = options ?? aspectRatioOptions;
 	const visibleOptions = resolvedOptions.filter( ( item ) => ! item.hidden );
 
+	// A value that is not a ratio, such as "Original", has no orientation, so
+	// it is listed first with the square ones, outside a group.
+	const getRatio = ( item: DimensionsToolOption ) =>
+		parseAspectRatio( item.value ) ?? 1;
+	const optionGroups = [
+		{ items: visibleOptions.filter( ( item ) => getRatio( item ) === 1 ) },
+		{
+			label: __( 'Landscape' ),
+			items: visibleOptions.filter( ( item ) => getRatio( item ) > 1 ),
+		},
+		{
+			label: __( 'Portrait' ),
+			items: visibleOptions.filter( ( item ) => getRatio( item ) < 1 ),
+		},
+	];
+
 	// The value is free-form CSS, so it doesn't necessarily match an option as
 	// written, e.g. '1/1' and '1' describe the same ratio. Resolve it to the
 	// option that represents it, falling back to 'custom' so that a ratio
@@ -118,25 +134,40 @@ export default function AspectRatioTool( {
 					</SelectControl.Trigger>
 				}
 			>
-				{ visibleOptions.map( ( item ) => (
-					<SelectControl.Item
-						key={ item.value }
-						value={ item }
-						label={ item.label }
-						disabled={ item.disabled }
-					>
-						<SelectControl.ItemLabel>
-							<span className="block-editor-dimensions-tool__aspect-ratio-option">
-								<Icon
-									icon={ getAspectRatioIcon(
-										parseAspectRatio( item.value )
-									) }
-								/>
-								{ item.label }
-							</span>
-						</SelectControl.ItemLabel>
-					</SelectControl.Item>
-				) ) }
+				{ optionGroups.map( ( group ) => {
+					const groupItems = group.items.map( ( item ) => (
+						<SelectControl.Item
+							key={ item.value }
+							value={ item }
+							label={ item.label }
+							disabled={ item.disabled }
+						>
+							<SelectControl.ItemLabel>
+								<span className="block-editor-dimensions-tool__aspect-ratio-option">
+									<Icon
+										icon={ getAspectRatioIcon(
+											parseAspectRatio( item.value )
+										) }
+									/>
+									{ item.label }
+								</span>
+							</SelectControl.ItemLabel>
+						</SelectControl.Item>
+					) );
+					if ( ! group.label ) {
+						return groupItems;
+					}
+					return (
+						groupItems.length > 0 && (
+							<SelectControl.Group key={ group.label }>
+								<SelectControl.GroupLabel>
+									{ group.label }
+								</SelectControl.GroupLabel>
+								{ groupItems }
+							</SelectControl.Group>
+						)
+					);
+				} ) }
 			</SelectControl>
 		</ToolsPanelItem>
 	);
