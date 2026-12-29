@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Group the aspect ratios under "Landscape" and "Portrait" headings, after "Free", "Original" and square ratios, in the aspect ratio dropdown of the crop panel and in the aspect ratio menu used on narrow screens ([#89154](https://github.com/WordPress/gutenberg/pull/89154)).
+
 ## 0.25.0 (2026-12-16)
 
 ### Enhancements

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MediaEditorCropPanel from '..';
 import type { MediaEditorCropPanelProps } from '..';
@@ -47,6 +47,42 @@ describe( 'MediaEditorCropPanel', () => {
 		expect( controls.onAspectRatioChange ).toHaveBeenCalledExactlyOnceWith(
 			'0'
 		);
+	} );
+
+	it( 'groups the aspect ratios by orientation, after those that have none', async () => {
+		const user = userEvent.setup();
+		setupCropPanel( {
+			aspectRatioOptions: [
+				{ label: 'Free', value: 0 },
+				{ label: 'Original', value: -1 },
+				{ label: 'Wide', value: 16 / 9 },
+				{ label: 'Tall', value: 9 / 16 },
+				{ label: 'Square', value: 1 },
+			],
+		} );
+
+		await user.click(
+			screen.getByRole( 'combobox', { name: 'Aspect ratio' } )
+		);
+
+		const toLabels = ( options: HTMLElement[] ) =>
+			options.map( ( option ) => option.textContent );
+		const landscape = await screen.findByRole( 'group', {
+			name: 'Landscape',
+		} );
+		const portrait = screen.getByRole( 'group', { name: 'Portrait' } );
+
+		expect(
+			toLabels( within( landscape ).getAllByRole( 'option' ) )
+		).toEqual( [ 'Wide' ] );
+		expect(
+			toLabels( within( portrait ).getAllByRole( 'option' ) )
+		).toEqual( [ 'Tall' ] );
+		expect(
+			toLabels(
+				within( screen.getByRole( 'listbox' ) ).getAllByRole( 'option' )
+			)
+		).toEqual( [ 'Free', 'Original', 'Square', 'Wide', 'Tall' ] );
 	} );
 
 	it( 'renders rotate, flip and zoom controls', () => {

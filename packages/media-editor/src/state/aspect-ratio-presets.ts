@@ -35,3 +35,30 @@ export const DEFAULT_ASPECT_RATIOS: AspectRatioPreset[] = [
 	{ label: __( 'Photo (3:2)' ), value: 3 / 2 },
 	{ label: __( 'Photo portrait (2:3)' ), value: 2 / 3 },
 ];
+
+/**
+ * Splits presets into the groups the aspect ratio lists show them in. The
+ * first group has no label: it holds the presets with no orientation, which
+ * are "Free", "Original" and the square ratios.
+ *
+ * @param presets The presets to group.
+ * @return The groups, in the order they are listed.
+ */
+export function groupAspectRatioPresets( presets: AspectRatioPreset[] ): {
+	label?: string;
+	presets: AspectRatioPreset[];
+}[] {
+	const isLandscape = ( { value }: AspectRatioPreset ) => value > 1;
+	const isPortrait = ( { value }: AspectRatioPreset ) =>
+		value > 0 && value < 1;
+
+	return [
+		{
+			presets: presets.filter(
+				( preset ) => ! isLandscape( preset ) && ! isPortrait( preset )
+			),
+		},
+		{ label: __( 'Landscape' ), presets: presets.filter( isLandscape ) },
+		{ label: __( 'Portrait' ), presets: presets.filter( isPortrait ) },
+	];
+}

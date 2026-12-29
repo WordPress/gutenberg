@@ -1,7 +1,10 @@
 import { SelectControl, Stack, VisuallyHidden } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { Icon, getAspectRatioIcon } from '@wordpress/icons';
-import type { AspectRatioPreset } from '../../state/aspect-ratio-presets';
+import {
+	groupAspectRatioPresets,
+	type AspectRatioPreset,
+} from '../../state/aspect-ratio-presets';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorImageControls from '../media-editor-image-controls';
 
@@ -36,10 +39,16 @@ export default function MediaEditorCropPanel( {
 	aspectRatioOptions,
 	disabled = false,
 }: MediaEditorCropPanelProps ) {
-	const items = aspectRatioOptions.map( ( preset ) => ( {
-		label: preset.label,
-		value: preset.value.toString(),
-	} ) );
+	const groups = groupAspectRatioPresets( aspectRatioOptions ).map(
+		( group ) => ( {
+			label: group.label,
+			items: group.presets.map( ( preset ) => ( {
+				label: preset.label,
+				value: preset.value.toString(),
+			} ) ),
+		} )
+	);
+	const items = groups.flatMap( ( group ) => group.items );
 
 	return (
 		// Tag the whole panel as a crop-control region so the modal's
@@ -84,24 +93,39 @@ export default function MediaEditorCropPanel( {
 					</SelectControl.Trigger>
 				}
 			>
-				{ items.map( ( item ) => (
-					<SelectControl.Item
-						key={ item.value }
-						value={ item }
-						label={ item.label }
-					>
-						<SelectControl.ItemLabel>
-							<span className="media-editor-crop-panel__aspect-ratio-option">
-								<Icon
-									icon={ getAspectRatioIcon(
-										Number( item.value )
-									) }
-								/>
-								{ item.label }
-							</span>
-						</SelectControl.ItemLabel>
-					</SelectControl.Item>
-				) ) }
+				{ groups.map( ( group ) => {
+					const groupItems = group.items.map( ( item ) => (
+						<SelectControl.Item
+							key={ item.value }
+							value={ item }
+							label={ item.label }
+						>
+							<SelectControl.ItemLabel>
+								<span className="media-editor-crop-panel__aspect-ratio-option">
+									<Icon
+										icon={ getAspectRatioIcon(
+											Number( item.value )
+										) }
+									/>
+									{ item.label }
+								</span>
+							</SelectControl.ItemLabel>
+						</SelectControl.Item>
+					) );
+					if ( ! group.label ) {
+						return groupItems;
+					}
+					return (
+						groupItems.length > 0 && (
+							<SelectControl.Group key={ group.label }>
+								<SelectControl.GroupLabel>
+									{ group.label }
+								</SelectControl.GroupLabel>
+								{ groupItems }
+							</SelectControl.Group>
+						)
+					);
+				} ) }
 			</SelectControl>
 		</Stack>
 	);
