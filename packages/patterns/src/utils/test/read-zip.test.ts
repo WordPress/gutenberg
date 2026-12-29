@@ -80,10 +80,17 @@ describe( 'readZipEntries', () => {
 			{ path: 'secret.json', content: 'secret', flags: 1 },
 			{ path: 'lzma.json', content: 'lzma', method: 14 },
 			{ path: 'corrupt.json', content: 'not deflated', method: 8 },
+			{
+				path: 'larger.json',
+				content: 'a'.repeat( 100_000 ),
+				deflate: true,
+				size: 10,
+			},
+			{ path: 'smaller.json', content: 'a', size: 10 },
+			{ path: 'huge.json', content: 'a', size: 51 * 1024 * 1024 },
 		] );
-		const [ good, secret, lzma, corrupt ] = await readZipEntries(
-			new Blob( [ data ] )
-		);
+		const [ good, secret, lzma, corrupt, larger, smaller, huge ] =
+			await readZipEntries( new Blob( [ data ] ) );
 
 		expect( await ( await good.getFile() ).text() ).toBe( 'good' );
 		await expect( secret.getFile() ).rejects.toThrow(
@@ -92,6 +99,13 @@ describe( 'readZipEntries', () => {
 		await expect( lzma.getFile() ).rejects.toThrow(
 			'Unsupported zip compression'
 		);
-		await expect( corrupt.getFile() ).rejects.toThrow( 'Invalid zip file' );
+		for ( const entry of [ corrupt, larger, smaller ] ) {
+			await expect( entry.getFile() ).rejects.toThrow(
+				'Invalid zip file'
+			);
+		}
+		await expect( huge.getFile() ).rejects.toThrow(
+			'The file is too large'
+		);
 	} );
 } );

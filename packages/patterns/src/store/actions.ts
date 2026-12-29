@@ -1,4 +1,3 @@
-import apiFetch from '@wordpress/api-fetch';
 import { getBlockType, cloneBlock } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
@@ -19,36 +18,6 @@ import type {
 } from './types';
 
 /**
- * Returns the record to save for a new pattern.
- *
- * @param title      Pattern title.
- * @param syncType   They way block is synced, 'fully' or 'unsynced'.
- * @param content    Optional serialized content of the pattern.
- * @param categories Ids of any selected categories.
- */
-function getNewPatternRecord(
-	title: string,
-	syncType: string | undefined,
-	content?: string,
-	categories?: Array< number >
-) {
-	const meta =
-		syncType === PATTERN_SYNC_TYPES.unsynced
-			? {
-					wp_pattern_sync_status: syncType,
-				}
-			: undefined;
-
-	return {
-		title,
-		content,
-		status: 'publish',
-		meta,
-		wp_pattern_category: categories,
-	};
-}
-
-/**
  * Returns a generator converting one or more static blocks into a pattern, or creating a new empty pattern.
  *
  * @param title      Pattern title.
@@ -64,16 +33,26 @@ export const createPattern =
 		categories?: Array< number >
 	) =>
 	async ( { registry }: PatternsThunkArgs ) => {
+		const meta =
+			syncType === PATTERN_SYNC_TYPES.unsynced
+				? {
+						wp_pattern_sync_status: syncType,
+					}
+				: undefined;
+
+		const reusableBlock = {
+			title,
+			content,
+			status: 'publish',
+			meta,
+			wp_pattern_category: categories,
+		};
+
 		const updatedRecord = await registry
 			.dispatch( coreStore )
-			.saveEntityRecord(
-				'postType',
-				'wp_block',
-				getNewPatternRecord( title, syncType, content, categories ),
-				{
-					throwOnError: true,
-				}
-			);
+			.saveEntityRecord( 'postType', 'wp_block', reusableBlock, {
+				throwOnError: true,
+			} );
 
 		return updatedRecord;
 	};
@@ -95,7 +74,6 @@ async function readPatternFile( file: File ): Promise< PatternJSON > {
 		// `null` is valid JSON.
 		parsedContent?.__file !== 'wp_block' ||
 		! parsedContent.title ||
-		! parsedContent.content ||
 		typeof parsedContent.title !== 'string' ||
 		typeof parsedContent.content !== 'string' ||
 		( parsedContent.syncStatus &&
@@ -105,25 +83,6 @@ async function readPatternFile( file: File ): Promise< PatternJSON > {
 	}
 	return parsedContent;
 }
-
-/**
- * Create a pattern from a JSON file.
- * @param file       The JSON file instance of the pattern.
- * @param categories Ids of any selected categories.
- */
-export const createPatternFromFile =
-	( file: File, categories?: Array< number > ) =>
-	async ( { dispatch }: PatternsThunkArgs ) => {
-		const { title, syncStatus, content } = await readPatternFile( file );
-		const pattern = await dispatch.createPattern(
-			title,
-			syncStatus,
-			content,
-			categories
-		);
-
-		return pattern;
-	};
 
 /**
  * The number of files to name when importing them fails. A notice has no room
@@ -160,6 +119,25 @@ function getErrorMessage( error: unknown ) {
 }
 
 /**
+ * Whether saving a pattern failed for a reason that the other patterns share:
+ * the server can't be reached, or it doesn't let the user create patterns.
+ *
+ * @param error What was thrown.
+ */
+function isSharedFailure( error: unknown ) {
+	const { code, data } = ( error ?? {} ) as {
+		code?: unknown;
+		data?: { status?: unknown } | null;
+	};
+	return (
+		code === 'offline_error' ||
+		code === 'fetch_error' ||
+		data?.status === 401 ||
+		data?.status === 403
+	);
+}
+
+/**
  * Returns the pattern files in a zip archive, skipping the ones that an
  * operating system adds.
  *
@@ -169,17 +147,16 @@ async function getPatternFilesFromZip(
 	archive: File
 ): Promise< Array< PatternFile > > {
 	const patternFiles = ( await readZipEntries( archive ) )
-		.map( ( { path, getFile } ) => ( {
-			path,
-			name: path.split( '/' ).pop()!,
-			getFile,
-		} ) )
-		.filter(
-			( { path, name } ) =>
+		.filter( ( { path } ) => {
+			const name = path.split( '/' ).pop()!;
+			return (
 				/\.json$/i.test( name ) &&
 				! name.startsWith( '.' ) &&
 				! path.startsWith( '__MACOSX/' )
-		);
+			);
+		} )
+		// Files in different folders can have the same name.
+		.map( ( { path, getFile } ) => ( { name: path, getFile } ) );
 	if ( ! patternFiles.length ) {
 		throw new Error( __( 'No pattern JSON files found' ) );
 	}
@@ -227,7 +204,8 @@ function getFailuresMessage( failures: Array< ImportFailure > ) {
 /**
  * Creates patterns from JSON files, or from zip archives of them such as the one
  * that exporting several patterns creates. A file that can't be imported doesn't
- * stop the others. Shows a notice with the result.
+ * stop the others, unless they would fail for the same reason. Shows a notice
+ * with the result.
  *
  * @param files      The JSON files and zip archives.
  * @param categories Ids of any selected categories.
@@ -236,67 +214,93 @@ function getFailuresMessage( failures: Array< ImportFailure > ) {
  */
 export const importPatternFiles =
 	( files: Array< File >, categories?: Array< number > ) =>
-	async ( { registry }: PatternsThunkArgs ) => {
-		const { createSuccessNotice, createErrorNotice, removeNotice } =
-			registry.dispatch( noticesStore );
-		// The error stays until it's dismissed, so clear the last import's.
-		removeNotice( 'import-pattern-error' );
+	async ( { dispatch, registry }: PatternsThunkArgs ) => {
+		const {
+			createInfoNotice,
+			createSuccessNotice,
+			createErrorNotice,
+			removeNotice,
+		} = registry.dispatch( noticesStore );
+		const { __unstableAcquireStoreLock, __unstableReleaseStoreLock } =
+			registry.dispatch( coreStore );
 
 		const patterns: Array< ImportedPattern > = [];
 		const failures: Array< ImportFailure > = [];
+		let untriedCount = 0;
 
-		for ( const file of files ) {
-			let patternFiles: Array< PatternFile >;
-			try {
-				patternFiles = /\.zip$/i.test( file.name )
-					? await getPatternFilesFromZip( file )
-					: [ { name: file.name, getFile: () => file } ];
-			} catch ( error ) {
-				failures.push( {
-					name: file.name,
-					message: getErrorMessage( error ),
-				} );
-				continue;
+		// Saving a pattern makes the editor request the list of patterns again.
+		// That request waits for this lock, so there is one for the whole import
+		// instead of one for each pattern.
+		const lock = await __unstableAcquireStoreLock(
+			coreStore.name,
+			[ 'entities', 'records', 'postType', 'wp_block', 'import' ],
+			{ exclusive: true }
+		);
+		try {
+			// The error stays until it's dismissed, so clear the last import's.
+			removeNotice( 'import-pattern-error' );
+			createInfoNotice( __( 'Importing patterns…' ), {
+				type: 'snackbar',
+				id: 'import-pattern-progress',
+				explicitDismiss: true,
+			} );
+
+			const patternFiles: Array< PatternFile > = [];
+			for ( const file of files ) {
+				if ( ! /\.zip$/i.test( file.name ) ) {
+					patternFiles.push( {
+						name: file.name,
+						getFile: () => file,
+					} );
+					continue;
+				}
+				try {
+					for ( const patternFile of await getPatternFilesFromZip(
+						file
+					) ) {
+						patternFiles.push( patternFile );
+					}
+				} catch ( error ) {
+					// Fails in its turn, to report failures in order.
+					patternFiles.push( {
+						name: file.name,
+						getFile: () => {
+							throw error;
+						},
+					} );
+				}
 			}
 
 			// One at a time, to not flood the server with requests.
-			for ( const { name, getFile } of patternFiles ) {
+			for ( const [
+				index,
+				{ name, getFile },
+			] of patternFiles.entries() ) {
 				try {
 					const { title, syncStatus, content } =
 						await readPatternFile( await getFile() );
-					// Not `saveEntityRecord`, which would make the editor
-					// request the list of patterns again after each one.
-					patterns.push(
-						await apiFetch< ImportedPattern >( {
-							path: '/wp/v2/blocks',
-							method: 'POST',
-							data: getNewPatternRecord(
-								title,
-								syncStatus,
-								content,
-								categories
-							),
-						} )
+					const pattern = await dispatch.createPattern(
+						title,
+						syncStatus,
+						content,
+						categories
 					);
+					// It rejects instead of returning nothing when saving fails.
+					patterns.push( pattern as unknown as ImportedPattern );
 				} catch ( error ) {
 					failures.push( {
 						name,
 						message: getErrorMessage( error ),
 					} );
+					if ( isSharedFailure( error ) ) {
+						untriedCount = patternFiles.length - index - 1;
+						break;
+					}
 				}
 			}
-		}
-
-		if ( patterns.length ) {
-			registry
-				.dispatch( coreStore )
-				.receiveEntityRecords(
-					'postType',
-					'wp_block',
-					patterns,
-					undefined,
-					true
-				);
+		} finally {
+			__unstableReleaseStoreLock( lock );
+			removeNotice( 'import-pattern-progress' );
 		}
 
 		const messages: Array< string > = [];
@@ -326,6 +330,19 @@ export const importPatternFiles =
 			// A single notice, because announcing a second one to screen readers
 			// would interrupt the first.
 			messages.push( getFailuresMessage( failures ) );
+			if ( untriedCount ) {
+				messages.push(
+					sprintf(
+						/* translators: %d: Number of files. */
+						_n(
+							"%d more file wasn't tried.",
+							"%d more files weren't tried.",
+							untriedCount
+						),
+						untriedCount
+					)
+				);
+			}
 			createErrorNotice( messages.join( ' ' ), {
 				type: 'snackbar',
 				id: 'import-pattern-error',

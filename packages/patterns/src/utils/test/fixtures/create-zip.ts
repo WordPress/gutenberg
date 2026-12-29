@@ -14,6 +14,10 @@ interface ZipFixtureFile {
 	 * Overrides the compression method in the headers.
 	 */
 	method?: number;
+	/**
+	 * Overrides the uncompressed size in the headers.
+	 */
+	size?: number;
 }
 
 const encode = ( text: string ) => new TextEncoder().encode( text );
@@ -39,7 +43,8 @@ export async function createZip(
 	const directory: Array< Uint8Array > = [];
 	let offset = 0;
 
-	for ( const { path, content = '', deflate, flags = 0, method } of files ) {
+	for ( const file of files ) {
+		const { path, content = '', deflate, flags = 0, method, size } = file;
 		const name = encode( path );
 		const raw = encode( content );
 		const data = deflate ? await deflateRaw( raw ) : raw;
@@ -59,7 +64,7 @@ export async function createZip(
 		central.setUint16( 8, flags, true );
 		central.setUint16( 10, usedMethod, true );
 		central.setUint32( 20, data.length, true );
-		central.setUint32( 24, raw.length, true );
+		central.setUint32( 24, size ?? raw.length, true );
 		central.setUint16( 28, name.length, true );
 		central.setUint32( 42, offset, true );
 

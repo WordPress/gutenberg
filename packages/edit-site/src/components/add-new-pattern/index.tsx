@@ -1,5 +1,5 @@
 import { DropdownMenu } from '@wordpress/components';
-import { useState, useRef } from '@wordpress/element';
+import { useEffect, useState, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { symbol, symbolFilled, upload } from '@wordpress/icons';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -37,6 +37,13 @@ export default function AddNewPattern() {
 	const { importPatternFiles } = unlock( useDispatch( patternsStore ) );
 	const { createErrorNotice } = useDispatch( noticesStore );
 	const [ isImporting, setIsImporting ] = useState( false );
+	const currentPathRef = useRef< string >( undefined );
+	useEffect( () => {
+		currentPathRef.current = location.path;
+		return () => {
+			currentPathRef.current = undefined;
+		};
+	}, [ location.path ] );
 	const patternUploadInputRef = useRef< HTMLInputElement >( undefined );
 	const {
 		isBlockBasedTheme,
@@ -201,6 +208,9 @@ export default function AddNewPattern() {
 						if (
 							patterns.length &&
 							! currentCategoryId &&
+							// Don't pull the user away from where they went
+							// during the import.
+							currentPathRef.current === location.path &&
 							location.query.categoryId !== 'my-patterns'
 						) {
 							history.navigate(

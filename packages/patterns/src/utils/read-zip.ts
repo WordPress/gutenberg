@@ -16,6 +16,12 @@ const END_OF_CENTRAL_DIRECTORY = {
 const CENTRAL_DIRECTORY_HEADER = { signature: 0x02014b50, size: 46 };
 const LOCAL_FILE_HEADER = { signature: 0x04034b50, size: 30 };
 
+/**
+ * The largest file to unpack, far above any pattern's size. It keeps a broken or
+ * malicious archive from filling up the memory.
+ */
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
 const STORED = 0;
 const DEFLATED = 8;
 
@@ -42,6 +48,38 @@ async function readView( blob: Blob, start: number, end: number ) {
 		throw createInvalidZipError();
 	}
 	return new DataView( await blob.slice( start, end ).arrayBuffer() );
+}
+
+/**
+ * Reads a stream of a known size. Stops as soon as there is more data, because
+ * an archive can claim to hold less than it unpacks to.
+ *
+ * @param stream The stream.
+ * @param size   The size that the data has to have.
+ */
+async function readStream(
+	stream: ReadableStream< Uint8Array< ArrayBuffer > >,
+	size: number
+) {
+	const content = new Uint8Array( size );
+	const reader = stream.getReader();
+	let position = 0;
+	while ( true ) {
+		const { done, value } = await reader.read();
+		if ( done ) {
+			break;
+		}
+		if ( position + value.length > size ) {
+			await reader.cancel();
+			throw createInvalidZipError();
+		}
+		content.set( value, position );
+		position += value.length;
+	}
+	if ( position !== size ) {
+		throw createInvalidZipError();
+	}
+	return content;
 }
 
 /**
@@ -139,6 +177,9 @@ export async function readZipEntries(
 				if ( method !== STORED && method !== DEFLATED ) {
 					throw new Error( __( 'Unsupported zip compression' ) );
 				}
+				if ( uncompressedSize > MAX_FILE_SIZE ) {
+					throw new Error( __( 'The file is too large' ) );
+				}
 
 				// The path and extra field can differ in length from the ones in
 				// the central directory, so the local header has to be read too.
@@ -159,22 +200,19 @@ export async function readZipEntries(
 					header.getUint16( 28, true );
 				const data = archive.slice( start, start + compressedSize );
 
-				let content: ArrayBuffer;
+				let content: Uint8Array< ArrayBuffer >;
 				try {
-					content = await ( method === DEFLATED
-						? new Response(
-								data
-									.stream()
-									.pipeThrough(
-										new DecompressionStream( 'deflate-raw' )
-									)
-							).arrayBuffer()
-						: data.arrayBuffer() );
+					const stream = data.stream();
+					content = await readStream(
+						method === DEFLATED
+							? stream.pipeThrough(
+									new DecompressionStream( 'deflate-raw' )
+								)
+							: stream,
+						uncompressedSize
+					);
 				} catch {
 					// The browser's message is a technical one, about the stream.
-					throw createInvalidZipError();
-				}
-				if ( content.byteLength !== uncompressedSize ) {
 					throw createInvalidZipError();
 				}
 
