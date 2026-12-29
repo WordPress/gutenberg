@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Group the aspect ratios under "Landscape" and "Portrait" headings, after "Free", "Original" and square ratios, in the aspect ratio dropdown of the crop panel and in the aspect ratio menu used on narrow screens ([#89154](https://github.com/WordPress/gutenberg/pull/89154)).
+-   Name and order the default aspect ratios like the block editor's, such as "Wide - 16:9" in place of "Landscape (16:9)" and "Classic - 3:2" in place of "Photo (3:2)" ([#89154](https://github.com/WordPress/gutenberg/pull/89154)).
 
 ## 0.25.0 (2026-12-16)
 

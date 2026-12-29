@@ -136,7 +136,7 @@ describe( 'MediaEditorImageControls', () => {
 			screen.getByRole( 'button', { name: 'Aspect ratio' } )
 		);
 		fireEvent.click(
-			screen.getByRole( 'menuitemradio', { name: 'Square (1:1)' } )
+			screen.getByRole( 'menuitemradio', { name: 'Square - 1:1' } )
 		);
 
 		await waitFor( () =>
@@ -199,7 +199,7 @@ describe( 'MediaEditorImageControls', () => {
 		// the items have to refuse the change themselves.
 		fireEvent.click( screen.getByRole( 'button', { name: 'lock' } ) );
 		fireEvent.click(
-			screen.getByRole( 'menuitemradio', { name: 'Square (1:1)' } )
+			screen.getByRole( 'menuitemradio', { name: 'Square - 1:1' } )
 		);
 
 		await waitFor( () =>
