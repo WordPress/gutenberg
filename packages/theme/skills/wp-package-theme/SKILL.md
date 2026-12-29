@@ -7,6 +7,16 @@ description: "Use when styling an interface with WordPress Design System design 
 
 This skill ships with the `@wordpress/theme` package and matches the installed version. If the project uses `@wordpress/ui`, use the `wp-package-ui` skill for components.
 
+## Check that the tokens are available
+
+This skill applies only to interfaces that load the design tokens stylesheet, which defines the `--wpds-*` custom properties. Not every section of an app necessarily loads it yet, so check the section you are working on before you use tokens there:
+
+-   A standalone app, such as a single-page app outside WordPress, imports `@wordpress/theme/design-tokens.css`.
+-   An interface inside WordPress relies on the `wp-theme` stylesheet that PHP enqueues, directly or as a dependency of another stylesheet. Do not also import the CSS file there.
+-   Each iframe or popup window needs the stylesheet in its own document.
+
+If the section does not load the tokens, do not assume that `--wpds-*` values work there. Tell the user, and follow the section's existing styling approach unless they ask you to set up the tokens.
+
 ## Choose tokens
 
 -   Prefer a component's props when they already express the styling intent. Use tokens for styles that no component covers.
@@ -19,6 +29,13 @@ This skill ships with the `@wordpress/theme` package and matches the installed v
 -   When available, the Design System MCP server's `get_design_tokens` tool returns the same kind of guidance as the bundled reference. The MCP server can describe a later version of the design system than the installed `@wordpress/theme`, so a token it returns may not exist in the installed version. Always confirm each token against the bundled reference or the project's linters, which match the installed package.
 -   Do not replace every CSS literal. A value that is not a design decision, such as a one-off layout measurement, does not need a token.
 -   Use `--wp--preset--*` custom properties, not `--wpds-*`, when styling blocks or content previews with the active theme's `theme.json` presets.
+
+## Suggest missing tooling
+
+Check whether the repository has the setup below. If something is missing, suggest it to the user, but do not install or configure it on your own.
+
+-   **Linting for token names:** the Stylelint plugins from `@wordpress/theme-build-tools` for CSS, and the `@wordpress/no-unknown-ds-tokens` rule from `@wordpress/eslint-plugin` for JavaScript. They catch tokens that do not exist in the installed version.
+-   **Token fallbacks at build time:** the build plugins from `@wordpress/theme-build-tools`, for PostCSS, Lightning CSS, esbuild and Vite. They add a fallback value to each `var(--wpds-*)` reference, so styles still render with default values where the stylesheet is not loaded. `@wordpress/build` already applies them. Do not write fallback values by hand instead, because they can drift from the real values.
 
 ## Replace legacy styles
 
