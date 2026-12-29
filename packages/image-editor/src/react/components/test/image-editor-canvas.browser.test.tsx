@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { ImageEditorCanvas } from '../image-editor-canvas';
 import type { InternalImageEditorController } from '../../hooks/use-image-editor';
+import type { NormalizedRect } from '../../../core/types';
 import {
 	DEFAULT_STATE,
 	MAX_ROTATION_OFFSET,
@@ -11,12 +12,17 @@ import {
 	MIN_ZOOM,
 } from '../../../core/constants';
 import { getSourceRegion } from '../../../core/source-region';
+import { getImageEdit } from '../../../get-image-edit';
 // Browser Mode needs the package's real styles for layout and transitions.
 import '../../../style.scss';
 
 const GRID_TEST_ID = 'image-editor-grid';
 const GRID_INTERACTIVE_CLASS = 'wp-image-editor__canvas--grid-interactive';
 const SHOW_GRID_CLASS = 'wp-image-editor__canvas--show-grid';
+const PREVIEWING_CLASS = 'wp-image-editor__canvas--previewing';
+const PREVIEW_RECT_TEST_ID = 'crop-preview-rect';
+const STENCIL_TEST_ID = 'image-editor-stencil';
+const DIMMING_TEST_ID = 'image-editor-dimming';
 
 function createController(): InternalImageEditorController {
 	// The brand on the controller type is a marker only `useImageEditor`
@@ -109,6 +115,158 @@ describe( 'ImageEditorCanvas', () => {
 		const canvas = screen.getByRole( 'group', { name: 'Crop area' } );
 		expect( canvas ).not.toHaveClass( GRID_INTERACTIVE_CLASS );
 		expect( canvas ).not.toHaveClass( SHOW_GRID_CLASS );
+	} );
+
+	it( 'shows a preview crop instead of the one in the state', async () => {
+		const controller = createController();
+		const canvasWith = ( previewCrop: NormalizedRect | null ) => (
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				showDimming={ false }
+				previewCrop={ previewCrop }
+			/>
+		);
+
+		const { rerender } = await renderCanvas( canvasWith( null ) );
+		await screen.findByTestId( STENCIL_TEST_ID );
+		expect(
+			screen.queryByTestId( PREVIEW_RECT_TEST_ID )
+		).not.toBeInTheDocument();
+
+		await rerender(
+			canvasWith( { x: 0.2, y: 0.2, width: 0.3, height: 0.3 } )
+		);
+
+		expect(
+			await screen.findByTestId( PREVIEW_RECT_TEST_ID )
+		).toBeInTheDocument();
+		// Positioned by the stylesheet, not inline: a class that does not
+		// match it leaves the outline unstyled and in the normal flow,
+		// where its inline left and top do nothing.
+		expect(
+			getComputedStyle( screen.getByTestId( PREVIEW_RECT_TEST_ID ) )
+				.position
+		).toBe( 'absolute' );
+		// The crop area the state holds is hidden while the preview stands
+		// in for it, so the two are never both on screen.
+		expect(
+			screen.getByRole( 'group', { name: 'Crop area' } )
+		).toHaveClass( PREVIEWING_CLASS );
+		await waitFor( () =>
+			expect(
+				getComputedStyle( screen.getByTestId( STENCIL_TEST_ID ) )
+					.opacity
+			).toBe( '0' )
+		);
+
+		await rerender( canvasWith( null ) );
+
+		await waitFor( () =>
+			expect(
+				screen.queryByTestId( PREVIEW_RECT_TEST_ID )
+			).not.toBeInTheDocument()
+		);
+	} );
+
+	it( 'moves the dimming, the grid and the outline to a preview, and back when it is cleared', async () => {
+		const controller = createController();
+		const before = controller.state;
+		const canvasWith = ( previewCrop: NormalizedRect | null ) => (
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				showGrid
+				previewCrop={ previewCrop }
+			/>
+		);
+		const box = ( testId: string ) => {
+			const { left, top, width, height } = screen
+				.getByTestId( testId )
+				.getBoundingClientRect();
+			return [ left, top, width, height ].map( Math.round );
+		};
+		const handle = () =>
+			screen.queryByRole( 'button', {
+				name: 'Resize from top-left corner',
+			} );
+
+		const { rerender } = await renderCanvas( canvasWith( null ) );
+		await screen.findByTestId( GRID_TEST_ID );
+		const cropArea = box( STENCIL_TEST_ID );
+		expect( cropArea[ 2 ] ).toBeGreaterThan( 0 );
+		expect( handle() ).toBeInTheDocument();
+
+		// The middle of the image: half its width and half its height.
+		await rerender(
+			canvasWith( { x: 0.25, y: 0.25, width: 0.5, height: 0.5 } )
+		);
+
+		const preview = [
+			cropArea[ 0 ] + cropArea[ 2 ] / 4,
+			cropArea[ 1 ] + cropArea[ 3 ] / 4,
+			cropArea[ 2 ] / 2,
+			cropArea[ 3 ] / 2,
+		].map( Math.round );
+		await waitFor( () => {
+			expect( box( PREVIEW_RECT_TEST_ID ) ).toEqual( preview );
+			expect( box( DIMMING_TEST_ID ) ).toEqual( preview );
+			expect( box( GRID_TEST_ID ) ).toEqual( preview );
+		} );
+		// Nothing to grab while a preview is showing.
+		expect( handle() ).not.toBeInTheDocument();
+		// A preview is only drawn: the editor's state is untouched.
+		expect( controller.state ).toBe( before );
+		expect( controller.setCropRect ).not.toHaveBeenCalled();
+		expect( controller.settleCrop ).not.toHaveBeenCalled();
+
+		await rerender( canvasWith( null ) );
+
+		await waitFor( () => {
+			expect( box( DIMMING_TEST_ID ) ).toEqual( cropArea );
+			expect( box( GRID_TEST_ID ) ).toEqual( cropArea );
+		} );
+		expect( handle() ).toBeInTheDocument();
+	} );
+
+	it( 'draws a preview of the crop the state holds exactly over the crop area', async () => {
+		// Zoomed in, so the crop area and the crop as a part of the image
+		// are different numbers and the canvas has to convert.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			zoom: 2,
+			baseZoom: 2,
+			cropRect: { x: 0.25, y: 0.25, width: 0.5, height: 0.5 },
+		};
+		const crop = getImageEdit( controller.state )?.crop;
+		expect( crop ).toEqual( {
+			x: 0.375,
+			y: 0.375,
+			width: 0.25,
+			height: 0.25,
+		} );
+
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				showDimming={ false }
+				previewCrop={ crop }
+			/>
+		);
+
+		const preview = await screen.findByTestId( PREVIEW_RECT_TEST_ID );
+		const cropArea = screen.getByTestId( STENCIL_TEST_ID );
+		await waitFor( () => {
+			const expected = cropArea.getBoundingClientRect();
+			const actual = preview.getBoundingClientRect();
+			expect( expected.width ).toBeGreaterThan( 0 );
+			expect( actual.left ).toBeCloseTo( expected.left, 0 );
+			expect( actual.top ).toBeCloseTo( expected.top, 0 );
+			expect( actual.width ).toBeCloseTo( expected.width, 0 );
+			expect( actual.height ).toBeCloseTo( expected.height, 0 );
+		} );
 	} );
 
 	it( 'describes and focuses the crop area when requested', async () => {

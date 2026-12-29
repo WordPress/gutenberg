@@ -72,6 +72,7 @@ $dimming-color: var(--wp-image-editor-dimming-color, color-mix(in srgb, color-mi
 	&__stencil {
 		position: absolute;
 		pointer-events: none;
+		transition: opacity 0.15s ease;
 	}
 
 	&__dimming {
@@ -147,6 +148,23 @@ $dimming-color: var(--wp-image-editor-dimming-color, color-mix(in srgb, color-mi
 		box-sizing: border-box;
 		pointer-events: none;
 		transition: border-color 0.15s ease, box-shadow 0.15s ease;
+	}
+
+	// Matches `__stencil-rect` deliberately. While a preview is showing, the
+	// real crop rectangle is hidden and this stands in for it, so it reads
+	// as the crop having moved rather than as a separate preview UI.
+	// No geometry transition: the dimming and the grid move the moment the
+	// rect changes, so transitioning this border alone makes it visibly
+	// catch up to the rest of the framing.
+	&__preview-rect {
+		position: absolute;
+		border: 1px solid $foreground-color;
+		box-sizing: border-box;
+		pointer-events: none;
+	}
+
+	&__canvas--previewing &__stencil {
+		opacity: 0;
 	}
 
 	// Accent border on the crop rectangle when the canvas has keyboard focus.

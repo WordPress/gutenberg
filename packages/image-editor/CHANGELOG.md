@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   `ImageEditorCanvas` takes `previewCrop`, a proposed crop to show instead of the one in the state, described the way `ImageEdit.crop` is ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
+
 ### Internal
 
 -   Remove unused internal re-exports ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).

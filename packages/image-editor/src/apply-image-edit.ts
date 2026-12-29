@@ -5,6 +5,7 @@ import type {
 } from './core/types';
 import { getRotatedBBox } from './core/camera';
 import { MAX_ZOOM } from './core/constants';
+import { getRestingCropRect } from './core/edit-crop';
 import { imageEditorReducer, withBaseValues } from './core/state';
 import { CROP_TOLERANCE, getImageEdit, type ImageEdit } from './get-image-edit';
 
@@ -150,19 +151,16 @@ export function applyImageEdit(
 		cropHeight = ( crop.width * rotated.width ) / ratio / rotated.height;
 		y = crop.y + ( crop.height - cropHeight ) / 2;
 	}
-	const view = getRotatedBBox(
-		image.naturalWidth,
-		image.naturalHeight,
-		Math.round( rotation / 90 ) * 90
+	const {
+		x: left,
+		y: top,
+		width,
+		height,
+	} = getRestingCropRect(
+		{ x: crop.x, y, width: crop.width, height: cropHeight },
+		{ width: image.naturalWidth, height: image.naturalHeight },
+		rotation
 	);
-	const left =
-		( crop.x * rotated.width - ( rotated.width - view.width ) / 2 ) /
-		view.width;
-	const top =
-		( y * rotated.height - ( rotated.height - view.height ) / 2 ) /
-		view.height;
-	const width = ( crop.width * rotated.width ) / view.width;
-	const height = ( cropHeight * rotated.height ) / view.height;
 
 	const zoom = Math.min( 1 / Math.max( width, height ), MAX_ZOOM );
 	const cropRect = {
