@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { useBlockProps, PlainText } from '@wordpress/block-editor';
 import type { BlockEditProps } from '@wordpress/blocks';
+import { QueryPaginationLinkTextControl } from '../query-pagination/query-pagination-link-text-control';
 import type {
 	QueryPaginationPreviousAttributes,
 	QueryPaginationPreviousBlockContext,
@@ -20,32 +21,40 @@ export default function QueryPaginationPreviousEdit( {
 	context: QueryPaginationPreviousBlockContext;
 } ) {
 	const displayArrow = arrowMap[ paginationArrow! ];
+	const defaultLabel = __( 'Previous Page' );
+	const setLabel = ( newLabel?: string ) =>
+		setAttributes( { label: newLabel } );
 	return (
-		<a
-			href="#pagination-previous-pseudo-link"
-			onClick={ ( event ) => event.preventDefault() }
-			{ ...useBlockProps() }
-		>
-			{ displayArrow && (
-				<span
-					className={ `wp-block-query-pagination-previous-arrow is-arrow-${ paginationArrow }` }
-					aria-hidden
-				>
-					{ displayArrow }
-				</span>
-			) }
-			{ showLabel && (
-				<PlainText
-					__experimentalVersion={ 2 }
-					tagName="span"
-					aria-label={ __( 'Previous page link' ) }
-					placeholder={ __( 'Previous Page' ) }
-					value={ label }
-					onChange={ ( newLabel ) =>
-						setAttributes( { label: newLabel } )
-					}
-				/>
-			) }
-		</a>
+		<>
+			<QueryPaginationLinkTextControl
+				value={ label }
+				defaultLabel={ defaultLabel }
+				onChange={ setLabel }
+			/>
+			<a
+				href="#pagination-previous-pseudo-link"
+				onClick={ ( event ) => event.preventDefault() }
+				{ ...useBlockProps() }
+			>
+				{ displayArrow && (
+					<span
+						className={ `wp-block-query-pagination-previous-arrow is-arrow-${ paginationArrow }` }
+						aria-hidden
+					>
+						{ displayArrow }
+					</span>
+				) }
+				{ showLabel && (
+					<PlainText
+						__experimentalVersion={ 2 }
+						tagName="span"
+						aria-label={ __( 'Previous page link' ) }
+						placeholder={ defaultLabel }
+						value={ label }
+						onChange={ setLabel }
+					/>
+				) }
+			</a>
+		</>
 	);
 }

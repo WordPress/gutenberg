@@ -9,7 +9,9 @@ export function QueryPaginationLabelControl( {
 	return (
 		<ToggleControl
 			label={ __( 'Show label text' ) }
-			help={ __( 'Make label text visible, e.g. "Next Page".' ) }
+			help={ __(
+				'Make label text visible, e.g. "Next Page". Screen readers still announce hidden labels on your site. Edit them in the Previous Page and Next Page block settings.'
+			) }
 			onChange={ onChange }
 			checked={ value === true }
 		/>
