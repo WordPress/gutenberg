@@ -1,5 +1,9 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig.json",
 	"extends": "./tsconfig/tsconfig.node.base.json",
-	"include": [ "scripts" ]
+	"include": [ "scripts", "wpds" ],
+	"references": [
+		{ "path": "../../packages/admin-ui/tsconfig.build.json" },
+		{ "path": "../../packages/theme/tsconfig.build.json" }
+	]
 }

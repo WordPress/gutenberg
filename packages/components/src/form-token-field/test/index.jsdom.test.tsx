@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	render,
 	screen,
@@ -9,9 +9,17 @@ import {
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { useState } from '@wordpress/element';
+import { isRTL } from '@wordpress/i18n';
 import { Dialog } from '@wordpress/ui';
 import FormTokenField from '../';
 import Modal from '../../modal';
+
+vi.mock( import( '@wordpress/i18n' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	isRTL: vi.fn( () => false ),
+} ) );
+
+const mockedIsRTL = vi.mocked( isRTL );
 
 globalThis.wpVitest.mockCSSSupports();
 
@@ -117,6 +125,10 @@ const SHOW_HOW_TO_DEPRECATION =
 	'`__experimentalShowHowTo` prop in wp.components.FormTokenField is deprecated since version 7.1. Please use `help` prop instead. Note: The `help` prop now defaults to the previous how-to text. Pass an empty string to hide it.';
 
 describe( 'FormTokenField', () => {
+	afterEach( () => {
+		mockedIsRTL.mockReturnValue( false );
+	} );
+
 	describe( 'basic usage', () => {
 		it( "should add tokens with the input's value when pressing the enter key", async () => {
 			const user = userEvent.setup();
@@ -404,6 +416,33 @@ describe( 'FormTokenField', () => {
 			await user.type( input, '[Enter]' );
 			expect( onChangeSpy ).not.toHaveBeenCalled();
 			expectTokensToBeInTheDocument( [ 'melon' ] );
+		} );
+
+		it( 'should swap the left and right arrow keys in RTL languages', async () => {
+			mockedIsRTL.mockReturnValue( true );
+			const user = userEvent.setup();
+			const onChangeSpy = vi.fn();
+
+			render(
+				<FormTokenFieldWithState
+					initialValue={ [ 'kiwi', 'peach', 'coconut' ] }
+					onChange={ onChangeSpy }
+				/>
+			);
+
+			const input = screen.getByRole( 'combobox' );
+
+			// Tokens run from right to left, so the right arrow moves the cursor
+			// before "coconut" and then before "peach".
+			await user.type( input, '[ArrowRight][ArrowRight][Backspace]' );
+			expect( onChangeSpy ).toHaveBeenLastCalledWith( [
+				'peach',
+				'coconut',
+			] );
+
+			// The left arrow moves the cursor after "peach".
+			await user.type( input, '[ArrowLeft][Backspace]' );
+			expect( onChangeSpy ).toHaveBeenLastCalledWith( [ 'coconut' ] );
 		} );
 
 		it( 'should allow moving the cursor through the tokens when pressing the arrow keys, and should remove the token in front of the cursor when pressing the delete key', async () => {
