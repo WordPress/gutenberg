@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
+import { speak } from '@wordpress/a11y';
 import { Suspense, startTransition, useState } from '@wordpress/element';
 import '../../button/style.scss';
 import '../style.scss';
@@ -11,6 +12,11 @@ import CustomGradientPicker from '../';
 import DeprecatedCustomGradientPicker from '../deprecated';
 import CustomGradientBar from '../gradient-bar';
 import { KEYBOARD_CONTROL_POINT_VARIATION } from '../gradient-bar/constants';
+
+vi.mock( import( '@wordpress/a11y' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	speak: vi.fn(),
+} ) );
 
 function ControlledCustomGradientPicker( {
 	initialValue = 'linear-gradient(90deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)',
@@ -32,6 +38,10 @@ function ControlledCustomGradientPicker( {
 }
 
 describe( 'CustomGradientPicker', () => {
+	beforeEach( () => {
+		vi.mocked( speak ).mockClear();
+	} );
+
 	describe( 'new gradient stop color picker', () => {
 		it( 'preserves visual saturation when setting a new stop color through black', async () => {
 			const { container } = await render(
@@ -188,6 +198,10 @@ describe( 'CustomGradientPicker', () => {
 					screen.getByRole( 'button', { name: /position 100%/ } )
 				).toHaveFocus();
 				expect( onKeyDown ).not.toHaveBeenCalled();
+				expect( speak ).toHaveBeenCalledExactlyOnceWith(
+					'Control point removed.',
+					'assertive'
+				);
 			}
 		);
 
@@ -349,6 +363,7 @@ describe( 'CustomGradientPicker', () => {
 			await user.keyboard( '{Delete}{Backspace}' );
 
 			expect( onChange ).not.toHaveBeenCalled();
+			expect( speak ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -386,6 +401,10 @@ describe( 'CustomGradientPicker', () => {
 						),
 					} )
 				).toHaveFocus();
+				expect( speak ).toHaveBeenCalledExactlyOnceWith(
+					'Control point removed.',
+					'assertive'
+				);
 			}
 		);
 	} );

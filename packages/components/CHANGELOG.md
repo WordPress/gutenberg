@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `GradientPicker`, `CustomGradientPicker`: Remove the focused control point with the Delete or Backspace key ([#88875](https://github.com/WordPress/gutenberg/pull/88875)).
+-   `GradientPicker`, `CustomGradientPicker`: Remove the focused control point with the Delete or Backspace key, and announce to screen readers when a control point is removed ([#88875](https://github.com/WordPress/gutenberg/pull/88875)).
 -   `SearchControl`: Remove the "Reset search" button from the Tab order, like the clear button of a native search field, and hide it on a read-only field ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
 -   `ComboboxControl` and `MenuItemsChoice`: Infer the value type from the option values, which can now be strings or numbers. This may cause type errors in existing TypeScript projects. To keep the previous `string` type, specify it explicitly, e.g. `<ComboboxControl< string > ... />` or `ComponentProps< typeof ComboboxControl< string > >` ([#88253](https://github.com/WordPress/gutenberg/pull/88253)).
 -   `ColorPalette`, `GradientPicker`, and `DuotonePicker`: Mark the selected swatch with a ring and an inner gap, instead of a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).

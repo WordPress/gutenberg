@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { colord } from 'colord';
+import { speak } from '@wordpress/a11y';
 import { useInstanceId, useIsomorphicLayoutEffect } from '@wordpress/compose';
 import {
 	forwardRef,
@@ -260,6 +261,7 @@ function ControlPoints( {
 	const removePoint = ( index: number ) => {
 		removedLastPointRef.current = index === controlPoints.length - 1;
 		onChange( removeControlPoint( controlPoints, index ) );
+		speak( __( 'Control point removed.' ), 'assertive' );
 	};
 
 	const removeControlPointWithKeyboard = ( index: number ) => {
