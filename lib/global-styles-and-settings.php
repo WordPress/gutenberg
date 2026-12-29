@@ -424,9 +424,10 @@ function gutenberg_get_theme_directory_pattern_slugs() {
  *
  * Runs the same steps as constructing a `WP_Theme_JSON_Gutenberg` object and returns the
  * diagnostics those steps recorded. An empty list means WordPress keeps the structure as given.
- * A kept value is not type-checked unless the schema has a type marker for it. There are two
- * exceptions, which are reported and kept: a `css` value that is not a string, and a preset list
- * that is not an array. A PHP object is reported only where the type is checked.
+ * A kept value is not type-checked unless the schema has a type marker for it. There are three
+ * exceptions, which are reported and kept: a `css` value that is not a string, a preset list that
+ * is not an array, and `settings` or `styles` set to null. A PHP object is reported only where the
+ * type is checked.
  *
  * Paths refer to the structure after migration to the latest schema version. The result depends
  * on the blocks and block styles registered at the time of the call.

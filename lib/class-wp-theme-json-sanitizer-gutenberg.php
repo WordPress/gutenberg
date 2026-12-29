@@ -271,6 +271,10 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 		// Remove anything that's not present in the schema.
 		foreach ( array( 'styles', 'settings' ) as $subtree ) {
 			if ( ! isset( $input[ $subtree ] ) ) {
+				// Report null but keep it, because removing it would change the output.
+				if ( array_key_exists( $subtree, $input ) ) {
+					self::add_diagnostic( 'theme_json_expected_object', array( $subtree ) );
+				}
 				continue;
 			}
 

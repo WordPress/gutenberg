@@ -168,6 +168,20 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_expected_object', array( 'styles', 'blocks', 'core/button', 'variations', 'outline' ) ),
 			),
+			'settings that is null'                      => array(
+				array(
+					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'settings' => null,
+				),
+				array( 'theme_json_expected_object', array( 'settings' ) ),
+			),
+			'styles that is null'                        => array(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => null,
+				),
+				array( 'theme_json_expected_object', array( 'styles' ) ),
+			),
 			'preset list that is null'                   => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
