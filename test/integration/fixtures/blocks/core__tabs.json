@@ -2,9 +2,7 @@
 	{
 		"name": "core/tabs",
 		"isValid": true,
-		"attributes": {
-			"activeTabIndex": 0
-		},
+		"attributes": {},
 		"innerBlocks": [
 			{
 				"name": "core/tab-list",
@@ -30,7 +28,8 @@
 						"name": "core/tab-panel",
 						"isValid": true,
 						"attributes": {
-							"label": "Tab 1"
+							"label": "Tab 1",
+							"isDefault": false
 						},
 						"innerBlocks": [
 							{
@@ -48,7 +47,8 @@
 						"name": "core/tab-panel",
 						"isValid": true,
 						"attributes": {
-							"label": "Tab 2"
+							"label": "Tab 2",
+							"isDefault": false
 						},
 						"innerBlocks": [
 							{

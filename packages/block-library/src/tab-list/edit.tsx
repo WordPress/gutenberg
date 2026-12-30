@@ -22,6 +22,7 @@ import type { Block } from '@wordpress/blocks';
 import TabToolbarControls from '../tabs/tab-toolbar-controls';
 import TabMovers from './tab-movers';
 import useTabActions from '../tabs/use-tab-actions';
+import getDefaultTabIndex from '../tabs/get-default-tab-index';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { TabsAttributes } from '../tabs/types';
 import type { TabPanelAttributes } from '../tab-panel/types';
@@ -44,29 +45,27 @@ function Edit( {
 	const shadowProps = getShadowClassesAndStyles( attributes );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const { tabsClientId, tabPanels, editorActiveTabIndex, activeTabIndex } =
-		useSelect(
-			( select ) => {
-				const { getBlockRootClientId, getBlockAttributes, getBlocks } =
-					select( blockEditorStore );
+	const { tabsClientId, tabPanels, editorActiveTabIndex } = useSelect(
+		( select ) => {
+			const { getBlockRootClientId, getBlockAttributes, getBlocks } =
+				select( blockEditorStore );
 
-				const rootClientId = getBlockRootClientId( clientId );
-				const tabsAttributes = getBlockAttributes(
-					rootClientId!
-				) as Partial< TabsAttributes > | null;
-				const tabPanelsBlock = getBlocks( rootClientId )?.find(
-					( block ) => block.name === 'core/tab-panels'
-				);
+			const rootClientId = getBlockRootClientId( clientId );
+			const tabsAttributes = getBlockAttributes(
+				rootClientId!
+			) as Partial< TabsAttributes > | null;
+			const tabPanelsBlock = getBlocks( rootClientId )?.find(
+				( block ) => block.name === 'core/tab-panels'
+			);
 
-				return {
-					tabsClientId: rootClientId,
-					tabPanels: tabPanelsBlock?.innerBlocks ?? EMPTY_ARRAY,
-					editorActiveTabIndex: tabsAttributes?.editorActiveTabIndex,
-					activeTabIndex: tabsAttributes?.activeTabIndex ?? 0,
-				};
-			},
-			[ clientId ]
-		);
+			return {
+				tabsClientId: rootClientId,
+				tabPanels: tabPanelsBlock?.innerBlocks ?? EMPTY_ARRAY,
+				editorActiveTabIndex: tabsAttributes?.editorActiveTabIndex,
+			};
+		},
+		[ clientId ]
+	);
 	const registry = useRegistry();
 	const { isBlockSelected, hasSelectedInnerBlock } =
 		useSelect( blockEditorStore );
@@ -79,7 +78,7 @@ function Edit( {
 
 	// Fall back to the first tab when the index points past the last tab,
 	// matching the front end.
-	const activeIndex = editorActiveTabIndex ?? activeTabIndex;
+	const activeIndex = editorActiveTabIndex ?? getDefaultTabIndex( tabPanels );
 	const effectiveActiveIndex =
 		activeIndex < tabPanels.length ? activeIndex : 0;
 	const tabsList = useMemo(
