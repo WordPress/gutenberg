@@ -372,6 +372,8 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 			'closeButtonText'  => esc_html__( 'Close' ),
 			'prevButtonText'   => esc_html_x( 'Previous', 'previous image in lightbox' ),
 			'nextButtonText'   => esc_html_x( 'Next', 'next image in lightbox' ),
+			// Text direction for the arrow keys and swipe, as the view script can't use `isRTL()`.
+			'isRTL'            => is_rtl(),
 		)
 	);
 
