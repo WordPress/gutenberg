@@ -440,6 +440,31 @@ export function listViewPanel(
 }
 
 /**
+ * Reducer to track whether the list view should take focus when it mounts.
+ * Only an explicit request from a user action (the toolbar button, the
+ * keyboard shortcut or a command) sets it, so the list view does not take
+ * focus when it opens for any other reason, such as the
+ * `showListViewByDefault` preference.
+ *
+ * @param {boolean} state  Current state.
+ * @param {Object}  action Dispatched action.
+ */
+export function listViewFocusRequested(
+	state: boolean = false,
+	action: EditorAction
+): boolean {
+	switch ( action.type ) {
+		case 'SET_IS_LIST_VIEW_OPENED':
+			return !! action.isOpen && !! action.focus;
+		case 'SET_IS_INSERTER_OPENED':
+			return action.value ? false : state;
+		case 'CLEAR_LIST_VIEW_FOCUS_REQUEST':
+			return false;
+	}
+	return state;
+}
+
+/**
  * This reducer does nothing aside initializing a ref to the list view toggle.
  * We will have a unique ref per "editor" instance.
  *
@@ -668,6 +693,7 @@ export default combineReducers( {
 	blockInserterPanel,
 	inserterSidebarToggleRef,
 	listViewPanel,
+	listViewFocusRequested,
 	listViewToggleRef,
 	publishSidebarActive,
 	stylesPath,

@@ -31,10 +31,10 @@ export default function EditorKeyboardShortcuts() {
 		redo,
 		undo,
 		savePost,
-		setIsListViewOpened,
+		openListViewWithFocus,
 		switchEditorMode,
 		toggleDistractionFree,
-	} = useDispatch( editorStore );
+	} = unlock( useDispatch( editorStore ) );
 	const {
 		isEditedPostDirty,
 		isPostSavingLocked,
@@ -101,7 +101,7 @@ export default function EditorKeyboardShortcuts() {
 	useShortcut( 'core/editor/toggle-list-view', ( event ) => {
 		if ( ! isListViewOpened() ) {
 			event.preventDefault();
-			setIsListViewOpened( true );
+			openListViewWithFocus();
 		}
 	} );
 

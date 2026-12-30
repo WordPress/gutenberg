@@ -119,6 +119,16 @@ export const getInserter = createRegistrySelector( ( select ) =>
 	)
 );
 
+/**
+ * Returns whether the list view should take focus when it mounts.
+ *
+ * @param state Global application state.
+ * @return Whether a user action asked to focus the list view.
+ */
+export function isListViewFocusRequested( state: EditorState ): boolean {
+	return state.listViewFocusRequested;
+}
+
 export function getListViewToggleRef( state: EditorState ) {
 	return state.listViewToggleRef;
 }

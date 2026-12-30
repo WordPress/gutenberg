@@ -1,9 +1,10 @@
 import {
 	__experimentalListView as ListView,
 	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useMergeRefs } from '@wordpress/compose';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { focus } from '@wordpress/dom';
 import { useCallback, useRef, useState } from '@wordpress/element';
 import type { KeyboardEvent } from 'react';
@@ -19,6 +20,19 @@ const { TabbedSidebar } = unlock( blockEditorPrivateApis );
 export default function ListViewSidebar() {
 	const { setIsListViewOpened } = useDispatch( editorStore );
 	const { getListViewToggleRef } = unlock( useSelect( editorStore ) );
+	const registry = useRegistry();
+
+	// Only move focus when a user action asked for it, and only for the list
+	// view as the sidebar first renders it. Read once, so that a later mount of
+	// the list view, from switching tabs or from the first block appearing in
+	// an empty list, does not pull focus out of whatever the user is doing.
+	const [ focusOnMount, setFocusOnMount ] = useState(
+		() =>
+			unlock(
+				registry.select( editorStore )
+			).isListViewFocusRequested() &&
+			registry.select( blockEditorStore ).getBlockCount() > 0
+	);
 
 	// When closing the list view, focus should return to the toggle button.
 	const closeListView = useCallback( () => {
@@ -94,7 +108,7 @@ export default function ListViewSidebar() {
 								<div className="editor-list-view-sidebar__list-view-panel-content">
 									<ListView
 										dropZoneElement={ dropZoneElement }
-										focusOnMount
+										focusOnMount={ focusOnMount }
 									/>
 								</div>
 							</div>
@@ -112,7 +126,12 @@ export default function ListViewSidebar() {
 					},
 				] }
 				onClose={ closeListView }
-				onSelect={ ( tabName: string ) => setTab( tabName ) }
+				onSelect={ ( tabName: string ) => {
+					if ( tabName !== tab ) {
+						setFocusOnMount( false );
+					}
+					setTab( tabName );
+				} }
 				defaultTabId="list-view"
 				ref={ tabsRef }
 				closeButtonLabel={ __( 'Close' ) }

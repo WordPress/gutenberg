@@ -150,12 +150,13 @@ const getEditorCommandLoader = () =>
 		const {
 			__unstableSaveForPreview,
 			setIsListViewOpened,
+			openListViewWithFocus,
 			switchEditorMode,
 			toggleDistractionFree,
 			toggleSpotlightMode,
 			toggleTopToolbar,
 			updateEditorSettings,
-		} = useDispatch( editorStore );
+		} = unlock( useDispatch( editorStore ) );
 		// eslint-disable-next-line @wordpress/no-unused-vars-before-return
 		const { stopEditingContentOnlySection } = unlock(
 			useDispatch( blockEditorStore )
@@ -248,7 +249,11 @@ const getEditorCommandLoader = () =>
 			icon: listView,
 			category: 'command',
 			callback: ( { close } ) => {
-				setIsListViewOpened( ! isListViewOpen );
+				if ( isListViewOpen ) {
+					setIsListViewOpened( false );
+				} else {
+					openListViewWithFocus();
+				}
 				close();
 				createInfoNotice(
 					isListViewOpen

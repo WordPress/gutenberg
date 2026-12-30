@@ -1306,6 +1306,9 @@ export const switchEditorMode =
 	( mode: string ) =>
 	( { dispatch, registry }: EditorThunkArgs ) => {
 		registry.dispatch( preferencesStore ).set( 'core', 'editorMode', mode );
+		// The list view remounts when the visual editor comes back, which is
+		// not a request to focus it.
+		dispatch( { type: 'CLEAR_LIST_VIEW_FOCUS_REQUEST' } );
 
 		if ( mode !== 'visual' ) {
 			// Unselect blocks when we switch to a non visual mode.

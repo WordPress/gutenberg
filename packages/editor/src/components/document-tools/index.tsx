@@ -21,8 +21,8 @@ function DocumentTools( {
 	className?: string;
 	disableBlockTools?: boolean;
 } ) {
-	const { setIsInserterOpened, setIsListViewOpened } =
-		useDispatch( editorStore );
+	const { setIsInserterOpened, setIsListViewOpened, openListViewWithFocus } =
+		unlock( useDispatch( editorStore ) );
 	const {
 		isDistractionFree,
 		isInserterOpened,
@@ -73,10 +73,13 @@ function DocumentTools( {
 	/* translators: accessibility text for the editor toolbar */
 	const toolbarAriaLabel = __( 'Document tools' );
 
-	const toggleListView = useCallback(
-		() => setIsListViewOpened( ! isListViewOpen ),
-		[ setIsListViewOpened, isListViewOpen ]
-	);
+	const toggleListView = useCallback( () => {
+		if ( isListViewOpen ) {
+			setIsListViewOpened( false );
+		} else {
+			openListViewWithFocus();
+		}
+	}, [ setIsListViewOpened, openListViewWithFocus, isListViewOpen ] );
 
 	const toggleInserter = useCallback(
 		() => setIsInserterOpened( ! isInserterOpened ),

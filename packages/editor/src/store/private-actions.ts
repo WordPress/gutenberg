@@ -503,6 +503,21 @@ export function resetStylesNavigation() {
 }
 
 /**
+ * Opens the list view and moves focus into it once it renders. Use this for
+ * user actions that open the list view; `setIsListViewOpened( true )` opens it
+ * without moving focus.
+ *
+ * @return Action object.
+ */
+export function openListViewWithFocus() {
+	return {
+		type: 'SET_IS_LIST_VIEW_OPENED' as const,
+		isOpen: true,
+		focus: true,
+	};
+}
+
+/**
  * Set the width of the canvas.
  *
  * @param width The width of the canvas in pixels.

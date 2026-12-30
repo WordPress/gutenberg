@@ -116,6 +116,7 @@ export interface EditorState {
 	blockInserterPanel: BlockInserterPanelState;
 	inserterSidebarToggleRef: ToggleRef;
 	listViewPanel: boolean;
+	listViewFocusRequested: boolean;
 	listViewToggleRef: ToggleRef;
 	publishSidebarActive: boolean;
 	stylesPath: string;
@@ -197,6 +198,10 @@ export type EditorAction =
 	| {
 			type: 'SET_IS_LIST_VIEW_OPENED';
 			isOpen: boolean;
+			focus?: boolean;
+	  }
+	| {
+			type: 'CLEAR_LIST_VIEW_FOCUS_REQUEST';
 	  }
 	| {
 			type: 'SET_IS_INSERTER_OPENED';
