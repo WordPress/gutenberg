@@ -195,13 +195,12 @@ export default function ArchivesEdit( {
 						withoutInteractiveFormatting
 						value={ label }
 						onChange={ ( value: string ) =>
-							setAttributes( { label: value } )
+							setAttributes( { label: value || undefined } )
 						}
 					/>
-					<HtmlRenderer
-						wrapperProps={ { ref: disabledRef } }
-						html={ dropdownHtml }
-					/>
+					<div ref={ disabledRef }>
+						<HtmlRenderer html={ dropdownHtml } />
+					</div>
 				</div>
 			) }
 			{ status === 'success' && ! hasEditableLabel && (

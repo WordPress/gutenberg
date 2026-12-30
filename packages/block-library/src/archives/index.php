@@ -27,7 +27,7 @@ function render_block_core_archives( $attributes ) {
 		$class = 'wp-block-archives-dropdown';
 
 		$dropdown_id = wp_unique_id( 'wp-block-archives-' );
-		$title       = isset( $attributes['label'] ) && is_string( $attributes['label'] ) && '' !== trim( $attributes['label'] )
+		$title       = isset( $attributes['label'] ) && '' !== trim( $attributes['label'] )
 			? wp_kses_post( $attributes['label'] )
 			: esc_html__( 'Archives' );
 
