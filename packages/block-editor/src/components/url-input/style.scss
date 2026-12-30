@@ -31,6 +31,12 @@ $input-size: 300px;
 		top: calc(50% - #{$spinner-size} / 2);
 		right: $grid-unit;
 	}
+
+	&.has-suggestions .components-input-control__container .components-input-control__input {
+		@include break-small() {
+			padding-inline-end: calc(#{$spinner-size} + #{$grid-unit} * 2);
+		}
+	}
 }
 
 // Suggestions
