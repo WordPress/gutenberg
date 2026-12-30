@@ -1,4 +1,8 @@
-import { pasteHandler, hasBlockSupport } from '@wordpress/blocks';
+import {
+	pasteHandler,
+	hasBlockSupport,
+	privateApis as blocksPrivateApis,
+} from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import {
 	documentHasSelection,
@@ -8,17 +12,22 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
-import { useNotifyCopy } from '../../utils/use-notify-copy';
+import {
+	useNotifyCopy,
+	useNotifyCutBlocked,
+} from '../../utils/use-notify-copy';
 import {
 	getBlocksFromFiles,
-	getInsertableBlocks,
 	setClipboardBlocks,
 	setContentEditableWrapper,
 } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
 import { getBlockClientId } from '../../utils/dom';
 import { getTextDropPoint } from '../rich-text/event-listeners/drag-and-drop';
+import { unlock } from '../../lock-unlock';
 import type { WritingFlowClipboardEvent } from './types';
+
+const { getInsertableBlocks } = unlock( blocksPrivateApis );
 
 type PasteResult =
 	// Rich text or the browser pastes.
@@ -80,6 +89,7 @@ export default function useClipboardHandler() {
 		selectionChange,
 	} = useDispatch( blockEditorStore );
 	const notifyCopy = useNotifyCopy();
+	const notifyCutBlocked = useNotifyCutBlocked();
 
 	return useRefEffect< HTMLElement >( ( node ) => {
 		const { ownerDocument } = node;
@@ -160,6 +170,7 @@ export default function useClipboardHandler() {
 				event.type === 'cut' &&
 				! canRemoveBlocks( selectedBlockClientIds )
 			) {
+				notifyCutBlocked( selectedBlockClientIds );
 				return;
 			}
 
@@ -238,7 +249,7 @@ export default function useClipboardHandler() {
 			const newBlocks = getInsertableBlocks(
 				blocks,
 				rootBlockName,
-				( { name } ) => canInsertBlockType( name, rootClientId )
+				( { name }: Block ) => canInsertBlockType( name, rootClientId )
 			);
 
 			if ( isFullySelected ) {
