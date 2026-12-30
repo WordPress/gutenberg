@@ -188,6 +188,66 @@ function gutenberg_prepare_theme_json_fonts_for_export( array $theme_json_raw, a
 }
 
 /**
+ * Removes the attachment ID from an Image or Cover block.
+ *
+ * The ID points at an attachment in the media library of the site the theme
+ * is exported from, so it is meaningless on the site the theme is installed
+ * on. The `wp-image-{id}` class that the blocks add to their markup is
+ * removed along with the `id` attribute.
+ *
+ * @since 7.3.0
+ * @access private
+ *
+ * @param array $block A parsed block. Passed by reference.
+ */
+function _gutenberg_remove_attachment_id_from_exported_block( &$block ) {
+	if (
+		! isset( $block['blockName'], $block['attrs']['id'] ) ||
+		! in_array( $block['blockName'], array( 'core/image', 'core/cover' ), true )
+	) {
+		return;
+	}
+
+	$id = $block['attrs']['id'];
+	unset( $block['attrs']['id'] );
+
+	if ( ! is_scalar( $id ) || empty( $block['innerContent'] ) ) {
+		return;
+	}
+
+	$image_class = 'wp-image-' . $id;
+	foreach ( $block['innerContent'] as $index => $inner_content ) {
+		// Inner blocks are represented by null. Their markup is not part of this block.
+		if ( ! is_string( $inner_content ) || ! str_contains( $inner_content, $image_class ) ) {
+			continue;
+		}
+
+		// A Cover block with a fixed or repeated background adds the class to a div, not an img.
+		$processor = new WP_HTML_Tag_Processor( $inner_content );
+		while ( $processor->next_tag() ) {
+			$processor->remove_class( $image_class );
+		}
+		$block['innerContent'][ $index ] = $processor->get_updated_html();
+	}
+}
+
+/**
+ * Removes the data that is specific to the current site from a block, before
+ * it is written to a template or template part in the theme export.
+ *
+ * Meant to be used as the `$pre_callback` of `traverse_and_serialize_blocks()`.
+ *
+ * @since 7.3.0
+ * @access private
+ *
+ * @param array $block A parsed block. Passed by reference.
+ */
+function _gutenberg_prepare_block_for_theme_export( &$block ) {
+	_remove_theme_attribute_from_template_part_block( $block );
+	_gutenberg_remove_attachment_id_from_exported_block( $block );
+}
+
+/**
  * Creates an export of the current templates and
  * template parts from the site editor at the
  * specified path in a ZIP file.
@@ -195,6 +255,7 @@ function gutenberg_prepare_theme_json_fonts_for_export( array $theme_json_raw, a
  * @since 5.9.0
  * @since 6.0.0 Adds the whole theme to the export archive.
  * @since 7.3.0 Includes Font Library fonts used by the theme.
+ * @since 7.3.0 Removes attachment IDs from Image and Cover blocks.
  *
  * @global string $wp_version The WordPress version string.
  *
@@ -249,7 +310,7 @@ function gutenberg_generate_block_templates_export_file() {
 	foreach ( $templates as $template ) {
 		$template->content = traverse_and_serialize_blocks(
 			parse_blocks( $template->content ),
-			'_remove_theme_attribute_from_template_part_block'
+			'_gutenberg_prepare_block_for_theme_export'
 		);
 
 		$zip->addFromString(
@@ -263,7 +324,7 @@ function gutenberg_generate_block_templates_export_file() {
 	foreach ( $template_parts as $template_part ) {
 		$template_part->content = traverse_and_serialize_blocks(
 			parse_blocks( $template_part->content ),
-			'_remove_theme_attribute_from_template_part_block'
+			'_gutenberg_prepare_block_for_theme_export'
 		);
 
 		$zip->addFromString(
