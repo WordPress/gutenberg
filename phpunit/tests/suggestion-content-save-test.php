@@ -695,6 +695,23 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$this->assertSame( $content, rest_get_server()->dispatch( $request )->get_data()['content']['raw'] );
 	}
 
+	public function test_a_revision_keeps_proposals_that_only_together_pass_the_note_limit(): void {
+		$post_id = $this->create_post( $this->paragraph( 'Hello' ) );
+		$first   = str_repeat( 'lorem ', (int) ( GUTENBERG_SUGGESTION_CONTENT_MAX_BYTES / 10 ) );
+		$second  = str_repeat( 'ipsum ', (int) ( GUTENBERG_SUGGESTION_CONTENT_MAX_BYTES / 10 ) );
+		$content = $this->paragraph( 'Hello' . $this->mark( $this->create_note( $post_id ), 'add', $first ) . $this->mark( $this->create_note( $post_id ), 'add', $second ) );
+		$this->save( $post_id, $content );
+		$revision = $this->latest_revision( $post_id );
+		$this->save( $post_id, $this->paragraph( 'Rewritten' ) );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/posts/' . $post_id . '/revisions/' . $revision->ID );
+		$request->set_param( 'context', 'edit' );
+		$data = rest_get_server()->dispatch( $request )->get_data();
+
+		$this->assertIsArray( $data );
+		$this->assertTrue( $content === ( $data['content']['raw'] ?? null ), 'The revision gives back both proposals.' );
+	}
+
 	public function test_restoring_a_revision_reseeds_its_proposals() {
 		list( $post_id, $content, $notes ) = $this->suggested_post();
 		$revision                          = $this->latest_revision( $post_id );

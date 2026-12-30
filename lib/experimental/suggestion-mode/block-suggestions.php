@@ -501,7 +501,13 @@ function gutenberg_register_suggestion_meta(): void {
 	register_meta(
 		'post',
 		'_wp_suggestion_snapshot',
-		array_merge( $private_json, array( 'description' => __( 'Suggestion proposals for the anchors in a revision (JSON).', 'gutenberg' ) ) )
+		array_merge(
+			$private_json,
+			array(
+				'description'       => __( 'Suggestion proposals for the anchors in a revision (JSON).', 'gutenberg' ),
+				'sanitize_callback' => 'gutenberg_sanitize_suggestion_snapshot_meta',
+			)
+		)
 	);
 }
 add_action( 'init', 'gutenberg_register_suggestion_meta' );
@@ -525,7 +531,7 @@ function gutenberg_can_write_suggestion_meta( bool $allowed, string $meta_key, i
 }
 
 /**
- * Validates the JSON the save pass stores for a note or a revision.
+ * Validates the JSON the save pass stores for a note.
  *
  * Only checks shape and size. The content inside was already filtered by kses
  * as part of `post_content` for the user who saved it, and is stored exactly,
@@ -539,8 +545,22 @@ function gutenberg_sanitize_suggestion_content_meta( $value ) {
 	if ( ! is_string( $value ) || strlen( $value ) > GUTENBERG_SUGGESTION_CONTENT_MAX_BYTES ) {
 		return '';
 	}
-	$decoded = json_decode( $value, true );
-	return is_array( $decoded ) ? $value : '';
+	return gutenberg_sanitize_suggestion_snapshot_meta( $value );
+}
+
+/**
+ * Validates the JSON the save pass stores for a revision.
+ *
+ * It holds the proposals of every note the revision names. Each note's share
+ * was held to `GUTENBERG_SUGGESTION_CONTENT_MAX_BYTES` when it was extracted,
+ * so the total has no limit of its own: refusing it here would leave the
+ * revision with anchors and nothing to put back.
+ *
+ * @param mixed $value Meta value.
+ * @return string The value, or '' when it is not a valid object.
+ */
+function gutenberg_sanitize_suggestion_snapshot_meta( $value ): string {
+	return is_string( $value ) && is_array( json_decode( $value, true ) ) ? $value : '';
 }
 
 /**
