@@ -8,7 +8,7 @@ import {
 	store as blocksStore,
 } from '@wordpress/blocks';
 import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
-import { useSelect } from '@wordpress/data';
+import { useRegistry, useSelect } from '@wordpress/data';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
@@ -418,6 +418,7 @@ function LayoutPanelPure( {
 		[ blockName, clientId, layoutSettings ]
 	);
 
+	const registry = useRegistry();
 	const blockEditingMode = useBlockEditingMode();
 	const isViewportLayoutState =
 		hasViewportBlockStyleState( selectedState ) &&
@@ -583,7 +584,38 @@ function LayoutPanelPure( {
 			return;
 		}
 
-		setAttributes( { layout: cleanEmptyObject( newLayout ) } );
+		let nextLayout = newLayout;
+		if (
+			nextLayout &&
+			nextLayout.orientation !== usedLayout.orientation &&
+			nextLayout.flexWrap === usedLayout.flexWrap &&
+			usedLayout.flexWrap === resetLayoutDefaults?.flexWrap
+		) {
+			const nextVariation = registry
+				.select( blocksStore )
+				.getActiveBlockVariation(
+					blockName,
+					{
+						...( registry
+							.select( blockEditorStore )
+							.getBlockAttributes( clientId ) || {} ),
+						layout: nextLayout,
+					},
+					'block'
+				);
+			if ( nextVariation?.name !== activeBlockVariation?.name ) {
+				const nextResetLayout = getResetLayout(
+					layoutBlockSupport,
+					nextVariation
+				);
+				nextLayout = {
+					...nextLayout,
+					flexWrap: nextResetLayout?.flexWrap,
+				};
+			}
+		}
+
+		setAttributes( { layout: cleanEmptyObject( nextLayout ) } );
 	};
 	const onChangeType = ( newType: string ) =>
 		onChangeLayout( { type: newType } );

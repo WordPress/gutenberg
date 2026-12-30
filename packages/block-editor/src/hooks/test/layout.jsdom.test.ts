@@ -29,6 +29,7 @@ vi.mock(
 );
 
 globalThis.wpVitest.mockMatchMedia();
+globalThis.wpVitest.mockResizeObserver();
 
 describe( 'layout', () => {
 	describe( 'useLayoutStyles()', () => {
@@ -139,6 +140,175 @@ describe( 'layout', () => {
 			expect(
 				screen.queryByRole( 'checkbox', toggle )
 			).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'Flex orientation variation switching', () => {
+		const flexBlockName = 'test/flex-variations';
+
+		beforeAll( () => {
+			registerBlockType( flexBlockName, {
+				apiVersion: 3,
+				title: 'Flex variations test block',
+				category: 'design',
+				attributes: {},
+				supports: {
+					layout: {
+						allowSwitching: false,
+						allowInheriting: false,
+						default: { type: 'flex' },
+					},
+				},
+				variations: [
+					{
+						name: 'flex-row',
+						title: 'Row',
+						attributes: {
+							layout: { type: 'flex', flexWrap: 'nowrap' },
+						},
+						scope: [ 'block' ],
+						isActive: [ 'layout.type' ],
+					},
+					{
+						name: 'flex-stack',
+						title: 'Stack',
+						attributes: {
+							layout: {
+								type: 'flex',
+								orientation: 'vertical',
+							},
+						},
+						scope: [ 'block' ],
+						isActive: [ 'layout.type', 'layout.orientation' ],
+					},
+				],
+				edit: () => null,
+				save: () => null,
+			} );
+		} );
+
+		afterAll( () => {
+			unregisterBlockType( flexBlockName );
+		} );
+
+		const renderFlexInspector = ( layout: Record< string, unknown > ) => {
+			const block = createBlock( flexBlockName, { layout } );
+			const { result } = renderHook(
+				() => unlock( useDispatch( blockEditorStore ) ),
+				{
+					wrapper: ( { children } ) =>
+						createElement(
+							BlockEditorProvider,
+							{ value: [ block ] },
+							createElement( BlockInspector ),
+							createElement( BlockList ),
+							children
+						),
+				}
+			);
+			return { block, result };
+		};
+
+		it( 'keeps the wrapping toggle hidden for existing Stack blocks without flexWrap', async () => {
+			const { block, result } = renderFlexInspector( {
+				type: 'flex',
+				orientation: 'vertical',
+			} );
+
+			await act( async () =>
+				result.current.selectBlock( block.clientId )
+			);
+
+			expect(
+				await screen.findByRole( 'radio', { name: 'Vertical' } )
+			).toBeChecked();
+			expect(
+				screen.queryByRole( 'checkbox', {
+					name: 'Allow to wrap to multiple lines',
+				} )
+			).not.toBeInTheDocument();
+		} );
+
+		it( 'keeps the wrapping toggle hidden when switching a Row to Vertical and back to Horizontal', async () => {
+			const { block, result } = renderFlexInspector( {
+				type: 'flex',
+				flexWrap: 'nowrap',
+			} );
+
+			await act( async () =>
+				result.current.selectBlock( block.clientId )
+			);
+
+			const verticalRadio = await screen.findByRole( 'radio', {
+				name: 'Vertical',
+			} );
+			const horizontalRadio = screen.getByRole( 'radio', {
+				name: 'Horizontal',
+			} );
+
+			expect(
+				screen.queryByRole( 'checkbox', {
+					name: 'Allow to wrap to multiple lines',
+				} )
+			).not.toBeInTheDocument();
+
+			await act( async () => {
+				verticalRadio.click();
+			} );
+
+			expect(
+				screen.queryByRole( 'checkbox', {
+					name: 'Allow to wrap to multiple lines',
+				} )
+			).not.toBeInTheDocument();
+
+			await act( async () => {
+				horizontalRadio.click();
+			} );
+
+			expect(
+				screen.queryByRole( 'checkbox', {
+					name: 'Allow to wrap to multiple lines',
+				} )
+			).not.toBeInTheDocument();
+		} );
+
+		it( 'preserves a custom flexWrap value when switching orientation', async () => {
+			const { block, result } = renderFlexInspector( {
+				type: 'flex',
+				flexWrap: 'wrap',
+			} );
+
+			await act( async () =>
+				result.current.selectBlock( block.clientId )
+			);
+
+			expect(
+				await screen.findByRole( 'checkbox', {
+					name: 'Allow to wrap to multiple lines',
+				} )
+			).toBeChecked();
+
+			const verticalRadio = screen.getByRole( 'radio', {
+				name: 'Vertical',
+			} );
+			await act( async () => {
+				verticalRadio.click();
+			} );
+
+			// Switching back to Horizontal should keep the user's custom 'wrap' value.
+			const horizontalRadio = screen.getByRole( 'radio', {
+				name: 'Horizontal',
+			} );
+			await act( async () => {
+				horizontalRadio.click();
+			} );
+
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: 'Allow to wrap to multiple lines',
+				} )
+			).toBeChecked();
 		} );
 	} );
 
