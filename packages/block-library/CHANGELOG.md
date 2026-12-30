@@ -15,6 +15,7 @@
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 -   Query Pagination: Run the `paginate_links` filter on the Next Page and Previous Page links of a custom query, like the Page Numbers block ([#89112](https://github.com/WordPress/gutenberg/pull/89112)).
 -   Table of Contents: List headings that are shallower than the first heading, and end a section at a shallower heading, instead of leaving them out ([#88136](https://github.com/WordPress/gutenberg/pull/88136)).
+-   Media & Text: Add aspect ratio support for the media, set on the block or through Global Styles ([#68568](https://github.com/WordPress/gutenberg/pull/68568)).
 
 ### Bug Fixes
 
@@ -45,7 +46,6 @@
 
 -   Navigation Submenu: Target `.wp-block-navigation-submenu > .wp-block-navigation__submenu-container` for `border`, `color`, and `spacing.padding` selectors in `block.json` so `theme.json` and Global Styles apply to the dropdown container instead of the parent list item ([#85278](https://github.com/WordPress/gutenberg/pull/85278)).
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
--   Media & Text: Add aspect ratio support for the media, set on the block or through Global Styles ([#68568](https://github.com/WordPress/gutenberg/pull/68568)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 -   Search: Support array values in the `query` attribute by rendering one `name[]` hidden input per value, so a block variation can limit search to several post types ([#83343](https://github.com/WordPress/gutenberg/pull/83343)).
