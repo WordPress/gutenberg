@@ -220,6 +220,44 @@ class Tests_Suggestion_Render_Bounds extends WP_UnitTestCase {
 		$this->assertSame( '<p><em>ab</em>' . $filler . '<em>cd</em></p>', str_replace( ' class="wp-block-paragraph"', '', trim( $rendered ) ) );
 	}
 
+	public function test_a_long_run_reaching_into_an_addition_shows_neither_its_text_nor_its_formatting(): void {
+		$post_id = self::factory()->post->create();
+		$this->assertIsInt( $post_id );
+		$note_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $post_id,
+				'comment_type'     => 'note',
+				'comment_approved' => '0',
+			)
+		);
+		$this->assertIsInt( $note_id );
+		$proposed = 'SECRET' . str_repeat( 'x', GUTENBERG_SUGGESTION_FORMAT_REVERT_CHARACTER_LIMIT );
+		$payload  = array(
+			'operations' => array(
+				array(
+					'type'           => 'inline-suggestion',
+					'attribute'      => 'content',
+					'suggestionType' => 'format',
+					'beforeHTML'     => 'a &lt; b' . $proposed . 'c',
+				),
+			),
+		);
+		update_comment_meta( $note_id, '_wp_suggestion', wp_slash( (string) wp_json_encode( $payload ) ) );
+		$content = '<!-- wp:paragraph --><p>' . self::format_marker( $note_id, '<strong>a &lt; b</strong>' )
+			. '<mark class="wp-suggestion-add" data-suggestion-id="' . ( $note_id + 1 ) . '">' . self::format_marker( $note_id, '<strong>' . $proposed . '</strong>' ) . '</mark>'
+			. self::format_marker( $note_id, '<strong>c</strong>' ) . '</p><!-- /wp:paragraph -->';
+		/** @var wpdb $wpdb */
+		global $wpdb;
+		$wpdb->update( $wpdb->posts, array( 'post_content' => $content ), array( 'ID' => $post_id ) );
+		clean_post_cache( $post_id );
+		$GLOBALS['post'] = get_post( $post_id );
+
+		$rendered = apply_filters( 'the_content', $content );
+		$this->assertIsString( $rendered );
+
+		$this->assertSame( '<p>a &lt; bc</p>', str_replace( ' class="wp-block-paragraph"', '', trim( $rendered ) ) );
+	}
+
 	public function test_format_markers_naming_many_missing_notes_cost_a_bounded_number_of_queries(): void {
 		/** @var wpdb $wpdb */
 		global $wpdb;

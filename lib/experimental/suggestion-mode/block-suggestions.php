@@ -2047,7 +2047,9 @@ function gutenberg_revert_inline_format_suggestions( string $html, array $origin
  * A character carrying any addition is removed, whatever else it carries; see
  * `gutenberg_get_inline_suggestion_view()`. Merged or hand-edited markup can still
  * split one around a deletion; the first fragment of a format id then restores
- * the whole original and later fragments render nothing.
+ * the whole original and later fragments render nothing. When one of the
+ * fragments is inside an addition the original also holds the proposed text, so
+ * each fragment outside it renders its own words without formatting.
  *
  * Markers are paired by `gutenberg_pair_inline_suggestion_markers()`, and the
  * byte ranges to replace are applied once the walk ends. A marker whose two
@@ -2205,6 +2207,17 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 	$edits  = array();
 	// Format ids whose original has been emitted by an earlier fragment.
 	$format_seen = array();
+	// Format ids with a fragment inside an addition: their original holds text
+	// that is still only proposed.
+	$proposes_text = array();
+	$add_end       = -1;
+	foreach ( $markers as $marker ) {
+		if ( 'add' === $marker['mode'] ) {
+			$add_end = max( $add_end, $marker['end'] ?? $length );
+		} elseif ( 'format' === $marker['mode'] && $marker['start'] < $add_end ) {
+			$proposes_text[ $marker['id'] ] = true;
+		}
+	}
 	foreach ( $markers as $marker ) {
 		$end      = $marker['end'] ?? $length;
 		$balanced = $marker['balanced'];
@@ -2222,7 +2235,12 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 		}
 
 		$text = '';
-		if ( 'format' === $marker['mode'] && $balanced && isset( $marker['original'] ) && ! isset( $format_seen[ $marker['id'] ] ) ) {
+		if ( 'format' === $marker['mode'] && $balanced && null !== $marker['closer'] && isset( $proposes_text[ $marker['id'] ] ) ) {
+			// Each fragment keeps its own words, as plain text: neither the
+			// proposed words nor the proposed formatting may show.
+			$inner_start = $marker['start'] + $marker['length'];
+			$text        = htmlspecialchars( gutenberg_get_inline_suggestion_text( substr( $block_content, $inner_start, $marker['closer'][0] - $inner_start ) ), ENT_NOQUOTES, 'UTF-8' );
+		} elseif ( 'format' === $marker['mode'] && $balanced && isset( $marker['original'] ) && ! isset( $format_seen[ $marker['id'] ] ) ) {
 			$format_seen[ $marker['id'] ] = true;
 			$restoring                    = true;
 			$text                         = gutenberg_strip_inline_suggestion_markers( $marker['original'] );
