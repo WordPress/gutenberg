@@ -34,14 +34,14 @@ This guidance is specific to `Autocomplete`:
 The number of results tells screen reader users whether to keep typing or start browsing. Whether you need to announce it depends on the layout of the list, not on whether the items load asynchronously:
 
 -   **Flat list:** You don't need to announce a count. The position announced with each item, such as "1 of 15", already includes the total.
--   **Grouped list:** Announce a count. In VoiceOver, the position counts the groups, not the items. Setting `aria-setsize` and `aria-posinset` on the items doesn't replace a count, because VoiceOver in Safari doesn't use them there.
+-   **Grouped list:** Announce a count. In VoiceOver, the position counts the groups, not the items.
 -   **Grid:** Announce a count. It is hard to tell the total while moving through rows and columns.
 
-To announce the count, render it inside `Autocomplete.Status`:
+To announce the count, render it inside `Autocomplete.Status`, and keep `Status` mounted:
 
 -   Count the items, not the groups. For a grouped list, `Autocomplete.useFilteredItems()` returns groups.
 -   Wait until typing pauses, so that the count isn't announced on every keystroke.
--   Leave `autoHighlight` off, because it can [prevent the count from being read](#do-not-rely-on-autohighlight-to-announce-results).
+-   Leave `autoHighlight` off, because it can [prevent the count from being read](#when-to-use-autohighlight).
 -   Use `Autocomplete.Empty` when there are no results.
 
 For example, this component counts the items in a grouped list and renders nothing until typing pauses. The [Grouped](?path=/story/design-system-components-form-primitives-autocomplete--grouped) and [Grid](?path=/story/design-system-components-form-primitives-autocomplete--grid) stories announce a count this way.
@@ -73,21 +73,11 @@ function HiddenGroupedResultCount() {
 }
 ```
 
-Render it inside a `Status` that stays mounted:
-
-```tsx
-<Autocomplete.Status>
-	<HiddenGroupedResultCount />
-</Autocomplete.Status>
-```
-
 An asynchronously loaded list also needs `Autocomplete.Status` for its loading state, whatever its layout. See the [Async Items](?path=/story/design-system-components-form-primitives-autocomplete--async-items) story.
 
-## Do not rely on `autoHighlight` to announce results
+## When to use `autoHighlight`
 
-`autoHighlight` highlights the first match while the user types, but VoiceOver in Safari doesn't reliably read it. In testing:
+`autoHighlight` highlights the first match while the user types, so that pressing Enter picks it. VoiceOver in Safari doesn't reliably read the highlighted item, and it can cut off or skip a result count.
 
--   **The highlighted item wasn't read while typing.** This happened in a flat list and in a grouped grid. VoiceOver reread the text in the field instead.
--   **A result count announced soon after typing was cut off or not read.** With `autoHighlight` off, the count was read in full.
-
-In Chrome, VoiceOver read both the highlighted item and the count. Other screen readers were not tested.
+-   **Grouped lists and grids:** Leave `autoHighlight` off, so that users hear the result count. They can press the Down arrow key to move to the first match.
+-   **Flat lists:** Use `autoHighlight` only if a wrong pick is easy to notice and undo. Users may press Enter without having heard which item is highlighted.
