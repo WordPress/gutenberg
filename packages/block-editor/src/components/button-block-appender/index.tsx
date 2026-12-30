@@ -10,6 +10,11 @@ import Inserter from '../inserter';
 import type { ButtonBlockAppenderProps } from './types';
 import type { InserterToggleRenderProps } from '../inserter/types';
 
+interface PrivateButtonBlockAppenderProps extends ButtonBlockAppenderProps {
+	/** Replaces the computed accessible label. */
+	label?: string;
+}
+
 function ButtonBlockAppender(
 	{
 		rootClientId,
@@ -17,7 +22,8 @@ function ButtonBlockAppender(
 		onFocus,
 		tabIndex,
 		onSelect,
-	}: ButtonBlockAppenderProps,
+		label: labelOverride,
+	}: PrivateButtonBlockAppenderProps,
 	ref: ForwardedRef< HTMLButtonElement >
 ) {
 	return (
@@ -41,7 +47,9 @@ function ButtonBlockAppender(
 				const isToggleButton = ! hasSingleBlockType;
 
 				let label;
-				if ( appenderLabel ) {
+				if ( labelOverride ) {
+					label = labelOverride;
+				} else if ( appenderLabel ) {
 					// Block returns the full label; use directly (consistent with getBlockLabel).
 					label = appenderLabel;
 				} else if ( hasSingleBlockType ) {
@@ -86,6 +94,21 @@ function ButtonBlockAppender(
 }
 
 /**
+ * Accepts a `label` prop that replaces the computed accessible label. Only
+ * for use inside this package; the public component ignores `label`.
+ */
+export const PrivateButtonBlockAppender = forwardRef( ButtonBlockAppender );
+
+function PublicButtonBlockAppender(
+	props: ButtonBlockAppenderProps,
+	ref: ForwardedRef< HTMLButtonElement >
+) {
+	// Keep the label override private.
+	const { label, ...publicProps } = props as PrivateButtonBlockAppenderProps;
+	return ButtonBlockAppender( publicProps, ref );
+}
+
+/**
  * Use `ButtonBlockAppender` instead.
  *
  * @deprecated
@@ -99,10 +122,10 @@ export const ButtonBlockerAppender = forwardRef<
 		since: '5.9',
 	} );
 
-	return ButtonBlockAppender( props, ref );
+	return PublicButtonBlockAppender( props, ref );
 } );
 
 /**
  * @see https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/button-block-appender/README.md
  */
-export default forwardRef( ButtonBlockAppender );
+export default forwardRef( PublicButtonBlockAppender );

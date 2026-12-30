@@ -218,6 +218,72 @@ test.describe( 'Group', () => {
 			] );
 		} );
 
+		test( 'labels each empty Canvas cell appender with its row and column', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/group',
+				attributes: {
+					layout: {
+						type: 'grid',
+						isManualPlacement: true,
+						columnCount: 3,
+						rowCount: 2,
+					},
+				},
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: {
+							content: 'First cell',
+							style: { layout: { columnStart: 1, rowStart: 1 } },
+						},
+					},
+				],
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', { name: 'Block: Canvas' } )
+			);
+
+			await expect(
+				page.getByRole( 'button', {
+					name: 'Add block at row 1, column 2',
+				} )
+			).toBeVisible();
+			// The occupied cell has no appender.
+			await expect(
+				page.getByRole( 'button', {
+					name: 'Add block at row 1, column 1',
+				} )
+			).toHaveCount( 0 );
+
+			await page
+				.getByRole( 'button', { name: 'Add block at row 2, column 3' } )
+				.click();
+			await page
+				.getByRole( 'listbox', { name: 'Blocks' } )
+				.getByRole( 'option', { name: 'Heading', exact: true } )
+				.click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/group',
+					innerBlocks: [
+						{ name: 'core/paragraph' },
+						{
+							name: 'core/heading',
+							attributes: {
+								style: {
+									layout: { columnStart: 3, rowStart: 2 },
+								},
+							},
+						},
+					],
+				},
+			] );
+		} );
+
 		test( 'keeps sizing and focus when switching between Grid and Canvas', async ( {
 			editor,
 			page,
