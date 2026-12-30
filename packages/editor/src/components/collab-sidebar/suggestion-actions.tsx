@@ -76,6 +76,8 @@ const STRUCTURAL_OP_TYPES = new Set( [
  * - `pending-again`: decided in an editor that never saved the post, so the
  *   suggestion is still there; Accept and Reject, with a hint.
  * - `unsaved`: decided here, waiting for the post to be saved.
+ * - `mismatched`: decided, but the saved post holds what the other decision
+ *   leaves, because someone who decided the opposite saved it; Reopen.
  * - `stuck`: final, yet the post still carries the suggestion (left by an
  *   editor from before decisions were saved with the post); Accept again,
  *   Reject again and Reopen.
@@ -84,7 +86,13 @@ const STRUCTURAL_OP_TYPES = new Set( [
  *   decided; Reopen.
  */
 type SuggestionPresentation =
-	'pending' | 'pending-again' | 'unsaved' | 'stuck' | 'resolved' | 'outdated';
+	| 'pending'
+	| 'pending-again'
+	| 'unsaved'
+	| 'mismatched'
+	| 'stuck'
+	| 'resolved'
+	| 'outdated';
 
 /**
  * Whether the loaded content still carries a suggestion. One whose payload
@@ -274,7 +282,11 @@ export function useSuggestionDecision( thread: any ) {
 	if ( suggestionStatus === OUTDATED ) {
 		presentation = 'outdated';
 	} else if ( isProvisionalStatus( suggestionStatus ) ) {
-		presentation = stillProposed ? 'pending-again' : 'unsaved';
+		if ( stillProposed ) {
+			presentation = 'pending-again';
+		} else {
+			presentation = note?.isMismatched ? 'mismatched' : 'unsaved';
+		}
 	} else if ( ! isPendingStatus( suggestionStatus ) ) {
 		// Not while a decision is landing: its status is written first.
 		presentation = stillProposed && ! busy ? 'stuck' : 'resolved';
@@ -688,6 +700,14 @@ export default function SuggestionActions( {
 	} else if ( presentation === 'unsaved' ) {
 		status = decisionLabel;
 		hint = __( 'Save the post to keep this decision.' );
+	} else if ( presentation === 'mismatched' ) {
+		status =
+			decision.decision === REJECTED
+				? __( 'Rejected, but the saved post has the change.' )
+				: __(
+						'Accepted, but the saved post does not have the change.'
+					);
+		hint = __( 'Edit the post to match, or reopen the suggestion.' );
 	} else if ( presentation === 'stuck' ) {
 		status =
 			decision.decision === REJECTED
@@ -703,7 +723,9 @@ export default function SuggestionActions( {
 	const canReopen =
 		canDecide &&
 		!! onReopen &&
-		( presentation === 'stuck' || presentation === 'outdated' );
+		( presentation === 'stuck' ||
+			presentation === 'mismatched' ||
+			presentation === 'outdated' );
 
 	return (
 		<Stack

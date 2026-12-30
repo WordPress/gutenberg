@@ -30,7 +30,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 	 * anchor on every save, and a changed one gets another, so an anchor never
 	 * names a proposal from an older or a competing write. Each item
 	 * keeps the exact anchor it left and the exact original bytes. Inflating an
-	 * anchor whose item is missing, or whose bytes changed since, fails closed:
+	 * anchor whose item is missing, or that changed since by more than the
+	 * spelling kses gives it, fails closed:
 	 * an addition and a suggested block come back as nothing, a formatting
 	 * change comes back as the original run, and an attribute proposal is
 	 * merged back into the changed opener.
@@ -146,9 +147,11 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 *
 		 * @param string                          $content Anchored content.
 		 * @param array<int, array<array<mixed>>> $items   Items per note id.
+		 * @param bool                            $partial Whether to leave the anchors `$items` has nothing for as
+		 *                                                 they are. By default they come back as proposing nothing.
 		 * @return string The content as the editor saved it.
 		 */
-		public static function inflate( $content, $items ) {
+		public static function inflate( $content, $items, bool $partial = false ) {
 			if ( ! is_string( $content ) || ! self::may_carry_proposals( $content ) ) {
 				return $content;
 			}
@@ -162,9 +165,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				}
 			}
 
-			$content = self::inflate_moves( $content, $lookup );
-			$content = self::inflate_blocks( $content, $lookup );
-			return self::inflate_inline( $content, $lookup );
+			$content = self::inflate_moves( $content, $lookup, $partial );
+			$content = self::inflate_blocks( $content, $lookup, $partial );
+			return self::inflate_inline( $content, $lookup, $partial );
 		}
 
 		/**
@@ -371,6 +374,18 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				$item['original'] = null === $opener && isset( $item['anchor'] ) && is_string( $item['anchor'] ) ? $item['anchor'] : (string) $opener;
 			}
 			return $item;
+		}
+
+		/**
+		 * Whether two fragments are the same markup, however it is spelled:
+		 * kses writes attributes in its own order and encodes text its own way.
+		 *
+		 * @param string $a HTML.
+		 * @param string $b HTML.
+		 * @return bool
+		 */
+		private static function is_same_markup( string $a, string $b ): bool {
+			return $a === $b || self::markup_signature( $a ) === self::markup_signature( $b );
 		}
 
 		/**
@@ -788,9 +803,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 *
 		 * @param string                                  $content Content.
 		 * @param array<int, array<string, array<mixed>>> $lookup  Items by note id and `kind:run`.
+		 * @param bool                                    $partial Whether to leave anchors without an item as they are.
 		 * @return string Content.
 		 */
-		private static function inflate_moves( $content, $lookup ) {
+		private static function inflate_moves( $content, $lookup, bool $partial ) {
 			if ( false === strpos( $content, '"type":"pending-move"' ) ) {
 				return $content;
 			}
@@ -808,11 +824,16 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				$run     = isset( $block['attrs']['run'] ) && is_numeric( $block['attrs']['run'] ) ? (int) $block['attrs']['run'] : -1;
 				$item    = $lookup[ $note_id ][ 'move:' . $run ] ?? null;
 				if ( $item && isset( $item['offset'], $item['anchor'], $item['original'] ) && is_scalar( $item['offset'] ) && is_string( $item['anchor'] ) && is_string( $item['original'] ) ) {
-					$start = $block['start'] - (int) $item['offset'];
-					if ( $start >= 0 && substr( $content, $start, strlen( $item['anchor'] ) ) === $item['anchor'] ) {
-						$edits[] = array( $start, $start + strlen( $item['anchor'] ), $item['original'] );
-						continue;
+					foreach ( self::move_anchor_spellings( $item['anchor'], (int) $item['offset'] ) as list( $anchor, $offset ) ) {
+						$start = $block['start'] - $offset;
+						if ( $start >= 0 && substr( $content, $start, strlen( $anchor ) ) === $anchor ) {
+							$edits[] = array( $start, $start + strlen( $anchor ), $item['original'] );
+							continue 2;
+						}
 					}
+				}
+				if ( $partial && ! $item ) {
+					continue;
 				}
 				$edits[] = array( $block['start'], $block['end'], '' );
 			}
@@ -821,13 +842,34 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		}
 
 		/**
+		 * The bytes a move's anchor can have in stored content: as the
+		 * extraction left it, and as kses writes it back when an author
+		 * without `unfiltered_html` saves the stored content.
+		 *
+		 * @param string $anchor The anchor the extraction left.
+		 * @param int    $offset Where the placeholder sits in it.
+		 * @return list<array{string, int}> Each spelling, with its placeholder's offset.
+		 */
+		private static function move_anchor_spellings( string $anchor, int $offset ): array {
+			$spellings = array( array( $anchor, $offset ) );
+			$filtered  = wp_kses_post( $anchor );
+			// The blocks around the placeholder are not part of the proposal,
+			// so one kses took something out of is not put back.
+			if ( $filtered !== $anchor && self::markup_signature( $filtered ) === self::markup_signature( $anchor ) ) {
+				$spellings[] = array( $filtered, strlen( wp_kses_post( substr( $anchor, 0, $offset ) ) ) );
+			}
+			return $spellings;
+		}
+
+		/**
 		 * Block-level inflation.
 		 *
 		 * @param string                                  $content Content.
 		 * @param array<int, array<string, array<mixed>>> $lookup  Items by note id and `kind:run`.
+		 * @param bool                                    $partial Whether to leave anchors without an item as they are.
 		 * @return string Content.
 		 */
-		private static function inflate_blocks( $content, $lookup ) {
+		private static function inflate_blocks( $content, $lookup, bool $partial ) {
 			if ( false === strpos( $content, 'wp:suggestion-placeholder' ) && false === strpos( $content, '"run":' ) ) {
 				return $content;
 			}
@@ -843,6 +885,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					$run     = isset( $block['attrs']['run'] ) && is_numeric( $block['attrs']['run'] ) ? (int) $block['attrs']['run'] : -1;
 					$is_move = isset( $block['attrs']['type'] ) && 'pending-move' === $block['attrs']['type'];
 					$item    = $is_move ? null : ( $lookup[ $note_id ][ 'block:' . $run ] ?? null );
+					if ( $partial && ! $item ) {
+						continue;
+					}
 					// The placeholder carries nothing but its id, type and run,
 					// so a re-encoded copy still names the same item. A move's
 					// placeholder still here could not be restored, so the
@@ -879,14 +924,18 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					continue;
 				}
 				$opener = substr( $content, $block['start'], $block['opener_length'] );
-				foreach ( $found as $item ) {
+				// The original opener has every proposal of the block, so it
+				// only fits when all of them go back.
+				$is_whole = ! $partial || count( $found ) === count( array_filter( array_merge( array( $marker ), array_values( (array) ( $marker['nested'] ?? array() ) ) ), static fn( $entry ) => is_array( $entry ) && isset( $entry['run'] ) ) );
+				foreach ( $is_whole ? $found : array() as $item ) {
 					if ( isset( $item['anchor'], $item['original'] ) && is_string( $item['original'] ) && $opener === $item['anchor'] ) {
 						$edits[] = array( $block['start'], $block['start'] + $block['opener_length'], $item['original'] );
 						continue 2;
 					}
 				}
 				// The opener changed since (another writer re-encoded or edited
-				// it): put each proposal back into what is there now.
+				// it), or holds anchors to leave alone: put each proposal back
+				// into what is there now.
 				$attrs = Gutenberg_Suggestion_Block_Scanner::opener_attributes( $opener );
 				$outer = self::opener_marker( $attrs );
 				if ( null === $outer ) {
@@ -915,9 +964,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 *
 		 * @param string                                  $content Content.
 		 * @param array<int, array<string, array<mixed>>> $lookup  Items by note id and `kind:run`.
+		 * @param bool                                    $partial Whether to leave anchors without an item as they are.
 		 * @return string Content.
 		 */
-		private static function inflate_inline( $content, $lookup ) {
+		private static function inflate_inline( $content, $lookup, bool $partial ) {
 			if ( false === strpos( $content, 'data-suggestion-run' ) ) {
 				return $content;
 			}
@@ -936,8 +986,11 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				}
 				$span = substr( $content, $marker['start'], $marker['end'] - $marker['start'] );
 				$item = $lookup[ $marker['id'] ][ 'inline:' . (int) $marker['run'] ] ?? null;
-				if ( $item && isset( $item['anchor'], $item['original'] ) && is_string( $item['original'] ) && $span === $item['anchor'] ) {
+				if ( $item && isset( $item['anchor'], $item['original'] ) && is_string( $item['anchor'] ) && is_string( $item['original'] ) && self::is_same_markup( $span, $item['anchor'] ) ) {
 					$edits[] = array( $marker['start'], $marker['end'], $item['original'] );
+					continue;
+				}
+				if ( $partial && ! $item ) {
 					continue;
 				}
 				if ( 'add' === $marker['kind'] ) {

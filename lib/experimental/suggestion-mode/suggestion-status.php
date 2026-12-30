@@ -101,6 +101,7 @@ function gutenberg_stamp_suggestion_decided_by( $meta_id, $comment_id, $meta_key
 		gutenberg_update_suggestion_server_meta( (int) $comment_id, '_wp_suggestion_decided_by', get_current_user_id() );
 	} elseif ( 'pending' === $meta_value ) {
 		gutenberg_delete_suggestion_server_meta( (int) $comment_id, '_wp_suggestion_decided_by' );
+		gutenberg_delete_suggestion_server_meta( (int) $comment_id, '_wp_suggestion_mismatch' );
 	}
 }
 add_action( 'added_comment_meta', 'gutenberg_stamp_suggestion_decided_by', 10, 4 );
