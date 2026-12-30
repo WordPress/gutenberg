@@ -2,6 +2,7 @@ import {
 	__experimentalGrid as Grid,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
+import type { StyleVariation } from '@wordpress/global-styles-engine';
 import StylesPreviewColors from '../preview-colors';
 import { useCurrentMergeThemeStyleVariationsWithUserConfig } from '../hooks';
 import { Subtitle } from '../subtitle';
@@ -10,6 +11,7 @@ import Variation from './variation';
 interface ColorVariationsProps {
 	title?: string;
 	gap?: number;
+	onSelect?: ( variation: StyleVariation ) => void;
 }
 
 const propertiesToFilter = [ 'color' ];
@@ -17,6 +19,7 @@ const propertiesToFilter = [ 'color' ];
 export default function ColorVariations( {
 	title,
 	gap = 2,
+	onSelect,
 }: ColorVariationsProps ) {
 	const colorVariations =
 		useCurrentMergeThemeStyleVariationsWithUserConfig( propertiesToFilter );
@@ -37,6 +40,7 @@ export default function ColorVariations( {
 						isPill
 						properties={ propertiesToFilter }
 						showTooltip
+						onSelect={ onSelect }
 					>
 						{ () => <StylesPreviewColors /> }
 					</Variation>

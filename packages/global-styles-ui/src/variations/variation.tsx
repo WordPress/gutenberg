@@ -6,6 +6,7 @@ import {
 	areGlobalStylesEqual,
 	mergeGlobalStyles,
 } from '@wordpress/global-styles-engine';
+import type { StyleVariation } from '@wordpress/global-styles-engine';
 import { Tooltip } from '@wordpress/ui';
 import { GlobalStylesContext } from '../context';
 import { filterObjectByProperties } from '../utils';
@@ -16,6 +17,7 @@ interface VariationProps {
 	isPill?: boolean;
 	properties?: string[];
 	showTooltip?: boolean;
+	onSelect?: ( variation: StyleVariation ) => void;
 }
 
 export default function Variation( {
@@ -24,6 +26,7 @@ export default function Variation( {
 	isPill = false,
 	properties,
 	showTooltip = false,
+	onSelect,
 }: VariationProps ) {
 	const [ isFocused, setIsFocused ] = useState( false );
 	const {
@@ -45,7 +48,10 @@ export default function Variation( {
 		};
 	}, [ variation, base, properties ] );
 
-	const selectVariation = () => setUserConfig( variation );
+	const selectVariation = () => {
+		setUserConfig( variation );
+		onSelect?.( variation );
+	};
 
 	const selectOnKeyDown = ( event: React.KeyboardEvent ) => {
 		if ( event.keyCode === ENTER || event.keyCode === SPACE ) {
