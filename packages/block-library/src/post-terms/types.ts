@@ -5,6 +5,7 @@ export interface PostTermsAttributes extends StyledBlockAttributes {
 	separator?: string;
 	prefix?: string;
 	suffix?: string;
+	isLink?: boolean;
 	className?: string;
 }
 
@@ -22,6 +23,7 @@ export interface PostTerm {
 export interface TaxonomySummary {
 	slug?: string;
 	visibility?: {
+		public?: boolean;
 		publicly_queryable?: boolean;
 	};
 	labels?: {
