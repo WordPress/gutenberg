@@ -4,7 +4,7 @@
 
 ### Breaking Changes
 
--   Enable `scss/declaration-property-value-no-unknown` in the SCSS presets, which reports invalid property values such as `max-width: auto`. To allow specific values, use the rule's `ignoreProperties` option ([#89204](https://github.com/WordPress/gutenberg/pull/89204)).
+-   Enable `scss/declaration-property-value-no-unknown` in the SCSS presets, which reports invalid property values. To allow specific values, use the rule's `ignoreProperties` option ([#89204](https://github.com/WordPress/gutenberg/pull/89204)).
 
 ## 28.0.0 (2026-12-16)
 

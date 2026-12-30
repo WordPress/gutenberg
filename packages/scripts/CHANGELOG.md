@@ -5,7 +5,7 @@
 ### Breaking Changes
 
 -   Remove the `url-loader` dependency from the default webpack configuration ([#88214](https://github.com/WordPress/gutenberg/pull/88214)).
--   `lint-style`: Report invalid property values, such as `max-width: auto`, in the default config ([#89204](https://github.com/WordPress/gutenberg/pull/89204)).
+-   `lint-style`: Report invalid property values in the default config ([#89204](https://github.com/WordPress/gutenberg/pull/89204)).
 
 ## 38.0.0 (2026-12-16)
 
