@@ -218,12 +218,12 @@ class WP_Block_Supports_Typography_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests that a value that is not a string is returned unchanged.
+	 * Tests that a value that is not a string returns an empty string.
 	 *
 	 * @covers ::gutenberg_typography_get_preset_inline_style_value
 	 */
-	public function test_preset_inline_style_value_ignores_non_string_values() {
-		$this->assertSame( array( 'a' => 'b' ), gutenberg_typography_get_preset_inline_style_value( array( 'a' => 'b' ), 'font-style' ) );
+	public function test_preset_inline_style_value_returns_empty_string_for_non_string_values() {
+		$this->assertSame( '', gutenberg_typography_get_preset_inline_style_value( array( 'a' => 'b' ), 'font-style' ) );
 	}
 
 	/**
