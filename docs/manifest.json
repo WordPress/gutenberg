@@ -888,7 +888,7 @@
 		"parent": "core-blocks-theme"
 	},
 	{
-		"title": "Playlist track",
+		"title": "Playlist Track",
 		"slug": "core-block-playlist-track",
 		"markdown_source": "../packages/block-library/src/playlist-track/README.md",
 		"parent": "core-blocks-media"
