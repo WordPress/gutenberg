@@ -161,6 +161,7 @@ function PatternSelection( {
 	return (
 		<BlockPatternsList
 			blockPatterns={ blockPatterns }
+			deferOffscreenPreviews
 			onClickPattern={ ( _pattern: unknown, blocks: Block[] ) => {
 				editEntityRecord( 'postType', postType!, postId!, {
 					blocks,

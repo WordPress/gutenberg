@@ -9,10 +9,6 @@
 	// https://github.com/WordPress/gutenberg/issues/44842.
 	position: relative;
 
-	&.is-placeholder {
-		min-height: 100px;
-	}
-
 	&[draggable="true"] {
 		cursor: grab;
 	}
@@ -20,6 +16,10 @@
 
 .block-editor-block-patterns-list__item {
 	height: 100%;
+
+	&.is-placeholder {
+		min-height: 100px;
+	}
 	// This is derived from the top padding set on
 	// `.block-editor-block-patterns-explorer__list`
 	scroll-margin-top: $grid-unit-30;

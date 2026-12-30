@@ -2,13 +2,20 @@ import type { ForwardedRef, ReactElement, RefAttributes } from 'react';
 import type { Block } from '@wordpress/blocks';
 import clsx from 'clsx';
 import { cloneBlock } from '@wordpress/blocks';
-import { useEffect, useState, forwardRef, useMemo } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useState,
+	forwardRef,
+	useMemo,
+	useRef,
+} from '@wordpress/element';
 import {
 	Composite,
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { VisuallyHidden, Text, Tooltip } from '@wordpress/ui';
-import { useInstanceId } from '@wordpress/compose';
+import { useInstanceId, useRefEffect } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { Icon, symbol } from '@wordpress/icons';
 import BlockPreview from '../block-preview';
@@ -43,12 +50,39 @@ function BlockPattern< P extends BlockPatternsListPattern >( {
 	showTitlesAsTooltip,
 	category,
 	isSelected,
+	observeVisibility,
 }: BlockPatternProps< P > ) {
 	const [ isDragging, setIsDragging ] = useState( false );
+	const [ isVisible, setIsVisible ] = useState( ! observeVisibility );
+	const lastPreviewHeightRef = useRef< number | undefined >( undefined );
 	const { blocks, viewportWidth } = pattern;
 	const instanceId = useInstanceId( BlockPattern );
 	const descriptionId = `block-editor-block-patterns-list__item-description-${ instanceId }`;
 	const isUserPattern = pattern.type === INSERTER_PATTERN_TYPES.user;
+
+	const visibilityRef = useRefEffect< HTMLDivElement >(
+		( node ) => {
+			if ( ! observeVisibility ) {
+				return;
+			}
+			return observeVisibility( node, ( isIntersecting ) => {
+				if ( ! isIntersecting ) {
+					const previewContainer = node.querySelector(
+						'.block-editor-block-preview__container'
+					);
+					if ( previewContainer ) {
+						const { height } =
+							previewContainer.getBoundingClientRect();
+						if ( height > 0 ) {
+							lastPreviewHeightRef.current = height;
+						}
+					}
+				}
+				setIsVisible( isIntersecting );
+			} );
+		},
+		[ observeVisibility ]
+	);
 
 	// When we have a selected category and the pattern is draggable, we need to update the
 	// pattern's categories in metadata to only contain the selected category, and pass this to
@@ -78,6 +112,7 @@ function BlockPattern< P extends BlockPatternsListPattern >( {
 		>
 			{ ( { draggable, onDragStart, onDragEnd } ) => (
 				<div
+					ref={ visibilityRef }
 					className="block-editor-block-patterns-list__list-item"
 					draggable={ draggable }
 					onDragStart={ ( event ) => {
@@ -133,14 +168,26 @@ function BlockPattern< P extends BlockPatternsListPattern >( {
 							} }
 							onMouseLeave={ () => onHover?.( null ) }
 						>
-							<BlockPreview.Async
-								placeholder={ <BlockPatternPlaceholder /> }
-							>
-								<BlockPreview
-									blocks={ blocks }
-									viewportWidth={ viewportWidth }
+							{ isVisible || isDragging ? (
+								<BlockPreview.Async
+									placeholder={
+										<BlockPatternPlaceholder
+											height={
+												lastPreviewHeightRef.current
+											}
+										/>
+									}
+								>
+									<BlockPreview
+										blocks={ blocks }
+										viewportWidth={ viewportWidth }
+									/>
+								</BlockPreview.Async>
+							) : (
+								<BlockPatternPlaceholder
+									height={ lastPreviewHeightRef.current }
 								/>
-							</BlockPreview.Async>
+							) }
 							{ ( ! showTitlesAsTooltip || isUserPattern ) && (
 								<HStack
 									className="block-editor-patterns__pattern-details"
@@ -177,9 +224,12 @@ function BlockPattern< P extends BlockPatternsListPattern >( {
 	);
 }
 
-function BlockPatternPlaceholder() {
+function BlockPatternPlaceholder( { height }: { height?: number } ) {
 	return (
-		<div className="block-editor-block-patterns-list__item is-placeholder" />
+		<div
+			className="block-editor-block-patterns-list__item is-placeholder"
+			style={ height ? { height, minHeight: 0 } : undefined }
+		/>
 	);
 }
 
@@ -194,6 +244,7 @@ function BlockPatternsList< P extends BlockPatternsListPattern >(
 		label = __( 'Patterns' ),
 		showTitlesAsTooltip,
 		pagingProps,
+		deferOffscreenPreviews = false,
 	}: BlockPatternsListProps< P >,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
@@ -203,6 +254,53 @@ function BlockPatternsList< P extends BlockPatternsListPattern >(
 	const [ activePattern, setActivePattern ] = useState< string | null >(
 		null
 	); // State to track active pattern
+	const hasIntersectionObserver =
+		deferOffscreenPreviews &&
+		typeof window !== 'undefined' &&
+		typeof window.IntersectionObserver === 'function';
+	const visibilityCallbacksRef = useRef<
+		Map< Element, ( isIntersecting: boolean ) => void >
+	>( new Map() );
+	const observerRef = useRef< IntersectionObserver | null >( null );
+
+	useEffect( () => {
+		if ( ! hasIntersectionObserver ) {
+			return;
+		}
+		const callbacks = visibilityCallbacksRef.current;
+		const observer = new window.IntersectionObserver(
+			( entries ) => {
+				for ( const entry of entries ) {
+					callbacks.get( entry.target )?.( entry.isIntersecting );
+				}
+			},
+			{ rootMargin: '100px 0px' }
+		);
+		observerRef.current = observer;
+		for ( const element of callbacks.keys() ) {
+			observer.observe( element );
+		}
+		return () => {
+			observer.disconnect();
+			observerRef.current = null;
+		};
+	}, [ hasIntersectionObserver ] );
+
+	const observeVisibility = useCallback(
+		(
+			element: Element,
+			onVisibilityChange: ( isIntersecting: boolean ) => void
+		) => {
+			const callbacks = visibilityCallbacksRef.current;
+			callbacks.set( element, onVisibilityChange );
+			observerRef.current?.observe( element );
+			return () => {
+				callbacks.delete( element );
+				observerRef.current?.unobserve( element );
+			};
+		},
+		[]
+	);
 
 	useEffect( () => {
 		// Reset the active composite item whenever the available patterns change,
@@ -239,6 +337,9 @@ function BlockPatternsList< P extends BlockPatternsListPattern >(
 					category={ category }
 					isSelected={
 						!! activePattern && activePattern === pattern.name
+					}
+					observeVisibility={
+						hasIntersectionObserver ? observeVisibility : undefined
 					}
 				/>
 			) ) }

@@ -45,6 +45,10 @@ export interface BlockPatternProps<
 	showTitlesAsTooltip?: boolean;
 	category?: string;
 	isSelected?: boolean;
+	observeVisibility?: (
+		element: Element,
+		onVisibilityChange: ( isIntersecting: boolean ) => void
+	) => () => void;
 }
 
 export interface BlockPatternsListProps<
@@ -59,4 +63,5 @@ export interface BlockPatternsListProps<
 	label?: string;
 	showTitlesAsTooltip?: boolean;
 	pagingProps?: PaginationProps;
+	deferOffscreenPreviews?: boolean;
 }
