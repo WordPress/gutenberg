@@ -114,7 +114,7 @@ export function useCreateTemplatePartFromBlocks(
 
 	return async (
 		blocks: Block[] = [],
-		title: string = __( 'Untitled Template Part' )
+		title: string = __( 'Untitled template part' )
 	) => {
 		// Currently template parts only allow latin chars.
 		// Fallback slug will receive suffix by default.
@@ -170,7 +170,7 @@ export function useTemplatePartArea( area?: string ) {
 
 			return {
 				icon: selectedArea?.icon || defaultArea?.icon,
-				label: selectedArea?.label || __( 'Template Part' ),
+				label: selectedArea?.label || __( 'Template part' ),
 				tagName: selectedArea?.area_tag ?? 'div',
 			};
 		},

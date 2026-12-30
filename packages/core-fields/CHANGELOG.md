@@ -13,9 +13,11 @@
 - Template field: Disable the field for the front page and the posts page, whose template comes from the reading settings ([#87541](https://github.com/WordPress/gutenberg/pull/87541)).
 - Featured image field: Use the post type's `featured_image` and `set_featured_image` labels as the field's label and placeholder on the server ([#88610](https://github.com/WordPress/gutenberg/pull/88610)).
 - Author fields: Show initials when the author's profile image is unavailable ([#85208](https://github.com/WordPress/gutenberg/pull/85208)).
+- Status field: Show the status of patterns as read-only ([#84938](https://github.com/WordPress/gutenberg/pull/84938)).
 
 ### Bug Fixes
 
+- Template field: Keep the field enabled for the front page when the active theme has no `front-page` block template, such as a classic theme ([#88375](https://github.com/WordPress/gutenberg/pull/88375)).
 - Slug field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the slug change ([#88567](https://github.com/WordPress/gutenberg/pull/88567)).
 - Only register the parent field for hierarchical post types supporting page attributes ([#85679](https://github.com/WordPress/gutenberg/pull/85679)).
 - Password field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the password change ([#88568](https://github.com/WordPress/gutenberg/pull/88568)).

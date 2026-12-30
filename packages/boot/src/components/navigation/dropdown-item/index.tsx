@@ -68,8 +68,10 @@ export default function DropdownItem( {
 	const items = menuItems.filter( ( item ) => item.parent === id );
 	const disableMotion = useReducedMotion();
 	return (
-		<div className={ styles.dropdown }>
+		<div role="listitem" className={ styles.dropdown }>
 			<WCItem
+				// The parent is the list item: it holds the button and its list.
+				role="none"
 				className={ clsx( navigationItemStyles.item, className ) }
 				onClick={ ( e ) => {
 					e.preventDefault();
@@ -96,6 +98,7 @@ export default function DropdownItem( {
 			<AnimatePresence initial={ false }>
 				{ isExpanded && (
 					<motion.div
+						role="list"
 						initial={ { height: 0 } }
 						animate={ { height: 'auto' } }
 						exit={ { height: 0 } }
