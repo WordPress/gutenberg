@@ -2541,6 +2541,147 @@ describe( 'Controlling link title text', () => {
 	} );
 } );
 
+describe( 'Link title following the link', () => {
+	const existingLink = fauxEntitySuggestions[ 0 ];
+	const nextLink = fauxEntitySuggestions[ 1 ];
+
+	it( 'should replace the title of the previous link when another suggestion is selected', async () => {
+		const user = userEvent.setup();
+		const mockOnChange = vi.fn();
+
+		render(
+			<LinkControl
+				value={ existingLink }
+				forceIsEditingLink
+				onChange={ mockOnChange }
+			/>
+		);
+
+		const searchInput = screen.getByRole( 'combobox', {
+			name: 'Search or type URL',
+		} );
+
+		await user.clear( searchInput );
+		await user.type( searchInput, 'Hello' );
+
+		const searchResultElements = within(
+			await screen.findByRole( 'listbox' )
+		).getAllByRole( 'option' );
+
+		await user.click( searchResultElements[ 1 ] );
+
+		expect( mockOnChange ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				url: nextLink.url,
+				title: nextLink.title,
+			} )
+		);
+	} );
+
+	it.each( [
+		[ 'submitting with the Apply button', false ],
+		[ 'submitting with the ENTER key', true ],
+	] )(
+		'should drop the title of the previous link when a URL is typed by hand, %s',
+		async ( _unused, submitWithEnter ) => {
+			const user = userEvent.setup();
+			const mockOnChange = vi.fn();
+
+			render(
+				<LinkControl
+					value={ existingLink }
+					forceIsEditingLink
+					onChange={ mockOnChange }
+				/>
+			);
+
+			const searchInput = screen.getByRole( 'combobox', {
+				name: 'Search or type URL',
+			} );
+
+			await user.clear( searchInput );
+			await user.type( searchInput, 'https://example.com/custom' );
+
+			if ( submitWithEnter ) {
+				triggerEnter( searchInput );
+			} else {
+				await user.click(
+					screen.getByRole( 'button', { name: 'Apply' } )
+				);
+			}
+
+			expect( mockOnChange ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					url: 'https://example.com/custom',
+					title: undefined,
+				} )
+			);
+		}
+	);
+
+	it( 'should keep the title the user controls through the text input when another suggestion is selected', async () => {
+		const user = userEvent.setup();
+		const mockOnChange = vi.fn();
+
+		render(
+			<LinkControl
+				value={ existingLink }
+				forceIsEditingLink
+				hasTextControl
+				onChange={ mockOnChange }
+			/>
+		);
+
+		// With the text input shown, the search input is labelled "Link".
+		const searchInput = screen.getByRole( 'combobox', { name: 'Link' } );
+
+		await user.clear( searchInput );
+		await user.type( searchInput, 'Hello' );
+
+		const searchResultElements = within(
+			await screen.findByRole( 'listbox' )
+		).getAllByRole( 'option' );
+
+		await user.click( searchResultElements[ 1 ] );
+
+		expect( mockOnChange ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				url: nextLink.url,
+				title: existingLink.title,
+			} )
+		);
+	} );
+
+	it( 'should keep the title the user controls through the text input when a URL is typed by hand', async () => {
+		const user = userEvent.setup();
+		const mockOnChange = vi.fn();
+
+		render(
+			<LinkControl
+				value={ existingLink }
+				forceIsEditingLink
+				hasTextControl
+				onChange={ mockOnChange }
+			/>
+		);
+
+		// With the text input shown, the search input is labelled "Link".
+		const searchInput = screen.getByRole( 'combobox', { name: 'Link' } );
+
+		await user.clear( searchInput );
+		await user.type( searchInput, 'https://example.com/custom' );
+
+		await user.click( screen.getByRole( 'button', { name: 'Apply' } ) );
+
+		expect( mockOnChange ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				url: 'https://example.com/custom',
+				title: existingLink.title,
+			} )
+		);
+	} );
+} );
+
 describe( 'Entity handling', () => {
 	it( 'should enable input when handleEntities is false', () => {
 		const entityLink = {
@@ -2697,10 +2838,11 @@ describe( 'Entity handling', () => {
 		} );
 		await user.click( differentSuggestion );
 
-		// Verify that onChange was called with the correct entity data
+		// Verify that onChange was called with the correct entity data,
+		// the title of the newly selected entity included.
 		expect( onChange ).toHaveBeenCalledWith( {
 			id: 456,
-			title: 'Test Page', // Component preserves original title
+			title: 'Different Page',
 			type: 'page',
 			url: 'https://example.com/different-page',
 		} );

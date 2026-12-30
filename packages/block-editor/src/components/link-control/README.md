@@ -76,7 +76,7 @@ A link `value` is composed of a union between the values of default link propert
 The resulting default properties of `value` include:
 
 -   `url` (`string`): Link URL.
--   `title` (`string`, optional): Link title.
+-   `title` (`string`, optional): Link title. It describes the link target, so it follows the link: choosing another suggestion reports that suggestion's title, and a URL typed by hand reports no title. With `hasTextControl`, where the title is link text the user edits, the current title is preserved across a change of link instead.
 -   `opensInNewTab` (`boolean`, optional): Whether link should open in a new browser tab. This value is only assigned when not providing a custom `settings` prop.
 
 Note: `<LinkControl>` maintains an internal state tracking temporary user edits to the link `value` prior to submission. To avoid unwanted synchronization of this internal value, it is advised that the `value` prop is stabilized (likely via memozation) before it is passed to the component. This will avoid unwanted loss of any changes users have may made whilst interacting with the control.
