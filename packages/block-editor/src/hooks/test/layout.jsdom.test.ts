@@ -17,6 +17,7 @@ import {
 	getResetLayout,
 	getResponsiveLayoutStyles,
 	hasLayoutPanelControls,
+	useLayoutClasses,
 	useLayoutStyles,
 } from '../layout';
 
@@ -60,6 +61,31 @@ describe( 'layout', () => {
 			expect( result.current ).toContain(
 				'.my-container { gap: 10px; }'
 			);
+		} );
+	} );
+
+	describe( 'useLayoutClasses()', () => {
+		it.each( [
+			[ { type: 'flex' }, 'is-horizontal' ],
+			[ { type: 'flex', orientation: 'vertical' }, 'is-vertical' ],
+		] )( 'outputs the orientation class for %o', ( layout, expected ) => {
+			const { result } = renderHook( () =>
+				useLayoutClasses( { layout }, 'test/block' )
+			);
+
+			expect(
+				result.current.filter( ( className ) =>
+					[ 'is-horizontal', 'is-vertical' ].includes( className )
+				)
+			).toEqual( [ expected ] );
+		} );
+
+		it( 'does not output an orientation class for non-flex layouts', () => {
+			const { result } = renderHook( () =>
+				useLayoutClasses( { layout: { type: 'grid' } }, 'test/block' )
+			);
+
+			expect( result.current ).not.toContain( 'is-horizontal' );
 		} );
 	} );
 
