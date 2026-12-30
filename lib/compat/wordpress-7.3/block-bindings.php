@@ -12,9 +12,9 @@
  * `get_block_editor_settings()` and `wp-includes/block-bindings/inner-blocks.php`.
  * This file can be removed once the minimum required WordPress version is 7.3.
  *
- * @since 7.3.0
  * @package gutenberg
  * @subpackage Block Bindings
+ * @since 7.3.0
  */
 
 /**
@@ -344,7 +344,9 @@ function gutenberg_block_bindings_start_inner_blocks( $block ) {
 	$uses_context = array_flip( (array) $source->uses_context );
 	$context      = array_intersect_key( $available_context, $uses_context ) + array_intersect_key( $block->context, $uses_context );
 	$source_args  = isset( $binding['args'] ) && is_array( $binding['args'] ) ? $binding['args'] : array();
-	$source_call  = array( $source->name, $source_args, $context, $block->name, $block->attributes );
+	// Block supports add a unique class to each render.
+	$attributes  = array_diff_key( $block->attributes, array( 'className' => true ) );
+	$source_call = array( $source->name, $source_args, $context, $block->name, $attributes );
 	wp_recursive_ksort( $source_call );
 
 	$is_nested = array() !== Gutenberg_Block_Bindings_Inner_Blocks::$rendering;
