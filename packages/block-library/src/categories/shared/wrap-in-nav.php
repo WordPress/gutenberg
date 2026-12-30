@@ -1,6 +1,6 @@
 <?php
 /**
- * Shared filter for the blocks that list links and can be wrapped in a `<nav>`.
+ * Shared filters for the blocks that list links and can be wrapped in a `<nav>`.
  *
  * @package WordPress
  */
@@ -84,7 +84,39 @@ function block_core_shared_wrap_in_nav( $block_content, $block, $instance ) {
 	);
 }
 
+/**
+ * Removes the landmark of these blocks' `<nav>` elements in a Navigation block.
+ *
+ * Patterns and template parts render their blocks without the context of the
+ * block they are in, so a block in one can't tell that it is inside a Navigation
+ * block, and adds a `<nav>` that is nested in the Navigation block's own.
+ *
+ * @since 7.3.0
+ *
+ * @param string $block_content The rendered Navigation block.
+ *
+ * @return string The Navigation block, with no other landmarks from these blocks.
+ */
+function block_core_shared_remove_nested_nav_landmarks( $block_content ) {
+	$navs = new WP_HTML_Tag_Processor( $block_content );
+	while ( $navs->next_tag( 'NAV' ) ) {
+		if (
+			$navs->has_class( 'wp-block-categories__nav' ) ||
+			$navs->has_class( 'wp-block-tag-cloud__nav' ) ||
+			$navs->has_class( 'wp-block-page-list__nav' )
+		) {
+			$navs->set_attribute( 'role', 'presentation' );
+			// Browsers ignore the role on an element that has a name.
+			$navs->remove_attribute( 'aria-label' );
+		}
+	}
+
+	return $navs->get_updated_html();
+}
+
 // Late, so that other filters on these blocks still see the block's own element first.
 add_filter( 'render_block_core/categories', 'block_core_shared_wrap_in_nav', 20, 3 );
 add_filter( 'render_block_core/tag-cloud', 'block_core_shared_wrap_in_nav', 20, 3 );
 add_filter( 'render_block_core/page-list', 'block_core_shared_wrap_in_nav', 20, 3 );
+
+add_filter( 'render_block_core/navigation', 'block_core_shared_remove_nested_nav_landmarks', 20 );

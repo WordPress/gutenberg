@@ -226,6 +226,64 @@ class Tests_Blocks_Render_Categories extends WP_UnitTestCase {
 	 * @param string $class_name The class of the block's own element.
 	 */
 	public function test_nav_is_left_out_in_a_navigation_overlay( $block_name, $class_name ) {
+		$this->create_content_to_link_to();
+		$block = get_comment_delimited_block_content( $block_name, array( 'tagName' => 'nav' ), '' );
+		$this->create_template_part( 'test-navigation-overlay', '<!-- wp:group --><div class="wp-block-group">' . $block . '</div><!-- /wp:group -->' );
+
+		$output = do_blocks( '<!-- wp:navigation {"overlay":"test-navigation-overlay"} --><!-- wp:navigation-link {"label":"Home","url":"/"} /--><!-- /wp:navigation -->' );
+
+		$this->assertStringContainsString( $class_name, $output );
+		$this->assertSame( 1, substr_count( $output, '<nav' ) );
+	}
+
+	/**
+	 * Patterns and template parts don't pass on the context of the Navigation block.
+	 *
+	 * @covers ::gutenberg_block_core_shared_remove_nested_nav_landmarks
+	 *
+	 * @dataProvider data_link_list_blocks
+	 *
+	 * @param string $block_name The name of the block.
+	 * @param string $class_name The class of the block's own element.
+	 */
+	public function test_nav_is_no_landmark_in_a_pattern_or_template_part_in_a_navigation_overlay( $block_name, $class_name ) {
+		$this->create_content_to_link_to();
+		$block = get_comment_delimited_block_content( $block_name, array( 'tagName' => 'nav' ), '' );
+		register_block_pattern(
+			'test/link-list',
+			array(
+				'title'   => 'Link list',
+				'content' => $block,
+			)
+		);
+		$this->create_template_part( 'test-link-list', $block );
+		$this->create_template_part( 'test-navigation-overlay', '<!-- wp:pattern {"slug":"test/link-list"} /--><!-- wp:template-part {"slug":"test-link-list"} /-->' );
+
+		$output = do_blocks( '<!-- wp:navigation {"overlay":"test-navigation-overlay"} --><!-- wp:navigation-link {"label":"Home","url":"/"} /--><!-- /wp:navigation -->' . $block );
+		unregister_block_pattern( 'test/link-list' );
+
+		$roles     = array();
+		$labels    = array();
+		$processor = new WP_HTML_Tag_Processor( $output );
+		while ( $processor->next_tag(
+			array(
+				'tag_name'   => 'NAV',
+				'class_name' => $class_name . '__nav',
+			)
+		) ) {
+			$roles[]  = $processor->get_attribute( 'role' );
+			$labels[] = null !== $processor->get_attribute( 'aria-label' );
+		}
+
+		// The last one is outside the Navigation block.
+		$this->assertSame( array( 'presentation', 'presentation', null ), $roles );
+		$this->assertSame( array( false, false, true ), $labels );
+	}
+
+	/**
+	 * Creates a term and a page, so that every block has something to link to.
+	 */
+	private function create_content_to_link_to() {
 		$category_id = self::factory()->category->create();
 		self::factory()->post->create(
 			array(
@@ -234,21 +292,23 @@ class Tests_Blocks_Render_Categories extends WP_UnitTestCase {
 			)
 		);
 		self::factory()->post->create( array( 'post_type' => 'page' ) );
+	}
 
-		$block   = get_comment_delimited_block_content( $block_name, array( 'tagName' => 'nav' ), '' );
-		$overlay = self::factory()->post->create_and_get(
+	/**
+	 * Creates a template part for the current theme.
+	 *
+	 * @param string $slug    The slug of the template part.
+	 * @param string $content The blocks in the template part.
+	 */
+	private function create_template_part( $slug, $content ) {
+		$template_part_id = self::factory()->post->create(
 			array(
 				'post_type'    => 'wp_template_part',
-				'post_name'    => 'test-navigation-overlay',
-				'post_content' => '<!-- wp:group --><div class="wp-block-group">' . $block . '</div><!-- /wp:group -->',
+				'post_name'    => $slug,
+				'post_content' => $content,
 			)
 		);
-		wp_set_object_terms( $overlay->ID, get_stylesheet(), 'wp_theme' );
-
-		$output = do_blocks( '<!-- wp:navigation {"overlay":"test-navigation-overlay"} --><!-- wp:navigation-link {"label":"Home","url":"/"} /--><!-- /wp:navigation -->' );
-
-		$this->assertStringContainsString( $class_name, $output );
-		$this->assertSame( 1, substr_count( $output, '<nav' ) );
+		wp_set_object_terms( $template_part_id, get_stylesheet(), 'wp_theme' );
 	}
 
 	/**
