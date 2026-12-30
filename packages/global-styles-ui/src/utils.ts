@@ -5,6 +5,7 @@ import {
 import type {
 	GlobalStylesConfig,
 	GlobalStylesSettings,
+	StyleVariation,
 } from '@wordpress/global-styles-engine';
 import { __ } from '@wordpress/i18n';
 import { unlock } from './lock-unlock';
@@ -248,7 +249,7 @@ function mergeCustomPresets( settings: any, userSettings: any ): any {
  * @param user      The current user config.
  * @return The variation with the user's custom presets.
  */
-export function withUserCustomPresets< T extends GlobalStylesConfig >(
+export function withUserCustomPresets< T extends StyleVariation >(
 	variation: T,
 	user?: GlobalStylesConfig
 ): T {
