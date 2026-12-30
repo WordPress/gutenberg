@@ -19,3 +19,5 @@ knowledge_base:
             # Copilot instruction files, so repeat the scope here.
             - files: '.github/instructions/lint-suppressions.instructions.md'
               applyTo: 'tools/eslint/suppressions.json,tools/stylelint/stylelint-suppressions.json'
+            - files: '.github/instructions/test-mocks.instructions.md'
+              applyTo: '**/test/**,**/*.test.*'
