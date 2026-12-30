@@ -6,6 +6,7 @@ function getItem( altText?: string ) {
 	return {
 		id: 1,
 		type: 'page',
+		title: { rendered: 'About us' },
 		featured_media: 2,
 		_embedded: {
 			'wp:featuredmedia': [
@@ -25,15 +26,15 @@ describe( 'FeaturedImageView', () => {
 	} );
 
 	it.each( [ '', undefined ] )(
-		'leaves an image without alternative text out of the accessibility tree (%s)',
+		'names an image without alternative text after the post (%s)',
 		( altText ) => {
 			render( <FeaturedImageView item={ getItem( altText ) } /> );
 
-			expect( screen.getByRole( 'presentation' ) ).toHaveAttribute(
-				'alt',
-				''
-			);
-			expect( screen.queryByRole( 'img' ) ).not.toBeInTheDocument();
+			expect(
+				screen.getByRole( 'img', {
+					name: 'Featured image for About us',
+				} )
+			).toBeInTheDocument();
 		}
 	);
 } );

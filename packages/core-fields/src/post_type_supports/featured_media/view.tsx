@@ -1,4 +1,6 @@
 import clsx from 'clsx';
+import { __, sprintf } from '@wordpress/i18n';
+import { getItemTitle } from '../../shared/title/get-item-title';
 import type { PostWithFeaturedMedia } from './types';
 import styles from './style.module.css';
 
@@ -36,7 +38,14 @@ export default function FeaturedImageView( {
 				styles.image
 			) }
 			src={ url }
-			alt={ media?.alt_text ?? '' }
+			alt={
+				media?.alt_text ||
+				sprintf(
+					/* translators: %s: Title of the post. */
+					__( 'Featured image for %s' ),
+					getItemTitle( item )
+				)
+			}
 			srcSet={
 				sizes
 					? Object.values( sizes )
