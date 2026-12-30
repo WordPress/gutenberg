@@ -16,7 +16,6 @@ import {
 	embedTumblrIcon,
 	embedAmazonIcon,
 	embedAnimotoIcon,
-	embedDailymotionIcon,
 	embedPinterestIcon,
 	embedWolframIcon,
 	embedPocketCastsIcon,
@@ -170,15 +169,6 @@ const variations: EmbedVariation[] = [
 			/^https?:\/\/((.+\.)?polldaddy\.com|poll\.fm|.+\.crowdsignal\.net|.+\.survey\.fm)\/.+/i,
 		],
 		attributes: { providerNameSlug: 'crowdsignal', responsive: true },
-	},
-	{
-		name: 'dailymotion',
-		title: getTitle( 'Dailymotion' ),
-		icon: embedDailymotionIcon,
-		keywords: [ __( 'video' ) ],
-		description: __( 'Embed a Dailymotion video.' ),
-		patterns: [ /^https?:\/\/(www\.)?dailymotion\.com\/.+/i ],
-		attributes: { providerNameSlug: 'dailymotion', responsive: true },
 	},
 	{
 		name: 'issuu',
