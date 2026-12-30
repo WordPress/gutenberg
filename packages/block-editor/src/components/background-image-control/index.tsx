@@ -61,8 +61,11 @@ const noop = () => {};
 const focusToggleButton = ( containerRef: RefObject< HTMLElement | null > ) => {
 	// Use requestAnimationFrame to ensure DOM updates are complete
 	window.requestAnimationFrame( () => {
-		// The container is mounted while its controls are used.
-		const [ toggleButton ] = focus.tabbable.find( containerRef?.current! );
+		// The container may have unmounted before the frame ran.
+		if ( ! containerRef.current ) {
+			return;
+		}
+		const [ toggleButton ] = focus.tabbable.find( containerRef.current );
 		if ( ! toggleButton ) {
 			return;
 		}
