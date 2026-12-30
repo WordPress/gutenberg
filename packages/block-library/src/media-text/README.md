@@ -83,7 +83,7 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 _Defined via the [`selectors`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-selectors/) property in block.json._
 
 - **dimensions**:
-  - aspectRatio: `.wp-block-media-text__media.is-aspect-ratio-aware img, .wp-block-media-text__media.is-aspect-ratio-aware video`
+  - aspectRatio: `.wp-block-media-text > .wp-block-media-text__media.is-aspect-ratio-aware img, .wp-block-media-text > .wp-block-media-text__media.is-aspect-ratio-aware video`
 - **filter**:
   - duotone: `.wp-block-media-text > .wp-block-media-text__media img, .wp-block-media-text > .wp-block-media-text__media video`
 
