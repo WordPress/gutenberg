@@ -2,9 +2,9 @@
 /**
  * Block bindings additions for WordPress 7.2.
  *
- * @since 7.2.0
  * @package gutenberg
  * @subpackage Block Bindings
+ * @since 7.2.0
  */
 
 // The following filter can be removed once the minimum required WordPress version is 7.2 or newer.

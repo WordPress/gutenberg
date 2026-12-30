@@ -17,6 +17,7 @@
 
 ### Bug Fixes
 
+- Template field: Keep the field enabled for the front page when the active theme has no `front-page` block template, such as a classic theme ([#88375](https://github.com/WordPress/gutenberg/pull/88375)).
 - Slug field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the slug change ([#88567](https://github.com/WordPress/gutenberg/pull/88567)).
 - Only register the parent field for hierarchical post types supporting page attributes ([#85679](https://github.com/WordPress/gutenberg/pull/85679)).
 - Password field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the password change ([#88568](https://github.com/WordPress/gutenberg/pull/88568)).

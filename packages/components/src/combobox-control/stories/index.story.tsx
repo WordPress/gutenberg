@@ -54,7 +54,7 @@ const mapCountryOption = ( country: ( typeof countries )[ number ] ) => ( {
 
 const countryOptions = countries.map( mapCountryOption );
 
-const Template: StoryFn< typeof ComboboxControl > = ( {
+const Template: StoryFn< typeof ComboboxControl< string > > = ( {
 	onChange,
 	...args
 } ) => {
