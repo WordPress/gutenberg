@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Add a `showBlockBoundaries` setting that displays outlines around blocks in the editor canvas ([#69388](https://github.com/WordPress/gutenberg/pull/69388)).
 -   Use design system tokens for the block warning and the "Edit as HTML" textarea instead of a dark gray border, to match the block toolbar and `Placeholder` ([#89088](https://github.com/WordPress/gutenberg/pull/89088)).
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
 -   Block List: Make Select All more responsive in long posts by deferring the rendering of off-screen selected blocks ([#88947](https://github.com/WordPress/gutenberg/pull/88947)).
@@ -30,6 +31,7 @@
 -   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
 -   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
 -   Background image control: Fix an error when another block is selected while a background image is uploading ([#89121](https://github.com/WordPress/gutenberg/pull/89121)).
+-   Background: Don't add `has-background` to the wrapper of a block that skips background gradient serialization when migrating a legacy gradient ([#87225](https://github.com/WordPress/gutenberg/pull/87225)).
 
 ### Internal
 

@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Add an accessibility preference and command to show block boundaries in the editor canvas ([#69388](https://github.com/WordPress/gutenberg/pull/69388)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the titles in the publish panel, the collaborators popover, the revisions list, the resolved notes, and the error screen, and for the "Most used" terms heading ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 
@@ -20,6 +21,10 @@
 -   Start page options: Don't open the "Choose a pattern" modal while a welcome guide is showing. The guide introduces the editor itself, so it now takes precedence, and the pattern modal opens once the guide is dismissed ([#81276](https://github.com/WordPress/gutenberg/pull/81276)).
 -   Post transform panel and start-template modal: Don't crash the Template tab of the sidebar or the "Choose a pattern" modal for a new template when they render before the active theme has loaded ([#88990](https://github.com/WordPress/gutenberg/pull/88990)).
 -   Revisions slider: Point the arrows of the older and newer revisions buttons the right way in right-to-left languages ([#89072](https://github.com/WordPress/gutenberg/pull/89072)).
+
+### Internal
+
+-   Revisions: Expose a hook that diffs two block lists and a component with the styles diffed blocks need through the private APIs ([#88584](https://github.com/WordPress/gutenberg/pull/88584)).
 
 ## 16.4.0 (2026-12-16)
 
