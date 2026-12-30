@@ -11,6 +11,8 @@
  * Makes autosave requests fail in the way named by the
  * `gutenberg_test_autosave_failure` cookie.
  *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
  * @param mixed           $result  Response to replace the requested version with.
  * @param WP_REST_Server  $server  Server instance.
  * @param WP_REST_Request $request Request used to generate the response.

@@ -27,9 +27,9 @@ interface Glyph {
 }
 
 /* Stylized version digits drawn with thick strokes, in the core About-banner
-   style: each stroke carries its own gradient (sand -> blue -> near-black), so
+   style: each stroke carries its own gradient (sand -> blue -> banner color), so
    on the 6 and 9 the stem (drawn over the ring) meets the ring with a
-   dark/light seam that reads as a folded ribbon. Glyphs are placed
+   visible seam that reads as a folded ribbon. Glyphs are placed
    right-to-left so any version hugs the right edge; each is its own
    <g data-glyph> group so sectors can be decorated or animated later. */
 const GLYPH_HEIGHT = 200;
@@ -101,17 +101,17 @@ const GLYPH_TOP = ( VIEW_HEIGHT - GLYPH_HEIGHT ) / 2;
 
 // Gradient stops, shared by all strokes; colors come from CSS tokens on .banner.
 const STOP_SETS = {
-	// Ring of the 6/9: light at the bottom, near-black where the stem lands.
+	// Ring of the 6/9: warm at the bottom, fading into the banner where the stem lands.
 	ring: [
-		[ 'var(--banner-accent-warm)', 0 ],
-		[ 'var(--banner-accent-brand)', 0.665 ],
-		[ 'var(--banner-accent-dark)', 1 ],
+		[ 'var(--banner-digit-end)', 0 ],
+		[ 'var(--banner-digit-middle)', 0.665 ],
+		[ 'var(--banner-digit-start)', 1 ],
 	],
-	// Stems and plain digits: near-black to light along the stroke.
+	// Stems and plain digits: from the banner color to warm along the stroke.
 	linear: [
-		[ 'var(--banner-accent-dark)', 0 ],
-		[ 'var(--banner-accent-brand)', 0.5 ],
-		[ 'var(--banner-accent-warm)', 1 ],
+		[ 'var(--banner-digit-start)', 0 ],
+		[ 'var(--banner-digit-middle)', 0.5 ],
+		[ 'var(--banner-digit-end)', 1 ],
 	],
 } as const;
 
@@ -175,7 +175,7 @@ export function HeaderBackground( { version }: HeaderBackgroundProps ) {
 						cy={ circle.cy }
 						r={ circle.r }
 						fill={
-							forMask ? 'white' : 'var(--banner-accent-brand)'
+							forMask ? 'white' : 'var(--banner-digit-middle)'
 						}
 					/>
 				) ) }

@@ -83,3 +83,68 @@ describe.each( [
 		] );
 	} );
 } );
+
+describe.each( [
+	{
+		label: 'Add shadow',
+		Panel: ShadowsPanel,
+		section: 'shadow',
+		key: 'presets',
+		value: { shadow: '1px 2px 3px black' },
+		legacySlug: 'shadow-1',
+		legacyName: 'Shadow 1',
+		newName: 'Shadow 2',
+	},
+	{
+		label: 'Add text shadow',
+		Panel: ScreenTextShadows,
+		section: 'typography',
+		key: 'textShadowPresets',
+		value: { textShadow: '1px 2px 3px black' },
+		legacySlug: 'text-shadow-1',
+		legacyName: 'Text Shadow 1',
+		newName: 'Text Shadow 2',
+	},
+] )(
+	'$label after a custom preset saved without the custom- prefix',
+	( {
+		label,
+		Panel,
+		section,
+		key,
+		value,
+		legacySlug,
+		legacyName,
+		newName,
+	} ) => {
+		it( 'does not reuse the number of the saved preset', () => {
+			const custom = [ { slug: legacySlug, name: legacyName, ...value } ];
+			const onChange = vi.fn();
+			render(
+				<GlobalStylesContext.Provider
+					value={ {
+						base: { settings: { [ section ]: { [ key ]: {} } } },
+						user: {
+							settings: { [ section ]: { [ key ]: { custom } } },
+						},
+						merged: {
+							settings: { [ section ]: { [ key ]: { custom } } },
+						},
+						onChange,
+					} }
+				>
+					<Panel />
+				</GlobalStylesContext.Provider>
+			);
+
+			fireEvent.click( screen.getByRole( 'button', { name: label } ) );
+
+			expect(
+				onChange.mock.calls[ 0 ][ 0 ].settings[ section ][ key ].custom
+			).toEqual( [
+				custom[ 0 ],
+				expect.objectContaining( { slug: 'custom-2', name: newName } ),
+			] );
+		} );
+	}
+);

@@ -81,6 +81,7 @@ export function LinkUIPageCreator( {
 					title: decodeEntities( savedRecord.title.rendered ),
 					url: savedRecord.link,
 					kind: 'post-type',
+					status: savedRecord.status,
 				};
 
 				// Show success notice

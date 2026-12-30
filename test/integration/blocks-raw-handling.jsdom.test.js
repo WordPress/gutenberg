@@ -858,4 +858,16 @@ describe( 'rawHandler', () => {
 		expect( blocks[ 0 ].name ).toBe( 'core/list' );
 		expect( blocks[ 0 ].attributes.className ).toBe( 'fancy' );
 	} );
+
+	it( 'should keep the rows of every table body', () => {
+		const HTML =
+			'<table><thead><tr><th>Item</th></tr></thead><tbody><tr><td>One</td></tr><tr><td>Two</td></tr></tbody><tbody><tr><td>Three</td></tr></tbody></table>';
+		const blocks = rawHandler( { HTML } );
+
+		expect( blocks ).toHaveLength( 1 );
+		expect( blocks[ 0 ].name ).toBe( 'core/table' );
+		expect( getBlockContent( blocks[ 0 ] ) ).toContain(
+			'<thead><tr><th>Item</th></tr></thead><tbody><tr><td>One</td></tr><tr><td>Two</td></tr><tr><td>Three</td></tr></tbody>'
+		);
+	} );
 } );

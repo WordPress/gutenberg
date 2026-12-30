@@ -115,7 +115,12 @@ function ErrorReport( { error, componentStack }: ErrorReportProps ) {
 			{ getErrorSections( error, componentStack ).map(
 				( { label, content } ) => (
 					<Stack key={ label } direction="column" gap="xs">
-						<Text variant="heading-md">{ label }</Text>
+						<Text
+							variant="heading-md"
+							className="edit-widgets-error-boundary__report-title"
+						>
+							{ label }
+						</Text>
 						<pre className="edit-widgets-error-boundary__report-section">
 							{ content }
 						</pre>

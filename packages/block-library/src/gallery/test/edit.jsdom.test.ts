@@ -425,8 +425,8 @@ describe( 'Gallery block', () => {
 			} );
 			expect( outside ).toBeChecked();
 			expect(
-				screen.queryByLabelText( 'Crop images to fit' )
-			).not.toBeInTheDocument();
+				screen.getByLabelText( 'Crop images to fit' )
+			).not.toBeChecked();
 
 			await userEvent.click( overlay );
 			expect( overlay ).toBeChecked();
@@ -450,15 +450,65 @@ describe( 'Gallery block', () => {
 			);
 			await selectBlock( 'Block: Gallery Grid' );
 
-			// Columns and crop to fit are Flex-only, but the aspect ratio
-			// applies in every layout, so the Grid Gallery has a viewport
-			// setting to show.
+			// Grid's aspect ratio can be set independently at each viewport.
 			expect(
 				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
 			).toBeInTheDocument();
 			expect(
-				screen.queryByLabelText( 'Crop images to fit' )
-			).not.toBeInTheDocument();
+				screen.getByLabelText( 'Crop images to fit' )
+			).not.toBeChecked();
+		} );
+
+		test( 'toggles Grid cropping and resets it to off', async () => {
+			await setup( createGallery( { layout: { type: 'grid' } } ) );
+			await selectBlock( 'Block: Gallery Grid' );
+
+			const crop = await screen.findByLabelText( 'Crop images to fit' );
+			expect( crop ).not.toBeChecked();
+			await userEvent.click( crop );
+			expect( crop ).toBeChecked();
+			expect(
+				screen.getByRole( 'document', { name: 'Block: Gallery Grid' } )
+			).toHaveClass( 'is-cropped' );
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
+			);
+			expect( crop ).not.toBeChecked();
+			expect(
+				screen.getByRole( 'document', { name: 'Block: Gallery Grid' } )
+			).not.toHaveClass( 'is-cropped' );
+		} );
+
+		test( 'sets a mobile crop override on a Grid Gallery and restores the desktop setting on reset', async () => {
+			await setup( [
+				createGallery( {
+					layout: { type: 'grid' },
+					gridImageCrop: true,
+				} ),
+				createBlock( VIEWPORT_STATE_INITIALIZER ),
+			] );
+			await selectBlock( 'Block: Gallery Grid' );
+
+			const crop = await screen.findByLabelText( 'Crop images to fit' );
+			expect( crop ).toBeChecked();
+			await userEvent.click( crop );
+			expect( crop ).not.toBeChecked();
+			// The viewport override does not change the desktop crop class.
+			expect(
+				screen.getByRole( 'document', { name: 'Block: Gallery Grid' } )
+			).toHaveClass( 'is-cropped' );
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
+			);
+			expect( crop ).toBeChecked();
 		} );
 
 		test( 'stores a viewport aspect ratio on the Gallery instead of the images', async () => {
@@ -510,9 +560,10 @@ describe( 'Gallery block', () => {
 			);
 			await selectBlock( 'Block: Gallery Grid' );
 
-			expect(
-				screen.queryByLabelText( 'Crop images to fit' )
-			).not.toBeInTheDocument();
+			const gridCrop = screen.getByLabelText( 'Crop images to fit' );
+			expect( gridCrop ).not.toBeChecked();
+			await userEvent.click( gridCrop );
+			expect( gridCrop ).toBeChecked();
 			expect(
 				screen.queryByRole( 'slider', { name: 'Columns' } )
 			).not.toBeInTheDocument();
@@ -526,8 +577,7 @@ describe( 'Gallery block', () => {
 				} )
 			);
 
-			// Switching layouts only changes the layout attribute. The Gallery's
-			// previous Flex settings are restored when switching back.
+			// Switching layouts restores each layout's own settings.
 			expect(
 				screen.getByRole( 'slider', { name: 'Columns' } )
 			).toHaveValue( '2' );
@@ -540,6 +590,9 @@ describe( 'Gallery block', () => {
 					name: 'Transform to Gallery Grid',
 				} )
 			);
+			expect(
+				screen.getByLabelText( 'Crop images to fit' )
+			).toBeChecked();
 			await userEvent.click(
 				screen.getByRole( 'tab', { name: 'Styles' } )
 			);

@@ -290,6 +290,69 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 			] );
 	} );
 
+	test( 'should forward delete an empty block before a block locked against removal', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/heading' } );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Heading' } )
+			.click();
+
+		await page.keyboard.press( 'Delete' );
+		// The caret lands at the start of the locked paragraph.
+		await page.keyboard.type( '‸' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: '‸Locked', lock: { remove: true } },
+			},
+		] );
+	} );
+
+	test( 'should not merge a block locked against removal into the previous block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.filter( { hasText: 'Locked' } )
+			.click();
+
+		// Typing after each deletion attempt proves that both blocks are
+		// still there and that the caret did not move.
+		await pageUtils.pressKeys( 'primary+ArrowLeft' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.type( '2' );
+
+		// Move to the end of the first paragraph.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 2 } );
+		await page.keyboard.press( 'Delete' );
+		await page.keyboard.type( '1' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'First1' } },
+			{
+				name: 'core/paragraph',
+				attributes: { content: '2Locked', lock: { remove: true } },
+			},
+		] );
+	} );
+
 	test( 'should place the caret in the next block on forward delete from an empty paragraph', async ( {
 		editor,
 		page,

@@ -185,7 +185,9 @@
 	background: var(--wpds-color-background-surface-neutral);
 	color: var(--wpds-color-foreground-content-neutral);
 	box-shadow: var(--wp-boot-canvas-shadow);
-	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+	// The shadow token draws the edge. The border is transparent, so it only
+	// shows in forced-colors mode, which draws it in `CanvasText`.
+	border: 1px solid transparent;
 	position: relative;
 
 	// Mobile-first: full screen with lowest priority

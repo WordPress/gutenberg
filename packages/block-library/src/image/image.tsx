@@ -350,9 +350,9 @@ export default function Image( {
 		setResizeObserved,
 	] );
 	const { allowResize = true, imageCrop = false } = context;
-	// Only a cropped gallery (flex layout) controls the image height via its
-	// own CSS. Grid galleries and standalone images keep the baseline
-	// `height: auto` so a theme can't squish them.
+	// Flex cropping relies on removing the inline height. Grid cropping
+	// overrides the baseline `height: auto` in CSS so it can be toggled
+	// independently for each viewport.
 	const isCroppedGalleryImage = imageCrop && parentLayoutType === 'flex';
 
 	const { image, attachmentResolutionError } = useSelect(

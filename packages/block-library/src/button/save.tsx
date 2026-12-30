@@ -16,6 +16,7 @@ export default function save( {
 	attributes,
 }: BlockSaveProps< ButtonAttributes > ) {
 	const {
+		ariaLabel,
 		tagName,
 		type,
 		fontSize,
@@ -72,6 +73,10 @@ export default function save( {
 				value={ text }
 				target={ isButtonTag ? null : linkTarget }
 				rel={ isButtonTag ? null : rel }
+				// An `<a>` without `href` has a generic role, which prohibits `aria-label`.
+				aria-label={
+					ariaLabel && ( isButtonTag || url ) ? ariaLabel : undefined
+				}
 			/>
 		</div>
 	);

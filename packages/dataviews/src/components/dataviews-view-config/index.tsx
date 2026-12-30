@@ -223,7 +223,6 @@ function ItemsPerPageControl() {
 			isBlock
 			label={ __( 'Items per page' ) }
 			value={ view.perPage || 10 }
-			disabled={ ! view?.sort?.field }
 			onChange={ ( newItemsPerPage ) => {
 				const newItemsPerPageNumber =
 					typeof newItemsPerPage === 'number' ||
