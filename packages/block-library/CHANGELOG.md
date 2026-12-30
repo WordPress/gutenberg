@@ -37,6 +37,7 @@
 -   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
 -   Tabs: Save the default tab as an `isDefault` attribute on its Tab Panel instead of the Tabs block's `activeTabIndex`, so it stays on the same tab panel when tab panels are moved, duplicated or deleted ([#87156](https://github.com/WordPress/gutenberg/pull/87156)).
 -   Image: Make lightbox arrow keys, navigation icons, and swipe direction work in RTL languages ([#89163](https://github.com/WordPress/gutenberg/pull/89163)).
+-   Embed: Resize the preview of a WordPress embed only on messages from its own iframe, and limit its height like the front end does ([#89189](https://github.com/WordPress/gutenberg/pull/89189)).
 
 ## 12.4.0 (2026-12-16)
 
