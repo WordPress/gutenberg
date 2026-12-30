@@ -303,4 +303,53 @@ HTML;
 		$router_config = wp_interactivity_config( 'core/router' );
 		$this->assertArrayNotHasKey( 'clientNavigationDisabled', $router_config );
 	}
+
+	/**
+	 * Tests that the Next link of a custom query is only shown when there is a next page.
+	 *
+	 * @dataProvider data_query_pagination_next_for_custom_query
+	 *
+	 * @param int  $page          The requested page.
+	 * @param bool $has_next_link Whether a Next link is expected.
+	 */
+	public function test_query_pagination_next_for_custom_query( $page, $has_next_link ) {
+		$content = <<<HTML
+		<!-- wp:query {"queryId":1,"query":{"perPage":1,"inherit":false}} -->
+		<div class="wp-block-query">
+			<!-- wp:query-pagination -->
+				<!-- wp:query-pagination-next /-->
+			<!-- /wp:query-pagination -->
+		</div>
+		<!-- /wp:query -->
+HTML;
+
+		$_GET['query-1-page'] = $page;
+		$output               = do_blocks( $content );
+		unset( $_GET['query-1-page'] );
+
+		$p = new WP_HTML_Tag_Processor( $output );
+
+		if ( $has_next_link ) {
+			$this->assertTrue( $p->next_tag( array( 'class_name' => 'wp-block-query-pagination-next' ) ), 'The Next link should be shown.' );
+			$this->assertStringContainsString( 'query-1-page=' . ( $page + 1 ), $p->get_attribute( 'href' ) );
+		} else {
+			$this->assertFalse( $p->next_tag( array( 'class_name' => 'wp-block-query-pagination-next' ) ), 'The Next link should not be shown.' );
+		}
+	}
+
+	/**
+	 * Data provider for test_query_pagination_next_for_custom_query().
+	 *
+	 * The class creates three posts, so the query has three pages of one post.
+	 *
+	 * @return array<string, array{0: int, 1: bool}>
+	 */
+	public function data_query_pagination_next_for_custom_query() {
+		return array(
+			'first page'              => array( 1, true ),
+			'last page'               => array( 3, false ),
+			'page after the last one' => array( 4, false ),
+			'page far after the last' => array( 10, false ),
+		);
+	}
 }
