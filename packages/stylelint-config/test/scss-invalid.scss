@@ -30,3 +30,8 @@ p {
 	/* Test `@wordpress/stylelint-config` inherited `number-leading-zero` rule */
 	top: .2em;
 }
+
+.unknown-value {
+	max-width: auto;
+	height: calc(1px + 2);
+}
