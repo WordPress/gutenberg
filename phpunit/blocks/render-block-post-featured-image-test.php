@@ -150,4 +150,29 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'https://example.org/first.jpg', $render( $open_post ) );
 		$this->assertSame( '', $render( $protected_post ) );
 	}
+
+	public function test_first_image_fallback_gets_the_block_alt_text_and_border_classes() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_title'   => 'Linked post',
+				'post_content' => '<!-- wp:image --><figure class="wp-block-image"><img src="https://example.org/first.jpg" alt="" class="wp-image-1"/></figure><!-- /wp:image -->',
+			)
+		);
+		$block   = new WP_Block(
+			array(
+				'blockName' => 'core/post-featured-image',
+				'attrs'     => array(
+					'useFirstImageFromPost' => true,
+					'isLink'                => true,
+					'borderColor'           => 'accent-2',
+				),
+			),
+			array( 'postId' => $post_id )
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $block->render() );
+		$this->assertTrue( $processor->next_tag( 'img' ) );
+		$this->assertSame( 'Linked post', $processor->get_attribute( 'alt' ) );
+		$this->assertSame( 'wp-image-1 has-border-color has-accent-2-border-color', $processor->get_attribute( 'class' ) );
+	}
 }
