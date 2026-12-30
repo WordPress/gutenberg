@@ -339,9 +339,10 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 	}
 
 	/**
-	 * Removes and reports preset items that are not objects, and preset items whose slug is not a string or number.
+	 * Removes and reports preset items that are not objects, and preset items with no slug or a slug that is not a string or number.
 	 *
-	 * VALID_SETTINGS does not type preset items, but the code that reads them expects `$preset['slug']` to be a string.
+	 * VALID_SETTINGS does not type preset items, but the code that reads them expects `$preset['slug']` to be a string,
+	 * so a numeric slug is turned into a string.
 	 *
 	 * @since 7.3.0
 	 *
@@ -358,11 +359,16 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 				self::add_diagnostic( 'theme_json_expected_object', array_merge( array( 'settings' ), $path, null === $origin ? array() : array( $origin ), array( $index ) ) );
 				continue;
 			}
-			if ( isset( $item['slug'] ) && ! is_scalar( $item['slug'] ) ) {
+			if ( ! isset( $item['slug'] ) ) {
+				self::add_diagnostic( 'theme_json_missing_slug', array_merge( array( 'settings' ), $path, null === $origin ? array() : array( $origin ), array( $index ) ) );
+				continue;
+			}
+			if ( ! is_scalar( $item['slug'] ) ) {
 				self::add_diagnostic( 'theme_json_expected_scalar', array_merge( array( 'settings' ), $path, null === $origin ? array() : array( $origin ), array( $index, 'slug' ) ) );
 				continue;
 			}
-			$valid[] = $item;
+			$item['slug'] = (string) $item['slug'];
+			$valid[]      = $item;
 		}
 
 		return $valid;
@@ -648,6 +654,10 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 			case 'theme_json_expected_scalar':
 				/* translators: %s: dot-separated theme.json path. */
 				return sprintf( __( '"%s" must be a string or a number.', 'gutenberg' ), $dotted );
+
+			case 'theme_json_missing_slug':
+				/* translators: %s: dot-separated theme.json path. */
+				return sprintf( __( '"%s" has no "slug", so it is ignored.', 'gutenberg' ), $dotted );
 
 			case 'theme_json_invalid_viewport':
 				return __( 'Viewport breakpoints were normalized, or replaced by the defaults because no valid breakpoint was found.', 'gutenberg' );

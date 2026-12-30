@@ -7376,9 +7376,11 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 			)
 		);
 		$settings   = $theme_json->get_settings();
+		// A numeric slug is kept, as a string.
+		$string_slug = array_merge( $int_slug, array( 'slug' => '50' ) );
 
-		$this->assertSame( array( $valid_color, $int_slug ), $settings['color']['palette']['theme'], 'Top-level preset list' );
-		$this->assertSame( array( $valid_color, $int_slug ), $settings['blocks']['core/paragraph']['color']['palette']['custom'], 'Block-level presets keyed by origin' );
+		$this->assertSame( array( $valid_color, $string_slug ), $settings['color']['palette']['theme'], 'Top-level preset list' );
+		$this->assertSame( array( $valid_color, $string_slug ), $settings['blocks']['core/paragraph']['color']['palette']['custom'], 'Block-level presets keyed by origin' );
 	}
 
 	public function test_remove_insecure_properties_removes_preset_items_of_unexpected_types() {

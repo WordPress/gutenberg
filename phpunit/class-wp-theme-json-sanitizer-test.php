@@ -185,6 +185,44 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_expected_scalar', array( 'settings', 'typography', 'fontSizes', 0, 'slug' ) ),
 			),
+			'preset item without a slug'                 => array(
+				array(
+					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'settings' => array(
+						'border' => array(
+							'radiusSizes' => array(
+								array(
+									'name' => 'Small',
+									'size' => '4px',
+								),
+							),
+						),
+					),
+				),
+				array( 'theme_json_missing_slug', array( 'settings', 'border', 'radiusSizes', 0 ) ),
+			),
+			'origin-keyed preset item without a slug'    => array(
+				array(
+					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'settings' => array(
+						'blocks' => array(
+							'core/paragraph' => array(
+								'dimensions' => array(
+									'dimensionSizes' => array(
+										'custom' => array(
+											array(
+												'name' => 'Wide',
+												'size' => '20rem',
+											),
+										),
+									),
+								),
+							),
+						),
+					),
+				),
+				array( 'theme_json_missing_slug', array( 'settings', 'blocks', 'core/paragraph', 'dimensions', 'dimensionSizes', 'custom', 0 ) ),
+			),
 			'origin-keyed preset item that is not an object' => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
@@ -622,5 +660,34 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 
 		$this->assertSame( 'string-value', $settings['appearanceTools'] );
 		$this->assertSame( array( 'nested' => 'value' ), $settings['custom'] );
+	}
+
+	/**
+	 * @covers WP_Theme_JSON_Sanitizer_Gutenberg::sanitize
+	 */
+	public function test_sanitize_turns_numeric_preset_slugs_into_strings() {
+		$settings = $this->sanitize_settings(
+			array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'spacing' => array(
+						'spacingSizes' => array(
+							array(
+								'name' => 'Small',
+								'slug' => 20,
+								'size' => '1rem',
+							),
+							array(
+								'name' => 'Medium',
+								'slug' => '50',
+								'size' => '2rem',
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$this->assertSame( array( '20', '50' ), array_column( $settings['spacing']['spacingSizes'], 'slug' ) );
 	}
 }
