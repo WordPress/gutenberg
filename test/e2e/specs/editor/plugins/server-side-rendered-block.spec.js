@@ -405,6 +405,35 @@ test.describe( 'PHP-only auto-register blocks', () => {
 			await expect( page.getByLabel( 'Count' ) ).toHaveValue( '3' );
 			await expect( page.getByLabel( 'Spacing' ) ).toHaveValue( '0.5' );
 			await expect( page.getByLabel( 'Show Emojis' ) ).toBeChecked();
+
+			// Change an unbound attribute, so that Reset all has something to reset.
+			const emojiInput = page.getByRole( 'combobox', {
+				name: 'Emoji',
+				exact: true,
+			} );
+			await emojiInput.selectOption( '❤️' );
+
+			await page
+				.getByRole( 'button', { name: 'Settings options' } )
+				.click();
+			await page.getByRole( 'menuitem', { name: 'Reset all' } ).click();
+
+			// Reset all resets unbound attributes and leaves bound ones alone.
+			await expect( emojiInput ).toHaveValue( '⭐' );
+			await expect( page.getByLabel( 'Title' ) ).toHaveValue(
+				'Value of the text custom field'
+			);
+			await expect
+				.poll( () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/editor' )
+								.getEditedPostAttribute( 'meta' )
+								?.text_custom_field
+					)
+				)
+				.toBe( 'Value of the text custom field' );
 		} );
 	} );
 } );
