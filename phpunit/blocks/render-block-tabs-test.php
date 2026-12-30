@@ -287,37 +287,58 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A default tab index past the last tab, for example one left behind when
-	 * the default tab was removed, falls back to the first tab so that a panel
-	 * is still shown.
+	 * The default tab is the first tab panel marked with `isDefault`. Content
+	 * saved before that attribute existed falls back to the tabs block's
+	 * `activeTabIndex`, and anything that doesn't point to an existing tab falls
+	 * back to the first tab, so that a panel is still shown.
 	 *
 	 * @covers ::block_core_tabs_render_block_callback
+	 * @covers ::block_core_tabs_get_default_tab_index
 	 *
 	 * @dataProvider data_default_tab_index
 	 *
-	 * @param int $saved_index    Default tab index saved in the block.
-	 * @param int $expected_index Default tab index passed to the front end.
+	 * @param array $tabs_attrs     Attributes of the tabs block.
+	 * @param array $is_default     `isDefault` of each tab panel, or null when it isn't set.
+	 * @param int   $expected_index Default tab index passed to the front end.
 	 */
-	public function test_should_fall_back_to_first_tab_when_default_tab_index_is_out_of_range( int $saved_index, int $expected_index ): void {
+	public function test_should_pass_the_default_tab_index_to_the_front_end( array $tabs_attrs, array $is_default, int $expected_index ): void {
 		$tabs_block = <<<'BLOCK_CONTENT'
-			<!-- wp:tabs {"activeTabIndex":%d} -->
+			<!-- wp:tabs %s -->
 			<div class="wp-block-tabs"><!-- wp:tab-list -->
-			<div role="tablist" class="wp-block-tab-list"><button type="button" role="tab">Description</button><button type="button" role="tab">Reviews</button></div>
+			<div role="tablist" class="wp-block-tab-list"><button type="button" role="tab">Description</button><button type="button" role="tab">Reviews</button><button type="button" role="tab">Shipping</button></div>
 			<!-- /wp:tab-list -->
 
 			<!-- wp:tab-panels -->
-			<div class="wp-block-tab-panels"><!-- wp:tab-panel {"label":"Description"} -->
+			<div class="wp-block-tab-panels"><!-- wp:tab-panel %s -->
 			<section role="tabpanel" tabindex="0" class="wp-block-tab-panel"></section>
 			<!-- /wp:tab-panel -->
 
-			<!-- wp:tab-panel {"label":"Reviews"} -->
+			<!-- wp:tab-panel %s -->
+			<section role="tabpanel" tabindex="0" class="wp-block-tab-panel"></section>
+			<!-- /wp:tab-panel -->
+
+			<!-- wp:tab-panel %s -->
 			<section role="tabpanel" tabindex="0" class="wp-block-tab-panel"></section>
 			<!-- /wp:tab-panel --></div>
 			<!-- /wp:tab-panels --></div>
 			<!-- /wp:tabs -->
 		BLOCK_CONTENT;
 
-		$processor = new WP_HTML_Tag_Processor( do_blocks( sprintf( $tabs_block, $saved_index ) ) );
+		$labels      = array( 'Description', 'Reviews', 'Shipping' );
+		$panel_attrs = array_map(
+			static function ( $label, $is_default ) {
+				$attrs = array( 'label' => $label );
+				if ( null !== $is_default ) {
+					$attrs['isDefault'] = $is_default;
+				}
+				return wp_json_encode( $attrs );
+			},
+			$labels,
+			$is_default
+		);
+		$tabs_json   = $tabs_attrs ? wp_json_encode( $tabs_attrs ) : '';
+
+		$processor = new WP_HTML_Tag_Processor( do_blocks( sprintf( $tabs_block, $tabs_json, ...$panel_attrs ) ) );
 		$processor->next_tag( array( 'class_name' => 'wp-block-tabs' ) );
 
 		$context = json_decode( (string) $processor->get_attribute( 'data-wp-context' ), true );
@@ -331,12 +352,44 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 	 */
 	public function data_default_tab_index(): array {
 		return array(
-			'existing default tab'          => array(
-				'saved_index'    => 1,
+			'no default tab'                      => array(
+				'tabs_attrs'     => array(),
+				'is_default'     => array( null, null, null ),
+				'expected_index' => 0,
+			),
+			'default tab panel'                   => array(
+				'tabs_attrs'     => array(),
+				'is_default'     => array( null, null, true ),
+				'expected_index' => 2,
+			),
+			'first of two default tab panels'     => array(
+				'tabs_attrs'     => array(),
+				'is_default'     => array( null, true, true ),
 				'expected_index' => 1,
 			),
-			'default tab past the last tab' => array(
-				'saved_index'    => 2,
+			'non-boolean isDefault'               => array(
+				'tabs_attrs'     => array(),
+				'is_default'     => array( null, 'true', null ),
+				'expected_index' => 0,
+			),
+			'default tab panel over legacy index' => array(
+				'tabs_attrs'     => array( 'activeTabIndex' => 1 ),
+				'is_default'     => array( null, null, true ),
+				'expected_index' => 2,
+			),
+			'legacy index'                        => array(
+				'tabs_attrs'     => array( 'activeTabIndex' => 1 ),
+				'is_default'     => array( null, null, null ),
+				'expected_index' => 1,
+			),
+			'legacy index past the last tab'      => array(
+				'tabs_attrs'     => array( 'activeTabIndex' => 3 ),
+				'is_default'     => array( null, null, null ),
+				'expected_index' => 0,
+			),
+			'non-integer legacy index'            => array(
+				'tabs_attrs'     => array( 'activeTabIndex' => '1' ),
+				'is_default'     => array( null, null, null ),
 				'expected_index' => 0,
 			),
 		);

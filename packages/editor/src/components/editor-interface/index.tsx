@@ -34,6 +34,7 @@ import TextEditor from '../text-editor';
 import VisualEditor from '../visual-editor';
 import StylesCanvas from '../styles-canvas';
 import ViewportStatus from '../viewport-status';
+import useExclusiveSidebarsOnMobile from './use-exclusive-sidebars-on-mobile';
 
 const { blockToolbarShowPlaceholderKey } = unlock( blockEditorPrivateApis );
 
@@ -172,6 +173,8 @@ export default function EditorInterface( {
 	// Runs unconditionally so join/leave/save notifications are dispatched
 	// regardless of viewport width or whether the header centre area is visible.
 	useCollaboratorNotifications( postId as number | null, postType! );
+
+	useExclusiveSidebarsOnMobile();
 
 	const isLargeViewport = useViewportMatch( 'medium' );
 	const secondarySidebarLabel = isListViewOpened
