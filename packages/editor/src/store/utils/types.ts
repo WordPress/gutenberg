@@ -54,10 +54,25 @@ export interface TemplateOrTemplatePart {
 	has_theme_file?: boolean;
 }
 
+/**
+ * A browser backup as stored in sessionStorage.
+ */
 export interface LocalAutosaveBackup {
 	post_title: string;
 	content: string;
 	excerpt: string;
 	time: number;
 	[ key: string ]: unknown;
+}
+
+/**
+ * A browser backup as returned by `localAutosaveGet()`.
+ */
+export interface LocalAutosave {
+	title: string;
+	content: string;
+	excerpt: string;
+	/** Missing from backups written before the time was recorded. */
+	time?: number;
+	crdtSnapshot?: string;
 }

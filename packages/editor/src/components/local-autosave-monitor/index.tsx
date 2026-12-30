@@ -7,8 +7,8 @@ import { store as noticesStore } from '@wordpress/notices';
 import AutosaveMonitor from '../autosave-monitor';
 import {
 	localAutosaveGet,
-	localAutosaveGetSnapshot,
 	localAutosaveClear,
+	hasSessionStorageSupport,
 } from '../../store/local-autosave';
 import { store as editorStore } from '../../store';
 import { BROWSER_BACKUP_NOTICE_ID } from '../../store/constants';
@@ -18,32 +18,6 @@ import useEntityContainsSnapshot from '../provider/use-entity-contains-snapshot'
 const requestIdleCallback = window.requestIdleCallback
 	? window.requestIdleCallback
 	: window.requestAnimationFrame;
-
-let hasStorageSupport: boolean | undefined;
-
-/**
- * Function which returns true if the current environment supports browser
- * sessionStorage, or false otherwise. The result of this function is cached and
- * reused in subsequent invocations.
- */
-const hasSessionStorageSupport = () => {
-	if ( hasStorageSupport !== undefined ) {
-		return hasStorageSupport;
-	}
-
-	try {
-		// Private Browsing in Safari 10 and earlier will throw an error when
-		// attempting to set into sessionStorage. The test here is intentional in
-		// causing a thrown error as condition bailing from local autosave.
-		window.sessionStorage.setItem( '__wpEditorTestSessionStorage', '' );
-		window.sessionStorage.removeItem( '__wpEditorTestSessionStorage' );
-		hasStorageSupport = true;
-	} catch {
-		hasStorageSupport = false;
-	}
-
-	return hasStorageSupport;
-};
 
 /**
  * Custom hook which manages the creation of a notice prompting the user to
@@ -68,26 +42,17 @@ function useAutosaveNotice() {
 		[]
 	);
 
-	// Read and parse the backup once per post, so that its snapshot (if any)
-	// can drive the snapshot status decision below.
-	const localAutosave = useMemo( () => {
-		const backup = localAutosaveGet( postId!, isEditedPostNew );
-		if ( ! backup ) {
-			return null;
-		}
-
-		try {
-			return JSON.parse( backup );
-		} catch {
-			// Not usable if it can't be parsed.
-			return null;
-		}
-	}, [ postId, isEditedPostNew ] );
+	// Read the backup once per post, so that its snapshot (if any) can drive
+	// the snapshot status decision below.
+	const localAutosave = useMemo(
+		() => localAutosaveGet( postId!, isEditedPostNew ),
+		[ postId, isEditedPostNew ]
+	);
 
 	const snapshotStatus = useEntityContainsSnapshot( {
 		postType: postType!,
 		postId: postId!,
-		snapshot: localAutosaveGetSnapshot( localAutosave ),
+		snapshot: localAutosave?.crdtSnapshot,
 	} );
 
 	useEffect( () => {
@@ -108,17 +73,17 @@ function useAutosaveNotice() {
 			return;
 		}
 
-		const { post_title: title, content, excerpt } = localAutosave;
-		const edits: Record< string, unknown > = { title, content, excerpt };
+		const { title, content, excerpt, time } = localAutosave;
+		const edits = { title, content, excerpt };
 
 		const { getEditedPostAttribute, getEditorSettings } =
 			registry.select( editorStore );
 
 		// Only display a notice if there is a difference between what has been
 		// saved and that which is stored in sessionStorage.
-		const hasDifference = Object.keys( edits ).some( ( key ) => {
-			return edits[ key ] !== getEditedPostAttribute( key );
-		} );
+		const hasDifference = Object.entries( edits ).some(
+			( [ key, value ] ) => value !== getEditedPostAttribute( key )
+		);
 
 		if ( ! hasDifference ) {
 			// If there is no difference, it can be safely ejected from storage.
@@ -138,16 +103,13 @@ function useAutosaveNotice() {
 
 		createWarningNotice(
 			// Backups written before the time was recorded don't have one.
-			localAutosave.time
+			time
 				? sprintf(
 						/* translators: %s: Date and time the backup was made. */
 						__(
 							'The backup of this post in your browser from %s is different from the version below.'
 						),
-						dateI18n(
-							getDateSettings().formats.datetime,
-							localAutosave.time
-						)
+						dateI18n( getDateSettings().formats.datetime, time )
 					)
 				: __(
 						'The backup of this post in your browser is different from the version below.'
@@ -160,7 +122,7 @@ function useAutosaveNotice() {
 						onClick: () =>
 							viewBrowserBackup( {
 								...edits,
-								time: localAutosave.time,
+								time,
 							} ),
 					},
 				],

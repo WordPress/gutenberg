@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { getQueryArg } from '@wordpress/url';
 import { store as editorStore } from '../../store';
+import { AUTOSAVE_NOTICE_ID } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 import useEntityContainsSnapshot from './use-entity-contains-snapshot';
 
@@ -49,7 +50,7 @@ function showAutosaveExistsNotice( {
 			'There is an autosave of this post that is more recent than the version below.'
 		),
 		{
-			id: 'autosave-exists',
+			id: AUTOSAVE_NOTICE_ID,
 			actions: [
 				{
 					label: __( 'View the autosave' ),
