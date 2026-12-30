@@ -25,7 +25,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 	 *   then compares the anchors of the previous and the saved content and
 	 *   updates the notes:
 	 *   - a provisional decision (`applied-unsaved` / `rejected-unsaved`) whose
-	 *     anchor is gone becomes final, whoever saved;
+	 *     anchor is gone becomes final, whoever saved, unless the content holds
+	 *     what the other decision leaves (see `Gutenberg_Suggestion_Outcome`);
 	 *   - another author's pending suggestion whose anchor this write removed
 	 *     becomes `outdated` rather than being lost. The saver's own pending
 	 *     notes are left to the editor's note collector.
@@ -320,10 +321,13 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				gutenberg_get_suggestion_anchor_index( $previous ),
 				gutenberg_get_suggestion_anchor_index( $previous_full )
 			);
+			$full   = Gutenberg_Suggestion_Content::inflate( $post->post_content, $items );
 			$after  = self::merge_indexes(
 				gutenberg_get_suggestion_anchor_index( $post->post_content ),
-				gutenberg_get_suggestion_anchor_index( Gutenberg_Suggestion_Content::inflate( $post->post_content, $items ) )
+				gutenberg_get_suggestion_anchor_index( $full )
 			);
+			// Notes this write left without any anchor.
+			$gone = array_diff_key( $before, $after );
 
 			/*
 			 * Only two kinds of note can change: one with a provisional
@@ -386,9 +390,28 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				$status = self::status_of( $note_id );
 
 				if ( in_array( $status, gutenberg_get_provisional_suggestion_statuses(), true ) ) {
-					if ( ! isset( $after[ $note_id ][ $kind ] ) ) {
-						self::resolve( $note_id, 'applied-unsaved' === $status ? 'applied' : 'rejected', $user_id );
+					$decision = 'applied-unsaved' === $status ? 'applied' : 'rejected';
+					if ( isset( $after[ $note_id ][ $kind ] ) ) {
+						gutenberg_delete_suggestion_server_meta( $note_id, '_wp_suggestion_mismatch' );
+						continue;
 					}
+					$known    = json_decode( self::meta_string( $note_id, '_wp_suggestion_mismatch' ), true );
+					$outcomes = is_array( $known ) ? $known : array();
+					if ( isset( $before[ $note_id ][ $kind ] ) ) {
+						$known     = null;
+						$operation = self::format_operation( $note_id );
+						$outcomes  = Gutenberg_Suggestion_Outcome::describe( $previous_full, $note_id, $kind, $gone, $operation['beforeHTML'] ?? null );
+					}
+					$found = $outcomes ? Gutenberg_Suggestion_Outcome::find( $outcomes, $full ) : null;
+					// Once the content was seen to hold the other decision, only
+					// content that fits this one settles it.
+					if ( null !== $found ? $found !== $decision : null !== $known ) {
+						if ( null === $known ) {
+							gutenberg_update_suggestion_server_meta( $note_id, '_wp_suggestion_mismatch', wp_slash( (string) wp_json_encode( $outcomes ) ) );
+						}
+						continue;
+					}
+					self::resolve( $note_id, $decision, $user_id );
 					continue;
 				}
 
@@ -854,6 +877,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				gutenberg_delete_suggestion_server_meta( $note_id, '_wp_suggestion_content' );
 				gutenberg_delete_suggestion_server_meta( $note_id, '_wp_suggestion_extraction_skipped' );
 			}
+			gutenberg_delete_suggestion_server_meta( $note_id, '_wp_suggestion_mismatch' );
 
 			/*
 			 * Approving a comment emails the post author about it as a new

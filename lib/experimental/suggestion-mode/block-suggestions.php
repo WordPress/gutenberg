@@ -384,6 +384,11 @@ function gutenberg_sanitize_suggestion_format_delta( $delta ): ?array {
  *   - `_wp_suggestion_extraction_skipped` — read-only flag: the note's
  *                               proposals were too large to move out of post
  *                               content on the last save, so they stayed there.
+ *   - `_wp_suggestion_mismatch` — server only: set on a provisional decision
+ *                               when the saved post holds what the other
+ *                               decision leaves. Stores what each decision
+ *                               leaves (see `Gutenberg_Suggestion_Outcome`);
+ *                               reads as a boolean over REST.
  *
  * Revisions and autosaves carry `_wp_suggestion_snapshot` post meta, the same
  * proposals for the anchors in that revision's content, since comment meta is
@@ -484,6 +489,23 @@ function gutenberg_register_suggestion_meta(): void {
 		)
 	);
 
+	register_meta(
+		'comment',
+		'_wp_suggestion_mismatch',
+		array(
+			'type'          => 'string',
+			'description'   => __( 'Whether the saved post holds the opposite of the decision on the suggestion.', 'gutenberg' ),
+			'single'        => true,
+			'show_in_rest'  => array(
+				'schema'           => array( 'type' => 'boolean' ),
+				'prepare_callback' => static function ( $value ): bool {
+					return is_string( $value ) && '' !== $value;
+				},
+			),
+			'auth_callback' => '__return_false',
+		)
+	);
+
 	// The stored proposals are never exposed or writable over REST: editors
 	// get them back inside the post's own `content.raw`.
 	$private_json = array(
@@ -574,6 +596,7 @@ function gutenberg_get_server_only_suggestion_meta_keys(): array {
 		'_wp_suggestion_decided_by',
 		'_wp_suggestion_resolved_by',
 		'_wp_suggestion_extraction_skipped',
+		'_wp_suggestion_mismatch',
 	);
 }
 
@@ -666,7 +689,7 @@ add_filter( 'delete_comment_metadata', 'gutenberg_guard_server_only_suggestion_m
  * @return bool
  */
 function gutenberg_skip_suggestion_content_in_export( $skip, $meta_key ) {
-	return $skip || in_array( $meta_key, array( '_wp_suggestion_content', '_wp_suggestion_snapshot' ), true );
+	return $skip || in_array( $meta_key, array( '_wp_suggestion_content', '_wp_suggestion_snapshot', '_wp_suggestion_mismatch' ), true );
 }
 add_filter( 'wxr_export_skip_commentmeta', 'gutenberg_skip_suggestion_content_in_export', 10, 2 );
 add_filter( 'wxr_export_skip_postmeta', 'gutenberg_skip_suggestion_content_in_export', 10, 2 );
