@@ -387,9 +387,12 @@
 
 	.wp-lightbox-navigation-icon svg {
 		vertical-align: middle;
+		// Flip for RTL.
+		transform: scaleX(1) #{"/*rtl:scaleX(-1);*/"};
 	}
 
 	.lightbox-image-container {
+		/*rtl:begin:ignore*/
 		position: absolute;
 		overflow: hidden;
 		top: 50%;
@@ -405,6 +408,7 @@
 		// Clicking the image does not close the lightbox, so it should not
 		// appear clickable.
 		cursor: default;
+		/*rtl:end:ignore*/
 	}
 
 	.wp-block-image {
@@ -623,6 +627,7 @@
 	}
 }
 
+/*rtl:begin:ignore*/
 @keyframes lightbox-zoom-in {
 	0% {
 		clip-path: var(--wp--lightbox-initial-clip);
@@ -633,7 +638,9 @@
 		transform: translate(-50%, -50%) scale(1, 1);
 	}
 }
+/*rtl:end:ignore*/
 
+/*rtl:begin:ignore*/
 @keyframes lightbox-zoom-out {
 	0% {
 		visibility: visible;
@@ -649,3 +656,4 @@
 		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50dvh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
 	}
 }
+/*rtl:end:ignore*/
