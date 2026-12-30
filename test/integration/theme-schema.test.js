@@ -16,11 +16,7 @@ describe( 'theme.json schema', () => {
 	let ajv;
 
 	beforeEach( () => {
-		ajv = new Ajv( {
-			// Used for matching unknown blocks without repeating core blocks names
-			// with patternProperties in settings.blocks and settings.styles
-			allowMatchingProperties: true,
-		} );
+		ajv = new Ajv();
 	} );
 
 	it( 'strictly adheres to the draft-07 meta schema', () => {
