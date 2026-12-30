@@ -237,23 +237,36 @@ function FontLibraryProvider( { children }: { children: React.ReactNode } ) {
 			for ( const fontFamilyToInstall of fontFamiliesToInstall ) {
 				let isANewFontFamily = false;
 
-				// Get the font family if it already exists.
-				const fontFamilyRecords = await resolveSelect(
-					coreStore
-				).getEntityRecords< WpFontFamily >(
-					'postType',
-					'wp_font_family',
-					{
-						slug: fontFamilyToInstall.slug,
-						per_page: 1,
-						_embed: true,
-					}
-				);
+				// Get the font family if it already exists. Another font family
+				// can have the same slug, for example when the names differ only
+				// in non-Latin letters, which the slug drops. In that case, add
+				// a number to the slug until it is free.
+				let slug = fontFamilyToInstall.slug;
+				let fontFamilyPost: WpFontFamily | null = null;
+				for ( let suffix = 2; ; suffix++ ) {
+					const fontFamilyRecords = await resolveSelect(
+						coreStore
+					).getEntityRecords< WpFontFamily >(
+						'postType',
+						'wp_font_family',
+						{
+							slug,
+							per_page: 1,
+							_embed: true,
+						}
+					);
 
-				const fontFamilyPost =
-					fontFamilyRecords && fontFamilyRecords.length > 0
-						? fontFamilyRecords[ 0 ]
-						: null;
+					fontFamilyPost = fontFamilyRecords?.[ 0 ] ?? null;
+
+					if (
+						! fontFamilyPost ||
+						fontFamilyPost.font_family_settings?.name?.toLowerCase() ===
+							fontFamilyToInstall.name?.toLowerCase()
+					) {
+						break;
+					}
+					slug = `${ fontFamilyToInstall.slug }-${ suffix }`;
+				}
 
 				let installedFontFamily = fontFamilyPost
 					? {
@@ -274,7 +287,10 @@ function FontLibraryProvider( { children }: { children: React.ReactNode } ) {
 					isANewFontFamily = true;
 					// Prepare font family form data to install.
 					installedFontFamily = await fetchInstallFontFamily(
-						makeFontFamilyFormData( fontFamilyToInstall ),
+						makeFontFamilyFormData( {
+							...fontFamilyToInstall,
+							slug,
+						} ),
 						registry
 					);
 				}
