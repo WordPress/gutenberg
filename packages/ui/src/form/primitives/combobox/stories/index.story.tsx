@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Fragment, useRef, useState } from '@wordpress/element';
+import { Fragment, useEffect, useRef, useState } from '@wordpress/element';
 import * as Combobox from '../index';
 import { Avatar } from '../../../../avatar';
 import { VisuallyHidden } from '../../../../visually-hidden';
@@ -431,8 +431,41 @@ export const WithCustomTriggerAndItem: Story = {
 };
 
 /**
+ * Renders nothing until typing pauses, so that the live region still changes
+ * when the new count is the same as the previous one.
+ */
+function HiddenGroupedResultCount() {
+	const groups = Combobox.useFilteredItems< { items: unknown[] } >();
+	const [ settledGroups, setSettledGroups ] = useState< typeof groups >();
+
+	useEffect( () => {
+		const timeout = setTimeout( () => setSettledGroups( groups ), 500 );
+		return () => clearTimeout( timeout );
+	}, [ groups ] );
+
+	const count = groups.reduce(
+		( total, group ) => total + group.items.length,
+		0
+	);
+
+	if ( groups !== settledGroups || count === 0 ) {
+		return null;
+	}
+
+	return (
+		<VisuallyHidden>
+			{ count === 1 ? '1 result found.' : `${ count } results found.` }
+		</VisuallyHidden>
+	);
+}
+
+/**
  * Options can be organized into labeled groups with `Combobox.Group`
  * and `Combobox.GroupLabel`.
+ *
+ * Announce the number of results, because the position announced with each item
+ * doesn't tell users the total. See the
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-combobox--usage-guidelines).
  */
 export const Grouped: Story = {
 	args: {
@@ -443,6 +476,9 @@ export const Grouped: Story = {
 				<div style={ inputWrapperStyle }>
 					<Combobox.Input aria-label="Search" placeholder="Search" />
 				</div>
+				<Combobox.Status>
+					<HiddenGroupedResultCount />
+				</Combobox.Status>
 				<Combobox.Empty>No results found.</Combobox.Empty>
 				<Combobox.List>
 					<Combobox.ListBody>

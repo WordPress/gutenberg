@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties } from 'react';
-import { Fragment, useRef, useState } from '@wordpress/element';
+import { Fragment, useEffect, useRef, useState } from '@wordpress/element';
 import { search } from '@wordpress/icons';
 import * as Autocomplete from '../index';
 import { Icon } from '../../../../icon';
@@ -589,8 +589,41 @@ export const WithCustomZIndex: Story = {
 };
 
 /**
+ * Renders nothing until typing pauses, so that the live region still changes
+ * when the new count is the same as the previous one.
+ */
+function HiddenGroupedResultCount() {
+	const groups = Autocomplete.useFilteredItems< { items: unknown[] } >();
+	const [ settledGroups, setSettledGroups ] = useState< typeof groups >();
+
+	useEffect( () => {
+		const timeout = setTimeout( () => setSettledGroups( groups ), 500 );
+		return () => clearTimeout( timeout );
+	}, [ groups ] );
+
+	const count = groups.reduce(
+		( total, group ) => total + group.items.length,
+		0
+	);
+
+	if ( groups !== settledGroups || count === 0 ) {
+		return null;
+	}
+
+	return (
+		<VisuallyHidden>
+			{ count === 1 ? '1 result found.' : `${ count } results found.` }
+		</VisuallyHidden>
+	);
+}
+
+/**
  * Suggestions can be organized into labeled groups with `Autocomplete.Group`
  * and `Autocomplete.GroupLabel`.
+ *
+ * Announce the number of results, because the position announced with each item
+ * doesn't tell users the total. See the
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-autocomplete--usage-guidelines).
  */
 export const Grouped: Story = {
 	args: {
@@ -602,6 +635,9 @@ export const Grouped: Story = {
 				key="input"
 			/>,
 			<Autocomplete.Popup key="popup">
+				<Autocomplete.Status>
+					<HiddenGroupedResultCount />
+				</Autocomplete.Status>
 				<Autocomplete.Empty>No matching items.</Autocomplete.Empty>
 				<Autocomplete.List>
 					<Autocomplete.ListBody>
@@ -710,6 +746,10 @@ function chunkItems< T >( items: T[], size: number ): T[][] {
 /**
  * `Autocomplete.Row` groups multiple `Autocomplete.Item` cells into grid rows.
  * Enable `grid` on `Autocomplete.Root` so the listbox uses grid navigation.
+ *
+ * Announce the number of results, because the position announced with each item
+ * doesn't tell users the total. See the
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-autocomplete--usage-guidelines).
  */
 export const Grid: Story = {
 	parameters: {
@@ -744,6 +784,9 @@ export const Grid: Story = {
 						marginTop: 'var(--wpds-dimension-gap-sm)',
 					} }
 				>
+					<Autocomplete.Status>
+						<HiddenGroupedResultCount />
+					</Autocomplete.Status>
 					<Autocomplete.Empty>No matching emojis.</Autocomplete.Empty>
 					<Autocomplete.List aria-label="Emojis">
 						<Autocomplete.ListBody style={ { maxHeight: 240 } }>
@@ -830,7 +873,6 @@ export const InlineInPopover: Story = {
 		inline: true,
 		open: true,
 		grid: true,
-		autoHighlight: true,
 	},
 	render: function Template( args ) {
 		const [ isPopoverOpen, setIsPopoverOpen ] = useState( false );
@@ -857,6 +899,9 @@ export const InlineInPopover: Story = {
 									marginTop: 'var(--wpds-dimension-gap-sm)',
 								} }
 							>
+								<Autocomplete.Status>
+									<HiddenGroupedResultCount />
+								</Autocomplete.Status>
 								<Autocomplete.Empty>
 									No matching emojis.
 								</Autocomplete.Empty>

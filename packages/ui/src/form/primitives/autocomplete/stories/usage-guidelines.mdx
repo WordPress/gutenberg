@@ -28,3 +28,68 @@ This guidance is specific to `Autocomplete`:
 
 -   [SearchInput](?path=/docs/design-system-components-form-primitives-searchinput--docs) has a clear button because its query usually stays applied to a page or list, so returning to the unfiltered view is a common step.
 -   `Combobox.Clear` clears the selection, not only the typed text. The "Clear all" button in [SearchableChipSelect](?path=/docs/design-system-components-form-primitives-searchablechipselect--docs) is a reasonable use.
+
+## Announce the number of results in grouped lists and grids
+
+The number of results tells screen reader users whether to keep typing or start browsing. Whether you need to announce it depends on the layout of the list, not on whether the items load asynchronously:
+
+-   **Flat list:** You don't need to announce a count. The position announced with each item, such as "1 of 15", already includes the total.
+-   **Grouped list:** Announce a count. In VoiceOver, the position counts the groups, not the items. Setting `aria-setsize` and `aria-posinset` on the items doesn't replace a count, because VoiceOver in Safari doesn't use them there.
+-   **Grid:** Announce a count. It is hard to tell the total while moving through rows and columns.
+
+To announce the count, render it inside `Autocomplete.Status`:
+
+-   Count the items, not the groups. For a grouped list, `Autocomplete.useFilteredItems()` returns groups.
+-   Wait until typing pauses, so that the count isn't announced on every keystroke.
+-   Leave `autoHighlight` off, because it can [prevent the count from being read](#do-not-rely-on-autohighlight-to-announce-results).
+-   Use `Autocomplete.Empty` when there are no results.
+
+For example, this component counts the items in a grouped list and renders nothing until typing pauses. The [Grouped](?path=/story/design-system-components-form-primitives-autocomplete--grouped) and [Grid](?path=/story/design-system-components-form-primitives-autocomplete--grid) stories use it.
+
+```tsx
+function HiddenGroupedResultCount() {
+	const groups = Autocomplete.useFilteredItems< { items: unknown[] } >();
+	const [ settledGroups, setSettledGroups ] = useState< typeof groups >();
+
+	useEffect( () => {
+		const timeout = setTimeout( () => setSettledGroups( groups ), 500 );
+		return () => clearTimeout( timeout );
+	}, [ groups ] );
+
+	const count = groups.reduce(
+		( total, group ) => total + group.items.length,
+		0
+	);
+
+	if ( groups !== settledGroups || count === 0 ) {
+		return null;
+	}
+
+	return (
+		<VisuallyHidden>
+			{ count === 1 ? '1 result found.' : `${ count } results found.` }
+		</VisuallyHidden>
+	);
+}
+```
+
+Render it inside a `Status` that stays mounted:
+
+```tsx
+<Autocomplete.Status>
+	<HiddenGroupedResultCount />
+</Autocomplete.Status>
+```
+
+An asynchronously loaded list also needs `Autocomplete.Status` for its loading state, whatever its layout. See the [Async Items](?path=/story/design-system-components-form-primitives-autocomplete--async-items) story.
+
+## Do not rely on `autoHighlight` to announce results
+
+`autoHighlight` highlights the first match while the user types, but VoiceOver in Safari doesn't reliably read it. Shortly after typing, VoiceOver rereads the text in the field instead. In testing:
+
+-   **The highlighted item wasn't read while typing.** This happened in a flat list and in a grouped grid.
+-   **A result count was cut off or skipped.** In a grouped grid, a count announced 500 ms after typing was cut off, and a count at 1 second wasn't read. A count at 1.5 seconds was read. With `autoHighlight` off, a count at 500 ms was read in full.
+
+In Chrome, VoiceOver read the highlighted item in a flat list, and read a count at 500 ms in a grouped grid with `autoHighlight` on or off.
+
+These results are from VoiceOver on macOS 27.3.1 with Base UI 1.9.0. Other screen readers were not tested.

@@ -123,6 +123,9 @@ export type SearchableChipSelectProps = Omit<
 		emptyContent?: ComboboxEmptyProps[ 'children' ];
 		/**
 		 * Content for the list status live region. The region stays mounted.
+		 * Use it for the status of an asynchronously loaded list, and for the
+		 * number of results in any grouped list. See the `Combobox`
+		 * [Usage Guidelines](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-form-primitives-combobox--usage-guidelines).
 		 */
 		statusContent?: ComboboxStatusProps[ 'children' ];
 		/**

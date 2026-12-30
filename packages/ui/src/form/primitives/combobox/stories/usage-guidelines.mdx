@@ -12,3 +12,13 @@ When `Combobox.Input` is inside `Combobox.Popup`, the popup renders with `role="
 The default example labels the trigger and popup as Fruit, and the input as Search. Preserve all three names when adapting the example.
 
 <Canvas of={ ComboboxStories.Default } />
+
+## Announce the number of results in grouped lists
+
+In a flat list, the position announced with each item, such as "1 of 15", already includes the total. In a grouped list, VoiceOver counts the groups instead of the items. Announce the number of results inside `Combobox.Status`, even when the items are filtered synchronously. The [Grouped](?path=/story/design-system-components-form-primitives-combobox--grouped) story shows this.
+
+Leave `autoHighlight` off in a list that announces a count. In Safari, it can stop VoiceOver from reading the count, and VoiceOver doesn't reliably read the highlighted item either.
+
+The [Autocomplete usage guidelines](?path=/docs/design-system-components-form-primitives-autocomplete--usage-guidelines) explain how to count the items, when to announce the count, and what was tested. That part also applies to `Combobox`.
+
+`SearchableSelect`, `SearchableChipSelect`, and their `Control` versions render `statusContent` inside `Combobox.Status`, so pass the count there.

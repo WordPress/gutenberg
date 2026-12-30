@@ -22,6 +22,7 @@
 
 ### Documentation
 
+-   `Autocomplete`, `Combobox`: Document when to announce the number of results, and that VoiceOver in Safari does not reliably read items highlighted by `autoHighlight`
 -   `Autocomplete`: Add usage guidelines that discourage adding a clear button ([#89181](https://github.com/WordPress/gutenberg/pull/89181)).
 
 ## 0.29.0 (2026-12-16)
