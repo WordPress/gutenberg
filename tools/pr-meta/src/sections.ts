@@ -32,8 +32,9 @@ export type SectionDefinition = {
 export const SECTIONS: SectionDefinition[] = [
 	{
 		id: 'playground',
-		scope: 'pr-state',
-		budget: 1000,
+		scope: 'commit',
+		// The encoded Blueprint pins the plugin upload inside the badge URL.
+		budget: 3000,
 	},
 	{
 		id: 'welcome',
