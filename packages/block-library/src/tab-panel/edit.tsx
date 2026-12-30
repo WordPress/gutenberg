@@ -7,6 +7,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import type { BlockEditProps } from '@wordpress/blocks';
 import Controls from './controls';
+import getDefaultTabIndex from '../tabs/get-default-tab-index';
 import type { TabsAttributes } from '../tabs/types';
 import type { TabPanelAttributes } from './types';
 
@@ -15,7 +16,7 @@ export default function Edit( {
 	isSelected,
 }: BlockEditProps< TabPanelAttributes > ) {
 	const {
-		activeTabIndex,
+		defaultTabIndex,
 		editorActiveTabIndex,
 		blockIndex,
 		hasInnerBlocksSelected,
@@ -28,7 +29,7 @@ export default function Edit( {
 				getBlockIndex,
 				hasSelectedInnerBlock,
 				getBlockAttributes,
-				getBlockCount,
+				getBlocks,
 			} = select( blockEditorStore );
 
 			// Get the tab-panel parent first
@@ -36,7 +37,7 @@ export default function Edit( {
 			// Then get the tabs parent
 			const _tabsClientId = getBlockRootClientId( tabPanelsClientId! );
 
-			// Read the active tab indices directly from the tabs block.
+			// Read the editor's active tab directly from the tabs block.
 			const tabsAttributes = ( getBlockAttributes( _tabsClientId! ) ??
 				{} ) as Partial< TabsAttributes >;
 
@@ -47,13 +48,15 @@ export default function Edit( {
 				true
 			);
 
+			const tabPanels = getBlocks( tabPanelsClientId );
+
 			return {
-				activeTabIndex: tabsAttributes.activeTabIndex,
+				defaultTabIndex: getDefaultTabIndex( tabPanels ),
 				editorActiveTabIndex: tabsAttributes.editorActiveTabIndex,
 				blockIndex: _blockIndex,
 				hasInnerBlocksSelected: _hasInnerBlocksSelected,
 				tabsClientId: _tabsClientId,
-				tabCount: getBlockCount( tabPanelsClientId! ),
+				tabCount: tabPanels.length,
 			};
 		},
 		[ clientId ]
@@ -61,7 +64,7 @@ export default function Edit( {
 
 	// Fall back to the first tab when the index points past the last tab,
 	// matching the front end.
-	const activeIndex = editorActiveTabIndex ?? activeTabIndex!;
+	const activeIndex = editorActiveTabIndex ?? defaultTabIndex;
 	const effectiveActiveIndex = activeIndex < tabCount ? activeIndex : 0;
 
 	const { updateBlockAttributes, __unstableMarkNextChangeAsNotPersistent } =
@@ -96,7 +99,7 @@ export default function Edit( {
 	const isActiveTab = effectiveActiveIndex === blockIndex;
 
 	// Determine if this is the default tab (for the "Default Tab" toggle in controls)
-	const isDefaultTab = activeTabIndex === blockIndex;
+	const isDefaultTab = defaultTabIndex === blockIndex;
 
 	// Visible when selected, containing the selection, or the active tab.
 	const isSelectedTab = isSelected || hasInnerBlocksSelected || isActiveTab;
@@ -111,6 +114,7 @@ export default function Edit( {
 	return (
 		<section { ...innerBlocksProps }>
 			<Controls
+				clientId={ clientId }
 				tabsClientId={ tabsClientId }
 				blockIndex={ blockIndex }
 				isDefaultTab={ isDefaultTab }

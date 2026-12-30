@@ -8,10 +8,6 @@
 	"textdomain": "default",
 	"allowedBlocks": [ "core/tab-list", "core/tab-panels" ],
 	"attributes": {
-		"activeTabIndex": {
-			"type": "number",
-			"default": 0
-		},
 		"editorActiveTabIndex": {
 			"type": "number",
 			"role": "local"
