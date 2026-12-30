@@ -42,7 +42,7 @@ export default function Edit( {
 	);
 	const blockProps = useBlockProps( {
 		hidden: ! hasSelection,
-		role: 'region',
+		role: 'group',
 	} );
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
