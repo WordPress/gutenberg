@@ -391,8 +391,10 @@ export default function useBlockDropZone( {
 				);
 
 				// The before/after operations insert into the parent block
-				// list, not the target's own.
+				// list, not the target's own. In Zoom Out mode, the parent is
+				// outside of the section root.
 				const isParentDropTargetValid =
+					! isZoomOut() &&
 					!! dropZoneElement &&
 					isDropTargetValid(
 						getBlockType,
@@ -417,18 +419,13 @@ export default function useBlockDropZone( {
 					return;
 				}
 
-				const blocks = getBlocks( targetRootClientId )
-					// Filter out blocks that are hidden
-					.filter( ( block: Block & BlockWithVisibility ) => {
-						return ! (
-							hasBlockSupport( block.name, 'visibility', true ) &&
-							block.attributes?.metadata?.blockVisibility ===
-								false
-						);
-					} );
+				const blocks = getBlocks( targetRootClientId );
+				const isHidden = ( block: Block & BlockWithVisibility ) =>
+					hasBlockSupport( block.name, 'visibility', true ) &&
+					block.attributes?.metadata?.blockVisibility === false;
 
-				// The block list is empty, don't show the insertion point but still allow dropping.
-				if ( blocks.length === 0 && isBlockDroppingAllowed ) {
+				// There are no visible blocks, don't show the insertion point but still allow dropping.
+				if ( blocks.every( isHidden ) && isBlockDroppingAllowed ) {
 					registry.batch( () => {
 						setDropTarget( {
 							index: 0,
@@ -447,11 +444,13 @@ export default function useBlockDropZone( {
 					return {
 						isUnmodifiedDefaultBlock:
 							getIsUnmodifiedDefaultBlock( block ),
+						// Hidden blocks are not drop targets, but stay in the list
+						// so that its positions match the block indexes.
 						getBoundingClientRect: () => {
 							const blockElement = ownerDocument.getElementById(
 								`block-${ clientId }`
 							);
-							return blockElement
+							return blockElement && ! isHidden( block )
 								? blockElement.getBoundingClientRect()
 								: null;
 						},
