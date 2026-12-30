@@ -95,6 +95,11 @@
 	&.is-aspect-ratio-aware :where(img, video) {
 		object-fit: cover;
 	}
+
+	// Show the whole video in full screen, as browsers do by default.
+	&.is-aspect-ratio-aware video:fullscreen {
+		object-fit: contain;
+	}
 }
 
 /* `is-image-fill` is deprecated and the styles are kept for backwards compatibility. */

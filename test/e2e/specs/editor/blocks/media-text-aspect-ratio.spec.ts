@@ -274,6 +274,28 @@ test.describe( 'Media & Text aspect ratio', () => {
 			expect( legacy.aspectRatio ).toBe( 'auto' );
 			expect( legacy.objectFit ).toBe( 'fill' );
 		} );
+
+		test( 'does not crop a video in full screen', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			const post = await requestUtils.createPost( {
+				title: 'Video in full screen',
+				content: `<!-- wp:media-text {"mediaType":"video"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"><video controls src="data:video/mp4;base64,"></video></figure><div class="wp-block-media-text__content"><!-- wp:paragraph -->
+<p>Video</p>
+<!-- /wp:paragraph --></div></div>
+<!-- /wp:media-text -->`,
+				status: 'publish',
+				date_gmt: new Date().toISOString(),
+			} );
+			await page.goto( post.link );
+
+			const video = page.locator( '.wp-block-media-text video' );
+			await expect( video ).toHaveCSS( 'object-fit', 'cover' );
+			await video.evaluate( ( element ) => element.requestFullscreen() );
+			await expect( video ).toHaveCSS( 'object-fit', 'contain' );
+		} );
 	} );
 
 	test.describe( 'style variation', () => {
