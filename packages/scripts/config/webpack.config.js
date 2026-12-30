@@ -1,6 +1,7 @@
 const { basename, dirname, relative, resolve, sep } = require( 'path' );
 const { realpathSync } = require( 'fs' );
-const { exec } = require( 'child_process' );
+const { execFile } = require( 'child_process' );
+const { promisify } = require( 'util' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const CopyWebpackPlugin = require( 'copy-webpack-plugin' );
 const webpack = require( 'webpack' );
@@ -220,7 +221,7 @@ const baseConfig = {
 				issuer: /\.(j|t)sx?$/,
 				use: [
 					require.resolve( '@svgr/webpack' ),
-					require.resolve( 'url-loader' ),
+					require.resolve( './svg-url-loader' ),
 				],
 				type: 'javascript/auto',
 			},
@@ -281,18 +282,32 @@ class BlocksManifestPlugin {
 	 * @param {webpack.Compiler} compiler The compiler instance.
 	 */
 	apply( compiler ) {
-		compiler.hooks.afterEmit.tap( 'BlocksManifest', () => {
-			const outputArg = process.env.WP_BLOCKS_MANIFEST_OUTPUT
-				? ` --output="${ resolve(
-						process.env.WP_BLOCKS_MANIFEST_OUTPUT
-					) }"`
-				: '';
-			exec(
-				`node "${ fromScriptsRoot(
-					'build-blocks-manifest'
-				) }" --input="${ compiler.options.output.path }"${ outputArg }`
-			);
-		} );
+		compiler.hooks.afterEmit.tapPromise(
+			'BlocksManifest',
+			async ( compilation ) => {
+				const outputArgs = process.env.WP_BLOCKS_MANIFEST_OUTPUT
+					? [
+							`--output=${ resolve(
+								process.env.WP_BLOCKS_MANIFEST_OUTPUT
+							) }`,
+						]
+					: [];
+				try {
+					await promisify( execFile )( process.execPath, [
+						fromScriptsRoot( 'build-blocks-manifest' ),
+						`--input=${ compiler.options.output.path }`,
+						...outputArgs,
+					] );
+				} catch ( error ) {
+					compilation.errors.push(
+						new webpack.WebpackError(
+							( error.stdout + error.stderr ).trim() ||
+								error.message
+						)
+					);
+				}
+			}
+		);
 	}
 }
 

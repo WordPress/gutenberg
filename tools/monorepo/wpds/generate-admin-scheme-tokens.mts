@@ -45,10 +45,10 @@ const OUTPUT = join(
  * Returns the default scheme's primary colour, as `getAdminThemeColors()`
  * resolves it when no scheme class is present.
  *
- * @return {string} Primary colour.
+ * @return Primary colour.
  */
-function getDefaultPrimary() {
-	globalThis.document = { body: { className: '' } };
+function getDefaultPrimary(): string {
+	globalThis.document = { body: { className: '' } } as Document;
 	return getAdminThemeColors().primary;
 }
 
@@ -56,13 +56,13 @@ function getDefaultPrimary() {
  * Derives every colour token for a primary colour, the way `ThemeProvider`
  * does, with the default background.
  *
- * @param {string} primary Primary colour.
- * @return {Map<string, string>} Token name to value.
+ * @param primary Primary colour.
+ * @return Token name to value.
  */
-function deriveTokens( primary ) {
+function deriveTokens( primary: string ): Map< string, string > {
 	const seeds = { ...DEFAULT_SEED_COLORS, primary };
 	const bgRamp = buildBgRamp( seeds.background );
-	const tokens = new Map();
+	const tokens = new Map< string, string >();
 
 	for ( const [ rampName, seed ] of Object.entries( seeds ) ) {
 		const { ramp } =
@@ -84,7 +84,7 @@ function deriveTokens( primary ) {
 }
 
 const defaults = deriveTokens( getDefaultPrimary() );
-const rules = new Map();
+const rules = new Map< string, string[] >();
 
 // Every scheme `@wordpress/admin-ui` knows about, so an added scheme is
 // picked up without editing this script.

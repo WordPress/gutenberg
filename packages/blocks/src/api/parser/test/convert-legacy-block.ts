@@ -90,4 +90,77 @@ describe( 'convertLegacyBlockNameAndAttributes', () => {
 			] );
 		} );
 	} );
+
+	describe( 'Search width', () => {
+		it( 'should copy the legacy width to the dimensions block support', () => {
+			expect(
+				convertLegacyBlockNameAndAttributes( 'core/search', {
+					width: 50,
+					widthUnit: '%',
+				} )
+			).toEqual( [
+				'core/search',
+				{
+					width: 50,
+					widthUnit: '%',
+					style: { dimensions: { width: '50%' } },
+				},
+			] );
+		} );
+
+		it( 'should keep other styles', () => {
+			const [ , attributes ] = convertLegacyBlockNameAndAttributes(
+				'core/search',
+				{
+					width: 350,
+					widthUnit: 'px',
+					style: {
+						color: { text: '#000' },
+						dimensions: { minWidth: '200px' },
+					},
+				}
+			);
+
+			expect( attributes.style ).toEqual( {
+				color: { text: '#000' },
+				dimensions: { minWidth: '200px', width: '350px' },
+			} );
+		} );
+
+		it( 'should not override an existing block support value', () => {
+			const [ , attributes ] = convertLegacyBlockNameAndAttributes(
+				'core/search',
+				{
+					width: 50,
+					widthUnit: '%',
+					style: { dimensions: { width: '20rem' } },
+				}
+			);
+
+			expect( attributes.style ).toEqual( {
+				dimensions: { width: '20rem' },
+			} );
+		} );
+
+		it.each( [
+			[ 'a width without a unit', { width: 50 } ],
+			[ 'a unit without a width', { widthUnit: '%' } ],
+		] )( 'should not copy %s', ( _, legacyAttributes ) => {
+			const [ , attributes ] = convertLegacyBlockNameAndAttributes(
+				'core/search',
+				legacyAttributes
+			);
+
+			expect( attributes.style ).toBeUndefined();
+		} );
+
+		it( 'should not change other blocks', () => {
+			expect(
+				convertLegacyBlockNameAndAttributes( 'core/group', {
+					width: 50,
+					widthUnit: '%',
+				} )
+			).toEqual( [ 'core/group', { width: 50, widthUnit: '%' } ] );
+		} );
+	} );
 } );

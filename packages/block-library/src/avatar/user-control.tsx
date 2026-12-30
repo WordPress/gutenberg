@@ -17,8 +17,8 @@ export default function UserControl( {
 	value,
 	onChange,
 }: {
-	value?: number;
-	onChange: ( value: number | undefined ) => void;
+	value?: number | null;
+	onChange: ( value: number | null ) => void;
 } ) {
 	const [ filterValue, setFilterValue ] = useState( '' );
 	const { authors, selectedUser, isLoading } = useSelect(
@@ -71,11 +71,9 @@ export default function UserControl( {
 			help={ __(
 				'Select the avatar user to display, if it is blank it will use the post/page author.'
 			) }
-			value={ value as string | undefined }
-			onChange={
-				onChange as ( value: string | null | undefined ) => void
-			}
-			options={ options as unknown as { value: string; label: string }[] }
+			value={ value }
+			onChange={ onChange }
+			options={ options }
 			onFilterValueChange={ debounce(
 				setFilterValue as ( ...args: unknown[] ) => void,
 				300
