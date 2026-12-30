@@ -598,6 +598,32 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Quixotic paragraph<img src="x" onerror="alert(1)"><script>alert(2)</script>', $view );
 	}
 
+	public function test_a_formatting_change_reaching_into_an_addition_stays_hidden_after_a_save(): void {
+		$post_id = $this->create_post( $this->paragraph( 'Hello' ) );
+		$format  = $this->create_note(
+			$post_id,
+			array(
+				array(
+					'type'           => 'inline-suggestion',
+					'attribute'      => 'content',
+					'suggestionType' => 'format',
+					'beforeHTML'     => 'lo big',
+				),
+			)
+		);
+		$add     = $this->create_note( $post_id );
+		$content = $this->paragraph( 'Hel' . $this->mark( $format, 'format', '<strong>lo</strong>' ) . $this->mark( $add, 'add', $this->mark( $format, 'format', '<strong> big</strong>' ) ) . ' world' );
+
+		$this->save( $post_id, $content );
+
+		$GLOBALS['post'] = get_post( $post_id );
+		$rendered        = apply_filters( 'the_content', $this->stored( $post_id ) );
+		$this->assertIsString( $rendered );
+		$this->assertStringContainsString( '>Hello world<', $rendered );
+		$this->assertStringNotContainsString( ' big', $this->stored( $post_id ) );
+		$this->assertSame( $content, $this->edit_view( $post_id ) );
+	}
+
 	public function test_an_oversized_proposal_stays_in_the_content_and_is_flagged() {
 		$post_id = $this->create_post( $this->paragraph( 'Hello' ) );
 		$big     = $this->create_note( $post_id );

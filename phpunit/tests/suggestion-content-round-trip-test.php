@@ -439,6 +439,69 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * A formatting change over the end of "😀lo" and an addition.
+	 *
+	 * @param string $first Formatted run before the addition.
+	 * @return string Content.
+	 */
+	private function format_reaching_into_an_addition( string $first ): string {
+		return $this->fill( '<p><mark data-suggestion-id="%1" class="wp-suggestion-format">' . $first . '</mark><mark data-suggestion-id="%2" class="wp-suggestion-add"><mark data-suggestion-id="%1" class="wp-suggestion-format"><strong> big</strong></mark></mark><mark data-suggestion-id="%1" class="wp-suggestion-format"><strong>ger</strong></mark></p>' );
+	}
+
+	public function test_a_format_reaching_into_an_addition_keeps_its_part_of_the_original(): void {
+		$content = $this->format_reaching_into_an_addition( "<strong>\u{1F600}<em>lo</em></strong>" );
+		$bold    = array(
+			'added'   => array( array( 'type' => 'core/bold' ) ),
+			'removed' => array(),
+		);
+		// One entry per mark, in UTF-16 units: the emoji counts as two.
+		$delta = array(
+			array_merge(
+				$bold,
+				array(
+					'offset' => 0,
+					'length' => 4,
+				)
+			),
+			array_merge(
+				$bold,
+				array(
+					'offset' => 4,
+					'length' => 4,
+				)
+			),
+			array_merge(
+				$bold,
+				array(
+					'offset' => 8,
+					'length' => 3,
+				)
+			),
+		);
+
+		$extracted = Gutenberg_Suggestion_Content::extract( $content, $this->notes(), array(), array( 101 => "\u{1F600}<em>lo</em> bigger" ), array( 101 => $delta ) );
+
+		$this->assertSame( "<p>\u{1F600}<em>lo</em>ger</p>", gutenberg_strip_inline_suggestion_markers( $extracted['content'] ) );
+		$this->assertStringNotContainsString( ' big', $extracted['content'] );
+		$this->assertSame( $content, Gutenberg_Suggestion_Content::inflate( $extracted['content'], $extracted['items'] ) );
+	}
+
+	public function test_an_addition_stays_when_a_format_reaching_into_it_cannot_be_divided(): void {
+		// The first run was italicized since the change was recorded.
+		$content = $this->format_reaching_into_an_addition( '<strong><em>lo</em></strong>' );
+		$delta   = array(
+			array(
+				'offset'  => 0,
+				'length'  => 9,
+				'added'   => array( array( 'type' => 'core/bold' ) ),
+				'removed' => array(),
+			),
+		);
+
+		$this->assertSame( $content, Gutenberg_Suggestion_Content::extract( $content, $this->notes(), array(), array( 101 => 'lo bigger' ), array( 101 => $delta ) )['content'] );
+	}
+
 	public function test_the_render_strip_unwraps_a_formatting_anchor() {
 		$html = '<p>Hello <mark data-suggestion-run="0" data-suggestion-id="101" data-suggestion-type="format" class="wp-suggestion-format">world</mark></p>';
 
