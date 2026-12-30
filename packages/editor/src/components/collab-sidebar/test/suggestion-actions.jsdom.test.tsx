@@ -124,6 +124,7 @@ async function setup( {
 	content = anchored ? MARKED : 'Hello world',
 	schemaVersion = 2,
 	marker,
+	isMismatched = false,
 }: {
 	status?: string;
 	commentStatus?: string;
@@ -133,6 +134,7 @@ async function setup( {
 	content?: string;
 	schemaVersion?: number;
 	marker?: object;
+	isMismatched?: boolean;
 } ) {
 	session.currentUserId = currentUserId;
 	const registry = createRegistry();
@@ -176,6 +178,7 @@ async function setup( {
 				status !== 'pending' && {
 					_wp_suggestion_decided_by: DECIDER_ID,
 				} ),
+			_wp_suggestion_mismatch: isMismatched,
 		},
 	};
 	const onReopen = vi.fn();
@@ -406,6 +409,32 @@ describe( 'SuggestionActions states', () => {
 		expect( button( 'Accept suggestion' ) ).toBeNull();
 		expect( button( 'Reject suggestion' ) ).toBeNull();
 	} );
+
+	it.each( [
+		[
+			'applied-unsaved',
+			'Accepted, but the saved post does not have the change.',
+		],
+		[ 'rejected-unsaved', 'Rejected, but the saved post has the change.' ],
+	] )(
+		'%s, but the saved post holds the opposite: says so and offers Reopen',
+		async ( status, message ) => {
+			const { onReopen } = await setup( {
+				status,
+				anchored: false,
+				isMismatched: true,
+			} );
+
+			expect( screen.getByText( message ) ).toBeInTheDocument();
+			expect(
+				screen.queryByText( 'Save the post to keep this decision.' )
+			).not.toBeInTheDocument();
+			expect( button( 'Accept suggestion' ) ).toBeNull();
+			expect( button( 'Reject suggestion' ) ).toBeNull();
+			fireEvent.click( button( 'Reopen' )! );
+			expect( onReopen ).toHaveBeenCalled();
+		}
+	);
 
 	it( 'final, anchor present: Accept again, Reject again and Reopen', async () => {
 		const { onReopen } = await setup( {

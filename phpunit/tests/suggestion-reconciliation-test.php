@@ -174,24 +174,27 @@ class Tests_Suggestion_Reconciliation extends WP_UnitTestCase {
 	/**
 	 * Structural and attribute anchors, as the editor serializes them.
 	 *
-	 * @return array[]
+	 * @return array<string, array{list<array<string, mixed>>, string, string, string}>
 	 */
-	public function data_structural_anchors() {
+	public function data_structural_anchors(): array {
 		return array(
 			'pending-insert'     => array(
 				array( array( 'type' => 'block-insert-after' ) ),
 				'<!-- wp:paragraph {"metadata":{"noteId":%1$d,"suggestion":{"type":"pending-insert","commentId":%1$d}}} -->' . "\n<p>New</p>\n<!-- /wp:paragraph -->",
 				"<!-- wp:paragraph -->\n<p>New</p>\n<!-- /wp:paragraph -->",
+				'',
 			),
 			'pending-remove'     => array(
 				array( array( 'type' => 'block-remove' ) ),
 				'<!-- wp:paragraph {"metadata":{"noteId":%1$d,"suggestion":{"type":"pending-remove","commentId":%1$d}}} -->' . "\n<p>Old</p>\n<!-- /wp:paragraph -->",
 				'',
+				"<!-- wp:paragraph -->\n<p>Old</p>\n<!-- /wp:paragraph -->",
 			),
 			'pending-move'       => array(
 				array( array( 'type' => 'block-move' ) ),
-				'<!-- wp:paragraph {"metadata":{"noteId":[%1$d],"suggestion":{"type":"pending-move","fromIndex":0}}} -->' . "\n<p>Moved</p>\n<!-- /wp:paragraph -->",
-				"<!-- wp:paragraph -->\n<p>Moved</p>\n<!-- /wp:paragraph -->",
+				'<!-- wp:paragraph {"metadata":{"noteId":[%1$d],"suggestion":{"type":"pending-move","fromIndex":1}}} -->' . "\n<p>Moved</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Still</p>\n<!-- /wp:paragraph -->",
+				"<!-- wp:paragraph -->\n<p>Moved</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Still</p>\n<!-- /wp:paragraph -->",
+				"<!-- wp:paragraph -->\n<p>Still</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>Moved</p>\n<!-- /wp:paragraph -->",
 			),
 			// Accepting an attribute proposal clears the marker but can keep the note link.
 			'pending-attributes' => array(
@@ -204,18 +207,24 @@ class Tests_Suggestion_Reconciliation extends WP_UnitTestCase {
 				),
 				'<!-- wp:heading {"metadata":{"noteId":%1$d,"suggestion":{"type":"pending-attributes","commentId":%1$d,"after":{"level":3}}}} -->' . "\n<h2 class=\"wp-block-heading\">Title</h2>\n<!-- /wp:heading -->",
 				'<!-- wp:heading {"level":3,"metadata":{"noteId":%1$d}} -->' . "\n<h3 class=\"wp-block-heading\">Title</h3>\n<!-- /wp:heading -->",
+				'<!-- wp:heading {"metadata":{"noteId":%1$d}} -->' . "\n<h2 class=\"wp-block-heading\">Title</h2>\n<!-- /wp:heading -->",
 			),
 		);
 	}
 
 	/**
 	 * @dataProvider data_structural_anchors
+	 *
+	 * @param list<array<string, mixed>> $operations  Payload operations.
+	 * @param string                      $with_anchor Content with the suggestion, a format for the note id.
+	 * @param string                      $accepted    Content once it is accepted.
+	 * @param string                      $rejected    Content once it is rejected.
 	 */
-	public function test_structural_decisions_finalize_only_without_their_anchor( $operations, $with_anchor, $without_anchor ) {
+	public function test_structural_decisions_finalize_only_without_their_anchor( array $operations, string $with_anchor, string $accepted, string $rejected ): void {
 		foreach ( array(
-			'applied-unsaved'  => 'applied',
-			'rejected-unsaved' => 'rejected',
-		) as $provisional => $final ) {
+			'applied-unsaved'  => array( 'applied', $accepted ),
+			'rejected-unsaved' => array( 'rejected', $rejected ),
+		) as $provisional => list( $final, $without_anchor ) ) {
 			$post_id = $this->create_post( '' );
 			$note_id = $this->create_note( $post_id, $operations, $provisional );
 			$marked  = sprintf( $with_anchor, $note_id );
@@ -444,6 +453,167 @@ class Tests_Suggestion_Reconciliation extends WP_UnitTestCase {
 		$this->assertFalse( $on_other );
 		$this->assertFalse( $on_none );
 		$this->assertFalse( $off );
+	}
+
+	public function test_a_final_status_that_was_not_stored_is_not_announced(): void {
+		$post_id = $this->create_post( '' );
+		$note_id = $this->create_note( $post_id, $this->inline_op(), 'applied-unsaved' );
+		$this->set_content( $post_id, $this->paragraph( 'Hello ' . $this->mark( $note_id, 'add', 'world' ) ) );
+		$fired = did_action( 'gutenberg_suggestion_finalized' );
+		$fail  = static function ( $check, $object_id, $meta_key, $value ) {
+			return '_wp_suggestion_status' === $meta_key && 'applied' === $value ? false : $check;
+		};
+
+		add_filter( 'update_comment_metadata', $fail, 10, 4 );
+		$this->set_content( $post_id, $this->paragraph( 'Hello world' ) );
+		remove_filter( 'update_comment_metadata', $fail, 10 );
+
+		$this->assertSame( 'applied-unsaved', $this->status_of( $note_id ) );
+		$this->assertSame( 'unapproved', $this->comment_status_of( $note_id ) );
+		$this->assertSame( $fired, did_action( 'gutenberg_suggestion_finalized' ) );
+
+		$this->set_content( $post_id, $this->paragraph( 'Hello world!' ) );
+		$this->assertSame( 'applied', $this->status_of( $note_id ), 'The next save makes it final.' );
+		$this->assertSame( $fired + 1, did_action( 'gutenberg_suggestion_finalized' ) );
+	}
+
+	/**
+	 * Suggestions with the content each decision leaves.
+	 *
+	 * @return array<string, array{list<array<string, mixed>>, string, string, string}>
+	 */
+	public function data_decided_contents(): array {
+		$p      = static function ( string $html, string $attrs = '' ): string {
+			return "<!-- wp:paragraph {$attrs}-->\n<p>{$html}</p>\n<!-- /wp:paragraph -->";
+		};
+		$inline = static function ( string $type, ?string $before = null ): array {
+			$operation = array(
+				'type'           => 'inline-suggestion',
+				'attribute'      => 'content',
+				'suggestionType' => $type,
+			);
+			return array( null === $before ? $operation : $operation + array( 'beforeHTML' => $before ) );
+		};
+		$mark   = static function ( string $type, string $text ): string {
+			return '<mark class="wp-suggestion-' . $type . '" data-suggestion-id="%1$d" data-suggestion-type="' . $type . '">' . $text . '</mark>';
+		};
+		$marker = static function ( string $type, string $more = '' ): string {
+			return '{"metadata":{"noteId":[%1$d],"suggestion":{"type":"' . $type . '","commentId":%1$d' . $more . '}}} ';
+		};
+		$a      = $p( 'First paragraph' );
+		$c      = $p( 'Last paragraph' );
+		$join   = static function ( string ...$blocks ): string {
+			return implode( "\n\n", $blocks );
+		};
+		$level  = static function ( string $attrs, int $level ): string {
+			return "<!-- wp:heading {$attrs}-->\n<h{$level} class=\"wp-block-heading\">Title</h{$level}>\n<!-- /wp:heading -->";
+		};
+		return array(
+			'addition'                 => array( $inline( 'add' ), $p( 'Hello ' . $mark( 'add', 'wörld' ) ), $p( 'Hello wörld' ), $p( 'Hello ' ) ),
+			'whole paragraph addition' => array( $inline( 'add' ), $p( $mark( 'add', 'world' ) ), $p( 'world' ), $p( '' ) ),
+			'deletion'                 => array( $inline( 'del' ), $p( 'Hello ' . $mark( 'del', 'big ' ) . 'world' ), $p( 'Hello world' ), $p( 'Hello big world' ) ),
+			'replacement'              => array( $inline( 'replace' ), $p( 'Hello ' . $mark( 'del', 'big' ) . $mark( 'add', 'small' ) . ' world' ), $p( 'Hello small world' ), $p( 'Hello big world' ) ),
+			'formatting'               => array( $inline( 'format', 'big' ), $p( 'Hello ' . $mark( 'format', '<strong>big</strong>' ) . ' world' ), $p( 'Hello <strong>big</strong> world' ), $p( 'Hello big world' ) ),
+			'suggested block'          => array( array( array( 'type' => 'block-insert-after' ) ), $join( $a, $p( 'New', $marker( 'pending-insert' ) ), $c ), $join( $a, $p( 'New' ), $c ), $join( $a, $c ) ),
+			'suggested last block'     => array( array( array( 'type' => 'block-insert-after' ) ), $join( $a, $p( 'New', $marker( 'pending-insert' ) ) ), $join( $a, $p( 'New' ) ), $a ),
+			'removed block'            => array( array( array( 'type' => 'block-remove' ) ), $join( $a, $p( 'Old', $marker( 'pending-remove' ) ), $c ), $join( $a, $c ), $join( $a, $p( 'Old' ), $c ) ),
+			'moved block'              => array( array( array( 'type' => 'block-move' ) ), $join( $p( 'Moved', $marker( 'pending-move', ',"fromIndex":2' ) ), $a, $c ), $join( $p( 'Moved' ), $a, $c ), $join( $a, $c, $p( 'Moved' ) ) ),
+			'attribute'                => array(
+				array(
+					array(
+						'type'      => 'attribute-set',
+						'attribute' => 'level',
+						'after'     => 3,
+					),
+				),
+				$level( $marker( 'pending-attributes', ',"after":{"level":3}' ), 2 ),
+				$level( '{"level":3,"metadata":{"noteId":[%1$d]}} ', 3 ),
+				$level( '{"metadata":{"noteId":[%1$d]}} ', 2 ),
+			),
+		);
+	}
+
+	/**
+	 * @dataProvider data_decided_contents
+	 *
+	 * @param list<array<string, mixed>> $operations Payload operations.
+	 * @param string                      $pending    Content with the suggestion, a format for the note id.
+	 * @param string                      $accepted   Content once it is accepted.
+	 * @param string                      $rejected   Content once it is rejected.
+	 */
+	public function test_a_decision_is_final_only_when_the_saved_content_does_not_hold_the_other_one( array $operations, string $pending, string $accepted, string $rejected ): void {
+		$contents = array(
+			'applied'  => $accepted,
+			'rejected' => $rejected,
+		);
+		foreach ( array(
+			'applied'  => 'rejected',
+			'rejected' => 'applied',
+		) as $decision => $other ) {
+			// The content fits the decision.
+			$post_id = $this->create_post( '' );
+			$note_id = $this->create_note( $post_id, $operations, "{$decision}-unsaved" );
+			$this->set_content( $post_id, sprintf( $pending, $note_id ) );
+			$this->set_content( $post_id, sprintf( $contents[ $decision ], $note_id ) );
+			$this->assertSame( $decision, $this->status_of( $note_id ), "Saved as {$decision}." );
+
+			// Someone else decided the opposite and saves that.
+			$post_id = $this->create_post( '' );
+			$note_id = $this->create_note( $post_id, $operations, "{$decision}-unsaved" );
+			$this->set_content( $post_id, sprintf( $pending, $note_id ) );
+			$this->set_content( $post_id, sprintf( $contents[ $other ], $note_id ) );
+			$this->assertSame( "{$decision}-unsaved", $this->status_of( $note_id ), "{$decision}, saved as {$other}." );
+			$this->assertSame( 'unapproved', $this->comment_status_of( $note_id ) );
+			$this->assertNotSame( '', get_comment_meta( $note_id, '_wp_suggestion_mismatch', true ) );
+
+			// Later saves know it too, with the marker long gone.
+			$this->set_content( $post_id, sprintf( $contents[ $other ], $note_id ) . "\n\n" . $this->paragraph( 'Unrelated' ) );
+			$this->assertSame( "{$decision}-unsaved", $this->status_of( $note_id ), 'Still the other decision.' );
+
+			$this->set_content( $post_id, sprintf( $contents[ $decision ], $note_id ) );
+			$this->assertSame( $decision, $this->status_of( $note_id ), 'The post was brought in line.' );
+			$this->assertSame( '', get_comment_meta( $note_id, '_wp_suggestion_mismatch', true ) );
+		}
+	}
+
+	public function test_text_edited_after_the_decision_still_finalizes_it(): void {
+		$post_id = $this->create_post( '' );
+		$note_id = $this->create_note( $post_id, $this->inline_op(), 'applied-unsaved' );
+		$this->set_content( $post_id, $this->paragraph( 'Hello ' . $this->mark( $note_id, 'add', 'world' ) . ' and more' ) );
+
+		$this->set_content( $post_id, $this->paragraph( 'Hello whole world and more' ) );
+
+		$this->assertSame( 'applied', $this->status_of( $note_id ) );
+	}
+
+	public function test_two_adjacent_opposite_decisions_are_both_noticed(): void {
+		$post_id = $this->create_post( '' );
+		$first   = $this->create_note( $post_id, $this->inline_op(), 'rejected-unsaved' );
+		$second  = $this->create_note( $post_id, $this->inline_op(), 'rejected-unsaved' );
+		$this->set_content( $post_id, $this->paragraph( 'Some words ' . $this->mark( $first, 'add', 'one' ) . $this->mark( $second, 'add', 'two' ) . ' more words' ) );
+
+		$this->set_content( $post_id, $this->paragraph( 'Some words onetwo more words' ) );
+
+		$this->assertSame( 'rejected-unsaved', $this->status_of( $first ) );
+		$this->assertSame( 'rejected-unsaved', $this->status_of( $second ) );
+	}
+
+	public function test_reopening_forgets_that_the_content_held_the_other_decision(): void {
+		$post_id = $this->create_post( '' );
+		$note_id = $this->create_note( $post_id, $this->inline_op(), 'rejected-unsaved' );
+		$this->set_content( $post_id, $this->paragraph( 'Hello ' . $this->mark( $note_id, 'add', 'world' ) ) );
+		$this->set_content( $post_id, $this->paragraph( 'Hello world' ) );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/comments/' . $note_id );
+		$request->set_param( 'context', 'edit' );
+		$data = rest_get_server()->dispatch( $request )->get_data();
+		$this->assertIsArray( $data );
+		$this->assertIsArray( $data['meta'] );
+		$this->assertTrue( $data['meta']['_wp_suggestion_mismatch'] );
+
+		$response = $this->rest_update_meta( $note_id, array( '_wp_suggestion_status' => 'pending' ) );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '', get_comment_meta( $note_id, '_wp_suggestion_mismatch', true ) );
 	}
 
 	public function test_finalizing_fires_an_action_per_note(): void {
