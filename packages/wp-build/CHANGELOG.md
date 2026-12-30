@@ -12,6 +12,7 @@
 ### Bug Fixes
 
 -   Load the classic scripts listed in a route's asset files. They were never enqueued, so a route importing one that `@wordpress/boot` doesn't already load, such as `lodash`, failed to render ([#86985](https://github.com/WordPress/gutenberg/pull/86985)).
+-   Wait for `DOMContentLoaded` before booting a full-page screen, as the wp-admin screens already do. A route could run before a classic script registered with the `defer` strategy that it depends on, and read an undefined global ([#88676](https://github.com/WordPress/gutenberg/pull/88676)).
 
 ### Internal
 

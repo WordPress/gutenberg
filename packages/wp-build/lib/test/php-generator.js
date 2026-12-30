@@ -74,6 +74,21 @@ describe( 'page.php template', () => {
 			interceptor.indexOf( 'wp_example_render_page()' )
 		);
 	} );
+
+	it( 'waits for DOMContentLoaded before importing the boot module', async () => {
+		const generatedPage = await generateTemplate(
+			'page.php.template',
+			PAGE_REPLACEMENTS
+		);
+
+		expect( generatedPage ).toMatch(
+			/const run = \(\) =>\s+import\( "@wordpress\/boot" \)/
+		);
+		expect( generatedPage ).toMatch(
+			/if \( document\.readyState === "loading" \) \{\s+document\.addEventListener\( "DOMContentLoaded", run \);\s+\} else \{\s+run\(\);/
+		);
+		expect( generatedPage.match( /import\(/g ) ).toHaveLength( 1 );
+	} );
 } );
 
 describe( 'routes-registration.php template', () => {
