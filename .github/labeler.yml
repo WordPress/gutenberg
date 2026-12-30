@@ -1,5 +1,9 @@
 # Package labeling rules - only labels that exist on GitHub
 
+'[Feature] Media':
+    - changed-files:
+          - any-glob-to-any-file: 'packages/media-library-versions/**'
+
 '[Package] A11y':
     - changed-files:
           - any-glob-to-any-file: 'packages/a11y/**'
