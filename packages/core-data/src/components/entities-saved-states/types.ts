@@ -86,6 +86,14 @@ export interface EntitiesSavedStatesExtensibleProps
 	 * Optional custom success notice content.
 	 */
 	successNoticeContent?: string;
+	/**
+	 * An extra action to offer next to Cancel and Save, such as leaving
+	 * without saving.
+	 */
+	secondaryAction?: {
+		label: string;
+		onClick: () => void;
+	};
 }
 
 /**

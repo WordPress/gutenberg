@@ -2,6 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '../../';
+import { isUnsavedChangesWarningSkipped } from './skip-warning';
 
 /**
  * Warns the user if there are unsaved changes before leaving the editor.
@@ -21,6 +22,10 @@ export default function UnsavedChangesWarning() {
 		 * @return Warning prompt message, if unsaved changes exist.
 		 */
 		const warnIfUnsavedChanges = ( event: BeforeUnloadEvent ) => {
+			// The user already chose to leave without saving.
+			if ( isUnsavedChangesWarningSkipped() ) {
+				return;
+			}
 			// We need to call the selector directly in the listener to avoid race
 			// conditions with `BrowserURL` where `componentDidUpdate` gets the
 			// new value of `isEditedPostDirty` before this component does,

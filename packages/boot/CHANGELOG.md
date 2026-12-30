@@ -16,6 +16,7 @@
 ### Enhancements
 
 -   The canvas uses the `--wpds-shadow-outer-xs` design token for its shadow, like the site editor frame, so the shadow is easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+-   Sidebar: The link to the Dashboard opens the Review changes modal when there are unsaved changes, instead of the browser prompt. From there you can save and continue to the Dashboard, or leave without saving ([#88583](https://github.com/WordPress/gutenberg/pull/88583)).
 
 ### Bug Fixes
 

@@ -6,6 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import {
 	store as coreStore,
 	privateApis as coreDataPrivateApis,
+	type CoreDataPrivateApis,
 } from '@wordpress/core-data';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { useEffect } from '@wordpress/element';
@@ -17,16 +18,21 @@ import { isPreviewingTheme } from '../../utils/is-previewing-theme';
 import type { EntitiesSavedStatesProps } from './types';
 
 const { useLocation } = unlock( routerPrivateApis );
-const {
-	EntitiesSavedStatesExtensible,
-	EntitiesSavedStates,
-	useEntitiesSavedStatesIsDirty,
-} = unlock( coreDataPrivateApis );
+const { EntitiesSavedStatesExtensible, useEntitiesSavedStatesIsDirty } =
+	unlock( coreDataPrivateApis );
+
+type PendingExit = NonNullable<
+	ReturnType<
+		CoreDataPrivateApis[ 'useExitWithUnsavedChanges' ]
+	>[ 'pendingExit' ]
+>;
 
 const EntitiesSavedStatesForPreview = ( {
 	onClose,
 	renderDialog,
 	variant,
+	onSave: onSaveProp,
+	secondaryAction,
 }: EntitiesSavedStatesProps ) => {
 	const isDirtyProps = useEntitiesSavedStatesIsDirty();
 	let activateSaveLabel, successNoticeContent;
@@ -61,6 +67,7 @@ const EntitiesSavedStatesForPreview = ( {
 	const activateTheme = useActivateTheme();
 	const onSave = async () => {
 		await activateTheme();
+		onSaveProp?.();
 	};
 
 	return (
@@ -75,7 +82,28 @@ const EntitiesSavedStatesForPreview = ( {
 				renderDialog,
 				variant,
 				successNoticeContent,
+				secondaryAction,
 			} }
+		/>
+	);
+};
+
+const EntitiesSavedStatesDefault = ( {
+	onClose,
+	renderDialog,
+	variant,
+	onSave,
+	secondaryAction,
+}: EntitiesSavedStatesProps ) => {
+	const isDirtyProps = useEntitiesSavedStatesIsDirty();
+	return (
+		<EntitiesSavedStatesExtensible
+			{ ...isDirtyProps }
+			close={ onClose }
+			renderDialog={ renderDialog }
+			variant={ variant }
+			onSave={ onSave }
+			secondaryAction={ secondaryAction }
 		/>
 	);
 };
@@ -84,6 +112,8 @@ const _EntitiesSavedStates = ( {
 	onClose,
 	renderDialog,
 	variant,
+	onSave,
+	secondaryAction,
 }: EntitiesSavedStatesProps ) => {
 	if ( isPreviewingTheme() ) {
 		return (
@@ -91,17 +121,51 @@ const _EntitiesSavedStates = ( {
 				onClose={ onClose }
 				renderDialog={ renderDialog }
 				variant={ variant }
+				onSave={ onSave }
+				secondaryAction={ secondaryAction }
 			/>
 		);
 	}
 	return (
-		<EntitiesSavedStates
-			close={ onClose }
+		<EntitiesSavedStatesDefault
+			onClose={ onClose }
 			renderDialog={ renderDialog }
 			variant={ variant }
+			onSave={ onSave }
+			secondaryAction={ secondaryAction }
 		/>
 	);
 };
+
+/**
+ * The Review changes modal for a user leaving the site editor with unsaved
+ * changes: saving continues to the link they followed.
+ *
+ * @param props             The component props.
+ * @param props.pendingExit The exit from `useExitWithUnsavedChanges`.
+ *
+ * @return The modal.
+ */
+export function ExitSaveModal( { pendingExit }: { pendingExit: PendingExit } ) {
+	return (
+		<Modal
+			className="edit-site-save-panel__modal"
+			onRequestClose={ pendingExit.cancel }
+			title={ __( 'Review changes' ) }
+			size="small"
+		>
+			<_EntitiesSavedStates
+				onClose={ pendingExit.cancel }
+				onSave={ pendingExit.exit }
+				secondaryAction={ {
+					label: __( 'Leave without saving' ),
+					onClick: pendingExit.exitWithoutSaving,
+				} }
+				variant="inline"
+			/>
+		</Modal>
+	);
+}
 
 export default function SavePanel() {
 	const { query } = useLocation();
