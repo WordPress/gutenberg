@@ -1,3 +1,7 @@
+.wp-block-description-list {
+	box-sizing: border-box;
+}
+
 // Default description indentation that scales with the text size.
 // `:root` keeps it from being lost to element resets like `dd { margin: 0 }`,
 // while themes and Global Styles can still override it.
