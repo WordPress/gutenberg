@@ -44,11 +44,9 @@
  * not in the thread list this session loaded: the reply that has to stop a
  * collection is typically one a colleague wrote after the editor opened.
  */
-import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
+import { useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
-import { store as noticesStore } from '@wordpress/notices';
-import { __ } from '@wordpress/i18n';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import {
 	describeAnchor,
@@ -70,7 +68,12 @@ import {
 	takeWithdrawnAnchor,
 } from './decision-state';
 import { getDecision } from './suggestion-status';
-import { getSuggestionNote, useSuggestionStore } from './suggestion-store';
+import { notifyNoteKept } from './kept-note-notice';
+import {
+	REPLIED_ERROR_CODE,
+	getSuggestionNote,
+	useSuggestionStore,
+} from './suggestion-store';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useNoteThreads } from '../collab-sidebar/hooks';
@@ -125,7 +128,6 @@ export default function SuggestionNoteGC() {
 		[]
 	);
 	const store = useSuggestionStore();
-	const { createNotice } = useDispatch( noticesStore );
 	const registry = useRegistry();
 
 	/*
@@ -371,9 +373,8 @@ export default function SuggestionNoteGC() {
 			}
 			const { replied } = server;
 			// The note is a discussion now, not just a proposal: keep it, and
-			// say so — the person who withdrew the suggestion is the only one
-			// who can see that the note outlived it.
-			if ( replied ) {
+			// say so.
+			const keep = () => {
 				keptRef.current.add( String( note.id ) );
 				/*
 				 * The replies that spared it may be news to this session too.
@@ -381,13 +382,10 @@ export default function SuggestionNoteGC() {
 				 * is talking about.
 				 */
 				store.invalidatePostSuggestions( postId as number );
-				createNotice(
-					'info',
-					__(
-						'Suggestion withdrawn. The note is kept because it has replies.'
-					),
-					{ type: 'snackbar', isDismissible: true }
-				);
+				notifyNoteKept( registry );
+			};
+			if ( replied ) {
+				keep();
 				return;
 			}
 			store
@@ -407,7 +405,12 @@ export default function SuggestionNoteGC() {
 					} );
 					setTrashedVersion( ( version ) => version + 1 );
 				} )
-				.catch( () => {
+				.catch( ( error: any ) => {
+					// A reply arrived after the check above.
+					if ( error?.code === REPLIED_ERROR_CODE ) {
+						keep();
+						return;
+					}
 					// A transient REST failure must not strand the note:
 					// retry while the anchor is still absent, a bounded
 					// number of times.

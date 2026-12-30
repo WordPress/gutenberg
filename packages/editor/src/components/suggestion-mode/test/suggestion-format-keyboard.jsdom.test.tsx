@@ -71,14 +71,26 @@ const POST_ID = 5;
 
 const TEST_BLOCK_NAME = 'core/test-format-keyboard';
 
+// The replies the server has for note 9.
+let serverReplies: any[] = [];
+
 const getFormatType = ( name: string ) =>
 	( select( richTextStore as any ) as any ).getFormatType( name );
 
 beforeAll( () => {
 	// The real core-data store resolves selectors over REST, and jsdom has no
 	// server: a failed request can reject after its test ends and fail the run.
-	// Leave requests pending so the records each test seeds are the only data.
-	apiFetch.setFetchHandler( () => new Promise( () => {} ) );
+	// Leave requests pending so the records each test seeds are the only data,
+	// except the reads that check a note for replies before it is withdrawn.
+	apiFetch.setFetchHandler( ( { path }: any ) => {
+		if ( path?.startsWith( '/wp/v2/comments/9?' ) ) {
+			return Promise.resolve( { status: 'hold', meta: {} } );
+		}
+		if ( path?.includes( 'parent=9' ) ) {
+			return Promise.resolve( serverReplies );
+		}
+		return new Promise( () => {} );
+	} );
 	registerSuggestionFormat();
 	if ( ! getFormatType( 'test/bold' ) ) {
 		registerFormatType( 'test/bold', {
@@ -108,6 +120,7 @@ afterAll( () => {
 } );
 
 beforeEach( () => {
+	serverReplies = [];
 	createSuggestion.mockReset();
 	updateSuggestion.mockReset();
 	updateSuggestion.mockResolvedValue( { id: 9 } );
@@ -588,6 +601,20 @@ describe( 'SuggestionFormatKeyboard', () => {
 				notice.content.includes( 'has replies' )
 			)
 		).toBe( true );
+	} );
+
+	it( 'keeps a note whose reply arrived after the thread list loaded', async () => {
+		const harness = setup();
+		const { registry, clientId, getContent } = harness;
+		const marked = await makeFirstSuggestion( harness );
+		seedThreads( registry, [ formatNote() ] );
+		serverReplies = [ { id: 10 } ];
+
+		await request( clientId, secondToggle( marked, unbolded( marked ) ) );
+
+		expect( deleteSuggestion ).not.toHaveBeenCalled();
+		expect( getContent() ).toContain( 'data-suggestion-id="9"' );
+		expect( updateSuggestion ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'keeps the note when the thread list has not resolved yet', async () => {

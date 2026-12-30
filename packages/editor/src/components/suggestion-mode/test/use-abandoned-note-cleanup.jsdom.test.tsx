@@ -85,4 +85,18 @@ describe( 'useAbandonedNoteCleanup', () => {
 		).toEqual( { noteId: [ 6 ] } );
 		expect( captured.session.getLastContentCaptureSeq() ).toBe( before );
 	} );
+
+	it( 'retries a failed trash a few times', async () => {
+		const { clientId, captured } = setup();
+		deleteSuggestion.mockRejectedValue( new Error( 'Offline' ) );
+		await act( () => captured.cleanup( clientId, [ 5 ] ) );
+		expect( deleteSuggestion ).toHaveBeenCalledTimes( 1 );
+
+		for ( let round = 0; round < 4; round++ ) {
+			await act( async () => {
+				vi.advanceTimersByTime( 5000 );
+			} );
+		}
+		expect( deleteSuggestion ).toHaveBeenCalledTimes( 3 );
+	} );
 } );

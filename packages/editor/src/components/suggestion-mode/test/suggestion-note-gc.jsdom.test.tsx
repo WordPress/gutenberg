@@ -398,7 +398,7 @@ describe( 'SuggestionNoteGC redoing an undone decision', () => {
 		expect( saveEntityRecord ).not.toHaveBeenCalledWith(
 			'root',
 			'comment',
-			{ id: NOTE_ID, status: 'trash' },
+			{ id: NOTE_ID, status: 'trash', unless_replied: true },
 			expect.anything()
 		);
 		// Recorded as decided again, so a second undo reopens it again.
@@ -417,7 +417,7 @@ describe( 'SuggestionNoteGC redoing an undone decision', () => {
 		expect( saveEntityRecord ).toHaveBeenCalledWith(
 			'root',
 			'comment',
-			{ id: NOTE_ID, status: 'trash' },
+			{ id: NOTE_ID, status: 'trash', unless_replied: true },
 			expect.anything()
 		);
 	} );
@@ -466,7 +466,7 @@ describe( 'SuggestionNoteGC collecting a withdrawn marker', () => {
 		expect( saveEntityRecord ).toHaveBeenLastCalledWith(
 			'root',
 			'comment',
-			{ id: NOTE_ID, status: 'trash' },
+			{ id: NOTE_ID, status: 'trash', unless_replied: true },
 			expect.anything()
 		);
 
@@ -478,7 +478,7 @@ describe( 'SuggestionNoteGC collecting a withdrawn marker', () => {
 		expect( saveEntityRecord ).toHaveBeenLastCalledWith(
 			'root',
 			'comment',
-			{ id: NOTE_ID, status: 'trash' },
+			{ id: NOTE_ID, status: 'trash', unless_replied: true },
 			expect.anything()
 		);
 	} );
@@ -557,7 +557,7 @@ describe( 'SuggestionNoteGC collecting a withdrawn suggestion', () => {
 		expect( saveEntityRecord ).toHaveBeenCalledWith(
 			'root',
 			'comment',
-			{ id: NOTE_ID, status: 'trash' },
+			{ id: NOTE_ID, status: 'trash', unless_replied: true },
 			expect.anything()
 		);
 	} );
@@ -572,7 +572,7 @@ describe( 'SuggestionNoteGC collecting a withdrawn suggestion', () => {
 		expect( saveEntityRecord ).toHaveBeenCalledWith(
 			'root',
 			'comment',
-			{ id: NOTE_ID, status: 'trash' },
+			{ id: NOTE_ID, status: 'trash', unless_replied: true },
 			expect.anything()
 		);
 	} );
@@ -619,6 +619,38 @@ describe( 'SuggestionNoteGC collecting a withdrawn suggestion', () => {
 		expect( saveEntityRecord ).not.toHaveBeenCalled();
 		expect(
 			( registry.select( noticesStore ) as any ).getNotices()[ 0 ].content
+		).toContain( 'kept because it has replies' );
+	} );
+
+	it( 'keeps a note the server refuses to trash over a reply that just arrived', async () => {
+		let harness: any;
+		await act( async () => {
+			harness = setup( {
+				content: MARKED,
+				threads: [ note( { status: 'hold', lifecycle: 'pending' } ) ],
+			} );
+		} );
+		harness.saveEntityRecord.mockRejectedValue( {
+			code: 'rest_suggestion_has_replies',
+			data: { status: 409 },
+		} );
+		await act( async () => {
+			harness.registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( harness.clientId, {
+					content: RichTextData.fromHTMLString( 'Hello world' ),
+				} );
+		} );
+		// Long enough for a retry, which must not happen.
+		for ( let round = 0; round < 4; round++ ) {
+			await act( async () => {
+				vi.advanceTimersByTime( 5000 );
+			} );
+		}
+
+		expect( harness.saveEntityRecord ).toHaveBeenCalledTimes( 1 );
+		expect(
+			harness.registry.select( noticesStore ).getNotices()[ 0 ].content
 		).toContain( 'kept because it has replies' );
 	} );
 
@@ -691,7 +723,7 @@ describe( 'SuggestionNoteGC collecting an attribute proposal', () => {
 		expect( harness.saveEntityRecord ).toHaveBeenCalledWith(
 			'root',
 			'comment',
-			{ id: NOTE_ID, status: 'trash' },
+			{ id: NOTE_ID, status: 'trash', unless_replied: true },
 			expect.anything()
 		);
 	} );
@@ -723,7 +755,7 @@ describe( 'SuggestionNoteGC collecting an attribute proposal', () => {
 		expect( harness.saveEntityRecord ).toHaveBeenCalledWith(
 			'root',
 			'comment',
-			{ id: NOTE_ID, status: 'trash' },
+			{ id: NOTE_ID, status: 'trash', unless_replied: true },
 			expect.anything()
 		);
 
@@ -857,7 +889,7 @@ describe( 'SuggestionNoteGC scope', () => {
 	const TRASH = [
 		'root',
 		'comment',
-		{ id: NOTE_ID, status: 'trash' },
+		{ id: NOTE_ID, status: 'trash', unless_replied: true },
 		expect.anything(),
 	];
 

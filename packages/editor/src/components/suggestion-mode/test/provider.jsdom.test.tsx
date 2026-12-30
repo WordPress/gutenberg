@@ -2581,7 +2581,8 @@ describe( 'suggester writes to a note named by content', () => {
 	 */
 	function setup(
 		note: Record< string, any > | null,
-		currentUser: { id: number } | null = { id: ME }
+		currentUser: { id: number } | null = { id: ME },
+		saveError: any = null
 	) {
 		const saved: any[] = [];
 		const registry = createRegistry();
@@ -2594,9 +2595,13 @@ describe( 'suggester writes to a note named by content', () => {
 					saveEntityRecord:
 						( _kind: string, _name: string, record: any ) =>
 						async () => {
+							if ( saveError ) {
+								throw saveError;
+							}
 							saved.push( record );
 							return record;
 						},
+					invalidateResolution: () => ( { type: 'NOOP' } ),
 				},
 				selectors: {
 					getEditedEntityRecord: () => null,
@@ -2695,6 +2700,30 @@ describe( 'suggester writes to a note named by content', () => {
 		expect( attributesOf( registry, block.clientId )?.metadata ).toEqual( {
 			noteId: [ 7 ],
 		} );
+	} );
+
+	it( 'unlinks a note the server keeps for its replies, and says so', async () => {
+		const { registry, block, getProvider } = setup(
+			{ id: 7, type: 'note', author: ME, post: POST },
+			{ id: ME },
+			{ code: 'rest_suggestion_has_replies', data: { status: 409 } }
+		);
+
+		await act( () =>
+			getProvider().deleteSuggestion( {
+				commentId: 7,
+				clientId: block.clientId,
+			} )
+		);
+
+		expect(
+			attributesOf( registry, block.clientId )?.metadata
+		).toBeUndefined();
+		const notices = registry.select( noticesStore ).getNotices();
+		expect( notices ).toHaveLength( 1 );
+		expect( notices[ 0 ].content ).toContain(
+			'kept because it has replies'
+		);
 	} );
 
 	it( 'refuses a note core-data does not hold', async () => {
