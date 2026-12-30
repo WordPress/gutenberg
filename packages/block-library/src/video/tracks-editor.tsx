@@ -223,20 +223,13 @@ export default function TracksEditor( {
 		null
 	);
 	const dropdownPopoverRef = useRef< HTMLDivElement >( null );
-	// Upload callbacks can fire several times for one selection (the
-	// client-side media queue reports one file at a time), after the
-	// `tracks` prop captured by the closure has gone stale. Always
-	// merge into the latest tracks so earlier results are not lost.
-	const tracksRef = useRef( tracks );
-	tracksRef.current = tracks;
 
 	const handleTrackSelect = (
 		selectedTracks: MediaTrackItem[] = [],
 		appendTracks = false
 	) => {
-		const currentTracks = appendTracks ? tracksRef.current : tracks;
 		const existingTracksMap = new Map(
-			currentTracks.map( ( track ) => [ track.id, track ] )
+			tracks.map( ( track ) => [ track.id, track ] )
 		);
 		const tracksToAdd = selectedTracks.map( ( { id, title, url } ) => {
 			// Reuse existing tracks to preserve user-configured metadata.
@@ -252,18 +245,28 @@ export default function TracksEditor( {
 			};
 		} );
 
-		// When appending, skip tracks that are already present: the
-		// traditional uploader reports the full list on every call,
-		// while the client-side queue reports one file at a time.
-		const newTracks = appendTracks
-			? tracksToAdd.filter( ( track ) => ! existingTracksMap.has( track.id ) )
-			: tracksToAdd;
-
-		if ( newTracks.length === 0 ) {
+		if ( tracksToAdd.length === 0 ) {
 			return;
 		}
 
-		onChange( [ ...( appendTracks ? currentTracks : [] ), ...newTracks ] );
+		if ( appendTracks ) {
+			// Merge into the block's current tracks rather than the list
+			// captured when the upload started: the user may have edited
+			// the list mid-upload, and this editor may have remounted.
+			// Skip ids already present, since uploaders may report the
+			// full list on every call or one file at a time.
+			onChange( ( currentTracks ) => [
+				...currentTracks,
+				...tracksToAdd.filter(
+					( track ) =>
+						! currentTracks.some(
+							( currentTrack ) => currentTrack.id === track.id
+						)
+				),
+			] );
+		} else {
+			onChange( tracksToAdd );
+		}
 	};
 
 	function uploadFiles( event: ChangeEvent< HTMLInputElement > ) {

@@ -280,7 +280,18 @@ function VideoEdit( {
 					<TracksEditor
 						tracks={ tracks }
 						onChange={ ( newTracks ) => {
-							setAttributes( { tracks: newTracks } );
+							if ( typeof newTracks === 'function' ) {
+								// Merge against the block's current tracks, so an
+								// upload finishing after edits (or a toolbar
+								// remount) does not resurrect removed tracks.
+								setAttributes( ( currentAttributes ) => ( {
+									tracks: newTracks(
+										currentAttributes.tracks ?? []
+									),
+								} ) );
+							} else {
+								setAttributes( { tracks: newTracks } );
+							}
 						} }
 					/>
 				</BlockControls>

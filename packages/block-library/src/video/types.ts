@@ -46,7 +46,9 @@ export interface SingleTrackEditorProps {
 
 export interface TracksEditorProps {
 	tracks?: VideoTrack[];
-	onChange: ( tracks: VideoTrack[] ) => void;
+	onChange: (
+		tracks: VideoTrack[] | ( ( currentTracks: VideoTrack[] ) => VideoTrack[] )
+	) => void;
 }
 
 export interface MediaTrackItem {
