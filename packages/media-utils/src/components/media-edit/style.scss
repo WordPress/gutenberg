@@ -82,7 +82,7 @@ fieldset.media-edit {
 
 		.media-edit__compact-movers {
 			position: absolute;
-			right: $grid-unit-10;
+			inset-inline-end: $grid-unit-10;
 			top: 50%;
 			transform: translateY(-50%);
 			opacity: 0;
@@ -143,8 +143,10 @@ fieldset.media-edit {
 		.media-edit__picker-button-spinner {
 			position: absolute;
 			top: 50%;
-			left: 50%;
-			transform: translate(-50%, -50%);
+			inset-inline: 0;
+			width: fit-content;
+			margin-inline: auto;
+			transform: translateY(-50%);
 			z-index: 1;
 		}
 	}
@@ -197,8 +199,7 @@ fieldset.media-edit {
 		.media-edit__expanded-overlay {
 			position: absolute;
 			top: 0;
-			left: 0;
-			right: 0;
+			inset-inline: 0;
 			bottom: 0;
 			opacity: 0;
 			pointer-events: none;
@@ -211,7 +212,7 @@ fieldset.media-edit {
 		.media-edit__expanded-actions {
 			position: absolute;
 			top: $grid-unit-05;
-			right: $grid-unit-05;
+			inset-inline-end: $grid-unit-05;
 			@include preview-overlay;
 		}
 
