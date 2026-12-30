@@ -34,6 +34,7 @@
 -   Background image control: Fix an error when another block is selected while a background image is uploading ([#89121](https://github.com/WordPress/gutenberg/pull/89121)).
 -   Background: Don't add `has-background` to the wrapper of a block that skips background gradient serialization when migrating a legacy gradient ([#87225](https://github.com/WordPress/gutenberg/pull/87225)).
 -   Filters panel: Show a theme's duotone presets when `color.customDuotone` and `color.defaultDuotone` are both off ([#84670](https://github.com/WordPress/gutenberg/pull/84670)).
+-   Duotone: Let a block style variation's duotone win over the block type's. A block type's Global Styles duotone no longer adds the `wp-duotone-<slug>` class or block CSS on the front end, so theme CSS that sets `filter` on the image can win, and dequeuing `global-styles` removes it ([#84670](https://github.com/WordPress/gutenberg/pull/84670)).
 
 ### Internal
 
