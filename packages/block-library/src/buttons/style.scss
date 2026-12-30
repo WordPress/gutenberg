@@ -87,6 +87,49 @@ $blocks-block__margin: 0.5em;
 		}
 	}
 
+	&[style*="font-weight"] {
+		.wp-block-button,
+		.wp-block-button__link {
+			font-weight: inherit;
+		}
+	}
+
+	&[style*="font-family"],
+	&[class*="-font-family"] {
+		.wp-block-button,
+		.wp-block-button__link {
+			font-family: inherit;
+		}
+	}
+
+	&[style*="line-height"] {
+		.wp-block-button,
+		.wp-block-button__link {
+			line-height: inherit;
+		}
+	}
+
+	&[style*="text-transform"] {
+		.wp-block-button,
+		.wp-block-button__link {
+			text-transform: inherit;
+		}
+	}
+
+	&[style*="letter-spacing"] {
+		.wp-block-button,
+		.wp-block-button__link {
+			letter-spacing: inherit;
+		}
+	}
+
+	&[style*="font-style"] {
+		.wp-block-button,
+		.wp-block-button__link {
+			font-style: inherit;
+		}
+	}
+
 	&.has-custom-font-size {
 		.wp-block-button__link {
 			font-size: inherit;
