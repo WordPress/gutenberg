@@ -4,6 +4,7 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { __ } from '@wordpress/i18n';
+import { RichTextData, create, insert } from '@wordpress/rich-text';
 import { useSuggestionSession } from './suggestion-session';
 import useAbandonedNoteCleanup from './use-abandoned-note-cleanup';
 import { INLINE_OP_TYPE } from './operations';
@@ -14,7 +15,13 @@ import {
 	SUGGESTION_TYPE_DELETION,
 	SUGGESTION_TYPE_REPLACEMENT,
 	applyEditPlan,
+	planEditMarkers,
 } from '../inline-suggestions';
+import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
+import { readValueText, rebaseRunAnchor } from './run-anchor';
+import useNoteRetry from './note-retry';
+import { unlock } from '../../lock-unlock';
+import { STORE_NAME, EDITOR_INTENT_SUGGEST } from '../../store/constants';
 import type { MarkerAction } from '../inline-suggestions/reconcile-edit';
 
 /** The kind of note each note-opening action creates. */
@@ -41,6 +48,58 @@ export function contentKey( value: any ): string | null {
 		return value.toString();
 	}
 	return null;
+}
+
+/**
+ * Re-express a planned edit against the content the block has now.
+ *
+ * @param prevContent Content the plan was made for.
+ * @param actions     The plan's actions.
+ * @param liveContent Content now.
+ * @param authorId    Current author id.
+ * @return The actions for the content now, or null when the edit has no
+ *         place in it any more.
+ */
+export function rebaseEditActions(
+	prevContent: any,
+	actions: MarkerAction[],
+	liveContent: any,
+	authorId: number | null
+): MarkerAction[] | null {
+	if ( contentKey( prevContent ) === contentKey( liveContent ) ) {
+		return actions;
+	}
+	const live = toRichTextRecord( liveContent );
+	// One edit is one action.
+	if ( ! live || actions.length !== 1 ) {
+		return null;
+	}
+	const [ { type, at, start = at, end = start, text = '', html } ] = actions;
+	const anchor = rebaseRunAnchor(
+		{ start: start!, end: end! },
+		readValueText( prevContent ),
+		live.text
+	);
+	if ( ! anchor ) {
+		return null;
+	}
+	// The markers around that spot can have changed too, so plan it again.
+	const nextContent = new RichTextData(
+		insert(
+			live as any,
+			create( html ? { html } : { text } ),
+			anchor.start,
+			anchor.end
+		)
+	);
+	const plan = planEditMarkers( liveContent, nextContent, {
+		authorId: authorId ?? undefined,
+	} );
+	return plan.actions.length === 1 &&
+		( plan.actions[ 0 ].type === 'grow-add' ||
+			( plan.actions[ 0 ].newNote && plan.actions[ 0 ].type === type ) )
+		? plan.actions
+		: null;
 }
 
 /**
@@ -71,9 +130,10 @@ export function contentKey( value: any ): string | null {
  * queue (shared with `SuggestionFormatKeyboard`), and every write re-validates
  * the block's live content against the snapshot its plan was computed from —
  * the note POST is an async gap during which typing markers, collaborators, or
- * a queued sibling write may have changed the content. A stale plan is
- * abandoned: its just-created notes are trashed and a snackbar tells the user
- * the edit wasn't captured.
+ * a queued sibling write may have changed the content. The edit then moves with
+ * the text around it. When that text is gone the plan is abandoned: its
+ * just-created notes are trashed and a snackbar tells the user the edit wasn't
+ * captured.
  *
  * @return Renders nothing.
  */
@@ -92,6 +152,8 @@ export default function SuggestionContentReconciler() {
 		requestInterceptorBypass,
 		enqueueSuggestionWrite,
 	} = useSuggestionSession();
+
+	const openWithRetry = useNoteRetry();
 
 	// Trash notes created for a plan that was abandoned, and drop their ids
 	// from the block's note linkage.
@@ -120,22 +182,24 @@ export default function SuggestionContentReconciler() {
 			prevContent: any;
 			plan: { actions: MarkerAction[] };
 		} ) => {
-			const actions = plan.actions;
-			const snapshotKey = contentKey( prevContent );
-			/*
-			 * The plan was diffed against `prevContent`. If the block moved on
-			 * while this task waited in the queue, the plan no longer applies —
-			 * abandon before creating any notes.
-			 */
-			if (
-				contentKey(
-					getBlockAttributes( clientId )?.[ attributeKey ]
-				) !== snapshotKey
-			) {
+			// The plan for the content as it is now, or null once the edit
+			// has no place in it or Suggestion mode was left.
+			const getActions = () =>
+				unlock( registry.select( STORE_NAME ) ).getEditorIntent() ===
+				EDITOR_INTENT_SUGGEST
+					? rebaseEditActions(
+							prevContent,
+							plan.actions,
+							getBlockAttributes( clientId )?.[ attributeKey ],
+							authorId
+						)
+					: null;
+			let actions = getActions();
+			if ( ! actions ) {
 				notifyDropped();
 				return;
 			}
-			const ids = [];
+			const ids: Array< number | string > = [];
 			try {
 				// Open one note per action that needs a fresh id, in the order
 				// the actions appear: the order `applyEditPlan` consumes `ids`.
@@ -143,18 +207,22 @@ export default function SuggestionContentReconciler() {
 					if ( ! action.newNote ) {
 						continue;
 					}
-					const record = await createSuggestion( {
-						clientId,
-						blockName,
-						operations: [
-							{
-								type: INLINE_OP_TYPE,
-								attribute: attributeKey,
-								suggestionType:
-									NOTE_TYPE_BY_ACTION[ action.type ],
-							},
-						],
-					} );
+					const record = await openWithRetry(
+						() =>
+							createSuggestion( {
+								clientId,
+								blockName,
+								operations: [
+									{
+										type: INLINE_OP_TYPE,
+										attribute: attributeKey,
+										suggestionType:
+											NOTE_TYPE_BY_ACTION[ action.type ],
+									},
+								],
+							} ),
+						() => !! getActions()
+					);
 					const id = record?.id;
 					if ( ! id ) {
 						// A note failed to open; trash the ones already created
@@ -166,29 +234,31 @@ export default function SuggestionContentReconciler() {
 					ids.push( id );
 				}
 				/*
-				 * The note POSTs are an async gap: re-read the live content at
-				 * write time. If it no longer matches the snapshot the plan was
-				 * computed from (typing markers landed, a collaborator edited,
-				 * an interleaved flush), writing `applyEditPlan( prevContent )`
-				 * would clobber those changes — abandon instead.
+				 * The note POSTs are an async gap, so read the content again:
+				 * typing markers can have landed, or a collaborator's edit.
 				 */
-				if (
-					contentKey(
-						getBlockAttributes( clientId )?.[ attributeKey ]
-					) !== snapshotKey
-				) {
+				actions = getActions();
+				if ( ! actions ) {
 					await cleanupAbandonedNotes( clientId, ids );
 					notifyDropped();
 					return;
 				}
-				const marked = applyEditPlan( prevContent, actions, {
-					authorId,
-					ids,
-				} );
+				const marked = applyEditPlan(
+					getBlockAttributes( clientId )?.[ attributeKey ],
+					actions,
+					{ authorId, ids }
+				);
 				requestInterceptorBypass( clientId );
 				updateBlockAttributes( clientId, {
 					[ attributeKey ]: marked,
 				} );
+				// The edit can have become part of an addition written since.
+				if (
+					ids.length &&
+					! actions.some( ( { newNote } ) => newNote )
+				) {
+					await cleanupAbandonedNotes( clientId, ids );
+				}
 			} catch {
 				// `createSuggestion` surfaces its own error notice; trash any
 				// notes created before the failure so none are orphaned.
@@ -204,6 +274,8 @@ export default function SuggestionContentReconciler() {
 			requestInterceptorBypass,
 			cleanupAbandonedNotes,
 			notifyDropped,
+			openWithRetry,
+			registry,
 		]
 	);
 
@@ -213,7 +285,7 @@ export default function SuggestionContentReconciler() {
 	 * `wrappedSetAttributes` falls through to the overlay path instead of
 	 * swallowing the edit. Processable requests are queued per block — a second
 	 * edit arriving while a note POST is in flight waits its turn instead of
-	 * being dropped, re-validating against live content when it runs.
+	 * being dropped, and moves with the live content when it runs.
 	 */
 	const handleContentEdit = useCallback(
 		( request: any ) => {
