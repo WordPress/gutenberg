@@ -47,9 +47,9 @@ function getListItems( blocks: Block[] ) {
 	const hasContent = ( { attributes }: Block ) =>
 		! isEmptyRichTextContent( attributes.content );
 	const createListItem = (
-		{ attributes: { content, anchor } }: Block,
+		{ attributes }: Block,
 		innerBlocks: Block[] = []
-	) => createBlock( 'core/list-item', { content, anchor }, innerBlocks );
+	) => createBlock( 'core/list-item', attributes, innerBlocks );
 
 	return groups.flatMap( ( { block, details } ) => {
 		const nestedItems = details
@@ -102,11 +102,11 @@ const transforms: BlockType[ 'transforms' ] = {
 		{
 			type: 'block',
 			blocks: [ 'core/list' ],
-			transform: ( { anchor }, innerBlocks ) => {
+			transform: ( attributes, innerBlocks ) => {
 				const items = getListItems( innerBlocks );
 				return createBlock(
 					'core/list',
-					{ anchor },
+					attributes,
 					// Keep an empty item to type in when there is no content.
 					items.length ? items : [ createBlock( 'core/list-item' ) ]
 				);
