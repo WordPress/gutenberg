@@ -37,8 +37,8 @@ class Gutenberg_Media_Library_Image_Versions_Test extends WP_UnitTestCase {
 	private $edit_ids;
 
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ): void {
-		self::$admin_id  = $factory->user->create( array( 'role' => 'administrator' ) );
-		self::$author_id = $factory->user->create( array( 'role' => 'author' ) );
+		self::$admin_id  = $factory->user->create_and_get( array( 'role' => 'administrator' ) )->ID;
+		self::$author_id = $factory->user->create_and_get( array( 'role' => 'author' ) )->ID;
 	}
 
 	public function set_up(): void {
@@ -61,6 +61,7 @@ class Gutenberg_Media_Library_Image_Versions_Test extends WP_UnitTestCase {
 				'post_author'    => self::$admin_id,
 			)
 		);
+		$this->assertIsInt( $id );
 
 		$metadata = array(
 			'width'  => 100,
@@ -92,7 +93,6 @@ class Gutenberg_Media_Library_Image_Versions_Test extends WP_UnitTestCase {
 						'post_type'      => 'attachment',
 						'post_status'    => 'inherit,private',
 						'posts_per_page' => 20,
-						'fields'         => 'ids',
 						'orderby'        => 'ID',
 						'order'          => 'ASC',
 					),
@@ -101,7 +101,7 @@ class Gutenberg_Media_Library_Image_Versions_Test extends WP_UnitTestCase {
 			)
 		);
 
-		return $query->posts;
+		return wp_parse_id_list( wp_list_pluck( (array) $query->posts, 'ID' ) );
 	}
 
 	private function set_current( int $id ): WP_REST_Response {
@@ -170,7 +170,7 @@ class Gutenberg_Media_Library_Image_Versions_Test extends WP_UnitTestCase {
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame(
 			array( true, false, false ),
-			wp_list_pluck( $response->get_data(), 'isCurrent' ),
+			wp_list_pluck( (array) $response->get_data(), 'isCurrent' ),
 			'The response should describe the new state.'
 		);
 		$this->assertSame( array( $this->original_id ), $this->query_library() );
@@ -203,7 +203,7 @@ class Gutenberg_Media_Library_Image_Versions_Test extends WP_UnitTestCase {
 	}
 
 	public function test_setting_the_current_version_requires_an_attachment(): void {
-		$this->assertSame( 404, $this->set_current( self::factory()->post->create() )->get_status() );
+		$this->assertSame( 404, $this->set_current( self::factory()->post->create_and_get()->ID )->get_status() );
 	}
 
 	public function test_versions_are_labeled_in_order(): void {
