@@ -666,6 +666,19 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$this->assertSame( '0', get_comment( $inner )->comment_approved );
 	}
 
+	public function test_a_proposal_nested_on_a_marker_without_one_survives_a_save(): void {
+		$post_id = $this->create_post( $this->paragraph( 'Hello' ) );
+		$outer   = $this->create_note( $post_id, array( array( 'type' => 'block-remove' ) ) );
+		$nested  = $this->create_note( $post_id, array( array( 'type' => 'block-attributes' ) ) );
+		$content = '<!-- wp:heading {"metadata":{"suggestion":{"type":"pending-remove","commentId":' . $outer . ',"nested":[{"type":"pending-attributes","commentId":' . $nested . ',"after":{"level":3}}]},"noteId":[' . $outer . ',' . $nested . "]}} -->\n<h2 class=\"wp-block-heading\">My Heading</h2>\n<!-- /wp:heading -->";
+
+		$this->save( $post_id, $content );
+
+		$this->assertStringNotContainsString( '"after"', $this->stored( $post_id ) );
+		$this->assertCount( 1, $this->items_of( $nested ) );
+		$this->assertSame( $content, $this->edit_view( $post_id ) );
+	}
+
 	public function test_revisions_snapshot_their_proposals_and_inflate_from_them() {
 		list( $post_id, $content, $notes ) = $this->suggested_post();
 		$revision                          = $this->latest_revision( $post_id );

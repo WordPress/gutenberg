@@ -189,12 +189,21 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					continue;
 				}
 				$marker = Gutenberg_Suggestion_Block_Scanner::marker( $block );
-				if ( ! $marker || ! isset( $marker['run'] ) ) {
+				if ( ! $marker ) {
 					continue;
 				}
-				list( $comment_id, $note_ids ) = Gutenberg_Suggestion_Block_Scanner::marker_note_ids( $block );
-				foreach ( null !== $comment_id ? array( $comment_id ) : $note_ids as $note_id ) {
-					$add( $note_id, 'after', $marker['run'] );
+				if ( isset( $marker['run'] ) ) {
+					list( $comment_id, $note_ids ) = Gutenberg_Suggestion_Block_Scanner::marker_note_ids( $block );
+					foreach ( null !== $comment_id ? array( $comment_id ) : $note_ids as $note_id ) {
+						$add( $note_id, 'after', $marker['run'] );
+					}
+				}
+				// Each nested entry is anchored on its own, whether or not the
+				// marker it sits on proposes anything.
+				foreach ( isset( $marker['nested'] ) && is_array( $marker['nested'] ) ? $marker['nested'] : array() as $entry ) {
+					if ( is_array( $entry ) && isset( $entry['commentId'], $entry['run'] ) && is_numeric( $entry['commentId'] ) ) {
+						$add( (int) $entry['commentId'], 'after', $entry['run'] );
+					}
 				}
 			}
 
