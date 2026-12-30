@@ -22,15 +22,14 @@
 
 // The optional `<nav>` wrapper takes the block's place in its parent. The element
 // inside keeps its own look, without the margins the parent would have replaced.
-nav:where(.wp-block-page-list__nav) {
-	:where(.is-layout-flow, .is-layout-constrained) > & > * {
-		margin-block: 0;
-	}
+:where(.is-layout-flow, .is-layout-constrained) > nav:where(.wp-block-page-list__nav) > * {
+	margin-block: 0;
+}
 
-	// Beats a theme's `ul` rule, and gives way to any class rule.
-	> ul {
-		margin-inline: 0;
-	}
+// Side margins that a theme gives to every `ul` stay, unless the parent would have
+// replaced them too, as it does where a content width centers blocks.
+:where(.wp-site-blocks .is-layout-constrained, .is-layout-constrained[class*="wp-container-"]) > nav:where(.wp-block-page-list__nav) > ul {
+	margin-inline: 0;
 }
 
 // A Row, Stack or Grid resets its children's margins with a rule this strong.
