@@ -223,13 +223,20 @@ export default function TracksEditor( {
 		null
 	);
 	const dropdownPopoverRef = useRef< HTMLDivElement >( null );
+	// Upload callbacks can fire several times for one selection (the
+	// client-side media queue reports one file at a time), after the
+	// `tracks` prop captured by the closure has gone stale. Always
+	// merge into the latest tracks so earlier results are not lost.
+	const tracksRef = useRef( tracks );
+	tracksRef.current = tracks;
 
 	const handleTrackSelect = (
 		selectedTracks: MediaTrackItem[] = [],
 		appendTracks = false
 	) => {
+		const currentTracks = appendTracks ? tracksRef.current : tracks;
 		const existingTracksMap = new Map(
-			tracks.map( ( track ) => [ track.id, track ] )
+			currentTracks.map( ( track ) => [ track.id, track ] )
 		);
 		const tracksToAdd = selectedTracks.map( ( { id, title, url } ) => {
 			// Reuse existing tracks to preserve user-configured metadata.
@@ -245,11 +252,18 @@ export default function TracksEditor( {
 			};
 		} );
 
-		if ( tracksToAdd.length === 0 ) {
+		// When appending, skip tracks that are already present: the
+		// traditional uploader reports the full list on every call,
+		// while the client-side queue reports one file at a time.
+		const newTracks = appendTracks
+			? tracksToAdd.filter( ( track ) => ! existingTracksMap.has( track.id ) )
+			: tracksToAdd;
+
+		if ( newTracks.length === 0 ) {
 			return;
 		}
 
-		onChange( [ ...( appendTracks ? tracks : [] ), ...tracksToAdd ] );
+		onChange( [ ...( appendTracks ? currentTracks : [] ), ...newTracks ] );
 	};
 
 	function uploadFiles( event: ChangeEvent< HTMLInputElement > ) {
