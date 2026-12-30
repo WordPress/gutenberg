@@ -421,6 +421,33 @@ describe( 'global styles renderer', () => {
 				':root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--color--white: white;--wp--preset--color--black: black;--wp--preset--color--white-2-black: value;--wp--custom--white-2-black: value;--wp--custom--font-primary: value;--wp--custom--line-height--body: 1.7;--wp--custom--line-height--heading: 1.3;}h1,h2,h3,h4,h5,h6{--wp--preset--font-size--small: 12px;--wp--preset--font-size--medium: 23px;}'
 			);
 		} );
+
+		it( 'skips presets without a slug', () => {
+			const tree = {
+				settings: {
+					border: {
+						radiusSizes: {
+							theme: [
+								{ name: 'No slug', size: '2px' },
+								{ name: 'Small', slug: 'small', size: '4px' },
+							],
+						},
+					},
+					dimensions: {
+						dimensionSizes: {
+							theme: [
+								{ name: 'No slug', size: '10rem' },
+								{ name: 'Wide', slug: 'wide', size: '20rem' },
+							],
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			expect( generateCustomProperties( tree, {} ) ).toEqual(
+				':root{--wp--preset--border-radius--small: 4px;--wp--preset--dimension--wide: 20rem;}'
+			);
+		} );
 	} );
 
 	describe( 'transformToStyles', () => {
@@ -492,6 +519,26 @@ describe( 'global styles renderer', () => {
 			expect( result ).toContain(
 				':root :where(.wp-block-group-is-layout-grid) { gap: 1em 2em; }'
 			);
+		} );
+
+		it( 'skips preset classes without a slug', () => {
+			const tree = {
+				settings: {
+					color: {
+						palette: {
+							theme: [
+								{ name: 'No slug', color: 'red' },
+								{ name: 'Blue', slug: 'blue', color: 'blue' },
+							],
+						},
+					},
+				},
+			} as GlobalStylesConfig;
+
+			const styles = transformToStyles( tree, {}, false, false, true );
+
+			expect( styles ).toContain( '.has-blue-color' );
+			expect( styles ).not.toContain( 'undefined' );
 		} );
 
 		it( 'should return a ruleset', () => {

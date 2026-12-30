@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Skip presets without a `slug` when generating styles, so the editor no longer fails to load.
+
 ## 2.4.0 (2026-12-16)
 
 ## 2.3.0 (2026-12-02)

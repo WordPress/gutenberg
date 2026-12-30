@@ -267,6 +267,10 @@ function getPresetsClasses(
 				if ( presetByOrigin[ origin ] ) {
 					presetByOrigin[ origin ].forEach(
 						( { slug }: { slug: string } ) => {
+							// Skip a preset whose theme.json leaves out the slug.
+							if ( typeof slug !== 'string' ) {
+								return;
+							}
 							classes!.forEach(
 								( {
 									classSuffix,
@@ -1682,6 +1686,10 @@ function getPresetVarDeclarations(
 			continue;
 		}
 		for ( const value of presetByOrigin[ origin ] ) {
+			// Skip a preset whose theme.json leaves out the slug.
+			if ( typeof value?.slug !== 'string' ) {
+				continue;
+			}
 			const slug = kebabCase( value.slug );
 			if ( valueKey && ! valueFunc ) {
 				declarations.push(
