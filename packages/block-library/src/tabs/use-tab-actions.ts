@@ -1,6 +1,7 @@
 import { createBlock } from '@wordpress/blocks';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useDispatch, useRegistry } from '@wordpress/data';
+import getDefaultTabIndex from './get-default-tab-index';
 import type { TabActions, TabsAttributes } from './types';
 
 /**
@@ -38,27 +39,26 @@ export default function useTabActions(
 				)
 			: undefined;
 
+		const tabPanelBlocks = tabPanels?.innerBlocks ?? [];
+
 		return {
 			tabPanelsClientId: tabPanels?.clientId ?? null,
-			tabPanelBlocks: tabPanels?.innerBlocks ?? [],
+			tabPanelBlocks,
 			activeIndex:
 				tabsAttributes?.editorActiveTabIndex ??
-				tabsAttributes?.activeTabIndex ??
-				0,
-			defaultIndex: tabsAttributes?.activeTabIndex ?? 0,
+				getDefaultTabIndex( tabPanelBlocks ),
 		};
 	};
 
 	// Insert a new tab and make it active. Defaults to appending at the end.
 	const insertTab = ( atIndex?: number ) => {
-		const { tabPanelsClientId, tabPanelBlocks, defaultIndex } =
-			getTabsState();
+		const { tabPanelsClientId, tabPanelBlocks } = getTabsState();
 		if ( ! tabPanelsClientId ) {
 			return;
 		}
 
-		// Leave the active and default tabs alone when a tab panel can't be
-		// inserted, as `insertBlock()` would then do nothing.
+		// Leave the active tab alone when a tab panel can't be inserted, as
+		// `insertBlock()` would then do nothing.
 		const { canInsertBlockType } = registry.select( blockEditorStore );
 		if ( ! canInsertBlockType( 'core/tab-panel', tabPanelsClientId ) ) {
 			return;
@@ -66,22 +66,11 @@ export default function useTabActions(
 
 		const newIndex = atIndex ?? tabPanelBlocks.length;
 
-		// Keep the default tab on the same tab panel when the new tab is
-		// inserted before it. Fall back to the first tab when the default tab
-		// no longer exists, for example after every tab panel was deleted.
-		let newDefaultIndex = 0;
-		if ( tabPanelBlocks[ defaultIndex ] ) {
-			newDefaultIndex =
-				newIndex <= defaultIndex ? defaultIndex + 1 : defaultIndex;
-		}
-
-		// Batch the changes into a single undo step, so undo restores the
-		// default tab along with removing the new tab.
+		// Batch the changes into a single undo step.
 		registry.batch( () => {
-			// Switch editor to the new tab and keep the default tab.
+			// Switch editor to the new tab.
 			updateBlockAttributes( tabsClientId!, {
 				editorActiveTabIndex: newIndex,
-				activeTabIndex: newDefaultIndex,
 			} );
 			insertBlock(
 				createBlock( 'core/tab-panel' ),
@@ -95,7 +84,7 @@ export default function useTabActions(
 	// Remove a tab and move the active tab to an adjacent one. Defaults to the
 	// currently active tab.
 	const removeTab = ( atIndex?: number ) => {
-		const { tabPanelBlocks, activeIndex, defaultIndex } = getTabsState();
+		const { tabPanelBlocks, activeIndex } = getTabsState();
 		const tabCount = tabPanelBlocks.length;
 		if ( tabCount <= 1 ) {
 			return;
@@ -111,17 +100,7 @@ export default function useTabActions(
 		const newActiveIndex =
 			removeIndex >= tabCount - 1 ? tabCount - 2 : removeIndex;
 
-		// Keep the default tab on the same tab panel, falling back to the
-		// first tab when the default tab itself is removed.
-		let newDefaultIndex = defaultIndex;
-		if ( removeIndex === defaultIndex ) {
-			newDefaultIndex = 0;
-		} else if ( removeIndex < defaultIndex ) {
-			newDefaultIndex = defaultIndex - 1;
-		}
-
-		// Batch the changes into a single undo step, so undo restores the
-		// default tab along with the removed tab.
+		// Batch the changes into a single undo step.
 		registry.batch( () => {
 			removeBlock( target.clientId, false );
 
@@ -133,10 +112,9 @@ export default function useTabActions(
 				return;
 			}
 
-			// Switch editor to the adjacent tab and keep the default tab.
+			// Switch editor to the adjacent tab.
 			updateBlockAttributes( tabsClientId!, {
 				editorActiveTabIndex: newActiveIndex,
-				activeTabIndex: newDefaultIndex,
 			} );
 		} );
 	};
@@ -145,7 +123,7 @@ export default function useTabActions(
 	// underlying tab-panel. The tab-list labels follow their panel
 	// automatically via useTabListItemsSync.
 	const moveTab = ( direction: number ) => {
-		const { tabPanelsClientId, tabPanelBlocks, activeIndex, defaultIndex } =
+		const { tabPanelsClientId, tabPanelBlocks, activeIndex } =
 			getTabsState();
 		if ( ! tabPanelsClientId ) {
 			return;
@@ -157,30 +135,19 @@ export default function useTabActions(
 			return;
 		}
 
-		// Leave the active and default tabs alone when the tab panel can't be
-		// moved, for example when it's locked, as `moveBlocksToPosition()`
-		// would then do nothing.
+		// Leave the active tab alone when the tab panel can't be moved, for
+		// example when it's locked, as `moveBlocksToPosition()` would then do
+		// nothing.
 		const { canMoveBlock } = registry.select( blockEditorStore );
 		if ( ! canMoveBlock( target.clientId ) ) {
 			return;
 		}
 
-		// Keep the default tab on the same tab panel, whether it is the moved
-		// tab or the neighboring tab that swaps places with it.
-		let newDefaultIndex = defaultIndex;
-		if ( defaultIndex === activeIndex ) {
-			newDefaultIndex = toIndex;
-		} else if ( defaultIndex === toIndex ) {
-			newDefaultIndex = activeIndex;
-		}
-
-		// Batch the changes into a single undo step, so undo restores the
-		// default tab along with the tab order.
+		// Batch the changes into a single undo step.
 		registry.batch( () => {
-			// Switch editor to the moved tab and keep the default tab.
+			// Switch editor to the moved tab.
 			updateBlockAttributes( tabsClientId!, {
 				editorActiveTabIndex: toIndex,
-				activeTabIndex: newDefaultIndex,
 			} );
 			moveBlocksToPosition(
 				[ target.clientId ],
