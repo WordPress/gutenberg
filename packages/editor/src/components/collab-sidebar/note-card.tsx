@@ -45,12 +45,7 @@ export function NoteCard( {
 			className={ clsx( 'editor-collab-sidebar-panel__note', className ) }
 			{ ...props }
 		>
-			<Stack
-				direction="row"
-				align="flex-start"
-				justify="flex-start"
-				gap="md"
-			>
+			<Stack direction="row" align="center" justify="flex-start" gap="md">
 				{ toggleProps ? (
 					<>
 						<Tooltip.Root>
