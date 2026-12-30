@@ -233,6 +233,52 @@
 	}
 }
 
+.block-editor-grid-row-resizer {
+	// Specificity to override the z-index and pointer-events set by .components-popover.
+	&.block-editor-grid-row-resizer.block-editor-grid-row-resizer {
+		z-index: z-index(".block-editor-grid-visualizer");
+
+		.components-popover__content * {
+			pointer-events: none;
+		}
+	}
+}
+
+.block-editor-grid-row-resizer__box {
+	&.is-resizing {
+		border: $border-width dashed var(--wp-admin-theme-color);
+	}
+
+	.components-resizable-box__handle {
+		// Specificity to override the pointer-events set by .components-popover.
+		&.components-resizable-box__handle.components-resizable-box__handle {
+			pointer-events: all;
+		}
+	}
+}
+
+.block-editor-grid-row-resizer__label {
+	position: absolute;
+	inset-inline: 0;
+	width: max-content;
+	margin-inline: auto;
+	padding: 2px $grid-unit-10;
+	border-radius: var(--wpds-border-radius-sm);
+	background: $gray-900;
+	color: $white;
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: $helptext-font-size;
+	white-space: nowrap;
+
+	&.is-top {
+		top: $grid-unit-10;
+	}
+
+	&.is-bottom {
+		bottom: $grid-unit-10;
+	}
+}
+
 .block-editor-grid-item-mover__move-button-container {
 	display: flex;
 	padding: 0;
