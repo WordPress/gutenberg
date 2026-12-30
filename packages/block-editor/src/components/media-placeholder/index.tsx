@@ -288,8 +288,9 @@ export function MediaPlaceholder( {
 									caption: block.attributes.caption,
 									type: blockType,
 								},
+								// A failed upload reports an empty list.
 								onFileChange: ( [ media ] ) => {
-									if ( media.id ) {
+									if ( media?.id ) {
 										resolve( media );
 									}
 								},
