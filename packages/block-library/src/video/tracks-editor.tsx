@@ -249,7 +249,24 @@ export default function TracksEditor( {
 			return;
 		}
 
-		onChange( [ ...( appendTracks ? tracks : [] ), ...tracksToAdd ] );
+		if ( appendTracks ) {
+			// Merge into the block's current tracks rather than the list
+			// captured when the upload started: the user may have edited
+			// the list mid-upload, and this editor may have remounted.
+			// Skip ids already present, since uploaders may report the
+			// full list on every call or one file at a time.
+			onChange( ( currentTracks ) => [
+				...currentTracks,
+				...tracksToAdd.filter(
+					( track ) =>
+						! currentTracks.some(
+							( currentTrack ) => currentTrack.id === track.id
+						)
+				),
+			] );
+		} else {
+			onChange( tracksToAdd );
+		}
 	};
 
 	function uploadFiles( event: ChangeEvent< HTMLInputElement > ) {
