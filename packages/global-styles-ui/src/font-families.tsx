@@ -15,7 +15,7 @@ import FontLibraryProvider, {
 } from './font-library/context';
 import FontLibraryModal from './font-library/modal';
 import FontFamilyItem from './font-family-item';
-import { setUIValuesNeeded } from './font-library/utils';
+import { compareFontsByName, setUIValuesNeeded } from './font-library/utils';
 
 /**
  * Maps the fonts with the source, if available.
@@ -41,8 +41,8 @@ function FontFamiliesInner() {
 	);
 	const themeFonts = mapFontsWithSource( fontFamilies?.theme, 'theme' );
 	const customFonts = mapFontsWithSource( fontFamilies?.custom, 'custom' );
-	const activeFonts = [ ...themeFonts, ...customFonts ].sort( ( a, b ) =>
-		a.name.localeCompare( b.name )
+	const activeFonts = [ ...themeFonts, ...customFonts ].sort(
+		compareFontsByName
 	);
 	const hasFonts = 0 < activeFonts.length;
 	const hasInstalledFonts =
