@@ -12,10 +12,11 @@ import {
 	store as blockEditorStore,
 	getColorClassName,
 	useInnerBlocksProps,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { isURL, prependHTTP } from '@wordpress/url';
 import { useState, useEffect, useRef, useCallback } from '@wordpress/element';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { VisuallyHidden } from '@wordpress/ui';
 import { link as linkIcon, addSubmenu } from '@wordpress/icons';
 import { useMergeRefs, useInstanceId } from '@wordpress/compose';
@@ -33,6 +34,9 @@ import {
 	selectLabelText,
 } from './shared';
 import type { NavigationLinkEditProps } from './types';
+import { unlock } from '../lock-unlock';
+
+const { usePopoverToggleProps } = unlock( blockEditorPrivateApis );
 
 const DEFAULT_BLOCK = { name: 'core/navigation-link' };
 const NESTING_BLOCK_NAMES = [
@@ -113,9 +117,7 @@ export default function NavigationLinkEdit( {
 	const itemLabelPlaceholder = __( 'Add label…' );
 	const ref = useRef< HTMLElement | null >( null );
 	const linkUIref = useRef< HTMLDivElement | null >( null );
-	// Pressing the toolbar button blurs the link UI, which can close it before
-	// the click lands, so the click goes by the state at the time of the press.
-	const wasLinkOpenOnPressRef = useRef( false );
+	const linkToggleProps = usePopoverToggleProps( isLinkOpen, setIsLinkOpen );
 	// A link is "new" only if it has an undefined label
 	// After the link is created, even if no label is provided, it's set to an empty string.
 	const isNewLink = useRef( label === undefined );
@@ -387,16 +389,8 @@ export default function NavigationLinkEdit( {
 						icon={ linkIcon }
 						title={ __( 'Link' ) }
 						shortcut={ displayShortcut.primary( 'k' ) }
-						onMouseDown={ () => {
-							wasLinkOpenOnPressRef.current = isLinkOpen;
-						} }
-						onClick={ ( event: MouseEvent ) => {
-							// Keyboard activation has no press, and a `detail` of 0.
-							setIsLinkOpen(
-								event.detail === 0 ||
-									! wasLinkOpenOnPressRef.current
-							);
-						} }
+						onMouseDown={ linkToggleProps.onMouseDown }
+						onClick={ linkToggleProps.onClick }
 					/>
 					{ ! isAtMaxNesting && (
 						<ToolbarButton

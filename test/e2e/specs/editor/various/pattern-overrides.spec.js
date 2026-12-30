@@ -433,6 +433,58 @@ test.describe( 'Pattern Overrides', () => {
 		await expect( patternBlock ).toHaveClass( /is-selected/ );
 	} );
 
+	// Pressing the toolbar button blurs the popover, which closes it before
+	// the click is handled. Covers both quick and held clicks.
+	for ( const delay of [ 0, 200 ] ) {
+		const kind = delay ? 'held' : 'quick';
+
+		test( `closes the overrides popover with a ${ kind } click on its toolbar button`, async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			const { id } = await requestUtils.createBlock( {
+				title: 'Test Pattern',
+				content: `<!-- wp:paragraph {"metadata":{"name":"Editable Paragraph","bindings":{"__default":{"source":"core/pattern-overrides"}}}} -->
+<p>Editable paragraph</p>
+<!-- /wp:paragraph -->`,
+				status: 'publish',
+			} );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/block',
+				attributes: { ref: id },
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Paragraph',
+					includeHidden: true,
+				} )
+			);
+			await editor.showBlockToolbar();
+
+			const button = page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.locator(
+					'.block-editor-block-toolbar__pattern-overrides-indicator'
+				);
+			const popover = page.getByText(
+				'This Paragraph is editable using the "Editable Paragraph" override.'
+			);
+
+			await button.click();
+			await expect( popover ).toBeVisible();
+
+			await button.click( { delay } );
+			await expect( popover ).toBeHidden();
+
+			await button.click( { delay } );
+			await expect( popover ).toBeVisible();
+		} );
+	}
+
 	test.describe( 'block editing modes', () => {
 		test( 'blocks with bindings in a synced pattern are editable, and all other blocks are disabled', async ( {
 			admin,

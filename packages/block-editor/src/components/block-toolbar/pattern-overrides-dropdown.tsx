@@ -4,6 +4,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useState, useRef } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
+import usePopoverToggleProps from '../use-popover-toggle-props';
 import type {
 	PatternOverridesDropdownProps,
 	PatternOverridesPopoverContentProps,
@@ -66,6 +67,7 @@ export default function PatternOverridesDropdown( {
 }: PatternOverridesDropdownProps ) {
 	const [ isOpen, setIsOpen ] = useState( false );
 	const anchorRef = useRef< HTMLButtonElement >( null );
+	const toggleProps = usePopoverToggleProps( isOpen, setIsOpen );
 
 	return (
 		<>
@@ -74,7 +76,7 @@ export default function PatternOverridesDropdown( {
 				className="block-editor-block-toolbar__pattern-overrides-indicator"
 				icon={ icon }
 				label={ label }
-				onClick={ () => setIsOpen( ! isOpen ) }
+				{ ...toggleProps }
 				aria-expanded={ isOpen }
 			/>
 			{ isOpen && (
