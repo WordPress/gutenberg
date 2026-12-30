@@ -501,11 +501,17 @@ add_action( 'delete_attachment', 'gutenberg_keep_image_versions_grouped_on_delet
  * @param int    $image_id ID of the image being shown.
  */
 function gutenberg_print_image_versions_mount( string $context, int $image_id ): void {
+	// esc_attr() leaves existing entities as they are, so "&quot;" in a title would end a JSON string.
+	$versions = (string) wp_json_encode(
+		gutenberg_get_image_versions( $image_id ),
+		JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+	);
+
 	printf(
 		'<div class="media-library-versions-mount" data-context="%s" data-image-id="%d" data-versions="%s"></div>',
 		esc_attr( $context ),
 		(int) $image_id,
-		esc_attr( (string) wp_json_encode( gutenberg_get_image_versions( $image_id ) ) )
+		esc_attr( $versions )
 	);
 }
 

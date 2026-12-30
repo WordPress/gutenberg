@@ -248,4 +248,21 @@ class Gutenberg_Media_Library_Image_Versions_Test extends WP_UnitTestCase {
 		$this->assertSame( array( $this->edit_ids[0] ), $this->query_library() );
 		$this->assertCount( 2, gutenberg_get_image_versions( $this->original_id ) );
 	}
+
+	public function test_titles_with_entities_cannot_break_out_of_the_printed_data(): void {
+		$title = 'Photo &amp;quot;,&amp;quot;editLink&amp;quot;:&amp;quot;javascript:alert(1)';
+		wp_update_post(
+			array(
+				'ID'         => $this->original_id,
+				'post_title' => $title,
+			)
+		);
+
+		$html = get_echo( 'gutenberg_print_image_versions_mount', array( 'list', $this->original_id ) );
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$tags->next_tag();
+		$printed = json_decode( (string) $tags->get_attribute( 'data-versions' ), true );
+
+		$this->assertSame( gutenberg_get_image_versions( $this->original_id ), $printed );
+	}
 }
