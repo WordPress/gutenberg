@@ -86,24 +86,20 @@ $color-palette-circle-spacing: 12px;
 
 	&[aria-pressed="true"],
 	&[aria-selected="true"] {
-		position: relative;
-		z-index: 1;
-		overflow: visible;
+		box-shadow:
+			inset 0 0 0 2px var(--wpds-color-stroke-interactive-neutral-strong),
+			inset 0 0 0 4px var(--wpds-color-background-surface-neutral-strong),
+			inset 0 0 0 ($color-palette-circle-size * 0.5);
 
-		& + svg {
-			position: absolute;
-			left: 2px;
-			top: 2px;
-			border-radius: $radius-round;
-			// Render the selected checkmark above the selected option.
-			z-index: 2;
-			pointer-events: none;
+		@media (forced-colors: active) {
+			box-shadow:
+				inset 0 0 0 2px CanvasText,
+				inset 0 0 0 4px Canvas,
+				inset 0 0 0 ($color-palette-circle-size * 0.5);
+		}
 
-			// Keep the color that `ColorPalette` picks to contrast with the
-			// swatch, since forced colors no longer replace the swatch.
-			@media (forced-colors: active) {
-				forced-color-adjust: none;
-			}
+		&::after {
+			box-shadow: none;
 		}
 	}
 

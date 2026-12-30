@@ -40,7 +40,8 @@
  * - `publish_date`, for every post type but the design ones.
  * - `scheduled_date`, for every post type but the design ones.
  * - `slug`, for the viewable post types but the design ones.
- * - `status`, for every post type but the design ones.
+ * - `status`, for every post type but the design ones; patterns show it
+ *   read-only.
  * - `sticky`, for posts, the only post type with sticky posts.
  * - `template`, for every post type but the design ones.
  * - `title`, for the post types supporting `title`.
@@ -127,8 +128,26 @@ function wp_register_core_field_collections() {
 	wp_register_entity_field_collection( __DIR__ . '/wp_template_part' );
 
 	// wp_block: unregister unwanted default fields, and register its own.
-	wp_unregister_entity_fields( 'postType', 'wp_block', array( 'date', 'excerpt', 'password', 'publish_date', 'scheduled_date', 'slug', 'status', 'template', 'title' ) );
+	wp_unregister_entity_fields( 'postType', 'wp_block', array( 'date', 'excerpt', 'password', 'publish_date', 'scheduled_date', 'slug', 'template', 'title' ) );
 	wp_register_entity_field_collection( __DIR__ . '/wp_block' );
+	// Patterns show their status, so a pattern that isn't published is
+	// visible as such, but can't change it: a pattern that isn't published
+	// leaves the Patterns screen and the inserter. The Patterns screen
+	// only lists published patterns, and theme patterns have no status, so
+	// it neither filters by status nor offers it as a column.
+	wp_update_entity_fields(
+		'core',
+		'postType',
+		'wp_block',
+		array(
+			array(
+				'id'           => 'status',
+				'readOnly'     => true,
+				'filterBy'     => false,
+				'enableHiding' => false,
+			),
+		)
+	);
 	// Patterns are sorted client-side, where the author's ID isn't a useful
 	// order, like the template authors.
 	if ( post_type_supports( 'wp_block', 'author' ) ) {
