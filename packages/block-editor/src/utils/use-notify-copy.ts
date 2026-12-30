@@ -63,3 +63,31 @@ export function useNotifyCopy() {
 		[ createSuccessNotice, getBlockName, getBlockType ]
 	);
 }
+
+export function useNotifyCutBlocked() {
+	const { getBlockName } = useSelect( blockEditorStore );
+	const { getBlockType } = useSelect( blocksStore );
+	const { createWarningNotice } = useDispatch( noticesStore );
+
+	return useCallback(
+		( selectedBlockClientIds: string[] ) => {
+			const [ clientId ] = selectedBlockClientIds;
+			const notice =
+				selectedBlockClientIds.length === 1
+					? sprintf(
+							// Translators: %s: Name of the block that can't be cut, e.g. "Paragraph".
+							__(
+								'Block "%s" wasn’t cut because it can’t be removed.'
+							),
+							// A selected block always has a registered type.
+							getBlockType( getBlockName( clientId )! )?.title!
+						)
+					: __(
+							'The selected blocks weren’t cut because some can’t be removed.'
+						);
+
+			createWarningNotice( notice, { type: 'snackbar' } );
+		},
+		[ createWarningNotice, getBlockName, getBlockType ]
+	);
+}

@@ -9,7 +9,7 @@ import {
 	isGhVersionSupported,
 	parseGhVersion,
 	MINIMUM_GH_VERSION,
-} from '../cherry-pick.mjs';
+} from '../cherry-pick.mts';
 
 const LOCAL_AUTHOR = {
 	name: 'Marco Ciampini',
@@ -21,9 +21,12 @@ const OTHER_AUTHOR = {
 	email: 'other@example.com',
 };
 
-let repository;
+let repository: string;
 
-function git( args, options = {} ) {
+function git(
+	args: string[],
+	options: { env?: NodeJS.ProcessEnv; allowFailure?: boolean } = {}
+) {
 	const result = spawnSync( 'git', args, {
 		cwd: repository,
 		encoding: 'utf8',
@@ -40,7 +43,12 @@ function git( args, options = {} ) {
 	return result;
 }
 
-function commitFile( file, contents, message, author = LOCAL_AUTHOR ) {
+function commitFile(
+	file: string,
+	contents: string,
+	message: string,
+	author = LOCAL_AUTHOR
+) {
 	fs.writeFileSync( path.join( repository, file ), contents );
 	git( [ 'add', file ] );
 	git( [ 'commit', '-m', message ], {
