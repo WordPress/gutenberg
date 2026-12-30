@@ -180,6 +180,20 @@ function setup( text: string, start: number, end: number = start ) {
 				);
 				await settle();
 			} ),
+		propose: ( content: string ) =>
+			act( () => {
+				registry
+					.dispatch( blockEditorStore )
+					.updateBlockAttributes( block.clientId, {
+						metadata: {
+							suggestion: {
+								type: 'pending-attributes',
+								authorId: 3,
+								after: { content },
+							},
+						},
+					} );
+			} ),
 		content: () =>
 			String(
 				registry
@@ -270,5 +284,14 @@ describe( 'input while a note is being created', () => {
 
 		expect( content().match( /<mark/g ) ).toHaveLength( 1 );
 		expect( deleteSuggestion ).toHaveBeenCalledWith( { commentId: 42 } );
+	} );
+
+	it( 'leaves an attribute that has a proposal to the block', async () => {
+		const { propose, input } = setup( 'Hello', 5 );
+		propose( 'Hello world' );
+		await input( 'insertText', 'X' );
+		await input( 'deleteContentBackward' );
+
+		expect( createSuggestion ).not.toHaveBeenCalled();
 	} );
 } );

@@ -29,7 +29,7 @@ import {
 } from '../inline-suggestions';
 import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 import {
-	canHoldMarkers,
+	canMarkAttribute,
 	getCandidateDocuments,
 	isEventTargetSelectedRichText,
 	refuseForeignBlockInput,
@@ -814,8 +814,9 @@ export default function SuggestionAdditionKeyboard() {
 				return false;
 			}
 			if (
-				! canHoldMarkers(
-					getBlockAttributes( clientId )?.[ attributeKey ]
+				! canMarkAttribute(
+					getBlockAttributes( clientId ),
+					attributeKey
 				)
 			) {
 				resetRun();
@@ -1174,8 +1175,9 @@ export default function SuggestionAdditionKeyboard() {
 			}
 			const { attributeKey } = getSelectionStart();
 			if (
-				! canHoldMarkers(
-					getBlockAttributes( clientId )?.[ attributeKey ?? '' ]
+				! canMarkAttribute(
+					getBlockAttributes( clientId ),
+					attributeKey ?? ''
 				) ||
 				! isVerbatimPlainPaste( event.clipboardData, plain )
 			) {
