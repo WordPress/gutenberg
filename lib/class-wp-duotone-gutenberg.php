@@ -54,22 +54,17 @@ class WP_Duotone_Gutenberg {
 	private static $global_styles_block_names;
 
 	/**
-	 * Duotone filters used by block style variations in global styles, keyed
-	 * on the block name they apply to, then on the filter ID. Includes the
-	 * block types styled inside a variation, such as an Image in a section style.
+	 * Duotone preset slugs and custom colors used by block style variations in
+	 * global styles, keyed on the block name they apply to. Includes the block
+	 * types styled inside a variation, such as an Image in a section style.
 	 *
 	 * Example:
 	 *  [
-	 *      'core/image' => [
-	 *          'wp-duotone-custom-000000-ffffff' => [
-	 *              'data'      => [ 'slug' => 'custom-000000-ffffff', 'colors' => [ '#000000', '#ffffff' ] ],
-	 *              'is_preset' => false,
-	 *          ],
-	 *      ],
+	 *      'core/image' => [ 'blue-orange', [ '#000000', '#ffffff' ] ],
 	 *       …
 	 *  ]
 	 *
-	 * @var ?array<string, array<string, array>>
+	 * @var ?array<string, array<string|string[]>>
 	 */
 	private static $global_styles_variation_filters;
 
@@ -542,7 +537,7 @@ class WP_Duotone_Gutenberg {
 	 *
 	 * Example output: 'wp-duotone-custom-000000-ffffff'.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param mixed $colors The duotone value to check, e.g. array( '#000', 'rgb(255,255,255)' ).
 	 * @return string|null The filter ID, or null if the value is not a list of at least two valid colors.
@@ -554,7 +549,8 @@ class WP_Duotone_Gutenberg {
 
 		$hex_colors = array();
 		foreach ( $colors as $color_str ) {
-			$color = is_string( $color_str ) ? self::colord_parse( $color_str ) : null;
+			// The trim check rejects "#000\n", which `$` in the colord regexes lets through.
+			$color = is_string( $color_str ) && trim( $color_str ) === $color_str ? self::colord_parse( $color_str ) : null;
 			if ( null === $color ) {
 				return null;
 			}
@@ -801,7 +797,7 @@ class WP_Duotone_Gutenberg {
 	 * Enqueues the SVG filter, and the custom property for a preset, that a
 	 * global styles duotone value needs, without any block CSS.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param string|string[] $duotone A preset slug, e.g. 'blue-orange', or a list of colors.
 	 */
@@ -952,9 +948,9 @@ class WP_Duotone_Gutenberg {
 	 * variations. This finds the SVG filters and preset custom properties those
 	 * declarations need.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
-	 * @return array<string, array<string, array>> Filters keyed on block name, then on filter ID.
+	 * @return array<string, array<string|string[]>> Preset slugs and custom colors, keyed on block name.
 	 */
 	private static function get_all_global_style_variation_filters() {
 		if ( isset( self::$global_styles_variation_filters ) ) {
@@ -980,35 +976,17 @@ class WP_Duotone_Gutenberg {
 	/**
 	 * Records the filter for one variation's duotone value, if it needs one.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param string $block_name   The block name the value applies to.
 	 * @param mixed  $duotone_attr The duotone value, e.g. a preset reference or a list of colors.
 	 */
 	private static function add_global_style_variation_filter( $block_name, $duotone_attr ) {
-		if ( is_array( $duotone_attr ) ) {
-			$filter_id = self::get_custom_filter_id( $duotone_attr );
-			if ( null !== $filter_id ) {
-				self::$global_styles_variation_filters[ $block_name ][ $filter_id ] = array(
-					'data'      => array(
-						'slug'   => substr( $filter_id, strlen( 'wp-duotone-' ) ),
-						'colors' => $duotone_attr,
-					),
-					'is_preset' => false,
-				);
-			}
-			return;
+		if ( is_array( $duotone_attr ) && null !== self::get_custom_filter_id( $duotone_attr ) ) {
+			self::$global_styles_variation_filters[ $block_name ][] = $duotone_attr;
+		} elseif ( self::is_preset( $duotone_attr ) ) {
+			self::$global_styles_variation_filters[ $block_name ][] = self::get_slug_from_attribute( $duotone_attr );
 		}
-
-		if ( ! self::is_preset( $duotone_attr ) ) {
-			return;
-		}
-
-		$filter_id = self::get_filter_id( self::get_slug_from_attribute( $duotone_attr ) );
-		self::$global_styles_variation_filters[ $block_name ][ $filter_id ] = array(
-			'data'      => self::get_all_global_styles_presets()[ $filter_id ],
-			'is_preset' => true,
-		);
 	}
 
 	/**
@@ -1018,17 +996,13 @@ class WP_Duotone_Gutenberg {
 	 * Every filter for the block type is enqueued, whichever variation the block
 	 * uses, since a block can also pick one up from a section style on an ancestor.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param string $block_name The block name.
 	 */
 	private static function enqueue_global_style_variation_filters( $block_name ) {
-		$filters = self::get_all_global_style_variation_filters()[ $block_name ] ?? array();
-		foreach ( $filters as $filter_id => $filter ) {
-			self::$used_svg_filter_data[ $filter_id ] = $filter['data'];
-			if ( $filter['is_preset'] ) {
-				self::$used_global_styles_presets[ $filter_id ] = $filter['data'];
-			}
+		foreach ( self::get_all_global_style_variation_filters()[ $block_name ] ?? array() as $duotone ) {
+			self::enqueue_global_style_filter( $duotone );
 		}
 	}
 
@@ -1122,11 +1096,10 @@ class WP_Duotone_Gutenberg {
 			}
 		} else {
 			/*
-			 * The theme.json stylesheet already applies the block type's duotone
-			 * with a `:root :where()` rule, so a block style variation can follow
-			 * it at the same specificity. Only the SVG filter, and the custom
-			 * property for a preset, are needed here: no class and no block CSS,
-			 * which would out-rank the variation.
+			 * The theme.json stylesheet already applies the block type's duotone.
+			 * Only the SVG filter, and the custom property for a preset, are
+			 * needed here. A class and block CSS would out-rank a block style
+			 * variation's `:root :where()` rule.
 			 */
 			self::enqueue_global_style_filter( $global_styles_block_names[ $block['blockName'] ] );
 		}

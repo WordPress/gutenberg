@@ -218,7 +218,7 @@ export default function FiltersPanel( {
 		presetSetting: 'palette',
 		defaultSetting: 'defaultPalette',
 	} );
-	// Mirrors the block toolbar's duotone control in hooks/duotone.jsx.
+	// Mirrors the block toolbar's duotone control in hooks/duotone.tsx.
 	const disableCustomColors = ! settings?.color?.custom;
 	const disableCustomDuotone =
 		! settings?.color?.customDuotone ||

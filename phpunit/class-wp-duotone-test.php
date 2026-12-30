@@ -191,6 +191,7 @@ class WP_Duotone_Gutenberg_Test extends WP_UnitTestCase {
 			'three-colors'      => array( array( '#000', '#f00', '#fff' ), 'wp-duotone-custom-000000-ff0000-ffffff' ),
 			'named-color'       => array( array( 'red', '#fff' ), null ),
 			'markup'            => array( array( '#000', '<script>' ), null ),
+			'trailing-newline'  => array( array( "#000\n", '#fff' ), null ),
 			'nested-array'      => array( array( array( '#000' ), '#fff' ), null ),
 			'single-color'      => array( array( '#000' ), null ),
 			'associative-array' => array(
