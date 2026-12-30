@@ -39,7 +39,7 @@ function gutenberg_normalize_state_preset_vars( $value ) {
 	 * so a reference has to be converted the same way or it points at a
 	 * property that does not exist (`--wp--preset--font-size--3xl` for a preset
 	 * generated as `--wp--preset--font-size--3-xl`). Mirrors
-	 * `WP_Theme_JSON_Gutenberg::convert_custom_properties()` and the JS style
+	 * `WP_Theme_JSON_Sanitizer_Gutenberg::convert_custom_properties()` and the JS style
 	 * engine's `getCSSValueFromRawStyle()`.
 	 */
 	if ( 3 === count( $parts ) ) {
@@ -987,5 +987,9 @@ function gutenberg_render_block_states_support( $block_content, $block ) {
 		$processor->add_class( $unique_class );
 	}
 	return $processor->get_updated_html();
+}
+
+if ( function_exists( 'wp_render_block_states_support' ) ) {
+	remove_filter( 'render_block', 'wp_render_block_states_support' );
 }
 add_filter( 'render_block', 'gutenberg_render_block_states_support', 10, 2 );

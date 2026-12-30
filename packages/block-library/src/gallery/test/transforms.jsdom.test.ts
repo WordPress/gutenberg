@@ -21,12 +21,12 @@ import { ATTACHED_MEDIA } from '../dynamic-source';
 describe( 'transforms', () => {
 	beforeAll( () => {
 		registerBlockType(
-			galleryMetadata as unknown as BlockConfiguration,
-			gallerySettings as unknown as Partial< BlockConfiguration >
+			galleryMetadata as BlockConfiguration,
+			gallerySettings as Partial< BlockConfiguration >
 		);
 		registerBlockType(
-			groupMetadata as unknown as BlockConfiguration,
-			groupSettings as unknown as Partial< BlockConfiguration >
+			groupMetadata as BlockConfiguration,
+			groupSettings as Partial< BlockConfiguration >
 		);
 		registerBlockType( 'core/image', {
 			apiVersion: 3,

@@ -1,4 +1,7 @@
-import { __experimentalHStack as HStack, Button } from '@wordpress/components';
+import {
+	__experimentalHStack as HStack,
+	Button as WCButton,
+} from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import {
 	__experimentalRegisterConnector as registerConnector,
@@ -156,7 +159,7 @@ function ConnectorActionArea( {
 					<UnavailableActionBadge />
 				) ) }
 			{ ! showUnavailableBadge && (
-				<Button
+				<WCButton
 					ref={ actionButtonRef }
 					variant={
 						isExpanded || isConnected ? 'tertiary' : 'secondary'
@@ -168,7 +171,7 @@ function ConnectorActionArea( {
 					accessibleWhenDisabled
 				>
 					{ getButtonLabel() }
-				</Button>
+				</WCButton>
 			) }
 		</HStack>
 	);

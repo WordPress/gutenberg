@@ -2,13 +2,15 @@ import { __, sprintf } from '@wordpress/i18n';
 import { tabs as icon } from '@wordpress/icons';
 import type { BlockConfiguration } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
+import deprecated from './deprecated';
 import edit from './edit';
 import save from './save';
-import metadata from './block.json';
+import blockJson from './block.json';
 import type { BlockModule } from '../utils/types';
 import type { TabsAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< TabsAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -60,12 +62,12 @@ export const settings: BlockModule< TabsAttributes >[ 'settings' ] = {
 	template: TEMPLATE,
 	edit,
 	save,
+	deprecated,
 };
 
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< TabsAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

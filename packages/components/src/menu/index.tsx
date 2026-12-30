@@ -2,7 +2,7 @@ import * as Ariakit from '@ariakit/react';
 import { useContext, useMemo } from '@wordpress/element';
 import { isRTL as isRTLFn } from '@wordpress/i18n';
 import { useContextSystem, contextConnectWithoutRef } from '../context';
-import type { ContextProps, Props } from './types';
+import type { Props } from './types';
 import { Context } from './context';
 import { Item } from './item';
 import { CheckboxItem } from './checkbox-item';
@@ -23,12 +23,9 @@ const UnconnectedMenu = ( props: Props ) => {
 		open,
 		onOpenChange,
 		placement,
-
-		// From internal components context
-		variant,
 	} = useContextSystem<
 		// @ts-expect-error TODO: missing 'className' in MenuProps
-		typeof props & Pick< ContextProps, 'variant' >
+		typeof props
 	>( props, 'Menu' );
 
 	const parentContext = useContext( Context );
@@ -68,8 +65,8 @@ const UnconnectedMenu = ( props: Props ) => {
 	} );
 
 	const contextValue = useMemo(
-		() => ( { store: menuStore, variant } ),
-		[ menuStore, variant ]
+		() => ( { store: menuStore } ),
+		[ menuStore ]
 	);
 
 	return (

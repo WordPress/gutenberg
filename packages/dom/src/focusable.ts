@@ -101,7 +101,7 @@ function isValidFocusableArea( element: HTMLAreaElement ): boolean {
 /**
  * Returns all focusable elements within a given context.
  *
- * @param context              Element in which to search.
+ * @param context              Element or document in which to search.
  * @param options
  * @param [options.sequential] If set, only return elements that are
  *                             sequentially focusable.
@@ -113,7 +113,7 @@ function isValidFocusableArea( element: HTMLAreaElement ): boolean {
  * @return Focusable elements.
  */
 export function find(
-	context: Element,
+	context: Element | Document,
 	{ sequential = false }: FindFocusableOptions = {}
 ): HTMLElement[] {
 	const elements: NodeListOf< HTMLElement > = context.querySelectorAll(

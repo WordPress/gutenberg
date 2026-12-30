@@ -17,4 +17,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockConfiguration< SiteLogoAttributes >[ 'transforms' ];
+export default transforms as BlockConfiguration< SiteLogoAttributes >[ 'transforms' ];

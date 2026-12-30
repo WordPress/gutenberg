@@ -6,7 +6,7 @@ import {
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { SOLID_COLOR_CLASS } from './shared';
 import migrateTextAlignAttributeToBlockSupport from '../utils/migrate-text-align';
@@ -146,7 +146,7 @@ const v6: BlockDeprecation<
 		interactivity: {
 			clientNavigation: true,
 		},
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const { textAlign, citation, value } = attributes;
 		const shouldShowCitation = ! RichText.isEmpty( citation );
@@ -247,7 +247,7 @@ const v5: BlockDeprecation<
 				lineHeight: '1.6',
 			},
 		},
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const { textAlign, citation, value } = attributes;
 		const shouldShowCitation = ! RichText.isEmpty( citation );

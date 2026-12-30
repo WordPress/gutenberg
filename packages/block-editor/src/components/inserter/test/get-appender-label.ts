@@ -15,16 +15,16 @@ describe( 'getAppenderLabel', () => {
 	it( 'should return null when defaultBlock.attributes is missing', () => {
 		const defaultBlock = { name: 'core/test' };
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn(),
+			label: vi.fn(),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
 
 		expect( result ).toBeNull();
-		expect( defaultBlockType.__experimentalLabel ).not.toHaveBeenCalled();
+		expect( defaultBlockType.label ).not.toHaveBeenCalled();
 	} );
 
-	it( 'should return null when defaultBlockType has no __experimentalLabel', () => {
+	it( 'should return null when defaultBlockType has no label', () => {
 		const defaultBlock = {
 			name: 'core/test',
 			attributes: { type: 'page' },
@@ -34,6 +34,36 @@ describe( 'getAppenderLabel', () => {
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
 
 		expect( result ).toBeNull();
+	} );
+
+	it( 'should prefer label over the deprecated __experimentalLabel', () => {
+		const defaultBlock = {
+			name: 'core/test',
+			attributes: { type: 'page' },
+		};
+		const defaultBlockType = {
+			label: vi.fn( () => 'Stable' ),
+			__experimentalLabel: vi.fn( () => 'Experimental' ),
+		};
+
+		const result = getAppenderLabel( defaultBlock, defaultBlockType );
+
+		expect( result ).toBe( 'Stable' );
+		expect( defaultBlockType.__experimentalLabel ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should fall back to the deprecated __experimentalLabel', () => {
+		const defaultBlock = {
+			name: 'core/test',
+			attributes: { type: 'page' },
+		};
+		const defaultBlockType = {
+			__experimentalLabel: vi.fn( () => 'Add page' ),
+		};
+
+		const result = getAppenderLabel( defaultBlock, defaultBlockType );
+
+		expect( result ).toBe( 'Add page' );
 	} );
 
 	it( 'should return null when defaultBlockType is null', () => {
@@ -47,18 +77,18 @@ describe( 'getAppenderLabel', () => {
 		expect( result ).toBeNull();
 	} );
 
-	it( 'should call __experimentalLabel with correct arguments', () => {
+	it( 'should call label with correct arguments', () => {
 		const defaultBlock = {
 			name: 'core/test',
 			attributes: { type: 'page', kind: 'post-type' },
 		};
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => 'Add page' ),
+			label: vi.fn( () => 'Add page' ),
 		};
 
 		getAppenderLabel( defaultBlock, defaultBlockType );
 
-		expect( defaultBlockType.__experimentalLabel ).toHaveBeenCalledWith(
+		expect( defaultBlockType.label ).toHaveBeenCalledWith(
 			{ type: 'page', kind: 'post-type' },
 			{ context: 'appender' }
 		);
@@ -71,7 +101,7 @@ describe( 'getAppenderLabel', () => {
 		};
 		const fullLabel = 'Add page';
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => fullLabel ),
+			label: vi.fn( () => fullLabel ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -79,13 +109,13 @@ describe( 'getAppenderLabel', () => {
 		expect( result ).toBe( fullLabel );
 	} );
 
-	it( 'should return arbitrary label from __experimentalLabel regardless of attributes', () => {
+	it( 'should return arbitrary label from label regardless of attributes', () => {
 		const defaultBlock = {
 			name: 'core/custom',
 			attributes: { foo: 'bar' },
 		};
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => 'This is a test' ),
+			label: vi.fn( () => 'This is a test' ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -93,13 +123,13 @@ describe( 'getAppenderLabel', () => {
 		expect( result ).toBe( 'This is a test' );
 	} );
 
-	it( 'should return null when __experimentalLabel returns null', () => {
+	it( 'should return null when label returns null', () => {
 		const defaultBlock = {
 			name: 'core/test',
 			attributes: { type: 'page' },
 		};
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => null ),
+			label: vi.fn( () => null ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -107,13 +137,13 @@ describe( 'getAppenderLabel', () => {
 		expect( result ).toBeNull();
 	} );
 
-	it( 'should return null when __experimentalLabel returns undefined', () => {
+	it( 'should return null when label returns undefined', () => {
 		const defaultBlock = {
 			name: 'core/test',
 			attributes: { type: 'page' },
 		};
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => undefined ),
+			label: vi.fn( () => undefined ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -121,13 +151,13 @@ describe( 'getAppenderLabel', () => {
 		expect( result ).toBeNull();
 	} );
 
-	it( 'should return null when __experimentalLabel returns a non-string', () => {
+	it( 'should return null when label returns a non-string', () => {
 		const defaultBlock = {
 			name: 'core/test',
 			attributes: { type: 'page' },
 		};
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => 123 ),
+			label: vi.fn( () => 123 ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -135,13 +165,13 @@ describe( 'getAppenderLabel', () => {
 		expect( result ).toBeNull();
 	} );
 
-	it( 'should return null when __experimentalLabel returns an object', () => {
+	it( 'should return null when label returns an object', () => {
 		const defaultBlock = {
 			name: 'core/test',
 			attributes: { type: 'page' },
 		};
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => ( { label: 'page' } ) ),
+			label: vi.fn( () => ( { label: 'page' } ) ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -156,7 +186,7 @@ describe( 'getAppenderLabel', () => {
 		};
 		const longLabel = 'a'.repeat( 50 );
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => longLabel ),
+			label: vi.fn( () => longLabel ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -171,7 +201,7 @@ describe( 'getAppenderLabel', () => {
 		};
 		const label49chars = 'a'.repeat( 49 );
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => label49chars ),
+			label: vi.fn( () => label49chars ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -185,7 +215,7 @@ describe( 'getAppenderLabel', () => {
 			attributes: { type: 'page' },
 		};
 		const defaultBlockType = {
-			__experimentalLabel: vi.fn( () => '' ),
+			label: vi.fn( () => '' ),
 		};
 
 		const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -215,7 +245,7 @@ describe( 'getAppenderLabel', () => {
 				},
 			};
 			const defaultBlockType = {
-				__experimentalLabel: navigationLinkAppenderLabel,
+				label: navigationLinkAppenderLabel,
 			};
 
 			const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -232,7 +262,7 @@ describe( 'getAppenderLabel', () => {
 				},
 			};
 			const defaultBlockType = {
-				__experimentalLabel: navigationLinkAppenderLabel,
+				label: navigationLinkAppenderLabel,
 			};
 
 			const result = getAppenderLabel( defaultBlock, defaultBlockType );
@@ -249,7 +279,7 @@ describe( 'getAppenderLabel', () => {
 				},
 			};
 			const defaultBlockType = {
-				__experimentalLabel: navigationLinkAppenderLabel,
+				label: navigationLinkAppenderLabel,
 			};
 
 			const result = getAppenderLabel( defaultBlock, defaultBlockType );

@@ -23,7 +23,7 @@ export const normalizeRotation = ( rotation: number ) => {
  * @param {string} url - The URL of the image to create.
  * @return {Promise<HTMLImageElement>} A promise that resolves to the image.
  */
-export const createImage = ( url: string ) =>
+const createImage = ( url: string ) =>
 	new Promise( ( resolve, reject ) => {
 		const image = new Image();
 		image.addEventListener( 'load', () => resolve( image ) );
@@ -38,7 +38,7 @@ export const createImage = ( url: string ) =>
  * @param {number} degreeValue - The degree value to convert.
  * @return {number} The radian value.
  */
-export function getRadianAngle( degreeValue: number ) {
+function getRadianAngle( degreeValue: number ) {
 	return ( degreeValue * Math.PI ) / 180;
 }
 
@@ -50,7 +50,7 @@ export function getRadianAngle( degreeValue: number ) {
  * @param {number} rotation - The rotation of the rectangle.
  * @return {Object} The new bounding area of the rotated rectangle.
  */
-export function rotateSize( width: number, height: number, rotation: number ) {
+function rotateSize( width: number, height: number, rotation: number ) {
 	const rotRad = getRadianAngle( rotation );
 
 	return {

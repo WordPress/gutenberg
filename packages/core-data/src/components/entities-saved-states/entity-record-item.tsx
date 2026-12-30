@@ -5,9 +5,8 @@ import {
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
-import { STORE_NAME } from '../../name';
 import { getTemplateInfo } from '../../utils/get-template-info';
-import type { store as coreStore } from '../../';
+import { store as coreStore } from '../../';
 import type { EntityRecordItemProps } from './types';
 import type * as ET from '../../entity-types';
 
@@ -27,16 +26,14 @@ export default function EntityRecordItem( {
 				};
 			}
 
-			const template = // The store is selected by name, which carries no store types.
-				select(
-					STORE_NAME as unknown as typeof coreStore
-				).getEditedEntityRecord( kind, name, key );
+			const template = select( coreStore ).getEditedEntityRecord(
+				kind,
+				name,
+				key
+			);
 
 			const { default_template_types: templateTypes = [] } =
-				// The store is selected by name, which carries no store types.
-				select(
-					STORE_NAME as unknown as typeof coreStore
-				).getCurrentTheme() ?? {};
+				select( coreStore ).getCurrentTheme() ?? {};
 
 			return {
 				entityRecordTitle: getTemplateInfo( {

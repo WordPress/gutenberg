@@ -61,7 +61,7 @@ export function getTrackAttributes( media: MediaTrack ): TrackAttributes {
 	const mediaUrl = getMediaUrl( media );
 
 	return {
-		id: media.id || mediaUrl, // Attachment ID or URL.
+		id: media.id,
 		src: mediaUrl,
 		title: getMediaTitle( media ),
 		artist:

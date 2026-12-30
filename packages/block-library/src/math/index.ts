@@ -2,12 +2,13 @@ import { math as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import save from './save';
 import deprecated from './deprecated';
 import type { MathAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< MathAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 

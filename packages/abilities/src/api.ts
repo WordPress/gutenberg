@@ -231,14 +231,16 @@ export async function executeAbility(
 			'output'
 		);
 		if ( outputValidation !== true ) {
+			// The callback has already run, so only an explicitly read-only
+			// ability can be retried safely. This matches the server.
+			const message =
+				ability.meta?.annotations?.readonly === true
+					? 'Ability "%1$s" returned a result that failed validation. Reason: %2$s'
+					: 'Ability "%1$s" ran, but its result failed validation. The requested action may already have taken effect. Check the outcome before retrying. Reason: %2$s';
 			const error = new Error(
-				sprintf(
-					'Ability "%1$s" has invalid output. Reason: %2$s',
-					ability.name,
-					outputValidation
-				)
+				sprintf( message, ability.name, outputValidation )
 			);
-			( error as any ).code = 'ability_invalid_output';
+			( error as any ).code = 'ability_output_schema_mismatch';
 			throw error;
 		}
 	}

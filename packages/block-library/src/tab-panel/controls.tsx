@@ -8,18 +8,39 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { useDispatch } from '@wordpress/data';
+import { useDispatch, useRegistry } from '@wordpress/data';
 import TabToolbarControls from '../tabs/tab-toolbar-controls';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { TabPanelControlsProps } from './types';
 
 export default function Controls( {
+	clientId,
 	tabsClientId,
 	blockIndex,
 	isDefaultTab,
 }: TabPanelControlsProps ) {
+	const registry = useRegistry();
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+
+	// Set or clear the default tab, clearing it on the other tab panels so
+	// only one is marked.
+	const setDefaultTab = ( isDefault: boolean ) => {
+		const { getBlockOrder, getBlockRootClientId } =
+			registry.select( blockEditorStore );
+		const clientIds = getBlockOrder( getBlockRootClientId( clientId ) );
+
+		updateBlockAttributes(
+			clientIds,
+			Object.fromEntries(
+				clientIds.map( ( id ) => [
+					id,
+					{ isDefault: isDefault && id === clientId },
+				] )
+			),
+			{ uniqueByBlock: true }
+		);
+	};
 
 	return (
 		<>
@@ -27,31 +48,19 @@ export default function Controls( {
 			<InspectorControls>
 				<ToolsPanel
 					label={ __( 'Settings' ) }
-					resetAll={ () => {
-						updateBlockAttributes( tabsClientId!, {
-							activeTabIndex: 0,
-						} );
-					} }
+					resetAll={ () => setDefaultTab( false ) }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
 					<ToolsPanelItem
 						label={ __( 'Default tab' ) }
 						hasValue={ () => isDefaultTab && blockIndex !== 0 }
-						onDeselect={ () => {
-							updateBlockAttributes( tabsClientId!, {
-								activeTabIndex: 0,
-							} );
-						} }
+						onDeselect={ () => setDefaultTab( false ) }
 						isShownByDefault
 					>
 						<WCCheckboxControl
 							label={ __( 'Default tab' ) }
 							checked={ isDefaultTab }
-							onChange={ ( value ) => {
-								updateBlockAttributes( tabsClientId!, {
-									activeTabIndex: value ? blockIndex : 0,
-								} );
-							} }
+							onChange={ setDefaultTab }
 						/>
 					</ToolsPanelItem>
 				</ToolsPanel>

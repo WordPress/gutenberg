@@ -3,7 +3,7 @@ import {
 	InspectorControls,
 	useBlockBindingsUtils,
 } from '@wordpress/block-editor';
-import { BaseControl, Button } from '@wordpress/components';
+import { BaseControl, Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { PATTERN_OVERRIDES_BINDING_SOURCE } from '../constants';
 import {
@@ -74,7 +74,7 @@ function PatternOverridesControls( {
 					label={ __( 'Overrides' ) }
 					help={ helpText }
 				>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						className="pattern-overrides-control__allow-overrides-button"
 						variant="secondary"
@@ -94,7 +94,7 @@ function PatternOverridesControls( {
 						{ hasOverrides
 							? __( 'Disable overrides' )
 							: __( 'Enable overrides' ) }
-					</Button>
+					</WCButton>
 				</BaseControl>
 			</InspectorControls>
 

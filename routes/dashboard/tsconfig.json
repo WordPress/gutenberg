@@ -7,7 +7,6 @@
 		"noEmit": true,
 		"emitDeclarationOnly": false,
 		"composite": false,
-		"noImplicitAny": false,
 		"types": [ "style-imports" ]
 	},
 	"references": [

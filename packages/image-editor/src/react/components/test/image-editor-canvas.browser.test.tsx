@@ -46,6 +46,8 @@ function createController(): InternalImageEditorController {
 		minZoom: MIN_ZOOM,
 		maxZoom: MAX_ZOOM,
 		maxRotationOffset: MAX_ROTATION_OFFSET,
+		allowRotation: true,
+		allowFlip: true,
 		adjustCropRectForViewport: vi.fn(),
 	} as unknown as InternalImageEditorController;
 }
@@ -819,6 +821,210 @@ describe( 'ImageEditorCanvas', () => {
 		await userEvent.keyboard( '{ArrowRight}' );
 
 		expect( controller.setPan ).not.toHaveBeenCalled();
+	} );
+
+	it( 'holds a resize to the controller minimum crop size', async () => {
+		// A 330 pixel square on the 600 by 400 image, with a 300 pixel
+		// minimum: a coarse step inward would take it to 270 pixels.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			aspectRatio: 1,
+			cropRect: { x: 0.225, y: 0.0875, width: 0.55, height: 0.825 },
+		};
+		controller.minCropSize = { width: 300, height: 300 };
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from top-left corner',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{Shift>}{ArrowRight}{/Shift}' );
+
+		const rect = ( controller.setCropRect as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( rect.width ).toBeCloseTo( 0.5, 5 );
+		expect( rect.height ).toBeCloseTo( 0.75, 5 );
+	} );
+
+	it( 'caps the minimum to the largest crop of a locked ratio', async () => {
+		// The largest square on the 600 by 400 image is 400 pixels, under
+		// the 512 minimum. Shrinking must not grow the crop past it.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			aspectRatio: 1,
+			cropRect: { x: 1 / 6, y: 0, width: 2 / 3, height: 1 },
+		};
+		controller.minCropSize = { width: 512, height: 512 };
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from top-left corner',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{Shift>}{ArrowRight}{/Shift}' );
+
+		for ( const [ rect ] of ( controller.setCropRect as Mock ).mock
+			.calls ) {
+			expect( rect.width ).toBeLessThanOrEqual( 2 / 3 + 1e-6 );
+			expect( rect.height ).toBeLessThanOrEqual( 1 + 1e-6 );
+		}
+	} );
+
+	it( 'keeps the minimum above the view when the crop is zoomed past it', async () => {
+		// At zoom 2.2 a 1.1 crop of the 1024 pixel image captures 512
+		// pixels, so the floor is 1.1 of the view, above 1.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			image: {
+				src: 'square.png',
+				naturalWidth: 1024,
+				naturalHeight: 1024,
+			},
+			aspectRatio: 1,
+			zoom: 2.2,
+			baseZoom: 2.2,
+			cropRect: { x: -0.05, y: -0.05, width: 1.1, height: 1.1 },
+		};
+		controller.minCropSize = { width: 512, height: 512 };
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="square.png"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from bottom-right corner',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{Shift>}{ArrowLeft}{/Shift}' );
+
+		const rect = ( controller.setCropRect as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( rect.width ).toBeGreaterThanOrEqual( 1.1 - 1e-6 );
+	} );
+
+	it( 'caps the built-in minimum to an image smaller than it', async () => {
+		// An 8 pixel image is under the 16 pixel floor. Shrinking must not
+		// grow the crop past the image.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			image: { src: 'tiny.png', naturalWidth: 8, naturalHeight: 8 },
+		};
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="tiny.png"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from right edge',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{Shift>}{ArrowLeft}{/Shift}' );
+
+		for ( const [ rect ] of ( controller.setCropRect as Mock ).mock
+			.calls ) {
+			expect( rect.width ).toBeLessThanOrEqual( 1 + 1e-6 );
+		}
+	} );
+
+	it( 'does not grow a crop zoomed in under the built-in minimum', async () => {
+		// At zoom 8 the view shows 12.5 pixels of the 100 pixel image, under
+		// the 16 pixel floor. Shrinking must not widen the crop to 16.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			image: { src: 'small.png', naturalWidth: 100, naturalHeight: 100 },
+			zoom: 8,
+			baseZoom: 8,
+		};
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="small.png"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from right edge',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{ArrowLeft}' );
+
+		const rect = ( controller.setCropRect as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( rect.width ).toBeLessThanOrEqual( 1 + 1e-6 );
+	} );
+
+	it( 'does not snap a crop below the controller minimum crop size', async () => {
+		// A 100.2 pixel wide crop from x 20.6 on a 200 by 100 image, with a
+		// 100 pixel minimum. One step inward from the left edge clamps the
+		// edge to 20.8, which snapping alone would round to 21 and a 99.8
+		// pixel crop.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			image: { src: 'wide.png', naturalWidth: 200, naturalHeight: 100 },
+			cropRect: { x: 0.103, y: 0.1, width: 0.501, height: 0.6 },
+		};
+		controller.minCropSize = { width: 100, height: 10 };
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="wide.png"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from left edge',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{ArrowRight}' );
+
+		const rect = ( controller.setCropRect as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( rect.width ).toBeGreaterThanOrEqual( 0.5 - 1e-9 );
+	} );
+
+	it( 'ignores the rotate and flip keys when the controller disallows them', async () => {
+		const controller = createController();
+		controller.allowRotation = false;
+		controller.allowFlip = false;
+		await renderCanvas(
+			<ImageEditorCanvas src="test.jpg" controller={ controller } />
+		);
+
+		const canvas = screen.getByRole( 'group', { name: 'Crop area' } );
+		canvas.focus();
+		expect( canvas ).toHaveFocus();
+		await userEvent.keyboard( 'rhv' );
+
+		expect( controller.snapRotate90 ).not.toHaveBeenCalled();
+		expect( controller.toggleFlip ).not.toHaveBeenCalled();
 	} );
 
 	it( 'stops an in-flight canvas drag when disabled flips mid-gesture', async () => {
