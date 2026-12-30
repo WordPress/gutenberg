@@ -436,7 +436,7 @@ function gutenberg_set_current_image_version( WP_REST_Request $request ) {
 function gutenberg_reset_current_image_version_on_edit( $new_image_meta, $new_attachment_id ) {
 	$root_id = gutenberg_get_image_versions_root_id( (int) $new_attachment_id );
 
-	if ( $root_id > 0 ) {
+	if ( $root_id > 0 && current_user_can( 'edit_post', $root_id ) ) {
 		delete_post_meta( $root_id, GUTENBERG_CURRENT_IMAGE_VERSION_META_KEY );
 	}
 
