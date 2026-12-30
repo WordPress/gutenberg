@@ -29,8 +29,9 @@ class Tests_Suggestion_Render_Bounds extends WP_UnitTestCase {
 	}
 
 	public function test_closers_with_no_open_match_are_walked_in_linear_time(): void {
-		$html = '<span class="wp-suggestion">x</span>' . str_repeat( '<div>', 8000 ) . str_repeat( '</p>', 8000 );
+		$html = '<mark class="wp-suggestion">x</mark>' . str_repeat( '<div>', 8000 ) . str_repeat( '</p>', 8000 );
 
+		$this->assertTrue( gutenberg_may_hold_inline_suggestion_markers( $html ), 'The fixture must reach the walk.' );
 		list( $output, $seconds ) = $this->timed_strip( $html );
 
 		$this->assertSame( $html, $output );
@@ -39,8 +40,9 @@ class Tests_Suggestion_Render_Bounds extends WP_UnitTestCase {
 
 	public function test_closers_blocked_by_a_special_element_are_walked_in_linear_time(): void {
 		// Each `</b>` has an open `<b>`, but the `<p>` keeps it out of reach.
-		$html = '<span class="wp-suggestion">x</span><b><p>' . str_repeat( '<span>', 8000 ) . str_repeat( '</b>', 8000 );
+		$html = '<mark class="wp-suggestion">x</mark><b><p>' . str_repeat( '<span>', 8000 ) . str_repeat( '</b>', 8000 );
 
+		$this->assertTrue( gutenberg_may_hold_inline_suggestion_markers( $html ), 'The fixture must reach the walk.' );
 		list( $output, $seconds ) = $this->timed_strip( $html );
 
 		$this->assertSame( $html, $output );

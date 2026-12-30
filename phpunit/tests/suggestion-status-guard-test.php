@@ -158,9 +158,14 @@ class Tests_Suggestion_Status_Guard extends WP_UnitTestCase {
 		wp_set_current_user( self::$admin_id );
 		$request = new WP_REST_Request( 'GET', '/wp/v2/posts/' . $post_id );
 		$request->set_param( 'context', 'edit' );
-		$data = rest_get_server()->dispatch( $request )->get_data();
+		$response = rest_get_server()->dispatch( $request );
+		$data     = $response->get_data();
 
-		$this->assertStringNotContainsString( '<script>', (string) wp_json_encode( $data ) );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertIsArray( $data );
+		// The placeholder has nothing trusted to put back, so it goes.
+		$this->assertSame( '', $data['content']['raw'] ?? null );
+		$this->assertStringNotContainsString( '<script>', (string) wp_json_encode( $data, JSON_UNESCAPED_SLASHES ) );
 	}
 
 	/**

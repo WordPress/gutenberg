@@ -404,6 +404,8 @@ class Tests_Suggestion_Reconciliation extends WP_UnitTestCase {
 				'user_id'          => self::$author_id,
 			)
 		);
+		// Only its parent sets the reply apart from a note the save finalizes.
+		update_comment_meta( $reply, '_wp_suggestion', wp_slash( (string) get_comment_meta( $root, '_wp_suggestion', true ) ) );
 		update_comment_meta( $reply, '_wp_suggestion_status', 'applied-unsaved' );
 		$this->set_content( $post_id, $this->paragraph( $this->mark( $foreign, 'add', 'x' ) . $this->mark( $root, 'add', 'y', self::$editor_id ) ) );
 

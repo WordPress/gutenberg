@@ -546,8 +546,9 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 		$changed   = str_replace( '"level":2', '"level":4', $extracted['content'] );
 
 		$this->assertSame(
-			$heading( 4, '', '"after":{"layout":{}}' ),
-			str_replace( ',"after":{"anchor":"top"}', '', Gutenberg_Suggestion_Content::inflate( $changed, $stored ) )
+			// The outer proposal goes back in after the nested entries.
+			str_replace( '}]}', '}],"after":{"anchor":"top"}}', $heading( 4, '', '"after":{"layout":{}}' ) ),
+			Gutenberg_Suggestion_Content::inflate( $changed, $stored )
 		);
 	}
 
