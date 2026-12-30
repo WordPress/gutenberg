@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { FrameLocator, Page } from '@playwright/test';
 import {
 	test,
 	expect,
@@ -23,6 +23,14 @@ const CURRENT_BLOCK = `<!-- wp:media-text {"mediaType":"image"} -->
 <!-- /wp:paragraph --></div></div>
 <!-- /wp:media-text -->`;
 
+// Markup as saved by the current version, with the style variation registered by
+// the `media-text-style-variation` test plugin.
+const VARIATION_BLOCK = `<!-- wp:media-text {"mediaType":"image","className":"is-style-tall"} -->
+<div class="wp-block-media-text is-stacked-on-mobile is-style-tall"><figure class="wp-block-media-text__media is-aspect-ratio-aware"><img src="${ IMAGE_SRC }" alt="variation"/></figure><div class="wp-block-media-text__content"><!-- wp:paragraph -->
+<p>Variation</p>
+<!-- /wp:paragraph --></div></div>
+<!-- /wp:media-text -->`;
+
 // Sets a ratio for the Media & Text block type in Global Styles.
 async function setGlobalStylesAspectRatio( requestUtils: RequestUtils ) {
 	const stylesPostId = await requestUtils.getCurrentThemeGlobalStylesPostId();
@@ -42,7 +50,7 @@ async function setGlobalStylesAspectRatio( requestUtils: RequestUtils ) {
 	} );
 }
 
-async function computedStyles( page: Page, alt: string ) {
+async function computedStyles( page: Page | FrameLocator, alt: string ) {
 	return page.locator( `img[alt="${ alt }"]` ).evaluate( ( img ) => {
 		const styles = window.getComputedStyle( img );
 		const rect = img.getBoundingClientRect();
@@ -265,6 +273,65 @@ test.describe( 'Media & Text aspect ratio', () => {
 			const legacy = await computedStyles( page, 'legacy' );
 			expect( legacy.aspectRatio ).toBe( 'auto' );
 			expect( legacy.objectFit ).toBe( 'fill' );
+		} );
+	} );
+
+	test.describe( 'style variation', () => {
+		test.beforeAll( async ( { requestUtils } ) => {
+			await requestUtils.activatePlugin(
+				'gutenberg-test-media-text-style-variation'
+			);
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.deactivatePlugin(
+				'gutenberg-test-media-text-style-variation'
+			);
+		} );
+
+		test( 'crops media when the ratio comes from a style variation', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			const post = await requestUtils.createPost( {
+				title: 'Aspect ratio from a style variation',
+				content: `${ CURRENT_BLOCK }\n\n${ VARIATION_BLOCK }`,
+				status: 'publish',
+				date_gmt: new Date().toISOString(),
+			} );
+
+			// The editor and the front end generate this CSS separately.
+			await test.step( 'in the editor', async () => {
+				await admin.editPost( post.id );
+				await expect
+					.poll( () => computedStyles( editor.canvas, 'variation' ) )
+					.toMatchObject( {
+						aspectRatio: '3 / 4',
+						objectFit: 'cover',
+						boxRatio: expect.closeTo( 3 / 4, 1 ),
+					} );
+
+				const current = await computedStyles(
+					editor.canvas,
+					'current'
+				);
+				expect( current.aspectRatio ).toBe( 'auto' );
+			} );
+
+			await test.step( 'on the front end', async () => {
+				await page.goto( post.link );
+
+				const variation = await computedStyles( page, 'variation' );
+				expect( variation.aspectRatio ).toBe( '3 / 4' );
+				expect( variation.objectFit ).toBe( 'cover' );
+				expect( variation.boxRatio ).toBeCloseTo( 3 / 4, 1 );
+
+				// A block without the variation keeps its own proportions.
+				const current = await computedStyles( page, 'current' );
+				expect( current.aspectRatio ).toBe( 'auto' );
+			} );
 		} );
 	} );
 } );
