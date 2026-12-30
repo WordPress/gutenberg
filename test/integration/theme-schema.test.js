@@ -524,6 +524,8 @@ describe( 'theme.json schema', () => {
 			fontSizes: {
 				setting: 'typography',
 				preset: { name: 'Small', slug: 'small', size: '1rem' },
+				// PHP fills in a missing name from the default preset.
+				optional: [ 'name' ],
 			},
 			fontFamilies: {
 				setting: 'typography',
@@ -536,6 +538,7 @@ describe( 'theme.json schema', () => {
 			spacingSizes: {
 				setting: 'spacing',
 				preset: { name: 'Small', slug: 'small', size: '1rem' },
+				optional: [ 'name' ],
 			},
 			dimensionSizes: {
 				setting: 'dimensions',
@@ -570,8 +573,23 @@ describe( 'theme.json schema', () => {
 		);
 
 		test.each(
-			Object.entries( presets ).flatMap( ( [ key, { preset } ] ) =>
-				Object.keys( preset ).map( ( field ) => [ key, field ] )
+			Object.entries( presets ).flatMap( ( [ key, { optional = [] } ] ) =>
+				optional.map( ( field ) => [ key, field ] )
+			)
+		)( 'accepts a `%s` preset missing `%s`', ( key, field ) => {
+			const { [ field ]: omitted, ...preset } = presets[ key ].preset;
+
+			expect(
+				ajv.validate( themeSchema, withPreset( key, preset ) )
+			).toBe( true );
+		} );
+
+		test.each(
+			Object.entries( presets ).flatMap(
+				( [ key, { preset, optional = [] } ] ) =>
+					Object.keys( preset )
+						.filter( ( field ) => ! optional.includes( field ) )
+						.map( ( field ) => [ key, field ] )
 			)
 		)( 'rejects a `%s` preset missing `%s`', ( key, field ) => {
 			const { [ field ]: omitted, ...preset } = presets[ key ].preset;
