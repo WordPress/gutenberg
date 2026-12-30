@@ -24,7 +24,7 @@ function BlockHTML( { clientId }: { clientId: string } ) {
 			select( blockEditorStore ).getBlock( clientId ) as TreeBlock,
 		[ clientId ]
 	);
-	const { updateBlock } = useDispatch( blockEditorStore );
+	const { toggleBlockMode, updateBlock } = useDispatch( blockEditorStore );
 
 	// Derive block content as a primitive string so the effect only fires
 	// when the serialized content genuinely changes, not when the block
@@ -80,11 +80,19 @@ function BlockHTML( { clientId }: { clientId: string } ) {
 			}
 		}
 
+		const nextIsValid = isValid || validateBlock( fixedBlock )[ 0 ];
+
 		updateBlock( clientId, {
 			attributes: nextAttributes,
 			originalContent: content,
-			isValid: isValid || validateBlock( fixedBlock )[ 0 ],
+			isValid: nextIsValid,
 		} );
+
+		// An invalid block can't be edited as HTML, so it returns to the
+		// visual mode.
+		if ( ! nextIsValid ) {
+			toggleBlockMode( clientId );
+		}
 
 		// Ensure the state is updated if we reset so it displays the default content.
 		if ( ! html ) {
