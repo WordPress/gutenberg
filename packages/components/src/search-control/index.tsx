@@ -31,7 +31,7 @@ function SuffixItem( { searchRef, onChange, onClose }: SuffixItemProps ) {
 			<Button
 				size="small"
 				icon={ closeSmall }
-				label={ onClose ? __( 'Close search' ) : __( 'Reset search' ) }
+				label={ onClose ? __( 'Close search' ) : __( 'Clear search' ) }
 				onClick={ onClose ?? onReset }
 				tabIndex={ onClose ? undefined : -1 }
 			/>
