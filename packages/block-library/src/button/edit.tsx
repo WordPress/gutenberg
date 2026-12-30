@@ -53,7 +53,11 @@ import { NEW_TAB_TARGET, NOFOLLOW_REL } from './constants';
 import { getUpdatedLinkAttributes } from './get-updated-link-attributes';
 import removeAnchorTag from '../utils/remove-anchor-tag';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
-import { getSuggestionsQuery, useLinkPreview } from '../utils/link-picker';
+import {
+	getSuggestionsQuery,
+	useLinkPreview,
+	usePlainPermalinkEntity,
+} from '../utils/link-picker';
 import ViewLinkButton from '../utils/view-link-button';
 import { unlock } from '../lock-unlock';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
@@ -170,7 +174,10 @@ function ContentControls( {
 	unlink,
 }: ContentControlsProps ) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
-	const preview = useLinkPreview( { url } );
+	// The block stores only a URL, so find the post behind a plain permalink
+	// (e.g. a draft page) to show its type and status.
+	const { type, entityRecord } = usePlainPermalinkEntity( url );
+	const preview = useLinkPreview( { url, type, entityRecord } );
 
 	return (
 		<ToolsPanel

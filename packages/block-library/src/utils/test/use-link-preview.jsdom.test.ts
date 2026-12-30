@@ -4,8 +4,10 @@ import { useSelect } from '@wordpress/data';
 import {
 	computeDisplayUrl,
 	computeBadges,
+	getPostFromPlainPermalink,
 	isHomepage,
 	useLinkPreview,
+	usePlainPermalinkEntity,
 } from '../link-picker';
 import type { unlock } from '../../lock-unlock';
 // Mock useRemoteUrlData from block-editor
@@ -760,5 +762,104 @@ describe( 'useLinkPreview', () => {
 			expect( Array.isArray( result.current.badges ) ).toBe( true );
 			expect( result.current.badges.length ).toBeGreaterThan( 0 );
 		} );
+	} );
+} );
+
+describe( 'getPostFromPlainPermalink', () => {
+	const homeUrl = 'https://example.com';
+	const subdirHomeUrl = 'https://example.com/wordpress';
+
+	test.each( [
+		[ '/?page_id=123', homeUrl, { postType: 'page', id: 123 } ],
+		[ '/?p=123', homeUrl, { postType: 'post', id: 123 } ],
+		[
+			'https://example.com/?page_id=123',
+			homeUrl,
+			{ postType: 'page', id: 123 },
+		],
+		[
+			'https://example.com/?post_type=book&p=123',
+			homeUrl,
+			{ postType: 'book', id: 123 },
+		],
+		[
+			'https://example.com/wordpress/?page_id=123',
+			subdirHomeUrl,
+			{ postType: 'page', id: 123 },
+		],
+	] )( 'should find the post for "%s"', ( url, homeUrlParam, expected ) => {
+		expect( getPostFromPlainPermalink( url, homeUrlParam ) ).toEqual(
+			expected
+		);
+	} );
+
+	test.each( [
+		[ '/', homeUrl ],
+		[ '/my-page', homeUrl ],
+		[ '/my-page/?p=123', homeUrl ],
+		[ '/?lang=fr', homeUrl ],
+		[ '/?p=abc', homeUrl ],
+		[ 'https://other.com/?page_id=123', homeUrl ],
+		[ 'https://example.com/?page_id=123', subdirHomeUrl ],
+		[ '/?page_id=123', undefined ],
+		[ '', homeUrl ],
+	] )( 'should return null for "%s"', ( url, homeUrlParam ) => {
+		expect( getPostFromPlainPermalink( url, homeUrlParam ) ).toBeNull();
+	} );
+} );
+
+describe( 'usePlainPermalinkEntity', () => {
+	const draftPage = { status: 'draft', title: { rendered: 'Draft page' } };
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+		( useSelect as Mock ).mockImplementation( ( mapSelect ) =>
+			mapSelect( () => ( {
+				getEntityRecord: (
+					kind: string,
+					name: string,
+					id?: number
+				) => {
+					if ( kind === 'root' && name === '__unstableBase' ) {
+						return { home: 'https://example.com' };
+					}
+					if (
+						kind === 'postType' &&
+						name === 'page' &&
+						id === 123
+					) {
+						return draftPage;
+					}
+					return null;
+				},
+			} ) )
+		);
+	} );
+
+	it( 'should return the type and record of a draft page', () => {
+		const { result } = renderHook( () =>
+			usePlainPermalinkEntity( 'https://example.com/?page_id=123' )
+		);
+
+		expect( result.current ).toEqual( {
+			type: 'page',
+			entityRecord: draftPage,
+		} );
+	} );
+
+	it( 'should return nothing when the post cannot be found', () => {
+		const { result } = renderHook( () =>
+			usePlainPermalinkEntity( 'https://example.com/?page_id=456' )
+		);
+
+		expect( result.current ).toEqual( {} );
+	} );
+
+	it( 'should return nothing for a pretty permalink', () => {
+		const { result } = renderHook( () =>
+			usePlainPermalinkEntity( 'https://example.com/my-page' )
+		);
+
+		expect( result.current ).toEqual( {} );
 	} );
 } );
