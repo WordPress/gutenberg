@@ -38,6 +38,14 @@ Once you have edited an entity record, you can save it. The following code saves
 wp.data.dispatch( 'core' ).saveEditedEntityRecord( 'postType', 'post', 1 );
 ````
 
+## Saving multiple entity records
+
+When several entity records have unsaved edits, the multi-entity save flow saves each record separately: it dispatches `saveEditedEntityRecord` for every dirty record and waits for all of those saves to finish. Each save is its own REST API request, and the requests run at the same time rather than one after another.
+
+Because of this, the order in which records are saved on the server is not guaranteed, and it is not the order in which they were edited. Server-side hooks that run when a record is saved, such as `save_post` and the post-type-specific `save_post_{$post->post_type}` action, fire once per request, in the order the requests are processed. For example, when a post and a reusable block used in its template are saved together, the post may already have been saved by the time the `save_post_wp_block` action for the reusable block runs, even if the reusable block was edited first.
+
+Code that depends on the state of another record should not assume that the other record is still unsaved, or that it has already been saved, when its own save hook runs. If a specific order is required, save the records one at a time and wait for each save to complete before starting the next one.
+
 ## Undo/Redo
 
 Since the WordPress editors allow multiple entity records to be edited at the same time, the `core-data` package keeps track of all the entity records that have been fetched and edited in a common undo/redo stack. Each step in the undo/redo stack contains a list of "edits" that should be undone or redone at the same time when calling the `undo` or `redo` action.
