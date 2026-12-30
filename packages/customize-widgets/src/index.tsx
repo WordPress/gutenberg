@@ -19,9 +19,9 @@ import CustomizeWidgets from './components/customize-widgets';
 import getSidebarSection from './controls/sidebar-section';
 import getSidebarControl from './controls/sidebar-control';
 import './filters';
-import type { CustomizeWidgetsSettings, CustomizeWindow } from './types';
+import type { CustomizeWidgetsSettings } from './types';
 
-const { wp } = window as CustomizeWindow;
+const { wp } = window;
 
 const DISABLED_BLOCKS = [
 	'core/more',

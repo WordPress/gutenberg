@@ -11,7 +11,6 @@ import type {
 	MediaFrameConstructor,
 	MediaFrameOptions,
 	MediaUploadProps,
-	MediaWindow,
 } from './types';
 
 const DEFAULT_EMPTY_GALLERY: number[] = [];
@@ -22,7 +21,7 @@ const DEFAULT_EMPTY_GALLERY: number[] = [];
  * @return The default media workflow.
  */
 const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
-	const { wp } = window as MediaWindow;
+	const { wp } = window;
 
 	return wp.media.view.MediaFrame.Select.extend( {
 		/**
@@ -81,7 +80,7 @@ const getFeaturedImageMediaFrame = (): MediaFrameConstructor => {
  * @return The default media workflow.
  */
 const getSingleMediaFrame = (): MediaFrameConstructor => {
-	const { wp } = window as MediaWindow;
+	const { wp } = window;
 
 	// Extend the default Select frame, and use the same `createStates` method as in core,
 	// but with the addition of `filterable: 'uploaded'` to the Library state, so that
@@ -121,7 +120,7 @@ const getSingleMediaFrame = (): MediaFrameConstructor => {
  * @return The default media workflow.
  */
 const getGalleryDetailsMediaFrame = (): MediaFrameConstructor => {
-	const { wp } = window as MediaWindow;
+	const { wp } = window;
 	/**
 	 * Custom gallery details frame.
 	 *
@@ -230,7 +229,7 @@ const slimImageObject = ( img: MediaAttachment ) => {
 };
 
 const getAttachmentsCollection = ( ids?: number | number[] ) => {
-	const { wp } = window as MediaWindow;
+	const { wp } = window;
 
 	return wp.media.query( {
 		order: 'ASC',
@@ -302,7 +301,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 			return;
 		}
 
-		const { wp } = window as MediaWindow;
+		const { wp } = window;
 
 		this.lastGalleryValue = value;
 
@@ -340,7 +339,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	 * Initializes the Media Library requirements for the featured image flow.
 	 */
 	buildAndSetFeatureImageFrame() {
-		const { wp } = window as MediaWindow;
+		const { wp } = window;
 		const { value: featuredImageId, multiple, allowedTypes } = this.props;
 		const featuredImageFrame = getFeaturedImageMediaFrame();
 		const attachments = getAttachmentsCollection( featuredImageId );
@@ -369,7 +368,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	 * Initializes the Media Library requirements for the single image flow.
 	 */
 	buildAndSetSingleMediaFrame() {
-		const { wp } = window as MediaWindow;
+		const { wp } = window;
 		const {
 			allowedTypes,
 			multiple = false,
@@ -449,7 +448,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	}
 
 	onOpen() {
-		const { wp } = window as MediaWindow;
+		const { wp } = window;
 		const { value } = this.props;
 		this.updateCollection();
 

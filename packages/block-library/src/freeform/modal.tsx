@@ -54,7 +54,7 @@ function ClassicEdit( props: ClassicEditProps ) {
 			suffix,
 		} );
 
-		window.wp!.oldEditor.initialize( props.id, {
+		window.wp.oldEditor.initialize( props.id, {
 			tinymce: {
 				...settings,
 				setup( editor: TinyMCEEditor ) {
@@ -82,7 +82,7 @@ function ClassicEdit( props: ClassicEditProps ) {
 		} );
 
 		return () => {
-			window.wp!.oldEditor.remove( props.id );
+			window.wp.oldEditor.remove( props.id );
 		};
 	}, [] );
 
@@ -135,7 +135,7 @@ export default function ModalEdit( {
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => {
-							onChange( window.wp!.oldEditor.getContent( id ) );
+							onChange( window.wp.oldEditor.getContent( id ) );
 							onClose();
 						} }
 					>

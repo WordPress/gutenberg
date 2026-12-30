@@ -217,14 +217,14 @@ export interface CustomizeAPI {
 	};
 }
 
-/**
- * The `wp` global of the Customizer window, limited to the API used here.
- */
-export type CustomizeWindow = typeof window & {
-	wp: {
+declare global {
+	interface WPGlobal {
 		customize: CustomizeAPI;
-	};
-};
+	}
+	interface Window {
+		wp: WPGlobal;
+	}
+}
 
 /**
  * The Customizer control of a sidebar, as far as the components use it.

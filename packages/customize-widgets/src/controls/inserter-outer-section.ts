@@ -2,12 +2,12 @@ import { ESCAPE, withIgnoreIMEEvents } from '@wordpress/keycodes';
 import { focus } from '@wordpress/dom';
 import { dispatch } from '@wordpress/data';
 import { store as customizeWidgetsStore } from '../store';
-import type { CustomizeSection, CustomizeWindow, ExpandArgs } from '../types';
+import type { CustomizeSection, ExpandArgs } from '../types';
 
 export default function getInserterOuterSection() {
 	const {
 		wp: { customize },
-	} = window as CustomizeWindow;
+	} = window;
 
 	const OuterSection = customize.OuterSection;
 	// Override the OuterSection class to handle multiple outer sections.
