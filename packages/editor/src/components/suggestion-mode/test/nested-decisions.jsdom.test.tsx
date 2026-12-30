@@ -114,7 +114,7 @@ const NOTES: Record< number, any > = {
 	},
 };
 
-function setup( html: string ) {
+function setup( html: string, { failures = 0 } = {} ) {
 	const saved: any[] = [];
 	const registry = createRegistry();
 	registry.register( noticesStore );
@@ -126,6 +126,9 @@ function setup( html: string ) {
 				saveEntityRecord:
 					( kind: string, name: string, record: any ) => async () => {
 						saved.push( record );
+						if ( record.id === 2 && failures-- > 0 ) {
+							throw new Error( 'Offline' );
+						}
 						return { id: record.id };
 					},
 			},
@@ -251,5 +254,39 @@ describe( 'decisions on nested suggestions', () => {
 					'The original formatting could not be restored.'
 			)
 		).toBe( true );
+	} );
+
+	it( 'saves the original again when a write fails, then says so', async () => {
+		vi.useFakeTimers();
+		try {
+			const { block, saved, registry, provider } = setup( ANNEZAZU, {
+				failures: 3,
+			} );
+			await act( async () => {
+				await provider().applySuggestion( {
+					commentId: 3,
+					clientId: block.clientId,
+					payload: payload( 'del' ),
+				} );
+			} );
+			const writes = () =>
+				saved.filter( ( record ) => record.id === 2 ).length;
+			const hasWarning = () =>
+				registry
+					.select( noticesStore )
+					.getNotices()
+					.some( ( { status }: any ) => status === 'warning' );
+			expect( writes() ).toBe( 1 );
+			expect( hasWarning() ).toBe( false );
+			for ( let round = 0; round < 3; round++ ) {
+				await act( async () => {
+					vi.advanceTimersByTime( 5000 );
+				} );
+			}
+			expect( writes() ).toBe( 3 );
+			expect( hasWarning() ).toBe( true );
+		} finally {
+			vi.useRealTimers();
+		}
 	} );
 } );

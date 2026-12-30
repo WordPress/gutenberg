@@ -68,6 +68,7 @@ import {
 	takeWithdrawnAnchor,
 } from './decision-state';
 import { getDecision } from './suggestion-status';
+import { followDecisionHistory } from './format-revisions';
 import { notifyNoteKept } from './kept-note-notice';
 import {
 	REPLIED_ERROR_CODE,
@@ -462,6 +463,7 @@ export default function SuggestionNoteGC() {
 					getSuggestionDecisionState( registry );
 				decisionsInFlight.add( idKey );
 				forgetReopenedDecision( registry, idKey );
+				followDecisionHistory( registry, store, idKey, false );
 				// Provisional again: only a post save makes it final.
 				store
 					.setProvisionalDecision( note.id, decision )
@@ -522,6 +524,7 @@ export default function SuggestionNoteGC() {
 				continue;
 			}
 			forgetResolvedSuggestion( registry, note.id );
+			followDecisionHistory( registry, store, note.id, true );
 			/*
 			 * Its anchor is on screen now, so it counts as seen: an undo
 			 * further back can withdraw it before the reopen below lands.

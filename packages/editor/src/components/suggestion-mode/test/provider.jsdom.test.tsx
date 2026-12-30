@@ -1463,15 +1463,25 @@ describe( 'inline decisions find the marker by its id', () => {
 		);
 	} );
 
-	function setup( blocks: any[] ) {
+	// `onSave` runs while a note request is out.
+	function setup( blocks: any[], onSave?: ( registry: any ) => void ) {
 		const registry = createRegistry();
+		const saved: any[] = [];
 		registry.register( noticesStore );
 		registry.register( blockEditorStore );
 		registry.register(
 			createReduxStore( 'core', {
 				reducer: ( state = {} ) => state,
 				actions: {
-					saveEntityRecord: () => async () => ( { id: 9 } ),
+					saveEntityRecord:
+						( _kind: string, _name: string, record: any ) =>
+						async () => {
+							saved.push( record );
+							if ( saved.length === 1 ) {
+								onSave?.( registry );
+							}
+							return { id: 9 };
+						},
 				},
 				selectors: {
 					getEditedEntityRecord: () => null,
@@ -1495,7 +1505,7 @@ describe( 'inline decisions find the marker by its id', () => {
 			</RegistryProvider>
 		);
 
-		return { registry, getProvider: () => providerHandle };
+		return { registry, saved, getProvider: () => providerHandle };
 	}
 
 	const rich = ( html: string ) => RichTextData.fromHTMLString( html );
@@ -1550,6 +1560,64 @@ describe( 'inline decisions find the marker by its id', () => {
 		expect(
 			attributesOf( registry, linked.clientId ).content.toHTMLString()
 		).toBe( 'Plain' );
+	} );
+
+	it( 'follows a marker that moves while the decision is saved', async () => {
+		const from = createBlock( PARAGRAPH, { content: rich( MARKED ) } );
+		const to = createBlock( PARAGRAPH, { content: rich( 'Plain' ) } );
+		const { registry, getProvider } = setup(
+			[ from, to ],
+			( { dispatch } ) => {
+				dispatch( blockEditorStore ).updateBlockAttributes(
+					from.clientId,
+					{
+						content: rich( 'Hello ' ),
+					}
+				);
+				dispatch( blockEditorStore ).updateBlockAttributes(
+					to.clientId,
+					{
+						content: rich( MARKED ),
+					}
+				);
+			}
+		);
+
+		await act( async () => {
+			await getProvider().applySuggestion( {
+				commentId: 9,
+				clientId: from.clientId,
+				payload,
+			} );
+		} );
+
+		expect(
+			attributesOf( registry, to.clientId ).content.toHTMLString()
+		).toBe( 'Hello world' );
+	} );
+
+	it( 'does not report an accept whose marker went meanwhile', async () => {
+		const block = createBlock( PARAGRAPH, { content: rich( MARKED ) } );
+		const { registry, saved, getProvider } = setup(
+			[ block ],
+			( { dispatch } ) =>
+				dispatch( blockEditorStore ).updateBlockAttributes(
+					block.clientId,
+					{ content: rich( 'Hello ' ) }
+				)
+		);
+
+		await act( async () => {
+			await getProvider().applySuggestion( { commentId: 9, payload } );
+		} );
+
+		// The note awaits a decision again.
+		expect( saved ).toHaveLength( 2 );
+		expect( saved[ 1 ].meta._wp_suggestion_status ).toBe( 'pending' );
+		const notices = registry.select( noticesStore ).getNotices();
+		expect( notices.map( ( { status }: any ) => status ) ).toEqual( [
+			'error',
+		] );
 	} );
 
 	it( 'applies a suggestion whose marker is in another attribute', async () => {

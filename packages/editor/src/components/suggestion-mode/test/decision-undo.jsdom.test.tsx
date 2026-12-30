@@ -18,6 +18,7 @@ import { createRegistry, RegistryProvider } from '@wordpress/data';
 import { store as coreStore, useEntityBlockEditor } from '@wordpress/core-data';
 import {
 	BlockEditorProvider,
+	RichText,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { store as preferencesStore } from '@wordpress/preferences';
@@ -29,6 +30,11 @@ import {
 	store as blocksStore,
 	unregisterBlockType,
 } from '@wordpress/blocks';
+import { registerFormatType, unregisterFormatType } from '@wordpress/rich-text';
+import {
+	registerSuggestionFormat,
+	unregisterSuggestionFormats,
+} from '../../inline-suggestions';
 import SuggestionNoteGC from '../suggestion-note-gc';
 import SuggestionUndoGuard from '../suggestion-undo-guard';
 import { SuggestionSessionProvider } from '../suggestion-session';
@@ -92,11 +98,16 @@ const postContent = ( suggestion: Record< string, unknown > ) =>
 // The comments the server holds, by id; saves write here.
 let serverNotes: Record< number, any > = {};
 
-function setup( suggestion: Record< string, unknown > ) {
-	const notes = [
-		pendingNote( NOTE_ID, 2, 3 ),
-		pendingNote( NESTED_NOTE_ID, 3, 4 ),
-	];
+function setup(
+	suggestion: Record< string, unknown >,
+	{
+		savedContent = postContent( suggestion ),
+		notes = [
+			pendingNote( NOTE_ID, 2, 3 ),
+			pendingNote( NESTED_NOTE_ID, 3, 4 ),
+		],
+	} = {}
+) {
 	serverNotes = Object.fromEntries(
 		notes.map( ( note ) => [ note.id, note ] )
 	);
@@ -162,7 +173,7 @@ function setup( suggestion: Record< string, unknown > ) {
 		{
 			id: POST_ID,
 			type: 'post',
-			content: { raw: postContent( suggestion ) },
+			content: { raw: savedContent },
 			meta: {},
 		},
 	] );
@@ -215,6 +226,8 @@ function setup( suggestion: Record< string, unknown > ) {
 		attributes,
 		clientId: () => blockEditor.getBlockOrder()[ 0 ],
 		marker: () => readSuggestionMarker( attributes() ),
+		operation: ( id: number ) =>
+			JSON.parse( serverNotes[ id ].meta._wp_suggestion ).operations[ 0 ],
 		status: ( id: number ) => serverNotes[ id ].meta._wp_suggestion_status,
 		decisions: () => decisions,
 		type: async ( content: string ) => {
@@ -373,5 +386,135 @@ describe( 'rejected proposals on the undo stack', () => {
 		);
 		// The outer proposal was never decided.
 		expect( editor.status( NOTE_ID ) ).toBe( 'pending' );
+	} );
+} );
+
+describe( 'an accepted deletion inside a formatting change', () => {
+	const PARAGRAPH = 'test/decision-undo-paragraph';
+	const BOLD = 'test/decision-undo-bold';
+
+	beforeAll( () => {
+		registerSuggestionFormat();
+		registerFormatType( BOLD, {
+			title: 'Bold',
+			tagName: 'strong',
+			className: null,
+			edit: () => null,
+		} as any );
+		registerBlockType( PARAGRAPH, {
+			apiVersion: 3,
+			title: 'Decision undo paragraph',
+			category: 'text',
+			attributes: {
+				content: {
+					type: 'rich-text',
+					source: 'rich-text',
+					selector: 'p',
+				},
+				metadata: { type: 'object' },
+			},
+			save: ( { attributes }: any ) => (
+				<p>
+					<RichText.Content value={ attributes.content } />
+				</p>
+			),
+		} as any );
+	} );
+
+	afterAll( () => {
+		unregisterSuggestionFormats();
+		unregisterFormatType( BOLD );
+		unregisterBlockType( PARAGRAPH );
+	} );
+
+	it( 'gives the formatting its full original back on undo', async () => {
+		const inlinePayload = ( operation: Record< string, unknown > ) => ( {
+			schemaVersion: 2,
+			blockName: PARAGRAPH,
+			baseRevision: null,
+			operations: [
+				{
+					type: 'inline-suggestion',
+					attribute: 'content',
+					...operation,
+				},
+			],
+		} );
+		const format = inlinePayload( {
+			suggestionType: 'format',
+			beforeHTML: 'abc',
+			afterHTML: '<strong>abc</strong>',
+		} );
+		const deletion = inlinePayload( { suggestionType: 'del' } );
+		const withPayload = ( note: any, value: any ) => ( {
+			...note,
+			meta: { ...note.meta, _wp_suggestion: JSON.stringify( value ) },
+		} );
+		const mark = ( kind: string, id: number, inner: string ) =>
+			`<mark data-suggestion-id="${ id }" data-suggestion-type="${ kind }" data-author="2" class="wp-suggestion-${ kind }">${ inner }</mark>`;
+		const editor = setup(
+			{},
+			{
+				savedContent: `<!-- wp:${ PARAGRAPH } ${ JSON.stringify( {
+					metadata: { noteId: [ NOTE_ID, NESTED_NOTE_ID ] },
+				} ) } --><p>${ mark(
+					'format',
+					NOTE_ID,
+					`<strong>a</strong>${ mark(
+						'del',
+						NESTED_NOTE_ID,
+						'<strong>b</strong>'
+					) }<strong>c</strong>`
+				) }</p><!-- /wp:${ PARAGRAPH } -->`,
+				notes: [
+					withPayload( pendingNote( NOTE_ID, 2, 3 ), format ),
+					withPayload(
+						pendingNote( NESTED_NOTE_ID, 3, 4 ),
+						deletion
+					),
+				],
+			}
+		);
+		await waitFor( () =>
+			expect( editor.attributes().content.text ).toBe( 'abc' )
+		);
+
+		await act( async () => {
+			await editor.decisions().applySuggestion( {
+				commentId: NESTED_NOTE_ID,
+				clientId: editor.clientId(),
+				payload: deletion,
+			} );
+		} );
+		expect( editor.attributes().content.text ).toBe( 'ac' );
+		await waitFor( () =>
+			expect( editor.operation( NOTE_ID ).beforeHTML ).toBe( 'ac' )
+		);
+
+		await editor.undo();
+		await waitFor( () =>
+			expect( editor.operation( NOTE_ID ).beforeHTML ).toBe( 'abc' )
+		);
+		await editor.redo();
+		await waitFor( () =>
+			expect( editor.operation( NOTE_ID ).beforeHTML ).toBe( 'ac' )
+		);
+		await editor.undo();
+		await waitFor( () =>
+			expect( editor.status( NESTED_NOTE_ID ) ).toBe( 'pending' )
+		);
+
+		// The reject reads the original this session holds.
+		await act( async () => {
+			await editor.decisions().rejectSuggestion( {
+				commentId: NOTE_ID,
+				clientId: editor.clientId(),
+				payload: format,
+			} );
+		} );
+		expect( editor.attributes().content.text ).toBe( 'abc' );
+		expect( editor.attributes().content.toHTMLString() ).not.toContain(
+			'<strong>'
+		);
 	} );
 } );
