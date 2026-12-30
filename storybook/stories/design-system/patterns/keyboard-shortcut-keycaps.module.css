@@ -1,0 +1,53 @@
+/*
+ * wp-admin's common.css styles every `kbd` element with padding, margin, a
+ * grey background, and a 13px font size. Set each of those properties here,
+ * so none of them leak into the keycaps on an admin screen.
+ */
+.combination {
+	display: inline-block;
+	margin: 0;
+	padding: 0;
+	background: none;
+	font: inherit;
+	white-space: nowrap;
+}
+
+.keys {
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+.keycap {
+	display: inline-block;
+	min-inline-size: 1.5em;
+	margin: 0;
+	padding: 0 var(--wpds-dimension-padding-xs);
+	box-sizing: border-box;
+	border:
+		var(--wpds-border-width-xs) solid
+		var(--wpds-color-stroke-surface-neutral-strong);
+	border-block-end-width: var(--wpds-border-width-sm);
+	border-radius: var(--wpds-border-radius-xs);
+	background: var(--wpds-color-background-surface-neutral-weak);
+	color: var(--wpds-color-foreground-content-neutral);
+	font-family: var(--wpds-typography-font-family-mono);
+	font-size: var(--wpds-typography-font-size-sm);
+	line-height: var(--wpds-typography-line-height-sm);
+	text-align: center;
+}
+
+.list {
+	display: grid;
+	grid-template-columns: max-content max-content;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-lg);
+	margin: 0;
+	color: var(--wpds-color-foreground-content-neutral);
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: var(--wpds-typography-font-size-md);
+
+	dd {
+		margin: 0;
+	}
+}
