@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Skip presets without a `slug` when generating styles, so the editor no longer fails to load.
+-   Skip presets without a `slug` when generating styles, so the editor no longer fails to load ([#89192](https://github.com/WordPress/gutenberg/pull/89192)).
 
 ## 2.4.0 (2026-12-16)
 
