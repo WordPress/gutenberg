@@ -136,7 +136,11 @@ function setup( { content = 'Hello' } = {} ) {
 				.select( blockEditorStore )
 				.getBlockAttributes( block.clientId )?.content ?? ''
 		);
-	const getNotices = () => registry.select( noticesStore ).getNotices();
+	const getNotices = () =>
+		registry
+			.select( noticesStore )
+			.getNotices()
+			.filter( ( { status } ) => status === 'warning' );
 
 	return { registry, clientId: block.clientId, getContent, getNotices };
 }
@@ -328,7 +332,7 @@ describe( 'SuggestionContentReconciler', () => {
 	} );
 
 	it( 'queues a second edit on the same block instead of dropping it', async () => {
-		const { clientId, getNotices } = setup();
+		const { clientId, getContent, getNotices } = setup();
 		const firstNote = deferred();
 		createSuggestion.mockReturnValueOnce( firstNote.promise );
 		createSuggestion.mockResolvedValue( { id: 6 } );
@@ -362,18 +366,58 @@ describe( 'SuggestionContentReconciler', () => {
 		} );
 		await flushPromises();
 
-		/*
-		 * The first write landed markers, so the second task's snapshot is
-		 * stale when its turn comes: it must abandon (with a notice) rather
-		 * than clobber the first write, and must not have been silently
-		 * dropped while the first was in flight.
-		 */
-		expect(
-			getNotices().some( ( notice ) =>
-				notice.content.includes( 'could not be captured' )
-			)
-		).toBe( true );
-		expect( createSuggestion ).toHaveBeenCalledTimes( 1 );
+		// The first write landed a marker; the second goes around it.
+		expect( createSuggestion ).toHaveBeenCalledTimes( 2 );
+		expect( getContent() ).toMatch(
+			/^<mark [^>]*data-suggestion-id="6"[^>]*>Oh, <\/mark>Hello<mark [^>]*data-suggestion-id="5"[^>]*> world<\/mark>$/
+		);
+		expect( getNotices() ).toEqual( [] );
+	} );
+
+	it( 'adds a second edit at the same spot to the first', async () => {
+		const { clientId, getContent } = setup();
+		createSuggestion.mockResolvedValue( { id: 5 } );
+
+		act( () => {
+			// Two compositions in a row: the second starts from the same
+			// content, as the first is not in it yet.
+			for ( const text of [ '一', '二' ] ) {
+				overlayRef.current.requestContentSuggestion( {
+					clientId,
+					blockName: TEST_BLOCK_NAME,
+					prevContent: RichTextData.fromHTMLString( 'Hello' ),
+					plan: insertPlan( 5, text ),
+				} );
+			}
+		} );
+		await flushPromises();
+
+		expect( getContent() ).toMatch( /^Hello<mark [^>]*>一二<\/mark>$/ );
+	} );
+
+	it( 'keeps the edit while offline and adds it on reconnecting', async () => {
+		const { clientId, getContent, getNotices } = setup();
+		createSuggestion.mockRejectedValueOnce( { code: 'offline_error' } );
+		createSuggestion.mockResolvedValue( { id: 5 } );
+
+		act( () => {
+			overlayRef.current.requestContentSuggestion( {
+				clientId,
+				blockName: TEST_BLOCK_NAME,
+				prevContent: RichTextData.fromHTMLString( 'Hello' ),
+				plan: insertPlan(),
+			} );
+		} );
+		await flushPromises();
+		expect( getContent() ).toBe( 'Hello' );
+		expect( getNotices()[ 0 ].content ).toContain( 'offline' );
+
+		act( () => {
+			window.dispatchEvent( new Event( 'online' ) );
+		} );
+		await flushPromises();
+		expect( getContent() ).toMatch( /^Hello<mark [^>]*> world<\/mark>$/ );
+		expect( getNotices() ).toEqual( [] );
 	} );
 
 	it( 'abandons the write and trashes the note when content changes mid-flight', async () => {
@@ -386,7 +430,7 @@ describe( 'SuggestionContentReconciler', () => {
 				clientId,
 				blockName: TEST_BLOCK_NAME,
 				prevContent: RichTextData.fromHTMLString( 'Hello' ),
-				plan: insertPlan(),
+				plan: insertPlan( 3 ),
 			} );
 		} );
 		await flushPromises();
@@ -397,7 +441,7 @@ describe( 'SuggestionContentReconciler', () => {
 			registry
 				.dispatch( blockEditorStore )
 				.updateBlockAttributes( clientId, {
-					content: RichTextData.fromHTMLString( 'Hello, peer edit' ),
+					content: RichTextData.fromHTMLString( 'Goodbye' ),
 				} );
 		} );
 
@@ -407,7 +451,7 @@ describe( 'SuggestionContentReconciler', () => {
 		await flushPromises();
 
 		// The stale plan is not written over the peer's content...
-		expect( getContent() ).toBe( 'Hello, peer edit' );
+		expect( getContent() ).toBe( 'Goodbye' );
 		// ...the just-created note is trashed...
 		expect( deleteSuggestion ).toHaveBeenCalledWith( { commentId: 7 } );
 		// ...and the user is told the edit wasn't captured.

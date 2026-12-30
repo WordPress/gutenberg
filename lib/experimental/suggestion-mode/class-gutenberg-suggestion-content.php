@@ -25,8 +25,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
  * | Formatting change                | the same `<mark>` with `data-suggestion-run="k"` around the original run | `inline` |
 	 * | Moved block (pending-move)       | its sibling list back in the original order, plus `<!-- wp:suggestion-placeholder {"id":N,"type":"pending-move","run":k} /-->` at the proposed position | `move` |
 	 *
-	 * `k` numbers the anchors of one note, so every anchor is unique and an
-	 * anchor form is told apart from a full marker without a lookup. Each item
+	 * `k` is a short hash of what was taken out, moved up by one while the note
+	 * already has an anchor with that number. The same proposal gets the same
+	 * anchor on every save, and a changed one gets another, so an anchor never
+	 * names a proposal from an older or a competing write. Each item
 	 * keeps the exact anchor it left and the exact original bytes. Inflating an
 	 * anchor whose item is missing, or whose bytes changed since, fails closed:
 	 * an addition and a suggested block come back as nothing, a formatting
@@ -75,6 +77,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * stays in full form for the render strip, so a stale original never
 		 * replaces text or markup that was edited since.
 		 *
+		 * A formatting change that reaches into an addition is in several
+		 * marks, and the addition takes some of them away. Each mark left gets
+		 * its own part of the original (see `split_formats()`).
+		 *
 		 * @param string                $content   Serialized content, as kses left it.
 		 * @param array<int, true>      $notes     Suggestion note ids of the post.
 		 * @param array<int, true>      $exclude   Note ids whose markers to leave in full form.
@@ -93,8 +99,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			}
 
 			$used     = self::anchor_runs( $content );
-			$next_run = static function ( int $note_id ) use ( &$used ): int {
-				$run = 0;
+			$next_run = static function ( int $note_id, string $proposal ) use ( &$used ): int {
+				// Seven hex digits fit an integer on 32-bit PHP too.
+				$run = (int) hexdec( substr( md5( $proposal ), 0, 7 ) );
 				while ( isset( $used[ $note_id ][ $run ] ) ) {
 					++$run;
 				}
@@ -189,12 +196,21 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					continue;
 				}
 				$marker = Gutenberg_Suggestion_Block_Scanner::marker( $block );
-				if ( ! $marker || ! isset( $marker['run'] ) ) {
+				if ( ! $marker ) {
 					continue;
 				}
-				list( $comment_id, $note_ids ) = Gutenberg_Suggestion_Block_Scanner::marker_note_ids( $block );
-				foreach ( null !== $comment_id ? array( $comment_id ) : $note_ids as $note_id ) {
-					$add( $note_id, 'after', $marker['run'] );
+				if ( isset( $marker['run'] ) ) {
+					list( $comment_id, $note_ids ) = Gutenberg_Suggestion_Block_Scanner::marker_note_ids( $block );
+					foreach ( null !== $comment_id ? array( $comment_id ) : $note_ids as $note_id ) {
+						$add( $note_id, 'after', $marker['run'] );
+					}
+				}
+				// Each nested entry is anchored on its own, whether or not the
+				// marker it sits on proposes anything.
+				foreach ( isset( $marker['nested'] ) && is_array( $marker['nested'] ) ? $marker['nested'] : array() as $entry ) {
+					if ( is_array( $entry ) && isset( $entry['commentId'], $entry['run'] ) && is_numeric( $entry['commentId'] ) ) {
+						$add( (int) $entry['commentId'], 'after', $entry['run'] );
+					}
 				}
 			}
 
@@ -418,7 +434,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param string             $content  Content.
 		 * @param array<int, true>   $notes    Suggestion note ids of the post.
 		 * @param array<int, true>   $exclude  Note ids to leave in full form.
-		 * @param callable( int ): int $next_run Run allocator.
+		 * @param callable( int, string ): int $next_run Run allocator.
 		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @param bool               $unowned  Whether a marker naming no note yet is treated as naming one that is not on the post.
 		 * @return string Content.
@@ -454,14 +470,15 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 						$edits[] = array( $block['start'], $block['end'], '' );
 						continue;
 					}
-					$run               = $next_run( $owner );
+					$original          = substr( $content, $block['start'], $block['end'] - $block['start'] );
+					$run               = $next_run( $owner, $original );
 					$anchor            = self::placeholder( $owner, 'pending-insert', $run );
 					$edits[]           = array( $block['start'], $block['end'], $anchor );
 					$items[ $owner ][] = array(
 						'kind'     => 'block',
 						'run'      => $run,
 						'anchor'   => $anchor,
-						'original' => substr( $content, $block['start'], $block['end'] - $block['start'] ),
+						'original' => $original,
 					);
 					continue;
 				}
@@ -506,7 +523,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					}
 					unset( $target->after );
 					if ( $note_id > 0 ) {
-						$runs[ $key ] = $next_run( $note_id );
+						$runs[ $key ] = $next_run( $note_id, $opener );
 						$target->run  = $runs[ $key ];
 					}
 				}
@@ -537,7 +554,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param array<int, true>   $exclude   Note ids to leave in full form.
 		 * @param array<int, string> $originals Original run of each formatting suggestion.
 		 * @param array<int, array<mixed>> $deltas Delta of each formatting suggestion that recorded one.
-		 * @param callable( int ): int $next_run Run allocator.
+		 * @param callable( int, string ): int $next_run Run allocator.
 		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @return string Content.
 		 */
@@ -549,6 +566,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			if ( null === $markers ) {
 				return $content;
 			}
+
+			$split = self::split_formats( $content, $markers, $exclude, $originals, $deltas );
 
 			$edits = array();
 			// End of the last run taken whole: markers inside it go with it.
@@ -568,26 +587,35 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				if ( isset( $exclude[ $note_id ] ) ) {
 					continue;
 				}
+				if ( isset( $split['keep'][ $marker['start'] ] ) ) {
+					$covered = $marker['end'];
+					continue;
+				}
 				$inner = '';
 				if ( 'format' === $marker['kind'] ) {
 					$inner_start = $marker['start'] + $marker['length'];
-					if (
+					$slice       = $split['slices'][ $marker['start'] ] ?? null;
+					if ( isset( $notes[ $note_id ] ) && null !== $slice ) {
+						$inner = $slice;
+					} elseif (
 						! isset( $notes[ $note_id ], $originals[ $note_id ] ) ||
 						! is_string( $originals[ $note_id ] ) ||
 						$marker['inner_markers'] > 0 ||
 						! self::is_original_of( $originals[ $note_id ], substr( $content, $inner_start, $marker['closer'][0] - $inner_start ), $deltas[ $note_id ] ?? null )
 					) {
 						continue;
+					} else {
+						$inner = $originals[ $note_id ];
 					}
-					$inner = $originals[ $note_id ];
 				}
 				$covered = $marker['end'];
 				if ( ! isset( $notes[ $note_id ] ) ) {
 					$edits[] = array( $marker['start'], $marker['end'], '' );
 					continue;
 				}
-				$run    = $next_run( $note_id );
-				$anchor = self::anchor_opener( substr( $content, $marker['start'], $marker['length'] ), $run )
+				$original = substr( $content, $marker['start'], $marker['end'] - $marker['start'] );
+				$run      = $next_run( $note_id, $original . $inner );
+				$anchor   = self::anchor_opener( substr( $content, $marker['start'], $marker['length'] ), $run )
 					. $inner
 					. substr( $content, $marker['closer'][0], $marker['closer'][1] );
 
@@ -596,7 +624,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					'kind'     => 'inline',
 					'run'      => $run,
 					'anchor'   => $anchor,
-					'original' => substr( $content, $marker['start'], $marker['end'] - $marker['start'] ),
+					'original' => $original,
 				);
 			}
 
@@ -624,7 +652,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param string             $content  Content.
 		 * @param array<int, true>   $notes    Suggestion note ids of the post.
 		 * @param array<int, true>   $exclude  Note ids to leave in full form.
-		 * @param callable( int ): int $next_run Run allocator.
+		 * @param callable( int, string ): int $next_run Run allocator.
 		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @return string Content.
 		 */
@@ -682,7 +710,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				if ( ( null === $from_parent || '' === $from_parent ) !== $is_root ) {
 					continue;
 				}
-				$from = (int) $marker['fromIndex'];
+				// The editor counts markup before the first block as a Classic
+				// block, which the scan does not list.
+				$has_classic = $is_root && '' !== trim( substr( $content, 0, $blocks[ $siblings[0] ]['start'] ) );
+				$from        = (int) $marker['fromIndex'] - ( $has_classic ? 1 : 0 );
 				if ( $from < 0 || $from >= $count || $from === $current ) {
 					continue;
 				}
@@ -730,7 +761,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				}
 				list( $start, $end, $owner, $baseline, $separator, $moved_up ) = $candidate;
 
-				$run         = $next_run( $owner );
+				$original    = substr( $content, $start, $end - $start );
+				$run         = $next_run( $owner, $original );
 				$placeholder = self::placeholder( $owner, 'pending-move', $run );
 				$anchor      = $moved_up ? $placeholder . $separator . $baseline : $baseline . $separator . $placeholder;
 
@@ -739,7 +771,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					'kind'     => 'move',
 					'run'      => $run,
 					'anchor'   => $anchor,
-					'original' => substr( $content, $start, $end - $start ),
+					'original' => $original,
 					'offset'   => $moved_up ? 0 : strlen( $baseline . $separator ),
 				);
 			}
@@ -1062,6 +1094,126 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		}
 
 		/**
+		 * Divides the originals of formatting changes that reach into an
+		 * addition.
+		 *
+		 * The render strip compares all marks of a change with its original.
+		 * Once the addition has moved out with some of them, the others no
+		 * longer match and would show the proposed formatting, so each needs
+		 * its own part of the original in its anchor. When a change cannot be
+		 * divided, the additions it reaches into stay in the content instead.
+		 *
+		 * @param string             $content   Content.
+		 * @param array<int, array{kind: string, id: int, start: int, length: int, end: int|null, closer: array{0: int, 1: int}|null, balanced: bool, run: string|null, inner_markers: int}> $markers Paired markers.
+		 * @param array<int, true>   $exclude   Note ids to leave in full form.
+		 * @param array<int, string> $originals Original run of each formatting suggestion.
+		 * @param array<int, array<mixed>> $deltas Delta of each formatting suggestion that recorded one.
+		 * @return array{slices: array<int, string>, keep: array<int, true>} The
+		 *         original of each mark outside the additions, and the
+		 *         outermost additions to leave alone, by offset.
+		 */
+		private static function split_formats( string $content, array $markers, array $exclude, array $originals, array $deltas ): array {
+			$split = array(
+				'slices' => array(),
+				'keep'   => array(),
+			);
+			// Marks and outermost additions of each change, in order.
+			$marks     = array();
+			$additions = array();
+			$outside   = array();
+			$add       = array( -1, -1 );
+			foreach ( $markers as $marker ) {
+				$is_inside = $marker['start'] < $add[1];
+				if ( 'add' === $marker['kind'] && ! $is_inside ) {
+					$add = array( $marker['start'], $marker['end'] ?? strlen( $content ) );
+				} elseif ( 'format' === $marker['kind'] && null === $marker['run'] && isset( $originals[ $marker['id'] ] ) ) {
+					$marks[ $marker['id'] ][] = $marker;
+					if ( $is_inside ) {
+						$additions[ $marker['id'] ][ $add[0] ] = true;
+					} else {
+						$outside[ $marker['id'] ][ $marker['start'] ] = true;
+					}
+				}
+			}
+
+			foreach ( array_intersect_key( $additions, $outside ) as $note_id => $starts ) {
+				$slices = isset( $exclude[ $note_id ] ) ? null : self::slice_original( $content, $marks[ $note_id ], $outside[ $note_id ], $originals[ $note_id ], $deltas[ $note_id ] ?? null );
+				if ( null === $slices ) {
+					$split['keep'] += $starts;
+				} else {
+					$split['slices'] += $slices;
+				}
+			}
+			return $split;
+		}
+
+		/**
+		 * The part of a formatting change's original each of its marks covers.
+		 *
+		 * @param string            $content  Content.
+		 * @param array<int, array{start: int, length: int, closer: array{0: int, 1: int}|null, balanced: bool, inner_markers: int}> $marks The change's marks, in order.
+		 * @param array<int, true>  $wanted   Offsets of the marks to return.
+		 * @param string            $original Recorded original of all of them.
+		 * @param array<mixed>|null $delta    Recorded delta, if any.
+		 * @return array<int, string>|null Original by mark offset, or null when
+		 *                                 any mark cannot be told apart.
+		 */
+		private static function slice_original( string $content, array $marks, array $wanted, string $original, ?array $delta ): ?array {
+			$characters = gutenberg_get_inline_suggestion_characters( $original );
+			if ( null === $characters ) {
+				return null;
+			}
+			$slices = array();
+			$offset = 0;
+			// A delta counts UTF-16 code units, as the editor's rich text does.
+			$units = 0;
+			foreach ( $marks as $mark ) {
+				$inner_start = $mark['start'] + $mark['length'];
+				if ( ! $mark['balanced'] || null === $mark['closer'] ) {
+					return null;
+				}
+				$run = substr( $content, $inner_start, $mark['closer'][0] - $inner_start );
+				$now = gutenberg_get_inline_suggestion_characters( $run );
+				if ( null === $now ) {
+					return null;
+				}
+				$part = array_slice( $characters, $offset, count( $now ) );
+				if ( isset( $wanted[ $mark['start'] ] ) ) {
+					$slice   = gutenberg_serialize_inline_suggestion_characters( $part );
+					$shifted = null;
+					if ( null !== $delta ) {
+						$shifted = array();
+						foreach ( $delta as $entry ) {
+							if ( is_array( $entry ) && isset( $entry['offset'] ) && is_int( $entry['offset'] ) ) {
+								$entry['offset'] -= $units;
+								$shifted[]        = $entry;
+							}
+						}
+					}
+					if ( $mark['inner_markers'] > 0 || ! self::is_original_of( $slice, $run, $shifted ) ) {
+						return null;
+					}
+					$slices[ $mark['start'] ] = $slice;
+				}
+				$offset += count( $now );
+				foreach ( $now as $character ) {
+					$units += self::utf16_length( $character['html'] );
+				}
+			}
+			return count( $characters ) === $offset ? $slices : null;
+		}
+
+		/**
+		 * How many UTF-16 code units a split character takes.
+		 *
+		 * @param string $html Character, as `gutenberg_get_inline_suggestion_characters()` lists it.
+		 * @return int
+		 */
+		private static function utf16_length( string $html ): int {
+			return 4 === strlen( $html ) && ord( $html[0] ) >= 0xF0 ? 2 : 1;
+		}
+
+		/**
 		 * Whether a formatting suggestion's recorded original is the marked
 		 * run without the suggestion.
 		 *
@@ -1114,8 +1266,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 						}
 					}
 				}
-				$is_astral = 4 === strlen( $character['html'] ) && ord( $character['html'][0] ) >= 0xF0;
-				$offset   += $is_astral ? 2 : 1;
+				$offset += self::utf16_length( $character['html'] );
 			}
 			return true;
 		}

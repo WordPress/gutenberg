@@ -35,13 +35,10 @@ import {
 	resolveInlineSuggestion,
 } from '../inline-suggestions';
 import type {
-	FormatDelta,
-	FormatRevision,
 	InlineSuggestionType,
 	ResolutionEffect,
 } from '../inline-suggestions';
 import {
-	INLINE_OP_TYPE,
 	applyOperations,
 	findBlockByNoteId,
 	findGroupId,
@@ -54,6 +51,7 @@ import {
 import type { BlockPlan, PlanStep, SuggestionPayload } from './operations';
 import { withDecisionInFlight } from './decision-state';
 import { snapshotDecidedPayload } from './decision-snapshot';
+import { readFormatOp, reviseFormatNote } from './format-revisions';
 import { useSuggestionStore } from './suggestion-store';
 import { PENDING, isFinalStatus, isPendingStatus } from './suggestion-status';
 import type { SuggestionDecision } from './suggestion-status';
@@ -69,38 +67,6 @@ function inlineTypeOf( inlineOp: any ): InlineSuggestionType {
 	return [ 'add', 'replace', 'format' ].includes( inlineOp?.suggestionType )
 		? inlineOp.suggestionType
 		: 'del';
-}
-
-/*
- * Rebased originals of formatting changes, per registry, from the moment a
- * decision computes them. The note write that persists one is a round trip,
- * and a reject of that change must not restore the stale original meanwhile.
- * Every note's decision hook shares this, as each `Note` has its own hook.
- */
-const rebasedOriginals = new WeakMap< object, Map< string, string > >();
-
-function rebasedOriginalsOf( registry: object ) {
-	let originals = rebasedOriginals.get( registry );
-	if ( ! originals ) {
-		originals = new Map();
-		rebasedOriginals.set( registry, originals );
-	}
-	return originals;
-}
-
-/*
- * Revised deltas of formatting changes, per registry, from the moment a
- * decision computes them, for the same reason as `rebasedOriginals`.
- */
-const revisedDeltas = new WeakMap< object, Map< string, FormatDelta > >();
-
-function revisedDeltasOf( registry: object ) {
-	let deltas = revisedDeltas.get( registry );
-	if ( ! deltas ) {
-		deltas = new Map();
-		revisedDeltas.set( registry, deltas );
-	}
-	return deltas;
 }
 
 /**
@@ -220,7 +186,8 @@ export function useSuggestionDecisions() {
 	 * @param clientId  Block client id, if the caller resolved one.
 	 * @param commentId Comment id.
 	 * @param attribute Attribute the payload names.
-	 * @return The block and attribute to decide on, or undefined.
+	 * @return The block and attribute to decide on, and whether the marker is
+	 * there, or undefined.
 	 */
 	const resolveInlineTarget = useCallback(
 		(
@@ -229,19 +196,48 @@ export function useSuggestionDecisions() {
 			attribute: string
 		) => {
 			const linked = resolveTarget( clientId, commentId );
-			return (
-				findInlineMarker(
-					{
-						getClientIdsWithDescendants:
-							selectClientIdsWithDescendants,
-						getBlockAttributes: selectBlockAttributes,
-					},
-					commentId,
-					{ clientId: linked, attribute }
-				) ?? ( linked ? { clientId: linked, attribute } : undefined )
+			const marked = findInlineMarker(
+				{
+					getClientIdsWithDescendants: selectClientIdsWithDescendants,
+					getBlockAttributes: selectBlockAttributes,
+				},
+				commentId,
+				{ clientId: linked, attribute }
 			);
+			if ( marked ) {
+				return { ...marked, isMarked: true };
+			}
+			return linked
+				? { clientId: linked, attribute, isMarked: false }
+				: undefined;
 		},
 		[ resolveTarget, selectClientIdsWithDescendants, selectBlockAttributes ]
+	);
+
+	/**
+	 * Where to make an inline decision's change once its status is saved. The
+	 * marker can move or go while that request is out.
+	 *
+	 * @param target           Where the decision found the suggestion.
+	 * @param target.clientId  Block client id.
+	 * @param target.attribute Attribute name.
+	 * @param target.isMarked  Whether the marker was there.
+	 * @param commentId        Comment id.
+	 * @return The block and attribute, or null when the marker is gone.
+	 */
+	const relocateInlineTarget = useCallback(
+		(
+			target: { clientId: string; attribute: string; isMarked: boolean },
+			commentId: number | string
+		) => {
+			const now = resolveInlineTarget(
+				target.clientId,
+				commentId,
+				target.attribute
+			);
+			return target.isMarked && ! now?.isMarked ? null : ( now ?? null );
+		},
+		[ resolveInlineTarget ]
 	);
 
 	/**
@@ -317,15 +313,7 @@ export function useSuggestionDecisions() {
 	 */
 	const liveBeforeHTML = useCallback(
 		( commentId: number | string, inlineOp: any ) => {
-			const rebased = rebasedOriginalsOf( registry ).get(
-				String( commentId )
-			);
-			if ( rebased !== undefined ) {
-				return rebased;
-			}
-			const live = findInlineOp(
-				store.getSuggestion( commentId )?.payload?.operations
-			);
+			const live = readFormatOp( registry, store, commentId );
 			return typeof live?.beforeHTML === 'string'
 				? live.beforeHTML
 				: inlineOp.beforeHTML;
@@ -335,69 +323,18 @@ export function useSuggestionDecisions() {
 
 	/*
 	 * The delta of each formatting change in a value, as its note has it now:
-	 * a decision's revision, the payload's `delta`, or for a note written
-	 * before deltas, one derived from its recorded original.
+	 * the op's `delta`, or for a note written before deltas, one derived from
+	 * its recorded original.
 	 */
 	const formatDeltasFor = useCallback(
 		( value: any ) => ( formatId: string ) => {
-			const revised = revisedDeltasOf( registry ).get( formatId );
-			if ( revised ) {
-				return revised;
-			}
-			const op = findInlineOp(
-				store.getSuggestion( Number( formatId ) )?.payload?.operations
-			);
-			if ( op?.suggestionType !== 'format' ) {
-				return null;
-			}
-			if ( Array.isArray( op.delta ) ) {
+			const op = readFormatOp( registry, store, formatId );
+			if ( Array.isArray( op?.delta ) ) {
 				return sanitizeFormatDelta( op.delta );
 			}
-			const original =
-				rebasedOriginalsOf( registry ).get( formatId ) ?? op.beforeHTML;
-			return typeof original === 'string'
-				? formatDeltaFromOriginal( value, formatId, original )
+			return typeof op?.beforeHTML === 'string'
+				? formatDeltaFromOriginal( value, formatId, op.beforeHTML )
 				: null;
-		},
-		[ store, registry ]
-	);
-
-	/*
-	 * Write a formatting change's revised payload to its note, keeping the
-	 * revision locally until the write lands.
-	 */
-	const reviseFormatNote = useCallback(
-		( formatId: string, revise: ( op: any ) => any ) => {
-			const noteId = Number( formatId );
-			const formatPayload = store.getSuggestion( noteId )?.payload;
-			if ( ! formatPayload ) {
-				return;
-			}
-			const index = formatPayload.operations.findIndex(
-				( op: any ) =>
-					op.type === INLINE_OP_TYPE && op.suggestionType === 'format'
-			);
-			if ( index === -1 ) {
-				return;
-			}
-			const revised = revise( formatPayload.operations[ index ] );
-			const operations = formatPayload.operations.slice();
-			operations[ index ] = revised;
-			if ( typeof revised.beforeHTML === 'string' ) {
-				rebasedOriginalsOf( registry ).set(
-					formatId,
-					revised.beforeHTML
-				);
-			}
-			if ( Array.isArray( revised.delta ) ) {
-				revisedDeltasOf( registry ).set( formatId, revised.delta );
-			}
-			store
-				.updateNote( noteId, { ...formatPayload, operations } )
-				.catch( () => {
-					// The note keeps what it had; a later decision on that
-					// change reads the local revision until reload.
-				} );
 		},
 		[ store, registry ]
 	);
@@ -415,10 +352,11 @@ export function useSuggestionDecisions() {
 	 * - A formatting change whose original no longer matched its run kept
 	 *   its proposed formatting; say so.
 	 *
-	 * @param effect The decision's effect.
+	 * @param effect    The decision's effect.
+	 * @param decidedId Comment id of the suggestion decided.
 	 */
 	const reportResolution = useCallback(
-		( effect: ResolutionEffect ) => {
+		( effect: ResolutionEffect, decidedId: number | string ) => {
 			let emptied = 0;
 			for ( const change of effect.affected.values() ) {
 				if ( change === 'emptied' ) {
@@ -446,40 +384,41 @@ export function useSuggestionDecisions() {
 				);
 			}
 			for ( const [ formatId, offsets ] of effect.formatRemovals ) {
-				reviseFormatNote( formatId, ( op: any ) => ( {
-					...op,
-					...( typeof op.beforeHTML === 'string' && {
-						beforeHTML: rebaseFormatOriginal(
-							rebasedOriginalsOf( registry ).get( formatId ) ??
+				reviseFormatNote(
+					registry,
+					store,
+					formatId,
+					decidedId,
+					( op ) => ( {
+						...( typeof op.beforeHTML === 'string' && {
+							beforeHTML: rebaseFormatOriginal(
 								op.beforeHTML,
-							offsets
-						),
-					} ),
-					...( typeof op.afterHTML === 'string' && {
-						afterHTML: rebaseFormatOriginal(
-							op.afterHTML,
-							offsets
-						),
-					} ),
-					...( Array.isArray(
-						revisedDeltasOf( registry ).get( formatId ) ?? op.delta
-					) && {
-						delta: rebaseFormatDelta(
-							revisedDeltasOf( registry ).get( formatId ) ??
-								op.delta,
-							offsets
-						),
-					} ),
-				} ) );
+								offsets
+							),
+						} ),
+						...( typeof op.afterHTML === 'string' && {
+							afterHTML: rebaseFormatOriginal(
+								op.afterHTML,
+								offsets
+							),
+						} ),
+						...( Array.isArray( op.delta ) && {
+							delta: rebaseFormatDelta( op.delta, offsets ),
+						} ),
+					} )
+				);
 			}
 			for ( const [ formatId, revision ] of effect.formatRevisions ) {
-				reviseFormatNote( formatId, ( op: any ): any => ( {
-					...op,
-					...( revision as FormatRevision ),
-				} ) );
+				reviseFormatNote(
+					registry,
+					store,
+					formatId,
+					decidedId,
+					() => revision
+				);
 			}
 		},
-		[ createNotice, registry, reviseFormatNote ]
+		[ createNotice, registry, store ]
 	);
 
 	/**
@@ -592,7 +531,6 @@ export function useSuggestionDecisions() {
 			// Suggestion mode interceptor so it lands on the live block
 			// instead of being reverted into the overlay.
 			if ( inlineOp && inlineTarget ) {
-				const attributeKey = inlineTarget.attribute;
 				/*
 				 * Accepting a deletion removes its characters, which can
 				 * shrink or empty other suggestions nested with it; the
@@ -604,33 +542,38 @@ export function useSuggestionDecisions() {
 					commentId,
 					'applied',
 					() => {
-						effect = resolveInlineSuggestion(
-							selectBlockAttributes( targetClientId )?.[
-								attributeKey
-							],
-							{
-								id: commentId,
-								suggestionType: inlineTypeOf( inlineOp ),
-								decision: 'accept',
-								formatDeltas: formatDeltasFor(
-									selectBlockAttributes( targetClientId )?.[
-										attributeKey
-									]
-								),
-							}
+						const target = relocateInlineTarget(
+							inlineTarget,
+							commentId
 						);
+						if ( ! target ) {
+							throw new Error(
+								__(
+									'The suggested text is no longer in the post.'
+								)
+							);
+						}
+						const value = selectBlockAttributes(
+							target.clientId
+						)?.[ target.attribute ];
+						effect = resolveInlineSuggestion( value, {
+							id: commentId,
+							suggestionType: inlineTypeOf( inlineOp ),
+							decision: 'accept',
+							formatDeltas: formatDeltasFor( value ),
+						} );
 						// The same block can hold a pending attribute proposal
 						// in its marker; this write touches only the marked
 						// attribute, so that proposal stays where it is (F-14).
-						requestInterceptorBypass( targetClientId );
-						updateBlockAttributes( targetClientId, {
-							[ attributeKey ]: effect.value,
+						requestInterceptorBypass( target.clientId );
+						updateBlockAttributes( target.clientId, {
+							[ target.attribute ]: effect.value,
 						} );
 					},
 					failureMessage
 				);
 				if ( landed && effect ) {
-					reportResolution( effect );
+					reportResolution( effect, commentId );
 				}
 				return landed;
 			}
@@ -734,6 +677,7 @@ export function useSuggestionDecisions() {
 			selectBlockAttributes,
 			resolveTarget,
 			resolveInlineTarget,
+			relocateInlineTarget,
 			runPlan,
 			createNotice,
 			requestInterceptorBypass,
@@ -782,8 +726,6 @@ export function useSuggestionDecisions() {
 				? resolveInlineTarget( clientId, commentId, inlineOp.attribute )
 				: undefined;
 			if ( inlineOp && located ) {
-				const inlineTarget = located.clientId;
-				const attributeKey = located.attribute;
 				/*
 				 * Rejecting an addition removes its text, and with it every
 				 * suggestion nested in it. Rejecting a formatting change
@@ -795,36 +737,35 @@ export function useSuggestionDecisions() {
 					commentId,
 					'rejected',
 					() => {
-						effect = resolveInlineSuggestion(
-							selectBlockAttributes( inlineTarget )?.[
-								attributeKey
-							],
-							{
-								id: commentId,
-								suggestionType: inlineTypeOf( inlineOp ),
-								decision: 'reject',
-								beforeHTML: liveBeforeHTML(
-									commentId,
-									inlineOp
-								),
-								formatDeltas: formatDeltasFor(
-									selectBlockAttributes( inlineTarget )?.[
-										attributeKey
-									]
-								),
-							}
+						const target = relocateInlineTarget(
+							located,
+							commentId
 						);
+						// Nothing is left to take out.
+						if ( ! target ) {
+							return;
+						}
+						const value = selectBlockAttributes(
+							target.clientId
+						)?.[ target.attribute ];
+						effect = resolveInlineSuggestion( value, {
+							id: commentId,
+							suggestionType: inlineTypeOf( inlineOp ),
+							decision: 'reject',
+							beforeHTML: liveBeforeHTML( commentId, inlineOp ),
+							formatDeltas: formatDeltasFor( value ),
+						} );
 						// As on the apply path: a co-resident attribute
 						// proposal lives in the marker and survives this.
-						requestInterceptorBypass( inlineTarget );
-						updateBlockAttributes( inlineTarget, {
-							[ attributeKey ]: effect.value,
+						requestInterceptorBypass( target.clientId );
+						updateBlockAttributes( target.clientId, {
+							[ target.attribute ]: effect.value,
 						} );
 					},
 					failureMessage
 				);
 				if ( landed && effect ) {
-					reportResolution( effect );
+					reportResolution( effect, commentId );
 				}
 				return landed;
 			}
@@ -902,6 +843,7 @@ export function useSuggestionDecisions() {
 			decide,
 			selectBlockAttributes,
 			resolveInlineTarget,
+			relocateInlineTarget,
 			resolveTarget,
 			runPlan,
 			updateBlockAttributes,

@@ -37,6 +37,10 @@ class Tests_Suggestion_Stacked_Markers extends WP_UnitTestCase {
 			}
 		);
 		gutenberg_register_suggestion_meta();
+		// On multisite only a super admin may post unfiltered HTML.
+		if ( is_multisite() ) {
+			grant_super_admin( self::$editor_id );
+		}
 		wp_set_current_user( self::$editor_id );
 	}
 

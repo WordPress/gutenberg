@@ -24,7 +24,7 @@ const INLINE_MARKER_PROBE =
 	/<mark\b[^>]*\bclass="(?:[^"]*\s)?wp-suggestion-(?:add|del|format)(?:[\s"])/;
 
 /**
- * The `metadata.suggestion` object a structural suggestion serializes into a
+ * The `metadata.suggestion` object a block-level suggestion serializes into a
  * block comment delimiter, matched as the raw JSON fragment inside the
  * delimiter so the probe stays a substring test on the saved content instead
  * of a block-tree walk. The delimiter JSON sits on the delimiter's own line
@@ -32,7 +32,7 @@ const INLINE_MARKER_PROBE =
  * HTML, not in a delimiter.
  */
 const STRUCTURAL_MARKER_PROBE =
-	/<!-- wp:[a-z0-9/_-]+ \{[^\n]*"suggestion":\{[^{}\n]*"type":"pending-(?:remove|insert|move)"/;
+	/<!-- wp:[a-z0-9/_-]+ \{[^\n]*"suggestion":\{[^{}\n]*"type":"pending-(?:remove|insert|move|attributes)"/;
 
 /**
  * The void block the save pass leaves where a suggested block goes. Without
@@ -44,7 +44,7 @@ const PLACEHOLDER_PROBE = '<!-- wp:suggestion-placeholder ';
  * Whether saved post content carries suggestion state of any kind.
  *
  * @param content Raw post content.
- * @return True when an inline marker or a structural marker is present.
+ * @return True when an inline or a block-level marker is present.
  */
 export function hasSuggestionMarkers( content: any ): boolean {
 	if ( typeof content !== 'string' || ! content ) {

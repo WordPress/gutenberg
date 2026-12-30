@@ -101,18 +101,23 @@ export default function SuggestionFormatKeyboard() {
 	/*
 	 * Whether a note may carry replies. Retracting trashes the note, taking
 	 * every reply on it with it, so a note someone has answered is revised
-	 * instead of withdrawn. Read from the cached thread list the sidebar and the
-	 * note collector already load.
+	 * instead of withdrawn. The cached thread list answers first; it can miss a
+	 * reply written elsewhere since, so "none" is checked with the server.
 	 *
-	 * An unresolved list answers "unknown", not "none": the fetch is async, so a
-	 * toggle before it lands - or after it failed - would otherwise report no
-	 * replies and trash a discussion. The two failure modes are not symmetric.
+	 * An unresolved list or a failed request answers "unknown", not "none", and
+	 * reading it as "none" would trash a discussion. The two failure modes are not symmetric.
 	 * Keeping a note that proposes nothing is a tidiness problem the user can
 	 * resolve; deleting someone's reply cannot be undone. Fail closed.
 	 */
 	const mayHaveReplies = useCallback(
-		( commentId: number | string ) =>
-			store.hasLoadedReplies( postId as number, commentId ) ?? true,
+		async ( commentId: number | string ) =>
+			( store.hasLoadedReplies( postId as number, commentId ) ?? true ) ||
+			(
+				( await store.fetchServerState(
+					postId as number,
+					commentId
+				) ) ?? { replied: true }
+			).replied,
 		[ store, postId ]
 	);
 
@@ -255,7 +260,8 @@ export default function SuggestionFormatKeyboard() {
 			const retracting =
 				plan.afterHTML === beforeHTML ||
 				( delta !== null && isEmptyFormatDelta( delta ) );
-			const keepForReplies = retracting && mayHaveReplies( commentId );
+			const keepForReplies =
+				retracting && ( await mayHaveReplies( commentId ) );
 			try {
 				if ( retracting && ! keepForReplies ) {
 					const restored = rejectInlineFormat(
@@ -286,8 +292,14 @@ export default function SuggestionFormatKeyboard() {
 					],
 				} );
 				// The update is an async gap; the same re-validation the create
-				// path does before writing applies here.
+				// path does before writing applies here. The note goes back to
+				// what the marker still shows.
 				if ( stale() ) {
+					await updateSuggestion( {
+						commentId,
+						blockName,
+						operations: note.payload!.operations,
+					} );
 					notifyDropped();
 					return;
 				}

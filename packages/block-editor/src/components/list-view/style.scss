@@ -489,25 +489,28 @@
 	// The values repeat `block-list/content-suggestion.scss` rather than
 	// sharing with it, because that stylesheet is compiled into the canvas
 	// iframe and List View lives in the editor chrome.
+	//
+	// The decoration goes on the truncated text itself: it is absolutely
+	// positioned, and a decoration does not reach out-of-flow descendants.
 	&.is-suggestion-pending-insert,
 	&.is-suggestion-pending-remove,
 	&.is-suggestion-pending-move {
-		.block-editor-list-view-block-select-button__title {
+		.block-editor-list-view-block-select-button__title .components-truncate {
 			text-decoration-thickness: 1px;
 			text-underline-offset: 2px;
 		}
 	}
 
-	&.is-suggestion-pending-remove .block-editor-list-view-block-select-button__title {
+	&.is-suggestion-pending-remove .block-editor-list-view-block-select-button__title .components-truncate {
 		text-decoration-line: line-through;
 	}
 
-	&.is-suggestion-pending-insert .block-editor-list-view-block-select-button__title,
-	&.is-suggestion-pending-move .block-editor-list-view-block-select-button__title {
+	&.is-suggestion-pending-insert .block-editor-list-view-block-select-button__title .components-truncate,
+	&.is-suggestion-pending-move .block-editor-list-view-block-select-button__title .components-truncate {
 		text-decoration-line: underline;
 	}
 
-	&.is-suggestion-pending-move .block-editor-list-view-block-select-button__title {
+	&.is-suggestion-pending-move .block-editor-list-view-block-select-button__title .components-truncate {
 		text-decoration-style: dashed;
 	}
 

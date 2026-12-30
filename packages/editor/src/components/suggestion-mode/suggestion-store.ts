@@ -71,6 +71,11 @@ export interface SuggestionServerState {
 	replied: boolean;
 }
 
+/**
+ * REST error code for a note that was not trashed because it has replies.
+ */
+export const REPLIED_ERROR_CODE = 'rest_suggestion_has_replies';
+
 export interface SuggestionStore {
 	/**
 	 * Create a pending note carrying the payload.
@@ -96,7 +101,9 @@ export interface SuggestionStore {
 		payload: SuggestionPayload
 	) => Promise< any >;
 	/**
-	 * Trash a note.
+	 * Trash a note, unless somebody has replied to it: trashing takes the
+	 * replies along. The server decides, as a reply can arrive at any moment
+	 * before the request. Rejects with `REPLIED_ERROR_CODE` when it refuses.
 	 *
 	 * @param commentId Comment id.
 	 */
@@ -339,7 +346,11 @@ export function createCommentMetaSuggestionStore(
 		},
 
 		async trashNote( commentId ) {
-			await save( { id: commentId, status: 'trash' } );
+			await save( {
+				id: commentId,
+				status: 'trash',
+				unless_replied: true,
+			} );
 		},
 
 		async setProvisionalDecision( commentId, decision, payload ) {

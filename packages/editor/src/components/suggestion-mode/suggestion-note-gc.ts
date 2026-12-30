@@ -44,11 +44,9 @@
  * not in the thread list this session loaded: the reply that has to stop a
  * collection is typically one a colleague wrote after the editor opened.
  */
-import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
+import { useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
-import { store as noticesStore } from '@wordpress/notices';
-import { __ } from '@wordpress/i18n';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import {
 	describeAnchor,
@@ -70,8 +68,15 @@ import {
 	takeWithdrawnAnchor,
 } from './decision-state';
 import { getDecision } from './suggestion-status';
-import { getSuggestionNote, useSuggestionStore } from './suggestion-store';
+import { followDecisionHistory } from './format-revisions';
+import { notifyNoteKept } from './kept-note-notice';
+import {
+	REPLIED_ERROR_CODE,
+	getSuggestionNote,
+	useSuggestionStore,
+} from './suggestion-store';
 import { store as editorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { useNoteThreads } from '../collab-sidebar/hooks';
 
 /*
@@ -103,13 +108,27 @@ export default function SuggestionNoteGC() {
 		[]
 	);
 	const { notes } = useNoteThreads( postId );
+	/*
+	 * While a revision is shown, its blocks stand in for the live ones. They
+	 * still do on the render that leaves it, as the live blocks return in an
+	 * effect of that commit, so wait one render more.
+	 */
+	const isRevisionsMode = useSelect(
+		( select ) => unlock( select( editorStore ) ).isRevisionsMode(),
+		[]
+	);
+	const [ wasRevisionsMode, setWasRevisionsMode ] =
+		useState( isRevisionsMode );
+	useEffect( () => {
+		setWasRevisionsMode( isRevisionsMode );
+	}, [ isRevisionsMode ] );
+	const isViewingRevision = isRevisionsMode || wasRevisionsMode;
 	const currentUserId = useSelect(
 		( select ) =>
 			( select( coreStore ) as any ).getCurrentUser()?.id ?? null,
 		[]
 	);
 	const store = useSuggestionStore();
-	const { createNotice } = useDispatch( noticesStore );
 	const registry = useRegistry();
 
 	/*
@@ -178,6 +197,10 @@ export default function SuggestionNoteGC() {
 	 */
 	const presenceSignature = useSelect(
 		( select ) => {
+			// A revision's blocks say nothing about the live anchors.
+			if ( isViewingRevision ) {
+				return null;
+			}
 			// Nothing tracked (the common case outside Suggestion mode): skip
 			// the block walk entirely.
 			if (
@@ -220,7 +243,7 @@ export default function SuggestionNoteGC() {
 			return parts.join( '|' );
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[ notes, trashedVersion ]
+		[ notes, trashedVersion, currentUserId, isViewingRevision ]
 	);
 
 	// Anchors observed at least once this session, keyed by note id.
@@ -261,8 +284,15 @@ export default function SuggestionNoteGC() {
 	}, [ postId ] );
 
 	useEffect( () => {
-		const blockEditor = registry.select( blockEditorStore );
 		const timers = timersRef.current;
+		if ( presenceSignature === null ) {
+			for ( const timer of timers.values() ) {
+				clearTimeout( timer );
+			}
+			timers.clear();
+			return;
+		}
+		const blockEditor = registry.select( blockEditorStore );
 		const indexAnchors = () =>
 			getAnchorIndex(
 				blockEditor,
@@ -299,6 +329,9 @@ export default function SuggestionNoteGC() {
 		const isWithdrawn = ( note: any, anchor: SuggestionAnchor ) => {
 			// The request can outlast the post it was made for.
 			if ( livePostIdRef.current !== postId ) {
+				return false;
+			}
+			if ( unlock( registry.select( editorStore ) ).isRevisionsMode() ) {
 				return false;
 			}
 			if ( isAnchorPresent( note, anchor, indexAnchors() ) ) {
@@ -341,9 +374,8 @@ export default function SuggestionNoteGC() {
 			}
 			const { replied } = server;
 			// The note is a discussion now, not just a proposal: keep it, and
-			// say so — the person who withdrew the suggestion is the only one
-			// who can see that the note outlived it.
-			if ( replied ) {
+			// say so.
+			const keep = () => {
 				keptRef.current.add( String( note.id ) );
 				/*
 				 * The replies that spared it may be news to this session too.
@@ -351,13 +383,10 @@ export default function SuggestionNoteGC() {
 				 * is talking about.
 				 */
 				store.invalidatePostSuggestions( postId as number );
-				createNotice(
-					'info',
-					__(
-						'Suggestion withdrawn. The note is kept because it has replies.'
-					),
-					{ type: 'snackbar', isDismissible: true }
-				);
+				notifyNoteKept( registry );
+			};
+			if ( replied ) {
+				keep();
 				return;
 			}
 			store
@@ -377,7 +406,12 @@ export default function SuggestionNoteGC() {
 					} );
 					setTrashedVersion( ( version ) => version + 1 );
 				} )
-				.catch( () => {
+				.catch( ( error: any ) => {
+					// A reply arrived after the check above.
+					if ( error?.code === REPLIED_ERROR_CODE ) {
+						keep();
+						return;
+					}
 					// A transient REST failure must not strand the note:
 					// retry while the anchor is still absent, a bounded
 					// number of times.
@@ -429,6 +463,7 @@ export default function SuggestionNoteGC() {
 					getSuggestionDecisionState( registry );
 				decisionsInFlight.add( idKey );
 				forgetReopenedDecision( registry, idKey );
+				followDecisionHistory( registry, store, idKey, false );
 				// Provisional again: only a post save makes it final.
 				store
 					.setProvisionalDecision( note.id, decision )
@@ -489,6 +524,7 @@ export default function SuggestionNoteGC() {
 				continue;
 			}
 			forgetResolvedSuggestion( registry, note.id );
+			followDecisionHistory( registry, store, note.id, true );
 			/*
 			 * Its anchor is on screen now, so it counts as seen: an undo
 			 * further back can withdraw it before the reopen below lands.
