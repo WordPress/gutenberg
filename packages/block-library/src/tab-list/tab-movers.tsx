@@ -7,6 +7,7 @@ import { ToolbarButton } from '@wordpress/components';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import { useSelect } from '@wordpress/data';
 import useTabActions from '../tabs/use-tab-actions';
+import getDefaultTabIndex from '../tabs/get-default-tab-index';
 import type { TabsAttributes } from '../tabs/types';
 import type { TabMoversProps } from './types';
 
@@ -35,12 +36,12 @@ export default function TabMovers( { tabsClientId }: TabMoversProps ) {
 			const tabPanels = getBlocks( tabsClientId ).find(
 				( block ) => block.name === 'core/tab-panels'
 			);
+			const tabPanelBlocks = tabPanels?.innerBlocks ?? [];
 			return {
-				tabCount: tabPanels?.innerBlocks.length ?? 0,
+				tabCount: tabPanelBlocks.length,
 				activeIndex:
 					tabsAttributes?.editorActiveTabIndex ??
-					tabsAttributes?.activeTabIndex ??
-					0,
+					getDefaultTabIndex( tabPanelBlocks ),
 			};
 		},
 		[ tabsClientId ]
