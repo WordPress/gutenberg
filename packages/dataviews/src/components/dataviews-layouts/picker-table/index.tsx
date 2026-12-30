@@ -1,5 +1,7 @@
 import clsx from 'clsx';
+import type { FocusEvent } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
+import { useResizeObserver } from '@wordpress/compose';
 import { Spinner as WCSpinner, Composite } from '@wordpress/components';
 import {
 	useContext,
@@ -47,6 +49,7 @@ interface TableRowProps< Item > {
 	onChangeSelection: SetSelection;
 	selectionProps: SelectionProps;
 	posinset?: number;
+	focusBodyWithoutScroll: ( body: HTMLElement | null ) => void;
 }
 
 function TableColumnField< Item >( {
@@ -86,6 +89,7 @@ function TableRow< Item >( {
 	onChangeSelection,
 	selectionProps,
 	posinset,
+	focusBodyWithoutScroll,
 }: TableRowProps< Item > ) {
 	const { paginationInfo } = useContext( DataViewsContext );
 
@@ -147,9 +151,7 @@ function TableRow< Item >( {
 				// first focus into the Composite scrolls the active row
 				// under the sticky table header, which also causes the click
 				// to land on a different element than the original target.
-				event.currentTarget.parentElement?.focus( {
-					preventScroll: true,
-				} );
+				focusBodyWithoutScroll( event.currentTarget.parentElement );
 				selectionProps.onMouseDown( event );
 			} }
 		>
@@ -238,6 +240,45 @@ function ViewPickerTable< Item >( {
 	const [ nextHeaderMenuToFocus, setNextHeaderMenuToFocus ] =
 		useState< HTMLButtonElement >();
 	const isMultiselect = useIsMultiselectPicker( actions ) ?? false;
+	const tableRef = useRef< HTMLTableElement >( null );
+	const tableHeaderRef = useResizeObserver< HTMLTableSectionElement >(
+		( [ entry ] ) => {
+			tableRef.current?.style.setProperty(
+				'--wp-dataviews-picker-table-header-height',
+				`${ Math.ceil( entry.borderBoxSize[ 0 ].blockSize ) }px`
+			);
+		},
+		{ box: 'border-box' }
+	);
+
+	// Mouse selection pre-focuses the body. Scrolling the previous active row
+	// into view here would move the clicked row out from under the pointer.
+	const suppressBodyFocusScrollRef = useRef( false );
+	const focusBodyWithoutScroll = ( body: HTMLElement | null ) => {
+		suppressBodyFocusScrollRef.current = true;
+		try {
+			body?.focus( { preventScroll: true } );
+		} finally {
+			suppressBodyFocusScrollRef.current = false;
+		}
+	};
+
+	const handleBodyFocus = (
+		event: FocusEvent< HTMLTableSectionElement >
+	) => {
+		if (
+			event.target !== event.currentTarget ||
+			suppressBodyFocusScrollRef.current ||
+			! event.currentTarget.matches( ':focus-visible' )
+		) {
+			return;
+		}
+		// Keep a previously scrolled-away active row clear of the sticky
+		// header when entering the table body via Tab / Shift+Tab.
+		event.currentTarget
+			.querySelector( '[data-active-item="true"]' )
+			?.scrollIntoView( { block: 'nearest', inline: 'nearest' } );
+	};
 
 	useEffect( () => {
 		if ( headerMenuToFocusRef.current ) {
@@ -314,6 +355,7 @@ function ViewPickerTable< Item >( {
 	return (
 		<>
 			<table
+				ref={ tableRef }
 				className={ clsx(
 					'dataviews-view-table',
 					'dataviews-view-picker-table',
@@ -330,7 +372,7 @@ function ViewPickerTable< Item >( {
 				aria-describedby={ tableNoticeId }
 				role={ isInfiniteScroll ? 'feed' : 'listbox' }
 			>
-				<thead role="presentation">
+				<thead role="presentation" ref={ tableHeaderRef }>
 					<tr
 						className="dataviews-view-table__row"
 						role="presentation"
@@ -412,7 +454,12 @@ function ViewPickerTable< Item >( {
 								key={ `group-${ groupName }` }
 								virtualFocus
 								orientation="vertical"
-								render={ <tbody role="group" /> }
+								render={
+									<tbody
+										role="group"
+										onFocus={ handleBodyFocus }
+									/>
+								}
 							>
 								<tr
 									className="dataviews-view-table__group-header-row"
@@ -461,6 +508,9 @@ function ViewPickerTable< Item >( {
 											selectionProps={ getSelectionProps(
 												id
 											) }
+											focusBodyWithoutScroll={
+												focusBodyWithoutScroll
+											}
 										/>
 									);
 								} ) }
@@ -469,7 +519,12 @@ function ViewPickerTable< Item >( {
 					)
 				) : (
 					<Composite
-						render={ <tbody role="presentation" /> }
+						render={
+							<tbody
+								role="presentation"
+								onFocus={ handleBodyFocus }
+							/>
+						}
 						virtualFocus
 						orientation="vertical"
 					>
@@ -497,6 +552,9 @@ function ViewPickerTable< Item >( {
 											id
 										) }
 										posinset={ posinset }
+										focusBodyWithoutScroll={
+											focusBodyWithoutScroll
+										}
 									/>
 								);
 							} ) }

@@ -7,6 +7,12 @@
 .dataviews-view-picker-table {
 	background-color: inherit;
 
+	// Tab focuses the body; arrow navigation scrolls individual rows.
+	tbody,
+	tbody tr {
+		scroll-margin-block-start: var(--wp-dataviews-picker-table-header-height, 0px);
+	}
+
 	// Constrain checkbox column to fixed width while other columns share remaining space.
 	.dataviews-view-table__checkbox-column {
 		// TODO: Replace with a `--wpds-dimension-size-*` token if 48px is added

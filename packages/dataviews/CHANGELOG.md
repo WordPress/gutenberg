@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   DataViewsPicker: Keep the focused row clear of the sticky column headings when entering or navigating the `pickerTable` layout with the keyboard ([#89035](https://github.com/WordPress/gutenberg/pull/89035)).
 -   DataViews: With infinite scroll, set each item's `aria-posinset` in the `list`, `table` and `activity` layouts to its position in the whole set, as the `grid` layout does. Before, these layouts numbered the loaded items from 1, so a view with a later `startPosition` gave screen readers the wrong position ([#88776](https://github.com/WordPress/gutenberg/pull/88776)).
 -   Field API: When a field's `format` sets a value of the wrong type, or a `weekStartsOn` or `decimals` outside its range, use the type's default for that value. Drop an invalid `weekStartsOn`, `decimals` or `time` from a field whose type has no default for it, such as a `text` field that uses the date control, so the control uses its own default. Before, the value replaced the default, so formatting the field's value or rendering its calendar or time control could throw ([#88921](https://github.com/WordPress/gutenberg/pull/88921)).
 -   Table layout: Keep column header buttons in the neutral color when the `@wordpress/components` stylesheet loads after the DataViews one ([#88473](https://github.com/WordPress/gutenberg/pull/88473)).
