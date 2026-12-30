@@ -11,12 +11,24 @@ import PlaceholderPreview from './placeholder/placeholder-preview';
 import { DEFAULT_BLOCK, PRIORITIZED_INSERTER_BLOCKS } from '../constants';
 import type { NavigationInnerBlocksProps } from '../types';
 
-export default function NavigationInnerBlocks( {
+type EntityBlockEditorResult = ReturnType< typeof useEntityBlockEditor >;
+
+// Passed only when the inner blocks are controlled by a `wp_navigation` post.
+interface InnerBlocksValueProps {
+	blocks?: EntityBlockEditorResult[ 0 ];
+	onInput?: EntityBlockEditorResult[ 1 ];
+	onChange?: EntityBlockEditorResult[ 2 ];
+}
+
+function NavigationInnerBlocksBase( {
 	clientId,
 	hasCustomPlaceholder,
 	orientation,
 	templateLock,
-}: NavigationInnerBlocksProps ) {
+	blocks,
+	onInput,
+	onChange,
+}: NavigationInnerBlocksProps & InnerBlocksValueProps ) {
 	const {
 		isImmediateParentOfSelectedBlock,
 		selectedBlockHasChildren,
@@ -47,11 +59,6 @@ export default function NavigationInnerBlocks( {
 		[ clientId ]
 	);
 
-	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
-		'postType',
-		'wp_navigation'
-	);
-
 	// When the block is selected itself or has a top level item selected that
 	// doesn't itself have children, show the standard appender. Else show no
 	// appender.
@@ -61,7 +68,14 @@ export default function NavigationInnerBlocks( {
 
 	const placeholder = useMemo( () => <PlaceholderPreview />, [] );
 
-	const hasMenuItems = !! blocks?.length;
+	// Controlled inner blocks are passed in as `blocks`. Uncontrolled inner
+	// blocks live in the block editor store like any other block's.
+	const uncontrolledBlockCount = useSelect(
+		( select ) =>
+			blocks ? 0 : select( blockEditorStore ).getBlockCount( clientId ),
+		[ blocks, clientId ]
+	);
+	const hasMenuItems = blocks ? !! blocks.length : !! uncontrolledBlockCount;
 
 	// If there is a `ref` attribute pointing to a `wp_navigation` but
 	// that menu has no **items** (i.e. empty) then show a placeholder.
@@ -103,4 +117,40 @@ export default function NavigationInnerBlocks( {
 	);
 
 	return <div { ...innerBlocksProps } />;
+}
+
+/**
+ * Inner blocks synced with the `wp_navigation` entity in the current
+ * `EntityProvider`.
+ *
+ * @param props Component props.
+ */
+export default function NavigationInnerBlocks(
+	props: NavigationInnerBlocksProps
+) {
+	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
+		'postType',
+		'wp_navigation'
+	);
+
+	return (
+		<NavigationInnerBlocksBase
+			{ ...props }
+			blocks={ blocks }
+			onInput={ onInput }
+			onChange={ onChange }
+		/>
+	);
+}
+
+/**
+ * Inner blocks that belong to the Navigation block itself and are saved in the
+ * post content, like any other block's inner blocks.
+ *
+ * @param props Component props.
+ */
+export function UncontrolledNavigationInnerBlocks(
+	props: NavigationInnerBlocksProps
+) {
+	return <NavigationInnerBlocksBase { ...props } />;
 }

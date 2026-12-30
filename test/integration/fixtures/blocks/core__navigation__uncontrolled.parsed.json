@@ -1,0 +1,26 @@
+[
+	{
+		"blockName": "core/navigation",
+		"attrs": {
+			"ref": 123,
+			"controlled": false
+		},
+		"innerBlocks": [
+			{
+				"blockName": "core/navigation-link",
+				"attrs": {
+					"label": "About",
+					"type": "page",
+					"id": 2,
+					"url": "https://example.com/about",
+					"kind": "post-type"
+				},
+				"innerBlocks": [],
+				"innerHTML": "",
+				"innerContent": []
+			}
+		],
+		"innerHTML": "\n\n",
+		"innerContent": [ "\n", null, "\n" ]
+	}
+]

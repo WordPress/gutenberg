@@ -43,7 +43,9 @@ import { useInstanceId } from '@wordpress/compose';
 import useNavigationMenu from '../use-navigation-menu';
 import Placeholder from './placeholder';
 import ResponsiveWrapper from './responsive-wrapper';
-import NavigationInnerBlocks from './inner-blocks';
+import NavigationInnerBlocks, {
+	UncontrolledNavigationInnerBlocks,
+} from './inner-blocks';
 import ReadOnlyNavigationInnerBlocks from './read-only-inner-blocks';
 import NavigationMenuNameControl from './navigation-menu-name-control';
 import getPermissionNotice from './get-permission-notice';
@@ -292,7 +294,11 @@ function Navigation( {
 		icon = 'handle',
 	} = attributes;
 
-	const ref = attributes.ref;
+	// When `controlled` is `false` the inner blocks are ordinary inner blocks
+	// saved in the post content. They are never synced with, or converted to,
+	// a `wp_navigation` post, and `ref` is ignored.
+	const isControlled = attributes.controlled !== false;
+	const ref = isControlled ? attributes.ref : undefined;
 	useLayoutCustomProperties( {
 		clientId,
 		layout: attributes.layout,
@@ -543,11 +549,13 @@ function Navigation( {
 	// - from an older version of navigation block added before the block used a wp_navigation entity.
 	// Consider this state as 'unsaved' and offer an uncontrolled version of inner blocks,
 	// that automatically saves the menu as an entity when changes are made to the inner blocks.
-	const hasUnsavedBlocks = hasUncontrolledInnerBlocks && ! isEntityAvailable;
+	const hasUnsavedBlocks =
+		isControlled && hasUncontrolledInnerBlocks && ! isEntityAvailable;
 
 	const navigationFallbackId = useSelect(
 		( select ) => {
 			if (
+				! isControlled ||
 				ref ||
 				hasUnsavedBlocks ||
 				canUserCreateNavigationMenus === undefined
@@ -571,15 +579,27 @@ function Navigation( {
 			// published menus ordered by date, newest first.
 			return navigationMenus?.[ 0 ]?.id ?? null;
 		},
-		[ ref, hasUnsavedBlocks, canUserCreateNavigationMenus, navigationMenus ]
+		[
+			isControlled,
+			ref,
+			hasUnsavedBlocks,
+			canUserCreateNavigationMenus,
+			navigationMenus,
+		]
 	);
 
 	useEffect( () => {
 		// If:
 		// - there is an existing menu, OR
 		// - there are existing (uncontrolled) inner blocks
+		// - the inner blocks are not controlled by a menu
 		// ...then don't request a fallback menu.
-		if ( ref || hasUnsavedBlocks || ! navigationFallbackId ) {
+		if (
+			! isControlled ||
+			ref ||
+			hasUnsavedBlocks ||
+			! navigationFallbackId
+		) {
 			return;
 		}
 
@@ -592,6 +612,7 @@ function Navigation( {
 		__unstableMarkNextChangeAsNotPersistent();
 		setRef( navigationFallbackId );
 	}, [
+		isControlled,
 		ref,
 		setRef,
 		hasUnsavedBlocks,
@@ -1019,6 +1040,49 @@ function Navigation( {
 	const isHiddenByDefault = 'always' === overlayMenu;
 	const isManageMenusButtonDisabled =
 		! hasManagePermissions || ! hasResolvedNavigationMenus;
+
+	if ( ! isControlled ) {
+		return (
+			<>
+				<MenuInspectorControls
+					clientId={ clientId }
+					isControlled={ false }
+					onCreateNew={ createUntitledEmptyNavigationMenu }
+					onSelectClassicMenu={ onSelectClassicMenu }
+					onSelectNavigationMenu={ onSelectNavigationMenu }
+					blockEditingMode={ blockEditingMode }
+				/>
+				{ blockEditingMode === 'default' && stylingInspectorControls }
+				{ blockEditingMode === 'contentOnly' && (
+					<NavigationAddPageButton clientId={ clientId } />
+				) }
+				<TagName { ...blockProps }>
+					<ResponsiveWrapper
+						id={ clientId }
+						onToggle={ setResponsiveMenuVisibility }
+						isOpen={ isResponsiveMenuOpen }
+						hasIcon={ hasIcon }
+						icon={ icon }
+						isResponsive={ isResponsive }
+						isHiddenByDefault={ isHiddenByDefault }
+						overlayBackgroundColor={ overlayBackgroundColor }
+						overlayTextColor={ overlayTextColor }
+						overlay={ overlay }
+						onNavigateToEntityRecord={ onNavigateToEntityRecord }
+					>
+						<UncontrolledNavigationInnerBlocks
+							clientId={ clientId }
+							hasCustomPlaceholder={ !! CustomPlaceholder }
+							templateLock={ templateLock }
+							orientation={
+								orientation as 'horizontal' | 'vertical'
+							}
+						/>
+					</ResponsiveWrapper>
+				</TagName>
+			</>
+		);
+	}
 
 	if ( hasUnsavedBlocks && ! isCreatingNavigationMenu ) {
 		return (

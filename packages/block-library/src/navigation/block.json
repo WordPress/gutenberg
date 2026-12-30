@@ -25,6 +25,10 @@
 		"ref": {
 			"type": "number"
 		},
+		"controlled": {
+			"type": "boolean",
+			"default": true
+		},
 		"textColor": {
 			"type": "string"
 		},

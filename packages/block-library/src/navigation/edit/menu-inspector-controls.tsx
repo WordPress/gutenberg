@@ -38,6 +38,7 @@ const MainContent = ( {
 	isNavigationMenuMissing,
 	onCreateNew,
 	expandRevision,
+	isControlled = true,
 }: MainContentProps ) => {
 	const hasChildren = useSelect(
 		( select ) => {
@@ -54,7 +55,31 @@ const MainContent = ( {
 		navigationMenu,
 		isNavigationMenuReadOnly,
 		canUserCreateNavigationMenus,
-	} = useNavigationMenu( currentMenuId! );
+	} = useNavigationMenu( isControlled ? currentMenuId! : undefined );
+
+	// Uncontrolled inner blocks are not tied to a `wp_navigation` post, so
+	// there is no menu to load, check permissions for, or describe.
+	if ( ! isControlled ) {
+		return (
+			<div className="wp-block-navigation__menu-inspector-controls">
+				{ ! hasChildren && (
+					<p className="wp-block-navigation__menu-inspector-controls__empty-message">
+						{ __( 'This Navigation block is empty.' ) }
+					</p>
+				) }
+				<PrivateListView
+					key={ `${ clientId }-${ expandRevision }` }
+					rootClientId={ clientId }
+					isExpanded
+					description={ __( 'Structure for Navigation block' ) }
+					showAppender
+					blockSettingsMenu={ LeafMoreMenu }
+					additionalBlockContent={ NavigationLinkUI }
+					onSelect={ openListViewContentPanel }
+				/>
+			</div>
+		);
+	}
 
 	if ( currentMenuId && isNavigationMenuMissing ) {
 		return (
@@ -123,6 +148,7 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 		onSelectNavigationMenu,
 		isManageMenusButtonDisabled,
 		blockEditingMode,
+		isControlled = true,
 	} = props;
 
 	const { isSelectionWithinCurrentSection } = useContext(
@@ -154,6 +180,7 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 						isManageMenusButtonDisabled={
 							isManageMenusButtonDisabled
 						}
+						isControlled={ isControlled }
 					/>
 					<MainContent
 						{ ...props }
@@ -172,7 +199,7 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 				opened={ isOpened }
 				onToggle={ handleToggle }
 			>
-				{ blockEditingMode === 'default' && (
+				{ isControlled && blockEditingMode === 'default' && (
 					<NavigationMenuSelector
 						currentMenuId={ currentMenuId }
 						onSelectClassicMenu={ onSelectClassicMenu }

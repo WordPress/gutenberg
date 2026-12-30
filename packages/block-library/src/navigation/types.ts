@@ -259,6 +259,7 @@ export interface ClassicMenuRecord {
 export interface NavigationMenuBlockAttributes {
 	[ key: string ]: unknown;
 	ref?: number;
+	controlled?: boolean;
 	textColor?: string;
 	customTextColor?: string;
 	rgbTextColor?: string;
@@ -418,10 +419,12 @@ export interface NavigationListViewHeaderProps {
 	onSelectNavigationMenu: ( menuId: number ) => void;
 	onCreateNew: () => Promise< unknown > | void;
 	isManageMenusButtonDisabled?: boolean;
+	isControlled?: boolean;
 }
 
 export interface MenuInspectorControlsProps {
 	clientId: string;
+	isControlled?: boolean;
 	createNavigationMenuIsSuccess?: boolean;
 	createNavigationMenuIsError?: boolean;
 	currentMenuId?: number | null;
@@ -554,6 +557,7 @@ export interface MainContentProps {
 	isNavigationMenuMissing?: boolean;
 	onCreateNew: () => Promise< unknown > | void;
 	expandRevision: () => void;
+	isControlled?: boolean;
 }
 
 export type GetEditedTemplatePartRecord = (

@@ -1,0 +1,31 @@
+[
+	{
+		"name": "core/navigation",
+		"isValid": true,
+		"attributes": {
+			"ref": 123,
+			"controlled": false,
+			"showSubmenuIcon": true,
+			"submenuVisibility": "hover",
+			"overlayMenu": "mobile",
+			"icon": "handle",
+			"hasIcon": true,
+			"maxNestingLevel": 5
+		},
+		"innerBlocks": [
+			{
+				"name": "core/navigation-link",
+				"isValid": true,
+				"attributes": {
+					"label": "About",
+					"type": "page",
+					"id": 2,
+					"opensInNewTab": false,
+					"url": "https://example.com/about",
+					"kind": "post-type"
+				},
+				"innerBlocks": []
+			}
+		]
+	}
+]
