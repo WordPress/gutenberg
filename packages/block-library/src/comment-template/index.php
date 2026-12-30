@@ -12,11 +12,13 @@
  *
  * @global int $comment_depth
  *
- * @param WP_Comment[] $comments The array of comments.
- * @param WP_Block     $block    Block instance.
+ * @param WP_Comment[]        $comments The array of comments.
+ * @param WP_Block            $block    Block instance.
+ * @param WP_Comment[][]|null $replies  Optional. Arrays of replies, keyed by the ID of their parent comment.
+ *                                      Default null, which reads the replies from each comment.
  * @return string
  */
-function block_core_comment_template_render_comments( $comments, $block ) {
+function block_core_comment_template_render_comments( $comments, $block, $replies = null ) {
 	global $comment_depth;
 	$thread_comments       = get_option( 'thread_comments' );
 	$thread_comments_depth = get_option( 'thread_comments_depth' );
@@ -51,7 +53,11 @@ function block_core_comment_template_render_comments( $comments, $block ) {
 
 		remove_filter( 'render_block_context', $filter_block_context, 1 );
 
-		$children = $comment->get_children();
+		if ( null === $replies ) {
+			$children = $comment->get_children();
+		} else {
+			$children = $replies[ $comment_id ] ?? array();
+		}
 
 		/*
 		 * We need to create the CSS classes BEFORE recursing into the children.
@@ -71,14 +77,16 @@ function block_core_comment_template_render_comments( $comments, $block ) {
 				++$comment_depth;
 				$inner_content  = block_core_comment_template_render_comments(
 					$children,
-					$block
+					$block,
+					$replies
 				);
 				$block_content .= sprintf( '<ol>%1$s</ol>', $inner_content );
 				--$comment_depth;
 			} else {
 				$block_content .= block_core_comment_template_render_comments(
 					$children,
-					$block
+					$block,
+					$replies
 				);
 			}
 		}
@@ -124,14 +132,45 @@ function render_block_core_comment_template( $attributes, $content, $block ) {
 		$comments = array_reverse( $comments );
 	}
 
-	/*
-	 * The comments are in display order. When comments are threaded, replies
-	 * are not in the array, but are available from their parent comment.
-	 */
+	$thread_comments = get_option( 'thread_comments' );
+
+	// As in `comments_template()`, the filter receives a flat array in which
+	// each top-level comment is followed by its replies.
+	if ( $thread_comments ) {
+		$comments_flat = array();
+		foreach ( $comments as $comment ) {
+			$comments_flat[] = $comment;
+			foreach ( $comment->get_children( array( 'format' => 'flat' ) ) as $reply ) {
+				$comments_flat[] = $reply;
+			}
+		}
+		$comments = $comments_flat;
+	}
+
 	/** This filter is documented in wp-includes/comment-template.php */
 	$comments = apply_filters( 'comments_array', $comments, (int) $block->context['postId'] );
 	if ( empty( $comments ) ) {
 		return '';
+	}
+
+	// Rebuild the threads from the filtered comments.
+	$replies = array();
+	if ( $thread_comments ) {
+		$comment_ids = array_flip( wp_list_pluck( $comments, 'comment_ID' ) );
+		$top_level   = array();
+		$orphans     = array();
+		foreach ( $comments as $comment ) {
+			if ( empty( $comment->comment_parent ) ) {
+				$top_level[] = $comment;
+			} elseif ( isset( $comment_ids[ $comment->comment_parent ] ) ) {
+				$replies[ $comment->comment_parent ][] = $comment;
+			} else {
+				$orphans[] = $comment;
+			}
+		}
+
+		// Replies whose parent was removed go last, so that they aren't lost.
+		$comments = array_merge( $top_level, $orphans );
 	}
 
 	$wrapper_attributes = get_block_wrapper_attributes();
@@ -139,7 +178,7 @@ function render_block_core_comment_template( $attributes, $content, $block ) {
 	return sprintf(
 		'<ol %1$s>%2$s</ol>',
 		$wrapper_attributes,
-		block_core_comment_template_render_comments( $comments, $block )
+		block_core_comment_template_render_comments( $comments, $block, $replies )
 	);
 }
 
