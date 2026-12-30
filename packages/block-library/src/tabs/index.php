@@ -45,6 +45,48 @@ function block_core_tabs_generate_tabs_list( array $innerblocks = array(), strin
 }
 
 /**
+ * Returns the index of the default tab of a tabs block.
+ *
+ * Uses the first tab panel with `isDefault`, then the legacy `activeTabIndex`
+ * attribute, which blocks never opened in the editor may still have, then the
+ * first tab.
+ *
+ * @since 7.3.0
+ *
+ * @param array $parsed_block The parsed tabs block.
+ * @param int   $tab_count    Number of tabs.
+ *
+ * @return int Index of the default tab.
+ */
+function block_core_tabs_get_default_tab_index( array $parsed_block, int $tab_count ): int {
+	foreach ( $parsed_block['innerBlocks'] ?? array() as $inner_block ) {
+		if ( 'core/tab-panels' !== ( $inner_block['blockName'] ?? '' ) ) {
+			continue;
+		}
+
+		$tab_index = 0;
+		foreach ( $inner_block['innerBlocks'] ?? array() as $tab_block ) {
+			if ( 'core/tab-panel' !== ( $tab_block['blockName'] ?? '' ) ) {
+				continue;
+			}
+
+			if ( true === ( $tab_block['attrs']['isDefault'] ?? false ) ) {
+				return $tab_index;
+			}
+			++$tab_index;
+		}
+		break;
+	}
+
+	$legacy_index = $parsed_block['attrs']['activeTabIndex'] ?? 0;
+	if ( is_int( $legacy_index ) && $legacy_index >= 0 && $legacy_index < $tab_count ) {
+		return $legacy_index;
+	}
+
+	return 0;
+}
+
+/**
  * Filter to provide tabs list context to core/tabs and core/tab-list blocks.
  * It is more performant to do this here, once, rather than in the tabs render and tabs context filters.
  * In this way core/tabs is both a provider and a consumer of the core/tabs-list context.
@@ -103,12 +145,7 @@ function block_core_tabs_render_block_callback( array $attributes, string $conte
 	$tabs_list = $block->context['core/tabs-list'] ?? array();
 	$tabs_id   = $block->context['core/tabs-id'] ?? null;
 
-	// A default tab index can be left past the last tab, for example after
-	// the default tab was removed. Fall back to the first tab so that a panel
-	// is still shown.
-	$active_tab_index = isset( $attributes['activeTabIndex'], $tabs_list[ $attributes['activeTabIndex'] ] )
-		? $attributes['activeTabIndex']
-		: 0;
+	$active_tab_index = block_core_tabs_get_default_tab_index( $block->parsed_block, count( $tabs_list ) );
 
 	if ( empty( $tabs_id ) ) {
 		// If malformed tabs, return early to avoid errors.

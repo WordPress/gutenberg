@@ -7,6 +7,7 @@ import {
 	BlockVerticalAlignmentControl,
 	useInnerBlocksProps,
 	InspectorControls,
+	MediaReplaceFlow,
 	useBlockProps,
 	__experimentalImageURLInputUI as ImageURLInputUI,
 	store as blockEditorStore,
@@ -359,6 +360,28 @@ function MediaTextEdit( {
 		createErrorNotice( message, { type: 'snackbar' } );
 	};
 
+	/*
+	 * Rendered here, not in `MediaContainer`, whose parent element changes
+	 * between the placeholder and the media. React would remount it there,
+	 * losing focus when media is added or reset.
+	 */
+	const toolbarMediaUrl =
+		useFeaturedImage && featuredImageURL ? featuredImageURL : mediaUrl;
+	const mediaToolbar = (
+		<BlockControls group="other">
+			<MediaReplaceFlow
+				mediaId={ mediaId }
+				mediaURL={ toolbarMediaUrl }
+				allowedTypes={ ALLOWED_MEDIA_TYPES }
+				onSelect={ onSelectMedia }
+				onToggleFeaturedImage={ toggleUseFeaturedImage }
+				useFeaturedImage={ useFeaturedImage }
+				name={ toolbarMediaUrl ? __( 'Replace' ) : __( 'Add media' ) }
+				onReset={ () => onSelectMedia( undefined ) }
+			/>
+		</BlockControls>
+	);
+
 	const mediaInspectorPanel = isSelected ? (
 		<InspectorControls group="content">
 			<ToolsPanel
@@ -542,6 +565,7 @@ function MediaTextEdit( {
 
 	return (
 		<>
+			{ mediaToolbar }
 			{ mediaInspectorPanel }
 			<InspectorControls>{ mediaTextGeneralSettings }</InspectorControls>
 			<BlockControls group="block">

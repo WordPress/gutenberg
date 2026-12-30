@@ -375,6 +375,40 @@ test.describe( 'undo across containers of different entities', () => {
 		expect( selected ).toBe( 'Part A text' );
 	} );
 
+	test( 'keeps typing in the container an undo returns the caret to', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await insertParts( { admin, editor } );
+		const partA = editor.canvas.getByText( 'Part A text' );
+
+		// A block overlay covers an unselected Template Part, so the container
+		// is clicked before the paragraph inside it.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part A' } )
+			.click();
+		await partA.click();
+		await pageUtils.pressKeys( 'End' );
+		await page.keyboard.type( '-a' );
+		await expect( partA ).toHaveText( 'Part A text-a' );
+
+		// Inserting at the root moves the caret out of the container.
+		await editor.insertBlock( { name: 'core/separator' } );
+
+		// The number of undo levels the two edits produce is not fixed.
+		await expect( async () => {
+			await pageUtils.pressKeys( 'primary+z' );
+			await expect( partA ).toHaveText( 'Part A text', {
+				timeout: 1000,
+			} );
+		} ).toPass();
+
+		await page.keyboard.type( '!' );
+		await expect( partA ).toHaveText( 'Part A text!' );
+	} );
+
 	test( 'undoes typing in each container in the reverse order', async ( {
 		admin,
 		editor,

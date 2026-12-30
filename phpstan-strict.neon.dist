@@ -33,7 +33,6 @@ parameters:
 	#
 	# Before adding a path, fix the errors this analysis reports in it, or baseline those that cannot be fixed yet.
 	paths!:
-		- lib/compat/wordpress-7.1/block-comments.php
 		- lib/compat/wordpress-7.3
 		- lib/experimental/knowledge/class-gutenberg-knowledge-post-type.php
 		- packages/block-library/src/video

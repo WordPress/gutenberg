@@ -2,6 +2,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { tabs as icon } from '@wordpress/icons';
 import type { BlockConfiguration } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
+import deprecated from './deprecated';
 import edit from './edit';
 import save from './save';
 import blockJson from './block.json';
@@ -61,6 +62,7 @@ export const settings: BlockModule< TabsAttributes >[ 'settings' ] = {
 	template: TEMPLATE,
 	edit,
 	save,
+	deprecated,
 };
 
 export const init = () =>
