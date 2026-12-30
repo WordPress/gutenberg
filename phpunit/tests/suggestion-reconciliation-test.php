@@ -670,6 +670,73 @@ class Tests_Suggestion_Reconciliation extends WP_UnitTestCase {
 		$this->assertSame( '', $this->status_of( $note_id ) );
 	}
 
+	/**
+	 * Trashes a suggestion with one reply over REST.
+	 *
+	 * @param bool   $guarded      Whether the request asks to spare a replied note.
+	 * @param string $reply_status Comment status of the reply.
+	 * @return array{0: int, 1: WP_REST_Response} Note ID, response.
+	 */
+	private function trash_replied_suggestion( bool $guarded, string $reply_status ): array {
+		$post_id = $this->create_post( '' );
+		$note_id = $this->create_note( $post_id, $this->inline_op() );
+		self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $post_id,
+				'comment_type'     => 'note',
+				'comment_approved' => $reply_status,
+				'comment_parent'   => $note_id,
+				'user_id'          => self::$editor_id,
+			)
+		);
+		$request = new WP_REST_Request( 'PUT', '/wp/v2/comments/' . $note_id );
+		$params  = array( 'status' => 'trash' );
+		if ( $guarded ) {
+			$params['unless_replied'] = true;
+		}
+		$request->set_body_params( $params );
+		return array( $note_id, rest_get_server()->dispatch( $request ) );
+	}
+
+	/**
+	 * @dataProvider data_reply_statuses
+	 *
+	 * @param string $reply_status Comment status of the reply.
+	 */
+	public function test_rest_spares_a_replied_suggestion_when_asked( string $reply_status ): void {
+		list( $note_id, $response ) = $this->trash_replied_suggestion( true, $reply_status );
+		$data                       = $response->get_data();
+
+		$this->assertSame( 409, $response->get_status() );
+		$this->assertIsArray( $data );
+		$this->assertSame( 'rest_suggestion_has_replies', $data['code'] );
+		$this->assertSame( 'unapproved', wp_get_comment_status( $note_id ) );
+	}
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public function data_reply_statuses(): array {
+		return array(
+			'an open reply'     => array( '0' ),
+			'a resolved thread' => array( '1' ),
+		);
+	}
+
+	public function test_rest_trashes_a_replied_suggestion_by_default(): void {
+		list( $note_id, $response ) = $this->trash_replied_suggestion( false, '0' );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'trash', wp_get_comment_status( $note_id ) );
+	}
+
+	public function test_rest_trashes_a_suggestion_whose_reply_is_trashed(): void {
+		list( $note_id, $response ) = $this->trash_replied_suggestion( true, 'trash' );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'trash', wp_get_comment_status( $note_id ) );
+	}
+
 	public function test_rest_cannot_write_provenance() {
 		$post_id = $this->create_post( '' );
 		$note_id = $this->create_note( $post_id, $this->inline_op() );
