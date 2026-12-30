@@ -53,6 +53,7 @@ function AutoRegisterControls( {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const blockContext = useContext( BlockContext );
+	const blocksSelectors = useSelect( blocksStore );
 
 	const attributes = useSelect(
 		( select ) => {
@@ -104,9 +105,18 @@ function AutoRegisterControls( {
 	}
 
 	// The editor can't tell whether a bound value is at its default, so
-	// bound attributes are left out of reset.
-	const isBound = ( attributeName: string ) =>
-		!! attributes?.metadata?.bindings?.[ attributeName ];
+	// bound attributes are left out of reset. A binding to an unregistered
+	// source is skipped like in the values above, so the control edits and
+	// resets the block's own value.
+	const isBound = ( attributeName: string ) => {
+		const binding = attributes?.metadata?.bindings?.[ attributeName ];
+		return (
+			!! binding &&
+			!! unlock( blocksSelectors ).getBlockBindingsSource(
+				binding.source
+			)
+		);
+	};
 
 	return (
 		<InspectorControls>
