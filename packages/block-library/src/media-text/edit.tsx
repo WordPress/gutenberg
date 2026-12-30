@@ -30,7 +30,10 @@ import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { getFilename } from '@wordpress/url';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { getMediaAspectRatioProps } from './aspect-ratio';
+import {
+	getMediaAspectRatioProps,
+	isMediaAspectRatioAware as getIsMediaAspectRatioAware,
+} from './aspect-ratio';
 import MediaContainer from './media-container';
 import {
 	ALLOWED_MEDIA_TYPES,
@@ -218,7 +221,6 @@ function MediaTextEdit( {
 		mediaUrl,
 		mediaWidth,
 		mediaSizeSlug,
-		isAspectRatioAware,
 		rel,
 		style: blockStyle,
 		verticalAlignment,
@@ -234,13 +236,13 @@ function MediaTextEdit( {
 	const isImageFill = !! imageFill && ! hasAspectRatio;
 	// A ratio from Global Styles only reaches media marked aspect ratio aware,
 	// so the focal point is kept on that media too, ready for when it applies.
-	const isMediaAspectRatioAware = !! isAspectRatioAware || hasAspectRatio;
+	const isMediaAspectRatioAware = getIsMediaAspectRatioAware( attributes );
 	// Global Styles can set a ratio for the block type or for a style variation
 	// applied to the block. Only then is the media cropped without a ratio on
 	// the block, so only then does the focal point picker apply. The picker is
 	// in the inspector, so the cascade is only resolved for the selected block.
 	const { value: inheritedStyle } = useResolvedStyle(
-		isSelected && isAspectRatioAware && ! hasAspectRatio ? name : null,
+		isSelected && isMediaAspectRatioAware && ! hasAspectRatio ? name : null,
 		className
 	);
 	const inheritedAspectRatio = inheritedStyle?.dimensions?.aspectRatio;
@@ -248,7 +250,8 @@ function MediaTextEdit( {
 		!! inheritedAspectRatio &&
 		`${ inheritedAspectRatio }`.trim().toLowerCase() !== 'auto';
 	const isMediaCropped =
-		hasAspectRatio || ( !! isAspectRatioAware && hasInheritedAspectRatio );
+		hasAspectRatio ||
+		( isMediaAspectRatioAware && hasInheritedAspectRatio );
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',

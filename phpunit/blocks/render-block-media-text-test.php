@@ -255,7 +255,10 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 		$rendered                 = gutenberg_render_block_core_media_text( $attributes, $content );
 		$this->assertStringContainsString( 'object-position:25% 75%', $rendered );
 
-		// The default ratio adds nothing.
+		// "Original" adds nothing. The block is saved without the
+		// `is-aspect-ratio-aware` class, so a ratio from Global Styles is not
+		// applied either.
+		$content    = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
 		$attributes = array(
 			'useFeaturedImage' => true,
 			'style'            => array(
@@ -265,10 +268,7 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 			),
 		);
 		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
-		// Note `is-aspect-ratio-aware` on the wrapper contains "aspect-ratio",
-		// so match on the declaration and the media class instead.
-		$this->assertStringNotContainsString( 'aspect-ratio:', $rendered );
-		$this->assertStringNotContainsString( 'has-aspect-ratio', $rendered );
+		$this->assertStringNotContainsString( 'aspect-ratio', $rendered );
 	}
 
 	/**

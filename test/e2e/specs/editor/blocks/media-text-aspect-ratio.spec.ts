@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { FrameLocator, Page } from '@playwright/test';
 import {
 	test,
@@ -7,6 +8,11 @@ import {
 
 const IMAGE_SRC =
 	'data:image/jpeg;base64,/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=';
+
+const TEST_IMAGE_PATH = path.join(
+	'./assets',
+	'1024x768_e2e_test_image_size.jpeg'
+);
 
 // Markup as saved before the aspect ratio support, without the flag or the
 // `is-aspect-ratio-aware` class.
@@ -70,6 +76,7 @@ test.describe( 'Media & Text aspect ratio', () => {
 	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.resetThemeGlobalStyles();
 		await requestUtils.deleteAllPosts();
+		await requestUtils.deleteAllMedia();
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -295,6 +302,143 @@ test.describe( 'Media & Text aspect ratio', () => {
 			await expect( video ).toHaveCSS( 'object-fit', 'cover' );
 			await video.evaluate( ( element ) => element.requestFullscreen() );
 			await expect( video ).toHaveCSS( 'object-fit', 'contain' );
+		} );
+	} );
+
+	test.describe( '"Original" ratio', () => {
+		const ORIGINAL_STYLE = { dimensions: { aspectRatio: 'auto' } };
+
+		test( 'keeps the proportions of a lazy loaded image', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			const media = await requestUtils.uploadMedia( TEST_IMAGE_PATH );
+
+			await admin.createNewPost();
+			// WordPress only lazy loads images after the first few.
+			for ( let i = 1; i <= 5; i++ ) {
+				await editor.insertBlock( {
+					name: 'core/media-text',
+					attributes: {
+						mediaType: 'image',
+						mediaId: media.id,
+						mediaUrl: media.source_url,
+						mediaAlt: `image-${ i }`,
+						style: ORIGINAL_STYLE,
+					},
+				} );
+			}
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const image = page.getByRole( 'img', { name: 'image-5' } );
+			await image.scrollIntoViewIfNeeded();
+			await expect( image ).toHaveAttribute( 'loading', 'lazy' );
+			await expect( image ).toHaveAttribute( 'sizes', /^auto/ );
+
+			const { boxRatio } = await computedStyles( page, 'image-5' );
+			expect( boxRatio ).toBeCloseTo( 1024 / 768, 1 );
+		} );
+
+		test( 'overrides a Global Styles ratio on a featured image', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			await setGlobalStylesAspectRatio( requestUtils );
+			const media = await requestUtils.uploadMedia( TEST_IMAGE_PATH );
+			await requestUtils.rest( {
+				method: 'POST',
+				path: `/wp/v2/media/${ media.id }`,
+				data: { alt_text: 'featured' },
+			} );
+			const post = await requestUtils.createPost( {
+				title: 'Original ratio on a featured image',
+				status: 'publish',
+				date_gmt: new Date().toISOString(),
+			} );
+			await requestUtils.rest( {
+				method: 'POST',
+				path: `/wp/v2/posts/${ post.id }`,
+				data: { featured_media: media.id },
+			} );
+
+			await admin.editPost( post.id );
+			await editor.insertBlock( {
+				name: 'core/media-text',
+				attributes: {
+					mediaType: 'image',
+					useFeaturedImage: true,
+					style: ORIGINAL_STYLE,
+				},
+			} );
+
+			// The editor and the front end render the featured image separately.
+			await test.step( 'in the editor', async () => {
+				await expect
+					.poll( () => computedStyles( editor.canvas, 'featured' ) )
+					.toMatchObject( {
+						objectFit: 'fill',
+						boxRatio: expect.closeTo( 1024 / 768, 1 ),
+					} );
+			} );
+
+			await test.step( 'on the front end', async () => {
+				await requestUtils.rest( {
+					method: 'POST',
+					path: `/wp/v2/posts/${ post.id }`,
+					data: { content: await editor.getEditedPostContent() },
+				} );
+				await page.goto( post.link );
+				await expect
+					.poll( () => computedStyles( page, 'featured' ) )
+					.toMatchObject( {
+						objectFit: 'fill',
+						boxRatio: expect.closeTo( 1024 / 768, 1 ),
+					} );
+			} );
+		} );
+
+		test( 'keeps a ratio set for mobile only', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			const media = await requestUtils.uploadMedia( TEST_IMAGE_PATH );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/media-text',
+				attributes: {
+					mediaType: 'image',
+					mediaId: media.id,
+					mediaUrl: media.source_url,
+					mediaAlt: 'mobile-ratio',
+					style: {
+						...ORIGINAL_STYLE,
+						'@mobile': { dimensions: { aspectRatio: '1' } },
+					},
+				},
+			} );
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			await expect
+				.poll(
+					async () =>
+						( await computedStyles( page, 'mobile-ratio' ) )
+							.boxRatio
+				)
+				.toBeCloseTo( 1024 / 768, 1 );
+
+			await page.setViewportSize( { width: 375, height: 800 } );
+			const mobile = await computedStyles( page, 'mobile-ratio' );
+			expect( mobile.objectFit ).toBe( 'cover' );
+			expect( mobile.boxRatio ).toBeCloseTo( 1, 1 );
 		} );
 	} );
 

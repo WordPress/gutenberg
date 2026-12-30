@@ -2,7 +2,10 @@ import clsx from 'clsx';
 import { useInnerBlocksProps, useBlockProps } from '@wordpress/block-editor';
 import type { BlockSaveProps } from '@wordpress/blocks';
 import { imageFillStyles } from './image-fill';
-import { getMediaAspectRatioProps } from './aspect-ratio';
+import {
+	getMediaAspectRatioProps,
+	isMediaAspectRatioAware as getIsMediaAspectRatioAware,
+} from './aspect-ratio';
 import { DEFAULT_MEDIA_SIZE_SLUG } from './constants';
 import type { MediaTextAttributes } from './types';
 
@@ -13,7 +16,6 @@ export default function save( {
 	attributes,
 }: BlockSaveProps< MediaTextAttributes > ) {
 	const {
-		isAspectRatioAware,
 		isStackedOnMobile,
 		mediaAlt,
 		mediaPosition,
@@ -51,8 +53,7 @@ export default function save( {
 		: dimensionsProps.style;
 	// The media is cropped whenever it is aspect ratio aware, as the ratio can
 	// also come from Global Styles, so the focal point applies then too.
-	const isMediaAspectRatioAware =
-		!! isAspectRatioAware || !! dimensionsProps.className;
+	const isMediaAspectRatioAware = getIsMediaAspectRatioAware( attributes );
 	if ( ! isImageFill && isMediaAspectRatioAware && focalPoint ) {
 		mediaStyles = {
 			...dimensionsProps.style,
