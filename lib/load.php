@@ -128,6 +128,7 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-marker-processor.php';
 	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-block-scanner.php';
 	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-content.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-outcome.php';
 	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-reconciler.php';
 	require __DIR__ . '/experimental/suggestion-mode/suggestion-reconciliation.php';
 

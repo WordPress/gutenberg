@@ -61,6 +61,8 @@ export interface SuggestionNote {
 	payload: SuggestionPayload | null;
 	/** The user who decided it, or 0. */
 	decidedBy: number;
+	/** Whether the saved post holds the opposite of the decision. */
+	isMismatched: boolean;
 	/** Whether the last save left its proposals in the post content. */
 	extractionSkipped: boolean;
 }
@@ -278,6 +280,7 @@ export function getSuggestionNote(
 			awaitingDecision: isOpen && isPendingStatus( status ),
 			payload: readPayload( record ),
 			decidedBy: Number( record.meta?._wp_suggestion_decided_by ) || 0,
+			isMismatched: record.meta?._wp_suggestion_mismatch === true,
 			extractionSkipped:
 				record.meta?._wp_suggestion_extraction_skipped === true,
 		};

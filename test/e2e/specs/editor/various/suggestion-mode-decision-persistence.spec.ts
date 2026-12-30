@@ -799,6 +799,54 @@ test.describe( 'Suggestion mode decisions are provisional until the post is save
 		}
 	} );
 
+	test( 'a save that holds the opposite of the decision keeps the note open', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const postId = await suggestAddition( { editor, page } );
+		await switchIntent( page, 'Editing' );
+		await decideSuggestion( page, 'Accept' );
+		const readNote = async () => {
+			const [ note ]: any[] = await requestUtils.rest( {
+				path: '/wp/v2/comments',
+				params: {
+					post: postId,
+					type: 'note',
+					status: 'all',
+					context: 'edit',
+				},
+			} );
+			return note;
+		};
+		// Another reviewer rejects it, before this editor saves.
+		await requestUtils.rest( {
+			method: 'PUT',
+			path: `/wp/v2/comments/${ ( await readNote() ).id }`,
+			data: { meta: { _wp_suggestion_status: 'rejected-unsaved' } },
+		} );
+
+		await editor.saveDraft();
+
+		const sidebar = await openNotesSidebar( page );
+		await expect(
+			sidebar.getByText( 'Rejected, but the saved post has the change.' )
+		).toBeVisible();
+		const note = await readNote();
+		expect( note.status ).toBe( 'hold' );
+		expect( note.meta._wp_suggestion_status ).toBe( 'rejected-unsaved' );
+
+		// Bringing the post in line settles it.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.fill( 'Hello' );
+		await editor.saveDraft();
+
+		await expect
+			.poll( async () => ( await readNote() ).meta._wp_suggestion_status )
+			.toBe( 'rejected' );
+	} );
+
 	test( 'the sidebar filter lists accepted and rejected suggestions', async ( {
 		editor,
 		page,
