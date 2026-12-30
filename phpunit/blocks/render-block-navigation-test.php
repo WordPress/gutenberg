@@ -631,4 +631,31 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Link in a page', $html );
 		$this->assertStringNotContainsString( 'aria-label="Page as menu"', $html );
 	}
+
+	/**
+	 * @dataProvider data_typography_attributes
+	 *
+	 * @covers ::gutenberg_block_core_navigation_typographic_presets_backcompatibility
+	 *
+	 * @param string $attribute Typography attribute name.
+	 */
+	public function test_typographic_presets_backcompatibility_ignores_non_string_values( $attribute ) {
+		$parsed_block = parse_blocks( '<!-- wp:navigation {"style":{"typography":{"' . $attribute . '":{"a":"b"}}}} /-->' )[0];
+
+		$this->assertSame( $parsed_block, gutenberg_block_core_navigation_typographic_presets_backcompatibility( $parsed_block ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public static function data_typography_attributes() {
+		return array(
+			'fontStyle'      => array( 'fontStyle' ),
+			'fontWeight'     => array( 'fontWeight' ),
+			'textDecoration' => array( 'textDecoration' ),
+			'textTransform'  => array( 'textTransform' ),
+		);
+	}
 }
