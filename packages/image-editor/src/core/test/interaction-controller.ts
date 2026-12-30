@@ -558,6 +558,32 @@ describe( 'InteractionController', () => {
 			);
 		} );
 
+		it( 'uses wheel speed for a scroll right after a pinch', () => {
+			const { controller } = createController( makeState( { zoom: 2 } ) );
+			controller.handleWheel(
+				createWheelEvent( { ctrlKey: true, deltaY: -10 } )
+			);
+			controller.handleWheel( createWheelEvent( { deltaY: -100 } ) );
+
+			expect( actionMocks.setZoom ).toHaveBeenLastCalledWith(
+				expect.closeTo( 2 * Math.exp( 100 * DEFAULT_WHEEL_ZOOM_SPEED ) )
+			);
+		} );
+
+		it( 'keeps wheel speed when a Ctrl+wheel scroll slows below the pinch threshold', () => {
+			const { controller } = createController( makeState( { zoom: 2 } ) );
+			controller.handleWheel(
+				createWheelEvent( { ctrlKey: true, deltaY: -100 } )
+			);
+			controller.handleWheel(
+				createWheelEvent( { ctrlKey: true, deltaY: -30 } )
+			);
+
+			expect( actionMocks.setZoom ).toHaveBeenLastCalledWith(
+				expect.closeTo( 2 * Math.exp( 30 * DEFAULT_WHEEL_ZOOM_SPEED ) )
+			);
+		} );
+
 		it.each( [ -120, -100, -50, 50, 100, 120 ] )(
 			'makes the same step with and without Ctrl for a mouse wheel deltaY of %d',
 			( deltaY ) => {
