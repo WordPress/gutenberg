@@ -24,7 +24,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { media as icon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
 import { ALLOWED_MEDIA_TYPES } from './constants';
-import type { MediaContainerProps, MediaTextMedia } from './types';
+import type { MediaContainerProps } from './types';
 
 /**
  * Constants
