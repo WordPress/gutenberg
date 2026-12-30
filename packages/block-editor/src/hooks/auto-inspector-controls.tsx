@@ -103,6 +103,11 @@ function AutoRegisterControls( {
 		return null;
 	}
 
+	// The editor can't tell whether a bound value is at its default, so
+	// bound attributes are left out of reset.
+	const isBound = ( attributeName: string ) =>
+		!! attributes?.metadata?.bindings?.[ attributeName ];
+
 	return (
 		<InspectorControls>
 			<ToolsPanel
@@ -110,10 +115,13 @@ function AutoRegisterControls( {
 				resetAll={ () => {
 					setAttributes(
 						Object.fromEntries(
-							fields.map( ( field ) => [
-								field.id,
-								blockType?.attributes?.[ field.id ]?.default,
-							] )
+							fields
+								.filter( ( field ) => ! isBound( field.id ) )
+								.map( ( field ) => [
+									field.id,
+									blockType?.attributes?.[ field.id ]
+										?.default,
+								] )
 						)
 					);
 				} }
@@ -124,8 +132,9 @@ function AutoRegisterControls( {
 						key={ field.id }
 						label={ field.label ?? field.id }
 						hasValue={ () =>
+							! isBound( field.id ) &&
 							attributes?.[ field.id ] !==
-							blockType?.attributes?.[ field.id ]?.default
+								blockType?.attributes?.[ field.id ]?.default
 						}
 						isShownByDefault
 						onDeselect={ () =>
