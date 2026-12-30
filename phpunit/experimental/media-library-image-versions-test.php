@@ -5,7 +5,7 @@
  * @package gutenberg
  */
 
-require_once dirname( __DIR__ ) . '/lib/experimental/media-library/image-versions.php';
+require_once dirname( __DIR__, 2 ) . '/lib/experimental/media-library/image-versions.php';
 
 /**
  * @group media
