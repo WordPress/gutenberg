@@ -446,6 +446,28 @@ class Tests_Suggestion_Reconciliation extends WP_UnitTestCase {
 		$this->assertFalse( $off );
 	}
 
+	public function test_a_final_status_that_was_not_stored_is_not_announced(): void {
+		$post_id = $this->create_post( '' );
+		$note_id = $this->create_note( $post_id, $this->inline_op(), 'applied-unsaved' );
+		$this->set_content( $post_id, $this->paragraph( 'Hello ' . $this->mark( $note_id, 'add', 'world' ) ) );
+		$fired = did_action( 'gutenberg_suggestion_finalized' );
+		$fail  = static function ( $check, $object_id, $meta_key, $value ) {
+			return '_wp_suggestion_status' === $meta_key && 'applied' === $value ? false : $check;
+		};
+
+		add_filter( 'update_comment_metadata', $fail, 10, 4 );
+		$this->set_content( $post_id, $this->paragraph( 'Hello world' ) );
+		remove_filter( 'update_comment_metadata', $fail, 10 );
+
+		$this->assertSame( 'applied-unsaved', $this->status_of( $note_id ) );
+		$this->assertSame( 'unapproved', $this->comment_status_of( $note_id ) );
+		$this->assertSame( $fired, did_action( 'gutenberg_suggestion_finalized' ) );
+
+		$this->set_content( $post_id, $this->paragraph( 'Hello world!' ) );
+		$this->assertSame( 'applied', $this->status_of( $note_id ), 'The next save makes it final.' );
+		$this->assertSame( $fired + 1, did_action( 'gutenberg_suggestion_finalized' ) );
+	}
+
 	public function test_finalizing_fires_an_action_per_note(): void {
 		$post_id = $this->create_post( '' );
 		$note_id = $this->create_note( $post_id, $this->inline_op(), 'applied-unsaved' );

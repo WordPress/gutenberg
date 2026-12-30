@@ -400,6 +400,116 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		return '<!-- wp:paragraph {"metadata":{"suggestion":{"type":"pending-move","fromIndex":1,"commentId":' . $note_id . '},"noteId":[' . $note_id . "]}} -->\n<p>{$text}</p>\n<!-- /wp:paragraph -->";
 	}
 
+	/**
+	 * Makes writes of one meta key fail while a callback runs.
+	 *
+	 * @param string   $type     Meta type.
+	 * @param string   $key      Meta key.
+	 * @param callable $callback Callback.
+	 */
+	private function with_failing_meta( string $type, string $key, callable $callback ): void {
+		$fail = static function ( $check, $object_id, $meta_key ) use ( $key ) {
+			return $key === $meta_key ? false : $check;
+		};
+		add_filter( "add_{$type}_metadata", $fail, 10, 3 );
+		add_filter( "update_{$type}_metadata", $fail, 10, 3 );
+		$callback();
+		remove_filter( "add_{$type}_metadata", $fail, 10 );
+		remove_filter( "update_{$type}_metadata", $fail, 10 );
+	}
+
+	/**
+	 * Every kind of proposal, next to an addition of another note.
+	 *
+	 * @return array<string, array{list<array<string, mixed>>, string, string}>
+	 */
+	public function data_proposals(): array {
+		return array(
+			'addition'   => array(
+				array(
+					array(
+						'type'           => 'inline-suggestion',
+						'attribute'      => 'content',
+						'suggestionType' => 'add',
+					),
+				),
+				'<!-- wp:paragraph -->' . "\n" . '<p>One <mark data-suggestion-id="%1$d" data-suggestion-type="add" class="wp-suggestion-add">proposed</mark></p>' . "\n<!-- /wp:paragraph -->",
+				'>proposed</mark>',
+			),
+			'block'      => array(
+				array( array( 'type' => 'block-insert-after' ) ),
+				'<!-- wp:paragraph {"metadata":{"suggestion":{"type":"pending-insert","commentId":%1$d},"noteId":[%1$d]}} -->' . "\n<p>proposed</p>\n<!-- /wp:paragraph -->",
+				'<p>proposed</p>',
+			),
+			'attributes' => array(
+				array(
+					array(
+						'type'      => 'attribute-set',
+						'attribute' => 'level',
+						'after'     => 3,
+					),
+				),
+				'<!-- wp:heading {"metadata":{"suggestion":{"type":"pending-attributes","after":{"level":3},"commentId":%1$d},"noteId":[%1$d]}} -->' . "\n<h2 class=\"wp-block-heading\">T</h2>\n<!-- /wp:heading -->",
+				'"after":{"level":3}',
+			),
+			'move'       => array(
+				array( array( 'type' => 'block-move' ) ),
+				'<!-- wp:paragraph {"metadata":{"suggestion":{"type":"pending-move","fromIndex":1,"commentId":%1$d},"noteId":[%1$d]}} -->' . "\n<p>Moved</p>\n<!-- /wp:paragraph -->",
+				'"fromIndex":1',
+			),
+		);
+	}
+
+	/**
+	 * @dataProvider data_proposals
+	 *
+	 * @param list<array<string, mixed>> $operations Payload operations.
+	 * @param string                      $block      The block that carries the proposal, a format for the note id.
+	 * @param string                      $proposal   What the content holds only while the proposal is in it.
+	 */
+	public function test_a_proposal_its_note_could_not_store_goes_back_into_the_content( array $operations, string $block, string $proposal ): void {
+		$post_id = $this->create_post();
+		$failing = $this->create_note( $post_id, $operations );
+		$other   = $this->create_note( $post_id );
+		$content = sprintf( $block, $failing ) . "\n\n" . $this->paragraph( 'Two ' . $this->mark( $other, 'add', 'kept' ) );
+		$fail    = static function ( $check, $object_id, $meta_key ) use ( $failing ) {
+			return '_wp_suggestion_content' === $meta_key && is_numeric( $object_id ) && (int) $object_id === $failing ? false : $check;
+		};
+
+		add_filter( 'update_comment_metadata', $fail, 10, 3 );
+		$this->save( $post_id, $content );
+		remove_filter( 'update_comment_metadata', $fail, 10 );
+
+		$this->assertSame( array(), $this->items_of( $failing ) );
+		$this->assertStringContainsString( $proposal, $this->stored( $post_id ) );
+		$this->assertStringNotContainsString( 'kept', $this->stored( $post_id ), 'The other proposal is still moved out.' );
+		$this->assertSame( $content, $this->edit_view( $post_id ) );
+
+		$this->save( $post_id, $content );
+		$this->assertCount( 1, $this->items_of( $failing ), 'The next save stores it.' );
+		$this->assertSame( $content, $this->edit_view( $post_id ) );
+	}
+
+	public function test_a_revision_that_could_not_store_its_proposals_keeps_them_in_its_content(): void {
+		$post_id = $this->create_post();
+		$note_id = $this->create_note( $post_id );
+		$content = $this->paragraph( 'Hello ' . $this->mark( $note_id, 'add', 'proposed' ) );
+
+		$this->with_failing_meta(
+			'post',
+			'_wp_suggestion_snapshot',
+			function () use ( $post_id, $content ): void {
+				$this->save( $post_id, $content );
+			}
+		);
+
+		$revisions = wp_get_post_revisions( $post_id );
+		$revision  = reset( $revisions );
+		$this->assertInstanceOf( WP_Post::class, $revision );
+		$this->assertSame( $content, $this->stored( $revision->ID ) );
+		$this->assertStringNotContainsString( 'proposed', $this->stored( $post_id ) );
+	}
+
 	public function test_an_anchor_with_nothing_stored_fails_closed() {
 		list( $post_id, , $notes ) = $this->suggested_post();
 		foreach ( $notes as $note_id ) {

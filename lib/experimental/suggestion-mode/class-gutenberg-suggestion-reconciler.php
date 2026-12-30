@@ -30,6 +30,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 	 *     becomes `outdated` rather than being lost. The saver's own pending
 	 *     notes are left to the editor's note collector.
 	 *
+	 * A proposal its note could not store goes back into the content.
+	 *
 	 * A proposal already in anchor form (a plugin, the classic editor or the
 	 * code editor sending the stored content back) keeps what its note stores.
 	 * Edit-context REST responses of the post, its autosaves and revisions put
@@ -222,6 +224,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			$candidates = self::merge_items( self::load_items( $entry['notes'] ), $entry['candidates'] );
 			$effective  = Gutenberg_Suggestion_Content::filter_present( $candidates, $saved->post_content );
 			$touched    = array_unique( array_merge( array_keys( $entry['stored'] ), array_keys( $effective ) ) );
+			$unstored   = array();
 			foreach ( $touched as $note_id ) {
 				$stored = self::meta_string( $note_id, '_wp_suggestion_content' );
 				if ( empty( $effective[ $note_id ] ) ) {
@@ -233,7 +236,14 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				$encoded = Gutenberg_Suggestion_Content::encode( $effective[ $note_id ] );
 				if ( $encoded !== $stored ) {
 					gutenberg_update_suggestion_server_meta( (int) $note_id, '_wp_suggestion_content', wp_slash( $encoded ) );
+					if ( self::meta_string( $note_id, '_wp_suggestion_content' ) !== $encoded ) {
+						$unstored[ $note_id ] = $effective[ $note_id ];
+						unset( $effective[ $note_id ] );
+					}
 				}
+			}
+			if ( $unstored ) {
+				$saved = self::put_back( $saved, $unstored );
 			}
 			foreach ( array_keys( $entry['notes'] ) as $note_id ) {
 				if ( isset( $entry['skipped'][ $note_id ] ) ) {
@@ -246,6 +256,32 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			if ( self::saver_can_change_notes( $post_id ) ) {
 				self::reconcile( $saved, $entry['previous'], $entry['previous_full'], $effective );
 			}
+		}
+
+		/**
+		 * Puts proposals back into a post's stored content, where they were
+		 * before the transform phase, because they could not be stored.
+		 *
+		 * The render filters hide them there, and the next save moves them out
+		 * again. Written directly: this finishes the write in progress and is
+		 * not a new one, and content another request saved since is left alone.
+		 *
+		 * @param WP_Post                         $post  Post or revision, as saved.
+		 * @param array<int, array<array<mixed>>> $items The proposals, per note id.
+		 * @return WP_Post The post as it is stored now.
+		 */
+		private static function put_back( WP_Post $post, array $items ): WP_Post {
+			/** @var wpdb $wpdb */
+			global $wpdb;
+			$content = Gutenberg_Suggestion_Content::inflate( $post->post_content, $items, true );
+			if ( $content === $post->post_content ) {
+				return $post;
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The cache is cleaned below.
+			$wpdb->query( (string) $wpdb->prepare( 'UPDATE %i SET post_content = %s WHERE ID = %d AND BINARY post_content = %s', $wpdb->posts, $content, $post->ID, $post->post_content ) );
+			clean_post_cache( $post );
+			$stored = get_post( $post->ID );
+			return $stored instanceof WP_Post ? $stored : $post;
 		}
 
 		/**
@@ -503,7 +539,11 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			$snapshot = Gutenberg_Suggestion_Content::filter_present( $candidates, $revision->post_content );
 			// Not `update_post_meta()`, which writes a revision's meta to its parent.
 			if ( $snapshot ) {
-				update_metadata( 'post', $revision->ID, '_wp_suggestion_snapshot', wp_slash( self::encode_snapshot( $snapshot ) ) );
+				$encoded = self::encode_snapshot( $snapshot );
+				update_metadata( 'post', $revision->ID, '_wp_suggestion_snapshot', wp_slash( $encoded ) );
+				if ( get_metadata( 'post', $revision->ID, '_wp_suggestion_snapshot', true ) !== $encoded ) {
+					self::put_back( $revision, $snapshot );
+				}
 			} else {
 				delete_metadata( 'post', $revision->ID, '_wp_suggestion_snapshot' );
 			}
@@ -797,12 +837,18 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 * emailed about it. A decided note's stored proposal is dropped: it is
 		 * now real content, or gone.
 		 *
+		 * When the status cannot be stored nothing else changes and nothing is
+		 * announced. A decision then stays provisional for the next save.
+		 *
 		 * @param int    $note_id Note ID.
 		 * @param string $status  Final status.
 		 * @param int    $user_id User whose write resolved it.
 		 */
 		private static function resolve( $note_id, $status, $user_id ): void {
 			gutenberg_update_suggestion_server_meta( $note_id, '_wp_suggestion_status', $status );
+			if ( self::status_of( $note_id ) !== $status ) {
+				return;
+			}
 			gutenberg_update_suggestion_server_meta( $note_id, '_wp_suggestion_resolved_by', $user_id );
 			if ( 'outdated' !== $status ) {
 				gutenberg_delete_suggestion_server_meta( $note_id, '_wp_suggestion_content' );
