@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
@@ -227,6 +235,12 @@ describe( 'background', () => {
 
 		afterAll( () => {
 			unregisterBlockType( BLOCK_NAME );
+		} );
+
+		beforeEach( () => {
+			// The panel reads its attributes from the store, where the other
+			// tests leave a block with the same client ID.
+			dispatch( blockEditorStore ).resetBlocks( [] );
 		} );
 
 		it( 'stores the gradient in the background style when the setting is enabled', async () => {
