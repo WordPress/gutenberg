@@ -50,6 +50,16 @@ export interface GridTrack {
 }
 
 /**
+ * A rectangle in pixels, relative to a grid's content box.
+ */
+export interface GridPixelRect {
+	left: number;
+	top: number;
+	right: number;
+	bottom: number;
+}
+
+/**
  * The size, color and template of a grid.
  */
 export interface GridInfo {
@@ -150,6 +160,43 @@ export interface GridVisualizerCellPosition {
 	row: number;
 	gridClientId: string;
 	gridInfo: GridInfo;
+}
+
+/**
+ * A block in a grid, other than the dragged one, as measured in the canvas.
+ */
+export interface GridSibling {
+	/** Client ID of the block. */
+	clientId: string;
+	/** The block's position in pixels. */
+	pixelRect: GridPixelRect;
+	/** The cells the block covers. */
+	rect: GridRect;
+}
+
+/**
+ * A grid's tracks and blocks, measured in the canvas when a drag starts.
+ * Nothing in the grid moves until the drop.
+ */
+export interface GridItemMeasurements {
+	/** Column tracks. */
+	columnTracks: GridTrack[];
+	/** Row tracks. */
+	rowTracks: GridTrack[];
+	/** The blocks in the grid, other than the dragged one. */
+	siblings: GridSibling[];
+	/** The dragged block, or null when it isn't in the grid. */
+	src: { pixelRect: GridPixelRect; rect: GridRect } | null;
+}
+
+/**
+ * What a manual grid shows while blocks are dragged over it.
+ */
+export interface GridDropPreview {
+	/** The cells each dragged block would land in. */
+	items: GridDropPlacement[];
+	/** The cells where the landing blocks would cover other blocks. */
+	overlaps: GridRect[];
 }
 
 /**
