@@ -145,35 +145,26 @@ $button-spacing-y: math.div($grid-unit-15, 2); // 6px
 	margin: auto;
 }
 
-// A floated block or a Row item shrinks to fit its content, so a percentage
-// width set on the inner wrapper can't be resolved. For a percentage width,
-// the block gets `--wp--block-search--width` and the class below, and is sized
-// from its parent instead, while the inner wrapper fills it. The classic
-// editor floats the block from an alignment wrapper instead of a class on it.
-// Blocks with any other width, or none, are left as they are.
-:where(.wp-block-search.wp-block-search__percentage-width):where(
-	.alignleft,
-	.alignright,
-	.wp-block[data-align="left"] > *,
-	.wp-block[data-align="right"] > *,
-	.is-layout-flex > *
-) {
+// A floated block or a flex item, such as a Row item, shrinks to fit its
+// content, so a percentage width set on the inner wrapper can't be resolved.
+// For the block's own percentage width, the block gets
+// `--wp--block-search--width` and the class below, and is sized from its parent
+// instead, while the inner wrapper fills it. The classic editor floats the
+// block from an alignment wrapper instead of a class on it. On the front end, a
+// Navigation block's items sit in its responsive container, which has no
+// layout class. Blocks with any other width, or none, are left as they are.
+$search-sized-by-parent:
+	".alignleft, .alignright, .wp-block[data-align=\"left\"] > *, .wp-block[data-align=\"right\"] > *, .is-layout-flex > *, .wp-block-navigation__responsive-container-content > *";
+
+:where(.wp-block-search.wp-block-search__percentage-width):where(#{$search-sized-by-parent}) {
 	// Padding and borders count toward the percentage, so they can't push
 	// the block past it.
 	box-sizing: border-box;
 	width: var(--wp--block-search--width);
-	// Keeps the block's own minimum width, which is set on the inner wrapper.
-	// Without one, a small percentage still leaves room for the button and
-	// the field's minimum width, so the button doesn't spill out of the block.
-	min-width: var(--wp--block-search--min-width, min-content);
+	// Leaves room for the button, the field's minimum width and the inner
+	// wrapper's own minimum width, so they don't spill out of the block.
+	min-width: min-content;
 	--wp--block-search--inner-width: 100%;
-
-	// Lets the field shrink to its minimum width when the block's minimum
-	// content width is measured, and fill the space it has otherwise, as it
-	// does with `flex-grow`.
-	.wp-block-search__input {
-		width: 100%;
-	}
 
 	// A collapsed button-only block shrinks to its button.
 	&.wp-block-search__searchfield-hidden {
@@ -181,16 +172,13 @@ $button-spacing-y: math.div($grid-unit-15, 2); // 6px
 	}
 }
 
-// A Global Styles width reaches the inner wrapper through the global
-// stylesheet, not the custom property, so it needs a rule that outranks it.
-.wp-block-search.wp-block-search__percentage-width:where(
-	.alignleft,
-	.alignright,
-	.wp-block[data-align="left"] > *,
-	.wp-block[data-align="right"] > *,
-	.is-layout-flex > *
-) .wp-block-search__inside-wrapper {
-	width: 100%;
+// The field grows to fill the space it has, so its own width is only its
+// minimum. Without this, a theme that gives the field a percentage width can
+// make its intrinsic width count toward the block's minimum, which then
+// beats the theme's `max-width` on aligned blocks. Outranks theme rules such
+// as `.wp-block-search .wp-block-search__input`.
+.wp-block-search.wp-block-search__percentage-width:where(#{$search-sized-by-parent}) .wp-block-search__input {
+	width: 0;
 }
 
 .wp-block[data-align="right"] .wp-block-search.wp-block-search__button-only {

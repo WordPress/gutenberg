@@ -317,11 +317,11 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A floated block or a Row item can't resolve a percentage width set on
-	 * the inner wrapper, so a percentage is passed to the block as a custom
-	 * property and a class, which the stylesheet reads. Every other width
-	 * renders as before, and Row children set to Fill or Fixed keep the width
-	 * on the inner wrapper only.
+	 * A floated block or a flex item can't resolve a percentage width set on
+	 * the inner wrapper, so the block's own percentage width is passed to the
+	 * block as a custom property and a class, which the stylesheet reads.
+	 * Every other width renders as before, and Row children set to Fill or
+	 * Fixed keep the width on the inner wrapper only.
 	 *
 	 * @dataProvider data_width_styles
 	 *
@@ -351,6 +351,52 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 		$this->assertSame( $has_percentage, (bool) $processor->has_class( 'wp-block-search__percentage-width' ) );
 		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
 		$this->assertSame( self::normalize_style( $wrapper_style ), self::normalize_style( $processor->get_attribute( 'style' ) ) );
+	}
+
+	/**
+	 * A width from Global Styles reaches the inner wrapper through the global
+	 * stylesheet, as before, so a section style or a block style variation
+	 * that sets its own width still wins. The block gets no custom property.
+	 *
+	 * @covers ::gutenberg_render_block_core_search
+	 */
+	public function test_global_styles_width_is_left_to_the_stylesheet() {
+		$filter = static function ( $theme_json ) {
+			return $theme_json->update_with(
+				array(
+					'version' => 3,
+					'styles'  => array(
+						'blocks' => array(
+							'core/search' => array(
+								'dimensions' => array( 'width' => '60%' ),
+							),
+						),
+					),
+				)
+			);
+		};
+		add_filter( 'wp_theme_json_data_user', $filter );
+		wp_clean_theme_json_cache();
+
+		$output = gutenberg_render_block_core_search(
+			array(
+				'label'          => 'Search',
+				'buttonText'     => 'Search',
+				'buttonPosition' => 'button-outside',
+				'placeholder'    => '',
+				'align'          => 'left',
+			)
+		);
+
+		remove_filter( 'wp_theme_json_data_user', $filter );
+		wp_clean_theme_json_cache();
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'form' ) );
+		$this->assertNull( $processor->get_attribute( 'style' ) );
+		$this->assertFalse( (bool) $processor->has_class( 'wp-block-search__percentage-width' ) );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
+		$this->assertNull( $processor->get_attribute( 'style' ) );
 	}
 
 	/**
@@ -425,7 +471,7 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 						),
 					),
 				),
-				'--wp--block-search--width: 25%; --wp--block-search--min-width: 300px',
+				'--wp--block-search--width: 25%',
 				'width: var(--wp--block-search--inner-width, 25%); min-width: 300px',
 				true,
 			),

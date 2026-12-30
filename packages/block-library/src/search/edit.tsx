@@ -12,7 +12,6 @@ import {
 	store as blockEditorStore,
 	__experimentalGetElementClassName,
 	useSettings,
-	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
@@ -31,7 +30,6 @@ import { speak } from '@wordpress/a11y';
 import { Path, SVG } from '@wordpress/primitives';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
-import { unlock } from '../lock-unlock';
 import type { SearchAttributes, SearchTagName } from './types';
 
 // Help text describing each wrapper element option. Kept local to the block
@@ -54,17 +52,9 @@ const TAG_NAME_ITEMS: Array< { label: string; value: SearchTagName } > = [
 	{ label: '<form>', value: 'form' },
 ];
 
-const { globalStylesDataKey } = unlock( blockEditorPrivateApis );
-
 const DIMENSION_PRESET_PREFIX = 'var:preset|dimension|';
 
 type DimensionSize = { slug?: string; size?: string };
-
-// A width or minimum width from an attribute or Global Styles, unless it is
-// one of the shapes `styles_for_block_core_search()` refuses: a non-string,
-// and the '0' the Width control's "None" step writes.
-const getDimension = ( value: unknown ) =>
-	typeof value === 'string' && value && '0' !== value ? value : undefined;
 
 // The block's own presets are only defined as CSS variables on the inner
 // wrapper, the element the block's `dimensions` selector names, so the block
@@ -103,31 +93,6 @@ const resolveDimensionPreset = (
 	return `var(--wp--preset--dimension--${ slug
 		.replace( /([a-z])([A-Z0-9])/g, '$1-$2' )
 		.toLowerCase() })`;
-};
-
-type SearchDimensions = { width?: unknown; minWidth?: unknown };
-
-type SearchGlobalStyles = {
-	dimensions?: SearchDimensions;
-	variations?: Record< string, { dimensions?: SearchDimensions } >;
-};
-
-// The width and minimum width Global Styles set for the block. A block style
-// variation's values win over the block's, as they do in the global
-// stylesheet. Mirrors `block_core_search_get_global_dimensions()`.
-const getGlobalDimensions = (
-	styles: SearchGlobalStyles | undefined,
-	className: string | undefined
-) => {
-	const variations = [
-		...( className ?? '' ).matchAll( /\bis-style-(\S+)/g ),
-	].map( ( [ , name ] ) => styles?.variations?.[ name ]?.dimensions );
-	const sources = [ ...variations, styles?.dimensions ];
-	const find = ( property: keyof SearchDimensions ) =>
-		sources
-			.map( ( source ) => getDimension( source?.[ property ] ) )
-			.find( Boolean );
-	return { width: find( 'width' ), minWidth: find( 'minWidth' ) };
 };
 
 // A Row child set to Fill or Fixed gets its width from the Row.
@@ -300,10 +265,11 @@ export default function SearchEdit( {
 	// editor and the front end agree: a non-string, and the '0' the Width
 	// control's "None" step writes.
 	const rawWidth = style?.dimensions?.width;
-	const widthStyle =
-		typeof rawWidth === 'string' && rawWidth && '0' !== rawWidth
-			? ( dimensionsProps.style?.width as string | undefined )
-			: undefined;
+	const hasWidth =
+		typeof rawWidth === 'string' && rawWidth && '0' !== rawWidth;
+	const widthStyle = hasWidth
+		? ( dimensionsProps.style?.width as string | undefined )
+		: undefined;
 
 	// The handles sit in an overlay rather than on the wrapper. re-resizable
 	// always writes a width to its own element, so anything it renders in the
@@ -355,20 +321,6 @@ export default function SearchEdit( {
 		'typography.fluid',
 		'layout',
 		'dimensions.dimensionSizes'
-	);
-	const globalSearchStyles = useSelect(
-		( select ) =>
-			(
-				(
-					select( blockEditorStore ).getSettings() as Record<
-						string | symbol,
-						unknown
-					>
-				 )?.[ globalStylesDataKey ] as
-					| { blocks?: Record< string, SearchGlobalStyles > }
-					| undefined
-			 )?.blocks?.[ 'core/search' ],
-		[]
 	);
 	const typographyProps = useTypographyProps( attributes, {
 		typography: {
@@ -733,32 +685,19 @@ export default function SearchEdit( {
 	};
 
 	const width = temporaryWidth ?? widthStyle;
-	// A floated block or a Row item can't resolve a percentage set on the inner
-	// wrapper, so for a percentage width it is sized from its parent instead;
-	// see style.scss. Every other width renders as before. Global Styles put
-	// their width on the inner wrapper too, so it is read here as well. A Row
-	// child set to Fill or Fixed gets its size from the Row. Mirrors
-	// `styles_for_block_core_search()`.
-	const isSizedByParent = isSizedByParentLayout( style?.layout?.selfStretch );
-	const ownWidth = temporaryWidth ?? getDimension( rawWidth );
-	const globalDimensions =
-		ownWidth || isSizedByParent
-			? undefined
-			: getGlobalDimensions( globalSearchStyles, attributes.className );
-	const blockWidth = isSizedByParent
+	// A floated block or a flex item, such as a Row item, can't resolve a
+	// percentage set on the inner wrapper, so for the block's own percentage
+	// width it is sized from its parent instead; see style.scss. Every other
+	// width, and a width from Global Styles or a section style, renders as
+	// before. A Row child set to Fill or Fixed gets its size from the Row.
+	// Mirrors `styles_for_block_core_search()`.
+	const blockWidth = isSizedByParentLayout( style?.layout?.selfStretch )
 		? undefined
 		: resolveDimensionPreset(
-				ownWidth ?? globalDimensions?.width,
+				temporaryWidth ?? ( hasWidth ? rawWidth : undefined ),
 				dimensionSizes
 			);
 	const isPercentage = !! blockWidth?.includes( '%' );
-	const blockMinWidth = isPercentage
-		? resolveDimensionPreset(
-				getDimension( style?.dimensions?.minWidth ) ??
-					globalDimensions?.minWidth,
-				dimensionSizes
-			)
-		: undefined;
 
 	const blockProps = useBlockProps( {
 		className: clsx(
@@ -770,7 +709,6 @@ export default function SearchEdit( {
 			// Input opts out of text decoration.
 			textDecoration: undefined,
 			'--wp--block-search--width': isPercentage ? blockWidth : undefined,
-			'--wp--block-search--min-width': blockMinWidth,
 		} as React.CSSProperties,
 	} );
 
@@ -814,12 +752,9 @@ export default function SearchEdit( {
 					style={ {
 						...getWrapperStyles(),
 						...dimensionsProps.style,
-						// A Global Styles width is left to the global
-						// stylesheet, so a style variation's width still wins.
-						width:
-							isPercentage && ownWidth
-								? `var(--wp--block-search--inner-width, ${ width })`
-								: width,
+						width: isPercentage
+							? `var(--wp--block-search--inner-width, ${ width })`
+							: width,
 					} }
 				>
 					{ isSelected && wrapperBox && (
