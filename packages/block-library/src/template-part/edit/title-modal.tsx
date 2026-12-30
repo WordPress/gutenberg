@@ -46,7 +46,7 @@ export default function TitleModal( {
 						label={ __( 'Name' ) }
 						value={ title }
 						onChange={ setTitle }
-						placeholder={ __( 'Custom Template Part' ) }
+						placeholder={ __( 'Custom template part' ) }
 					/>
 					<HStack justify="right">
 						<WCButton
