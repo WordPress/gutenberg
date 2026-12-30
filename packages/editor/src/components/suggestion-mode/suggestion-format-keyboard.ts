@@ -292,8 +292,14 @@ export default function SuggestionFormatKeyboard() {
 					],
 				} );
 				// The update is an async gap; the same re-validation the create
-				// path does before writing applies here.
+				// path does before writing applies here. The note goes back to
+				// what the marker still shows.
 				if ( stale() ) {
+					await updateSuggestion( {
+						commentId,
+						blockName,
+						operations: note.payload!.operations,
+					} );
 					notifyDropped();
 					return;
 				}

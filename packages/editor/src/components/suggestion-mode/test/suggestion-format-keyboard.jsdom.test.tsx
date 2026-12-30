@@ -551,6 +551,33 @@ describe( 'SuggestionFormatKeyboard', () => {
 		).toBe( false );
 	} );
 
+	it( 'puts the note back when typing outdated the toggle meanwhile', async () => {
+		const harness = setup();
+		const { registry, clientId } = harness;
+		const marked = await makeFirstSuggestion( harness );
+		seedThreads( registry, [ formatNote() ] );
+		const update = deferred();
+		updateSuggestion.mockReturnValueOnce( update.promise );
+
+		await request( clientId, secondToggle( marked, italicized( marked ) ) );
+		expect( updateSuggestion ).toHaveBeenCalledTimes( 1 );
+		act( () => {
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( clientId, {
+					content: RichTextData.fromHTMLString( `Oh, ${ marked }` ),
+				} );
+		} );
+		update.resolve( { id: 9 } );
+		await flushPromises();
+
+		// The marker still shows bold alone, so the note says that again.
+		expect( updateSuggestion ).toHaveBeenCalledTimes( 2 );
+		expect(
+			updateSuggestion.mock.calls[ 1 ][ 0 ].operations[ 0 ].afterHTML
+		).toBe( '<strong>world</strong>' );
+	} );
+
 	it( 'retracts the suggestion when the toggle restores the original run', async () => {
 		const harness = setup();
 		const { registry, clientId, getContent, getMetadata } = harness;
