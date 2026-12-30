@@ -14,6 +14,7 @@ import {
 	TextControl,
 	ExternalLink,
 	__experimentalInputControl as WCInputControl,
+	__experimentalNumberControl as NumberControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
@@ -23,12 +24,8 @@ import { __, _x, sprintf } from '@wordpress/i18n';
 import { prependHTTPS } from '@wordpress/url';
 import { useServerSideRender } from '@wordpress/server-side-render';
 import { useDisabled } from '@wordpress/compose';
-import { InputControl } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
-import {
-	useBoundedIntegerInput,
-	useToolsPanelDropdownMenuProps,
-} from '../utils/hooks';
+import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import type { RSSAttributes } from './types';
 
@@ -67,18 +64,6 @@ export default function RSSEdit( {
 	}
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
-	const itemsToShowInputProps = useBoundedIntegerInput( {
-		value: itemsToShow,
-		min: DEFAULT_MIN_ITEMS,
-		max: DEFAULT_MAX_ITEMS,
-		onChange: ( value ) => setAttributes( { itemsToShow: value } ),
-	} );
-	const excerptLengthInputProps = useBoundedIntegerInput( {
-		value: excerptLength,
-		min: DEFAULT_MIN_EXCERPT_LENGTH,
-		max: DEFAULT_MAX_EXCERPT_LENGTH,
-		onChange: ( value ) => setAttributes( { excerptLength: value } ),
-	} );
 
 	function toggleAttribute(
 		propName: 'displayAuthor' | 'displayDate' | 'displayExcerpt'
@@ -193,13 +178,23 @@ export default function RSSEdit( {
 						onDeselect={ () => setAttributes( { itemsToShow: 5 } ) }
 						isShownByDefault
 					>
-						<InputControl
-							type="number"
+						<NumberControl
 							label={ __( 'Number of items' ) }
+							value={ itemsToShow }
+							onChange={ ( value ) => {
+								const parsed = parseInt( String( value ), 10 );
+								if (
+									Number.isNaN( parsed ) ||
+									parsed < DEFAULT_MIN_ITEMS ||
+									parsed > DEFAULT_MAX_ITEMS
+								) {
+									return;
+								}
+								setAttributes( { itemsToShow: parsed } );
+							} }
 							min={ DEFAULT_MIN_ITEMS }
 							max={ DEFAULT_MAX_ITEMS }
 							required
-							{ ...itemsToShowInputProps }
 						/>
 					</ToolsPanelItem>
 
@@ -257,13 +252,26 @@ export default function RSSEdit( {
 							}
 							isShownByDefault
 						>
-							<InputControl
-								type="number"
+							<NumberControl
 								label={ __( 'Max number of words in excerpt' ) }
+								value={ excerptLength }
+								onChange={ ( value ) => {
+									const parsed = parseInt(
+										String( value ),
+										10
+									);
+									if (
+										Number.isNaN( parsed ) ||
+										parsed < DEFAULT_MIN_EXCERPT_LENGTH ||
+										parsed > DEFAULT_MAX_EXCERPT_LENGTH
+									) {
+										return;
+									}
+									setAttributes( { excerptLength: parsed } );
+								} }
 								min={ DEFAULT_MIN_EXCERPT_LENGTH }
 								max={ DEFAULT_MAX_EXCERPT_LENGTH }
 								required
-								{ ...excerptLengthInputProps }
 							/>
 						</ToolsPanelItem>
 					) }

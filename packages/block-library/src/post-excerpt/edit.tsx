@@ -10,16 +10,15 @@ import {
 } from '@wordpress/block-editor';
 import {
 	ToggleControl,
+	__experimentalNumberControl as NumberControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
-import { InputControl } from '@wordpress/ui';
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 import {
-	useBoundedIntegerInput,
 	useCanEditEntity,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
@@ -195,12 +194,6 @@ export default function PostExcerptEditor(
 	const isProtected = fullExcerpt?.protected;
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
-	const excerptLengthInputProps = useBoundedIntegerInput( {
-		value: excerptLength,
-		min: MIN_EXCERPT_LENGTH,
-		max: MAX_EXCERPT_LENGTH,
-		onChange: ( value ) => setAttributes( { excerptLength: value } ),
-	} );
 
 	/**
 	 * Check if the post type supports excerpts.
@@ -399,12 +392,23 @@ export default function PostExcerptEditor(
 						}
 						isShownByDefault
 					>
-						<InputControl
-							type="number"
+						<NumberControl
 							label={ __( 'Max number of words' ) }
+							value={ excerptLength }
+							onChange={ ( value ) => {
+								const parsed = parseInt( String( value ), 10 );
+								if (
+									Number.isNaN( parsed ) ||
+									parsed < MIN_EXCERPT_LENGTH ||
+									parsed > MAX_EXCERPT_LENGTH
+								) {
+									return;
+								}
+								setAttributes( { excerptLength: parsed } );
+							} }
 							min={ MIN_EXCERPT_LENGTH }
 							max={ MAX_EXCERPT_LENGTH }
-							{ ...excerptLengthInputProps }
+							required
 						/>
 					</ToolsPanelItem>
 				</ToolsPanel>
