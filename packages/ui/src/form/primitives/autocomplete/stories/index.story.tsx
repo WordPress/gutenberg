@@ -359,12 +359,12 @@ export const Inline: Story = {
  */
 export const WithSearchIcon: Story = {
 	args: {
-		items: URLS,
+		items: COMMANDS,
 		children: [
 			<Autocomplete.InputGroup key="inputGroup">
 				<Autocomplete.Input
-					aria-label="Search URLs"
-					placeholder="Search URLs"
+					aria-label="Search commands"
+					placeholder="Search commands"
 					render={
 						<Input
 							prefix={
