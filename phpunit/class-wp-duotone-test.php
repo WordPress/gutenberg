@@ -216,13 +216,13 @@ class WP_Duotone_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Renders a block with the given user global styles, then resets the cached data.
+	 * Runs a callback with the given user global styles, then resets the cached data.
 	 *
-	 * @param array $styles The user global styles.
-	 * @param array $block  The parsed block.
-	 * @return array The rendered block HTML, the footer assets, the used preset filter IDs and the block CSS rules.
+	 * @param array    $styles   The user global styles.
+	 * @param callable $callback Receives the reflected duotone properties.
+	 * @return mixed The callback's return value.
 	 */
-	private function render_with_user_global_styles( $styles, $block ) {
+	private function with_user_global_styles( $styles, $callback ) {
 		$set_user_styles = static function ( $theme_json ) use ( $styles ) {
 			return $theme_json->update_with(
 				array(
@@ -233,7 +233,7 @@ class WP_Duotone_Gutenberg_Test extends WP_UnitTestCase {
 		};
 		$wp_duotone      = new WP_Duotone_Gutenberg();
 		$properties      = array();
-		foreach ( array( 'global_styles_block_names', 'global_styles_variation_filters', 'used_svg_filter_data', 'used_global_styles_presets', 'block_css_declarations' ) as $name ) {
+		foreach ( array( 'global_styles_presets', 'global_styles_block_names', 'global_styles_variation_filters', 'used_svg_filter_data', 'used_global_styles_presets', 'block_css_declarations' ) as $name ) {
 			$properties[ $name ] = new ReflectionProperty( 'WP_Duotone_Gutenberg', $name );
 			if ( PHP_VERSION_ID < 80100 ) {
 				$properties[ $name ]->setAccessible( true );
@@ -249,20 +249,38 @@ class WP_Duotone_Gutenberg_Test extends WP_UnitTestCase {
 		WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
 		$reset();
 
-		$block_content = '<figure class="wp-block-image size-full"><img src="/my-image.jpg" /></figure>';
-		$html          = WP_Duotone_Gutenberg::render_duotone_support( $block_content, $block, new WP_Block( $block ) );
-		$used_presets  = array_keys( $properties['used_global_styles_presets']->getValue() );
-		$css_rules     = $properties['block_css_declarations']->getValue();
-
-		ob_start();
-		WP_Duotone_Gutenberg::output_footer_assets();
-		$footer = ob_get_clean();
+		$result = $callback( $properties );
 
 		remove_filter( 'wp_theme_json_data_user', $set_user_styles );
 		WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
 		$reset();
 
-		return array( $html, $footer, $used_presets, $css_rules );
+		return $result;
+	}
+
+	/**
+	 * Renders a block with the given user global styles, then resets the cached data.
+	 *
+	 * @param array $styles The user global styles.
+	 * @param array $block  The parsed block.
+	 * @return array The rendered block HTML, the footer assets, the used preset filter IDs and the block CSS rules.
+	 */
+	private function render_with_user_global_styles( $styles, $block ) {
+		return $this->with_user_global_styles(
+			$styles,
+			static function ( $properties ) use ( $block ) {
+				$block_content = '<figure class="wp-block-image size-full"><img src="/my-image.jpg" /></figure>';
+				$html          = WP_Duotone_Gutenberg::render_duotone_support( $block_content, $block, new WP_Block( $block ) );
+				$used_presets  = array_keys( $properties['used_global_styles_presets']->getValue() );
+				$css_rules     = $properties['block_css_declarations']->getValue();
+
+				ob_start();
+				WP_Duotone_Gutenberg::output_footer_assets();
+				$footer = ob_get_clean();
+
+				return array( $html, $footer, $used_presets, $css_rules );
+			}
+		);
 	}
 
 	public function data_global_styles_duotone() {
@@ -393,5 +411,63 @@ class WP_Duotone_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<filter id="wp-duotone-blue-orange">', $footer );
 		$this->assertSame( array( 'wp-duotone-midnight', 'wp-duotone-blue-orange' ), $used_presets );
 		$this->assertStringNotContainsString( 'wp-duotone-custom-0000ff-ffffff', $footer, 'A variation filter for another block type is not output.' );
+	}
+
+	public function data_add_editor_settings_custom_filters() {
+		return array(
+			'classic theme' => array( 'default', 1 ),
+			// Block themes get these SVGs from the JS Global Styles output.
+			'block theme'   => array( 'block-theme', 0 ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_add_editor_settings_custom_filters
+	 *
+	 * @covers ::add_editor_settings
+	 *
+	 * @param string $theme          The theme to switch to.
+	 * @param int    $expected_count How many times each custom filter is expected.
+	 */
+	public function test_add_editor_settings_adds_custom_global_styles_filters_for_classic_themes( $theme, $expected_count ) {
+		$theme_root                      = static function () {
+			return realpath( __DIR__ . '/data/themedir1' );
+		};
+		$orig_theme_directories          = $GLOBALS['wp_theme_directories'];
+		$GLOBALS['wp_theme_directories'] = array( WP_CONTENT_DIR . '/themes', $theme_root() );
+		add_filter( 'theme_root', $theme_root );
+		add_filter( 'stylesheet_root', $theme_root );
+		add_filter( 'template_root', $theme_root );
+		wp_clean_themes_cache();
+		switch_theme( $theme );
+
+		$assets = $this->with_user_global_styles(
+			array(
+				'blocks' => array(
+					'core/image' => array(
+						'filter'     => array( 'duotone' => array( '#000000', '#ff0000' ) ),
+						'variations' => array(
+							'rounded' => array(
+								'filter' => array( 'duotone' => array( '#0000ff', '#ffffff' ) ),
+							),
+						),
+					),
+				),
+			),
+			static function () {
+				$settings = WP_Duotone_Gutenberg::add_editor_settings( array() );
+				$svgs     = wp_list_filter( $settings['styles'] ?? array(), array( '__unstableType' => 'svgs' ) );
+				return implode( '', wp_list_pluck( $svgs, 'assets' ) );
+			}
+		);
+
+		remove_filter( 'theme_root', $theme_root );
+		remove_filter( 'stylesheet_root', $theme_root );
+		remove_filter( 'template_root', $theme_root );
+		$GLOBALS['wp_theme_directories'] = $orig_theme_directories;
+		wp_clean_themes_cache();
+
+		$this->assertSame( $expected_count, substr_count( $assets, '<filter id="wp-duotone-custom-000000-ff0000">' ), 'Block type filter' );
+		$this->assertSame( $expected_count, substr_count( $assets, '<filter id="wp-duotone-custom-0000ff-ffffff">' ), 'Style variation filter' );
 	}
 }
