@@ -1,5 +1,5 @@
 import { speak } from '@wordpress/a11y';
-import { createRoot, renderToString } from '@wordpress/element';
+import { createRoot, flushSync, renderToString } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, backup } from '@wordpress/icons';
 import { GridVersions } from './components/grid-versions';
@@ -183,29 +183,33 @@ function addVersionsToDetails( media: any, view: AttachmentView ) {
 
 	const root = createRoot( container );
 	roots.set( view, root );
-	root.render(
-		<GridVersions
-			versions={ versions }
-			selectedId={ model.id }
-			actionsElement={ actionsElement }
-			onSelect={ async ( id ) => {
-				const version = await loadAttachment( media, id );
-				showInDetails( frame, version );
-				speak(
-					sprintf(
-						/* translators: %s: Version name, for example "Edit 2" or "Original". */
-						__( 'Showing version: %s' ),
-						versions.find( ( item ) => item.id === id )?.label ?? ''
-					)
-				);
-			} }
-			onCurrentChange={ ( newVersions ) => {
-				shareVersions( media, ids, newVersions );
-				showInGrid( frame.library, ids, model );
-				showInDetails( frame, model );
-				speak( __( 'Current version updated.' ) );
-			} }
-		/>
+	// Rendered at once, so that showInDetails() finds the version to focus.
+	flushSync( () =>
+		root.render(
+			<GridVersions
+				versions={ versions }
+				selectedId={ model.id }
+				actionsElement={ actionsElement }
+				onSelect={ async ( id ) => {
+					const version = await loadAttachment( media, id );
+					showInDetails( frame, version );
+					speak(
+						sprintf(
+							/* translators: %s: Version name, for example "Edit 2" or "Original". */
+							__( 'Showing version: %s' ),
+							versions.find( ( item ) => item.id === id )
+								?.label ?? ''
+						)
+					);
+				} }
+				onCurrentChange={ ( newVersions ) => {
+					shareVersions( media, ids, newVersions );
+					showInGrid( frame.library, ids, model );
+					showInDetails( frame, model );
+					speak( __( 'Current version updated.' ) );
+				} }
+			/>
+		)
 	);
 }
 
