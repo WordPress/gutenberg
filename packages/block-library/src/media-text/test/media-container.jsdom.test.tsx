@@ -46,6 +46,7 @@ function renderPlaceholder(
 	render(
 		<MediaContainer
 			commitWidthChange={ vi.fn() }
+			dimensionsProps={ { style: {} } }
 			isSelected
 			isStackedOnMobile
 			mediaAlt=""
