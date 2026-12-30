@@ -279,32 +279,26 @@ export function getClassNames(
 
 	// If we have a fixed aspect iframe, and it's a responsive embed block.
 	if ( iframe && iframe.height && iframe.width ) {
-		const aspectRatio = Number(
-			( Number( iframe.width ) / Number( iframe.height ) ).toFixed( 2 )
-		);
-		// Given the actual aspect ratio, find the widest ratio to support it.
-		for (
-			let ratioIndex = 0;
-			ratioIndex < ASPECT_RATIOS.length;
-			ratioIndex++
-		) {
-			const potentialRatio = ASPECT_RATIOS[ ratioIndex ];
-			if ( aspectRatio >= potentialRatio.ratio ) {
-				// Evaluate the difference between actual aspect ratio and closest match.
-				// If the difference is too big, do not scale the embed according to aspect ratio.
-				const ratioDiff = aspectRatio - potentialRatio.ratio;
-				if ( ratioDiff > 0.1 ) {
-					// No close aspect ratio match found.
-					return removeAspectRatioClasses( existingClassNames );
-				}
-				// Close aspect ratio match found.
-				return clsx(
-					removeAspectRatioClasses( existingClassNames ),
-					potentialRatio.className,
-					'wp-has-aspect-ratio'
-				);
+		const aspectRatio = Number( iframe.width ) / Number( iframe.height );
+		if ( ! Number.isFinite( aspectRatio ) || aspectRatio <= 0 ) {
+			return existingClassNames;
+		}
+
+		// Providers can round their dimensions to a ratio slightly above or below a preset.
+		let closestClassName;
+		let closestDifference = 0.1;
+		for ( const { ratio, className } of ASPECT_RATIOS ) {
+			const difference = Math.abs( aspectRatio - ratio );
+			if ( difference <= closestDifference ) {
+				closestClassName = className;
+				closestDifference = difference;
 			}
 		}
+
+		const classNames = removeAspectRatioClasses( existingClassNames );
+		return closestClassName
+			? clsx( classNames, closestClassName, 'wp-has-aspect-ratio' )
+			: classNames;
 	}
 
 	return existingClassNames;

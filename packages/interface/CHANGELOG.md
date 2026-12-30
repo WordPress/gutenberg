@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `ComplementaryArea`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
 ## 11.4.0 (2026-12-16)
 
 ### Bug Fixes

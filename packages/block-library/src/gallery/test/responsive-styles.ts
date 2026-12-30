@@ -124,6 +124,35 @@ describe( 'Gallery responsive styles', () => {
 		).toEqual( { '@mobile': { columns: 1 } } );
 	} );
 
+	it( 'preserves Flex cropping when resetting a Grid crop override', () => {
+		expect(
+			getUpdatedGalleryStyle( {
+				style: {
+					'@mobile': { imageCrop: false, gridImageCrop: true },
+				},
+				viewport: '@mobile',
+				baseSettings: { gridImageCrop: false },
+				settings: { gridImageCrop: false },
+			} )
+		).toEqual( { '@mobile': { imageCrop: false } } );
+	} );
+
+	it( 'applies Grid crop overrides at their respective breakpoints', () => {
+		expect(
+			getGalleryResponsiveCSS(
+				'#block-test',
+				{
+					'@mobile': { gridImageCrop: true },
+					'@tablet': { gridImageCrop: false },
+				},
+				MEDIA_QUERIES
+			)
+		).toBe(
+			'@media (480px < width <= 782px){#block-test.wp-block-gallery.has-nested-images:where(.is-layout-grid){--wp--gallery-grid-image-crop:false !important;}}' +
+				'@media (width <= 480px){#block-test.wp-block-gallery.has-nested-images:where(.is-layout-grid){--wp--gallery-grid-image-crop:true !important;}}'
+		);
+	} );
+
 	it( 'applies a viewport-specific aspect ratio in every Gallery layout', () => {
 		const css = getGalleryResponsiveCSS(
 			'#block-test',
@@ -134,8 +163,7 @@ describe( 'Gallery responsive styles', () => {
 		expect( css ).toContain( '@media (width <= 480px)' );
 		expect( css ).toContain( 'aspect-ratio:16/9 !important' );
 		expect( css ).toContain( 'object-fit:cover !important' );
-		// Columns and cropping are Flex-only, but an aspect ratio applies to
-		// the images whichever layout the Gallery uses.
+		// Aspect ratio applies whichever layout the Gallery uses.
 		expect( css ).not.toContain( 'is-layout-flex' );
 	} );
 
@@ -179,6 +207,7 @@ describe( 'Gallery responsive styles', () => {
 				'@tablet': {
 					columns: '3',
 					imageCrop: 'false',
+					gridImageCrop: 'true',
 					aspectRatio: 16 / 9,
 					captionPosition: 'above',
 				},

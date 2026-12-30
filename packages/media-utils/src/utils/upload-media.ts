@@ -16,6 +16,7 @@ import { getUploadErrorMessage } from './get-upload-error-message';
 declare global {
 	interface Window {
 		__clientSideMediaProcessing?: boolean;
+		__experimentalDataViewsMediaModal?: boolean;
 	}
 }
 

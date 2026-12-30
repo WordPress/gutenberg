@@ -2,7 +2,6 @@ import { loadView } from '@wordpress/views';
 import { resolveSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import type { View, SupportedLayouts } from '@wordpress/dataviews';
-import { unlock } from '@wordpress/routes-lock-unlock';
 import { getTaxonomyQueryArgs } from './taxonomy-query';
 
 /**
@@ -38,7 +37,7 @@ interface EntityViewConfig {
 export async function loadPostTypeViewConfig(
 	postType: string
 ): Promise< EntityViewConfig > {
-	const config = await unlock( resolveSelect( coreStore ) ).getViewConfig(
+	const config = await resolveSelect( coreStore ).getViewConfig(
 		'postType',
 		postType
 	);

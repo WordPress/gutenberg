@@ -270,6 +270,9 @@ function block_core_table_of_contents_get_current_page_number() {
 /**
  * Converts a flat list of headings to a nested list.
  *
+ * Each heading is nested under the closest heading before it that has a
+ * shallower level.
+ *
  * @param array $headings Flat heading data.
  *
  * @return array Nested heading data.
@@ -277,46 +280,46 @@ function block_core_table_of_contents_get_current_page_number() {
 function block_core_table_of_contents_linear_to_nested_heading_list( $headings ) {
 	$nested_headings = array();
 
-	foreach ( $headings as $index => $heading ) {
-		if (
-			'' === $heading['content'] ||
-			$heading['level'] !== $headings[0]['level']
-		) {
-			continue;
-		}
-
-		if (
-			isset( $headings[ $index + 1 ] ) &&
-			$headings[ $index + 1 ]['level'] > $heading['level']
-		) {
-			// The following headings are children until another heading at
-			// the current level appears. Slice that child run for recursion
-			// so nested nodes are not duplicated as top-level siblings.
-			$end_of_slice = count( $headings );
-			for ( $i = $index + 1; $i < count( $headings ); $i++ ) {
-				if ( $headings[ $i ]['level'] === $heading['level'] ) {
-					$end_of_slice = $i;
-					break;
-				}
+	// Headings without content are left out before nesting, so their
+	// sub-headings join the section before them.
+	$headings = array_values(
+		array_filter(
+			$headings,
+			static function ( $heading ) {
+				return '' !== $heading['content'];
 			}
+		)
+	);
 
-			// The child slice starts after the current heading, so each
-			// recursive call receives fewer headings than its caller.
-			$child_headings    = array_slice(
-				$headings,
-				$index + 1,
-				$end_of_slice - $index - 1
-			);
-			$nested_headings[] = array(
-				'heading'  => $heading,
-				'children' => block_core_table_of_contents_linear_to_nested_heading_list( $child_headings ),
-			);
-		} else {
-			$nested_headings[] = array(
-				'heading'  => $heading,
-				'children' => null,
-			);
+	$heading_count = count( $headings );
+
+	$index = 0;
+	while ( $index < $heading_count ) {
+		$heading = $headings[ $index ];
+
+		// The following headings are children for as long as they are deeper
+		// than the current one. A heading at the same level or shallower
+		// starts the next node.
+		$end_of_slice = $index + 1;
+		while (
+			$end_of_slice < $heading_count &&
+			$headings[ $end_of_slice ]['level'] > $heading['level']
+		) {
+			++$end_of_slice;
 		}
+
+		// The child slice starts after the current heading, so each
+		// recursive call receives fewer headings than its caller.
+		$children = block_core_table_of_contents_linear_to_nested_heading_list(
+			array_slice( $headings, $index + 1, $end_of_slice - $index - 1 )
+		);
+
+		$nested_headings[] = array(
+			'heading'  => $heading,
+			'children' => $children ? $children : null,
+		);
+
+		$index = $end_of_slice;
 	}
 
 	return $nested_headings;

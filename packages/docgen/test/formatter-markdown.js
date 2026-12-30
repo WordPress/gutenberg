@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import markdown from '../lib/markdown';
 import formatter from '../lib/markdown/formatter';
 
 const formatTags = ( tags ) =>
@@ -28,6 +32,20 @@ ${ sections }
 `;
 
 describe( 'Formatter', () => {
+	it( 'formats autolinks', () => {
+		const docs = formatter( '', '', [
+			{
+				name: 'example',
+				description: 'See [https://example.com].',
+				tags: [],
+			},
+		] );
+
+		expect( docs.trim() ).toBe(
+			'# example\n\nSee \\[<https://example.com>].'
+		);
+	} );
+
 	it( 'returns markdown', () => {
 		const rootDir = '/home/my-path';
 		const docPath = '/home/my-path/docs';
@@ -249,6 +267,53 @@ ${ itemStart } Released in 2024. Credits to the project.` )
 - *mode* \`string\`: Modes:
   1. 'AUTO': Decide.
   2. 'INLINE': Inline.` )
+		);
+	} );
+} );
+
+describe( 'Markdown output', () => {
+	let dir;
+	let doc;
+
+	beforeEach( () => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		doc = join( dir, 'README.md' );
+	} );
+
+	afterEach( () => rmSync( dir, { recursive: true, force: true } ) );
+
+	const toToken = { toToken: true, useToken: 'api' };
+	const apiSection =
+		'## API\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->';
+
+	const generate = ( options ) => {
+		markdown(
+			{ ...options, output: doc },
+			dir,
+			doc,
+			[ { name: 'a', description: 'Does a.', tags: [] } ],
+			null
+		);
+		return readFileSync( doc, 'utf8' );
+	};
+
+	it( 'preserves seven hashes when replacing a level-six section', () => {
+		writeFileSync( doc, '###### API\n\nOld content.\n\n## Next\n' );
+
+		const first = generate( { toSection: 'API' } );
+		expect( first ).toContain( '####### a\n\nDoes a.' );
+		expect( first ).toContain( '## Next' );
+		expect( first ).not.toContain( 'Old content.' );
+
+		expect( generate( { toSection: 'API' } ) ).toBe( first );
+	} );
+
+	it( 'autolinks only the unescaped URL outside the token', () => {
+		const urls = 'https\\://example.org and https://example.org';
+		writeFileSync( doc, `${ urls }\n\n${ apiSection }\n` );
+
+		expect( generate( toToken ) ).toContain(
+			'https\\://example.org and <https://example.org>'
 		);
 	} );
 } );

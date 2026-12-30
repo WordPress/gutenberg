@@ -4,6 +4,7 @@ import { search as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import blockJson from './block.json';
+import deprecated from './deprecated';
 import edit from './edit';
 import variations from './variations';
 import type { SearchAttributes } from './types';
@@ -21,6 +22,7 @@ export const settings: BlockModule< SearchAttributes >[ 'settings' ] = {
 	},
 	variations: variations as BlockVariation< SearchAttributes >[],
 	edit,
+	deprecated,
 };
 
 export const init = () =>

@@ -204,13 +204,16 @@ export type LinkItemProps = Omit<
 		 * indicator and accessible new-tab notice.
 		 *
 		 * When both `target` and `openInNewTab` are set, `target` determines the
-		 * browsing context.
+		 * browsing context. `"_self"`, `"_parent"`, and `"_top"` never open a new
+		 * tab, so they also remove the indicator and notice.
 		 */
 		target?: ComponentProps< 'a' >[ 'target' ];
 
 		/**
 		 * Adds a visual indicator and accessible notice for opening in a new tab.
-		 * Defaults `target` to `"_blank"` when no explicit target is set.
+		 * Defaults `target` to `"_blank"` when no explicit target is set. With an
+		 * `aria-label` or `aria-labelledby`, the notice becomes part of the
+		 * accessible description.
 		 *
 		 * @default false
 		 */

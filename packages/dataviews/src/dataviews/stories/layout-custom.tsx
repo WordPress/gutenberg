@@ -98,7 +98,7 @@ function PosterGrid( { items }: { items: typeof data } ) {
  * - Render a completely custom layout (poster grid) instead of `<DataViews.Layout />`
  * - Still leverage DataViews sub-components for search and pagination
  */
-export const LayoutCustomComponent = ( {
+const LayoutCustomComponent = ( {
 	containerHeight,
 }: {
 	containerHeight: string;

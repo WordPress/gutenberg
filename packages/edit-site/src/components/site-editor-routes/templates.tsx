@@ -6,13 +6,12 @@ import SidebarNavigationScreenTemplatesBrowse from '../sidebar-navigation-screen
 import SidebarNavigationScreenUnsupported from '../sidebar-navigation-screen-unsupported';
 import PageTemplates from '../page-templates';
 import type { ViewListItem } from '../sidebar-dataviews/types';
-import { unlock } from '../../lock-unlock';
 import { isThemeDataLoaded } from './utils';
 import type { RouteAreaProps } from './types';
 
 async function isTemplateListView( query: RouteAreaProps[ 'query' ] ) {
 	const { activeView = 'active' } = query;
-	const config = await unlock( resolveSelect( coreStore ) ).getViewConfig(
+	const config = await resolveSelect( coreStore ).getViewConfig(
 		'postType',
 		'wp_template'
 	);

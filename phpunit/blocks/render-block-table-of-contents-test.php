@@ -134,6 +134,65 @@ class Tests_Blocks_Render_Table_Of_Contents_Test extends WP_UnitTestCase {
 	/**
 	 * @covers ::gutenberg_block_core_table_of_contents_render
 	 */
+	public function test_render_keeps_headings_shallower_than_the_first_heading() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => implode(
+					"\n",
+					array(
+						$this->table_of_contents_block(),
+						$this->heading_block( 'Intro', 'intro', 3 ),
+						$this->heading_block( 'First', 'first', 2 ),
+						$this->heading_block( 'First child', 'first-child', 3 ),
+						$this->heading_block( 'Second', 'second', 2 ),
+					)
+				),
+			)
+		);
+
+		$nav = $this->get_table_of_contents_html( $this->render_post_content( $post_id ) );
+
+		$this->assertStringContainsString(
+			'<li><a class="wp-block-table-of-contents__entry" href="#intro">Intro</a></li>' .
+			'<li><a class="wp-block-table-of-contents__entry" href="#first">First</a><ol><li><a class="wp-block-table-of-contents__entry" href="#first-child">First child</a></li></ol></li>' .
+			'<li><a class="wp-block-table-of-contents__entry" href="#second">Second</a></li>',
+			$nav
+		);
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_table_of_contents_render
+	 */
+	public function test_render_ends_a_section_at_a_shallower_heading() {
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => implode(
+					"\n",
+					array(
+						$this->table_of_contents_block(),
+						$this->heading_block( 'First', 'first', 2 ),
+						$this->heading_block( 'First child', 'first-child', 3 ),
+						$this->heading_block( 'Top', 'top', 1 ),
+						$this->heading_block( 'Top child', 'top-child', 3 ),
+					)
+				),
+			)
+		);
+
+		$nav = $this->get_table_of_contents_html( $this->render_post_content( $post_id ) );
+
+		$this->assertStringContainsString(
+			'<li><a class="wp-block-table-of-contents__entry" href="#first">First</a><ol><li><a class="wp-block-table-of-contents__entry" href="#first-child">First child</a></li></ol></li>' .
+			'<li><a class="wp-block-table-of-contents__entry" href="#top">Top</a><ol><li><a class="wp-block-table-of-contents__entry" href="#top-child">Top child</a></li></ol></li>',
+			$nav
+		);
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_table_of_contents_render
+	 */
 	public function test_render_uses_a_span_for_unanchored_headings() {
 		$post_id = self::factory()->post->create(
 			array(

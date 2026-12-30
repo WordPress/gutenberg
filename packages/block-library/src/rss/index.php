@@ -52,13 +52,12 @@ function render_block_core_rss( $attributes ) {
 	}
 
 	foreach ( $rss_items as $item ) {
-		$title = esc_html( trim( strip_tags( html_entity_decode( $item->get_title() ) ) ) );
+		$title = esc_html( trim( strip_tags( html_entity_decode( (string) $item->get_title() ) ) ) );
 
 		if ( empty( $title ) ) {
 			$title = __( '(no title)' );
 		}
-		$link = $item->get_link();
-		$link = esc_url( $link );
+		$link = esc_url( (string) $item->get_link() );
 
 		if ( $link ) {
 			$title = "<a href='{$link}'{$link_attributes}>{$title}</a>";
@@ -94,7 +93,7 @@ function render_block_core_rss( $attributes ) {
 		}
 
 		$excerpt     = '';
-		$description = $item->get_description();
+		$description = (string) $item->get_description();
 		if ( $attributes['displayExcerpt'] && ! empty( $description ) ) {
 			$excerpt = html_entity_decode( $description, ENT_QUOTES, get_option( 'blog_charset' ) );
 			$excerpt = esc_attr( wp_trim_words( $excerpt, $attributes['excerptLength'], ' [&hellip;]' ) );
@@ -125,6 +124,26 @@ function render_block_core_rss( $attributes ) {
 	}
 	if ( $attributes['displayExcerpt'] ) {
 		$classnames[] = 'has-excerpts';
+	}
+
+	/*
+	 * Text decoration skips serialization on the wrapper because it cannot
+	 * remove or replace the decoration of the title links. It is output as a
+	 * scoped rule rather than inline so the block's link :hover styles can
+	 * still override it. `:where()` keeps it below that hover rule, while
+	 * still beating the Global Styles title link selector.
+	 */
+	$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
+	if ( is_string( $text_decoration ) && '' !== $text_decoration ) {
+		$unique_classname = wp_unique_id( 'wp-block-rss-' );
+		$classnames[]     = $unique_classname;
+		wp_style_engine_get_styles(
+			array( 'typography' => array( 'textDecoration' => $text_decoration ) ),
+			array(
+				'selector' => ".{$unique_classname} :where(.wp-block-rss__item-title) a",
+				'context'  => 'block-supports',
+			)
+		);
 	}
 
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => implode( ' ', $classnames ) ) );

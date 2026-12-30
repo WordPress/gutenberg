@@ -131,7 +131,7 @@ const variations: EmbedVariation[] = [
 		icon: embedVimeoIcon,
 		keywords: [ __( 'video' ) ],
 		description: __( 'Embed a Vimeo video.' ),
-		patterns: [ /^https?:\/\/(www\.)?vimeo\.com\/.+/i ],
+		patterns: [ /^https?:\/\/((www|player)\.)?vimeo\.com\/.+/i ],
 		attributes: { providerNameSlug: 'vimeo', responsive: true },
 	},
 	{

@@ -34,7 +34,7 @@ type SiteSettings = {
  */
 function MediaEditWithEditorAssets( props: any ) {
 	const [ isReady, setIsReady ] = useState(
-		() => !! ( window as any ).wp?.media
+		() => !! ( window as Window & { wp?: { media?: unknown } } ).wp?.media
 	);
 	useEffect( () => {
 		if ( ! isReady ) {

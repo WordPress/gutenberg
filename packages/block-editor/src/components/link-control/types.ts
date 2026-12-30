@@ -436,7 +436,6 @@ export interface LinkControlSearchCreateProps {
 	onClick?: MouseEventHandler< HTMLButtonElement >;
 	itemProps?: SuggestionItemProps;
 	buttonText?: CreateSuggestionButtonText;
-	isSelected?: boolean;
 }
 
 /**

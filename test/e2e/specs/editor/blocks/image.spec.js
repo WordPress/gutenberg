@@ -1428,6 +1428,111 @@ test.describe( 'Image - lightbox', () => {
 			await expect( enlargeButton ).toBeFocused();
 		} );
 
+		test.describe( 'Rotating the device', () => {
+			// The room for a caption depends on the theme's line height. In
+			// Twenty Twenty-One it's taller than the landscape padding.
+			test.beforeAll( async ( { requestUtils } ) => {
+				await requestUtils.activateTheme( 'emptytheme' );
+			} );
+
+			test.afterAll( async ( { requestUtils } ) => {
+				await requestUtils.activateTheme( 'twentytwentyone' );
+			} );
+
+			test( 'should use more of the viewport height after rotating to landscape', async ( {
+				editor,
+				page,
+				requestUtils,
+			} ) => {
+				// The 10x10 image the rest of this suite uses is smaller than any
+				// viewport, so it would never exercise the sizing calculation.
+				const largeMedia = await requestUtils.uploadMedia(
+					'./assets/3200x2400_e2e_test_image_responsive_lightbox.jpeg'
+				);
+
+				await editor.setContent( `<!-- wp:image {"id":${ largeMedia.id },"sizeSlug":"full","linkDestination":"none","lightbox":{"enabled":true}} -->
+			<figure class="wp-block-image size-full"><img src="${ largeMedia.source_url }" alt="" class="wp-image-${ largeMedia.id }"/></figure>
+			<!-- /wp:image --> ` );
+
+				const postId = await editor.publishPost();
+
+				// Playwright can only resize the viewport, so rotate the emulated
+				// phone through the DevTools protocol. Besides the new size, this
+				// updates `screen.orientation` and fires `orientationchange`, as a
+				// real device does.
+				const cdpSession = await page.context().newCDPSession( page );
+				const setOrientation = ( width, height, type, angle ) =>
+					cdpSession.send( 'Emulation.setDeviceMetricsOverride', {
+						width,
+						height,
+						deviceScaleFactor: 0,
+						mobile: true,
+						screenWidth: width,
+						screenHeight: height,
+						screenOrientation: { type, angle },
+					} );
+
+				await page.goto( `/?p=${ postId }` );
+				await setOrientation( 390, 844, 'portraitPrimary', 0 );
+
+				const lightboxImage = page.locator(
+					'.wp-lightbox-container img'
+				);
+				await expect( lightboxImage ).toBeVisible();
+				await lightboxImage.click();
+
+				// The overlay renders two containers, a placeholder and the
+				// enlarged image, both sized from the same custom properties.
+				const container = page
+					.locator( '.lightbox-image-container' )
+					.first();
+				await expect( container ).toBeVisible();
+				// The portrait image spans the viewport once the zoom has settled.
+				await expect
+					.poll(
+						async () => ( await container.boundingBox() )?.width
+					)
+					.toBe( 390 );
+
+				await page.evaluate( () => {
+					window.screen.orientation.addEventListener(
+						'change',
+						() => {
+							window.orientationAfterRotation =
+								window.screen.orientation.type;
+						},
+						{ once: true }
+					);
+				} );
+				await setOrientation( 844, 390, 'landscapePrimary', 90 );
+				await expect
+					.poll( () =>
+						page.evaluate( () => window.orientationAfterRotation )
+					)
+					.toBe( 'landscape-primary' );
+
+				// Landscape reserves less vertical space than the 160px reserved in
+				// portrait.
+				await expect
+					.poll(
+						async () => ( await container.boundingBox() )?.height
+					)
+					.toBeGreaterThan( 390 - 160 );
+				const rotatedBox = await container.boundingBox();
+
+				// Rotating gives the same size as opening the image in landscape.
+				await page.reload();
+				await lightboxImage.click();
+				await expect( container ).toBeVisible();
+				await expect
+					.poll( async () => {
+						const box = await container.boundingBox();
+						return [ box?.width, box?.height ];
+					} )
+					.toEqual( [ rotatedBox.width, rotatedBox.height ] );
+			} );
+		} );
+
 		test.describe( 'Overlay not a direct child of body', () => {
 			test.beforeAll( async ( { requestUtils } ) => {
 				await requestUtils.activatePlugin(

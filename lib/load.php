@@ -78,20 +78,8 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	}
 
 
-	// WordPress 7.1 compat.
-	require __DIR__ . '/compat/wordpress-7.1/class-gutenberg-rest-attachments-controller-7-1.php';
-	require __DIR__ . '/compat/wordpress-7.1/class-gutenberg-view-config-data.php';
-	require __DIR__ . '/compat/wordpress-7.1/view-config-api.php';
-	require __DIR__ . '/compat/wordpress-7.1/class-gutenberg-rest-view-config-controller-7-1.php';
-	require __DIR__ . '/compat/wordpress-7.1/notes-mentions.php';
-	require __DIR__ . '/compat/wordpress-7.1/class-wp-icon-collections-registry.php';
-	require __DIR__ . '/compat/wordpress-7.1/class-wp-rest-icon-collections-controller.php';
-	require __DIR__ . '/compat/wordpress-7.1/rest-api.php';
-	require __DIR__ . '/compat/wordpress-7.1/block-bindings.php';
-	require __DIR__ . '/compat/wordpress-7.1/query-block.php';
-	require __DIR__ . '/compat/wordpress-7.1/block-comments.php';
-
 	// WordPress 7.2 compat.
+	require __DIR__ . '/compat/wordpress-7.2/view-config-api-base.php';
 	require __DIR__ . '/compat/wordpress-7.2/block-bindings.php';
 	require __DIR__ . '/compat/wordpress-7.2/class-gutenberg-rest-templates-controller-7-2.php';
 	require __DIR__ . '/compat/wordpress-7.2/view-config-api.php';
@@ -146,13 +134,6 @@ require __DIR__ . '/compat/plugin/fonts.php';
 require __DIR__ . '/compat/plugin/connectors.php';
 
 
-// WordPress 7.1 compat.
-require __DIR__ . '/compat/wordpress-7.1/admin-bar.php';
-require __DIR__ . '/compat/wordpress-7.1/blocks.php';
-require __DIR__ . '/compat/wordpress-7.1/kses.php';
-require __DIR__ . '/compat/wordpress-7.1/media.php';
-require __DIR__ . '/compat/wordpress-7.1/icons.php';
-
 // WordPress 7.2 compat.
 require __DIR__ . '/compat/wordpress-7.2/kses.php';
 require __DIR__ . '/compat/wordpress-7.2/media.php';
@@ -161,6 +142,11 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/admin-color-schemes.php';
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
+if ( ! function_exists( '_block_bindings_parse_bound_inner_blocks' ) ) {
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-inner-blocks.php';
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php';
+	require __DIR__ . '/compat/wordpress-7.3/block-bindings.php';
+}
 
 // Experimental features.
 require __DIR__ . '/experimental/block-editor-settings-mobile.php';
@@ -202,6 +188,7 @@ require __DIR__ . '/script-loader.php';
 require __DIR__ . '/global-styles-and-settings.php';
 require __DIR__ . '/class-wp-theme-json-data-gutenberg.php';
 require __DIR__ . '/class-wp-theme-json-gutenberg.php';
+require __DIR__ . '/class-wp-theme-json-sanitizer-gutenberg.php';
 require __DIR__ . '/class-wp-theme-json-resolver-gutenberg.php';
 require __DIR__ . '/class-wp-theme-json-schema-gutenberg.php';
 require __DIR__ . '/class-wp-duotone-gutenberg.php';

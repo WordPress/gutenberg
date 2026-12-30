@@ -117,7 +117,7 @@ function PreferencesModalContents( {
 									scope="core"
 									featureName="allowRightClickOverrides"
 									help={ __(
-										'Allows contextual List View menus via right-click, overriding browser defaults.'
+										'Allows contextual menus via right-click in the editor canvas and the List View, overriding browser defaults.'
 									) }
 									label={ __(
 										'Allow right-click contextual menus'
@@ -332,6 +332,14 @@ function PreferencesModalContents( {
 									help={ __(
 										'Show text instead of icons on buttons across the interface.'
 									) }
+								/>
+								<PreferenceToggleControl
+									scope="core"
+									featureName="showBlockBoundaries"
+									help={ __(
+										'Shows block outlines to help identify content boundaries.'
+									) }
+									label={ __( 'Show block boundaries' ) }
 								/>
 							</PreferencesModalSection>
 						</>

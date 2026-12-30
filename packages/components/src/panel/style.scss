@@ -59,6 +59,11 @@
 	}
 }
 
+// A header outside a `Panel` inherits its color.
+:where(.components-panel) .components-panel__header h2 {
+	color: var(--wpds-color-foreground-content-neutral-strong);
+}
+
 .components-panel__body + .components-panel__body,
 .components-panel__body + .components-panel__header,
 .components-panel__header + .components-panel__body,

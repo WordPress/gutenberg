@@ -85,6 +85,20 @@ describe( 'utils', () => {
 			expect( getClassNames( html ) ).toEqual( expected );
 		} );
 
+		it( 'should match a video iframe slightly narrower than 16:9', () => {
+			const html = '<iframe width="600" height="339"></iframe>';
+			expect( getClassNames( html ) ).toEqual(
+				'wp-embed-aspect-16-9 wp-has-aspect-ratio'
+			);
+		} );
+
+		it( 'should choose the closest aspect ratio for a vertical iframe', () => {
+			const html = '<iframe width="100" height="186"></iframe>';
+			expect( getClassNames( html ) ).toEqual(
+				'wp-embed-aspect-9-16 wp-has-aspect-ratio'
+			);
+		} );
+
 		it( 'should not return aspect ratio class names if we do not allow responsive', () => {
 			const html = '<iframe height="9" width="16"></iframe>';
 			const expected = '';
@@ -263,6 +277,19 @@ describe( 'utils', () => {
 					} ),
 				} )
 			);
+		} );
+
+		it( 'should return a responsive Vimeo embed block when given a Vimeo player URL', () => {
+			const url = 'https://player.vimeo.com/video/80575038';
+			const result = createUpgradedEmbedBlock( {
+				attributes: { url },
+			} );
+
+			expect( result?.attributes ).toMatchObject( {
+				url,
+				providerNameSlug: 'vimeo',
+				responsive: true,
+			} );
 		} );
 	} );
 	describe( 'getEmbedInfoByProvider', () => {

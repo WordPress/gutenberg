@@ -365,9 +365,9 @@ class WP_Navigation_Block_Renderer {
 			return new WP_Block_List( array(), $attributes );
 		}
 
-		// Only published posts are valid. If this is changed then a corresponding change
+		// Only published navigation posts are valid. If this is changed then a corresponding change
 		// must also be implemented in `use-navigation-menu.js`.
-		if ( 'publish' === $navigation_post->post_status ) {
+		if ( 'wp_navigation' === $navigation_post->post_type && 'publish' === $navigation_post->post_status ) {
 			$parsed_blocks = parse_blocks( $navigation_post->post_content );
 
 			// 'parse_blocks' includes a null block with '\n\n' as the content when
@@ -639,9 +639,9 @@ class WP_Navigation_Block_Renderer {
 				return $navigation_name;
 			}
 
-			// Only published posts are valid. If this is changed then a corresponding change
+			// Only published navigation posts are valid. If this is changed then a corresponding change
 			// must also be implemented in `use-navigation-menu.js`.
-			if ( 'publish' === $navigation_post->post_status ) {
+			if ( 'wp_navigation' === $navigation_post->post_type && 'publish' === $navigation_post->post_status ) {
 				return $navigation_post->post_title;
 			}
 		}
@@ -701,7 +701,10 @@ class WP_Navigation_Block_Renderer {
 		$is_responsive_menu = self::is_responsive( $attributes );
 
 		// Manually add block support text decoration as CSS class.
-		$text_decoration       = $attributes['style']['typography']['textDecoration'] ?? null;
+		$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
+		if ( ! is_string( $text_decoration ) ) {
+			$text_decoration = '';
+		}
 		$text_decoration_class = sprintf( 'has-text-decoration-%s', $text_decoration );
 
 		$classes = array_merge(
@@ -1913,7 +1916,7 @@ function block_core_navigation_typographic_presets_backcompatibility( $parsed_bl
 			'textTransform'  => 'var:preset|text-transform|',
 		);
 		foreach ( $attribute_to_prefix_map as $style_attribute => $prefix ) {
-			if ( ! empty( $parsed_block['attrs']['style']['typography'][ $style_attribute ] ) ) {
+			if ( is_string( $parsed_block['attrs']['style']['typography'][ $style_attribute ] ?? null ) ) {
 				$prefix_len      = strlen( $prefix );
 				$attribute_value = &$parsed_block['attrs']['style']['typography'][ $style_attribute ];
 				if ( 0 === strncmp( $attribute_value, $prefix, $prefix_len ) ) {

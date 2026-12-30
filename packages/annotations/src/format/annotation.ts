@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { applyFormat, removeFormat } from '@wordpress/rich-text';
+import { applyFormat } from '@wordpress/rich-text';
 import type { RichTextValue } from '@wordpress/rich-text';
 import { STORE_NAME } from '../store/constants';
 import type { Annotation, AnnotationFormat } from '../types';
@@ -15,7 +15,7 @@ const ANNOTATION_ATTRIBUTE_PREFIX = 'annotation-text-';
  * @param annotations The annotation to apply.
  * @return A record with the annotations applied.
  */
-export function applyAnnotations(
+function applyAnnotations(
 	record: RichTextValue,
 	annotations: Annotation[] = []
 ): RichTextValue {
@@ -52,16 +52,6 @@ export function applyAnnotations(
 	} );
 
 	return record;
-}
-
-/**
- * Removes annotations from the given record.
- *
- * @param record Record to remove annotations from.
- * @return The cleaned record.
- */
-export function removeAnnotations( record: RichTextValue ): RichTextValue {
-	return removeFormat( record, 'core/annotation', 0, record.text.length );
 }
 
 /**

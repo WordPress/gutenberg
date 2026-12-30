@@ -8,13 +8,12 @@ import SidebarNavigationScreenUnsupported from '../sidebar-navigation-screen-uns
 import DataViewsSidebarContent from '../sidebar-dataviews';
 import type { ViewListItem } from '../sidebar-dataviews/types';
 import PostList from '../post-list';
-import { unlock } from '../../lock-unlock';
 import { isThemeDataLoaded } from './utils';
 import type { RouteAreaProps } from './types';
 
 async function isListView( query: RouteAreaProps[ 'query' ] ) {
 	const { activeView = 'all' } = query;
-	const config = await unlock( resolveSelect( coreStore ) ).getViewConfig(
+	const config = await resolveSelect( coreStore ).getViewConfig(
 		'postType',
 		'page'
 	);

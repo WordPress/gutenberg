@@ -2,7 +2,6 @@ import { loadView } from '@wordpress/views';
 import { resolveSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import type { View, SupportedLayouts } from '@wordpress/dataviews';
-import { unlock } from '@wordpress/routes-lock-unlock';
 
 const TEMPLATE_PART_POST_TYPE = 'wp_template_part';
 
@@ -35,7 +34,7 @@ interface EntityViewConfig {
  * @return The entity view configuration.
  */
 export async function loadTemplatePartViewConfig(): Promise< EntityViewConfig > {
-	const config = await unlock( resolveSelect( coreStore ) ).getViewConfig(
+	const config = await resolveSelect( coreStore ).getViewConfig(
 		'postType',
 		TEMPLATE_PART_POST_TYPE
 	);

@@ -1,4 +1,4 @@
-import type { ReactNode, ComponentType } from 'react';
+import type { ReactNode } from 'react';
 
 /**
  * Icon type supporting multiple formats:
@@ -16,15 +16,6 @@ export interface MenuItem {
 	icon?: IconType;
 	parent?: string;
 	parent_type?: 'drilldown' | 'dropdown';
-}
-
-/**
- * Route surfaces exported from content_module.
- * Stage is required, inspector is optional.
- */
-export interface RouteSurfaces {
-	stage?: ComponentType;
-	inspector?: ComponentType;
 }
 
 /**

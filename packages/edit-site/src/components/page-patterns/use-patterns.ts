@@ -226,10 +226,6 @@ const selectUserPatterns = createSelector(
 			query
 		);
 		const userPatternCategories = getUserPatternCategories();
-		const categories = new Map();
-		userPatternCategories.forEach( ( userCategory ) =>
-			categories.set( userCategory.id, userCategory )
-		);
 		let patterns = patternPosts ?? EMPTY_PATTERN_LIST;
 		const isResolving = isResolvingSelector( 'getEntityRecords', [
 			'postType',
@@ -303,7 +299,7 @@ export function useAugmentPatternsWithPermissions( patterns?: PatternItem[] ) {
 	);
 }
 
-export const usePatterns = (
+const usePatterns = (
 	postType: string,
 	categoryId?: string,
 	{ search = '', syncStatus }: UsePatternsOptions = {}

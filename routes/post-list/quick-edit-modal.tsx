@@ -32,7 +32,8 @@ const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 function withEditorAssets( FieldEdit: any ) {
 	return function EditWithEditorAssets( props: any ) {
 		const [ isReady, setIsReady ] = useState(
-			() => !! ( window as any ).wp?.media
+			() =>
+				!! ( window as Window & { wp?: { media?: unknown } } ).wp?.media
 		);
 		useEffect( () => {
 			if ( ! isReady ) {
