@@ -4,8 +4,8 @@ import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import type { ComponentProps, ReactNode } from 'react';
 import '@wordpress/theme/design-tokens.css';
+import { ThemeProvider } from '@wordpress/theme';
 import * as Dialog from '..';
-import { ThemeProvider } from '../../utils/theme-provider';
 
 type Size = NonNullable< ComponentProps< typeof Dialog.Popup >[ 'size' ] >;
 

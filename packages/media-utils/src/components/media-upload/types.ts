@@ -152,52 +152,53 @@ interface ToolbarOptions {
 /**
  * The legacy wp.media API supplied by WordPress, limited to the surface used here.
  */
-export interface MediaWindow {
-	wp: {
-		media: {
-			frame: MediaFrame;
-			query: ( options?: Record< string, unknown > ) => MediaCollection;
-			attachment: ( id: number | undefined ) => MediaModel;
-			model: {
-				Selection: new (
-					models: MediaModel[],
-					options: {
-						props: Record< string, unknown >;
-						multiple?: boolean | string;
-					}
-				) => MediaCollection;
-			};
-			controller: Record<
-				| 'FeaturedImage'
-				| 'EditImage'
-				| 'Library'
-				| 'GalleryEdit'
-				| 'GalleryAdd',
-				new ( options?: Record< string, unknown > ) => MediaState
-			>;
-			view: {
-				MediaFrame: {
-					Select: MediaFrameConstructor;
-					Post: MediaFrameConstructor;
-				};
-				EditImage: new ( options: {
-					model: MediaModel;
-					controller: MediaFrame;
-				} ) => MediaView;
-				Toolbar: new ( options: ToolbarOptions ) => MediaView;
-				l10n: Record<
-					| 'setFeaturedImage'
-					| 'updateGallery'
-					| 'insertGallery'
-					| 'createGalleryTitle',
-					string
-				>;
-				settings: {
-					post: Record< string, unknown > & {
-						featuredImageId?: number | number[];
-					};
-				};
+export interface WPMedia {
+	frame: MediaFrame;
+	query: ( options?: Record< string, unknown > ) => MediaCollection;
+	attachment: ( id: number | undefined ) => MediaModel;
+	model: {
+		Selection: new (
+			models: MediaModel[],
+			options: {
+				props: Record< string, unknown >;
+				multiple?: boolean | string;
+			}
+		) => MediaCollection;
+	};
+	controller: Record<
+		| 'FeaturedImage'
+		| 'EditImage'
+		| 'Library'
+		| 'GalleryEdit'
+		| 'GalleryAdd',
+		new ( options?: Record< string, unknown > ) => MediaState
+	>;
+	view: {
+		MediaFrame: {
+			Select: MediaFrameConstructor;
+			Post: MediaFrameConstructor;
+		};
+		EditImage: new ( options: {
+			model: MediaModel;
+			controller: MediaFrame;
+		} ) => MediaView;
+		Toolbar: new ( options: ToolbarOptions ) => MediaView;
+		l10n: Record<
+			| 'setFeaturedImage'
+			| 'updateGallery'
+			| 'insertGallery'
+			| 'createGalleryTitle',
+			string
+		>;
+		settings: {
+			post: Record< string, unknown > & {
+				featuredImageId?: number | number[];
 			};
 		};
 	};
 }
+
+/**
+ * The global `window`, with the `wp.media` API when WordPress has loaded it.
+ */
+export type MediaWindow = typeof window & { wp: { media: WPMedia } };

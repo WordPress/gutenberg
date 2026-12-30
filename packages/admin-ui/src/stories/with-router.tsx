@@ -1,5 +1,5 @@
 import { privateApis as routePrivateApis } from '@wordpress/route';
-import { unlock } from '../lock-unlock';
+import { unlock } from './lock-unlock';
 
 const { createMemoryHistory, createRootRoute, createRouter, RouterProvider } =
 	unlock( routePrivateApis );

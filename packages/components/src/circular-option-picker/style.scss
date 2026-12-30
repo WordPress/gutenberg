@@ -86,36 +86,41 @@ $color-palette-circle-spacing: 12px;
 
 	&[aria-pressed="true"],
 	&[aria-selected="true"] {
-		position: relative;
-		z-index: 1;
-		overflow: visible;
+		box-shadow:
+			inset 0 0 0 2px var(--wpds-color-stroke-interactive-neutral-strong),
+			inset 0 0 0 4px var(--wpds-color-background-surface-neutral-strong),
+			inset 0 0 0 ($color-palette-circle-size * 0.5);
 
-		& + svg {
-			position: absolute;
-			left: 2px;
-			top: 2px;
-			border-radius: $radius-round;
-			// Render the selected checkmark above the selected option.
-			z-index: 2;
-			pointer-events: none;
+		@media (forced-colors: active) {
+			box-shadow:
+				inset 0 0 0 2px CanvasText,
+				inset 0 0 0 4px Canvas,
+				inset 0 0 0 ($color-palette-circle-size * 0.5);
+		}
 
-			// `ColorPalette` picks a color that contrasts with the swatch, which
-			// forced colors replace with `Canvas`.
-			@media (forced-colors: active) {
-				color: CanvasText;
-			}
+		&::after {
+			box-shadow: none;
 		}
 	}
 
-	// Opt back in to color adjustment so that forced colors remove the
-	// `box-shadow`, which would otherwise fill the option with the pressed
-	// Button's text color. Also replace the Button's fill and its text color,
-	// which forced colors use for the ring around the option.
+	// The swatch color is the content of this control, so preserve it in
+	// forced colors mode. Otherwise the `box-shadow` that paints it is removed
+	// and every option renders as the same empty circle. Opting out also keeps
+	// the admin theme color on the focus ring, so give it a system color that
+	// contrasts with the `Canvas` around the option.
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+		--focus-color: CanvasText;
+	}
+
+	// The pressed Button overrides inline colors with `!important` in forced
+	// colors mode, so restore the option's own colors from the custom
+	// properties set by `Option`. Options without inline colors fall back to
+	// system colors.
 	&.components-button.is-pressed {
 		@media (forced-colors: active) {
-			forced-color-adjust: auto;
-			background: Canvas !important;
-			color: ButtonText !important;
+			background: var(--_wp-components-circular-option-picker-option-background, Canvas) !important;
+			color: var(--_wp-components-circular-option-picker-option-color, ButtonText) !important;
 		}
 	}
 
@@ -126,6 +131,11 @@ $color-palette-circle-spacing: 12px;
 		border: $border-width solid transparent;
 		border-radius: $radius-round;
 		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+
+		// Keep the edge of swatches that match the background visible.
+		@media (forced-colors: active) {
+			box-shadow: inset 0 0 0 1px CanvasText;
+		}
 	}
 }
 

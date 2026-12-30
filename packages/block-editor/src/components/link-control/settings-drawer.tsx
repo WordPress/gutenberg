@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
 } from '@wordpress/components';
@@ -26,7 +26,7 @@ function LinkSettingsDrawer( {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				className="block-editor-link-control__drawer-toggle"
 				aria-expanded={ settingsOpen }
@@ -35,7 +35,7 @@ function LinkSettingsDrawer( {
 				aria-controls={ settingsDrawerId }
 			>
 				{ _x( 'Advanced', 'Additional link settings' ) }
-			</Button>
+			</WCButton>
 			<MaybeAnimatePresence>
 				{ settingsOpen && (
 					<MaybeMotionDiv

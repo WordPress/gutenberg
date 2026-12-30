@@ -1,0 +1,57 @@
+@use "@wordpress/base-styles/mixins" as *;
+
+.dataviews-truncated-value {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--wpds-dimension-gap-xs);
+	// Size the column by the value as if it were on one line, up to the
+	// cell's `max-width`. A value that can wrap would otherwise shrink the
+	// column to its minimum width.
+	width: max-content;
+	max-width: 100%;
+	// The table cell keeps its values on one line; this one wraps.
+	white-space: normal;
+	// Break a long URL or file path only where it would overflow, so it does
+	// not lower the column's minimum width.
+	overflow-wrap: break-word;
+}
+
+.dataviews-truncated-value__text {
+	// Keep the text as wide as the value, not as wide as its longest word, so
+	// a value with no break points (a hash, a long file name) wraps inside the
+	// column instead of running into the next one.
+	align-self: stretch;
+
+	&:not(.is-expanded) {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+	}
+}
+
+// A plain button rather than a `Button` component: it stands out from the
+// value by its weight, in the neutral color of the cell, so it keeps its
+// contrast on selected rows.
+.dataviews-truncated-value__toggle {
+	padding: 0;
+	margin: 0;
+	border: none;
+	border-radius: var(--wpds-border-radius-sm);
+	background: none;
+	font: inherit;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	color: var(--wpds-color-foreground-interactive-neutral);
+	text-align: start;
+	cursor: var(--wpds-cursor-control);
+
+	&:hover {
+		color: var(--wpds-color-foreground-interactive-neutral-active);
+	}
+
+	&:focus-visible {
+		@include outset-ring__focus();
+	}
+}

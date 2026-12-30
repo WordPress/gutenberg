@@ -1,19 +1,18 @@
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import {
 	getBlockType,
 	getUnregisteredTypeHandlerName,
 	store as blocksStore,
 } from '@wordpress/blocks';
-import {
-	MenuGroup,
-	MenuItem,
-	__unstableMotion as motion,
-} from '@wordpress/components';
+import { __unstableMotion as motion } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useRef } from '@wordpress/element';
 import type { ReactNode } from 'react';
-import { check } from '@wordpress/icons';
-import { Text } from '@wordpress/ui';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Menu, pending WordPress/gutenberg#76135.
+	Menu,
+	Text,
+} from '@wordpress/ui';
 import EditContents from './edit-contents';
 import { PrivateBlockInspectorEditOriginal } from './edit-original-slot-fill';
 import SkipToSelectedBlock from '../skip-to-selected-block';
@@ -25,7 +24,6 @@ import { store as blockEditorStore } from '../../store';
 import BlockStyles from '../block-styles';
 import { ListViewContentPopover } from '../inspector-controls/list-view-content-popover';
 import InspectorControls from '../inspector-controls';
-import { BlockInspectorPreTabsSlot } from './inspector-pre-tabs-slot-fill';
 import { default as InspectorControlsTabs } from '../inspector-controls-tabs';
 import { SectionStyleControls } from '../inspector-controls-tabs/styles-tab';
 import useInspectorControlsTabs from '../inspector-controls-tabs/use-inspector-controls-tabs';
@@ -81,6 +79,13 @@ function StyleInspectorSlots( {
 				label={ __( 'Dimensions' ) }
 			/>
 			<InspectorControls.Slot group="border" label={ __( 'Borders' ) } />
+			<InspectorControls.Slot
+				group="transform"
+				label={ _x(
+					'Transform',
+					'Visual transform styles such as rotate, move and scale'
+				) }
+			/>
 			<InspectorControls.Slot
 				group="elements"
 				label={ __( 'Elements' ) }
@@ -152,6 +157,13 @@ function StyleStateInspectorSlots( {
 					<InspectorControls.Slot
 						group="border"
 						label={ __( 'Borders' ) }
+					/>
+					<InspectorControls.Slot
+						group="transform"
+						label={ _x(
+							'Transform',
+							'Visual transform styles such as rotate, move and scale'
+						) }
 					/>
 					<InspectorControls.Slot
 						group="elements"
@@ -302,9 +314,6 @@ function BlockInspector() {
 		useBlockInspectorAnimationSettings( blockType );
 
 	const hasSelectedBlocks = selectedBlockCount > 1;
-	const isBlockStyleStateSelected = ! isDefaultBlockStyleState(
-		selectedBlockStyleState
-	);
 
 	if ( hasSelectedBlocks && ! isSectionBlockInSelection ) {
 		return (
@@ -376,8 +385,6 @@ function BlockInspector() {
 				showStateOnCanvas={ showStateOnCanvas }
 				isResponsiveEditing={ isResponsiveEditing }
 				blockStatesEditingEnabled={ blockStatesEditingEnabled }
-				// @ts-expect-error The single block view ignores `isBlockStyleStateSelected`.
-				isBlockStyleStateSelected={ isBlockStyleStateSelected }
 			/>
 		</BlockInspectorSingleBlockWrapper>
 	);
@@ -503,11 +510,10 @@ const BlockInspectorSingleBlock = ( {
 							value={ selectedBlockStyleState }
 							onChange={ onBlockStyleStateChange }
 						>
-							<MenuGroup>
-								<MenuItem
-									role="menuitemcheckbox"
-									isSelected={ showStateOnCanvas }
-									icon={ showStateOnCanvas ? check : null }
+							<Menu.Group>
+								<Menu.CheckboxItem
+									checked={ showStateOnCanvas }
+									closeOnClick={ false }
 									// Previewing is only meaningful while a
 									// non-default pseudo state is selected.
 									disabled={
@@ -515,15 +521,15 @@ const BlockInspectorSingleBlock = ( {
 											selectedBlockStyleState
 										)
 									}
-									onClick={ () =>
-										onShowStateOnCanvasChange(
-											! showStateOnCanvas
-										)
+									onCheckedChange={
+										onShowStateOnCanvasChange
 									}
 								>
-									{ __( 'Preview on canvas' ) }
-								</MenuItem>
-							</MenuGroup>
+									<Menu.ItemLabel>
+										{ __( 'Preview on canvas' ) }
+									</Menu.ItemLabel>
+								</Menu.CheckboxItem>
+							</Menu.Group>
 						</BlockStatesControl>
 					)
 				}
@@ -556,7 +562,6 @@ const BlockInspectorSingleBlock = ( {
 					blockClientId={ renderedBlockClientId }
 				/>
 			) }
-			<BlockInspectorPreTabsSlot />
 			{ isEditingStyleState && (
 				<StyleStateInspectorSlots
 					blockName={ blockName }

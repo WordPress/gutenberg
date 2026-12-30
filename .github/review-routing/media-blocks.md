@@ -1,0 +1,5 @@
+---
+reviewer: [ramonjd, andrewserong]
+---
+
+Does this change what a block does to the image, video or audio itself? This covers choosing, replacing, uploading or embedding media from the block, and editing or transforming it: cropping, rotating, flipping, zooming or changing the aspect ratio, including opening the media editor or the image editor from a block. Such blocks include Image, Gallery, Cover, Media & Text, Video, Audio, File, Post Featured Image, Site Logo and Playlist. Only changes to block code in `packages/block-library` count, not changes to the media editor, the media modal or media upload. Answer no when the media is handled the same way and only the editor interface or appearance around it changes: where a control sits in the toolbar or the sidebar, a new place to reach an option that already exists, labels and icons, and the block's layout, alignment or styles. Also answer no for which image size or URL the block uses, and when what people see and do stays the same, such as for a dependency update, a type change or a test change that keeps the same runtime behavior.

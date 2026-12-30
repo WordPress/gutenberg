@@ -194,7 +194,7 @@ export default function MediaThumbnailView( {
 		return null;
 	}
 
-	const filename = getFilename( featuredMedia.source_url || '' );
+	const filename = getFilename( featuredMedia.source_url );
 
 	// Show fallback if image failed to load or if not an image type.
 	if (

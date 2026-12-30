@@ -16,7 +16,7 @@ import { safeDecodeURIComponent } from './safe-decode-uri-component';
  *
  * @return The filename part of the URL.
  */
-export function getFilename( url: string ): string | void {
+export function getFilename( url?: string ): string | undefined {
 	let filename;
 
 	if ( ! url ) {
@@ -34,4 +34,5 @@ export function getFilename( url: string ): string | void {
 		// part of the filename instead of being treated as a separator.
 		return safeDecodeURIComponent( filename );
 	}
+	return undefined;
 }

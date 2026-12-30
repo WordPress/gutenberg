@@ -277,6 +277,10 @@ export const AsyncItems: Story = {
 
 /**
  * The suggestion list can be rendered inline by enabling `inline` and `open`.
+ *
+ * To keep the items clear of a classic scrollbar, give `Autocomplete.ListBody` an
+ * inline-end padding. Also set `scrollbar-gutter: stable` on it, so that the
+ * items keep their width when the scrollbar appears or disappears.
  */
 export const Inline: Story = {
 	parameters: {
@@ -286,6 +290,9 @@ export const Inline: Story = {
 			config: {
 				rules: [
 					{ id: 'scrollable-region-focusable', enabled: false },
+					// axe flags the focusable ListBody, which is a generic wrapper.
+					// The listbox still owns its options.
+					{ id: 'aria-required-children', enabled: false },
 				],
 			},
 		},
@@ -311,28 +318,30 @@ export const Inline: Story = {
 					aria-label="Command"
 					placeholder="Type a command"
 				/>
-				<div
-					style={ {
-						minHeight: '200px',
-						maxHeight: '200px',
-						marginTop: 8,
-						overflow: 'auto',
-					} }
-				>
+				<div style={ { marginTop: 8 } }>
 					<Autocomplete.Empty>No commands found.</Autocomplete.Empty>
 					<Autocomplete.List>
-						<Autocomplete.Collection>
-							{ ( command: FixtureItem ) => (
-								<Autocomplete.Item
-									key={ command.id }
-									value={ command }
-								>
-									<Autocomplete.ItemLabel>
-										{ command.value }
-									</Autocomplete.ItemLabel>
-								</Autocomplete.Item>
-							) }
-						</Autocomplete.Collection>
+						<Autocomplete.ListBody
+							style={ {
+								maxHeight: 200,
+								scrollbarGutter: 'stable',
+								paddingInlineEnd:
+									'var(--wpds-dimension-padding-xs)',
+							} }
+						>
+							<Autocomplete.Collection>
+								{ ( command: FixtureItem ) => (
+									<Autocomplete.Item
+										key={ command.id }
+										value={ command }
+									>
+										<Autocomplete.ItemLabel>
+											{ command.value }
+										</Autocomplete.ItemLabel>
+									</Autocomplete.Item>
+								) }
+							</Autocomplete.Collection>
+						</Autocomplete.ListBody>
 					</Autocomplete.List>
 				</div>
 			</Autocomplete.Root>
@@ -340,24 +349,27 @@ export const Inline: Story = {
 	},
 };
 
-export const WithSearchIconAndClearButton: Story = {
+/**
+ * Wrap `Autocomplete.Input` in `Autocomplete.InputGroup` when it has a prefix or
+ * suffix, so that the popup aligns with the whole field.
+ *
+ * Avoid adding a clear button in most cases. See the
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-autocomplete--usage-guidelines)
+ * for the reasons and exceptions.
+ */
+export const WithSearchIcon: Story = {
 	args: {
-		items: URLS,
+		items: COMMANDS,
 		children: [
 			<Autocomplete.InputGroup key="inputGroup">
 				<Autocomplete.Input
-					aria-label="Search URLs"
-					placeholder="Search URLs"
+					aria-label="Search commands"
+					placeholder="Search commands"
 					render={
 						<Input
 							prefix={
 								<InputLayout.Slot padding="minimal">
 									<Icon icon={ search } />
-								</InputLayout.Slot>
-							}
-							suffix={
-								<InputLayout.Slot padding="minimal">
-									<Autocomplete.Clear />
 								</InputLayout.Slot>
 							}
 						/>
@@ -700,6 +712,20 @@ function chunkItems< T >( items: T[], size: number ): T[][] {
  * Enable `grid` on `Autocomplete.Root` so the listbox uses grid navigation.
  */
 export const Grid: Story = {
+	parameters: {
+		// The input keeps focus and arrow keys move through the options, so
+		// the scrollable list is reachable by keyboard.
+		a11y: {
+			config: {
+				rules: [
+					{ id: 'scrollable-region-focusable', enabled: false },
+					// axe flags the focusable ListBody, which is a generic wrapper.
+					// The grid still owns its rows.
+					{ id: 'aria-required-children', enabled: false },
+				],
+			},
+		},
+	},
 	args: {
 		items: EMOJI_GROUPS,
 		inline: true,
@@ -720,45 +746,54 @@ export const Grid: Story = {
 				>
 					<Autocomplete.Empty>No matching emojis.</Autocomplete.Empty>
 					<Autocomplete.List aria-label="Emojis">
-						{ ( group: ( typeof EMOJI_GROUPS )[ number ] ) => (
-							<Autocomplete.Group
-								key={ group.value }
-								items={ group.items }
-							>
-								<Autocomplete.GroupLabel>
-									{ group.label }
-								</Autocomplete.GroupLabel>
-								{ chunkItems( group.items, EMOJI_COLUMNS ).map(
-									( row, rowIndex ) => (
-										<Autocomplete.Row
-											key={ rowIndex }
-											style={ emojiPickerRowStyle }
-										>
-											{ row.map( ( emoji ) => (
-												<Autocomplete.Item
-													key={ emoji.value }
-													value={ emoji }
-													aria-label={ emoji.label }
-													style={
-														emojiPickerCellStyle
-													}
-												>
-													<Autocomplete.ItemLabel
+						<Autocomplete.ListBody style={ { maxHeight: 240 } }>
+							<Autocomplete.Collection>
+								{ (
+									group: ( typeof EMOJI_GROUPS )[ number ]
+								) => (
+									<Autocomplete.Group
+										key={ group.value }
+										items={ group.items }
+									>
+										<Autocomplete.GroupLabel>
+											{ group.label }
+										</Autocomplete.GroupLabel>
+										{ chunkItems(
+											group.items,
+											EMOJI_COLUMNS
+										).map( ( row, rowIndex ) => (
+											<Autocomplete.Row
+												key={ rowIndex }
+												style={ emojiPickerRowStyle }
+											>
+												{ row.map( ( emoji ) => (
+													<Autocomplete.Item
+														key={ emoji.value }
+														value={ emoji }
+														aria-label={
+															emoji.label
+														}
 														style={
-															emojiPickerLabelStyle
+															emojiPickerCellStyle
 														}
 													>
-														<span aria-hidden="true">
-															{ emoji.emoji }
-														</span>
-													</Autocomplete.ItemLabel>
-												</Autocomplete.Item>
-											) ) }
-										</Autocomplete.Row>
-									)
+														<Autocomplete.ItemLabel
+															style={
+																emojiPickerLabelStyle
+															}
+														>
+															<span aria-hidden="true">
+																{ emoji.emoji }
+															</span>
+														</Autocomplete.ItemLabel>
+													</Autocomplete.Item>
+												) ) }
+											</Autocomplete.Row>
+										) ) }
+									</Autocomplete.Group>
 								) }
-							</Autocomplete.Group>
-						) }
+							</Autocomplete.Collection>
+						</Autocomplete.ListBody>
 					</Autocomplete.List>
 				</div>
 			</Autocomplete.Root>
@@ -772,8 +807,24 @@ export const Grid: Story = {
  * popover after a pick, control `open` on `Popover.Root` and set it to `false`
  * from each item's `onClick`. To open the popover somewhere other than its
  * trigger, such as at the caret, pass an `anchor` to `Popover.Positioner`.
+ *
+ * If the list scrolls, set `scrollbar-gutter: stable` on `Autocomplete.ListBody`
+ * to prevent width changes when its scrollbar appears or disappears. To keep
+ * the scrollbar clear of the last column, extend the list body into the popover's
+ * padding with a negative inline-end margin and the same inline-end padding.
  */
 export const InlineInPopover: Story = {
+	parameters: {
+		// The input keeps focus and arrow keys move through the options, so
+		// the scrollable list is reachable by keyboard.
+		a11y: {
+			config: {
+				rules: [
+					{ id: 'scrollable-region-focusable', enabled: false },
+				],
+			},
+		},
+	},
 	args: {
 		items: EMOJI_GROUPS,
 		inline: true,
@@ -810,62 +861,85 @@ export const InlineInPopover: Story = {
 									No matching emojis.
 								</Autocomplete.Empty>
 								<Autocomplete.List aria-label="Emojis">
-									{ (
-										group: ( typeof EMOJI_GROUPS )[ number ]
-									) => (
-										<Autocomplete.Group
-											key={ group.value }
-											items={ group.items }
-										>
-											<Autocomplete.GroupLabel>
-												{ group.label }
-											</Autocomplete.GroupLabel>
-											{ chunkItems(
-												group.items,
-												EMOJI_COLUMNS
-											).map( ( row, rowIndex ) => (
-												<Autocomplete.Row
-													key={ rowIndex }
-													style={
-														emojiPickerRowStyle
-													}
+									<Autocomplete.ListBody
+										style={ {
+											maxHeight: 240,
+											scrollbarGutter: 'stable',
+											marginInlineEnd:
+												'calc(-1 * var(--wpds-dimension-padding-lg))',
+											paddingInlineEnd:
+												'var(--wpds-dimension-padding-lg)',
+										} }
+									>
+										<Autocomplete.Collection>
+											{ (
+												group: ( typeof EMOJI_GROUPS )[ number ]
+											) => (
+												<Autocomplete.Group
+													key={ group.value }
+													items={ group.items }
 												>
-													{ row.map( ( emoji ) => (
-														<Autocomplete.Item
-															key={ emoji.value }
-															value={ emoji }
-															aria-label={
-																emoji.label
-															}
-															style={
-																emojiPickerCellStyle
-															}
-															onClick={ () => {
-																setPickedEmoji(
-																	emoji.emoji
-																);
-																setIsPopoverOpen(
-																	false
-																);
-															} }
-														>
-															<Autocomplete.ItemLabel
+													<Autocomplete.GroupLabel>
+														{ group.label }
+													</Autocomplete.GroupLabel>
+													{ chunkItems(
+														group.items,
+														EMOJI_COLUMNS
+													).map(
+														( row, rowIndex ) => (
+															<Autocomplete.Row
+																key={ rowIndex }
 																style={
-																	emojiPickerLabelStyle
+																	emojiPickerRowStyle
 																}
 															>
-																<span aria-hidden="true">
-																	{
-																		emoji.emoji
-																	}
-																</span>
-															</Autocomplete.ItemLabel>
-														</Autocomplete.Item>
-													) ) }
-												</Autocomplete.Row>
-											) ) }
-										</Autocomplete.Group>
-									) }
+																{ row.map(
+																	(
+																		emoji
+																	) => (
+																		<Autocomplete.Item
+																			key={
+																				emoji.value
+																			}
+																			value={
+																				emoji
+																			}
+																			aria-label={
+																				emoji.label
+																			}
+																			style={
+																				emojiPickerCellStyle
+																			}
+																			onClick={ () => {
+																				setPickedEmoji(
+																					emoji.emoji
+																				);
+																				setIsPopoverOpen(
+																					false
+																				);
+																			} }
+																		>
+																			<Autocomplete.ItemLabel
+																				style={
+																					emojiPickerLabelStyle
+																				}
+																			>
+																				<span aria-hidden="true">
+																					{
+																						emoji.emoji
+																					}
+																				</span>
+																			</Autocomplete.ItemLabel>
+																		</Autocomplete.Item>
+																	)
+																) }
+															</Autocomplete.Row>
+														)
+													) }
+												</Autocomplete.Group>
+											) }
+										</Autocomplete.Collection>
+									</Autocomplete.ListBody>
 								</Autocomplete.List>
 							</div>
 						</Autocomplete.Root>

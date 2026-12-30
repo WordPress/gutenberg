@@ -36,22 +36,39 @@ const finalized = new Set< number >();
  *
  * @param record Attachment record as returned by the `finalize` endpoint.
  */
-export function receiveFinalizedAttachment(
+export async function receiveFinalizedAttachment(
 	record: Partial< Attachment >
-): void {
+): Promise< void > {
 	if ( ! record?.id ) {
 		return;
 	}
 
-	const { receiveEntityRecords } = dispatch( coreDataStore );
+	const {
+		receiveEntityRecords,
+		__unstableAcquireStoreLock,
+		__unstableReleaseStoreLock,
+	} = dispatch( coreDataStore );
 
-	for ( const query of ATTACHMENT_QUERIES ) {
-		/*
-		 * Passing the record on its own rather than in an array keeps this a
-		 * single-item receive, which leaves list queries (the media library,
-		 * the inserter's Media tab) untouched.
-		 */
-		receiveEntityRecords( 'postType', 'attachment', record, query );
+	// A `getEntityRecord` request started before `finalize` holds a shared
+	// lock until its pre-finalize response is stored; waiting for it keeps that
+	// response from landing on top of the finalized record.
+	const lock = await __unstableAcquireStoreLock(
+		coreDataStore.name,
+		[ 'entities', 'records', 'postType', 'attachment', record.id ],
+		{ exclusive: true }
+	);
+
+	try {
+		for ( const query of ATTACHMENT_QUERIES ) {
+			/*
+			 * Passing the record on its own rather than in an array keeps this a
+			 * single-item receive, which leaves list queries (the media library,
+			 * the inserter's Media tab) untouched.
+			 */
+			receiveEntityRecords( 'postType', 'attachment', record, query );
+		}
+	} finally {
+		__unstableReleaseStoreLock( lock );
 	}
 
 	finalized.add( record.id );

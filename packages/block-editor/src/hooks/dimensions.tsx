@@ -16,6 +16,7 @@ import { unlock } from '../lock-unlock';
 import { cleanEmptyObject, shouldSkipSerialization } from './utils';
 import {
 	getStyleForState,
+	hasViewportBlockStyleState,
 	isDefaultBlockStyleState,
 	setStyleForState,
 	useBlockStyleState,
@@ -23,6 +24,7 @@ import {
 import { isAxialBlockGapAllowed } from './gap';
 import type { PanelStyle } from '../components/global-styles/types';
 import type { Layout } from '../layouts/types';
+import type { ChildLayout } from '../components/child-layout-control/types';
 import type {
 	DimensionsAttributes,
 	DimensionsHookPanelProps,
@@ -32,8 +34,6 @@ import type {
 
 export const DIMENSIONS_SUPPORT_KEY = 'dimensions';
 export const SPACING_SUPPORT_KEY = 'spacing';
-export const ALL_SIDES = [ 'top', 'right', 'bottom', 'left' ];
-export const AXIAL_SIDES = [ 'vertical', 'horizontal' ];
 
 function useVisualizer() {
 	const [ property, setProperty ] = useState< string | false >( false );
@@ -174,6 +174,11 @@ export function DimensionsPanel( {
 					isStateSelected ? undefined : setVisualizedProperty
 				}
 				inheritedValue={ inheritedValue }
+				inheritedChildLayout={
+					hasViewportBlockStyleState( selectedState )
+						? ( style?.layout as ChildLayout | undefined )
+						: undefined
+				}
 			/>
 			{ ! isStateSelected &&
 				!! settings?.spacing?.padding &&

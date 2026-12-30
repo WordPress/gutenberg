@@ -360,6 +360,7 @@ export default function DimensionsPanel( {
 	value,
 	onChange,
 	inheritedValue = value,
+	inheritedChildLayout,
 	settings,
 	panelId,
 	defaultControls = DEFAULT_CONTROLS,
@@ -743,14 +744,12 @@ export default function DimensionsPanel( {
 	const hasAspectRatioValue = () =>
 		hasValue( value?.dimensions?.aspectRatio );
 
-	// Child Layout. There is no Global Styles inheritance model for the
-	// child-layout sub-keys (`selfStretch`, `flexSize`, `columnStart`,
-	// `rowStart`, `columnSpan`, `rowSpan`); they are per-block attributes
-	// only. Render the local value directly so user-set overrides are
-	// reflected in the control rather than washed out by a misshapen
-	// inherited layout payload.
+	/* There is no Global Styles inheritance model for the
+	 * child-layout sub-keys; they are per-block attributes
+	 * only. But viewport states inherit their default values
+	 * so they can be unset per viewport.
+	 */
 	const showChildLayoutControl = hasChildLayout( settings, styleState );
-	// The block's layout style holds its child layout.
 	const childLayout = value?.layout as ChildLayout | undefined;
 
 	const setChildLayout = ( newChildLayout: ChildLayout ) => {
@@ -902,9 +901,6 @@ export default function DimensionsPanel( {
 							label={ __( 'Padding' ) }
 							// The setting lists side names.
 							sides={ paddingSides as SpacingSides }
-							// @ts-expect-error SpacingSizesControl ignores this prop.
-							units={ units }
-							allowReset={ false }
 							onMouseOver={ onMouseOverPadding }
 							onMouseOut={ onMouseLeaveControls }
 						/>
@@ -963,9 +959,6 @@ export default function DimensionsPanel( {
 							label={ __( 'Margin' ) }
 							// The setting lists side names.
 							sides={ marginSides as SpacingSides }
-							// @ts-expect-error SpacingSizesControl ignores this prop.
-							units={ units }
-							allowReset={ false }
 							onMouseOver={ onMouseOverMargin }
 							onMouseOut={ onMouseLeaveControls }
 						/>
@@ -992,8 +985,6 @@ export default function DimensionsPanel( {
 						( isAxialGap ? (
 							<BoxControl
 								label={ __( 'Block spacing' ) }
-								// @ts-expect-error BoxControl ignores this prop.
-								min={ 0 }
 								onChange={ setGapValues }
 								units={ units }
 								// The setting lists side names.
@@ -1021,14 +1012,11 @@ export default function DimensionsPanel( {
 						<SpacingSizesControl
 							key={ isAxialGap ? 'axial-gap' : 'single-gap' }
 							label={ __( 'Block spacing' ) }
-							// @ts-expect-error SpacingSizesControl ignores this prop.
-							min={ 0 }
 							onChange={ setGapValues }
 							showSideInLabel={ false }
 							sides={ isAxialGap ? gapSides : [ 'top' ] } // Use 'top' as the shorthand property in non-axial configurations.
 							// Split values hold a size per side.
 							values={ gapValues as SpacingValues }
-							allowReset={ false }
 						/>
 					) }
 				</ToolsPanelItem>
@@ -1036,6 +1024,7 @@ export default function DimensionsPanel( {
 			{ showChildLayoutControl && (
 				<ChildLayoutControl
 					value={ childLayout }
+					inheritedValue={ inheritedChildLayout }
 					onChange={ setChildLayout }
 					parentLayout={ settings?.parentLayout }
 					// The block inspector passes the block's client ID here.
@@ -1043,6 +1032,7 @@ export default function DimensionsPanel( {
 					showGridSpanDefaults={
 						! hasViewportBlockStyleState( styleState )
 					}
+					isViewportState={ hasViewportBlockStyleState( styleState ) }
 					isShownByDefault={
 						defaultControls.childLayout ??
 						DEFAULT_CONTROLS.childLayout

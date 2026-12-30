@@ -2,11 +2,19 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
 const util = require( 'util' );
+const zlib = require( 'zlib' );
 const pipeline = util.promisify( require( 'stream' ).pipeline );
-const got = require( 'got' );
+const { Transform } = require( 'stream' );
 const AdmZip = require( 'adm-zip' );
 const { simpleGit } = require( 'simple-git' );
 const { rimraf } = require( 'rimraf' );
+const { requestURL } = require( './fetch' );
+
+const DECOMPRESSORS = new Map( [
+	[ 'gzip', zlib.createUnzip ],
+	[ 'deflate', zlib.createUnzip ],
+	[ 'br', zlib.createBrotliDecompress ],
+] );
 
 /**
  * @typedef {import('./config').WPSource} WPSource
@@ -111,13 +119,38 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 
 	log( 'Downloading zip file.' );
 	const zipName = `${ source.path }.zip`;
-	const zipFile = fs.createWriteStream( zipName );
-
-	const responseStream = got.stream( source.url );
-	responseStream.on( 'downloadProgress', ( { percent } ) =>
-		onProgress( percent )
+	const { response, host } = await requestURL( source.url );
+	if ( response.statusCode < 200 || response.statusCode >= 300 ) {
+		response.resume();
+		throw new Error(
+			`Download failed: ${ host }: HTTP ${ response.statusCode }`
+		);
+	}
+	const total = Number( response.headers[ 'content-length' ] );
+	let downloaded = 0;
+	const progress = new Transform( {
+		transform( chunk, encoding, callback ) {
+			downloaded += chunk.length;
+			onProgress( total ? Math.min( downloaded / total, 1 ) : 0 );
+			callback( null, chunk );
+		},
+	} );
+	const streams = [ response, progress ];
+	// Undo a Content-Encoding the server applied to the ZIP.
+	const decompress = DECOMPRESSORS.get(
+		response.headers[ 'content-encoding' ]?.trim().toLowerCase()
 	);
-	await pipeline( responseStream, zipFile );
+	if ( decompress ) {
+		streams.push( decompress() );
+	}
+	try {
+		await pipeline( ...streams, fs.createWriteStream( zipName ) );
+	} catch ( error ) {
+		throw new Error( `Download failed: ${ host }: ${ error.message }`, {
+			cause: error,
+		} );
+	}
+	onProgress( 1 );
 
 	log( 'Extracting to temporary directory.' );
 	const tempDir = `${ source.path }.temp`;

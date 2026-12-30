@@ -155,8 +155,8 @@ export type DropdownMenuProps = {
 
 export type DropdownMenuInternalContext = {
 	/**
-	 * This variant can be used to change the appearance of the component in
-	 * specific contexts, ie. when rendered inside the `Toolbar` component.
+	 * Passed to the popover's `variant`. The `toolbar` value is deprecated
+	 * and has no effect.
 	 */
 	variant?: 'toolbar';
 };

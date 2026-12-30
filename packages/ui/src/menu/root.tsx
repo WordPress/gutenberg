@@ -2,25 +2,17 @@ import { Menu as _Menu } from '@base-ui/react/menu';
 import { DirectionProvider } from '../utils/direction-provider';
 import { MenuContext, MenuGroupContext } from './context';
 import type { RootProps } from './types';
+import { useCloseOnFrameFocus } from '../utils/use-close-on-frame-focus';
+
+const ROOT_CONTEXT_VALUE = { isSubmenu: false };
 
 /**
- * Groups all parts of a menu.
+ * A menu of actions and options that opens from a trigger button.
  *
  * `Menu.Root` manages the open state and provides context for menu triggers,
  * popups, and items. Compose it with `Menu.Trigger` and `Menu.Popup` to build
  * a menu button, and with `Menu.SubmenuRoot` / `Menu.SubmenuTrigger` to build
  * nested menus.
- *
- * ```jsx
- * <Menu.Root>
- *   <Menu.Trigger>Open menu</Menu.Trigger>
- *   <Menu.Popup>
- *     <Menu.Item>
- *       <Menu.ItemLabel>Action</Menu.ItemLabel>
- *     </Menu.Item>
- *   </Menu.Popup>
- * </Menu.Root>
- * ```
  */
 function Root( props: RootProps ) {
 	const { onOpenChange } = props;
@@ -61,15 +53,16 @@ function Root( props: RootProps ) {
 			trigger.focus();
 		}
 	};
+	const frameFocusProps = useCloseOnFrameFocus<
+		_Menu.Root.Actions,
+		_Menu.Root.ChangeEventDetails
+	>( { ...props, onOpenChange: handleOpenChange } );
 
 	return (
 		<DirectionProvider>
-			<MenuContext.Provider value={ { isSubmenu: false } }>
+			<MenuContext.Provider value={ ROOT_CONTEXT_VALUE }>
 				<MenuGroupContext.Provider value={ null }>
-					<_Menu.Root
-						{ ...props }
-						onOpenChange={ handleOpenChange }
-					/>
+					<_Menu.Root { ...props } { ...frameFocusProps } />
 				</MenuGroupContext.Provider>
 			</MenuContext.Provider>
 		</DirectionProvider>

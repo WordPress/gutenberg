@@ -4,6 +4,7 @@ import {
 	__unstableMotion as motion,
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
+import { isRTL } from '@wordpress/i18n';
 import { unlock } from '../../../lock-unlock';
 import type { CategoryTabsProps, InserterTabCategory } from '../types';
 
@@ -71,6 +72,7 @@ function CategoryTabs< T extends InserterTabCategory >( {
 					key={ category.name }
 					tabId={ category.name }
 					focusable={ false }
+					className="block-editor-inserter__category-panel-container"
 				>
 					<motion.div
 						className="block-editor-inserter__category-panel"
@@ -78,16 +80,18 @@ function CategoryTabs< T extends InserterTabCategory >( {
 							! previousSelectedCategory ? 'closed' : 'open'
 						}
 						animate="open"
+						// The tab panel stays still and clips the panel at the
+						// inserter's edge, so the panel slides out from behind
+						// the inserter. Only the transform animates, which
+						// doesn't need a repaint on each frame.
 						variants={ {
 							open: {
 								transform: 'translateX( 0 )',
-								transitionEnd: {
-									zIndex: '1',
-								},
 							},
 							closed: {
-								transform: 'translateX( -100% )',
-								zIndex: '-1',
+								transform: isRTL()
+									? 'translateX( 100% )'
+									: 'translateX( -100% )',
 							},
 						} }
 						transition={ defaultTransition }

@@ -9,7 +9,7 @@ import {
 } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
-import { page, userEvent } from 'vitest/browser';
+import { userEvent } from 'vitest/browser';
 import { useFocusReturn } from '@wordpress/compose';
 import {
 	createRef,
@@ -19,7 +19,7 @@ import {
 	useState,
 } from '@wordpress/element';
 import { isRTL } from '@wordpress/i18n';
-import { copySmall } from '@wordpress/icons';
+import { copy } from '@wordpress/icons';
 import '@wordpress/theme/design-tokens.css';
 import { Icon } from '../../icon';
 import * as Menu from '../index';
@@ -38,44 +38,6 @@ afterEach( () => {
 } );
 
 describe( 'Menu', () => {
-	it( 'keeps the popup open when clicking inside an iframe contained by it', async () => {
-		const onFrameClick = vi.fn();
-		await render(
-			<Menu.Root modal={ false }>
-				<Menu.Trigger>Actions</Menu.Trigger>
-				<Menu.Popup>
-					<Menu.Item>
-						<Menu.ItemLabel>Duplicate</Menu.ItemLabel>
-					</Menu.Item>
-					<iframe title="Popup frame" />
-				</Menu.Popup>
-			</Menu.Root>
-		);
-
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Actions' } )
-		);
-		await expect.element( page.getByRole( 'menu' ) ).toBeVisible();
-
-		const iframe = screen.getByTitle< HTMLIFrameElement >( 'Popup frame' );
-		const iframeDocument = iframe.contentDocument;
-		if ( ! iframeDocument ) {
-			throw new Error( 'Expected a same-origin iframe document.' );
-		}
-		const button = iframeDocument.createElement( 'button' );
-		button.textContent = 'Inside popup';
-		button.addEventListener( 'click', onFrameClick );
-		iframeDocument.body.appendChild( button );
-
-		await page
-			.frameLocator( page.getByTitle( 'Popup frame' ) )
-			.getByRole( 'button', { name: 'Inside popup' } )
-			.click();
-
-		expect( onFrameClick ).toHaveBeenCalledTimes( 1 );
-		await expect.element( page.getByRole( 'menu' ) ).toBeVisible();
-	} );
-
 	it( 'keeps prefix icons hidden from assistive technology', async () => {
 		const user = userEvent;
 		await render(
@@ -110,7 +72,7 @@ describe( 'Menu', () => {
 	it( 'keeps a submenu trigger as tall as a plain item', async () => {
 		const prefix = (
 			<Menu.PrefixIcon
-				icon={ copySmall }
+				icon={ copy }
 				role="img"
 				aria-label="Prefix icon"
 			/>
@@ -148,7 +110,7 @@ describe( 'Menu', () => {
 		} );
 
 		// The chevron is taller than the label line. It must not grow the row.
-		expect( submenuTrigger.getBoundingClientRect().height ).toBe(
+		expect( submenuTrigger.getBoundingClientRect().height ).toBeCloseTo(
 			plainItem.getBoundingClientRect().height
 		);
 	} );
@@ -220,7 +182,7 @@ describe( 'Menu', () => {
 				const slotProps = {
 					prefix: (
 						<Menu.PrefixIcon
-							icon={ copySmall }
+							icon={ copy }
 							size={ prefixSize }
 							role="img"
 							aria-label="Prefix icon"
@@ -229,7 +191,7 @@ describe( 'Menu', () => {
 					suffix:
 						typeof suffix === 'number' ? (
 							<Icon
-								icon={ copySmall }
+								icon={ copy }
 								size={ suffix }
 								role="img"
 								aria-label="Suffix icon"

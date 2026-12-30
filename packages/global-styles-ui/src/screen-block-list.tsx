@@ -1,7 +1,7 @@
 import { store as blocksStore } from '@wordpress/blocks';
 import { __, sprintf, _n } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	SearchControl,
 	__experimentalHStack as HStack,
 	__experimentalItemGroup as ItemGroup,
@@ -58,6 +58,7 @@ const {
 	useHasDimensionsPanel,
 	useHasTypographyPanel,
 	useHasBorderPanel,
+	useHasTransformPanel,
 	useSettingsForBlockElement,
 	useHasColorPanel,
 	useHasBackgroundPanel,
@@ -190,6 +191,7 @@ export function useBlockHasGlobalStyles( blockName: string ) {
 	const hasBackgroundPanel = useHasBackgroundPanel( settings );
 	const hasBorderPanel = useHasBorderPanel( settings );
 	const hasDimensionsPanel = useHasDimensionsPanel( settings );
+	const hasTransformPanel = useHasTransformPanel( settings );
 	const hasLayoutPanel = hasBorderPanel || hasDimensionsPanel;
 	const hasVariationsPanel = !! useBlockVariations( blockName )?.length;
 	const hasGlobalStyles =
@@ -197,6 +199,7 @@ export function useBlockHasGlobalStyles( blockName: string ) {
 		hasColorPanel ||
 		hasBackgroundPanel ||
 		hasLayoutPanel ||
+		hasTransformPanel ||
 		hasVariationsPanel;
 	return hasGlobalStyles;
 }
@@ -489,7 +492,7 @@ function ScreenBlockList() {
 				<Menu.Root>
 					<Menu.Trigger
 						render={
-							<Button
+							<WCButton
 								size="compact"
 								icon={ funnel }
 								label={ __( 'Filter blocks' ) }

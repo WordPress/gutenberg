@@ -20,7 +20,7 @@ export default function ActivityItems< Item >(
 		.map( ( fieldId ) => fields.find( ( f ) => fieldId === f.id ) )
 		.filter( isDefined );
 
-	return data.map( ( item, index ) => {
+	return data.map( ( item ) => {
 		return (
 			<ActivityItem
 				{ ...props }
@@ -30,7 +30,11 @@ export default function ActivityItems< Item >(
 				titleField={ titleField }
 				descriptionField={ descriptionField }
 				otherFields={ otherFields }
-				posinset={ view.infiniteScrollEnabled ? index + 1 : undefined }
+				posinset={
+					view.infiniteScrollEnabled
+						? ( item as { position?: number } ).position
+						: undefined
+				}
 			/>
 		);
 	} );

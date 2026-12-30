@@ -24,7 +24,7 @@ Each synced entity gets its own `Y.Doc` with two root-level `Y.Map` entries:
 | Key        | Constant              | Purpose                                                                                                                                                                                                                                       |
 | ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `document` | `CRDT_RECORD_MAP_KEY` | Holds the entity record data (the synced properties).                                                                                                                                                                                         |
-| `state`    | `CRDT_STATE_MAP_KEY`  | Metadata about the CRDT document and the entity: a schema version number (`version`) and the last user-facing entity save (`savedAt`/`savedBy`). Peers refetch records on `savedAt`; collaborator save notifications use `savedAt`/`savedBy`. |
+| `state`    | `CRDT_STATE_MAP_KEY`  | Records the last user-facing entity save (`savedAt`/`savedBy`). Peers refetch records on `savedAt`. Collaborator save notifications use both fields.                                                                                          |
 
 These constants are defined in `src/config.ts`.
 
@@ -73,6 +73,10 @@ When the **Real-Time Collaboration** experiment is enabled, the default provider
 ### Custom providers
 
 Plugins can replace or augment the default provider using the `sync.providers` WordPress filter hook. The filter receives an array of `ProviderCreator` functions and should return the same. Each `ProviderCreator` is an async function that receives `{ objectType, objectId, ydoc, awareness? }` and returns `{ destroy, on }`. The `on` method is used by the sync manager to listen for provider status events (e.g., connection state changes).
+
+Provider creators also receive `Y`, the editor's Yjs module, and `flushLocalUpdates()`. A provider can return `supportsDeferredUpdates: true` if it calls `flushLocalUpdates()` before every incoming document update, including initial sync, reconnection, and compaction. Call it before starting the remote transaction or invoking a protocol reader that can apply updates. If flushing throws, do not apply the incoming update. The flush applies queued edits across all documents in order, preserving undo order.
+
+The sync manager defers local edits while no remote peer is present only if every provider for that document returns `supportsDeferredUpdates: true`. If any provider omits the flag or returns `false`, local edits are applied synchronously. Existing providers therefore keep working without adopting the callback. Providers that also support older sync managers should call `flushLocalUpdates?.()`, because those managers do not supply it.
 
 ```js
 import { addFilter } from '@wordpress/hooks';

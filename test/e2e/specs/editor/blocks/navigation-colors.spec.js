@@ -356,6 +356,179 @@ test.describe( 'Navigation colors', () => {
 
 		await colorControl.testFrontendColors( expectedNavigationColors );
 	} );
+
+	test( 'Submenu container uses default background and border when no Global Styles are set, and applies Global Styles when set', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		// Default state in the editor canvas (no Global Styles set).
+		const editorCustomLink = editor.canvas
+			.locator( 'a' )
+			.filter( { hasText: 'Custom Link' } );
+		await editorCustomLink.click();
+
+		const editorSubmenuLink = editor.canvas
+			.locator( 'a' )
+			.filter( { hasText: 'Submenu Link' } );
+		const editorSubmenuWrapper = editor.canvas
+			.locator( '.wp-block-navigation__submenu-container' )
+			.filter( { has: editorSubmenuLink } );
+
+		await expect( editorSubmenuWrapper ).toHaveCSS(
+			'background-color',
+			'rgb(255, 255, 255)'
+		);
+		await expect( editorSubmenuWrapper ).toHaveCSS(
+			'border-top-width',
+			'1px'
+		);
+		await expect( editorSubmenuWrapper ).toHaveCSS(
+			'border-top-style',
+			'solid'
+		);
+		await expect( editorSubmenuWrapper ).toHaveCSS(
+			'border-top-color',
+			'rgba(0, 0, 0, 0.15)'
+		);
+		await expect( editorSubmenuWrapper ).toHaveCSS( 'padding-left', '0px' );
+
+		// Default state on the frontend.
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const customLink = page.locator( 'a' ).filter( {
+			hasText: 'Custom Link',
+		} );
+		const submenuLink = page.locator( 'a' ).filter( {
+			hasText: 'Submenu Link',
+		} );
+		const submenuWrapper = page
+			.locator( '.wp-block-navigation__submenu-container' )
+			.filter( { has: submenuLink } );
+
+		await customLink.hover();
+		await expect( submenuWrapper ).toHaveCSS(
+			'background-color',
+			'rgb(255, 255, 255)'
+		);
+		await expect( submenuWrapper ).toHaveCSS( 'border-top-width', '1px' );
+		await expect( submenuWrapper ).toHaveCSS( 'border-top-style', 'solid' );
+		await expect( submenuWrapper ).toHaveCSS(
+			'border-top-color',
+			'rgba(0, 0, 0, 0.15)'
+		);
+		await expect( submenuWrapper ).toHaveCSS( 'padding-left', '0px' );
+
+		try {
+			const stylesPostId =
+				await requestUtils.getCurrentThemeGlobalStylesPostId();
+			await requestUtils.rest( {
+				method: 'POST',
+				path: `/wp/v2/global-styles/${ stylesPostId }`,
+				data: {
+					id: stylesPostId,
+					styles: {
+						blocks: {
+							'core/navigation-submenu': {
+								border: {
+									color: '#0000ff',
+									style: 'solid',
+									width: '4px',
+								},
+								color: {
+									background: '#ff0000',
+									text: '#ffffff',
+								},
+								spacing: {
+									padding: {
+										top: '16px',
+										right: '16px',
+										bottom: '16px',
+										left: '32px',
+									},
+								},
+							},
+						},
+					},
+				},
+			} );
+
+			// Global Styles state in the editor canvas.
+			await admin.editPost( postId );
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Navigation' } )
+				.click();
+			await editorCustomLink.click();
+
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'background-color',
+				'rgb(255, 0, 0)'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'color',
+				'rgb(255, 255, 255)'
+			);
+			await expect( editorSubmenuLink ).toHaveCSS(
+				'color',
+				'rgb(255, 255, 255)'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'border-top-color',
+				'rgb(0, 0, 255)'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'border-top-width',
+				'4px'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'border-top-style',
+				'solid'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'padding-left',
+				'32px'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'padding-top',
+				'16px'
+			);
+
+			// Global Styles state on the frontend.
+			await page.goto( `/?p=${ postId }` );
+			await customLink.hover();
+
+			await expect( submenuWrapper ).toHaveCSS(
+				'background-color',
+				'rgb(255, 0, 0)'
+			);
+			await expect( submenuWrapper ).toHaveCSS(
+				'color',
+				'rgb(255, 255, 255)'
+			);
+			await expect( submenuLink ).toHaveCSS(
+				'color',
+				'rgb(255, 255, 255)'
+			);
+			await expect( submenuWrapper ).toHaveCSS(
+				'border-top-color',
+				'rgb(0, 0, 255)'
+			);
+			await expect( submenuWrapper ).toHaveCSS(
+				'border-top-width',
+				'4px'
+			);
+			await expect( submenuWrapper ).toHaveCSS(
+				'border-top-style',
+				'solid'
+			);
+			await expect( submenuWrapper ).toHaveCSS( 'padding-left', '32px' );
+			await expect( submenuWrapper ).toHaveCSS( 'padding-top', '16px' );
+		} finally {
+			await requestUtils.resetThemeGlobalStyles();
+		}
+	} );
 } );
 
 class ColorControl {
@@ -525,3 +698,87 @@ class ColorControl {
 		await this.pageUtils.setBrowserViewport( 'large' );
 	}
 }
+
+test.describe( 'Navigation colors: Page List submenus', () => {
+	const overlayTextColor = 'rgb(255, 255, 255)';
+	const overlayBackgroundColor = 'rgb(0, 204, 68)';
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		// We want emptytheme because it doesn't have any styles.
+		await Promise.all( [
+			requestUtils.activateTheme( 'emptytheme' ),
+			requestUtils.deleteAllMenus(),
+			requestUtils.deleteAllPages(),
+		] );
+	} );
+
+	test.afterEach( async ( { requestUtils } ) => {
+		await Promise.all( [
+			requestUtils.deleteAllMenus(),
+			requestUtils.deleteAllPages(),
+		] );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'Submenu overlay colors are applied to the Page List submenu container rather than to each of its items', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const { id: parentPageId } = await requestUtils.createPage( {
+			title: 'Parent Page',
+			status: 'publish',
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/pages',
+			data: {
+				title: 'Child Page',
+				status: 'publish',
+				parent: parentPageId,
+			},
+		} );
+
+		const { id: menuId } = await requestUtils.createNavigationMenu( {
+			title: 'Page list menu',
+			content: '<!-- wp:page-list /-->',
+		} );
+
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: {
+				ref: menuId,
+				customOverlayTextColor: '#ffffff',
+				customOverlayBackgroundColor: '#00cc44',
+			},
+		} );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		await page.getByRole( 'link', { name: 'Parent Page' } ).hover();
+
+		const submenuLink = page.getByRole( 'link', { name: 'Child Page' } );
+		const submenuContainer = page
+			.locator( '.wp-block-navigation__submenu-container' )
+			.filter( { has: submenuLink } );
+
+		// The submenu container carries the overlay colors, the same way a
+		// custom menu's Navigation Submenu block does.
+		await expect( submenuContainer ).toHaveCSS(
+			'background-color',
+			overlayBackgroundColor
+		);
+		await expect( submenuContainer ).toHaveCSS( 'color', overlayTextColor );
+
+		// The items inside it must not repeat the colors.
+		const submenuItem = submenuContainer.locator( 'li' ).first();
+		await expect( submenuItem ).not.toHaveClass( /has-background/ );
+		await expect( submenuItem ).not.toHaveClass( /has-text-color/ );
+	} );
+} );

@@ -3,9 +3,8 @@
 /**
  * Test the block style variations block support.
  *
- * @since 6.6.0
- *
  * @package gutenberg
+ * @since 6.6.0
  */
 
 class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {

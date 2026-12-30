@@ -4,7 +4,7 @@
 	"name": "core/post-content",
 	"title": "Content",
 	"category": "theme",
-	"description": "Displays the contents of a post or page.",
+	"description": "Display the contents of a post or page.",
 	"textdomain": "default",
 	"usesContext": [ "postId", "postType", "queryId" ],
 	"attributes": {

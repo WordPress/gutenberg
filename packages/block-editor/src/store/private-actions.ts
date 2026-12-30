@@ -1,12 +1,17 @@
 import deprecated from '@wordpress/deprecated';
 import { speak } from '@wordpress/a11y';
-import { __ } from '@wordpress/i18n';
-import { getBlockType, isUnmodifiedBlock } from '@wordpress/blocks';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import {
+	getBlockType,
+	isUnmodifiedBlock,
+	privateApis as blocksPrivateApis,
+} from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type {
 	BlockEditorThunkArgs,
 	BlockRemovalRule,
 	InsertionPoint,
+	InitialPosition,
 	LastFocus,
 	RemovalPromptMessage,
 	Settings,
@@ -14,9 +19,54 @@ import type {
 	StyleOverride,
 	TreeBlock,
 } from './types';
+import { unlock } from '../lock-unlock';
+import { filterOutChildClientIds } from './utils';
+
+const { isContentBlock } = unlock( blocksPrivateApis );
 
 const castArray = < T >( maybeArray: T | T[] ): T[] =>
 	Array.isArray( maybeArray ) ? maybeArray : [ maybeArray ];
+
+/**
+ * Selects the supplied whole blocks, including blocks with different parents.
+ *
+ * Do not use this action in editor UI yet. Some editor commands still assume
+ * that selected blocks are contiguous siblings.
+ *
+ * The selection start and end both refer to the last selected block in the
+ * supplied list.
+ *
+ * @param clientIds       Block client IDs to select.
+ * @param initialPosition Initial caret position, or null to retain focus outside the canvas.
+ */
+export const multiSelectClientIds =
+	( clientIds: string[], initialPosition: InitialPosition = 0 ) =>
+	( { select, dispatch }: BlockEditorThunkArgs ) => {
+		const uniqueIds = [ ...new Set( clientIds ) ].filter(
+			( id ) =>
+				select.getBlock( id ) &&
+				select.getBlockEditingMode( id ) !== 'disabled'
+		);
+		const selectedClientIds = filterOutChildClientIds(
+			uniqueIds,
+			select.getBlockParents
+		);
+		dispatch( {
+			type: 'MULTI_SELECT_CLIENT_IDS',
+			clientIds: selectedClientIds,
+			initialPosition,
+		} );
+		const count = select.getSelectedBlockCount();
+		speak(
+			sprintf(
+				/* translators: %s: number of selected blocks */
+				_n( '%s block selected.', '%s blocks selected.', count ),
+				// @ts-expect-error `%s` formats the number too.
+				count
+			),
+			'assertive'
+		);
+	};
 
 /**
  * A list of private/experimental block editor settings that
@@ -411,22 +461,66 @@ export function setInsertionPoint( value: InsertionPoint | null ) {
  * Mark a contentOnly section as being edited.
  *
  * @param clientId The client id of the block.
+ * @return Thunk action.
  */
-export function editContentOnlySection( clientId?: string | null ) {
-	return {
-		type: 'EDIT_CONTENT_ONLY_SECTION',
-		clientId,
+export const editContentOnlySection =
+	( clientId?: string | null ) =>
+	( { select, dispatch }: BlockEditorThunkArgs ) => {
+		if ( ! clientId ) {
+			dispatch( {
+				type: 'EDIT_CONTENT_ONLY_SECTION',
+				clientId,
+			} );
+			return;
+		}
+
+		const sectionClientId = select.isSectionBlock( clientId )
+			? clientId
+			: ( select.getParentSectionBlock( clientId ) ?? clientId );
+
+		if ( select.getSelectedBlockClientId() !== clientId ) {
+			dispatch.selectBlock( clientId );
+		}
+
+		dispatch( {
+			type: 'EDIT_CONTENT_ONLY_SECTION',
+			clientId: sectionClientId,
+		} );
 	};
-}
 
 /**
  * Action that stops editing a contentOnly section.
+ *
+ * @return Thunk action.
  */
-export function stopEditingContentOnlySection() {
-	return {
-		type: 'EDIT_CONTENT_ONLY_SECTION',
+export const stopEditingContentOnlySection =
+	() =>
+	( { select, dispatch }: BlockEditorThunkArgs ) => {
+		const editedSectionClientId = select.getEditedContentOnlySection();
+		if ( ! editedSectionClientId ) {
+			return;
+		}
+
+		const selectedClientId = select.getSelectedBlockClientId();
+		if ( selectedClientId ) {
+			const isWithinEditedSection =
+				selectedClientId === editedSectionClientId ||
+				select
+					.getBlockParents( selectedClientId )
+					.includes( editedSectionClientId );
+
+			if (
+				isWithinEditedSection &&
+				! isContentBlock( select.getBlockName( selectedClientId ) )
+			) {
+				dispatch.selectBlock( editedSectionClientId );
+			}
+		}
+
+		dispatch( {
+			type: 'EDIT_CONTENT_ONLY_SECTION',
+		} );
 	};
-}
 
 /**
  * Sets the zoom level.
