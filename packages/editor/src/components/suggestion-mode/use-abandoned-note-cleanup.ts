@@ -46,7 +46,9 @@ export default function useAbandonedNoteCleanup() {
 			for ( const id of noteIds ) {
 				metadata = removeNoteIdFromMetadata( metadata, id );
 			}
-			requestInterceptorBypass( clientId );
+			// Not a capture either, so it must not outrank a newer structural
+			// suggestion in undo order.
+			requestInterceptorBypass( clientId, { isCapture: false } );
 			/*
 			 * The linkage is bookkeeping, not a user edit, and must never take
 			 * an undo level of its own: on a retraction path that level would
