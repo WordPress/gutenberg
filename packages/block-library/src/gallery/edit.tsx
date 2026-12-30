@@ -235,7 +235,8 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 			getImageAttributes(
 				galleryAttributes,
 				imageAttributes,
-				mediaById.get( imageAttributes.id! )
+				mediaById.get( imageAttributes.id! ),
+				lightboxSetting
 			)
 	);
 

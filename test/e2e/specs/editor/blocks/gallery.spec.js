@@ -234,6 +234,62 @@ test.describe( 'Gallery', () => {
 		);
 	} );
 
+	[
+		{
+			linkTo: 'lightbox',
+			expected: { linkDestination: 'none', lightbox: { enabled: true } },
+		},
+		{
+			linkTo: 'media',
+			expected: {
+				linkDestination: 'media',
+				href: expect.stringMatching( /^https?:.+\.png$/ ),
+			},
+		},
+		{
+			linkTo: 'attachment',
+			expected: {
+				linkDestination: 'attachment',
+				href: expect.stringMatching( /^https?:/ ),
+			},
+		},
+	].forEach( ( { linkTo, expected } ) => {
+		test( `applies the "${ linkTo }" gallery link to an uploaded image`, async ( {
+			admin,
+			editor,
+			galleryBlockUtils,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/gallery',
+				attributes: { linkTo },
+			} );
+			await galleryBlockUtils.upload(
+				editor.canvas
+					.getByRole( 'document', { name: 'Block: Gallery' } )
+					.getByTestId( 'form-file-upload-input' )
+			);
+
+			// The link is applied once the upload ends and the attachment loads.
+			await expect
+				.poll( editor.getBlocks, { timeout: 30_000 } )
+				.toMatchObject( [
+					{
+						name: 'core/gallery',
+						innerBlocks: [
+							{
+								name: 'core/image',
+								attributes: {
+									id: expect.any( Number ),
+									...expected,
+								},
+							},
+						],
+					},
+				] );
+		} );
+	} );
+
 	test( 'keeps the link and size of saved images', async ( {
 		admin,
 		editor,
