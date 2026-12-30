@@ -532,4 +532,22 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 		);
 		$this->assertNotContains( $view_module, wp_script_modules()->get_queue(), 'A navigation without submenus should not enqueue the view module because a previous navigation had a submenu.' );
 	}
+
+	/**
+	 * Test that a text decoration that is not a string adds no class.
+	 *
+	 * @group navigation-renderer
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_classes
+	 */
+	public function test_non_string_text_decoration_adds_no_class() {
+		$reflection = new ReflectionClass( 'WP_Navigation_Block_Renderer_Gutenberg' );
+		$method     = $reflection->getMethod( 'get_classes' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
+		$attributes = array( 'style' => array( 'typography' => array( 'textDecoration' => array( 'a' => 'b' ) ) ) );
+
+		$this->assertStringNotContainsString( 'has-text-decoration', $method->invoke( null, $attributes ) );
+	}
 }

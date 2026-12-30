@@ -69,6 +69,12 @@ function resolveFontWeight( fontWeight: FontFace[ 'fontWeight' ] ): string {
  * formatFontFamily( "var(--my-font), sans-serif" ) => 'var(--my-font), sans-serif'
  */
 export function formatFontFamily( input: string ) {
+	// A font family preset from theme.json may omit `fontFamily`, in which case
+	// there is no name to format.
+	if ( ! input ) {
+		return '';
+	}
+
 	// Matches anything that has to be quoted to be a valid font family name.
 	// Left alone: a bare run of letters and hyphens, which covers the generic
 	// keywords such as `sans-serif`; `generic(kai)`; and a reference to a
