@@ -7,7 +7,7 @@ import { GridVersions } from '../components/grid-versions';
 import type { ImageVersion } from '../types';
 import { getEditCountLabel } from '../utils';
 
-vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
+vi.mock( import( '@wordpress/api-fetch' ) );
 
 function createVersion(
 	id: number,
