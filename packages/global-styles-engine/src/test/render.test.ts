@@ -424,12 +424,18 @@ describe( 'global styles renderer', () => {
 
 		it( 'should skip presets that are missing a slug', () => {
 			// A font family declaring only `fontFace`, with no `fontFamily`,
-			// `name` or `slug`. See https://github.com/WordPress/gutenberg/issues/80480.
+			// `name` or `slug`, and one with an empty slug.
+			// See https://github.com/WordPress/gutenberg/issues/80480.
 			const tree = {
 				settings: {
 					typography: {
 						fontFamilies: {
 							theme: [
+								{
+									name: 'Empty slug',
+									slug: '',
+									fontFamily: 'Arial',
+								},
 								{
 									fontFace: [
 										{
@@ -661,12 +667,18 @@ describe( 'global styles renderer', () => {
 
 		it( 'should skip preset classes for presets that are missing a slug', () => {
 			// A font family declaring only `fontFace`, with no `fontFamily`,
-			// `name` or `slug`. See https://github.com/WordPress/gutenberg/issues/80480.
+			// `name` or `slug`, and one with an empty slug.
+			// See https://github.com/WordPress/gutenberg/issues/80480.
 			const tree = {
 				settings: {
 					typography: {
 						fontFamilies: {
 							theme: [
+								{
+									name: 'Empty slug',
+									slug: '',
+									fontFamily: 'Arial',
+								},
 								{
 									fontFace: [
 										{
