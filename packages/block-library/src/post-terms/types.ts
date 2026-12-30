@@ -23,6 +23,7 @@ export interface PostTerm {
 export interface TaxonomySummary {
 	slug?: string;
 	visibility?: {
+		public?: boolean;
 		publicly_queryable?: boolean;
 	};
 	labels?: {

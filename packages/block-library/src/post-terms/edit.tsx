@@ -6,7 +6,10 @@ import {
 	RichText,
 } from '@wordpress/block-editor';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
-import { PanelBody } from '@wordpress/components';
+import {
+	__experimentalToolsPanel as ToolsPanel,
+	__experimentalToolsPanelItem as ToolsPanelItem,
+} from '@wordpress/components';
 import { InputControl, Spinner, SwitchControl } from '@wordpress/ui';
 import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -48,10 +51,11 @@ export default function PostTermsEdit( {
 				return {} as TaxonomySummary;
 			}
 			const { getTaxonomy } = select( coreStore );
-			return (
-				( getTaxonomy( term ) as TaxonomySummary | undefined ) ??
-				( {} as TaxonomySummary )
-			);
+			const taxonomy = getTaxonomy( term ) as TaxonomySummary | undefined;
+			return taxonomy?.visibility?.public ||
+				taxonomy?.visibility?.publicly_queryable
+				? taxonomy
+				: ( {} as TaxonomySummary );
 		},
 		[ term ]
 	);
@@ -71,15 +75,29 @@ export default function PostTermsEdit( {
 		<>
 			{ isPubliclyQueryable && (
 				<InspectorControls>
-					<PanelBody title={ __( 'Settings' ) }>
-						<SwitchControl
+					<ToolsPanel
+						label={ __( 'Settings' ) }
+						resetAll={ () => {
+							setAttributes( { isLink: true } );
+						} }
+					>
+						<ToolsPanelItem
+							hasValue={ () => ! isLink }
 							label={ __( 'Make terms a link' ) }
-							onCheckedChange={ () =>
-								setAttributes( { isLink: ! isLink } )
+							onDeselect={ () =>
+								setAttributes( { isLink: true } )
 							}
-							checked={ isLink }
-						/>
-					</PanelBody>
+							isShownByDefault
+						>
+							<SwitchControl
+								label={ __( 'Make terms a link' ) }
+								onCheckedChange={ () =>
+									setAttributes( { isLink: ! isLink } )
+								}
+								checked={ isLink }
+							/>
+						</ToolsPanelItem>
+					</ToolsPanel>
 				</InspectorControls>
 			) }
 			<InspectorControls group="advanced">

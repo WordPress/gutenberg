@@ -20,7 +20,8 @@ function render_block_core_post_terms( $attributes, $content, $block ) {
 		return '';
 	}
 
-	if ( ! taxonomy_exists( $attributes['term'] ) ) {
+	$taxonomy = get_taxonomy( $attributes['term'] );
+	if ( ! $taxonomy || ( ! $taxonomy->public && ! $taxonomy->publicly_queryable ) ) {
 		return '';
 	}
 
