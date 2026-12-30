@@ -38,6 +38,19 @@ describe( 'PHP templates', () => {
 			);
 		}
 	);
+
+	it.each( fileTemplates )(
+		'%s does not set unprefixed global variables',
+		async ( templateName ) => {
+			const generated = await generateTemplate(
+				templateName,
+				PAGE_REPLACEMENTS
+			);
+			expect( generated ).not.toMatch(
+				/^(?:\$(?!wp_)\w+\s*=|foreach\b)/m
+			);
+		}
+	);
 } );
 
 describe( 'page-wp-admin.php template', () => {

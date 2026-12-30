@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Stop setting unprefixed global variables in the generated `build.php`, `routes.php` and `pages.php` files ([#89056](https://github.com/WordPress/gutenberg/pull/89056)).
+
 ## 0.30.0 (2026-12-16)
 
 ### Enhancements
