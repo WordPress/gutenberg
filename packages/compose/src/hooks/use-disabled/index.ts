@@ -1,3 +1,4 @@
+import { useInsertionEffect } from '@wordpress/element';
 import { debounce } from '../../utils/debounce';
 import useRefEffect from '../use-ref-effect';
 
@@ -32,7 +33,7 @@ export default function useDisabled( {
 }: {
 	isDisabled?: boolean;
 } = {} ) {
-	return useRefEffect(
+	const ref = useRefEffect< HTMLElement >(
 		( node ) => {
 			if ( isDisabledProp ) {
 				return;
@@ -82,4 +83,16 @@ export default function useDisabled( {
 		},
 		[ isDisabledProp ]
 	);
+
+	// When merged with other refs, this one is only cleaned up after the layout
+	// effects of the children. One of them may move focus in, which fails while
+	// they are inert.
+	useInsertionEffect(
+		() => () => {
+			ref( null );
+		},
+		[ ref ]
+	);
+
+	return ref;
 }

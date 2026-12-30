@@ -175,6 +175,59 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Legacy values of the wrong type are ignored rather than rendered.
+	 *
+	 * @dataProvider data_legacy_width_attributes_of_the_wrong_type
+	 *
+	 * @covers ::gutenberg_styles_for_block_core_search
+	 *
+	 * @param array $attributes The block attributes.
+	 */
+	public function test_legacy_width_attributes_of_the_wrong_type_are_ignored( $attributes ) {
+		$this->assertNull( $this->get_wrapper_width( $attributes ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_legacy_width_attributes_of_the_wrong_type() {
+		return array(
+			'width is an array'       => array(
+				array(
+					'width'     => array( 50 ),
+					'widthUnit' => '%',
+				),
+			),
+			'width is not numeric'    => array(
+				array(
+					'width'     => 'wide',
+					'widthUnit' => '%',
+				),
+			),
+			'unit is an array'        => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => array( '%' ),
+				),
+			),
+			'unit is a number'        => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => 1,
+				),
+			),
+			'unit is an empty string' => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => '',
+				),
+			),
+		);
+	}
+
+	/**
 	 * @covers ::gutenberg_styles_for_block_core_search
 	 */
 	public function test_legacy_width_attribute_without_a_unit_is_ignored() {
