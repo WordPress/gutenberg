@@ -20,6 +20,8 @@ export type TransformCommandsSelection =
 			clientIds?: undefined;
 			canRemove?: undefined;
 			possibleBlockTransformations?: undefined;
+			isGroupable?: undefined;
+			groupingBlockName?: undefined;
 	  }
 	| {
 			invalidSelection: false;
@@ -27,4 +29,6 @@ export type TransformCommandsSelection =
 			clientIds: string[];
 			canRemove: boolean;
 			possibleBlockTransformations: TransformCommandItem[];
+			isGroupable: boolean;
+			groupingBlockName: string | null;
 	  };

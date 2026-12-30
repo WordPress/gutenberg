@@ -1,5 +1,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import {
+	findTransform,
+	getBlockTransforms,
 	hasBlockSupport,
 	store as blocksStore,
 	switchToBlockType,
@@ -18,11 +20,104 @@ import {
 	blockDefault as blockDefaultIcon,
 } from '@wordpress/icons';
 import type { ReactElement } from 'react';
-import type { Block } from '@wordpress/blocks';
+import type {
+	Block,
+	BlockBlockTransform,
+	NormalizedBlockTransform,
+} from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
 import { unlock } from '../../lock-unlock';
 import type { TransformCommandItem, TransformCommandsSelection } from './types';
+
+function isWildcardBlockTransform( transform: BlockBlockTransform ): boolean {
+	return (
+		Array.isArray( transform.blocks ) && transform.blocks.includes( '*' )
+	);
+}
+
+function matchesTransformSource(
+	transform: BlockBlockTransform,
+	blocks: Block[]
+): boolean {
+	if ( typeof transform.isMatch !== 'function' ) {
+		return true;
+	}
+	if ( transform.isMultiBlock ) {
+		return transform.isMatch(
+			blocks.map( ( block ) => block.attributes ),
+			blocks
+		);
+	}
+	return transform.isMatch( blocks[ 0 ].attributes, blocks[ 0 ] );
+}
+
+function isTransformSameAsGroupAction(
+	blocks: Block[],
+	groupingBlockName: string
+): boolean {
+	const fromTransforms = getBlockTransforms(
+		'from',
+		groupingBlockName
+	).filter(
+		(
+			transform
+		): transform is NormalizedBlockTransform< BlockBlockTransform > =>
+			transform.type === 'block'
+	);
+	const groupingBlockTransform = findTransform(
+		fromTransforms,
+		( transform ) =>
+			!! transform.isMultiBlock && isWildcardBlockTransform( transform )
+	);
+
+	// When the grouping block has no wildcard transform with
+	// `__experimentalConvert`, `groupBlocks()` falls back to
+	// `switchToBlockType()`, so both commands run the same transform.
+	if (
+		! groupingBlockTransform ||
+		! (
+			'__experimentalConvert' in groupingBlockTransform &&
+			groupingBlockTransform.__experimentalConvert
+		)
+	) {
+		return true;
+	}
+
+	const isMultiBlock = blocks.length > 1;
+	const firstBlockName = blocks[ 0 ].name;
+	const isMatchingTransform = (
+		transform: BlockBlockTransform,
+		targetBlockName: string
+	) =>
+		! transform.variationName &&
+		( isWildcardBlockTransform( transform ) ||
+			transform.blocks.includes( targetBlockName ) ) &&
+		( ! isMultiBlock || !! transform.isMultiBlock ) &&
+		matchesTransformSource( transform, blocks );
+
+	const toTransforms = getBlockTransforms( 'to', firstBlockName ).filter(
+		(
+			transform
+		): transform is NormalizedBlockTransform< BlockBlockTransform > =>
+			transform.type === 'block'
+	);
+	// A matching `to` transform takes precedence in `switchToBlockType()`,
+	// while `groupBlocks()` always uses the wildcard `from` transform.
+	const hasMatchingToTransform = !! findTransform(
+		toTransforms,
+		( transform ) => isMatchingTransform( transform, groupingBlockName )
+	);
+	if ( hasMatchingToTransform ) {
+		return false;
+	}
+
+	const matchingFromTransform = findTransform(
+		fromTransforms,
+		( transform ) => isMatchingTransform( transform, firstBlockName )
+	);
+	return matchingFromTransform === groupingBlockTransform;
+}
 
 const getTransformCommands = () =>
 	function useTransformCommands() {
@@ -33,6 +128,8 @@ const getTransformCommands = () =>
 			canRemove,
 			possibleBlockTransformations,
 			invalidSelection,
+			isGroupable,
+			groupingBlockName,
 		} = useSelect( ( select ): TransformCommandsSelection => {
 			const {
 				getBlockRootClientId,
@@ -40,6 +137,7 @@ const getTransformCommands = () =>
 				getSelectedBlockClientIds,
 				getBlocksByClientId,
 				canRemoveBlocks,
+				isGroupable: _isGroupable,
 			} = select( blockEditorStore );
 
 			const selectedBlockClientIds = getSelectedBlockClientIds();
@@ -70,6 +168,8 @@ const getTransformCommands = () =>
 					rootClientId
 				) as TransformCommandItem[],
 				canRemove: canRemoveBlocks( selectedBlockClientIds ),
+				isGroupable: !! _isGroupable(),
+				groupingBlockName: select( blocksStore ).getGroupingBlockName(),
 				invalidSelection: false,
 			};
 		}, [] );
@@ -116,7 +216,20 @@ const getTransformCommands = () =>
 			return { isLoading: false, commands: [] };
 		}
 
-		const commands = possibleBlockTransformations.map(
+		const filteredBlockTransformations =
+			isGroupable && groupingBlockName
+				? possibleBlockTransformations.filter(
+						( transformation ) =>
+							transformation.name !== groupingBlockName ||
+							!! transformation.variationName ||
+							! isTransformSameAsGroupAction(
+								blocks,
+								groupingBlockName
+							)
+					)
+				: possibleBlockTransformations;
+
+		const commands = filteredBlockTransformations.map(
 			( transformation ) => {
 				const { id, name, title, icon, variationName } = transformation;
 				/*
