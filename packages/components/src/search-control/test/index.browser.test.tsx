@@ -42,21 +42,21 @@ describe( 'SearchControl', () => {
 			expect( onChangeSpy ).toHaveBeenLastCalledWith( 'test' );
 		} );
 
-		it( 'should render a Reset search button if no onClose function is provided', async () => {
+		it( 'should render a Clear search button if no onClose function is provided', async () => {
 			const onChangeSpy = vi.fn();
 			await render( <Component onChange={ onChangeSpy } /> );
 
 			const searchInput = screen.getByRole( 'searchbox' );
 
 			expect(
-				screen.queryByRole( 'button', { name: 'Reset search' } )
+				screen.queryByRole( 'button', { name: 'Clear search' } )
 			).not.toBeInTheDocument();
 			const paddingInlineEndWithoutSuffix =
 				getComputedStyle( searchInput ).paddingInlineEnd;
 
 			await userEvent.type( searchInput, 'test' );
 			const resetButton = screen.getByRole( 'button', {
-				name: 'Reset search',
+				name: 'Clear search',
 			} );
 			expect( resetButton ).toBeVisible();
 			expect( getComputedStyle( searchInput ).paddingInlineEnd ).not.toBe(
@@ -71,7 +71,7 @@ describe( 'SearchControl', () => {
 			);
 		} );
 
-		it( 'should keep the Reset search button out of the Tab order', async () => {
+		it( 'should keep the Clear search button out of the Tab order', async () => {
 			await render(
 				<>
 					<Component onChange={ vi.fn() } />
@@ -81,7 +81,7 @@ describe( 'SearchControl', () => {
 
 			await userEvent.type( screen.getByRole( 'searchbox' ), 'test' );
 			expect(
-				screen.getByRole( 'button', { name: 'Reset search' } )
+				screen.getByRole( 'button', { name: 'Clear search' } )
 			).toBeVisible();
 
 			await userEvent.tab();
@@ -104,7 +104,7 @@ describe( 'SearchControl', () => {
 				screen.queryByRole( 'button', { name: 'Close search' } )
 			).toBeVisible();
 			expect(
-				screen.queryByRole( 'button', { name: 'Reset search' } )
+				screen.queryByRole( 'button', { name: 'Clear search' } )
 			).not.toBeInTheDocument();
 
 			const searchInput = screen.getByRole( 'searchbox' );
@@ -114,7 +114,7 @@ describe( 'SearchControl', () => {
 				screen.queryByRole( 'button', { name: 'Close search' } )
 			).toBeVisible();
 			expect(
-				screen.queryByRole( 'button', { name: 'Reset search' } )
+				screen.queryByRole( 'button', { name: 'Clear search' } )
 			).not.toBeInTheDocument();
 			expect( onChangeSpy ).toHaveBeenCalledTimes( 'test'.length );
 
