@@ -341,6 +341,84 @@ describe( 'withSuggestionOverlay', () => {
 		expect( screen.getByTestId( 'content' ) ).toHaveTextContent( 'Hello' );
 	} );
 
+	describe( 'an edit the reconciler can take', () => {
+		const handler = vi.fn();
+		function RegisterContentHandler() {
+			const { registerContentHandler } = useSuggestionSession();
+			useEffect(
+				() => registerContentHandler( handler ),
+				[ registerContentHandler ]
+			);
+			return null;
+		}
+		const rich = ( html: string ) => RichTextData.fromHTMLString( html );
+
+		// Makes one edit to a block whose live content is "Hello".
+		function edit( metadata: any, updates: Record< string, any > ) {
+			handler.mockReset();
+			const Editing = withSuggestionOverlay( ( props: any ) => (
+				<button onClick={ () => props.setAttributes( updates ) }>
+					edit
+				</button>
+			) );
+			const block = createBlock( HOC_BLOCK, { level: 2 } );
+			const registry = createTestRegistry( 'suggest', [ block ] );
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( block.clientId, {
+					content: rich( 'Hello' ),
+					metadata,
+				} );
+			render(
+				<RegistryProvider value={ registry }>
+					<SuggestionSessionProvider>
+						<RegisterContentHandler />
+						<Connected
+							clientId={ block.clientId }
+							setAttributes={ vi.fn() }
+							Component={ Editing }
+						/>
+					</SuggestionSessionProvider>
+				</RegistryProvider>
+			);
+			fireEvent.click( screen.getByRole( 'button', { name: 'edit' } ) );
+			return markerOf( registry, block.clientId );
+		}
+
+		it( 'still proposes the other attributes of the update', () => {
+			const marker = edit( undefined, {
+				content: rich( 'Hello!' ),
+				level: 3,
+			} );
+			expect( handler ).toHaveBeenCalledTimes( 1 );
+			expect( marker.after ).toEqual( { level: 3 } );
+		} );
+
+		it( 'proposes nothing for attributes the update repeats', () => {
+			const marker = edit( undefined, {
+				content: rich( 'Hello!' ),
+				level: 2,
+			} );
+			expect( handler ).toHaveBeenCalledTimes( 1 );
+			expect( marker ).toBeUndefined();
+		} );
+
+		it( 'updates the proposal the attribute already has', () => {
+			const marker = edit(
+				{
+					suggestion: {
+						type: 'pending-attributes',
+						authorId: null,
+						after: { content: 'Hello world' },
+					},
+				},
+				{ content: rich( 'Hello world!' ) }
+			);
+			expect( handler ).not.toHaveBeenCalled();
+			expect( String( marker.after.content ) ).toBe( 'Hello world!' );
+		} );
+	} );
+
 	it( 'hands an edit to rich text other than the content to the marker handlers', () => {
 		const setAttributes = vi.fn();
 		const handler = vi.fn();

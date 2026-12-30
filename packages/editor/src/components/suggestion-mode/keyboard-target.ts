@@ -4,6 +4,7 @@ import {
 	isBlockOwnedByCurrentPost,
 	notifyForeignEditRefused,
 } from './block-ownership';
+import { displayedProposal, readSuggestionMarker } from './marker';
 
 /**
  * Shared DOM-target helpers for the Suggestion mode keyboard interceptors
@@ -144,6 +145,29 @@ export function isEventTargetSelectedRichText(
  */
 export function canHoldMarkers( value: unknown ): boolean {
 	return value instanceof RichTextData;
+}
+
+/**
+ * Whether the keyboards can write markers into a block's attribute. One with
+ * a proposal shows that in place of the live value, so a marker would be
+ * hidden and the offsets of the edit are not the live value's: it is left to
+ * the block's own `onChange` too, which updates the proposal.
+ *
+ * @param attributes   Block attributes.
+ * @param attributeKey Attribute name.
+ * @return True when markers can be written into the attribute.
+ */
+export function canMarkAttribute(
+	attributes: Record< string, any > | null | undefined,
+	attributeKey: string
+): boolean {
+	return (
+		canHoldMarkers( attributes?.[ attributeKey ] ) &&
+		! Object.hasOwn(
+			displayedProposal( readSuggestionMarker( attributes ) ) ?? {},
+			attributeKey
+		)
+	);
 }
 
 /**

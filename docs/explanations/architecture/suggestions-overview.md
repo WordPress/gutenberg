@@ -301,7 +301,7 @@ The meta registration, render filters, save pass, extraction and status rules al
 
 - **RTC.** All markers, attribute proposals included, sync as ordinary content. When one peer accepts an attribute suggestion, the other peer's interceptor would see that change as drift and revert it. `isAcceptedSuggestionChange` checks the linked Notes' payloads and adopts the change instead. Locally, `requestInterceptorBypass` does the same for the accepting peer. Overlapping markers that peers write at once merge as stacked `<mark>`s; `SuggestionMarkerGuard` puts them in canonical order and drops repeated, garbled, empty or foreign markers, with one elected peer writing each correction so all peers converge.
 - **Undo.** Undoing a suggestion edit removes its marker. `SuggestionNoteGC` notices the anchor is gone and trashes the Note. On redo an inline marker gets its Note restored; a redone attribute proposal is saved as a new Note (see above). Notes with replies are spared. `suggestion-undo-guard.ts` handles adoption so undo and redo do not get captured as fresh suggestions.
-- **Concurrency.** Each block has a serial write queue, so the format keyboard and content reconciler cannot interleave their note-then-marker writes. A run whose surrounding text changed during the Note request is abandoned and its Note trashed.
+- **Concurrency.** Each block has a serial write queue, so the format keyboard and content reconciler cannot interleave their note-then-marker writes. A run moves with its text while the Note request is out. When the text it belongs to is gone, it is abandoned and its Note trashed.
 
 ## Further reading
 

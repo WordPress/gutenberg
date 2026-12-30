@@ -501,7 +501,13 @@ function gutenberg_register_suggestion_meta(): void {
 	register_meta(
 		'post',
 		'_wp_suggestion_snapshot',
-		array_merge( $private_json, array( 'description' => __( 'Suggestion proposals for the anchors in a revision (JSON).', 'gutenberg' ) ) )
+		array_merge(
+			$private_json,
+			array(
+				'description'       => __( 'Suggestion proposals for the anchors in a revision (JSON).', 'gutenberg' ),
+				'sanitize_callback' => 'gutenberg_sanitize_suggestion_snapshot_meta',
+			)
+		)
 	);
 }
 add_action( 'init', 'gutenberg_register_suggestion_meta' );
@@ -525,7 +531,7 @@ function gutenberg_can_write_suggestion_meta( bool $allowed, string $meta_key, i
 }
 
 /**
- * Validates the JSON the save pass stores for a note or a revision.
+ * Validates the JSON the save pass stores for a note.
  *
  * Only checks shape and size. The content inside was already filtered by kses
  * as part of `post_content` for the user who saved it, and is stored exactly,
@@ -539,8 +545,22 @@ function gutenberg_sanitize_suggestion_content_meta( $value ) {
 	if ( ! is_string( $value ) || strlen( $value ) > GUTENBERG_SUGGESTION_CONTENT_MAX_BYTES ) {
 		return '';
 	}
-	$decoded = json_decode( $value, true );
-	return is_array( $decoded ) ? $value : '';
+	return gutenberg_sanitize_suggestion_snapshot_meta( $value );
+}
+
+/**
+ * Validates the JSON the save pass stores for a revision.
+ *
+ * It holds the proposals of every note the revision names. Each note's share
+ * was held to `GUTENBERG_SUGGESTION_CONTENT_MAX_BYTES` when it was extracted,
+ * so the total has no limit of its own: refusing it here would leave the
+ * revision with anchors and nothing to put back.
+ *
+ * @param mixed $value Meta value.
+ * @return string The value, or '' when it is not a valid object.
+ */
+function gutenberg_sanitize_suggestion_snapshot_meta( $value ): string {
+	return is_string( $value ) && is_array( json_decode( $value, true ) ) ? $value : '';
 }
 
 /**
@@ -2027,7 +2047,9 @@ function gutenberg_revert_inline_format_suggestions( string $html, array $origin
  * A character carrying any addition is removed, whatever else it carries; see
  * `gutenberg_get_inline_suggestion_view()`. Merged or hand-edited markup can still
  * split one around a deletion; the first fragment of a format id then restores
- * the whole original and later fragments render nothing.
+ * the whole original and later fragments render nothing. When one of the
+ * fragments is inside an addition the original also holds the proposed text, so
+ * each fragment outside it renders its own words without formatting.
  *
  * Markers are paired by `gutenberg_pair_inline_suggestion_markers()`, and the
  * byte ranges to replace are applied once the walk ends. A marker whose two
@@ -2185,6 +2207,17 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 	$edits  = array();
 	// Format ids whose original has been emitted by an earlier fragment.
 	$format_seen = array();
+	// Format ids with a fragment inside an addition: their original holds text
+	// that is still only proposed.
+	$proposes_text = array();
+	$add_end       = -1;
+	foreach ( $markers as $marker ) {
+		if ( 'add' === $marker['mode'] ) {
+			$add_end = max( $add_end, $marker['end'] ?? $length );
+		} elseif ( 'format' === $marker['mode'] && $marker['start'] < $add_end ) {
+			$proposes_text[ $marker['id'] ] = true;
+		}
+	}
 	foreach ( $markers as $marker ) {
 		$end      = $marker['end'] ?? $length;
 		$balanced = $marker['balanced'];
@@ -2202,7 +2235,12 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 		}
 
 		$text = '';
-		if ( 'format' === $marker['mode'] && $balanced && isset( $marker['original'] ) && ! isset( $format_seen[ $marker['id'] ] ) ) {
+		if ( 'format' === $marker['mode'] && $balanced && null !== $marker['closer'] && isset( $proposes_text[ $marker['id'] ] ) ) {
+			// Each fragment keeps its own words, as plain text: neither the
+			// proposed words nor the proposed formatting may show.
+			$inner_start = $marker['start'] + $marker['length'];
+			$text        = htmlspecialchars( gutenberg_get_inline_suggestion_text( substr( $block_content, $inner_start, $marker['closer'][0] - $inner_start ) ), ENT_NOQUOTES, 'UTF-8' );
+		} elseif ( 'format' === $marker['mode'] && $balanced && isset( $marker['original'] ) && ! isset( $format_seen[ $marker['id'] ] ) ) {
 			$format_seen[ $marker['id'] ] = true;
 			$restoring                    = true;
 			$text                         = gutenberg_strip_inline_suggestion_markers( $marker['original'] );

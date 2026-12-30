@@ -31,6 +31,10 @@ class Tests_Suggestion_Experiment_Gate extends WP_UnitTestCase {
 		parent::set_up();
 		wp_create_initial_comment_meta();
 		gutenberg_register_suggestion_meta();
+		// On multisite only a super admin may post unfiltered HTML.
+		if ( is_multisite() ) {
+			grant_super_admin( self::$editor_id );
+		}
 		wp_set_current_user( self::$editor_id );
 		$this->set_experiment( false );
 	}

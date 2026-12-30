@@ -27,34 +27,81 @@
  */
 import { RichTextData, create, removeFormat } from '@wordpress/rich-text';
 import { stripSuggestionMarkers } from '../inline-suggestions';
+import { SUGGESTION_CLASS_PROBE } from '../inline-suggestions/format';
 import { NOTE_FORMAT_NAME } from '../collab-sidebar/constants';
 
 // The class the inline note format serializes to.
 const NOTE_CLASS = 'wp-note';
 
+// An opening or closing `<mark>` tag, with its attributes.
+const MARK_TAG = /<(\/?)mark\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
+
+// The value of a `class` attribute.
+const CLASS_ATTRIBUTE = /\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
 /**
- * Unwrap inline note markers from a string-like attribute value. The
+ * Whether the attributes of a `<mark>` make it a note or suggestion marker.
+ *
+ * @param attributes The tag's attributes, as written.
+ * @return True for a marker.
+ */
+function isMarkerTag( attributes: string ): boolean {
+	const match = CLASS_ATTRIBUTE.exec( attributes );
+	return ( match?.[ 1 ] ?? match?.[ 2 ] ?? match?.[ 3 ] ?? '' )
+		.split( /\s+/ )
+		.some(
+			( name ) =>
+				name === NOTE_CLASS || name.startsWith( SUGGESTION_CLASS_PROBE )
+		);
+}
+
+/**
+ * Unwrap inline note and suggestion markers from a string.
+ *
+ * Only the marker tags are cut out. A string is not always HTML (a URL, a
+ * name), and the raw HTML of a block can be a fragment, so neither may go
+ * through a parser and back.
+ *
+ * @param value Any string.
+ * @return The string without markers.
+ */
+function stripMarkerTags( value: string ): string {
+	if (
+		! value.includes( NOTE_CLASS ) &&
+		! value.includes( SUGGESTION_CLASS_PROBE )
+	) {
+		return value;
+	}
+	// Whether each `<mark>` still open is a marker.
+	const open: boolean[] = [];
+	return value.replace( MARK_TAG, ( tag, slash, attributes ) => {
+		if ( slash ) {
+			return open.pop() ? '' : tag;
+		}
+		const isMarker = isMarkerTag( attributes );
+		open.push( isMarker );
+		return isMarker ? '' : tag;
+	} );
+}
+
+/**
+ * Unwrap inline note markers from a rich text value. The
  * `metadata.noteId` link is dropped below for plain notes too, since a note
  * is as post-scoped as a suggestion; a marker left behind without its link
  * would highlight the pasted run for a note the destination does not have.
  *
- * @param value Attribute value.
+ * @param value Rich text value.
  * @return The value without note markers, by reference when there were none.
  */
-function stripNoteMarkers( value: any ): any {
-	const isRich = value instanceof RichTextData;
-	if ( ! isRich && typeof value !== 'string' ) {
-		return value;
-	}
-	const html = isRich ? value.toHTMLString() : value;
+function stripNoteMarkers( value: RichTextData ): RichTextData {
+	const html = value.toHTMLString();
 	if ( ! html.includes( NOTE_CLASS ) ) {
 		return value;
 	}
 	const record = create( { html } );
-	const stripped = new RichTextData(
+	return new RichTextData(
 		removeFormat( record, NOTE_FORMAT_NAME, 0, record.text.length ) as any
 	);
-	return isRich ? stripped : stripped.toHTMLString();
 }
 
 /**
@@ -66,7 +113,10 @@ function stripNoteMarkers( value: any ): any {
  * @return The value without markers, by reference when there were none.
  */
 function stripMarkersDeep( value: any ): any {
-	if ( typeof value === 'string' || value instanceof RichTextData ) {
+	if ( typeof value === 'string' ) {
+		return stripMarkerTags( value );
+	}
+	if ( value instanceof RichTextData ) {
 		return stripNoteMarkers( stripSuggestionMarkers( value ) );
 	}
 	if ( Array.isArray( value ) ) {
@@ -153,13 +203,27 @@ export function stripSuggestionDataFromBlock( block: any ): any {
 		stripMarkersDeep( block.attributes )
 	);
 	const innerBlocks = stripSuggestionDataFromBlocks( block.innerBlocks );
+	/*
+	 * Raw HTML from the parser. An invalid block serializes from
+	 * `originalContent`, and a Custom HTML block from `innerContent`.
+	 */
+	const originalContent = stripMarkersDeep( block.originalContent );
+	const innerContent = stripMarkersDeep( block.innerContent );
 	if (
 		attributes === block.attributes &&
-		innerBlocks === block.innerBlocks
+		innerBlocks === block.innerBlocks &&
+		originalContent === block.originalContent &&
+		innerContent === block.innerContent
 	) {
 		return block;
 	}
-	return { ...block, attributes, innerBlocks };
+	return {
+		...block,
+		attributes,
+		innerBlocks,
+		...( block.originalContent !== undefined && { originalContent } ),
+		...( block.innerContent !== undefined && { innerContent } ),
+	};
 }
 
 /**
