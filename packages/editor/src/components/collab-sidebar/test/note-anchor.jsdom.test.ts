@@ -6,6 +6,7 @@ import {
 	getInlineMarkerStart,
 	getNoteRanges,
 	removeInlineNote,
+	sortNoteIdsByAnchor,
 	wrapInlineNote,
 } from '../utils/note-anchor';
 import { noteFormat } from '../format';
@@ -101,6 +102,40 @@ describe( 'findNoteInBlock', () => {
 			start: 0,
 			end: 1,
 		} );
+	} );
+} );
+
+describe( 'sortNoteIdsByAnchor', () => {
+	it( 'puts block-level notes first, then inline notes by marker start', () => {
+		const attributes = {
+			content: RichTextData.fromHTMLString(
+				'a <mark class="wp-note" data-id="2">x</mark> b <mark class="wp-note" data-id="3">y</mark> c <mark class="wp-note" data-id="1">z</mark>'
+			),
+		};
+		expect( sortNoteIdsByAnchor( [ 1, 2, 3, 99 ], attributes ) ).toEqual( [
+			99, 2, 3, 1,
+		] );
+	} );
+
+	it( 'follows the markers when the marked text is rearranged', () => {
+		const attributes = {
+			content: RichTextData.fromHTMLString(
+				'a <mark class="wp-note" data-id="1">z</mark> b <mark class="wp-note" data-id="2">x</mark> c'
+			),
+		};
+		// Note 3 lost its marker, so it is block-level now.
+		expect( sortNoteIdsByAnchor( [ 1, 2, 3 ], attributes ) ).toEqual( [
+			3, 1, 2,
+		] );
+	} );
+
+	it( 'breaks ties by id', () => {
+		expect( sortNoteIdsByAnchor( [ 9, 4, 7 ], {} ) ).toEqual( [ 4, 7, 9 ] );
+	} );
+
+	it( 'returns a single id as is', () => {
+		const noteIds = [ 7 ];
+		expect( sortNoteIdsByAnchor( noteIds, null ) ).toBe( noteIds );
 	} );
 } );
 
