@@ -41,6 +41,11 @@ function gutenberg_initialize_experiments_settings() {
 					'description' => __( 'Replaces the core Edit Media screen with a dedicated route-based media editor for editing media items (metadata and content).', 'gutenberg' ),
 				),
 				array(
+					'id'          => 'gutenberg-media-library-versions',
+					'label'       => __( 'Media Library: Image versions', 'gutenberg' ),
+					'description' => __( 'Shows an image and its edited copies as one item in the Media Library, and lets you choose which version is current.', 'gutenberg' ),
+				),
+				array(
 					'id'          => 'gutenberg-dataviews-media-modal',
 					'label'       => __( 'Media Upload Modal', 'gutenberg' ),
 					'description' => __( 'Replaces the existing WordPress media modal with a new modal powered by Data Views, supporting browsing, selecting, and uploading media.', 'gutenberg' ),

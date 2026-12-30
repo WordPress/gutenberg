@@ -174,6 +174,9 @@ if (
 if ( gutenberg_is_experiment_enabled( 'gutenberg-media-editor' ) ) {
 	require __DIR__ . '/experimental/media-editor/load.php';
 }
+if ( gutenberg_is_experiment_enabled( 'gutenberg-media-library-versions' ) ) {
+	require __DIR__ . '/experimental/media-library/image-versions.php';
+}
 
 if ( gutenberg_is_experiment_enabled( 'gutenberg-workflow-palette' ) ) {
 	require __DIR__ . '/experimental/workflow-palette.php';
