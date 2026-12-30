@@ -1,25 +1,24 @@
 import { usePrevious } from '@wordpress/compose';
 import { useEffect, useState, useCallback } from '@wordpress/element';
-import type { Y } from '@wordpress/sync';
-import { getSyncManager } from '../sync';
+import {
+	getEntitySyncManager,
+	type EntityAwareness,
+	type EntityCollaborator as ActiveCollaborator,
+	type EntitySelection,
+} from '../entity-sync';
 import { usePostContentBlocks } from '../awareness/block-lookup';
 import { isCollaboratorInfo } from '../awareness/utils';
 import type { EditorStoreBlock } from '../awareness/block-lookup';
-import type {
-	PostEditorAwarenessState as ActiveCollaborator,
-	PostSaveEvent,
-	YDocDebugData,
-} from '../awareness/types';
-import type { SelectionState, ResolvedSelection } from '../types';
-import type { PostEditorAwareness } from '../awareness/post-editor-awareness';
+import type { PostSaveEvent } from '../awareness/types';
+import type { ResolvedSelection } from '../types';
 
 interface AwarenessState {
 	activeCollaborators: ActiveCollaborator[];
 	resolveSelection: (
-		selection: SelectionState,
+		selection: EntitySelection,
 		blocks: EditorStoreBlock[]
 	) => ResolvedSelection;
-	getDebugData: () => YDocDebugData;
+	getDebugData: () => object;
 	isCurrentCollaboratorDisconnected: boolean;
 }
 
@@ -41,7 +40,7 @@ const defaultState: AwarenessState = {
 };
 
 function getAwarenessState(
-	awareness: PostEditorAwareness,
+	awareness: EntityAwareness,
 	newState?: ActiveCollaborator[]
 ): AwarenessState {
 	const activeCollaborators = (
@@ -52,15 +51,22 @@ function getAwarenessState(
 
 	return {
 		activeCollaborators,
-		resolveSelection: (
-			selection: SelectionState,
-			blocks: EditorStoreBlock[]
-		) => awareness.convertSelectionStateToAbsolute( selection, blocks ),
-		getDebugData: () => awareness.getDebugData(),
+		resolveSelection: ( selection, blocks ) =>
+			awareness.resolveSelection?.( selection, blocks ) ??
+			defaultResolvedSelection,
+		getDebugData: () =>
+			awareness.getDebugData?.() ?? defaultState.getDebugData(),
 		isCurrentCollaboratorDisconnected:
 			activeCollaborators.find( ( collaborator ) => collaborator.isMe )
 				?.isConnected === false,
 	};
+}
+
+function getPostEditorAwareness( postId: number, postType: string ) {
+	return getEntitySyncManager()?.services?.getAwareness?.(
+		`postType/${ postType }`,
+		postId.toString()
+	);
 }
 
 function usePostEditorAwarenessState(
@@ -75,30 +81,17 @@ function usePostEditorAwarenessState(
 			return;
 		}
 
-		const objectType = `postType/${ postType }`;
-		const objectId = postId.toString();
-		const awareness = getSyncManager()?.getAwareness< PostEditorAwareness >(
-			objectType,
-			objectId
-		);
+		const awareness = getPostEditorAwareness( postId, postType );
 
 		if ( ! awareness ) {
 			setState( defaultState );
 			return;
 		}
 
-		awareness.setUp();
-
-		// Initialize with current awareness state.
 		setState( getAwarenessState( awareness ) );
-
-		const unsubscribe = awareness?.onStateChange(
-			( newState: ActiveCollaborator[] ) => {
-				setState( getAwarenessState( awareness, newState ) );
-			}
-		);
-
-		return unsubscribe;
+		return awareness.onStateChange( ( newState ) => {
+			setState( getAwarenessState( awareness, newState ) );
+		} );
 	}, [ postId, postType ] );
 
 	return state;
@@ -128,11 +121,11 @@ export function useActiveCollaborators(
 export function useResolvedSelection(
 	postId: number | null,
 	postType: string | null
-): ( selection: SelectionState ) => ResolvedSelection {
+): ( selection: EntitySelection ) => ResolvedSelection {
 	const blocks = usePostContentBlocks();
 	const awarenessState = usePostEditorAwarenessState( postId, postType );
 	return useCallback(
-		( selection: SelectionState ) =>
+		( selection: EntitySelection ) =>
 			awarenessState.resolveSelection( selection, blocks ),
 		[ blocks, awarenessState ]
 	);
@@ -143,12 +136,12 @@ export function useResolvedSelection(
  *
  * @param  postId   - The ID of the post.
  * @param  postType - The type of the post.
- * @return {YDocDebugData} The debug data.
+ * @return {Object} The debug data.
  */
 export function useGetDebugData(
 	postId: number | null,
 	postType: string | null
-): YDocDebugData {
+): object {
 	return usePostEditorAwarenessState( postId, postType ).getDebugData();
 }
 
@@ -168,9 +161,7 @@ export function useIsDisconnected(
 }
 
 /**
- * Hook that subscribes to the CRDT state map and returns the most recent
- * user-facing post save event (timestamp + client ID). The state map is
- * updated by `markEntityAsSaved` in `@wordpress/sync`.
+ * Return the latest save reported by the provider for this post.
  *
  * @param postId   The ID of the post.
  * @param postType The type of the post.
@@ -182,53 +173,14 @@ function useLastPostSave(
 	const [ lastSave, setLastSave ] = useState< PostSaveEvent | null >( null );
 
 	useEffect( () => {
+		setLastSave( null );
 		if ( null === postId || null === postType ) {
-			setLastSave( null );
 			return;
 		}
 
-		const awareness = getSyncManager()?.getAwareness< PostEditorAwareness >(
-			`postType/${ postType }`,
-			postId.toString()
+		return getPostEditorAwareness( postId, postType )?.onPostSave?.(
+			setLastSave
 		);
-
-		if ( ! awareness ) {
-			setLastSave( null );
-			return;
-		}
-
-		awareness.setUp();
-
-		const stateMap = awareness.doc.getMap( 'state' );
-		const recordMap = awareness.doc.getMap( 'document' );
-
-		// Only notify for saves that occur after the observer is
-		// set up. This prevents false notifications when the Y.Doc
-		// syncs historical state on page load or peer reconnect.
-		const setupTime = Date.now();
-
-		const observer = ( event: Y.YMapEvent< unknown > ) => {
-			if ( event.keysChanged.has( 'savedAt' ) ) {
-				const savedAt = stateMap.get( 'savedAt' ) as number;
-				const savedByClientId = stateMap.get( 'savedBy' ) as number;
-
-				if (
-					typeof savedAt === 'number' &&
-					typeof savedByClientId === 'number' &&
-					savedAt > setupTime
-				) {
-					const postStatus = recordMap.get( 'status' ) as
-						string | undefined;
-					setLastSave( { savedAt, savedByClientId, postStatus } );
-				}
-			}
-		};
-
-		stateMap.observe( observer );
-
-		return () => {
-			stateMap.unobserve( observer );
-		};
 	}, [ postId, postType ] );
 
 	return lastSave;

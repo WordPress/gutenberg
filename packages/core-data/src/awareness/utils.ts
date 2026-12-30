@@ -140,7 +140,7 @@ export function isCollaboratorInfo(
  * Generate a collaborator info object from a current collaborator.
  *
  * @param currentCollaborator - The current collaborator, when available.
- * @param clientId            - The Yjs client ID used for fallback identity.
+ * @param clientId            - The provider’s client ID for fallback identity.
  * @return The collaborator info object.
  */
 export function generateCollaboratorInfo(
@@ -178,7 +178,7 @@ export function generateCollaboratorInfo(
 		}
 	}
 
-	// The Yjs client ID remains available on the surrounding awareness state for
+	// The client ID remains available on the surrounding awareness state for
 	// session-specific UI identity and also makes the fallback slug deterministic.
 	return {
 		...presentationInfo,

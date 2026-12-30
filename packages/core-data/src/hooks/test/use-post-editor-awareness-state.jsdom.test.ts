@@ -8,6 +8,8 @@ import {
 	type Mock,
 } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { Y, CRDT_RECORD_MAP_KEY } from '@wordpress/sync';
+import { PostEditorAwareness } from '../../awareness/post-editor-awareness';
 import {
 	useActiveCollaborators,
 	useResolvedSelection,
@@ -17,17 +19,18 @@ import {
 	useOnCollaboratorLeave,
 	useOnPostSave,
 } from '../use-post-editor-awareness-state';
-import { getSyncManager } from '../../sync';
+import { getEntitySyncManager, type EntityAwareness } from '../../entity-sync';
 import { SelectionType } from '../../utils/crdt-user-selections';
 import type {
 	PostEditorAwarenessState,
+	PostSaveEvent,
 	YDocDebugData,
 } from '../../awareness/types';
 import type { SelectionCursor } from '../../types';
 
-// Mock the sync module
-vi.mock( import( '../../sync' ), () => ( {
-	getSyncManager: vi.fn(),
+// Mock the entity sync manager
+vi.mock( import( '../../entity-sync' ), () => ( {
+	getEntitySyncManager: vi.fn(),
 } ) );
 
 const mockPostContentBlocks = [
@@ -73,71 +76,37 @@ const createMockDebugData = (): YDocDebugData => ( {
 } );
 
 describe( 'use-post-editor-awareness-state hooks', () => {
-	let mockAwareness: {
-		setUp: Mock;
-		getCurrentState: Mock;
-		onStateChange: Mock;
-		convertSelectionStateToAbsolute: Mock;
-		getDebugData: Mock;
-		doc: {
-			getMap: Mock;
-		};
-	};
-	let mockSyncManager: {
+	let mockAwareness: Required< { [ K in keyof EntityAwareness ]: Mock } >;
+	let mockServices: {
 		getAwareness: Mock;
 	};
 	let stateChangeCallback:
 		( ( newState: PostEditorAwarenessState[] ) => void ) | null;
-	let stateMapObserver:
-		( ( event: { keysChanged: Set< string > } ) => void ) | null;
-	let mockStateMapData: Record< string, unknown >;
-	let mockRecordMapData: Record< string, unknown >;
+	let onSave: ( event: PostSaveEvent ) => void;
 
 	beforeEach( () => {
 		stateChangeCallback = null;
-		stateMapObserver = null;
-		mockStateMapData = {};
-		mockRecordMapData = {};
-
-		const mockStateMap = {
-			get: vi.fn( ( key: string ) => mockStateMapData[ key ] ),
-			observe: vi.fn( ( observer: typeof stateMapObserver ) => {
-				stateMapObserver = observer;
-			} ),
-			unobserve: vi.fn(),
-		};
-
-		const mockRecordMap = {
-			get: vi.fn( ( key: string ) => mockRecordMapData[ key ] ),
-		};
-
 		mockAwareness = {
-			setUp: vi.fn(),
 			getCurrentState: vi.fn().mockReturnValue( [] ),
 			onStateChange: vi.fn( ( callback ) => {
 				stateChangeCallback = callback;
 				return vi.fn(); // unsubscribe function
 			} ),
-			convertSelectionStateToAbsolute: vi.fn().mockReturnValue( null ),
+			resolveSelection: vi.fn().mockReturnValue( null ),
 			getDebugData: vi.fn().mockReturnValue( createMockDebugData() ),
-			doc: {
-				getMap: vi.fn( ( name: string ) => {
-					if ( name === 'state' ) {
-						return mockStateMap;
-					}
-					if ( name === 'document' ) {
-						return mockRecordMap;
-					}
-					return null;
-				} ),
-			},
+			onPostSave: vi.fn( ( listener ) => {
+				onSave = listener;
+				return vi.fn();
+			} ),
 		};
 
-		mockSyncManager = {
+		mockServices = {
 			getAwareness: vi.fn().mockReturnValue( mockAwareness ),
 		};
 
-		( getSyncManager as Mock ).mockReturnValue( mockSyncManager );
+		( getEntitySyncManager as Mock ).mockReturnValue( {
+			services: mockServices,
+		} );
 	} );
 
 	afterEach( () => {
@@ -151,7 +120,7 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 			);
 
 			expect( result.current ).toEqual( [] );
-			expect( mockSyncManager.getAwareness ).not.toHaveBeenCalled();
+			expect( mockServices.getAwareness ).not.toHaveBeenCalled();
 		} );
 
 		test( 'should return empty array when postType is null', () => {
@@ -160,11 +129,11 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 			);
 
 			expect( result.current ).toEqual( [] );
-			expect( mockSyncManager.getAwareness ).not.toHaveBeenCalled();
+			expect( mockServices.getAwareness ).not.toHaveBeenCalled();
 		} );
 
-		test( 'should return empty array when getSyncManager returns undefined', () => {
-			( getSyncManager as Mock ).mockReturnValue( undefined );
+		test( 'should return empty array when getEntitySyncManager returns undefined', () => {
+			( getEntitySyncManager as Mock ).mockReturnValue( undefined );
 
 			const { result } = renderHook( () =>
 				useActiveCollaborators( 123, 'post' )
@@ -174,7 +143,7 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 		} );
 
 		test( 'should return empty array when awareness is not available', () => {
-			mockSyncManager.getAwareness.mockReturnValue( undefined );
+			mockServices.getAwareness.mockReturnValue( undefined );
 
 			const { result } = renderHook( () =>
 				useActiveCollaborators( 123, 'post' )
@@ -186,16 +155,24 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 		test( 'should call getAwareness with correct parameters', () => {
 			renderHook( () => useActiveCollaborators( 123, 'post' ) );
 
-			expect( mockSyncManager.getAwareness ).toHaveBeenCalledWith(
+			expect( mockServices.getAwareness ).toHaveBeenCalledWith(
 				'postType/post',
 				'123'
 			);
 		} );
 
-		test( 'should call awareness.setUp', () => {
-			renderHook( () => useActiveCollaborators( 123, 'post' ) );
+		test( 'shows collaborators when the provider only supports presence', () => {
+			const users = [ createMockActiveUser() ];
+			mockServices.getAwareness.mockReturnValue( {
+				getCurrentState: () => users,
+				onStateChange: mockAwareness.onStateChange,
+			} );
+			const { result } = renderHook( () => {
+				useOnPostSave( 123, 'post', vi.fn() );
+				return useActiveCollaborators( 123, 'post' );
+			} );
 
-			expect( mockAwareness.setUp ).toHaveBeenCalled();
+			expect( result.current ).toEqual( users );
 		} );
 
 		test( 'should return initial state from getCurrentState', () => {
@@ -323,15 +300,12 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 			} );
 		} );
 
-		test( 'should call awareness.convertSelectionStateToAbsolute with selection and blocks', () => {
-			const mockSelection: SelectionCursor = {
+		test( 'should call awareness.resolveSelection with selection and blocks', () => {
+			const mockSelection: SelectionCursor< { offset: number } > = {
 				type: SelectionType.Cursor,
-				cursorPosition: {
-					relativePosition: {} as any,
-					absoluteOffset: 5,
-				},
+				cursorPosition: { offset: 5 },
 			};
-			mockAwareness.convertSelectionStateToAbsolute.mockReturnValue( {
+			mockAwareness.resolveSelection.mockReturnValue( {
 				richTextOffset: 10,
 				localClientId: 'block-1',
 				attributeKey: 'content',
@@ -343,9 +317,10 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 
 			const position = result.current( mockSelection );
 
-			expect(
-				mockAwareness.convertSelectionStateToAbsolute
-			).toHaveBeenCalledWith( mockSelection, mockPostContentBlocks );
+			expect( mockAwareness.resolveSelection ).toHaveBeenCalledWith(
+				mockSelection,
+				mockPostContentBlocks
+			);
 			expect( position ).toEqual( {
 				richTextOffset: 10,
 				localClientId: 'block-1',
@@ -360,6 +335,21 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 				useGetDebugData( null, 'post' )
 			);
 
+			expect( result.current ).toEqual( {
+				doc: {},
+				clients: {},
+				collaboratorMap: {},
+			} );
+		} );
+
+		test( 'returns default debug data when the provider omits diagnostics', () => {
+			mockServices.getAwareness.mockReturnValue( {
+				getCurrentState: () => [],
+				onStateChange: mockAwareness.onStateChange,
+			} );
+			const { result } = renderHook( () =>
+				useGetDebugData( 123, 'post' )
+			);
 			expect( result.current ).toEqual( {
 				doc: {},
 				clients: {},
@@ -640,7 +630,7 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 			renderHook( () => useOnCollaboratorJoin( null, 'post', callback ) );
 
 			expect( callback ).not.toHaveBeenCalled();
-			expect( mockSyncManager.getAwareness ).not.toHaveBeenCalled();
+			expect( mockServices.getAwareness ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -771,20 +761,31 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 			const callback = vi.fn();
 			mockAwareness.getCurrentState.mockReturnValue( [ me, alice ] );
 
-			renderHook( () => useOnPostSave( 123, 'post', callback ) );
+			const doc = new Y.Doc();
+			const awareness = new PostEditorAwareness(
+				doc,
+				'postType',
+				'post',
+				123
+			);
+			mockAwareness.onPostSave.mockImplementation( ( listener ) =>
+				awareness.onPostSave( listener )
+			);
+			const { unmount } = renderHook( () =>
+				useOnPostSave( 123, 'post', callback )
+			);
 
-			// Simulate a save event via the Y.Doc state map
+			const state = doc.getMap( 'state' );
 			const savedAt = Date.now() + 1000;
-			mockStateMapData = {
-				savedAt,
-				savedBy: alice.clientId,
-			};
-			mockRecordMapData = { status: 'draft' };
+			act( () => {
+				doc.getMap( CRDT_RECORD_MAP_KEY ).set( 'status', 'draft' );
+				state.set( 'savedBy', alice.clientId );
+				state.set( 'savedAt', savedAt - 2000 );
+			} );
+			expect( callback ).not.toHaveBeenCalled();
 
 			act( () => {
-				stateMapObserver?.( {
-					keysChanged: new Set( [ 'savedAt' ] ),
-				} );
+				state.set( 'savedAt', savedAt );
 			} );
 
 			await waitFor( () => {
@@ -798,6 +799,11 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 					null
 				);
 			} );
+
+			const unobserve = vi.spyOn( state, 'unobserve' );
+			unmount();
+			expect( unobserve ).toHaveBeenCalledOnce();
+			doc.destroy();
 		} );
 
 		test( 'should pass previous save event on subsequent saves', async () => {
@@ -808,15 +814,11 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 
 			// First save
 			const firstSavedAt = Date.now() + 1000;
-			mockStateMapData = {
-				savedAt: firstSavedAt,
-				savedBy: alice.clientId,
-			};
-			mockRecordMapData = { status: 'draft' };
-
 			act( () => {
-				stateMapObserver?.( {
-					keysChanged: new Set( [ 'savedAt' ] ),
+				onSave( {
+					savedAt: firstSavedAt,
+					savedByClientId: alice.clientId,
+					postStatus: 'draft',
 				} );
 			} );
 
@@ -826,15 +828,11 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 
 			// Second save
 			const secondSavedAt = Date.now() + 2000;
-			mockStateMapData = {
-				savedAt: secondSavedAt,
-				savedBy: alice.clientId,
-			};
-			mockRecordMapData = { status: 'publish' };
-
 			act( () => {
-				stateMapObserver?.( {
-					keysChanged: new Set( [ 'savedAt' ] ),
+				onSave( {
+					savedAt: secondSavedAt,
+					savedByClientId: alice.clientId,
+					postStatus: 'publish',
 				} );
 			} );
 
@@ -865,15 +863,11 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 
 			// Simulate a save event by "me"
 			const savedAt = Date.now() + 1000;
-			mockStateMapData = {
-				savedAt,
-				savedBy: me.clientId,
-			};
-			mockRecordMapData = { status: 'draft' };
-
 			act( () => {
-				stateMapObserver?.( {
-					keysChanged: new Set( [ 'savedAt' ] ),
+				onSave( {
+					savedAt,
+					savedByClientId: me.clientId,
+					postStatus: 'draft',
 				} );
 			} );
 
@@ -890,15 +884,11 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 
 			// Simulate a save from an unknown client
 			const savedAt = Date.now() + 1000;
-			mockStateMapData = {
-				savedAt,
-				savedBy: 99999,
-			};
-			mockRecordMapData = { status: 'draft' };
-
 			act( () => {
-				stateMapObserver?.( {
-					keysChanged: new Set( [ 'savedAt' ] ),
+				onSave( {
+					savedAt,
+					savedByClientId: 99999,
+					postStatus: 'draft',
 				} );
 			} );
 
@@ -914,16 +904,11 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 			renderHook( () => useOnPostSave( 123, 'post', callback ) );
 
 			const savedAt = Date.now() + 1000;
-			mockStateMapData = {
-				savedAt,
-				savedBy: alice.clientId,
-			};
-			mockRecordMapData = { status: 'draft' };
-
-			// First save event
 			act( () => {
-				stateMapObserver?.( {
-					keysChanged: new Set( [ 'savedAt' ] ),
+				onSave( {
+					savedAt,
+					savedByClientId: alice.clientId,
+					postStatus: 'draft',
 				} );
 			} );
 
@@ -933,8 +918,10 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 
 			// Same savedAt again (e.g. component re-render)
 			act( () => {
-				stateMapObserver?.( {
-					keysChanged: new Set( [ 'savedAt' ] ),
+				onSave( {
+					savedAt,
+					savedByClientId: alice.clientId,
+					postStatus: 'draft',
 				} );
 			} );
 

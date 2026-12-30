@@ -44,6 +44,12 @@ export enum SelectionDirection {
 	Backward = 'b',
 }
 
+function hasClientId(
+	end: Partial< WPBlockSelection >
+): end is WPBlockSelection {
+	return typeof end.clientId === 'string';
+}
+
 /**
  * Converts WordPress block editor selection to a SelectionState.
  *
@@ -60,8 +66,8 @@ export enum SelectionDirection {
  * @return The SelectionState
  */
 export function getSelectionState(
-	selectionStart: WPBlockSelection,
-	selectionEnd: WPBlockSelection,
+	selectionStart: Partial< WPBlockSelection >,
+	selectionEnd: Partial< WPBlockSelection >,
 	yDoc: Y.Doc,
 	options?: { selectionDirection?: SelectionDirection }
 ): SelectionState {
@@ -69,17 +75,19 @@ export function getSelectionState(
 	const ymap = getRootMap< YPostRecord >( yDoc, CRDT_RECORD_MAP_KEY );
 	const yBlocks = ymap.get( 'blocks' );
 
-	const isSelectionEmpty = Object.keys( selectionStart ).length === 0;
 	const noSelection: SelectionNone = {
 		type: SelectionType.None,
 	};
 
-	if ( isSelectionEmpty || ! yBlocks ) {
+	if (
+		! hasClientId( selectionStart ) ||
+		! hasClientId( selectionEnd ) ||
+		! yBlocks
+	) {
 		// Case 1: No selection, or no blocks in the document.
 		return noSelection;
 	}
 
-	// When the page initially loads, selectionStart can contain an empty object `{}`.
 	const isSelectionInOneBlock =
 		selectionStart.clientId === selectionEnd.clientId;
 	const isCursorOnly =

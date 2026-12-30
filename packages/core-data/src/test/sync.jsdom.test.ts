@@ -9,6 +9,7 @@ const { mockSyncManager, mockCreateSyncManager, mockSaveCRDTDoc } = vi.hoisted(
 			update: vi.fn(),
 			unload: vi.fn(),
 			unloadAll: vi.fn(),
+			getAwareness: vi.fn(),
 			getEntitySnapshot: vi.fn(),
 			createPersistedCRDTDoc: vi.fn(),
 			undoManager: undefined as
@@ -887,6 +888,29 @@ describe( 'the default entity sync manager', () => {
 					{ isSave: true }
 				);
 			} );
+		} );
+
+		it( 'returns awareness from the sync manager and sets it up', () => {
+			const awareness = { setUp: vi.fn() };
+			mockSyncManager.getAwareness.mockReturnValueOnce( awareness );
+
+			expect(
+				manager.services.getAwareness?.( 'postType/post', '1' )
+			).toBe( awareness );
+			expect( awareness.setUp ).toHaveBeenCalledOnce();
+			expect( mockSyncManager.getAwareness ).toHaveBeenCalledWith(
+				'postType/post',
+				'1'
+			);
+		} );
+
+		it( 'retries the connection through the registered manager', async () => {
+			const { retrySyncConnection } = await import( '@wordpress/sync' );
+			const { retryEntitySyncConnection } = await import( '../sync' );
+
+			retryEntitySyncConnection();
+
+			expect( retrySyncConnection ).toHaveBeenCalledOnce();
 		} );
 
 		it( 'unloads a synced record', () => {

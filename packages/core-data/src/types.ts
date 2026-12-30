@@ -150,21 +150,21 @@ export type SelectionNone = {
 	type: SelectionType.None;
 };
 
-export type SelectionCursor = {
+export type SelectionCursor< Cursor = CursorPosition > = {
 	// The user has a cursor position in a block with no text highlighted.
-	// The block is derived on the receiver side by navigating up from the
+	// Yjs derives the block on the receiver side by navigating up from the
 	// resolved cursorPosition via Y.AbstractType.parent.
 	type: SelectionType.Cursor;
-	cursorPosition: CursorPosition;
+	cursorPosition: Cursor;
 };
 
-export type SelectionInOneBlock = {
+export type SelectionInOneBlock< Cursor = CursorPosition > = {
 	// The user has highlighted text in a single block.
-	// The block is derived on the receiver side by navigating up from the
+	// Yjs derives the block on the receiver side by navigating up from the
 	// resolved cursorStartPosition via Y.AbstractType.parent.
 	type: SelectionType.SelectionInOneBlock;
-	cursorStartPosition: CursorPosition;
-	cursorEndPosition: CursorPosition;
+	cursorStartPosition: Cursor;
+	cursorEndPosition: Cursor;
 	// The direction of the selection, indicating where the caret sits.
 	selectionDirection?: SelectionDirection;
 };
@@ -175,34 +175,44 @@ export type SelectionInOneBlock = {
  * when the entire block is selected (block-slot anchor). The type discriminant
  * tells the receiver how to resolve this endpoint.
  */
-export type SelectionEndpoint = SelectionCursor | SelectionWholeBlock;
+export type SelectionEndpoint<
+	Cursor = CursorPosition,
+	Block = Y.RelativePosition,
+> = SelectionCursor< Cursor > | SelectionWholeBlock< Block >;
 
-export type SelectionInMultipleBlocks = {
+export type SelectionInMultipleBlocks<
+	Cursor = CursorPosition,
+	Block = Y.RelativePosition,
+> = {
 	// The user's selection spans more than one block. Each endpoint is resolved
 	// independently: text blocks carry a character-level CursorEndpoint while
 	// blocks without a RichText field (or selected as whole blocks) carry a
 	// WholeBlockEndpoint. Mixed combinations (e.g. paragraph → image) are valid.
 	type: SelectionType.SelectionInMultipleBlocks;
-	startEndpoint: SelectionEndpoint;
-	endEndpoint: SelectionEndpoint;
+	startEndpoint: SelectionEndpoint< Cursor, Block >;
+	endEndpoint: SelectionEndpoint< Cursor, Block >;
 	// The direction of the selection, indicating where the caret sits.
 	selectionDirection?: SelectionDirection;
 };
 
-export type SelectionWholeBlock = {
+export type SelectionWholeBlock< Block = Y.RelativePosition > = {
 	// The user has a non-text block selected, like an image block.
-	// Uses a Y.RelativePosition pointing to the block in its parent Y.Array,
+	// Yjs uses a Y.RelativePosition pointing to the block in its parent Y.Array,
 	// since there is no text cursor to navigate up from.
 	type: SelectionType.WholeBlock;
-	blockPosition: Y.RelativePosition;
+	blockPosition: Block;
 };
 
-export type SelectionState =
+/** Providers supply their own positions. The default provider uses Yjs. */
+export type SelectionState<
+	Cursor = CursorPosition,
+	Block = Y.RelativePosition,
+> =
 	| SelectionNone
-	| SelectionCursor
-	| SelectionInOneBlock
-	| SelectionInMultipleBlocks
-	| SelectionWholeBlock;
+	| SelectionCursor< Cursor >
+	| SelectionInOneBlock< Cursor >
+	| SelectionInMultipleBlocks< Cursor, Block >
+	| SelectionWholeBlock< Block >;
 
 export interface ResolvedSelection {
 	richTextOffset: number | null;
