@@ -5,6 +5,7 @@
 ### Internal
 
 -   `MediaEdit`: Read the `__experimentalDataViewsMediaModal` flag from a typed global instead of casting `window` ([#88931](https://github.com/WordPress/gutenberg/pull/88931)).
+-   `MediaEdit`: Use logical CSS properties ([#89197](https://github.com/WordPress/gutenberg/pull/89197)).
 
 ## 0.54.0 (2026-12-16)
 
