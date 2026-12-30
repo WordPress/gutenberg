@@ -348,6 +348,58 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$this->assertSame( $stored, $this->stored( $post_id ) );
 	}
 
+	/**
+	 * Kses writes the attributes it keeps in its own order, so the anchors an
+	 * author without `unfiltered_html` sends back differ in bytes.
+	 */
+	public function test_an_authors_save_of_the_stored_content_keeps_its_proposals(): void {
+		wp_set_current_user( self::$author_id );
+		$post_id = $this->create_post( '', self::$author_id );
+		$note_id = $this->create_note( $post_id );
+		$this->save( $post_id, $this->paragraph( 'Hello ' . $this->mark( $note_id, 'add', 'new' ) ) );
+		$stored = $this->stored( $post_id );
+
+		$this->save( $post_id, $stored );
+
+		$this->assertNotSame( $stored, $this->stored( $post_id ), 'Kses changed the anchor.' );
+		$this->assertStringNotContainsString( 'new', $this->stored( $post_id ) );
+		$this->assertStringContainsString( '>new</mark>', (string) $this->edit_view( $post_id ) );
+	}
+
+	public function test_an_authors_save_of_the_stored_content_keeps_a_move_over_other_suggestions(): void {
+		wp_set_current_user( self::$author_id );
+		$post_id = $this->create_post( '', self::$author_id );
+		$add     = $this->create_note( $post_id );
+		$move    = $this->create_note( $post_id, array( array( 'type' => 'block-move' ) ) );
+		$this->save( $post_id, $this->moved( $move, 'B' ) . "\n\n" . $this->paragraph( 'A ' . $this->mark( $add, 'add', 'new' ) ) );
+		$stored = $this->stored( $post_id );
+
+		$this->save( $post_id, $stored );
+
+		$this->assertNotSame( $stored, $this->stored( $post_id ), 'Kses changed the anchors.' );
+		$view = (string) $this->edit_view( $post_id );
+		$this->assertStringNotContainsString( 'suggestion-placeholder', $view );
+		$this->assertStringContainsString( '>new</mark>', $view );
+		$this->assertLessThan( strpos( $view, '<p>A ' ), strpos( $view, '<p>B</p>' ), 'The move is still proposed.' );
+	}
+
+	public function test_a_move_is_dropped_when_kses_took_something_out_of_its_blocks(): void {
+		$post_id = $this->create_post();
+		$move    = $this->create_note( $post_id, array( array( 'type' => 'block-move' ) ), self::$editor_id );
+		$this->save( $post_id, $this->moved( $move, 'B' ) . "\n\n" . $this->paragraph( 'A<iframe src="https://example.org/"></iframe>' ) );
+
+		wp_set_current_user( self::$author_id );
+		$filtered = wp_kses_post( $this->stored( $post_id ) );
+		wp_set_current_user( self::$editor_id );
+		$this->save( $post_id, $filtered );
+
+		$this->assertStringNotContainsString( 'iframe', (string) $this->edit_view( $post_id ) );
+	}
+
+	private function moved( int $note_id, string $text ): string {
+		return '<!-- wp:paragraph {"metadata":{"suggestion":{"type":"pending-move","fromIndex":1,"commentId":' . $note_id . '},"noteId":[' . $note_id . "]}} -->\n<p>{$text}</p>\n<!-- /wp:paragraph -->";
+	}
+
 	public function test_an_anchor_with_nothing_stored_fails_closed() {
 		list( $post_id, , $notes ) = $this->suggested_post();
 		foreach ( $notes as $note_id ) {
