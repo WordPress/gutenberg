@@ -1349,6 +1349,17 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	/**
 	 * @ticket 66415
 	 */
+	public function test_group_with_a_link_color_that_supplies_itself_renders_once() {
+		$markup      = '<!-- wp:group {"style":{"elements":{"link":{"color":{"text":"#ff0000"}}}},"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-group"></div><!-- /wp:group -->';
+		$this->value = $markup;
+		do_blocks( $markup );
+
+		$this->assertSame( 1, $this->inner_blocks_calls );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_source_can_read_itself_with_other_arguments() {
 		$this->value_callback = static function ( $source_args, $block ) {
 			if ( isset( $source_args['base'] ) ) {

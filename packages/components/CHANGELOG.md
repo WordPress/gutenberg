@@ -4,6 +4,9 @@
 
 ### Enhancements
 
+-   `SearchControl`: Rename the "Reset search" button to "Clear search", matching `SearchInput` in `@wordpress/ui` ([#89144](https://github.com/WordPress/gutenberg/pull/89144)).
+-   `GradientPicker`, `CustomGradientPicker`, `DuotonePicker`: Add a subtle border to the gradient bar and round the gradient preview to match the bar's corners ([#88956](https://github.com/WordPress/gutenberg/pull/88956)).
+-   `SearchControl`: Remove the "Reset search" button from the Tab order, like the clear button of a native search field, and hide it on a read-only field ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
 -   `ComboboxControl` and `MenuItemsChoice`: Infer the value type from the option values, which can now be strings or numbers. This may cause type errors in existing TypeScript projects. To keep the previous `string` type, specify it explicitly, e.g. `<ComboboxControl< string > ... />` or `ComponentProps< typeof ComboboxControl< string > >` ([#88253](https://github.com/WordPress/gutenberg/pull/88253)).
 -   `ColorPalette`, `GradientPicker`, and `DuotonePicker`: Mark the selected swatch with a ring and an inner gap, instead of a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).
 -   `FocalPointPicker`: Use standard vertical dragging for both position inputs ([#89002](https://github.com/WordPress/gutenberg/pull/89002)).
@@ -12,6 +15,7 @@
 
 ### Bug Fixes
 
+-   `FormTokenField`: Fix the left and right arrow keys moving the cursor the wrong way in RTL languages ([#89082](https://github.com/WordPress/gutenberg/pull/89082)).
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 -   `Guide`: Fix the left and right arrow keys changing pages the wrong way in RTL languages ([#89081](https://github.com/WordPress/gutenberg/pull/89081)).
 -   `CustomGradientPicker`: Keep focus on the gradient bar when the last control point is removed with the "Remove Control Point" link ([#88906](https://github.com/WordPress/gutenberg/pull/88906)).
