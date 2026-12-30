@@ -95,13 +95,15 @@ class Tests_Suggestion_Reconciliation extends WP_UnitTestCase {
 		return '<mark class="wp-suggestion-' . $type . '" data-suggestion-id="' . $note_id . '" data-suggestion-type="' . $type . '" data-author="' . $author . '">' . $text . '</mark>';
 	}
 
-	private function create_post( $content = '' ) {
-		return self::factory()->post->create(
+	private function create_post( string $content = '' ): int {
+		$post_id = self::factory()->post->create(
 			array(
 				'post_content' => $content,
 				'post_author'  => self::$editor_id,
 			)
 		);
+		$this->assertIsInt( $post_id );
+		return $post_id;
 	}
 
 	private function set_content( $post_id, $content ) {
@@ -404,8 +406,9 @@ class Tests_Suggestion_Reconciliation extends WP_UnitTestCase {
 				'user_id'          => self::$author_id,
 			)
 		);
+		$this->assertIsInt( $reply );
 		// Only its parent sets the reply apart from a note the save finalizes.
-		update_comment_meta( $reply, '_wp_suggestion', wp_slash( (string) get_comment_meta( $root, '_wp_suggestion', true ) ) );
+		update_comment_meta( $reply, '_wp_suggestion', wp_slash( (string) wp_json_encode( array( 'operations' => $this->inline_op() ) ) ) );
 		update_comment_meta( $reply, '_wp_suggestion_status', 'applied-unsaved' );
 		$this->set_content( $post_id, $this->paragraph( $this->mark( $foreign, 'add', 'x' ) . $this->mark( $root, 'add', 'y', self::$editor_id ) ) );
 

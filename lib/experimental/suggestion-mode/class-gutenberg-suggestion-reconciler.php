@@ -221,7 +221,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			}
 			$candidates = self::merge_items( self::load_items( $entry['notes'] ), $entry['candidates'] );
 			$effective  = Gutenberg_Suggestion_Content::filter_present( $candidates, $saved->post_content );
-			$touched   = array_unique( array_merge( array_keys( $entry['stored'] ), array_keys( $effective ) ) );
+			$touched    = array_unique( array_merge( array_keys( $entry['stored'] ), array_keys( $effective ) ) );
 			foreach ( $touched as $note_id ) {
 				$stored = self::meta_string( $note_id, '_wp_suggestion_content' );
 				if ( empty( $effective[ $note_id ] ) ) {

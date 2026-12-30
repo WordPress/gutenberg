@@ -132,7 +132,7 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 		 * update.
 		 *
 		 * @param string $method Optional. HTTP method of the request.
-		 * @return array<string, mixed> Endpoint arguments.
+		 * @return array<mixed> Endpoint arguments.
 		 */
 		public function get_endpoint_args_for_item_schema( $method = WP_REST_Server::CREATABLE ) {
 			$args = parent::get_endpoint_args_for_item_schema( $method );

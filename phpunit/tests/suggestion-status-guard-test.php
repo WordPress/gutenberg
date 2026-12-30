@@ -163,6 +163,7 @@ class Tests_Suggestion_Status_Guard extends WP_UnitTestCase {
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertIsArray( $data );
+		$this->assertIsArray( $data['content'] );
 		// The placeholder has nothing trusted to put back, so it goes.
 		$this->assertSame( '', $data['content']['raw'] ?? null );
 		$this->assertStringNotContainsString( '<script>', (string) wp_json_encode( $data, JSON_UNESCAPED_SLASHES ) );

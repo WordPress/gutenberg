@@ -19,7 +19,7 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 	 */
 	private $ids = array( 101, 102, 103 );
 
-	private function fill( $fixture ) {
+	private function fill( string $fixture ): string {
 		return str_replace( array( '%1', '%2', '%3' ), array_map( 'strval', $this->ids ), $fixture );
 	}
 
@@ -566,7 +566,12 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 		foreach ( str_split( $texts ) as $text ) {
 			$content .= $this->fill( '<mark data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add">' . $text . '</mark>' );
 		}
-		return wp_list_pluck( Gutenberg_Suggestion_Content::extract( $content, $this->notes() )['items'][101], 'run' );
+		$runs = array();
+		foreach ( Gutenberg_Suggestion_Content::extract( $content, $this->notes() )['items'][101] as $item ) {
+			$this->assertIsInt( $item['run'] );
+			$runs[] = $item['run'];
+		}
+		return $runs;
 	}
 
 	public function test_an_anchor_is_named_after_the_proposal_it_replaced(): void {

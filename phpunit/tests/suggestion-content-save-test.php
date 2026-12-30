@@ -792,7 +792,8 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$data = rest_get_server()->dispatch( $request )->get_data();
 
 		$this->assertIsArray( $data );
-		$this->assertTrue( $content === ( $data['content']['raw'] ?? null ), 'The revision gives back both proposals.' );
+		$this->assertIsArray( $data['content'] );
+		$this->assertTrue( ( $data['content']['raw'] ?? null ) === $content, 'The revision gives back both proposals.' );
 	}
 
 	public function test_restoring_a_revision_reseeds_its_proposals() {

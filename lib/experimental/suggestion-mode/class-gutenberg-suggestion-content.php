@@ -134,7 +134,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				return $content;
 			}
 			$items    = array();
-			$next_run = static function ( int $note_id, string $proposal ): int { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+			$next_run = static function (): int {
 				return 0;
 			};
 			$content  = self::extract_blocks( $content, array(), array(), $next_run, $items, true );
