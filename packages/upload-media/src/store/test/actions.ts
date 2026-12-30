@@ -163,6 +163,16 @@ describe( 'actions', () => {
 			expect( onError ).toHaveBeenCalledWith( failure );
 		} );
 
+		it( 'leaves onError unset when the caller gives no handler', () => {
+			registry.dispatch( uploadStore ).addItems( {
+				files: [ jpegFile ],
+			} );
+
+			expect(
+				registry.select( uploadStore ).getItems()[ 0 ].onError
+			).toBeUndefined();
+		} );
+
 		it( 'adds multiple items to the queue', () => {
 			const onError = vi.fn();
 			registry.dispatch( uploadStore ).addItems( {

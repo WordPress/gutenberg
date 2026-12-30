@@ -142,13 +142,18 @@ export function addItems( {
 				},
 				onSuccess,
 				onBatchSuccess,
-				onError: ( error ) => {
-					if ( attachments[ index ] ) {
-						attachments[ index ] = null;
-						onBatchChange?.( [ ...attachments ] );
-					}
-					onError?.( error );
-				},
+				// Without a handler the queue logs the error itself, so only
+				// wrap one when there is a caller to report to.
+				onError:
+					onError || onBatchChange
+						? ( error ) => {
+								if ( attachments[ index ] ) {
+									attachments[ index ] = null;
+									onBatchChange?.( [ ...attachments ] );
+								}
+								onError?.( error );
+							}
+						: undefined,
 				additionalData,
 			} );
 		}
