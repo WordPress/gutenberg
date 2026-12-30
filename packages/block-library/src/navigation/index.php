@@ -701,7 +701,10 @@ class WP_Navigation_Block_Renderer {
 		$is_responsive_menu = self::is_responsive( $attributes );
 
 		// Manually add block support text decoration as CSS class.
-		$text_decoration       = $attributes['style']['typography']['textDecoration'] ?? null;
+		$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
+		if ( ! is_string( $text_decoration ) ) {
+			$text_decoration = '';
+		}
 		$text_decoration_class = sprintf( 'has-text-decoration-%s', $text_decoration );
 
 		$classes = array_merge(
