@@ -209,6 +209,54 @@ describe( 'stripSuggestionDataFromBlock', () => {
 		expect( stripSuggestionDataFromBlock( block ) ).toBe( block );
 	} );
 
+	it( 'leaves plain values that only mention a marker class alone', () => {
+		const block = {
+			name: 'core/button',
+			attributes: {
+				url: 'https://example.test/wp-note?a=1&b=2',
+				title: 'wp-suggestion-add & <b>more</b>',
+			},
+			innerBlocks: [],
+		};
+		expect( stripSuggestionDataFromBlock( block ) ).toBe( block );
+	} );
+
+	it( 'cuts only the marker tags out of a string', () => {
+		const block = {
+			name: 'core/html',
+			attributes: {
+				content: `<p title="a > b">A&nbsp;<mark class="mine">x${ marker(
+					7,
+					'add',
+					'y'
+				) }</mark> <mark data-id="3" class='wp-note'>z</mark></p>`,
+			},
+			innerBlocks: [],
+		};
+		expect( stripSuggestionDataFromBlock( block ).attributes.content ).toBe(
+			'<p title="a > b">A&nbsp;<mark class="mine">xy</mark> z</p>'
+		);
+	} );
+
+	it( 'unwraps markers in the raw HTML a block serializes from', () => {
+		const html = `<p>Hello ${ marker( 7, 'add', 'world' ) }</p>`;
+		const block = {
+			name: 'core/paragraph',
+			isValid: false,
+			attributes: {},
+			originalContent: html,
+			innerContent: [ '<div>', null, `${ html }</div>` ],
+			innerBlocks: [],
+		};
+		const stripped = stripSuggestionDataFromBlock( block );
+		expect( stripped.originalContent ).toBe( '<p>Hello world</p>' );
+		expect( stripped.innerContent ).toEqual( [
+			'<div>',
+			null,
+			'<p>Hello world</p></div>',
+		] );
+	} );
+
 	it( 'does not mutate the source block', () => {
 		const attributes = {
 			content: marker( 1, 'del', 'gone' ),
