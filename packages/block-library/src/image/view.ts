@@ -471,10 +471,19 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				if ( state.overlayEnabled ) {
 					if ( event.key === 'Escape' ) {
 						actions.hideLightbox();
-					} else if ( event.key === 'ArrowLeft' ) {
-						actions.showPreviousImage( event );
-					} else if ( event.key === 'ArrowRight' ) {
-						actions.showNextImage( event );
+					} else if (
+						event.key === 'ArrowLeft' ||
+						event.key === 'ArrowRight'
+					) {
+						// Swap the left and right arrows on RTL sites.
+						const nextKey = ( getConfig() as LightboxConfig ).isRTL
+							? 'ArrowLeft'
+							: 'ArrowRight';
+						if ( event.key === nextKey ) {
+							actions.showNextImage( event );
+						} else {
+							actions.showPreviousImage( event );
+						}
 					} else if ( event.key === 'Tab' ) {
 						const { ref } = getElement();
 						if ( ! ref || event.defaultPrevented ) {
@@ -645,7 +654,12 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					const shouldCommit =
 						isHorizontalDominant &&
 						( pastDistanceThreshold || isFastFlick );
-					const showsNextImage = deltaX < 0;
+					// In RTL, a swipe toward the start of the gallery shows the
+					// next image, the same way the arrow keys are swapped.
+					const showsNextImage = ( getConfig() as LightboxConfig )
+						.isRTL
+						? deltaX > 0
+						: deltaX < 0;
 
 					const slideEls = touchDrag.slideEls;
 					const indicator = (
@@ -654,9 +668,8 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					const reducedMotion = prefersReducedMotion();
 					// A committed swipe carries the image off the side it was
 					// dragged towards; an uncommitted one falls back to rest.
-					const committedOffset = showsNextImage
-						? -slidePitch
-						: slidePitch;
+					const committedOffset =
+						deltaX < 0 ? -slidePitch : slidePitch;
 					const endOffset = shouldCommit ? committedOffset : 0;
 
 					// Swaps the image and puts the slides back at rest, once the

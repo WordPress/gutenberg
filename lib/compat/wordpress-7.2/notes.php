@@ -9,8 +9,9 @@
  * the trash are restored with it, so a child note the user trashed on its own
  * beforehand stays in the trash.
  *
- * @package gutenberg
  * @link https://github.com/WordPress/gutenberg/issues/84099
+ *
+ * @package gutenberg
  */
 
 /**
