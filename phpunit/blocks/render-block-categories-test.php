@@ -216,6 +216,55 @@ class Tests_Blocks_Render_Categories extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A Navigation block's overlay can hold any block, and is inside its `<nav>`.
+	 *
+	 * @covers ::gutenberg_block_core_shared_wrap_in_nav
+	 *
+	 * @dataProvider data_link_list_blocks
+	 *
+	 * @param string $block_name The name of the block.
+	 * @param string $class_name The class of the block's own element.
+	 */
+	public function test_nav_is_left_out_in_a_navigation_overlay( $block_name, $class_name ) {
+		$category_id = self::factory()->category->create();
+		self::factory()->post->create(
+			array(
+				'post_category' => array( $category_id ),
+				'tags_input'    => array( 'Navigation overlay test term' ),
+			)
+		);
+		self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		$block   = get_comment_delimited_block_content( $block_name, array( 'tagName' => 'nav' ), '' );
+		$overlay = self::factory()->post->create_and_get(
+			array(
+				'post_type'    => 'wp_template_part',
+				'post_name'    => 'test-navigation-overlay',
+				'post_content' => '<!-- wp:group --><div class="wp-block-group">' . $block . '</div><!-- /wp:group -->',
+			)
+		);
+		wp_set_object_terms( $overlay->ID, get_stylesheet(), 'wp_theme' );
+
+		$output = do_blocks( '<!-- wp:navigation {"overlay":"test-navigation-overlay"} --><!-- wp:navigation-link {"label":"Home","url":"/"} /--><!-- /wp:navigation -->' );
+
+		$this->assertStringContainsString( $class_name, $output );
+		$this->assertSame( 1, substr_count( $output, '<nav' ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_link_list_blocks() {
+		return array(
+			'Terms List' => array( 'core/categories', 'wp-block-categories' ),
+			'Tag Cloud'  => array( 'core/tag-cloud', 'wp-block-tag-cloud' ),
+			'Page List'  => array( 'core/page-list', 'wp-block-page-list' ),
+		);
+	}
+
+	/**
 	 * @covers ::gutenberg_render_block_core_categories
 	 */
 	public function test_unsupported_tag_name_keeps_the_list_wrapper() {

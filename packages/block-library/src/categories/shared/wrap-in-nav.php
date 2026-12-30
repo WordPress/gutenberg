@@ -24,7 +24,8 @@
 function block_core_shared_wrap_in_nav( $block_content, $block, $instance ) {
 	$attributes = $instance->attributes;
 
-	// The Navigation block already is a `<nav>`.
+	// The Navigation block already adds a `<nav>`, which also holds its overlay.
+	// Blocks inside it receive the `showSubmenuIcon` context, whatever its value.
 	if (
 		'nav' !== ( $attributes['tagName'] ?? '' ) ||
 		array_key_exists( 'showSubmenuIcon', $instance->context ) ||
