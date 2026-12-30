@@ -401,7 +401,7 @@ function UIPickerRow( {
 							isHighlighted={ isBrowseHighlighted }
 						/>
 					</Autocomplete.ItemLabel>
-					{ pathLabel && (
+					{ !! pathLabel && (
 						<Autocomplete.ItemDescription id={ pathId }>
 							{ pathLabel }
 						</Autocomplete.ItemDescription>
