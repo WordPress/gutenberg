@@ -177,7 +177,7 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'zanzibarian', $stored );
 		$this->assertStringNotContainsString( 'Quixotic', $stored );
 		$this->assertStringNotContainsString( '"after"', $stored );
-		$this->assertStringContainsString( 'data-suggestion-run="0"', $stored );
+		$this->assertMatchesRegularExpression( '/ data-suggestion-run="\d+"/', $stored );
 		$this->assertStringContainsString( '<!-- wp:suggestion-placeholder {"id":' . $notes[1], $stored );
 
 		$this->assertCount( 1, $this->items_of( $notes[0] ) );
@@ -289,6 +289,63 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 
 		$this->assertCount( 1, $this->items_of( $note_id ) );
 		$this->assertSame( $content, $this->edit_view( $post_id ) );
+	}
+
+	public function test_a_nested_save_that_changes_a_proposal_wins_over_the_outer_write(): void {
+		$post_id = $this->create_post( $this->paragraph( 'Hello' ) );
+		$note_id = $this->create_note( $post_id, array( array( 'type' => 'block-insert-after' ) ) );
+		$newer   = $this->paragraph( 'Hello' ) . "\n\n" . $this->inserted( $note_id, 'Newer' );
+
+		$nested = function ( $id ) use ( $post_id, $newer, &$nested ): void {
+			if ( $id === $post_id ) {
+				remove_action( 'save_post', $nested );
+				$this->save( $post_id, $newer );
+			}
+		};
+		add_action( 'save_post', $nested );
+		$this->save( $post_id, $this->paragraph( 'Hello' ) . "\n\n" . $this->inserted( $note_id, 'Older' ) );
+
+		$this->assertSame( $newer, $this->edit_view( $post_id ) );
+	}
+
+	public function test_a_save_finishing_after_a_newer_one_keeps_the_newer_proposal(): void {
+		$post_id = $this->create_post( $this->paragraph( 'Hello' ) );
+		$note_id = $this->create_note( $post_id );
+		$newer   = $this->paragraph( 'Hello' . $this->mark( $note_id, 'add', ' newer' ) );
+		$result  = Gutenberg_Suggestion_Content::extract( $newer, array( $note_id => true ) );
+
+		// Another request writes the row and its note, bypassing this one's
+		// caches, after this request wrote the row and before it stores its own.
+		$other = static function ( $id ) use ( $post_id, $note_id, $result ): void {
+			/** @var wpdb $wpdb */
+			global $wpdb;
+			if ( $id === $post_id ) {
+				$wpdb->update( $wpdb->posts, array( 'post_content' => $result['content'] ), array( 'ID' => $post_id ) );
+				$wpdb->insert(
+					$wpdb->commentmeta,
+					array(
+						'comment_id' => $note_id,
+						'meta_key'   => '_wp_suggestion_content', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key
+						'meta_value' => Gutenberg_Suggestion_Content::encode( $result['items'][ $note_id ] ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_value
+					)
+				);
+			}
+		};
+		add_action( 'wp_insert_post', $other, 0 );
+		$this->save( $post_id, $this->paragraph( 'Hello' . $this->mark( $note_id, 'add', ' older' ) ) );
+		remove_action( 'wp_insert_post', $other, 0 );
+		wp_cache_delete( $note_id, 'comment_meta' );
+
+		$this->assertSame( $newer, $this->edit_view( $post_id ) );
+	}
+
+	public function test_saving_the_same_proposals_again_leaves_the_stored_content_alone(): void {
+		list( $post_id, $content ) = $this->suggested_post();
+		$stored                    = $this->stored( $post_id );
+
+		$this->save( $post_id, $content );
+
+		$this->assertSame( $stored, $this->stored( $post_id ) );
 	}
 
 	public function test_an_anchor_with_nothing_stored_fails_closed() {
@@ -722,6 +779,20 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		clean_post_cache( $post_id );
 
 		$this->assertSame( $content, $this->edit_view( $post_id ) );
+	}
+
+	public function test_restoring_a_revision_brings_back_the_proposal_it_showed(): void {
+		$post_id = $this->create_post( $this->paragraph( 'Hello' ) );
+		$note_id = $this->create_note( $post_id );
+		$older   = $this->paragraph( 'Hello' . $this->mark( $note_id, 'add', ' older' ) );
+		$this->save( $post_id, $older );
+		$revision = $this->latest_revision( $post_id );
+		$this->save( $post_id, $this->paragraph( 'Hello' . $this->mark( $note_id, 'add', ' newer' ) ) );
+
+		wp_restore_post_revision( $revision->ID );
+		clean_post_cache( $post_id );
+
+		$this->assertSame( $older, $this->edit_view( $post_id ) );
 	}
 
 	public function test_an_autosave_revision_is_extracted_onto_the_autosave() {

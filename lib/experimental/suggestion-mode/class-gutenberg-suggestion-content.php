@@ -25,8 +25,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
  * | Formatting change                | the same `<mark>` with `data-suggestion-run="k"` around the original run | `inline` |
 	 * | Moved block (pending-move)       | its sibling list back in the original order, plus `<!-- wp:suggestion-placeholder {"id":N,"type":"pending-move","run":k} /-->` at the proposed position | `move` |
 	 *
-	 * `k` numbers the anchors of one note, so every anchor is unique and an
-	 * anchor form is told apart from a full marker without a lookup. Each item
+	 * `k` is a short hash of what was taken out, moved up by one while the note
+	 * already has an anchor with that number. The same proposal gets the same
+	 * anchor on every save, and a changed one gets another, so an anchor never
+	 * names a proposal from an older or a competing write. Each item
 	 * keeps the exact anchor it left and the exact original bytes. Inflating an
 	 * anchor whose item is missing, or whose bytes changed since, fails closed:
 	 * an addition and a suggested block come back as nothing, a formatting
@@ -93,8 +95,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			}
 
 			$used     = self::anchor_runs( $content );
-			$next_run = static function ( int $note_id ) use ( &$used ): int {
-				$run = 0;
+			$next_run = static function ( int $note_id, string $proposal ) use ( &$used ): int {
+				// Seven hex digits fit an integer on 32-bit PHP too.
+				$run = (int) hexdec( substr( md5( $proposal ), 0, 7 ) );
 				while ( isset( $used[ $note_id ][ $run ] ) ) {
 					++$run;
 				}
@@ -127,7 +130,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				return $content;
 			}
 			$items    = array();
-			$next_run = static function (): int {
+			$next_run = static function ( int $note_id, string $proposal ): int { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
 				return 0;
 			};
 			$content  = self::extract_blocks( $content, array(), array(), $next_run, $items, true );
@@ -427,7 +430,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param string             $content  Content.
 		 * @param array<int, true>   $notes    Suggestion note ids of the post.
 		 * @param array<int, true>   $exclude  Note ids to leave in full form.
-		 * @param callable( int ): int $next_run Run allocator.
+		 * @param callable( int, string ): int $next_run Run allocator.
 		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @param bool               $unowned  Whether a marker naming no note yet is treated as naming one that is not on the post.
 		 * @return string Content.
@@ -463,14 +466,15 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 						$edits[] = array( $block['start'], $block['end'], '' );
 						continue;
 					}
-					$run               = $next_run( $owner );
+					$original          = substr( $content, $block['start'], $block['end'] - $block['start'] );
+					$run               = $next_run( $owner, $original );
 					$anchor            = self::placeholder( $owner, 'pending-insert', $run );
 					$edits[]           = array( $block['start'], $block['end'], $anchor );
 					$items[ $owner ][] = array(
 						'kind'     => 'block',
 						'run'      => $run,
 						'anchor'   => $anchor,
-						'original' => substr( $content, $block['start'], $block['end'] - $block['start'] ),
+						'original' => $original,
 					);
 					continue;
 				}
@@ -515,7 +519,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					}
 					unset( $target->after );
 					if ( $note_id > 0 ) {
-						$runs[ $key ] = $next_run( $note_id );
+						$runs[ $key ] = $next_run( $note_id, $opener );
 						$target->run  = $runs[ $key ];
 					}
 				}
@@ -546,7 +550,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param array<int, true>   $exclude   Note ids to leave in full form.
 		 * @param array<int, string> $originals Original run of each formatting suggestion.
 		 * @param array<int, array<mixed>> $deltas Delta of each formatting suggestion that recorded one.
-		 * @param callable( int ): int $next_run Run allocator.
+		 * @param callable( int, string ): int $next_run Run allocator.
 		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @return string Content.
 		 */
@@ -595,8 +599,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					$edits[] = array( $marker['start'], $marker['end'], '' );
 					continue;
 				}
-				$run    = $next_run( $note_id );
-				$anchor = self::anchor_opener( substr( $content, $marker['start'], $marker['length'] ), $run )
+				$original = substr( $content, $marker['start'], $marker['end'] - $marker['start'] );
+				$run      = $next_run( $note_id, $original . $inner );
+				$anchor   = self::anchor_opener( substr( $content, $marker['start'], $marker['length'] ), $run )
 					. $inner
 					. substr( $content, $marker['closer'][0], $marker['closer'][1] );
 
@@ -605,7 +610,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					'kind'     => 'inline',
 					'run'      => $run,
 					'anchor'   => $anchor,
-					'original' => substr( $content, $marker['start'], $marker['end'] - $marker['start'] ),
+					'original' => $original,
 				);
 			}
 
@@ -633,7 +638,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param string             $content  Content.
 		 * @param array<int, true>   $notes    Suggestion note ids of the post.
 		 * @param array<int, true>   $exclude  Note ids to leave in full form.
-		 * @param callable( int ): int $next_run Run allocator.
+		 * @param callable( int, string ): int $next_run Run allocator.
 		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @return string Content.
 		 */
@@ -742,7 +747,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				}
 				list( $start, $end, $owner, $baseline, $separator, $moved_up ) = $candidate;
 
-				$run         = $next_run( $owner );
+				$original    = substr( $content, $start, $end - $start );
+				$run         = $next_run( $owner, $original );
 				$placeholder = self::placeholder( $owner, 'pending-move', $run );
 				$anchor      = $moved_up ? $placeholder . $separator . $baseline : $baseline . $separator . $placeholder;
 
@@ -751,7 +757,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					'kind'     => 'move',
 					'run'      => $run,
 					'anchor'   => $anchor,
-					'original' => substr( $content, $start, $end - $start ),
+					'original' => $original,
 					'offset'   => $moved_up ? 0 : strlen( $baseline . $separator ),
 				);
 			}

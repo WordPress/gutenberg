@@ -317,10 +317,13 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 	public function test_a_move_is_stored_in_the_original_order() {
 		$content = $this->fill( "<!-- wp:paragraph -->\n<p>B</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph {\"metadata\":{\"suggestion\":{\"type\":\"pending-move\",\"fromIndex\":0,\"commentId\":%1}}} -->\n<p>A</p>\n<!-- /wp:paragraph -->" );
 
-		$extracted = Gutenberg_Suggestion_Content::extract( $content, $this->notes() )['content'];
+		$result    = Gutenberg_Suggestion_Content::extract( $content, $this->notes() );
+		$extracted = $result['content'];
+		$run       = $result['items'][101][0]['run'];
+		$this->assertIsInt( $run );
 
 		$this->assertSame(
-			$this->fill( "<!-- wp:paragraph {\"metadata\":{\"suggestion\":{\"type\":\"pending-move\",\"fromIndex\":0,\"commentId\":%1}}} -->\n<p>A</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>B</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:suggestion-placeholder {\"id\":%1,\"type\":\"pending-move\",\"run\":0} /-->" ),
+			$this->fill( "<!-- wp:paragraph {\"metadata\":{\"suggestion\":{\"type\":\"pending-move\",\"fromIndex\":0,\"commentId\":%1}}} -->\n<p>A</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>B</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:suggestion-placeholder {\"id\":%1,\"type\":\"pending-move\",\"run\":{$run}} /-->" ),
 			$extracted
 		);
 		// The front end renders the stored order as it is.
@@ -379,7 +382,9 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 		$result = Gutenberg_Suggestion_Content::extract( $content, $this->notes(), array(), array( 101 => $original ), null === $delta ? array() : array( 101 => $delta ) );
 
 		if ( $extracted ) {
-			$this->assertSame( '<p>See <mark data-suggestion-run="0" data-suggestion-id="101" data-suggestion-type="format" class="wp-suggestion-format">' . $original . '</mark>.</p>', $result['content'] );
+			$run = $result['items'][101][0]['run'];
+			$this->assertIsInt( $run );
+			$this->assertSame( '<p>See <mark data-suggestion-run="' . $run . '" data-suggestion-id="101" data-suggestion-type="format" class="wp-suggestion-format">' . $original . '</mark>.</p>', $result['content'] );
 			$this->assertSame( $content, Gutenberg_Suggestion_Content::inflate( $result['content'], $result['items'] ) );
 		} else {
 			$this->assertSame( $content, $result['content'] );
@@ -486,25 +491,39 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 		$this->assertSame( $content, Gutenberg_Suggestion_Content::extract( $content, $this->notes() )['content'] );
 	}
 
-	public function test_anchors_are_numbered_per_note() {
-		$content = $this->fill( '<p><mark data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add">a</mark><mark data-suggestion-id="%2" data-suggestion-type="add" class="wp-suggestion-add">b</mark><mark data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add">c</mark></p>' );
-
-		$extracted = Gutenberg_Suggestion_Content::extract( $content, $this->notes() );
-
-		$this->assertSame( array( 0, 1 ), wp_list_pluck( $extracted['items'][101], 'run' ) );
-		$this->assertSame( array( 0 ), wp_list_pluck( $extracted['items'][102], 'run' ) );
-		$this->assertSame(
-			$this->fill( '<p><mark data-suggestion-run="0" data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add"></mark><mark data-suggestion-run="0" data-suggestion-id="%2" data-suggestion-type="add" class="wp-suggestion-add"></mark><mark data-suggestion-run="1" data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add"></mark></p>' ),
-			$extracted['content']
-		);
+	/**
+	 * The runs an addition per given text gets, in order.
+	 *
+	 * @param string $texts  A letter per addition of the first note.
+	 * @param string $before Content before them.
+	 * @return array<int> Runs.
+	 */
+	private function runs_of( string $texts, string $before = '' ): array {
+		$content = $before;
+		foreach ( str_split( $texts ) as $text ) {
+			$content .= $this->fill( '<mark data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add">' . $text . '</mark>' );
+		}
+		return wp_list_pluck( Gutenberg_Suggestion_Content::extract( $content, $this->notes() )['items'][101], 'run' );
 	}
 
-	public function test_new_runs_skip_runs_already_anchored() {
-		$content = $this->fill( '<p><mark data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add" data-suggestion-run="0"></mark><mark data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add">new</mark></p>' );
+	public function test_an_anchor_is_named_after_the_proposal_it_replaced(): void {
+		$runs = $this->runs_of( 'ab' );
 
-		$extracted = Gutenberg_Suggestion_Content::extract( $content, $this->notes() );
+		$this->assertNotSame( $runs[0], $runs[1] );
+		$this->assertSame( array_reverse( $runs ), $this->runs_of( 'ba' ) );
+	}
 
-		$this->assertSame( array( 1 ), wp_list_pluck( $extracted['items'][101], 'run' ) );
+	public function test_equal_proposals_of_a_note_get_anchors_of_their_own(): void {
+		$first = $this->runs_of( 'a' )[0];
+
+		$this->assertSame( array( $first, $first + 1 ), $this->runs_of( 'aa' ) );
+	}
+
+	public function test_new_runs_skip_runs_already_anchored(): void {
+		$first  = $this->runs_of( 'a' )[0];
+		$anchor = $this->fill( '<mark data-suggestion-id="%1" data-suggestion-type="add" class="wp-suggestion-add" data-suggestion-run="' . $first . '"></mark>' );
+
+		$this->assertSame( array( $first + 1 ), $this->runs_of( 'a', $anchor ) );
 	}
 
 	public function test_attribute_anchor_keeps_the_rest_of_the_opener() {
@@ -512,8 +531,10 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 
 		$extracted = Gutenberg_Suggestion_Content::extract( $content, $this->notes() );
 
+		$run = $extracted['items'][101][0]['run'];
+		$this->assertIsInt( $run );
 		$this->assertSame(
-			$this->fill( "<!-- wp:heading {\"level\":2,\"metadata\":{\"suggestion\":{\"type\":\"pending-attributes\",\"commentId\":%1,\"run\":0}}} -->\n<h2 class=\"wp-block-heading\">T</h2>\n<!-- /wp:heading -->" ),
+			$this->fill( "<!-- wp:heading {\"level\":2,\"metadata\":{\"suggestion\":{\"type\":\"pending-attributes\",\"commentId\":%1,\"run\":{$run}}}} -->\n<h2 class=\"wp-block-heading\">T</h2>\n<!-- /wp:heading -->" ),
 			$extracted['content']
 		);
 		$this->assertSame( array( 'level' => 3 ), $extracted['items'][101][0]['after'] );
@@ -576,7 +597,9 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 
 		$extracted = Gutenberg_Suggestion_Content::extract( $content, $this->notes() );
 
-		$this->assertSame( '<!-- wp:suggestion-placeholder {"id":101,"type":"pending-insert","run":0} /-->', $extracted['content'] );
+		$run = $extracted['items'][101][0]['run'];
+		$this->assertIsInt( $run );
+		$this->assertSame( '<!-- wp:suggestion-placeholder {"id":101,"type":"pending-insert","run":' . $run . '} /-->', $extracted['content'] );
 		$this->assertSame( '', do_blocks( $extracted['content'] ) );
 	}
 }

@@ -186,9 +186,11 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		/**
 		 * Commit phase: stores the proposals and updates the post's notes.
 		 *
-		 * The post is read again rather than taken from the hook: a nested
-		 * write from a `save_post` handler may have replaced its content since,
-		 * so only the items whose anchors are in the saved content are kept.
+		 * The post and its notes are read again rather than taken from the hook
+		 * or the cache: a nested write from a `save_post` handler, or another
+		 * request, may have replaced both since. An anchor names one version of
+		 * a proposal, so whatever each write stored, the items whose anchors
+		 * are in the saved content are the ones it was saved with.
 		 *
 		 * @param int $post_id Post ID.
 		 */
@@ -209,7 +211,16 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				unset( self::$previous[ $post_id ] );
 			}
 
-			$effective = Gutenberg_Suggestion_Content::filter_present( $entry['candidates'], $saved->post_content );
+			wp_cache_delete( $post_id, 'posts' );
+			foreach ( array_keys( $entry['notes'] ) as $note_id ) {
+				wp_cache_delete( $note_id, 'comment_meta' );
+			}
+			$saved = get_post( $post_id );
+			if ( ! $saved ) {
+				return;
+			}
+			$candidates = self::merge_items( self::load_items( $entry['notes'] ), $entry['candidates'] );
+			$effective  = Gutenberg_Suggestion_Content::filter_present( $candidates, $saved->post_content );
 			$touched   = array_unique( array_merge( array_keys( $entry['stored'] ), array_keys( $effective ) ) );
 			foreach ( $touched as $note_id ) {
 				$stored = self::meta_string( $note_id, '_wp_suggestion_content' );
@@ -359,10 +370,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		/**
 		 * Puts back the proposals of a restored revision.
 		 *
-		 * The restore writes the revision's anchored content; the commit keeps
-		 * whatever the notes still store for those anchors. Anchors whose note
-		 * no longer stores them get the revision's copy. Nothing is overwritten
-		 * and no status changes.
+		 * The restore writes the revision's anchored content, and the notes may
+		 * have moved on to other proposals since. Each anchor gets the
+		 * revision's copy, which is what the revision shows. No status changes.
 		 *
 		 * @param int $post_id     Post ID.
 		 * @param int $revision_id Revision ID.
@@ -382,22 +392,15 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				if ( ! isset( $notes[ $note_id ] ) ) {
 					continue;
 				}
-				$stored = Gutenberg_Suggestion_Content::decode( get_comment_meta( $note_id, '_wp_suggestion_content', true ) );
-				$keys   = array();
-				foreach ( $stored as $item ) {
-					$keys[ self::item_key( $item ) ] = true;
-				}
-				$changed = false;
-				foreach ( $items as $item ) {
-					$key = self::item_key( $item );
-					if ( isset( $present[ $note_id ][ $key ] ) && ! isset( $keys[ $key ] ) ) {
-						$stored[]     = $item;
-						$keys[ $key ] = true;
-						$changed      = true;
+				$restored = array_filter(
+					$items,
+					static function ( array $item ) use ( $present, $note_id ): bool {
+						return isset( $present[ $note_id ][ self::item_key( $item ) ] );
 					}
-				}
-				if ( $changed ) {
-					gutenberg_update_suggestion_server_meta( $note_id, '_wp_suggestion_content', wp_slash( Gutenberg_Suggestion_Content::encode( $stored ) ) );
+				);
+				if ( $restored ) {
+					$merged = self::merge_items( self::load_items( array( $note_id => $notes[ $note_id ] ) ), array( $note_id => $restored ) );
+					gutenberg_update_suggestion_server_meta( $note_id, '_wp_suggestion_content', wp_slash( Gutenberg_Suggestion_Content::encode( $merged[ $note_id ] ) ) );
 				}
 			}
 		}
