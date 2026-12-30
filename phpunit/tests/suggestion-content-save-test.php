@@ -495,16 +495,16 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$note_id = $this->create_note( $post_id );
 		$content = $this->paragraph( 'Hello ' . $this->mark( $note_id, 'add', 'proposed' ) );
 
+		$revision = null;
 		$this->with_failing_meta(
 			'post',
 			'_wp_suggestion_snapshot',
-			function () use ( $post_id, $content ): void {
+			function () use ( $post_id, $content, &$revision ): void {
 				$this->save( $post_id, $content );
+				$revision = $this->latest_revision( $post_id );
 			}
 		);
 
-		$revisions = wp_get_post_revisions( $post_id );
-		$revision  = reset( $revisions );
 		$this->assertInstanceOf( WP_Post::class, $revision );
 		$this->assertSame( $content, $this->stored( $revision->ID ) );
 		$this->assertStringNotContainsString( 'proposed', $this->stored( $post_id ) );
