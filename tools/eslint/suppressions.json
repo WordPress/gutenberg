@@ -855,11 +855,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/post-terms/edit.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 2
-		}
-	},
 	"packages/block-library/src/post-time-to-read/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1

@@ -36,7 +36,8 @@ function LibraryFontVariant( {
 		toggleActivateFont( font );
 	};
 
-	const displayName = font.name + ' ' + getFontFaceVariantName( face );
+	const displayName =
+		( font.name ?? '' ) + ' ' + getFontFaceVariantName( face );
 	const checkboxId = useId();
 
 	return (

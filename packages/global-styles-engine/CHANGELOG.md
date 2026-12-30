@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Skip presets that are missing a `slug` when generating custom properties and preset classes, instead of throwing a `TypeError` that crashes the editor ([#81075](https://github.com/WordPress/gutenberg/pull/81075)).
+
 ## 2.4.0 (2026-12-16)
 
 ## 2.3.0 (2026-12-02)
