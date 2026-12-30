@@ -924,18 +924,24 @@ describe( 'Cover block', () => {
 		// Each local WebM contains only solid 32×32 frames, with no audio.
 		test.each( [
 			{
-				color: 'black',
+				scenario: 'a black video',
 				url: new URL( './fixtures/black.webm', import.meta.url ).href,
 				contrastClass: 'is-dark-theme',
 			},
 			{
-				color: 'white',
+				scenario: 'a white video',
 				url: new URL( './fixtures/white.webm', import.meta.url ).href,
 				contrastClass: 'is-light',
 			},
+			{
+				scenario: 'a white video with an empty first sample',
+				url: new URL( './fixtures/white.webm', import.meta.url ).href,
+				contrastClass: 'is-light',
+				emptyFirstFrame: true,
+			},
 		] )(
-			'uses contrasting text when selecting a $color background video',
-			async ( { color, url, contrastClass } ) => {
+			'uses contrasting text when selecting $scenario',
+			async ( { url, contrastClass, emptyFirstFrame } ) => {
 				onTestFinished( async () => {
 					await cleanupBrowser();
 					getBlockTypes().forEach( ( { name } ) =>
@@ -951,7 +957,7 @@ describe( 'Cover block', () => {
 				expect( response.ok ).toBe( true );
 				const file = new File(
 					[ await response.blob() ],
-					`${ color }.webm`,
+					'background.webm',
 					{ type: 'video/webm' }
 				);
 				const settings = {
@@ -979,6 +985,16 @@ describe( 'Cover block', () => {
 					);
 				}
 				await renderBrowser( createElement( TestEditor ) );
+
+				if ( emptyFirstFrame ) {
+					// Simulate loadeddata before the first frame can be drawn.
+					vi.spyOn(
+						CanvasRenderingContext2D.prototype,
+						'drawImage'
+					).mockImplementationOnce( () => undefined );
+					// Make the fallback different from the decoded frame.
+					vi.mocked( getMediaColor ).mockResolvedValue( '#000000' );
+				}
 
 				const cover = page.getByLabelText( 'Block: Cover' );
 				await cover

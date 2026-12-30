@@ -301,6 +301,7 @@ function CoverEdit( {
 	const backgroundType = useFeaturedImage
 		? IMAGE_BACKGROUND_TYPE
 		: originalBackgroundType;
+	const mediaElement = useRef< HTMLElement | null >( null );
 	const videoSampleRef = useRef< { url: string; color?: string } >(
 		undefined
 	);
@@ -440,7 +441,7 @@ function CoverEdit( {
 		} );
 	};
 
-	const onVideoLoadedData = ( video: HTMLVideoElement ) => {
+	const sampleVideoFrame = useEvent( ( video: HTMLVideoElement ) => {
 		if (
 			! url ||
 			video !== mediaElement.current ||
@@ -474,6 +475,18 @@ function CoverEdit( {
 				setAttributes( { isDark: newIsDark } );
 			}
 		} );
+	} );
+
+	const onVideoLoadedData = ( video: HTMLVideoElement ) => {
+		sampleVideoFrame( video );
+
+		// loadeddata can fire before the browser presents a frame.
+		// Try once more, using the current video and overlay settings.
+		if ( ! videoSampleRef.current?.color ) {
+			video.requestVideoFrameCallback?.( () =>
+				sampleVideoFrame( video )
+			);
+		}
 	};
 
 	const getBackgroundColor = () => {
@@ -755,7 +768,6 @@ function CoverEdit( {
 		}
 	);
 
-	const mediaElement = useRef< HTMLElement | null >( null );
 	const editMediaButtonRef = useRef< HTMLButtonElement >( null );
 
 	// `autoPlay` only applies when the video loads, so pause a video that is

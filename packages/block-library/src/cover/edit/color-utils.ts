@@ -120,9 +120,10 @@ export function getVideoFrameColor(
 			canvas.width,
 			canvas.height
 		);
-		const [ r, g, b ] =
+		const [ r, g, b, a ] =
 			retrieveFastAverageColor().getColorFromArray4( data );
-		return colord( { r, g, b } ).toHex();
+		// A frame that isn't drawable yet leaves the canvas transparent.
+		return a ? colord( { r, g, b } ).toHex() : undefined;
 	} catch {
 		// The video may not allow its pixels to be read.
 		return undefined;
