@@ -691,7 +691,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				if ( ( null === $from_parent || '' === $from_parent ) !== $is_root ) {
 					continue;
 				}
-				$from = (int) $marker['fromIndex'];
+				// The editor counts markup before the first block as a Classic
+				// block, which the scan does not list.
+				$has_classic = $is_root && '' !== trim( substr( $content, 0, $blocks[ $siblings[0] ]['start'] ) );
+				$from        = (int) $marker['fromIndex'] - ( $has_classic ? 1 : 0 );
 				if ( $from < 0 || $from >= $count || $from === $current ) {
 					continue;
 				}

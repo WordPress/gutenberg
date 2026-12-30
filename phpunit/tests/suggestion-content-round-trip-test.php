@@ -327,6 +327,25 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 		$this->assertSame( $extracted, gutenberg_restore_pending_move_order( $extracted ) );
 	}
 
+	public function test_a_classic_block_before_a_move_counts_towards_its_origin(): void {
+		$block   = static function ( string $text, string $attrs = '' ): string {
+			return "<!-- wp:paragraph {$attrs}-->\n<p>{$text}</p>\n<!-- /wp:paragraph -->";
+		};
+		$moved   = $block( 'B', $this->fill( '{"metadata":{"suggestion":{"type":"pending-move","fromIndex":1,"commentId":%1}}} ' ) );
+		$content = "<p>Classic A</p>\n\n" . $block( 'C' ) . "\n\n" . $block( 'D' ) . "\n\n" . $moved;
+
+		$extracted = Gutenberg_Suggestion_Content::extract( $content, $this->notes() );
+
+		$this->assertStringStartsWith( "<p>Classic A</p>\n\n" . $moved . "\n\n" . $block( 'C' ) . "\n\n" . $block( 'D' ), $extracted['content'] );
+		$this->assertSame( $content, Gutenberg_Suggestion_Content::inflate( $extracted['content'], $extracted['items'] ) );
+	}
+
+	public function test_a_move_from_before_a_classic_block_stays_in_the_proposed_order(): void {
+		$content = "<p>Classic A</p>\n\n<!-- wp:paragraph -->\n<p>C</p>\n<!-- /wp:paragraph -->\n\n" . $this->fill( "<!-- wp:paragraph {\"metadata\":{\"suggestion\":{\"type\":\"pending-move\",\"fromIndex\":0,\"commentId\":%1}}} -->\n<p>B</p>\n<!-- /wp:paragraph -->" );
+
+		$this->assertSame( $content, Gutenberg_Suggestion_Content::extract( $content, $this->notes() )['content'] );
+	}
+
 	public function test_a_stale_formatting_original_stays_in_full_form() {
 		$content = $this->fill( "<!-- wp:paragraph -->\n<p>Hello <mark data-suggestion-id=\"%1\" data-suggestion-type=\"format\" class=\"wp-suggestion-format\"><strong>world</strong></mark></p>\n<!-- /wp:paragraph -->" );
 
