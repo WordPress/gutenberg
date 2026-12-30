@@ -15,7 +15,7 @@ import {
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { VisuallyHidden, Text, Tooltip } from '@wordpress/ui';
-import { useInstanceId, useRefEffect } from '@wordpress/compose';
+import { useInstanceId, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { Icon, symbol } from '@wordpress/icons';
 import BlockPreview from '../block-preview';
@@ -233,6 +233,22 @@ function BlockPatternPlaceholder( { height }: { height?: number } ) {
 	);
 }
 
+function findScrollContainer( element: HTMLElement | null ): Element | null {
+	let current = element?.parentElement ?? null;
+	while ( current ) {
+		const { overflowY } = window.getComputedStyle( current );
+		if (
+			overflowY === 'auto' ||
+			overflowY === 'scroll' ||
+			overflowY === 'overlay'
+		) {
+			return current;
+		}
+		current = current.parentElement;
+	}
+	return null;
+}
+
 function BlockPatternsList< P extends BlockPatternsListPattern >(
 	{
 		isDraggable,
@@ -262,19 +278,22 @@ function BlockPatternsList< P extends BlockPatternsListPattern >(
 		Map< Element, ( isIntersecting: boolean ) => void >
 	>( new Map() );
 	const observerRef = useRef< IntersectionObserver | null >( null );
+	const listRef = useRef< HTMLDivElement | null >( null );
+	const mergedRef = useMergeRefs( [ ref, listRef ] );
 
 	useEffect( () => {
 		if ( ! hasIntersectionObserver ) {
 			return;
 		}
 		const callbacks = visibilityCallbacksRef.current;
+		const root = findScrollContainer( listRef.current );
 		const observer = new window.IntersectionObserver(
 			( entries ) => {
 				for ( const entry of entries ) {
 					callbacks.get( entry.target )?.( entry.isIntersecting );
 				}
 			},
-			{ rootMargin: '100px 0px' }
+			{ root, rootMargin: '200px 0px' }
 		);
 		observerRef.current = observer;
 		for ( const element of callbacks.keys() ) {
@@ -323,7 +342,7 @@ function BlockPatternsList< P extends BlockPatternsListPattern >(
 			role="listbox"
 			className="block-editor-block-patterns-list"
 			aria-label={ label }
-			ref={ ref }
+			ref={ mergedRef }
 		>
 			{ blockPatterns.map( ( pattern ) => (
 				<BlockPattern

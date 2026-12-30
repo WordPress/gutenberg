@@ -130,7 +130,10 @@ describe( 'BlockPatternsList', () => {
 
 		expect( observers ).toHaveLength( 1 );
 		const observer = observers[ 0 ];
-		expect( observer.options ).toEqual( { rootMargin: '100px 0px' } );
+		expect( observer.options ).toEqual( {
+			root: null,
+			rootMargin: '200px 0px',
+		} );
 
 		const listItems = Array.from( observer.elements );
 		expect( listItems ).toHaveLength( 2 );
@@ -204,6 +207,25 @@ describe( 'BlockPatternsList', () => {
 
 		fireEvent.dragEnd( listItem );
 		expect( screen.queryAllByTestId( 'block-preview' ) ).toHaveLength( 0 );
+	} );
+
+	it( 'observes relative to the scrolling modal container when one exists', async () => {
+		render(
+			<div data-testid="scroll-container" style={ { overflowY: 'auto' } }>
+				<BlockPatternsList
+					blockPatterns={ samplePatterns }
+					onClickPattern={ vi.fn() }
+					deferOffscreenPreviews
+				/>
+			</div>
+		);
+
+		await waitFor( () => {
+			expect( observers ).toHaveLength( 1 );
+			expect( observers[ 0 ].options?.root ).toBe(
+				screen.getByTestId( 'scroll-container' )
+			);
+		} );
 	} );
 
 	it( 'renders previews immediately when IntersectionObserver is unavailable', async () => {
