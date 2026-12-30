@@ -2676,6 +2676,34 @@ class WP_Theme_JSON_Gutenberg {
 	}
 
 	/**
+	 * Appends a sub-selector, e.g. a pseudo-selector, to each of a block's
+	 * feature selectors, including the selectors of any subfeatures.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array|null $feature_selectors Map of feature selectors.
+	 * @param string     $to_append         Selector to append.
+	 *
+	 * @return array Map of feature selectors with the sub-selector appended.
+	 */
+	protected static function append_to_feature_selectors( $feature_selectors, $to_append ) {
+		$appended = array();
+
+		foreach ( $feature_selectors ?? array() as $feature => $selector ) {
+			if ( is_array( $selector ) ) {
+				$appended[ $feature ] = array();
+				foreach ( $selector as $subfeature => $subfeature_selector ) {
+					$appended[ $feature ][ $subfeature ] = static::append_to_selector( $subfeature_selector, $to_append );
+				}
+			} else {
+				$appended[ $feature ] = static::append_to_selector( $selector, $to_append );
+			}
+		}
+
+		return $appended;
+	}
+
+	/**
 	 * Gets preset values keyed by slugs based on settings and metadata.
 	 *
 	 * <code>
@@ -3598,17 +3626,7 @@ class WP_Theme_JSON_Gutenberg {
 						 * pseudo-state (e.g. '.wp-block-button:hover') rather than the
 						 * default state (e.g. '.wp-block-button').
 						 */
-						$pseudo_feature_selectors = array();
-						foreach ( $feature_selectors ?? array() as $feature => $feature_selector ) {
-							if ( is_array( $feature_selector ) ) {
-								$pseudo_feature_selectors[ $feature ] = array();
-								foreach ( $feature_selector as $subfeature => $subfeature_selector ) {
-									$pseudo_feature_selectors[ $feature ][ $subfeature ] = static::append_to_selector( $subfeature_selector, $pseudo_selector );
-								}
-							} else {
-								$pseudo_feature_selectors[ $feature ] = static::append_to_selector( $feature_selector, $pseudo_selector );
-							}
-						}
+						$pseudo_feature_selectors = static::append_to_feature_selectors( $feature_selectors, $pseudo_selector );
 
 						if ( $has_pseudo ) {
 							$nodes[] = array(
@@ -3677,11 +3695,18 @@ class WP_Theme_JSON_Gutenberg {
 								foreach ( static::VALID_BLOCK_PSEUDO_SELECTORS[ $name ] as $pseudo ) {
 									if ( isset( $theme_json['styles']['blocks'][ $name ][ $custom_state ][ $pseudo ] ) ) {
 										$compound_css_selector = static::append_to_selector( $custom_css_selector, $pseudo );
-										$nodes[]               = array(
+
+										/*
+										 * The pseudo-selector goes on the element each feature
+										 * selector targets, as it does outside a custom state.
+										 * On the state's selector it would need the block's root
+										 * to be focused, which an inner link's wrapper never is.
+										 */
+										$nodes[] = array(
 											'name'       => $name,
 											'path'       => array( 'styles', 'blocks', $name, $custom_state, $pseudo ),
 											'selector'   => $compound_css_selector,
-											'selectors'  => static::scope_feature_selectors_to_custom_state( $compound_css_selector, $selector, $feature_selectors ),
+											'selectors'  => static::append_to_feature_selectors( $custom_state_feature_selectors, $pseudo ),
 											'elements'   => $selectors[ $name ]['elements'] ?? array(),
 											'duotone'    => $duotone_selector,
 											'variations' => $variation_selectors,
