@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Fix the "Go to: Template parts" command in the classic and extensible Site Editors when the Extensible Site Editor experiment is enabled ([#88527](https://github.com/WordPress/gutenberg/pull/88527)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Enhancements
