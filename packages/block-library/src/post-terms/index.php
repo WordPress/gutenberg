@@ -48,7 +48,7 @@ function render_block_core_post_terms( $attributes, $content, $block ) {
 	}
 
 	$separator_html = '<span class="wp-block-post-terms__separator">' . esc_html( $separator ) . '</span>';
-	$is_link        = is_taxonomy_viewable( $attributes['term'] ) && ( isset( $attributes['isLink'] ) ? $attributes['isLink'] : true );
+	$is_link        = $taxonomy->publicly_queryable && ( $attributes['isLink'] ?? true );
 
 	if ( $is_link ) {
 		$post_terms = get_the_term_list(

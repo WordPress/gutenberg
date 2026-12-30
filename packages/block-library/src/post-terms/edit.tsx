@@ -15,6 +15,7 @@ import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
+import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import usePostTerms from './use-post-terms';
 import type {
 	PostTermsAttributes,
@@ -67,6 +68,7 @@ export default function PostTermsEdit( {
 	} );
 	const hasPost = postId && postType;
 	const blockInformation = useBlockDisplayInformation( clientId );
+	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const blockProps = useBlockProps( {
 		className: term && `taxonomy-${ term }`,
 	} );
@@ -80,6 +82,7 @@ export default function PostTermsEdit( {
 						resetAll={ () => {
 							setAttributes( { isLink: true } );
 						} }
+						dropdownMenuProps={ dropdownMenuProps }
 					>
 						<ToolsPanelItem
 							hasValue={ () => ! isLink }
