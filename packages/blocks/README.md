@@ -702,19 +702,19 @@ import { registerBlockVariation } from '@wordpress/blocks';
 import { Button } from '@wordpress/components';
 
 const ExampleComponent = () => {
-    return (
-        <Button
-            onClick={ () => {
-                registerBlockVariation( 'core/embed', {
-                    name: 'custom',
-                    title: __( 'My Custom Embed' ),
-                    attributes: { providerNameSlug: 'custom' },
-                } );
-            } }
-         >
-             __( 'Add a custom variation for core/embed' ) }
-        </Button>
-    );
+	return (
+		<Button
+			onClick={ () => {
+				registerBlockVariation( 'core/embed', {
+					name: 'custom',
+					title: __( 'My Custom Embed' ),
+					attributes: { providerNameSlug: 'custom' },
+				} );
+			} }
+		>
+			{ __( 'Add a custom variation for core/embed' ) }
+		</Button>
+	);
 };
 ```
 
