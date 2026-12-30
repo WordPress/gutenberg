@@ -23,19 +23,29 @@ class Render_Block_Archives_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Renders the block with the given attributes.
+	 *
+	 * @param array $attributes Block attributes.
+	 * @return string The rendered block.
+	 */
+	private function render_archives( $attributes = array() ) {
+		$block = new WP_Block(
+			array(
+				'blockName' => 'core/archives',
+				'attrs'     => $attributes,
+			)
+		);
+		return $block->render();
+	}
+
+	/**
 	 * Renders the block as a dropdown with the given attributes.
 	 *
 	 * @param array $attributes Extra block attributes.
 	 * @return string The rendered block.
 	 */
 	private function render_dropdown( $attributes = array() ) {
-		$block = new WP_Block(
-			array(
-				'blockName' => 'core/archives',
-				'attrs'     => array_merge( array( 'displayAsDropdown' => true ), $attributes ),
-			)
-		);
-		return $block->render();
+		return $this->render_archives( array_merge( array( 'displayAsDropdown' => true ), $attributes ) );
 	}
 
 	/**
@@ -95,12 +105,7 @@ class Render_Block_Archives_Test extends WP_UnitTestCase {
 	 * Test that the label is not used when the archives are shown as a list.
 	 */
 	public function test_render_block_core_archives_list_ignores_label() {
-		$html = gutenberg_render_block_core_archives(
-			array(
-				'displayAsDropdown' => false,
-				'label'             => 'Past posts',
-			)
-		);
+		$html = $this->render_archives( array( 'label' => 'Past posts' ) );
 		$this->assertStringNotContainsString( 'Past posts', $html );
 		$this->assertStringNotContainsString( '<label', $html );
 	}
