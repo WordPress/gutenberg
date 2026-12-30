@@ -5,7 +5,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { pasteHandler } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import { create, concat, toHTMLString } from '@wordpress/rich-text';
+import { create, concat, slice, toHTMLString } from '@wordpress/rich-text';
 import { isURL } from '@wordpress/url';
 import { unlock } from '../../lock-unlock';
 import { STORE_NAME, EDITOR_INTENT_SUGGEST } from '../../store/constants';
@@ -21,6 +21,7 @@ import {
 	SUGGESTION_TYPE_REPLACEMENT,
 	buildSuggestionMarkerAttributes,
 	classifyOverlap,
+	computeDeleteRange,
 	insertInlineAddition,
 	growInlineAddition,
 	rejectInlineDeletion,
@@ -37,6 +38,7 @@ import {
 	readEventRange,
 	readLiveInlineSelection,
 } from './keyboard-target';
+import { previousGraphemeBoundary } from './grapheme-boundaries';
 import { isPartOfPendingInsertion } from './store-interceptor';
 import { notifyEditRefused } from './refuse-edit';
 import { readValueText, rebaseRunAnchor } from './run-anchor';
@@ -104,6 +106,27 @@ type AdditionRun = {
 };
 
 /**
+ * Whether the caret still sits where a run in flight was opened. The run's
+ * keystrokes were cancelled, so its selection is unchanged.
+ *
+ * @param run      The run, with its note in flight.
+ * @param caret    The block-editor selection, if it is in one attribute.
+ * @param domRange The range the event acts on, when known.
+ * @return True when the event belongs to the run.
+ */
+function isCaretAtRun( run: AdditionRun, caret: any, domRange: any ): boolean {
+	return (
+		!! caret &&
+		caret.clientId === run.clientId &&
+		caret.attributeKey === run.attributeKey &&
+		( ! domRange ||
+			! run.anchor ||
+			( domRange.start === run.anchor.start &&
+				domRange.end === run.anchor.end ) )
+	);
+}
+
+/**
  * Collapse the segments buffered for an addition run into the value to insert.
  * A run is normally one typed character or one pasted string, but characters
  * typed while the note request is in flight queue up behind it, so a rich paste
@@ -133,6 +156,36 @@ function mergeRunSegments( segments: RunSegment[] ): {
 		text: record.text,
 		html: hasHTML ? toHTMLString( { value: record } ) : null,
 	};
+}
+
+/**
+ * Delete backward from the end of the segments buffered for an addition run.
+ *
+ * @param segments  Buffered segments, in entry order.
+ * @param inputType `beforeinput` inputType (a backward `delete*` variant).
+ * @return The segments left.
+ */
+function deleteFromRunSegments(
+	segments: RunSegment[],
+	inputType: string
+): RunSegment[] {
+	const { text, html } = mergeRunSegments( segments );
+	const end =
+		inputType === 'deleteContentBackward'
+			? previousGraphemeBoundary( text, text.length )
+			: ( computeDeleteRange( text, text.length, inputType )?.start ??
+				text.length );
+	if ( end === 0 ) {
+		return [];
+	}
+	return [
+		{
+			text: text.slice( 0, end ),
+			html:
+				html &&
+				toHTMLString( { value: slice( create( { html } ), 0, end ) } ),
+		},
+	];
 }
 
 /**
@@ -299,8 +352,12 @@ export default function SuggestionAdditionKeyboard() {
 	}, [] );
 	const { createSuggestion, updateSuggestion } = useSuggestionsProvider();
 	const { getBlockName } = useSelect( blockEditorStore );
-	const { requestInterceptorBypass, isDeferredInsertion } =
-		useSuggestionSession();
+	const {
+		requestInterceptorBypass,
+		isDeferredInsertion,
+		registerUnwrittenTextHandler,
+		deleteUnwrittenText,
+	} = useSuggestionSession();
 	const registry = useRegistry();
 	const cleanupAbandonedNotes = useAbandonedNoteCleanup();
 
@@ -426,6 +483,29 @@ export default function SuggestionAdditionKeyboard() {
 		[ createSuggestion, getBlockName ]
 	);
 
+	// Change what kind of suggestion an existing note describes.
+	const updateNoteType = useCallback(
+		async (
+			clientId: string,
+			attributeKey: string,
+			id: number | string,
+			suggestionType: string
+		) => {
+			await updateSuggestion( {
+				commentId: id,
+				blockName: getBlockName( clientId ) ?? '',
+				operations: [
+					{
+						type: INLINE_OP_TYPE,
+						attribute: attributeKey,
+						suggestionType,
+					},
+				],
+			} );
+		},
+		[ updateSuggestion, getBlockName ]
+	);
+
 	// Start a fresh addition run: open the note, write the marker(s), and
 	// flush any characters buffered while the request was in flight. A
 	// non-collapsed range is a type-over (the replacement at the selection
@@ -526,6 +606,9 @@ export default function SuggestionAdditionKeyboard() {
 						)
 					: null;
 			};
+			// Backspace can take back all of the text while the note is in
+			// flight. A type-over still deletes the text it was typed over.
+			const isEmptied = () => ! isTypeOver && ! run.pending.length;
 			/*
 			 * Open the run's note. Every keystroke of the run was cancelled
 			 * and buffered, so when the server cannot be reached the text
@@ -550,7 +633,11 @@ export default function SuggestionAdditionKeyboard() {
 						}
 						return noteId;
 					} catch ( error ) {
-						if ( ! isConnectionError( error ) || ! placeRun() ) {
+						if (
+							! isConnectionError( error ) ||
+							isEmptied() ||
+							! placeRun()
+						) {
 							throw error;
 						}
 						retried = true;
@@ -566,7 +653,11 @@ export default function SuggestionAdditionKeyboard() {
 							}
 						);
 						await untilWorthRetrying();
-						if ( ! isMountedRef.current || ! placeRun() ) {
+						if (
+							! isMountedRef.current ||
+							isEmptied() ||
+							! placeRun()
+						) {
 							removeNotice( SUGGESTION_SAVE_FAILED_NOTICE_ID );
 							throw error;
 						}
@@ -591,7 +682,7 @@ export default function SuggestionAdditionKeyboard() {
 				 * when Suggestion mode was left, the gesture is dropped.
 				 */
 				const attributes = getBlockAttributes( clientId );
-				const anchor = id ? placeRun() : null;
+				const anchor = id && ! isEmptied() ? placeRun() : null;
 				if ( ! anchor ) {
 					abandon( id );
 					return;
@@ -629,17 +720,19 @@ export default function SuggestionAdditionKeyboard() {
 						value = deleted;
 					}
 				}
-				const inserted = insertInlineAddition( value, {
-					text: buffered.text,
-					html: buffered.html,
-					attributes: buildSuggestionMarkerAttributes( {
-						id,
-						type: SUGGESTION_TYPE_ADDITION,
-						authorId,
-					} ),
-					start: run.start,
-					end: run.start,
-				} );
+				const inserted = buffered.text
+					? insertInlineAddition( value, {
+							text: buffered.text,
+							html: buffered.html,
+							attributes: buildSuggestionMarkerAttributes( {
+								id,
+								type: SUGGESTION_TYPE_ADDITION,
+								authorId,
+							} ),
+							start: run.start,
+							end: run.start,
+						} )
+					: value;
 				run.end = run.start + buffered.text.length;
 				run.caret = run.end;
 				if ( followCaret ) {
@@ -653,6 +746,20 @@ export default function SuggestionAdditionKeyboard() {
 						buffered.text.length
 					);
 				}
+				if ( ! buffered.text ) {
+					// Only the deletion is left of the replacement.
+					if ( runRef.current === run ) {
+						resetRun();
+					}
+					await updateNoteType(
+						clientId,
+						attributeKey,
+						id,
+						SUGGESTION_TYPE_DELETION
+					).catch( () => {
+						// `updateSuggestion` already surfaced a notice.
+					} );
+				}
 			} catch {
 				// `createSuggestion` already surfaces a notice on failure; drop
 				// the run so the next edit starts clean.
@@ -664,6 +771,7 @@ export default function SuggestionAdditionKeyboard() {
 			getSelectionStart,
 			getSelectionEnd,
 			openInlineNote,
+			updateNoteType,
 			commit,
 			commitDetached,
 			resetRun,
@@ -685,17 +793,12 @@ export default function SuggestionAdditionKeyboard() {
 	const promoteToReplacement = useCallback(
 		async ( clientId: string, attributeKey: string, id: string ) => {
 			try {
-				await updateSuggestion( {
-					commentId: id,
-					blockName: getBlockName( clientId ) ?? '',
-					operations: [
-						{
-							type: INLINE_OP_TYPE,
-							attribute: attributeKey,
-							suggestionType: SUGGESTION_TYPE_REPLACEMENT,
-						},
-					],
-				} );
+				await updateNoteType(
+					clientId,
+					attributeKey,
+					id,
+					SUGGESTION_TYPE_REPLACEMENT
+				);
 			} catch {
 				// `updateSuggestion` already surfaced a notice.
 				requestInterceptorBypass( clientId );
@@ -708,8 +811,7 @@ export default function SuggestionAdditionKeyboard() {
 			}
 		},
 		[
-			updateSuggestion,
-			getBlockName,
+			updateNoteType,
 			getBlockAttributes,
 			requestInterceptorBypass,
 			updateBlockAttributes,
@@ -770,16 +872,7 @@ export default function SuggestionAdditionKeyboard() {
 				 * at its own spot when its id resolves, and start a fresh run
 				 * at the new caret below.
 				 */
-				const anchor = inFlight.anchor;
-				if (
-					caret &&
-					caret.clientId === inFlight.clientId &&
-					caret.attributeKey === inFlight.attributeKey &&
-					( ! domRange ||
-						! anchor ||
-						( domRange.start === anchor.start &&
-							domRange.end === anchor.end ) )
-				) {
+				if ( isCaretAtRun( inFlight, caret, domRange ) ) {
 					inFlight.pending.push( segment );
 					return true;
 				}
@@ -1014,6 +1107,51 @@ export default function SuggestionAdditionKeyboard() {
 		]
 	);
 
+	/*
+	 * Delete from the text typed while the note request is in flight. It is
+	 * not in the content yet, so left alone the delete would take the text
+	 * ahead of the caret, and the typed text would still arrive. In a
+	 * type-over the replaced text is still selected, and a delete left alone
+	 * would act on that, so there every delete is taken.
+	 */
+	useEffect(
+		() =>
+			registerUnwrittenTextHandler( ( event, inputType ) => {
+				const run = runRef.current;
+				if (
+					! run?.anchor ||
+					! inputType.startsWith( 'delete' ) ||
+					! isEventTargetSelectedRichText(
+						event,
+						getSelectionStart()
+					) ||
+					! isCaretAtRun(
+						run,
+						readInlineCaret( getSelectionStart, getSelectionEnd ),
+						readEventRange( event, { preferTargetRanges: false } )
+					)
+				) {
+					return false;
+				}
+				const isTypeOver = run.anchor.start !== run.anchor.end;
+				const isTakingBack =
+					inputType.endsWith( 'Backward' ) && run.pending.length > 0;
+				if ( ! isTypeOver && ! isTakingBack ) {
+					return false;
+				}
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				if ( isTakingBack ) {
+					run.pending = deleteFromRunSegments(
+						run.pending,
+						inputType
+					);
+				}
+				return true;
+			} ),
+		[ registerUnwrittenTextHandler, getSelectionStart, getSelectionEnd ]
+	);
+
 	const onBeforeInput = useCallback(
 		( event: any ) => {
 			// Any edit to a block the post does not own is declined; undo
@@ -1023,6 +1161,11 @@ export default function SuggestionAdditionKeyboard() {
 				refuseForeignBlockInput( event, registry, getSelectionStart() )
 			) {
 				resetRun();
+				return;
+			}
+			// The listeners of the two keyboards run in either order, and a
+			// delete must be offered here before it resets the run.
+			if ( deleteUnwrittenText( event, event.inputType ?? '' ) ) {
 				return;
 			}
 			// Plain typing only. Composition, paste, deletions, and formatting
@@ -1059,7 +1202,13 @@ export default function SuggestionAdditionKeyboard() {
 				event.preventDefault();
 			}
 		},
-		[ getSelectionStart, insertText, registry, resetRun ]
+		[
+			getSelectionStart,
+			insertText,
+			registry,
+			resetRun,
+			deleteUnwrittenText,
+		]
 	);
 
 	const onPaste = useCallback(
