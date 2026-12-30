@@ -13,7 +13,7 @@ Leave out `Autocomplete.Clear` unless the field meets one of the [exceptions](#w
 -   **It is redundant.** Deleting the text does the same thing. The text is also usually short-lived, because picking an item finishes the task.
 -   **It can be mistaken for a Close button.** When the field is in a popover or dialog, an X icon can look like it closes the popover or dialog.
 
-## When a clear button is reasonable
+### When a clear button is reasonable
 
 Consider a clear button when the text is:
 
@@ -22,7 +22,7 @@ Consider a clear button when the text is:
 
 Deleting the text must have the same result as pressing the button. To handle both, check for an empty value in `onValueChange` on `Autocomplete.Root`. Do not rely on `onClick` on the button, or on the `clear-press` reason in `onValueChange`, because neither covers deleting the text.
 
-## Clear buttons in other components
+### Clear buttons in other components
 
 This guidance is specific to `Autocomplete`:
 
@@ -41,7 +41,7 @@ To announce the count, render it inside `Autocomplete.Status`, and keep `Status`
 
 -   Count the items, not the groups. For a grouped list, `Autocomplete.useFilteredItems()` returns groups.
 -   Wait until typing pauses, so that the count isn't announced on every keystroke.
--   Leave `autoHighlight` off, because it can [prevent the count from being read](#when-to-use-autohighlight).
+-   Leave `autoHighlight` off, because it can [prevent the count from being read](#avoid-using-autohighlight).
 -   Use `Autocomplete.Empty` when there are no results.
 
 For example, this component counts the items in a grouped list and renders nothing until typing pauses. The [Grouped](?path=/story/design-system-components-form-primitives-autocomplete--grouped) and [Grid](?path=/story/design-system-components-form-primitives-autocomplete--grid) stories announce a count this way.
@@ -75,9 +75,9 @@ function HiddenGroupedResultCount() {
 
 An asynchronously loaded list also needs `Autocomplete.Status` for its loading state, whatever its layout. See the [Async Items](?path=/story/design-system-components-form-primitives-autocomplete--async-items) story.
 
-## When to use `autoHighlight`
+## Avoid using `autoHighlight`
 
-`autoHighlight` highlights the first match while the user types, so that pressing Enter picks it. VoiceOver in Safari doesn't reliably read the highlighted item, and it can cut off or skip a result count.
+Leave `autoHighlight` off in most cases. It highlights the first match while the user types, so that pressing Enter picks it. However, VoiceOver in Safari doesn't reliably read the highlighted item, and it can cut off or skip a result count.
 
--   **Grouped lists and grids:** Leave `autoHighlight` off, so that users hear the result count. They can press the Down arrow key to move to the first match.
--   **Flat lists:** Use `autoHighlight` only if a wrong pick is easy to notice and undo. Users may press Enter without having heard which item is highlighted.
+-   **Grouped lists and grids:** Always leave it off, so that users hear the result count. They can press the Down arrow key to move to the first match.
+-   **Flat lists:** Use it only if a wrong pick is easy to notice and undo. Users may press Enter without having heard which item is highlighted.
