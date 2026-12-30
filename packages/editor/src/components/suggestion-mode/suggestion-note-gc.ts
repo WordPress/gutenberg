@@ -72,6 +72,7 @@ import {
 import { getDecision } from './suggestion-status';
 import { getSuggestionNote, useSuggestionStore } from './suggestion-store';
 import { store as editorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { useNoteThreads } from '../collab-sidebar/hooks';
 
 /*
@@ -103,6 +104,21 @@ export default function SuggestionNoteGC() {
 		[]
 	);
 	const { notes } = useNoteThreads( postId );
+	/*
+	 * While a revision is shown, its blocks stand in for the live ones. They
+	 * still do on the render that leaves it, as the live blocks return in an
+	 * effect of that commit, so wait one render more.
+	 */
+	const isRevisionsMode = useSelect(
+		( select ) => unlock( select( editorStore ) ).isRevisionsMode(),
+		[]
+	);
+	const [ wasRevisionsMode, setWasRevisionsMode ] =
+		useState( isRevisionsMode );
+	useEffect( () => {
+		setWasRevisionsMode( isRevisionsMode );
+	}, [ isRevisionsMode ] );
+	const isViewingRevision = isRevisionsMode || wasRevisionsMode;
 	const currentUserId = useSelect(
 		( select ) =>
 			( select( coreStore ) as any ).getCurrentUser()?.id ?? null,
@@ -178,6 +194,10 @@ export default function SuggestionNoteGC() {
 	 */
 	const presenceSignature = useSelect(
 		( select ) => {
+			// A revision's blocks say nothing about the live anchors.
+			if ( isViewingRevision ) {
+				return null;
+			}
 			// Nothing tracked (the common case outside Suggestion mode): skip
 			// the block walk entirely.
 			if (
@@ -220,7 +240,7 @@ export default function SuggestionNoteGC() {
 			return parts.join( '|' );
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[ notes, trashedVersion ]
+		[ notes, trashedVersion, currentUserId, isViewingRevision ]
 	);
 
 	// Anchors observed at least once this session, keyed by note id.
@@ -261,8 +281,15 @@ export default function SuggestionNoteGC() {
 	}, [ postId ] );
 
 	useEffect( () => {
-		const blockEditor = registry.select( blockEditorStore );
 		const timers = timersRef.current;
+		if ( presenceSignature === null ) {
+			for ( const timer of timers.values() ) {
+				clearTimeout( timer );
+			}
+			timers.clear();
+			return;
+		}
+		const blockEditor = registry.select( blockEditorStore );
 		const indexAnchors = () =>
 			getAnchorIndex(
 				blockEditor,
@@ -299,6 +326,9 @@ export default function SuggestionNoteGC() {
 		const isWithdrawn = ( note: any, anchor: SuggestionAnchor ) => {
 			// The request can outlast the post it was made for.
 			if ( livePostIdRef.current !== postId ) {
+				return false;
+			}
+			if ( unlock( registry.select( editorStore ) ).isRevisionsMode() ) {
 				return false;
 			}
 			if ( isAnchorPresent( note, anchor, indexAnchors() ) ) {

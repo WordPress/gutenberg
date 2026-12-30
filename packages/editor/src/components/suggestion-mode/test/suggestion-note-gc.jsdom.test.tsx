@@ -27,6 +27,7 @@ import {
 	rememberResolvedSuggestion,
 } from '../decision-state';
 import { store as editorStore } from '../../../store';
+import { unlock } from '../../../lock-unlock';
 
 // The editor store pulls in `@wordpress/viewport`, which reads
 // `window.matchMedia` while loading.
@@ -191,6 +192,12 @@ function setup( {
 					slug: 'post',
 					supports: { editor: [ { notes: true } ] },
 				};
+			}
+			// Pending rather than answered while the user is unresolved.
+			if ( path.startsWith( '/wp/v2/users/me' ) ) {
+				return currentUserId === null
+					? new Promise( () => {} )
+					: { id: currentUserId };
 			}
 			if ( path.startsWith( `/wp/v2/comments/${ NOTE_ID }?` ) ) {
 				return serverNote;
@@ -836,6 +843,17 @@ describe( 'SuggestionNoteGC scope', () => {
 		return harness.saveEntityRecord;
 	}
 
+	async function settle() {
+		await act( async () => {
+			vi.advanceTimersByTime( 1000 );
+		} );
+		for ( let round = 0; round < 3; round++ ) {
+			await act( async () => {
+				vi.runOnlyPendingTimers();
+			} );
+		}
+	}
+
 	const TRASH = [
 		'root',
 		'comment',
@@ -913,6 +931,68 @@ describe( 'SuggestionNoteGC scope', () => {
 		} );
 
 		expect( saveEntityRecord ).not.toHaveBeenCalled();
+	} );
+
+	it( 'collects a note whose author resolved after the notes loaded', async () => {
+		let harness: any;
+		await act( async () => {
+			harness = setup( {
+				content: MARKED,
+				threads: [ note( { status: 'hold', lifecycle: 'pending' } ) ],
+				currentUserId: null,
+			} );
+		} );
+		await act( async () => {
+			harness.registry
+				.dispatch( coreStore )
+				.receiveCurrentUser( { id: CURRENT_USER_ID } );
+		} );
+		await act( async () => {
+			harness.registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( harness.clientId, {
+					content: RichTextData.fromHTMLString( 'Hello world' ),
+				} );
+		} );
+		await settle();
+
+		expect( harness.saveEntityRecord ).toHaveBeenCalledWith( ...TRASH );
+	} );
+
+	it( 'collects nothing while a revision stands in for the live blocks', async () => {
+		let harness: any;
+		await act( async () => {
+			harness = setup( {
+				content: MARKED,
+				threads: [ note( { status: 'hold', lifecycle: 'pending' } ) ],
+			} );
+		} );
+		const showContent = ( content: string ) =>
+			harness.registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( harness.clientId, {
+					content: RichTextData.fromHTMLString( content ),
+				} );
+		const { setCurrentRevisionId } = unlock(
+			harness.registry.dispatch( editorStore )
+		);
+		await act( async () => {
+			setCurrentRevisionId( 5 );
+			showContent( 'Hello world' );
+		} );
+		await settle();
+		expect( harness.saveEntityRecord ).not.toHaveBeenCalled();
+
+		// Back in the live post, a withdrawal is collected again.
+		await act( async () => {
+			setCurrentRevisionId( null );
+			showContent( MARKED );
+		} );
+		await act( async () => {
+			showContent( 'Hello world' );
+		} );
+		await settle();
+		expect( harness.saveEntityRecord ).toHaveBeenCalledWith( ...TRASH );
 	} );
 
 	it.each( [ 'applied-unsaved', 'rejected-unsaved' ] )(
