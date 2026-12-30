@@ -1,0 +1,156 @@
+@use "@wordpress/base-styles/colors" as *;
+@use "@wordpress/base-styles/variables" as *;
+
+.media-library-versions {
+	text-align: start;
+
+	h2 {
+		margin: 0;
+		font-size: 14px;
+	}
+
+	p {
+		margin: $grid-unit-05 0 $grid-unit-15;
+	}
+}
+
+.media-library-versions__list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: $grid-unit-20;
+	max-width: 900px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.media-library-versions__item {
+	margin: 0;
+}
+
+.media-library-versions__item-link {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 100%;
+	margin-bottom: $grid-unit-10;
+	padding: 0;
+	border: 0;
+	border-radius: var(--wpds-border-radius-sm);
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	text-decoration: none;
+	cursor: var(--wpds-cursor-control);
+
+	&:hover {
+		color: inherit;
+
+		.media-library-versions__thumbnail {
+			border-color: var(--wp-admin-theme-color);
+		}
+	}
+
+	&:focus {
+		color: inherit;
+		box-shadow: none;
+		outline: none;
+	}
+
+	&:focus-visible .media-library-versions__thumbnail {
+		outline: 2px solid var(--wp-admin-theme-color);
+		outline-offset: 3px;
+	}
+
+	&[aria-current] .media-library-versions__thumbnail {
+		border-color: var(--wp-admin-theme-color);
+		box-shadow: 0 0 0 2px var(--wp-admin-theme-color);
+	}
+}
+
+.media-library-versions__thumbnail {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	aspect-ratio: 4 / 3;
+	margin-bottom: $grid-unit-05;
+	overflow: hidden;
+	border: $border-width solid $gray-300;
+	border-radius: var(--wpds-border-radius-sm);
+	background: $gray-100;
+
+	img {
+		display: block;
+		max-width: 100%;
+		max-height: 100%;
+	}
+}
+
+.media-library-versions__label {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: $grid-unit-10;
+	min-height: 24px;
+}
+
+.media-library-versions__meta {
+	color: $gray-700;
+}
+
+// Grid view.
+.media-library-versions-badge {
+	position: absolute;
+	top: $grid-unit-10;
+	inset-inline-start: $grid-unit-10;
+	display: flex;
+	align-items: center;
+	gap: $grid-unit-05;
+	padding: 2px $grid-unit-10;
+	border-radius: $radius-full;
+	background: $gray-900;
+	color: $white;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 20px;
+	pointer-events: none;
+}
+
+.media-library-versions-actions:not(:empty) {
+	margin-inline-end: $grid-unit-10;
+}
+
+.edit-attachment-frame .attachment-media-view.has-image-versions {
+	overflow-y: auto;
+
+	.thumbnail {
+		height: auto;
+	}
+
+	// Leaves room for the versions without scrolling on most screens.
+	.details-image {
+		max-height: 45vh;
+	}
+
+	.media-library-versions {
+		margin-top: $grid-unit-30;
+		padding-top: $grid-unit-20;
+		border-top: $border-width solid $gray-300;
+	}
+}
+
+// List view.
+.fixed .column-image-versions {
+	width: 12%;
+}
+
+// Lines the icon up with the column heading.
+.media-library-versions-toggle.components-button {
+	margin-inline-start: -$grid-unit-10;
+}
+
+.media-library-versions-row > td {
+	padding: $grid-unit-15 $grid-unit-20 $grid-unit-20;
+}

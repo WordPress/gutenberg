@@ -65,6 +65,7 @@
 		{ "path": "packages/list-reusable-blocks" },
 		{ "path": "packages/media-editor" },
 		{ "path": "packages/media-fields" },
+		{ "path": "packages/media-library-versions" },
 		{ "path": "packages/media-utils" },
 		{ "path": "packages/notices" },
 		{ "path": "packages/patterns" },
