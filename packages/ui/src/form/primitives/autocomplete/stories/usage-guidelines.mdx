@@ -44,7 +44,7 @@ To announce the count, render it inside `Autocomplete.Status`:
 -   Leave `autoHighlight` off, because it can [prevent the count from being read](#do-not-rely-on-autohighlight-to-announce-results).
 -   Use `Autocomplete.Empty` when there are no results.
 
-For example, this component counts the items in a grouped list and renders nothing until typing pauses. The [Grouped](?path=/story/design-system-components-form-primitives-autocomplete--grouped) and [Grid](?path=/story/design-system-components-form-primitives-autocomplete--grid) stories use it.
+For example, this component counts the items in a grouped list and renders nothing until typing pauses. The [Grouped](?path=/story/design-system-components-form-primitives-autocomplete--grouped) and [Grid](?path=/story/design-system-components-form-primitives-autocomplete--grid) stories announce a count this way.
 
 ```tsx
 function HiddenGroupedResultCount() {
@@ -85,11 +85,9 @@ An asynchronously loaded list also needs `Autocomplete.Status` for its loading s
 
 ## Do not rely on `autoHighlight` to announce results
 
-`autoHighlight` highlights the first match while the user types, but VoiceOver in Safari doesn't reliably read it. Shortly after typing, VoiceOver rereads the text in the field instead. In testing:
+`autoHighlight` highlights the first match while the user types, but VoiceOver in Safari doesn't reliably read it. In testing:
 
--   **The highlighted item wasn't read while typing.** This happened in a flat list and in a grouped grid.
--   **A result count was cut off or skipped.** In a grouped grid, a count announced 500 ms after typing was cut off, and a count at 1 second wasn't read. A count at 1.5 seconds was read. With `autoHighlight` off, a count at 500 ms was read in full.
+-   **The highlighted item wasn't read while typing.** This happened in a flat list and in a grouped grid. VoiceOver reread the text in the field instead.
+-   **A result count announced soon after typing was cut off or not read.** With `autoHighlight` off, the count was read in full.
 
-In Chrome, VoiceOver read the highlighted item in a flat list, and read a count at 500 ms in a grouped grid with `autoHighlight` on or off.
-
-These results are from VoiceOver on macOS 27.3.1 with Base UI 1.9.0. Other screen readers were not tested.
+In Chrome, VoiceOver read both the highlighted item and the count. Other screen readers were not tested.

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CSSProperties } from 'react';
-import { Fragment, useEffect, useRef, useState } from '@wordpress/element';
+import { Fragment, useRef, useState } from '@wordpress/element';
 import { search } from '@wordpress/icons';
 import * as Autocomplete from '../index';
 import { Icon } from '../../../../icon';
@@ -18,6 +18,7 @@ import {
 	type FixtureItem,
 } from './fixtures';
 import {
+	HiddenGroupedResultCount,
 	longLabelPopupItems,
 	narrowContainerDecorator,
 } from '../../../stories/shared';
@@ -588,32 +589,11 @@ export const WithCustomZIndex: Story = {
 	},
 };
 
-/**
- * Renders nothing until typing pauses, so that the live region still changes
- * when the new count is the same as the previous one.
- */
-function HiddenGroupedResultCount() {
-	const groups = Autocomplete.useFilteredItems< { items: unknown[] } >();
-	const [ settledGroups, setSettledGroups ] = useState< typeof groups >();
-
-	useEffect( () => {
-		const timeout = setTimeout( () => setSettledGroups( groups ), 500 );
-		return () => clearTimeout( timeout );
-	}, [ groups ] );
-
-	const count = groups.reduce(
-		( total, group ) => total + group.items.length,
-		0
-	);
-
-	if ( groups !== settledGroups || count === 0 ) {
-		return null;
-	}
-
+function GroupedResultCount() {
 	return (
-		<VisuallyHidden>
-			{ count === 1 ? '1 result found.' : `${ count } results found.` }
-		</VisuallyHidden>
+		<HiddenGroupedResultCount
+			groups={ Autocomplete.useFilteredItems< FixtureGroup >() }
+		/>
 	);
 }
 
@@ -636,7 +616,7 @@ export const Grouped: Story = {
 			/>,
 			<Autocomplete.Popup key="popup">
 				<Autocomplete.Status>
-					<HiddenGroupedResultCount />
+					<GroupedResultCount />
 				</Autocomplete.Status>
 				<Autocomplete.Empty>No matching items.</Autocomplete.Empty>
 				<Autocomplete.List>
@@ -785,7 +765,7 @@ export const Grid: Story = {
 					} }
 				>
 					<Autocomplete.Status>
-						<HiddenGroupedResultCount />
+						<GroupedResultCount />
 					</Autocomplete.Status>
 					<Autocomplete.Empty>No matching emojis.</Autocomplete.Empty>
 					<Autocomplete.List aria-label="Emojis">
@@ -900,7 +880,7 @@ export const InlineInPopover: Story = {
 								} }
 							>
 								<Autocomplete.Status>
-									<HiddenGroupedResultCount />
+									<GroupedResultCount />
 								</Autocomplete.Status>
 								<Autocomplete.Empty>
 									No matching emojis.

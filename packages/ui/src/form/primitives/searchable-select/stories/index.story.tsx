@@ -11,6 +11,7 @@ import {
 } from '../../combobox/stories/fixtures';
 import { ITEMS } from './fixtures';
 import {
+	HiddenGroupedResultCount,
 	longLabelPopupItems,
 	narrowContainerDecorator,
 } from '../../../stories/shared';
@@ -144,17 +145,30 @@ export const WithCustomEmptyContent: Story = {
 	},
 };
 
+function GroupedResultCount() {
+	return (
+		<HiddenGroupedResultCount
+			groups={ SearchableSelect.useFilteredItems< FixtureGroup >() }
+		/>
+	);
+}
+
 /**
  * To render grouped items, pass an array of groups to `items` (each with
  * `label` and `items` properties) and provide `children` that renders each
  * group using `SearchableSelect.Group`, `SearchableSelect.GroupLabel`,
  * and `SearchableSelect.Collection`. Grouped items have no default
  * renderer, so `children` is required.
+ *
+ * Pass the number of results as `statusContent`, because the position announced
+ * with each item doesn't tell users the total. See the `Combobox`
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-combobox--usage-guidelines).
  */
 export const Grouped: Story = {
 	args: {
 		...Default.args,
 		items: GROUPED_ITEMS,
+		statusContent: <GroupedResultCount />,
 		children: ( group: FixtureGroup ) => (
 			<SearchableSelect.Group key={ group.label } items={ group.items }>
 				<SearchableSelect.GroupLabel>

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Fragment, useEffect, useRef, useState } from '@wordpress/element';
+import { Fragment, useRef, useState } from '@wordpress/element';
 import * as Combobox from '../index';
 import { Avatar } from '../../../../avatar';
 import { VisuallyHidden } from '../../../../visually-hidden';
@@ -10,6 +10,7 @@ import {
 	type FixtureItem,
 } from './fixtures';
 import {
+	HiddenGroupedResultCount,
 	longLabelPopupItems,
 	narrowContainerDecorator,
 } from '../../../stories/shared';
@@ -430,32 +431,11 @@ export const WithCustomTriggerAndItem: Story = {
 	},
 };
 
-/**
- * Renders nothing until typing pauses, so that the live region still changes
- * when the new count is the same as the previous one.
- */
-function HiddenGroupedResultCount() {
-	const groups = Combobox.useFilteredItems< { items: unknown[] } >();
-	const [ settledGroups, setSettledGroups ] = useState< typeof groups >();
-
-	useEffect( () => {
-		const timeout = setTimeout( () => setSettledGroups( groups ), 500 );
-		return () => clearTimeout( timeout );
-	}, [ groups ] );
-
-	const count = groups.reduce(
-		( total, group ) => total + group.items.length,
-		0
-	);
-
-	if ( groups !== settledGroups || count === 0 ) {
-		return null;
-	}
-
+function GroupedResultCount() {
 	return (
-		<VisuallyHidden>
-			{ count === 1 ? '1 result found.' : `${ count } results found.` }
-		</VisuallyHidden>
+		<HiddenGroupedResultCount
+			groups={ Combobox.useFilteredItems< FixtureGroup >() }
+		/>
 	);
 }
 
@@ -477,7 +457,7 @@ export const Grouped: Story = {
 					<Combobox.Input aria-label="Search" placeholder="Search" />
 				</div>
 				<Combobox.Status>
-					<HiddenGroupedResultCount />
+					<GroupedResultCount />
 				</Combobox.Status>
 				<Combobox.Empty>No results found.</Combobox.Empty>
 				<Combobox.List>

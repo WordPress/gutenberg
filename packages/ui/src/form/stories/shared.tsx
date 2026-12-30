@@ -1,6 +1,8 @@
 import type { Decorator } from '@storybook/react-vite';
+import { useEffect, useState } from '@wordpress/element';
 import { Link } from '../..';
 import { Button } from '../../button';
+import { VisuallyHidden } from '../../visually-hidden';
 
 export const formDecorator: Decorator = ( Story ) => (
 	<form
@@ -71,3 +73,35 @@ export const longLabelPopupItems = [
 		label: 'Hippopotomonstrosesquipedaliophobia',
 	},
 ];
+
+/**
+ * Renders nothing until typing pauses, so that the live region still changes
+ * when the new count is the same as the previous one.
+ */
+export function HiddenGroupedResultCount( {
+	groups,
+}: {
+	groups: ReadonlyArray< { items: unknown[] } >;
+} ) {
+	const [ settledGroups, setSettledGroups ] = useState< typeof groups >();
+
+	useEffect( () => {
+		const timeout = setTimeout( () => setSettledGroups( groups ), 500 );
+		return () => clearTimeout( timeout );
+	}, [ groups ] );
+
+	const count = groups.reduce(
+		( total, group ) => total + group.items.length,
+		0
+	);
+
+	if ( groups !== settledGroups || count === 0 ) {
+		return null;
+	}
+
+	return (
+		<VisuallyHidden>
+			{ count === 1 ? '1 result found.' : `${ count } results found.` }
+		</VisuallyHidden>
+	);
+}
