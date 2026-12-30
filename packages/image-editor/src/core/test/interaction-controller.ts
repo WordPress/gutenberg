@@ -611,6 +611,44 @@ describe( 'InteractionController', () => {
 		} );
 	} );
 
+	describe( 'double tap', () => {
+		function doubleTap( controller: InteractionController ) {
+			const rect = createContainerRect();
+			const doc = createMockDocument();
+			for ( let i = 0; i < 2; i++ ) {
+				controller.handleTouchStart(
+					createTouchEvent( [ { clientX: 100, clientY: 100 } ] ),
+					rect,
+					doc
+				);
+			}
+		}
+
+		it( 'zooms in to maxZoom and back out when maxZoom is below the double-tap level', () => {
+			// A 600 by 600 image with a 512 pixel minimum caps zoom at
+			// 600 / 512, under the 1.5 toggle point of the 2x default.
+			const maxZoom = 600 / 512;
+			const state = makeState( { zoom: 1 } );
+			const { controller } = createController( state, { maxZoom } );
+
+			doubleTap( controller );
+			expect( actionMocks.setZoomAtPoint ).toHaveBeenLastCalledWith(
+				maxZoom,
+				expect.anything()
+			);
+
+			const { controller: zoomedIn } = createController(
+				makeState( { zoom: maxZoom } ),
+				{ maxZoom }
+			);
+			doubleTap( zoomedIn );
+			expect( actionMocks.setZoomAtPoint ).toHaveBeenLastCalledWith(
+				1,
+				expect.anything()
+			);
+		} );
+	} );
+
 	describe( 'keyboard', () => {
 		it( 'calls setPan on ArrowUp', () => {
 			const state = makeState( { zoom: 2 } );
@@ -858,6 +896,53 @@ describe( 'InteractionController', () => {
 			expect( actionMocks.setZoomAtPoint ).not.toHaveBeenCalled();
 			expect( actionMocks.snapRotate90 ).not.toHaveBeenCalled();
 			expect( actionMocks.toggleFlip ).not.toHaveBeenCalled();
+		} );
+
+		it.each( [ 'r', 'R' ] )(
+			'leaves %s to the page when allowRotation is false',
+			( key ) => {
+				const { controller } = createController( makeState(), {
+					allowRotation: false,
+				} );
+				const event = createKeyboardEvent( key );
+
+				controller.handleKeyDown( event );
+
+				expect( actionMocks.snapRotate90 ).not.toHaveBeenCalled();
+				expect( event.preventDefault ).not.toHaveBeenCalled();
+			}
+		);
+
+		it.each( [ 'h', 'H', 'v', 'V' ] )(
+			'leaves %s to the page when allowFlip is false',
+			( key ) => {
+				const { controller } = createController( makeState(), {
+					allowFlip: false,
+				} );
+				const event = createKeyboardEvent( key );
+
+				controller.handleKeyDown( event );
+
+				expect( actionMocks.toggleFlip ).not.toHaveBeenCalled();
+				expect( event.preventDefault ).not.toHaveBeenCalled();
+			}
+		);
+
+		it( 'reads allowRotation and allowFlip lazily', () => {
+			const { controller, opts } = createController( makeState(), {
+				allowRotation: false,
+				allowFlip: false,
+			} );
+
+			( opts as Record< string, unknown > ).allowRotation = true;
+			( opts as Record< string, unknown > ).allowFlip = true;
+			controller.handleKeyDown( createKeyboardEvent( 'r' ) );
+			controller.handleKeyDown( createKeyboardEvent( 'h' ) );
+
+			expect( actionMocks.snapRotate90 ).toHaveBeenCalledWith( 1 );
+			expect( actionMocks.toggleFlip ).toHaveBeenCalledWith(
+				'horizontal'
+			);
 		} );
 	} );
 

@@ -2,6 +2,7 @@ import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { CheckboxControl, InputControl, Stack } from '@wordpress/ui';
+import type { DataFormControlProps } from '@wordpress/dataviews';
 import type { PostWithPassword } from './types';
 import styles from './style.module.css';
 
@@ -13,13 +14,7 @@ export default function PasswordEdit( {
 	data,
 	onChange,
 	field,
-}: {
-	data: PostWithPassword;
-	onChange: ( value: Partial< PostWithPassword > ) => void;
-	field: {
-		getValue: ( args: { item: PostWithPassword } ) => string | undefined;
-	};
-} ) {
+}: DataFormControlProps< PostWithPassword > ) {
 	const [ showPassword, setShowPassword ] = useState(
 		!! field.getValue( { item: data } )
 	);
@@ -27,7 +22,7 @@ export default function PasswordEdit( {
 	const handleTogglePassword = ( value: boolean ) => {
 		setShowPassword( value );
 		if ( ! value ) {
-			onChange( { password: '' } );
+			onChange( field.setValue( { item: data, value: '' } ) );
 		}
 	};
 
@@ -51,9 +46,7 @@ export default function PasswordEdit( {
 				<InputControl
 					label={ __( 'Password' ) }
 					onValueChange={ ( value ) =>
-						onChange( {
-							password: value,
-						} )
+						onChange( field.setValue( { item: data, value } ) )
 					}
 					value={ field.getValue( { item: data } ) || '' }
 					placeholder={ __( 'Use a secure password' ) }

@@ -3,7 +3,7 @@ import type { SidebarNavigationItemProps } from '../sidebar-navigation-item/type
 export interface ViewListItem {
 	slug: string;
 	title: string;
-	count?: number;
+	count?: number | null;
 }
 
 export interface DataViewsSidebarContentProps {

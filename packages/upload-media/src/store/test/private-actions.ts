@@ -1543,7 +1543,10 @@ describe( 'private actions', () => {
 			...itemOverrides,
 		} );
 
-		const makeHarness = ( item: ReturnType< typeof makeItem > ) => {
+		const makeHarness = (
+			item: ReturnType< typeof makeItem >,
+			settings: Record< string, any > = {}
+		) => {
 			const addSideloadItem = vi.fn();
 			const dispatch = {
 				addSideloadItem,
@@ -1556,6 +1559,7 @@ describe( 'private actions', () => {
 					allImageSizes: {
 						thumbnail: { width: 150, height: 150, crop: true },
 					},
+					...settings,
 				} ),
 			};
 			return { select, dispatch, addSideloadItem };
@@ -1614,25 +1618,81 @@ describe( 'private actions', () => {
 			// Images over the big-image threshold were already rotated by
 			// vips while scaling, so no separate rotated original is stored,
 			// matching WordPress core.
-			const item = makeItem(
-				{ exif_orientation: 6 },
-				{
-					file: new File( [ 'fake' ], 'photo-scaled.jpg', {
-						type: 'image/jpeg',
-					} ),
-				}
-			);
-			const { select, dispatch, addSideloadItem } = makeHarness( item );
+			const originalCreateImageBitmap = global.createImageBitmap;
+			global.createImageBitmap = vi.fn( async () => ( {
+				width: 4000,
+				height: 3000,
+				close: vi.fn(),
+			} ) );
 
-			await generateThumbnails( item.id )( {
-				select,
-				dispatch,
-			} as unknown as ThunkArgs );
+			try {
+				const item = makeItem( {
+					exif_orientation: 6,
+					missing_image_sizes: [ 'thumbnail' ],
+				} );
+				const { select, dispatch, addSideloadItem } = makeHarness(
+					item,
+					{ bigImageSizeThreshold: 2560 }
+				);
 
-			expect( vipsRotateImage ).not.toHaveBeenCalled();
-			expect(
-				sideloadedSize( addSideloadItem, 'original' )
-			).toBeUndefined();
+				await generateThumbnails( item.id )( {
+					select,
+					dispatch,
+				} as unknown as ThunkArgs );
+
+				expect( vipsRotateImage ).not.toHaveBeenCalled();
+				expect(
+					sideloadedSize( addSideloadItem, 'original' )
+				).toBeUndefined();
+				expect(
+					sideloadedSize( addSideloadItem, 'scaled' )
+				).toBeDefined();
+			} finally {
+				global.createImageBitmap = originalCreateImageBitmap;
+			}
+		} );
+
+		it( 'rotates and sideloads the original for oversized images when missing_image_sizes is empty', async () => {
+			// When no intermediate sizes are missing, the scaled sideload
+			// block does not run, so the rotated original must still be
+			// sideloaded rather than leaving the image unrotated.
+			const originalCreateImageBitmap = global.createImageBitmap;
+			global.createImageBitmap = vi.fn( async () => ( {
+				width: 4000,
+				height: 3000,
+				close: vi.fn(),
+			} ) );
+
+			try {
+				const item = makeItem( {
+					exif_orientation: 6,
+					missing_image_sizes: [],
+				} );
+				const { select, dispatch, addSideloadItem } = makeHarness(
+					item,
+					{ bigImageSizeThreshold: 2560 }
+				);
+
+				await generateThumbnails( item.id )( {
+					select,
+					dispatch,
+				} as unknown as ThunkArgs );
+
+				expect( vipsRotateImage ).toHaveBeenCalledWith(
+					item.id,
+					item.sourceFile,
+					6,
+					undefined
+				);
+				expect(
+					sideloadedSize( addSideloadItem, 'original' )
+				).toBeDefined();
+				expect(
+					sideloadedSize( addSideloadItem, 'scaled' )
+				).toBeUndefined();
+			} finally {
+				global.createImageBitmap = originalCreateImageBitmap;
+			}
 		} );
 
 		it( 'rotates AVIF sub-sizes from the client-parsed EXIF orientation', async () => {

@@ -16,7 +16,7 @@ const STORE_NAME = 'core/block-directory';
  *
  * @see https://github.com/WordPress/gutenberg/blob/HEAD/packages/data/README.md#registerStore
  */
-export const storeConfig: ReduxStoreConfig<
+const storeConfig: ReduxStoreConfig<
 	BlockDirectoryState,
 	typeof actions,
 	typeof selectors

@@ -1155,6 +1155,24 @@ export const tokens = /** @type {const} */ ( {
 			},
 		},
 	},
+	'--wpds-color-foreground-content-neutral-strong': {
+		$description:
+			'Foreground color for content like headings with strong emphasis.',
+		$type: 'color',
+		group: 'color',
+		fallback: 'var(--wpds-color-foreground-content-neutral, #1e1e1e)',
+		modes: {
+			default: {
+				$value: {
+					colorSpace: 'srgb',
+					components: [ 0.118, 0.118, 0.118 ],
+					hex: '#1e1e1e',
+					alpha: 1,
+				},
+				css: '#1e1e1e',
+			},
+		},
+	},
 	'--wpds-color-foreground-content-neutral-weak': {
 		$description:
 			'Foreground color for content like text with weak emphasis.',
@@ -2656,14 +2674,62 @@ export const tokens = /** @type {const} */ ( {
 	},
 	'--wpds-shadow-outer-xs': {
 		$description:
-			'Outer shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb.',
+			'Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles.',
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
-			'0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005, 0px 4px 4px #00000003',
+			'0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005, 0px 4px 4px #00000003',
 		modes: {
 			default: {
 				$value: [
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.08,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 0,
+							unit: 'px',
+						},
+						blur: {
+							value: 0,
+							unit: 'px',
+						},
+						spread: {
+							value: 1,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.06,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 1,
+							unit: 'px',
+						},
+						blur: {
+							value: 1,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
 					{
 						color: {
 							colorSpace: 'srgb',
@@ -2761,7 +2827,7 @@ export const tokens = /** @type {const} */ ( {
 						inset: false,
 					},
 				],
-				css: '0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005, 0px 4px 4px #00000003',
+				css: '0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005, 0px 4px 4px #00000003',
 			},
 		},
 	},
@@ -2771,10 +2837,58 @@ export const tokens = /** @type {const} */ ( {
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
-			'0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008, 0px 8px 8px #00000005',
+			'0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008, 0px 8px 8px #00000005',
 		modes: {
 			default: {
 				$value: [
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.08,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 0,
+							unit: 'px',
+						},
+						blur: {
+							value: 0,
+							unit: 'px',
+						},
+						spread: {
+							value: 1,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.06,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 1,
+							unit: 'px',
+						},
+						blur: {
+							value: 1,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
 					{
 						color: {
 							colorSpace: 'srgb',
@@ -2872,7 +2986,7 @@ export const tokens = /** @type {const} */ ( {
 						inset: false,
 					},
 				],
-				css: '0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008, 0px 8px 8px #00000005',
+				css: '0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008, 0px 8px 8px #00000005',
 			},
 		},
 	},
@@ -2882,10 +2996,58 @@ export const tokens = /** @type {const} */ ( {
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
-			'0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008, 0px 16px 16px #00000005',
+			'0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008, 0px 16px 16px #00000005',
 		modes: {
 			default: {
 				$value: [
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.08,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 0,
+							unit: 'px',
+						},
+						blur: {
+							value: 0,
+							unit: 'px',
+						},
+						spread: {
+							value: 1,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.06,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 1,
+							unit: 'px',
+						},
+						blur: {
+							value: 1,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
 					{
 						color: {
 							colorSpace: 'srgb',
@@ -2983,7 +3145,7 @@ export const tokens = /** @type {const} */ ( {
 						inset: false,
 					},
 				],
-				css: '0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008, 0px 16px 16px #00000005',
+				css: '0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008, 0px 16px 16px #00000005',
 			},
 		},
 	},
@@ -2993,10 +3155,58 @@ export const tokens = /** @type {const} */ ( {
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
-			'0px 5px 15px #00000014, 0px 15px 27px #00000012, 0px 30px 36px #0000000a, 0px 50px 43px #00000005',
+			'0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 5px 15px #00000014, 0px 15px 27px #00000012, 0px 30px 36px #0000000a, 0px 50px 43px #00000005',
 		modes: {
 			default: {
 				$value: [
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.08,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 0,
+							unit: 'px',
+						},
+						blur: {
+							value: 0,
+							unit: 'px',
+						},
+						spread: {
+							value: 1,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.06,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 1,
+							unit: 'px',
+						},
+						blur: {
+							value: 1,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
 					{
 						color: {
 							colorSpace: 'srgb',
@@ -3094,7 +3304,7 @@ export const tokens = /** @type {const} */ ( {
 						inset: false,
 					},
 				],
-				css: '0px 5px 15px #00000014, 0px 15px 27px #00000012, 0px 30px 36px #0000000a, 0px 50px 43px #00000005',
+				css: '0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f, 0px 5px 15px #00000014, 0px 15px 27px #00000012, 0px 30px 36px #0000000a, 0px 50px 43px #00000005',
 			},
 		},
 	},
@@ -3601,6 +3811,7 @@ export const groups = /** @type {const} */ ( {
 					content: {
 						tokens: [
 							'--wpds-color-foreground-content-neutral',
+							'--wpds-color-foreground-content-neutral-strong',
 							'--wpds-color-foreground-content-neutral-weak',
 							'--wpds-color-foreground-content-success',
 							'--wpds-color-foreground-content-success-weak',

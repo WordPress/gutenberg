@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	createReduxStore,
 	createRegistry,
@@ -11,6 +11,8 @@ import TemplateEdit from '../post_type_supports/template/edit';
 const field = {
 	id: 'template',
 	getValue: ( { item }: { item: { template?: string } } ) => item.template,
+	// The default `setValue` DataForm gives a field without its own.
+	setValue: ( { value }: { value: string } ) => ( { template: value } ),
 } as any;
 
 const CUSTOM_TEMPLATES = [ { slug: 'custom', title: { rendered: 'Custom' } } ];
@@ -90,5 +92,48 @@ describe( 'TemplateEdit', () => {
 		const select = screen.getByRole( 'combobox', { name: 'Template' } );
 		expect( select ).toHaveTextContent( 'Default template' );
 		expect( select ).not.toHaveAttribute( 'data-placeholder' );
+	} );
+
+	it( "passes the edits of the field's setValue to onChange", async () => {
+		const setValue = vi.fn( field.setValue );
+		const onChange = vi.fn();
+		const data = { id: 1, type: 'post', slug: 'hello', template: '' };
+		render(
+			<RegistryProvider
+				value={ createTestRegistry( { isBlockTheme: true } ) }
+			>
+				<TemplateEdit
+					data={ data }
+					field={ { ...field, setValue } }
+					onChange={ onChange }
+				/>
+			</RegistryProvider>
+		);
+
+		// The select opens and picks on pointer events, as a user's click
+		// fires them.
+		const click = ( element: HTMLElement ) => {
+			fireEvent.pointerDown( element, { pointerType: 'mouse' } );
+			fireEvent.mouseDown( element );
+			fireEvent.pointerUp( element, { pointerType: 'mouse' } );
+			fireEvent.mouseUp( element );
+			fireEvent.click( element );
+		};
+		click( screen.getByRole( 'combobox', { name: 'Template' } ) );
+		click( await screen.findByRole( 'option', { name: 'Custom' } ) );
+		await waitFor( () =>
+			expect( screen.queryByRole( 'listbox' ) ).not.toBeInTheDocument()
+		);
+
+		expect( setValue ).toHaveBeenCalledWith( {
+			item: data,
+			value: 'custom',
+		} );
+		expect( onChange ).toHaveBeenCalledTimes( 1 );
+		// The very object `setValue` returned, so a wrapped `setValue` sees
+		// what the form gets.
+		expect( onChange.mock.calls[ 0 ][ 0 ] ).toBe(
+			setValue.mock.results[ 0 ].value
+		);
 	} );
 } );

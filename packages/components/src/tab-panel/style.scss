@@ -63,7 +63,7 @@
 
 		// Draw the indicator.
 		background: currentColor;
-		height: calc(0 * var(--wpds-border-width-focus));
+		height: calc(0 * var(--wpds-border-width-sm));
 		border-radius: 0;
 
 		// Forced colors mode replaces other background colors with `Canvas`.
@@ -79,7 +79,7 @@
 
 	// Active.
 	&.is-active::after {
-		height: calc(1 * var(--wpds-border-width-focus));
+		height: calc(1 * var(--wpds-border-width-sm));
 	}
 
 	// Interaction background and focus ring. Horizontal tabs center a
@@ -145,7 +145,7 @@
 
 		&.is-active::after,
 		&.is-active .components-tab-panel__tabs-item-label::after {
-			width: var(--wpds-border-width-focus);
+			width: var(--wpds-border-width-sm);
 		}
 	}
 }

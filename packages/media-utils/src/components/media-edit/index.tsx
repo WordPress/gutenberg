@@ -93,7 +93,7 @@ function normalizeValue( value: number | number[] | undefined ): number[] {
  */
 function ConditionalMediaUpload( { render, multiple, ...props }: any ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	if ( ( window as any ).__experimentalDataViewsMediaModal ) {
+	if ( window.__experimentalDataViewsMediaModal ) {
 		return (
 			<>
 				{ render && render( { open: () => setIsModalOpen( true ) } ) }
@@ -655,7 +655,6 @@ export function MediaEditControl< Item >( {
 	validity,
 	isPickerFiltered,
 	featuredImageFlow,
-	pickerTitle,
 	getPreviewUrl,
 }: MediaEditProps< Item > & {
 	/**
@@ -668,10 +667,6 @@ export function MediaEditControl< Item >( {
 	 * extending `editor.MediaUpload` recognize the featured image by it.
 	 */
 	featuredImageFlow?: boolean;
-	/**
-	 * Title of the picker, in place of the field label.
-	 */
-	pickerTitle?: string;
 	/**
 	 * The URL an image preview loads, in place of the full-size file.
 	 */
@@ -965,7 +960,7 @@ export function MediaEditControl< Item >( {
 		<Stack direction="column" gap="sm" onBlur={ onBlur }>
 			<fieldset className="media-edit" data-field-id={ field.id }>
 				<MediaUploadComponent
-					title={ pickerTitle ?? field.label }
+					title={ field.label }
 					featuredImageFlow={ featuredImageFlow }
 					// The deprecated name is passed too, because the callbacks on
 					// `editor.MediaUpload` read it from the props and would

@@ -467,28 +467,16 @@ export const editEntityRecord =
 		// store. It receives merged edits and the edit's intent, and decides
 		// what to do with them.
 		const syncManager = getEntitySyncManager();
-		syncManager?.update(
-			kind,
-			name,
-			// @ts-expect-error Bug: a keyless entity passes an `undefined` ID, which the sync manager's type excludes.
-			recordId,
-			editsWithMerges,
-			{
-				isCached: Boolean( isCached ),
-				undoIgnore: Boolean( undoIgnore ),
-			}
-		);
+		syncManager?.update( kind, name, recordId, editsWithMerges, {
+			isCached: Boolean( isCached ),
+			undoIgnore: Boolean( undoIgnore ),
+		} );
 		// A record the sync manager has loaded has its undo history tracked
 		// by the manager, which reports each level it opens (see
 		// `recordSyncUndoLevel`). Every other record is recorded here.
 		if (
 			! undoIgnore &&
-			! syncManager?.isLoaded?.(
-				kind,
-				name,
-				// @ts-expect-error Bug: a keyless entity passes an `undefined` ID, which the sync manager's type excludes.
-				recordId
-			)
+			! syncManager?.isLoaded?.( kind, name, recordId )
 		) {
 			recordEntityEdit(
 				select.getUndoManager(),
@@ -718,7 +706,6 @@ export const saveEntityRecord =
 					: await syncManager?.beforeSave?.(
 							kind,
 							name,
-							// @ts-expect-error Bug: a keyless entity passes an `undefined` ID, which the sync manager's type excludes.
 							recordId,
 							// Fields are read by their name.
 							record as Record< string, unknown >,

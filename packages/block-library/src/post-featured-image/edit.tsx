@@ -34,10 +34,12 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { upload } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { getFilename } from '@wordpress/url';
 import DimensionControls from './dimension-controls';
 import OverlayControls from './overlay-controls';
 import Overlay from './overlay';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import { MediaControl } from '../utils/media-control';
 import { unlock } from '../lock-unlock';
 import { getDimensionResetAttributes } from '../utils/style-state';
 import type {
@@ -94,6 +96,7 @@ export default function PostFeaturedImageEdit( {
 	clientId,
 	attributes,
 	setAttributes,
+	isSelected,
 	context: { postId, postType: postTypeSlug, queryId },
 }: BlockEditProps< PostFeaturedImageAttributes > & {
 	context: PostFeaturedImageContext;
@@ -204,6 +207,10 @@ export default function PostFeaturedImageEdit( {
 		[ clientId, featuredImage, postTypeSlug, postId ]
 	);
 
+	// Named as the post sidebar names it, by the post type's own label.
+	const setFeaturedImageLabel =
+		postType?.labels?.set_featured_image || __( 'Set featured image' );
+
 	const mediaUrl =
 		( sizeSlug
 			? media?.media_details?.sizes?.[ sizeSlug ]?.source_url
@@ -234,6 +241,11 @@ export default function PostFeaturedImageEdit( {
 			<Placeholder
 				className={ clsx(
 					'block-editor-media-placeholder',
+					{
+						// Width alone doesn't set a height, so it keeps the default min-height.
+						'has-custom-size':
+							hasDimensionValue( height ) || !! aspectRatioStyle,
+					},
 					borderProps.className
 				) }
 				withIllustration
@@ -283,6 +295,70 @@ export default function PostFeaturedImageEdit( {
 	};
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+
+	/*
+	 * Only where the block shows this post's own featured image: not in a
+	 * Query Loop, nor without a post, as in a template. Rendered whether or not
+	 * an image has been set, so that the block in its setup state can be given
+	 * one from the toolbar and the inspector as well as from the placeholder.
+	 *
+	 * Keyed, so that the placeholder and the image share one toolbar and one
+	 * panel, and keep focus when an image is added or reset.
+	 */
+	const canSetFeaturedImage = ! isDescendentOfQueryLoop && !! postId;
+
+	const mediaToolbar = canSetFeaturedImage && (
+		<BlockControls key="media-toolbar" group="other">
+			<MediaReplaceFlow
+				mediaId={ featuredImage }
+				mediaURL={ mediaUrl || fallbackImage?.src }
+				allowedTypes={ ALLOWED_MEDIA_TYPES }
+				accept="image/*"
+				onSelect={ onSelectImage }
+				onError={ onUploadError }
+				// A fallback is not a featured image, so there is nothing to reset.
+				onReset={ media ? onResetImage : undefined }
+				name={
+					featuredImage || temporaryURL
+						? __( 'Replace' )
+						: setFeaturedImageLabel
+				}
+			/>
+		</BlockControls>
+	);
+
+	const mediaInspectorPanel = canSetFeaturedImage && isSelected && (
+		<InspectorControls key="media-inspector-panel" group="content">
+			<ToolsPanel
+				label={ __( 'Media' ) }
+				resetAll={ onResetImage }
+				dropdownMenuProps={ dropdownMenuProps }
+			>
+				<ToolsPanelItem
+					label={ __( 'Featured image' ) }
+					hasValue={ () => !! featuredImage }
+					onDeselect={ onResetImage }
+					isShownByDefault
+				>
+					<MediaControl
+						mediaId={ featuredImage }
+						mediaUrl={ mediaUrl }
+						filename={
+							media?.source_url
+								? getFilename( media.source_url )
+								: undefined
+						}
+						allowedTypes={ ALLOWED_MEDIA_TYPES }
+						onSelect={ onSelectImage }
+						onError={ onUploadError }
+						onReset={ onResetImage }
+						isUploading={ !! temporaryURL }
+						emptyLabel={ setFeaturedImageLabel }
+					/>
+				</ToolsPanelItem>
+			</ToolsPanel>
+		</InspectorControls>
+	);
 
 	const controls = blockEditingMode === 'default' && (
 		<>
@@ -497,7 +573,6 @@ export default function PostFeaturedImageEdit( {
 		);
 	}
 
-	const label = __( 'Add a featured image' );
 	const imageStyles: CSSProperties = {
 		...borderProps.style,
 		...shadowProps.style,
@@ -534,7 +609,7 @@ export default function PostFeaturedImageEdit( {
 							__next40pxDefaultSize
 							icon={ upload }
 							variant="primary"
-							label={ label }
+							label={ setFeaturedImageLabel }
 							showTooltip
 							tooltipPosition="top center"
 							onClick={ () => {
@@ -578,21 +653,9 @@ export default function PostFeaturedImageEdit( {
 	 */
 	return (
 		<>
+			{ mediaToolbar }
+			{ mediaInspectorPanel }
 			{ ! temporaryURL && controls }
-			{ ( !! media || !! fallbackImage ) && ! isDescendentOfQueryLoop && (
-				<BlockControls group="other">
-					<MediaReplaceFlow
-						mediaId={ featuredImage }
-						mediaURL={ mediaUrl || fallbackImage?.src }
-						allowedTypes={ ALLOWED_MEDIA_TYPES }
-						accept="image/*"
-						onSelect={ onSelectImage }
-						onError={ onUploadError }
-						// A fallback is not a featured image, so there is nothing to reset.
-						onReset={ media ? onResetImage : undefined }
-					/>
-				</BlockControls>
-			) }
 			<figure { ...blockProps }>
 				{ /* Wrap the image in an <a> to pick up the theme's inherited link styles. Never wrap the placeholder, since its buttons must not sit inside an anchor. */ }
 				{ !! isLink &&

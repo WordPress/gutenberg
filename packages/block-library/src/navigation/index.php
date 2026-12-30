@@ -119,6 +119,7 @@ class WP_Navigation_Block_Renderer {
 		'core/site-title',
 		'core/site-logo',
 		'core/social-links',
+		'core/loginout',
 	);
 
 	/**
@@ -219,9 +220,9 @@ class WP_Navigation_Block_Renderer {
 		 * Filter the list of blocks that need a list item wrapper.
 		 *
 		 * Affords the ability to customize which blocks need a list item wrapper when rendered
-		 * within a core/navigation block.
+		 * within a core/navigation or core/navigation-submenu block.
 		 * This is useful for blocks that are not list items but should be wrapped in a list
-		 * item when used as a child of a navigation block.
+		 * item when used as a child of a navigation or navigation submenu block.
 		 *
 		 * @since 6.5.0
 		 *
@@ -235,16 +236,34 @@ class WP_Navigation_Block_Renderer {
 	/**
 	 * Returns the markup for a single inner block.
 	 *
+	 * Also used by the Navigation Submenu block for its inner blocks.
+	 *
 	 * @since 6.5.0
+	 * @since 7.x.0 Made public.
 	 *
 	 * @param WP_Block $inner_block The inner block.
 	 * @return string Returns the markup for a single inner block.
 	 */
-	private static function get_markup_for_inner_block( $inner_block ) {
+	public static function get_markup_for_inner_block( $inner_block ) {
 		$inner_block_content = $inner_block->render();
 		if ( ! empty( $inner_block_content ) ) {
 			if ( self::does_block_need_a_list_item_wrapper( $inner_block ) ) {
-				return '<li class="wp-block-navigation-item">' . $inner_block_content . '</li>';
+				// Block visibility hides a block on a viewport with a class on
+				// the block's own element. Copy it to the list item so a hidden
+				// block doesn't leave an empty list item behind.
+				$classes   = array( 'wp-block-navigation-item' );
+				$processor = new WP_HTML_Tag_Processor( $inner_block_content );
+				if ( $processor->next_tag() ) {
+					foreach ( $processor->class_list() as $class_name ) {
+						// Keep the `wp-block-hidden-` prefix in sync with
+						// lib/block-supports/block-visibility.php.
+						if ( str_starts_with( $class_name, 'wp-block-hidden-' ) ) {
+							$classes[] = $class_name;
+						}
+					}
+				}
+
+				return '<li class="' . esc_attr( implode( ' ', $classes ) ) . '">' . $inner_block_content . '</li>';
 			}
 		}
 
@@ -346,9 +365,9 @@ class WP_Navigation_Block_Renderer {
 			return new WP_Block_List( array(), $attributes );
 		}
 
-		// Only published posts are valid. If this is changed then a corresponding change
+		// Only published navigation posts are valid. If this is changed then a corresponding change
 		// must also be implemented in `use-navigation-menu.js`.
-		if ( 'publish' === $navigation_post->post_status ) {
+		if ( 'wp_navigation' === $navigation_post->post_type && 'publish' === $navigation_post->post_status ) {
 			$parsed_blocks = parse_blocks( $navigation_post->post_content );
 
 			// 'parse_blocks' includes a null block with '\n\n' as the content when
@@ -620,9 +639,9 @@ class WP_Navigation_Block_Renderer {
 				return $navigation_name;
 			}
 
-			// Only published posts are valid. If this is changed then a corresponding change
+			// Only published navigation posts are valid. If this is changed then a corresponding change
 			// must also be implemented in `use-navigation-menu.js`.
-			if ( 'publish' === $navigation_post->post_status ) {
+			if ( 'wp_navigation' === $navigation_post->post_type && 'publish' === $navigation_post->post_status ) {
 				return $navigation_post->post_title;
 			}
 		}
@@ -682,7 +701,10 @@ class WP_Navigation_Block_Renderer {
 		$is_responsive_menu = self::is_responsive( $attributes );
 
 		// Manually add block support text decoration as CSS class.
-		$text_decoration       = $attributes['style']['typography']['textDecoration'] ?? null;
+		$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
+		if ( ! is_string( $text_decoration ) ) {
+			$text_decoration = '';
+		}
 		$text_decoration_class = sprintf( 'has-text-decoration-%s', $text_decoration );
 
 		$classes = array_merge(
@@ -1894,7 +1916,7 @@ function block_core_navigation_typographic_presets_backcompatibility( $parsed_bl
 			'textTransform'  => 'var:preset|text-transform|',
 		);
 		foreach ( $attribute_to_prefix_map as $style_attribute => $prefix ) {
-			if ( ! empty( $parsed_block['attrs']['style']['typography'][ $style_attribute ] ) ) {
+			if ( is_string( $parsed_block['attrs']['style']['typography'][ $style_attribute ] ?? null ) ) {
 				$prefix_len      = strlen( $prefix );
 				$attribute_value = &$parsed_block['attrs']['style']['typography'][ $style_attribute ];
 				if ( 0 === strncmp( $attribute_value, $prefix, $prefix_len ) ) {

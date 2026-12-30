@@ -3,9 +3,9 @@ import { __ } from '@wordpress/i18n';
 
 // These error codes are defined in the sync package:
 // packages/sync/src/errors.ts
-export const AUTHENTICATION_FAILED = 'authentication-failed';
-export const CONNECTION_EXPIRED = 'connection-expired';
-export const CONNECTION_LIMIT_EXCEEDED = 'connection-limit-exceeded';
+const AUTHENTICATION_FAILED = 'authentication-failed';
+const CONNECTION_EXPIRED = 'connection-expired';
+const CONNECTION_LIMIT_EXCEEDED = 'connection-limit-exceeded';
 export const DOCUMENT_SIZE_LIMIT_EXCEEDED = 'document-size-limit-exceeded';
 export const PROTOCOL_MISMATCH = 'protocol-mismatch';
 export const UNKNOWN_ERROR = 'unknown-error';

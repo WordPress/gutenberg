@@ -121,12 +121,9 @@ function useGradient( {
 	);
 
 	const gradientClass = __experimentalGetGradientClass( gradient );
-	let gradientValue;
-	if ( gradient ) {
-		gradientValue = getGradientValueBySlug( allGradients, gradient );
-	} else {
-		gradientValue = customGradient;
-	}
+	const gradientValue = gradient
+		? getGradientValueBySlug( allGradients, gradient )
+		: customGradient;
 	return { gradientClass, gradientValue, setGradient };
 }
 

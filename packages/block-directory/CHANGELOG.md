@@ -4,6 +4,12 @@
 
 ### Enhancements
 
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for the block titles in the pre-publish panel ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+## 6.4.0 (2026-12-16)
+
+### Enhancements
+
 -   Add TypeScript type declarations (`build-types`) to package exports ([#88168](https://github.com/WordPress/gutenberg/pull/88168)).
 
 ## 6.3.0 (2026-12-02)

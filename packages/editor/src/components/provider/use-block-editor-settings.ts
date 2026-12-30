@@ -183,6 +183,7 @@ function useBlockEditorSettings(
 		pageForPosts,
 		restBlockPatternCategories,
 		sectionRootClientId,
+		showBlockBoundaries,
 		deviceType,
 		isNavigationOverlayContext,
 		isRevisionsMode,
@@ -267,6 +268,7 @@ function useBlockEditorSettings(
 						{ _links?: Record< string, unknown > } | undefined
 				 )?._links?.hasOwnProperty( 'wp:action-unfiltered-html' ),
 				focusMode: get( 'core', 'focusMode' ),
+				showBlockBoundaries: get( 'core', 'showBlockBoundaries' ),
 				hasFixedToolbar:
 					get( 'core', 'fixedToolbar' ) || ! isLargeViewport,
 				hiddenBlockTypes: get( 'core', 'hiddenBlockTypes' ),
@@ -366,7 +368,9 @@ function useBlockEditorSettings(
 					),
 				} );
 			}
-			return saveEntityRecord( 'postType', 'page', options );
+			return saveEntityRecord( 'postType', 'page', options, {
+				throwOnError: true,
+			} );
 		},
 		[ saveEntityRecord, userCanCreatePages ]
 	);
@@ -416,6 +420,7 @@ function useBlockEditorSettings(
 			allowedBlockTypes,
 			allowRightClickOverrides,
 			focusMode,
+			showBlockBoundaries,
 			hasFixedToolbar,
 			isDistractionFree,
 			keepCaretInsideBlock,
@@ -522,6 +527,7 @@ function useBlockEditorSettings(
 		allowedBlockTypes,
 		allowRightClickOverrides,
 		focusMode,
+		showBlockBoundaries,
 		hasFixedToolbar,
 		isDistractionFree,
 		keepCaretInsideBlock,
