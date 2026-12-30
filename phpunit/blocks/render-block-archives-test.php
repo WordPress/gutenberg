@@ -29,17 +29,13 @@ class Render_Block_Archives_Test extends WP_UnitTestCase {
 	 * @return string The rendered block.
 	 */
 	private function render_dropdown( $attributes = array() ) {
-		return gutenberg_render_block_core_archives(
-			array_merge(
-				array(
-					'displayAsDropdown' => true,
-					'showLabel'         => true,
-					'showPostCounts'    => false,
-					'type'              => 'monthly',
-				),
-				$attributes
+		$block = new WP_Block(
+			array(
+				'blockName' => 'core/archives',
+				'attrs'     => array_merge( array( 'displayAsDropdown' => true ), $attributes ),
 			)
 		);
+		return $block->render();
 	}
 
 	/**
@@ -54,35 +50,31 @@ class Render_Block_Archives_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that the dropdown label defaults to "Archives".
+	 * Test the text of the dropdown label.
+	 *
+	 * @dataProvider data_label
+	 *
+	 * @param array  $attributes Block attributes.
+	 * @param string $expected   The expected inner HTML of the label.
 	 */
-	public function test_render_block_core_archives_default_label() {
-		$this->assertSame( 'Archives', $this->get_label_html( $this->render_dropdown() ) );
+	public function test_render_block_core_archives_label( $attributes, $expected ) {
+		$this->assertSame( $expected, $this->get_label_html( $this->render_dropdown( $attributes ) ) );
 	}
 
 	/**
-	 * Test that a custom label is rendered, keeping its formatting.
+	 * Data provider for test_render_block_core_archives_label().
+	 *
+	 * @return array[]
 	 */
-	public function test_render_block_core_archives_custom_label() {
-		$this->assertSame( 'Browse <strong>by month</strong>', $this->get_label_html( $this->render_dropdown( array( 'label' => 'Browse <strong>by month</strong>' ) ) ) );
-	}
-
-	/**
-	 * Test that markup not allowed in post content is removed from the label.
-	 */
-	public function test_render_block_core_archives_label_is_sanitized() {
-		$label_html = $this->get_label_html( $this->render_dropdown( array( 'label' => 'Past posts<script>alert(1)</script>' ) ) );
-		$this->assertStringNotContainsString( '<script', $label_html );
-		$this->assertStringStartsWith( 'Past posts', $label_html );
-	}
-
-	/**
-	 * Test that an empty or invalid label falls back to the default.
-	 */
-	public function test_render_block_core_archives_invalid_label() {
-		$this->assertSame( 'Archives', $this->get_label_html( $this->render_dropdown( array( 'label' => '' ) ) ) );
-		$this->assertSame( 'Archives', $this->get_label_html( $this->render_dropdown( array( 'label' => '   ' ) ) ) );
-		$this->assertSame( 'Archives', $this->get_label_html( $this->render_dropdown( array( 'label' => array( 'Past posts' ) ) ) ) );
+	public function data_label() {
+		return array(
+			'default'    => array( array(), 'Archives' ),
+			'custom'     => array( array( 'label' => 'Browse <strong>by month</strong>' ), 'Browse <strong>by month</strong>' ),
+			'sanitized'  => array( array( 'label' => 'Past <em onclick="alert(1)">posts</em>' ), 'Past <em>posts</em>' ),
+			'empty'      => array( array( 'label' => '' ), 'Archives' ),
+			'whitespace' => array( array( 'label' => '   ' ), 'Archives' ),
+			'non-string' => array( array( 'label' => array( 'Past posts' ) ), 'Archives' ),
+		);
 	}
 
 	/**

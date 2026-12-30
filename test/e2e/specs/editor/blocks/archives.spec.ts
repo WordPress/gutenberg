@@ -65,6 +65,53 @@ test.describe( 'Archives', () => {
 		] );
 	} );
 
+	test( 'keeps the dropdown inert while the label is editable', async ( {
+		admin,
+		editor,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/archives',
+			attributes: { displayAsDropdown: true },
+		} );
+
+		const block = editor.canvas.getByRole( 'document', {
+			name: 'Block: Archives',
+		} );
+		await expect(
+			block.getByRole( 'textbox', { name: 'Label text' } )
+		).toBeEditable();
+		await expect( block.locator( 'select' ) ).toHaveAttribute(
+			'inert',
+			'true'
+		);
+	} );
+
+	test( 'does not save a cleared label', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/archives',
+			attributes: { displayAsDropdown: true, label: 'Past posts' },
+		} );
+
+		const label = editor.canvas.getByRole( 'textbox', {
+			name: 'Label text',
+		} );
+		await expect( label ).toHaveText( 'Past posts' );
+		await label.click();
+		await pageUtils.pressKeys( 'primary+a' );
+		await page.keyboard.press( 'Backspace' );
+
+		await expect
+			.poll( editor.getEditedPostContent )
+			.toBe( '<!-- wp:archives {"displayAsDropdown":true} /-->' );
+	} );
+
 	test( 'does not show the editable label when it is hidden', async ( {
 		admin,
 		editor,
