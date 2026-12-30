@@ -74,6 +74,8 @@ import { notifyEditRefused } from './refuse-edit';
  * @param nextAttributes Attributes the block is trying to set.
  * @param prevAttributes The block's current attributes.
  * @return The attribute with its value before and after, or null.
+ *         An attribute that already has a proposal is passed over: the block
+ *         shows the proposal, so the edit is to that and not to the live value.
  */
 function findRichTextEdit(
 	blockName: string,
@@ -82,12 +84,15 @@ function findRichTextEdit(
 ): { attributeKey: string; prevContent: any; nextContent: any } | null {
 	const definitions: Record< string, any > | undefined =
 		getBlockType( blockName )?.attributes;
+	const proposal =
+		displayedProposal( readSuggestionMarker( prevAttributes ) ) ?? {};
 	for ( const attributeKey of Object.keys( nextAttributes ?? {} ) ) {
 		const definition = definitions?.[ attributeKey ];
 		if (
-			attributeKey !== 'content' &&
-			definition?.type !== 'rich-text' &&
-			definition?.source !== 'rich-text'
+			Object.hasOwn( proposal, attributeKey ) ||
+			( attributeKey !== 'content' &&
+				definition?.type !== 'rich-text' &&
+				definition?.source !== 'rich-text' )
 		) {
 			continue;
 		}
@@ -103,6 +108,8 @@ function findRichTextEdit(
 	}
 	return null;
 }
+
+type RichTextEdit = NonNullable< ReturnType< typeof findRichTextEdit > >;
 
 /**
  * Would turning this edit into a proposal hide a marker that is currently
@@ -248,19 +255,7 @@ function SuggestingBlockEdit( {
 	// registered (isolated unit tests) it returns false and the edit falls
 	// through to the overlay path.
 	const maybeHandleFormatEdit = useCallback(
-		(
-			nextAttributes: Record< string, any >,
-			prevAttributes: Record< string, any > | null | undefined
-		) => {
-			const edit = findRichTextEdit(
-				name,
-				nextAttributes,
-				prevAttributes
-			);
-			if ( ! edit ) {
-				return false;
-			}
-			const { attributeKey, prevContent, nextContent } = edit;
+		( { attributeKey, prevContent, nextContent }: RichTextEdit ) => {
 			// `authorId` lets the planner recognise the suggester's own
 			// pending `format` marker on the run and extend it instead of
 			// opening a second suggestion over the same words.
@@ -298,19 +293,7 @@ function SuggestingBlockEdit( {
 	// handler registered (isolated unit tests) `requestContentSuggestion` returns
 	// false and the edit falls through.
 	const maybeHandleContentEdit = useCallback(
-		(
-			nextAttributes: Record< string, any >,
-			prevAttributes: Record< string, any > | null | undefined
-		) => {
-			const edit = findRichTextEdit(
-				name,
-				nextAttributes,
-				prevAttributes
-			);
-			if ( ! edit ) {
-				return false;
-			}
-			const { attributeKey, prevContent, nextContent } = edit;
+		( { attributeKey, prevContent, nextContent }: RichTextEdit ) => {
 			const plan = planEditMarkers( prevContent, nextContent, {
 				authorId,
 			} );
@@ -388,24 +371,47 @@ function SuggestingBlockEdit( {
 			}
 			// An updater function builds on what the block sees now, overlay
 			// included, so resolve it before any handler inspects the edit.
-			const updates =
+			let updates =
 				typeof nextAttributes === 'function'
 					? nextAttributes( mergedAttributesRef.current )
 					: nextAttributes;
-			// A formatting-only change becomes a live `format` marker rather
-			// than a proposal; everything else (text edits, primitive
-			// attribute changes) still routes to the proposal below.
-			// The block-editor store holds the live value RichText renders (a
-			// format-suggestion block keeps no proposal), so the block's
-			// current attributes are the "before" side of the format diff.
-			if ( maybeHandleFormatEdit( updates, attributesRef.current ) ) {
-				return;
-			}
-			// A text edit that surfaced as a fresh `content` value (not caught
-			// by the typing/deletion keyboards) becomes inline markers too, so
-			// it never reaches the proposal path.
-			if ( maybeHandleContentEdit( updates, attributesRef.current ) ) {
-				return;
+			/*
+			 * A change to rich text becomes inline markers: a `format` marker
+			 * for formatting alone, and for a text edit that surfaced as a
+			 * fresh value (not caught by the typing/deletion keyboards) the
+			 * reconciler's. The block-editor store holds the live value
+			 * RichText renders, so the block's current attributes are the
+			 * "before" side. A handler takes one attribute, so whatever else
+			 * the update changes carries on below.
+			 */
+			let edit;
+			while (
+				( edit = findRichTextEdit(
+					name,
+					updates,
+					attributesRef.current
+				) )
+			) {
+				if (
+					! maybeHandleFormatEdit( edit ) &&
+					! maybeHandleContentEdit( edit )
+				) {
+					break;
+				}
+				const { attributeKey } = edit;
+				updates = Object.fromEntries(
+					Object.entries( updates ).filter(
+						( [ key, value ] ) =>
+							key !== attributeKey &&
+							! shallowAttributeEquals(
+								value,
+								mergedAttributesRef.current[ key ]
+							)
+					)
+				);
+				if ( ! Object.keys( updates ).length ) {
+					return;
+				}
 			}
 			/*
 			 * Last stop before the proposal: an edit that would bury a live
@@ -447,6 +453,7 @@ function SuggestingBlockEdit( {
 		},
 		[
 			clientId,
+			name,
 			authorId,
 			noteHistoryCapture,
 			maybeHandleFormatEdit,

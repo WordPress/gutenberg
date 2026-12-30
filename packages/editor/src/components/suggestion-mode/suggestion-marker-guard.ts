@@ -15,7 +15,7 @@
  * not an edit: it bypasses Suggestion mode's interceptor and stays off the
  * undo stack.
  */
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { useRegistry, useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import {
@@ -59,7 +59,21 @@ export default function SuggestionMarkerGuard() {
 		collaboratorsRef.current = collaborators;
 	}, [ collaborators ] );
 
+	/*
+	 * The hook above reads who else is here in an effect, so its first answer
+	 * is empty either way. Wait for the render after it: electing a writer
+	 * from that answer makes every tab the only one.
+	 */
+	const [ readyPostId, setReadyPostId ] = useState< number | null >();
 	useEffect( () => {
+		setReadyPostId( postId );
+	}, [ postId ] );
+	const isReady = readyPostId === postId;
+
+	useEffect( () => {
+		if ( ! isReady ) {
+			return;
+		}
 		const blockEditor = registry.select( blockEditorStore );
 		let lastVersion: object | null = null;
 		// The last value seen per block attribute, for the id comparison.
@@ -69,11 +83,8 @@ export default function SuggestionMarkerGuard() {
 		// Values already checked, including the guard's own corrections.
 		const checked = new WeakSet< RichTextData >();
 
-		const isPending = ( id: string ) =>
-			!! store.getSuggestion( Number( id ) )?.awaitingDecision;
-
-		// Slots holding an id whose note is still being looked up, with the
-		// value they held before it arrived, to check again once it is.
+		// Slots whose check had to ask about a note still being looked up, with
+		// the value they held before the change, to check again once it is.
 		const awaiting = new Map< string, RichTextData | undefined >();
 		const rechecking = new Map< string, RichTextData | undefined >();
 		let lookingUp = false;
@@ -94,6 +105,15 @@ export default function SuggestionMarkerGuard() {
 				return false;
 			}
 			return foreign;
+		};
+
+		const isPending = ( id: string ) => {
+			const note = store.getSuggestion( Number( id ) );
+			// Not loaded yet, which is not the same as not pending.
+			if ( ! note ) {
+				isForeign( id );
+			}
+			return !! note?.awaitingDecision;
 		};
 
 		/*
@@ -162,7 +182,16 @@ export default function SuggestionMarkerGuard() {
 						{ isPending, isForeign, userId: userId() }
 					);
 					if ( lookingUp ) {
-						awaiting.set( slot, before );
+						/*
+						 * A slot already waiting keeps the value from before
+						 * its first change, as long as it can still be
+						 * compared with.
+						 */
+						const waiting = awaiting.get( slot );
+						awaiting.set(
+							slot,
+							waiting?.text === value.text ? waiting : before
+						);
 					}
 					if ( ! guarded ) {
 						continue;
@@ -209,7 +238,7 @@ export default function SuggestionMarkerGuard() {
 			unsubscribeBlocks();
 			unsubscribeCore();
 		};
-	}, [ registry, store, requestInterceptorBypass ] );
+	}, [ registry, store, requestInterceptorBypass, isReady ] );
 
 	return null;
 }

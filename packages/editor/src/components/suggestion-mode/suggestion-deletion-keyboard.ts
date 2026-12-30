@@ -24,7 +24,7 @@ import {
 import type { EditRefusal } from '../inline-suggestions';
 import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 import {
-	canHoldMarkers,
+	canMarkAttribute,
 	getCandidateDocuments,
 	isEventTargetSelectedRichText,
 	refuseForeignBlockInput,
@@ -84,6 +84,24 @@ export function sliceValueToHTML(
 			slice( record as any, start, end ) as any
 		).toHTMLString()
 	);
+}
+
+/**
+ * The `beforeinput` inputType a Backspace or Delete `keydown` leads to.
+ *
+ * @param event Keydown event.
+ * @return The inputType.
+ */
+function deleteInputType( event: KeyboardEvent ): string {
+	let unit = 'Content';
+	if ( event.metaKey ) {
+		unit = 'SoftLine';
+	} else if ( event.altKey || event.ctrlKey ) {
+		unit = 'Word';
+	}
+	return `delete${ unit }${
+		event.key === 'Backspace' ? 'Backward' : 'Forward'
+	}`;
 }
 
 /**
@@ -490,8 +508,11 @@ export default function SuggestionDeletionKeyboard() {
 	const { updateBlockAttributes, selectionChange } =
 		useDispatch( blockEditorStore );
 	const { createSuggestion } = useSuggestionsProvider();
-	const { requestInterceptorBypass, isDeferredInsertion } =
-		useSuggestionSession();
+	const {
+		requestInterceptorBypass,
+		isDeferredInsertion,
+		deleteUnwrittenText,
+	} = useSuggestionSession();
 	const registry = useRegistry();
 	const cleanupAbandonedNotes = useAbandonedNoteCleanup();
 
@@ -647,11 +668,17 @@ export default function SuggestionDeletionKeyboard() {
 					unlock(
 						registry.select( STORE_NAME )
 					).getEditorIntent() === EDITOR_INTENT_SUGGEST;
+				const value = getBlockAttributes( clientId )?.[ attributeKey ];
 				const stillValid =
 					stillSuggesting &&
-					isDeletionTargetUnchanged(
-						textBefore,
-						getBlockAttributes( clientId )?.[ attributeKey ]
+					isDeletionTargetUnchanged( textBefore, value ) &&
+					// A repeat of the same delete can have marked the range
+					// meanwhile, which leaves the text as it was.
+					! deletionRefusal(
+						readValueMetrics( value ).formats,
+						start,
+						end,
+						authorToken
 					);
 				if ( id && stillValid ) {
 					writeDeletion( clientId, attributeKey, id, start, end );
@@ -669,6 +696,7 @@ export default function SuggestionDeletionKeyboard() {
 			resetRun,
 			registry,
 			cleanupAbandonedNotes,
+			authorToken,
 		]
 	);
 
@@ -930,6 +958,9 @@ export default function SuggestionDeletionKeyboard() {
 				resetRun();
 				return;
 			}
+			if ( deleteUnwrittenText( event, event.inputType ) ) {
+				return;
+			}
 			if (
 				refuseForeignBlockInput( event, registry, getSelectionStart() )
 			) {
@@ -997,7 +1028,12 @@ export default function SuggestionDeletionKeyboard() {
 			const start = domRange ? domRange.start : anchor.start;
 			const end = domRange ? domRange.end : anchor.end;
 			const value = getBlockAttributes( clientId )?.[ attributeKey ];
-			if ( ! canHoldMarkers( value ) ) {
+			if (
+				! canMarkAttribute(
+					getBlockAttributes( clientId ),
+					attributeKey
+				)
+			) {
 				resetRun();
 				return;
 			}
@@ -1176,6 +1212,7 @@ export default function SuggestionDeletionKeyboard() {
 			deleteSelection,
 			deleteAcrossOwnSelection,
 			deleteCharacter,
+			deleteUnwrittenText,
 			refuseDeletion,
 			registry,
 			resetRun,
@@ -1213,6 +1250,14 @@ export default function SuggestionDeletionKeyboard() {
 			if (
 				( event.key !== 'Backspace' && event.key !== 'Delete' ) ||
 				! isEventTargetSelectedRichText( event, getSelectionStart() )
+			) {
+				return;
+			}
+			// Rich text also merges blocks on `keydown`, at a caret that text
+			// typed a moment ago has not moved yet.
+			if (
+				! event.isComposing &&
+				deleteUnwrittenText( event, deleteInputType( event ) )
 			) {
 				return;
 			}
@@ -1254,6 +1299,7 @@ export default function SuggestionDeletionKeyboard() {
 			authorId,
 			isDeferredInsertion,
 			deleteAcrossOwnSelection,
+			deleteUnwrittenText,
 			registry,
 		]
 	);
@@ -1317,7 +1363,10 @@ export default function SuggestionDeletionKeyboard() {
 			const value = getBlockAttributes( clientId )?.[ attributeKey ];
 			// A block the post does not own still takes the copy-only path.
 			if (
-				! canHoldMarkers( value ) &&
+				! canMarkAttribute(
+					getBlockAttributes( clientId ),
+					attributeKey
+				) &&
 				isBlockOwnedByCurrentPost( registry, clientId )
 			) {
 				resetRun();

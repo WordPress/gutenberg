@@ -71,6 +71,14 @@ describe( 'hasSuggestionMarkers', () => {
 		).toBe( true );
 	} );
 
+	it( 'detects an attribute suggestion as the save pass stores it', () => {
+		expect(
+			hasSuggestionMarkers(
+				'<!-- wp:heading {"level":2,"metadata":{"suggestion":{"type":"pending-attributes","commentId":12,"run":0}}} -->\n<h2 class="wp-block-heading">T</h2>\n<!-- /wp:heading -->'
+			)
+		).toBe( true );
+	} );
+
 	it( 'detects an inline anchor the save pass has emptied', () => {
 		expect(
 			hasSuggestionMarkers(

@@ -51,6 +51,10 @@ class Tests_Suggestion_Attribute_Operations extends WP_Test_REST_TestCase {
 				return array( 'gutenberg-suggestion-mode' => true );
 			}
 		);
+		// On multisite only a super admin may post unfiltered HTML.
+		if ( is_multisite() ) {
+			grant_super_admin( self::$editor_id );
+		}
 		wp_create_initial_comment_meta();
 		gutenberg_register_suggestion_meta();
 		register_block_type(

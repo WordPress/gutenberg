@@ -34,6 +34,28 @@ vi.hoisted( () => {
 	globalThis.wpVitest.mockMatchMedia();
 } );
 
+// The sessions `useActiveCollaborators` finds, if any.
+const { sessions } = vi.hoisted( () => ( {
+	sessions: { current: null as any[] | null },
+} ) );
+
+vi.mock(
+	import( '../../../../../core-data/src/sync' ),
+	async ( importOriginal ) => ( {
+		...( await importOriginal() ),
+		getSyncManager: () =>
+			sessions.current
+				? ( {
+						getAwareness: () => ( {
+							setUp() {},
+							getCurrentState: () => sessions.current,
+							onStateChange: () => () => {},
+						} ),
+					} as any )
+				: undefined,
+	} )
+);
+
 const BLOCK = 'core/test-guard-paragraph';
 
 const mark = ( id: number, inner: string ) =>
@@ -197,6 +219,66 @@ describe( 'SuggestionMarkerGuard', () => {
 		expect(
 			attributesOf( registry, block.clientId ).content.toHTMLString()
 		).toBe( merged );
+	} );
+
+	it( 'leaves the first correction to an older tab of the same user', async () => {
+		const session = ( clientId: number, isMe: boolean ) => ( {
+			clientId,
+			isMe,
+			isConnected: true,
+			collaboratorInfo: {
+				id: 21,
+				name: 'Reviewer',
+				slug: 'reviewer',
+				avatar_urls: {},
+				browserType: 'Chrome',
+				enteredAt: isMe ? 2 : 1,
+			},
+		} );
+		sessions.current = [ session( 1, false ), session( 2, true ) ];
+		try {
+			const { writes } = setup(
+				`a${ mark( 21, `b${ mark( 20, 'cd' ) }` ) }e`,
+				{ notes: true, userId: 21 }
+			);
+			expect( writes ).not.toHaveBeenCalled();
+		} finally {
+			sessions.current = null;
+		}
+	} );
+
+	it( 'restores a swapped marker once its note loads as pending', async () => {
+		const { registry, block, content } = setup( `a${ mark( 20, 'bc' ) }`, {
+			notes: true,
+			userId: 20,
+		} );
+		const pending = ( id: number ) => ( {
+			note: {
+				id,
+				post: 10,
+				type: 'note',
+				parent: 0,
+				author: id,
+				status: 'hold',
+				meta: { _wp_suggestion_status: 'pending' },
+			},
+		} );
+		await act( async () => {
+			registry.dispatch( 'core' ).set( { 21: pending( 21 ) } );
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( block.clientId, {
+					content: RichTextData.fromHTMLString(
+						`a${ mark( 21, 'bc' ) }`
+					),
+				} );
+		} );
+		expect( findSuggestionText( content(), 20 ) ).toBe( '' );
+
+		await act( async () => {
+			registry.dispatch( 'core' ).set( { 20: pending( 20 ) } );
+		} );
+		expect( findSuggestionText( content(), 20 ) ).toBe( 'bc' );
 	} );
 
 	it( 'drops a peer marker once the server says its note does not exist', async () => {

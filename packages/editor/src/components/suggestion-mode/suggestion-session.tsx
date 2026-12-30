@@ -69,6 +69,12 @@ export interface StructuralCapture {
  */
 type SuggestionRequestHandler = ( request: any ) => unknown;
 
+/**
+ * Handler offered a delete before it reaches the content, for text that was
+ * typed but is not in the content yet. Returns whether it took the delete.
+ */
+type UnwrittenTextHandler = ( event: any, inputType: string ) => boolean;
+
 export interface SuggestionSessionActions {
 	requestInterceptorBypass: (
 		clientId: string,
@@ -81,6 +87,10 @@ export interface SuggestionSessionActions {
 	requestFormatSuggestion: ( request: any ) => boolean;
 	registerContentHandler: ( handler: SuggestionRequestHandler ) => () => void;
 	requestContentSuggestion: ( request: any ) => boolean;
+	registerUnwrittenTextHandler: (
+		handler: UnwrittenTextHandler
+	) => () => void;
+	deleteUnwrittenText: UnwrittenTextHandler;
 	enqueueSuggestionWrite: (
 		clientId: string,
 		task: () => unknown
@@ -113,6 +123,8 @@ const DEFAULT_ACTIONS: SuggestionSessionActions = {
 	requestFormatSuggestion: () => false,
 	registerContentHandler: () => () => {},
 	requestContentSuggestion: () => false,
+	registerUnwrittenTextHandler: () => () => {},
+	deleteUnwrittenText: () => false,
 	// Standalone default (no provider mounted): run the task immediately.
 	enqueueSuggestionWrite: ( _clientId, task ) => Promise.resolve( task() ),
 	markDeferredInsertion: () => {},
@@ -310,6 +322,30 @@ export function SuggestionSessionProvider( {
 		return handler( request ) !== false;
 	}, [] );
 
+	// Single slot for the text the addition keyboard holds while its note is
+	// being created. The deletion keyboard has to offer a delete here first.
+	const unwrittenTextHandlerRef = useRef< UnwrittenTextHandler | null >(
+		null
+	);
+
+	const registerUnwrittenTextHandler = useCallback(
+		( handler: UnwrittenTextHandler ) => {
+			unwrittenTextHandlerRef.current = handler;
+			return () => {
+				if ( unwrittenTextHandlerRef.current === handler ) {
+					unwrittenTextHandlerRef.current = null;
+				}
+			};
+		},
+		[]
+	);
+
+	const deleteUnwrittenText = useCallback< UnwrittenTextHandler >(
+		( event, inputType ) =>
+			unwrittenTextHandlerRef.current?.( event, inputType ) ?? false,
+		[]
+	);
+
 	/*
 	 * One write queue per editor, shared by the content reconciler and the
 	 * format keyboard so their note-then-marker flights serialize per block
@@ -415,6 +451,8 @@ export function SuggestionSessionProvider( {
 			requestFormatSuggestion,
 			registerContentHandler,
 			requestContentSuggestion,
+			registerUnwrittenTextHandler,
+			deleteUnwrittenText,
 			enqueueSuggestionWrite,
 			markDeferredInsertion,
 			unmarkDeferredInsertion,
@@ -437,6 +475,8 @@ export function SuggestionSessionProvider( {
 			requestFormatSuggestion,
 			registerContentHandler,
 			requestContentSuggestion,
+			registerUnwrittenTextHandler,
+			deleteUnwrittenText,
 			enqueueSuggestionWrite,
 			markDeferredInsertion,
 			unmarkDeferredInsertion,
