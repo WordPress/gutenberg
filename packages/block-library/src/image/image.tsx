@@ -52,7 +52,7 @@ import { getBlockBindingsSource, switchToBlockType } from '@wordpress/blocks';
 import { crop, overlayText, upload, chevronDown } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as coreStore } from '@wordpress/core-data';
-import type { CSSProperties, Ref, SyntheticEvent } from 'react';
+import type { CSSProperties, ReactNode, Ref, SyntheticEvent } from 'react';
 import { unlock } from '../lock-unlock';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import { isExternalImage } from './edit';
@@ -101,6 +101,7 @@ const {
 	ResolutionTool,
 	mediaEditKey,
 	mediaSideloadFromUrlKey,
+	useIsInFixedGridCell,
 } = unlock( blockEditorPrivateApis );
 
 const scaleOptions = [
@@ -477,6 +478,9 @@ export default function Image( {
 	const [ hasImageErrored, setHasImageErrored ] = useState( false );
 	const hasNonContentControls = blockEditingMode === 'default';
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
+	// In a grid cell with a fixed size, the image fills the cell, cropped as
+	// needed, so only its scale and focal point have an effect.
+	const isInFixedGridCell = useIsInFixedGridCell( clientId );
 	const showDimensionsControls = allowResize && hasNonContentControls;
 	const showCaptionPosition =
 		!! url && hasNonContentControls && ! isDecorative;
@@ -868,9 +872,23 @@ export default function Image( {
 			: undefined;
 	const hasCustomSize = !! customWidth || !! customHeight;
 
-	const dimensionsControl =
-		showDimensionsControls &&
-		( SIZED_LAYOUTS.includes( parentLayoutType! ) ? (
+	let dimensionsControl: ReactNode = null;
+	if ( showDimensionsControls && isInFixedGridCell ) {
+		dimensionsControl = (
+			<DimensionsTool
+				key={ selectedStyleStateKey }
+				panelId={ clientId }
+				value={ { scale: activeScale } }
+				onChange={ ( { scale: newScale }: ImageDimensionsChange ) => {
+					setDimensionAttributes( { scale: newScale } );
+				} }
+				defaultScale="cover"
+				scaleOptions={ scaleOptions }
+				tools={ [ 'scale' ] }
+			/>
+		);
+	} else if ( showDimensionsControls ) {
+		dimensionsControl = SIZED_LAYOUTS.includes( parentLayoutType! ) ? (
 			<DimensionsTool
 				key={ selectedStyleStateKey }
 				panelId={ clientId }
@@ -923,7 +941,8 @@ export default function Image( {
 						: [ 'aspectRatio', 'widthHeight', 'scale' ]
 				}
 			/>
-		) );
+		);
+	}
 
 	const resetSettings = () => {
 		setAttributes( {
@@ -1255,32 +1274,39 @@ export default function Image( {
 							) }
 						</ToolsPanelItem>
 					) }
-				{ ! hasSelectedStyleState && url && scale && (
-					<ToolsPanelItem
-						label={ __( 'Focal point' ) }
-						isShownByDefault
-						hasValue={ () => !! focalPoint }
-						onDeselect={ () =>
-							setAttributes( {
-								focalPoint: undefined,
-							} )
-						}
-						panelId={ clientId }
-					>
-						<FocalPointPicker
+				{ ! hasSelectedStyleState &&
+					url &&
+					( scale || isInFixedGridCell ) && (
+						<ToolsPanelItem
 							label={ __( 'Focal point' ) }
-							url={ url }
-							value={ focalPoint! }
-							onDragStart={ imperativeFocalPointPreview }
-							onDrag={ imperativeFocalPointPreview }
-							onChange={ ( newFocalPoint ) =>
+							isShownByDefault
+							hasValue={ () => !! focalPoint }
+							onDeselect={ () =>
 								setAttributes( {
-									focalPoint: newFocalPoint,
+									focalPoint: undefined,
 								} )
 							}
-						/>
-					</ToolsPanelItem>
-				) }
+							panelId={ clientId }
+						>
+							<FocalPointPicker
+								label={ __( 'Focal point' ) }
+								url={ url }
+								value={ focalPoint! }
+								onDragStart={ imperativeFocalPointPreview }
+								onDrag={ imperativeFocalPointPreview }
+								onChange={ ( newFocalPoint ) =>
+									setAttributes( {
+										focalPoint: newFocalPoint,
+										// The focal point only applies to a
+										// scaled image. In a grid cell with a
+										// fixed size, the image already covers
+										// the cell.
+										...( ! scale && { scale: 'cover' } ),
+									} )
+								}
+							/>
+						</ToolsPanelItem>
+					) }
 			</InspectorControls>
 			{ ( showResolution || showCaptionPosition ) && (
 				<InspectorControls
