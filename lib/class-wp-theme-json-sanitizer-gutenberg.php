@@ -339,7 +339,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 	}
 
 	/**
-	 * Removes and reports preset items that are not objects, and preset items with no slug or a slug that is not a string or number.
+	 * Removes and reports preset items that are not objects, and preset items with no slug, an empty slug, or a slug that is not a string or number.
 	 *
 	 * VALID_SETTINGS does not type preset items, but the code that reads them expects `$preset['slug']` to be a string,
 	 * so a numeric slug is turned into a string.
@@ -359,11 +359,11 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 				self::add_diagnostic( 'theme_json_expected_object', array_merge( array( 'settings' ), $path, null === $origin ? array() : array( $origin ), array( $index ) ) );
 				continue;
 			}
-			if ( ! isset( $item['slug'] ) ) {
+			if ( ! isset( $item['slug'] ) || '' === $item['slug'] ) {
 				self::add_diagnostic( 'theme_json_missing_slug', array_merge( array( 'settings' ), $path, null === $origin ? array() : array( $origin ), array( $index ) ) );
 				continue;
 			}
-			if ( ! is_scalar( $item['slug'] ) ) {
+			if ( ! is_scalar( $item['slug'] ) || is_bool( $item['slug'] ) ) {
 				self::add_diagnostic( 'theme_json_expected_scalar', array_merge( array( 'settings' ), $path, null === $origin ? array() : array( $origin ), array( $index, 'slug' ) ) );
 				continue;
 			}

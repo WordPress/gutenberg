@@ -201,6 +201,40 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_missing_slug', array( 'settings', 'border', 'radiusSizes', 0 ) ),
 			),
+			'preset item with an empty slug'             => array(
+				array(
+					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'settings' => array(
+						'border' => array(
+							'radiusSizes' => array(
+								array(
+									'name' => 'Small',
+									'slug' => '',
+									'size' => '4px',
+								),
+							),
+						),
+					),
+				),
+				array( 'theme_json_missing_slug', array( 'settings', 'border', 'radiusSizes', 0 ) ),
+			),
+			'preset item with a boolean slug'            => array(
+				array(
+					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'settings' => array(
+						'border' => array(
+							'radiusSizes' => array(
+								array(
+									'name' => 'Small',
+									'slug' => false,
+									'size' => '4px',
+								),
+							),
+						),
+					),
+				),
+				array( 'theme_json_expected_scalar', array( 'settings', 'border', 'radiusSizes', 0, 'slug' ) ),
+			),
 			'origin-keyed preset item without a slug'    => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
