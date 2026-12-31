@@ -53,12 +53,10 @@ export default function usePostContentForStats() {
 
 	// Each instance contributes its own blocks. Nested pattern references
 	// serialize as comments, so their contents are counted exactly once.
-	return useMemo( () => {
-		if ( ! patterns.length ) {
-			return content;
-		}
-		return [ content, ...patterns.map( __unstableSerializeAndClean ) ].join(
-			'\n'
-		);
-	}, [ content, patterns ] );
+	const patternContent = useMemo(
+		() => patterns.map( __unstableSerializeAndClean ).join( '\n' ),
+		[ patterns ]
+	);
+
+	return patterns.length ? `${ content }\n${ patternContent }` : content;
 }
