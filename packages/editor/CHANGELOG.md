@@ -21,6 +21,7 @@
 -   Start page options: Don't open the "Choose a pattern" modal while a welcome guide is showing. The guide introduces the editor itself, so it now takes precedence, and the pattern modal opens once the guide is dismissed ([#81276](https://github.com/WordPress/gutenberg/pull/81276)).
 -   Post transform panel and start-template modal: Don't crash the Template tab of the sidebar or the "Choose a pattern" modal for a new template when they render before the active theme has loaded ([#88990](https://github.com/WordPress/gutenberg/pull/88990)).
 -   Revisions slider: Point the arrows of the older and newer revisions buttons the right way in right-to-left languages ([#89072](https://github.com/WordPress/gutenberg/pull/89072)).
+-   Style Book: Show the styles set for a block style variation, such as a border on the Image block's Rounded style, when previewing it on the Styles screen ([#89211](https://github.com/WordPress/gutenberg/pull/89211)).
 
 ### Internal
 
