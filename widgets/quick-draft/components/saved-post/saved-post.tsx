@@ -38,7 +38,7 @@ export function SavedPost( {
 							__(
 								'<strong>"%s"</strong> is ready to keep editing.'
 							),
-							postTitle
+							postTitle || __( '(no title)' )
 						),
 						{
 							strong: <strong />,
