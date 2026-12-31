@@ -1773,7 +1773,7 @@ class WP_Theme_JSON_Gutenberg {
 	/**
 	 * Returns whether a character is CSS whitespace.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $char The character to check.
 	 * @return bool Whether the character is a space, tab, line feed, carriage
@@ -1786,7 +1786,7 @@ class WP_Theme_JSON_Gutenberg {
 	/**
 	 * Returns whether a comment starts at the given position.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $css   The CSS to check.
 	 * @param int    $index The position to check.
@@ -1800,7 +1800,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * Returns the position after the comment that starts at `$start`, or the
 	 * length of the CSS when the comment isn't closed.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $css   The CSS to search.
 	 * @param int    $start The position of the `/` that opens the comment.
@@ -1815,7 +1815,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * Returns the position of the first character from `$start` that isn't
 	 * whitespace or part of a comment.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $css   The CSS to search.
 	 * @param int    $start The position to start from.
@@ -1839,7 +1839,7 @@ class WP_Theme_JSON_Gutenberg {
 	/**
 	 * Returns whether there is whitespace outside comments before `$end`.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $css The CSS to search.
 	 * @param int    $end The position to stop at.
@@ -1861,7 +1861,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * Returns the position of the next `{`, `;` or `}` outside a string or
 	 * comment.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $css   The CSS to search.
 	 * @param int    $start The position to start from.
@@ -1898,7 +1898,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * Returns whether the statement from `$start` is a bare `&`, optionally
 	 * followed by whitespace.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $css   The CSS to check.
 	 * @param int    $start The position the statement starts at.
@@ -1938,7 +1938,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * This must stay in sync with `normalizeNestedRules()` in the
 	 * `@wordpress/global-styles-engine` package.
 	 *
-	 * @since 7.1.0
+	 * @since 7.3.0
 	 *
 	 * @param string $css The custom CSS.
 	 * @return string The rewritten CSS.
@@ -2062,6 +2062,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * Processes the CSS, to apply nesting.
 	 *
 	 * @since 6.2.0
+	 * @since 7.3.0 Added support for nested rules without `&`.
 	 *
 	 * @param string $css      The CSS to process.
 	 * @param string $selector The selector to nest.
