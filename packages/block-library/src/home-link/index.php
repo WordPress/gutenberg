@@ -11,18 +11,25 @@
  *
  * @since 6.0.0
  *
- * @param array $context home link block context.
+ * @since 7.3.0 Added the `$attributes` parameter.
+ *
+ * @param array $context    home link block context.
+ * @param array $attributes Optional. Home link block attributes. Default empty array.
  * @return array Colors CSS classes and inline styles.
  */
-function block_core_home_link_build_css_colors( $context ) {
+function block_core_home_link_build_css_colors( $context, $attributes = array() ) {
 	$colors = array(
 		'css_classes'   => array(),
 		'inline_styles' => '',
 	);
 
+	// The block's own colors come from the color block support and replace Navigation's.
+	$has_own_text_color       = ! empty( $attributes['textColor'] ) || ! empty( $attributes['style']['color']['text'] );
+	$has_own_background_color = ! empty( $attributes['backgroundColor'] ) || ! empty( $attributes['style']['color']['background'] );
+
 	// Text color.
-	$has_named_text_color  = array_key_exists( 'textColor', $context );
-	$has_custom_text_color = isset( $context['style']['color']['text'] );
+	$has_named_text_color  = ! $has_own_text_color && array_key_exists( 'textColor', $context );
+	$has_custom_text_color = ! $has_own_text_color && isset( $context['style']['color']['text'] );
 
 	// If has text color.
 	if ( $has_custom_text_color || $has_named_text_color ) {
@@ -39,8 +46,8 @@ function block_core_home_link_build_css_colors( $context ) {
 	}
 
 	// Background color.
-	$has_named_background_color  = array_key_exists( 'backgroundColor', $context );
-	$has_custom_background_color = isset( $context['style']['color']['background'] );
+	$has_named_background_color  = ! $has_own_background_color && array_key_exists( 'backgroundColor', $context );
+	$has_custom_background_color = ! $has_own_background_color && isset( $context['style']['color']['background'] );
 
 	// If has background color.
 	if ( $has_custom_background_color || $has_named_background_color ) {
@@ -64,11 +71,14 @@ function block_core_home_link_build_css_colors( $context ) {
  *
  * @since 6.0.0
  *
- * @param array $context Home link block context.
+ * @since 7.3.0 Added the `$attributes` parameter.
+ *
+ * @param array $context    Home link block context.
+ * @param array $attributes Optional. Home link block attributes. Default empty array.
  * @return string The li wrapper attributes.
  */
-function block_core_home_link_build_li_wrapper_attributes( $context ) {
-	$colors  = block_core_home_link_build_css_colors( $context );
+function block_core_home_link_build_li_wrapper_attributes( $context, $attributes = array() ) {
+	$colors  = block_core_home_link_build_css_colors( $context, $attributes );
 	$classes = array_merge(
 		$colors['css_classes']
 	);
@@ -129,7 +139,7 @@ function render_block_core_home_link( $attributes, $content, $block ) {
 
 	return sprintf(
 		'<li %1$s><a class="wp-block-home-link__content wp-block-navigation-item__content" href="%2$s" rel="home" %3$s%4$s>%5$s%6$s</a></li>',
-		block_core_home_link_build_li_wrapper_attributes( $block->context ),
+		block_core_home_link_build_li_wrapper_attributes( $block->context, $attributes ),
 		esc_url( home_url( '/' ) ),
 		$target,
 		$aria_current,

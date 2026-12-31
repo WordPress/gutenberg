@@ -38,6 +38,13 @@
 			"backgroundSize": true,
 			"gradient": true
 		},
+		"color": {
+			"gradients": false,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			}
+		},
 		"typography": {
 			"fontSize": true,
 			"lineHeight": true,

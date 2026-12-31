@@ -78,20 +78,38 @@ export default function HomeEdit( {
 		};
 	}, [] );
 
-	const { textColor, backgroundColor, style } = context;
 	const { label, opensInNewTab, description } = attributes;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
+	// The block's own colors come from the color block support and replace Navigation's.
+	const hasOwnTextColor =
+		!! attributes.textColor || !! attributes.style?.color?.text;
+	const hasOwnBackgroundColor =
+		!! attributes.backgroundColor || !! attributes.style?.color?.background;
+	const textColor = hasOwnTextColor ? undefined : context.textColor;
+	const customTextColor = hasOwnTextColor
+		? undefined
+		: context.style?.color?.text;
+	const backgroundColor = hasOwnBackgroundColor
+		? undefined
+		: context.backgroundColor;
+	const customBackgroundColor = hasOwnBackgroundColor
+		? undefined
+		: context.style?.color?.background;
+
 	const blockProps = useBlockProps( {
 		className: clsx( 'wp-block-navigation-item', {
-			'has-text-color': !! textColor || !! style?.color?.text,
+			'has-text-color': !! textColor || !! customTextColor,
 			[ `has-${ textColor }-color` ]: !! textColor,
-			'has-background': !! backgroundColor || !! style?.color?.background,
+			'has-background': !! backgroundColor || !! customBackgroundColor,
 			[ `has-${ backgroundColor }-background-color` ]: !! backgroundColor,
 		} ),
+		// Undefined keys would replace the color support's inline styles.
 		style: {
-			color: style?.color?.text,
-			backgroundColor: style?.color?.background,
+			...( customTextColor && { color: customTextColor } ),
+			...( customBackgroundColor && {
+				backgroundColor: customBackgroundColor,
+			} ),
 		},
 	} );
 

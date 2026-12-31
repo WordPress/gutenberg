@@ -35,7 +35,6 @@ $navigation-icon-size: 24px;
 
 	// Menu item container.
 	.wp-block-navigation-item {
-		background-color: inherit;
 		display: flex;
 		align-items: center;
 		position: relative;
@@ -190,6 +189,11 @@ $navigation-icon-size: 24px;
 // Low specificity padding to not override global styles.
 :where(.wp-block-navigation) ul li {
 	padding: 0;
+}
+
+// Zero specificity so menu item background colors from Global Styles apply.
+:where(.wp-block-navigation .wp-block-navigation-item) {
+	background-color: inherit;
 }
 
 // Styles for submenu flyout.
