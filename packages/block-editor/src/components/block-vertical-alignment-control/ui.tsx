@@ -8,6 +8,7 @@ import {
 	justifyStretchVertical,
 	justifySpaceBetweenVertical,
 } from '@wordpress/icons';
+import { useShowIconLabels } from '../block-toolbar/utils';
 import type {
 	BlockVerticalAlignment,
 	BlockVerticalAlignmentUIProps,
@@ -51,6 +52,7 @@ function BlockVerticalAlignmentUI( {
 	isToolbar,
 	label = __( 'Align content vertically' ),
 }: BlockVerticalAlignmentUIProps ) {
+	const showIconLabels = useShowIconLabels();
 	function applyOrUnset( align: BlockVerticalAlignment ) {
 		return () => onChange( value === align ? undefined : align );
 	}
@@ -68,7 +70,11 @@ function BlockVerticalAlignmentUI( {
 	) as ComponentType<
 		ComponentProps< typeof ToolbarDropdownMenu > & { isCollapsed?: boolean }
 	>;
-	const extraProps = isToolbar ? { isCollapsed } : {};
+	const toggleProps = { showTooltip: ! showIconLabels };
+	// Only a dropdown or a collapsed group renders a toggle.
+	const extraProps = isToolbar
+		? { isCollapsed, ...( isCollapsed && { toggleProps } ) }
+		: { toggleProps };
 
 	return (
 		<UIComponent
@@ -83,6 +89,7 @@ function BlockVerticalAlignmentUI( {
 					...BLOCK_ALIGNMENTS_CONTROLS[ control ],
 					isActive: value === control,
 					role: isCollapsed ? 'menuitemradio' : undefined,
+					showTooltip: ! showIconLabels,
 					onClick: applyOrUnset( control ),
 				};
 			} ) }

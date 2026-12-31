@@ -10,6 +10,7 @@ import {
 	justifyStretch,
 } from '@wordpress/icons';
 import { __, _x } from '@wordpress/i18n';
+import { useShowIconLabels } from '../block-toolbar/utils';
 import type { JustifyContentUIProps, JustifyContentValue } from './types';
 
 const icons = {
@@ -30,6 +31,7 @@ function JustifyContentUI( {
 	popoverProps,
 	isToolbar,
 }: JustifyContentUIProps ) {
+	const showIconLabels = useShowIconLabels();
 	// If the control is already selected we want a click
 	// again on the control to deselect the item, so we
 	// call onChange( undefined )
@@ -101,17 +103,26 @@ function JustifyContentUI( {
 	) as ComponentType<
 		ComponentProps< typeof ToolbarDropdownMenu > & { isCollapsed?: boolean }
 	>;
-	const extraProps = isToolbar ? { isCollapsed } : {};
+	const toggleProps = { showTooltip: ! showIconLabels };
+	// Only a dropdown or a collapsed group renders a toggle.
+	const extraProps = isToolbar
+		? { isCollapsed, ...( isCollapsed && { toggleProps } ) }
+		: { toggleProps };
 
 	return (
 		<UIComponent
 			icon={ icon }
 			popoverProps={ popoverProps }
 			label={ __( 'Change items justification' ) }
-			controls={ allControls.filter( ( elem ) =>
-				// Every control is named after a justification.
-				allowedControls.includes( elem.name as JustifyContentValue )
-			) }
+			controls={ allControls
+				.filter( ( elem ) =>
+					// Every control is named after a justification.
+					allowedControls.includes( elem.name as JustifyContentValue )
+				)
+				.map( ( control ) => ( {
+					...control,
+					showTooltip: ! showIconLabels,
+				} ) ) }
 			{ ...extraProps }
 		/>
 	);
