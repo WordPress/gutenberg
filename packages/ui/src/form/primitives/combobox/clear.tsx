@@ -1,12 +1,15 @@
 import { Combobox as _Combobox } from '@base-ui/react/combobox';
 import { forwardRef } from '@wordpress/element';
 import { closeSmall } from '@wordpress/icons';
-import { __ } from '@wordpress/i18n';
+import { _x } from '@wordpress/i18n';
 import { IconButton } from '../../../icon-button';
 import type { ComboboxClearProps } from './types';
 
 const DEFAULT_RENDER = (
-	{ 'aria-label': ariaLabel = __( 'Clear' ), ...props }: ComboboxClearProps,
+	{
+		'aria-label': ariaLabel = _x( 'Clear', 'verb' ),
+		...props
+	}: ComboboxClearProps,
 	{ disabled }: _Combobox.Clear.State
 ) => (
 	<IconButton

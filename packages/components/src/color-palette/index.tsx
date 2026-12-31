@@ -1,7 +1,7 @@
 import type { ForwardedRef } from 'react';
 import clsx from 'clsx';
 import { useInstanceId } from '@wordpress/compose';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { useCallback, useMemo, useState, forwardRef } from '@wordpress/element';
 import Dropdown from '../dropdown';
 import { ColorPicker } from '../color-picker';
@@ -261,7 +261,7 @@ function UnforwardedColorPalette(
 			accessibleWhenDisabled
 			disabled={ ! value }
 		>
-			{ __( 'Clear' ) }
+			{ _x( 'Clear', 'verb' ) }
 		</CircularOptionPicker.ButtonAction>
 	);
 

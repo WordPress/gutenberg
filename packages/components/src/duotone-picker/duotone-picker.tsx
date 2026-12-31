@@ -1,6 +1,6 @@
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import { useMemo } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import ColorListPicker from './color-list-picker';
 import CircularOptionPicker, {
 	getComputeCircularOptionPickerCommonProps,
@@ -164,7 +164,7 @@ function DuotonePicker( {
 						accessibleWhenDisabled
 						disabled={ ! value }
 					>
-						{ __( 'Clear' ) }
+						{ _x( 'Clear', 'verb' ) }
 					</CircularOptionPicker.ButtonAction>
 				)
 			}
