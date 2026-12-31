@@ -5433,6 +5433,37 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'wp-block-cover', $stylesheet );
 	}
 
+	public function test_get_stylesheet_outputs_duotone_for_experimental_duotone_support_set_to_true() {
+		register_block_type(
+			'test/legacy-duotone',
+			array(
+				'api_version' => 3,
+				'supports'    => array(
+					'color' => array( '__experimentalDuotone' => true ),
+				),
+			)
+		);
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'test/legacy-duotone' => array(
+							'filter' => array(
+								'duotone' => array( '#000000', '#ff0000' ),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$stylesheet = $theme_json->get_stylesheet( array( 'styles' ) );
+		unregister_block_type( 'test/legacy-duotone' );
+
+		$this->assertStringContainsString( '.wp-block-test-legacy-duotone{filter: url(#wp-duotone-custom-000000-ff0000);}', $stylesheet );
+	}
+
 	public function data_merge_replaces_duotone_whole() {
 		$ref = array( 'ref' => 'styles.blocks.core/cover.filter.duotone' );
 		return array(

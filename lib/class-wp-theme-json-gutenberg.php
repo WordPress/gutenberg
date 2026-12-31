@@ -1582,9 +1582,12 @@ class WP_Theme_JSON_Gutenberg {
 			if ( null === $duotone_selector ) {
 				$duotone_support = $block_type->supports['color']['__experimentalDuotone'] ?? null;
 
+				// Mirrors WP_Duotone_Gutenberg::get_selector(), where `true` means the root selector.
 				if ( $duotone_support ) {
 					$root_selector    = wp_get_block_css_selector( $block_type );
-					$duotone_selector = static::scope_selector( $root_selector, $duotone_support );
+					$duotone_selector = is_string( $duotone_support )
+						? static::scope_selector( $root_selector, $duotone_support )
+						: $root_selector;
 				}
 			}
 
