@@ -105,6 +105,13 @@ function render_block_core_post_featured_image( $attributes, $content, $block ) 
 				$tag_html->set_attribute( 'alt', $attr['alt'] );
 			}
 			if ( ! empty( $attr['class'] ) ) {
+				// Replace the content image's border color, whose preset class is `!important`.
+				$content_classes = iterator_to_array( $tag_html->class_list(), false );
+				foreach ( $content_classes as $class_name ) {
+					if ( preg_match( '/^has-(?:.+-)?border-color$/', $class_name ) ) {
+						$tag_html->remove_class( $class_name );
+					}
+				}
 				foreach ( explode( ' ', $attr['class'] ) as $class_name ) {
 					$tag_html->add_class( $class_name );
 				}

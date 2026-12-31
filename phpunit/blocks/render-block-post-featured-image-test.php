@@ -151,28 +151,46 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 		$this->assertSame( '', $render( $protected_post ) );
 	}
 
-	public function test_first_image_fallback_gets_the_block_alt_text_and_border_classes() {
+	/**
+	 * @dataProvider data_first_image_fallback_attributes
+	 *
+	 * @param string $content_alt    Alt text of the image in the post content.
+	 * @param string $content_class  Class of the image in the post content.
+	 * @param array  $attributes     Block attributes.
+	 * @param string $expected_alt   Expected alt text.
+	 * @param string $expected_class Expected class.
+	 */
+	public function test_first_image_fallback_gets_the_block_alt_text_and_border_classes( $content_alt, $content_class, $attributes, $expected_alt, $expected_class ) {
 		$post_id = self::factory()->post->create(
 			array(
 				'post_title'   => 'Linked post',
-				'post_content' => '<!-- wp:image --><figure class="wp-block-image"><img src="https://example.org/first.jpg" alt="" class="wp-image-1"/></figure><!-- /wp:image -->',
+				'post_content' => '<!-- wp:image --><figure class="wp-block-image"><img src="https://example.org/first.jpg" alt="' . $content_alt . '" class="' . $content_class . '"/></figure><!-- /wp:image -->',
 			)
 		);
 		$block   = new WP_Block(
 			array(
 				'blockName' => 'core/post-featured-image',
-				'attrs'     => array(
-					'useFirstImageFromPost' => true,
-					'isLink'                => true,
-					'borderColor'           => 'accent-2',
-				),
+				'attrs'     => array( 'useFirstImageFromPost' => true ) + $attributes,
 			),
 			array( 'postId' => $post_id )
 		);
 
 		$processor = new WP_HTML_Tag_Processor( $block->render() );
 		$this->assertTrue( $processor->next_tag( 'img' ) );
-		$this->assertSame( 'Linked post', $processor->get_attribute( 'alt' ) );
-		$this->assertSame( 'wp-image-1 has-border-color has-accent-2-border-color', $processor->get_attribute( 'class' ) );
+		$this->assertSame( $expected_alt, $processor->get_attribute( 'alt' ) );
+		$this->assertSame( $expected_class, $processor->get_attribute( 'class' ) );
+	}
+
+	public function data_first_image_fallback_attributes() {
+		return array(
+			'linked, empty alt'                         => array( '', 'wp-image-1', array( 'isLink' => true ), 'Linked post', 'wp-image-1' ),
+			'linked, alt text'                          => array( 'A cat', 'wp-image-1', array( 'isLink' => true ), 'Linked post', 'wp-image-1' ),
+			'unlinked, alt text'                        => array( 'A cat', 'wp-image-1', array(), 'A cat', 'wp-image-1' ),
+			'unlinked, empty alt'                       => array( '', 'wp-image-1', array(), '', 'wp-image-1' ),
+			'block border color'                        => array( '', 'wp-image-1', array( 'borderColor' => 'accent-2' ), '', 'wp-image-1 has-border-color has-accent-2-border-color' ),
+			'block border color replaces the image\'s'  => array( '', 'wp-image-1 has-border-color has-accent-6-border-color', array( 'borderColor' => 'accent-2' ), '', 'wp-image-1 has-border-color has-accent-2-border-color' ),
+			'custom border color replaces the image\'s' => array( '', 'wp-image-1 has-border-color has-accent-6-border-color', array( 'style' => array( 'border' => array( 'color' => '#ff0000' ) ) ), '', 'wp-image-1 has-border-color' ),
+			'no block border color keeps the image\'s'  => array( '', 'wp-image-1 has-border-color has-accent-6-border-color', array(), '', 'wp-image-1 has-border-color has-accent-6-border-color' ),
+		);
 	}
 }
