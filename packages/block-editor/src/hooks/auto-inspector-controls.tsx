@@ -53,7 +53,6 @@ function AutoRegisterControls( {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const blockContext = useContext( BlockContext );
-	const blocksSelectors = useSelect( blocksStore );
 
 	const attributes = useSelect(
 		( select ) => {
@@ -83,6 +82,26 @@ function AutoRegisterControls( {
 		[ blockContext, clientId ]
 	);
 
+	// Attributes bound to a registered source. A binding to an unregistered
+	// source is skipped like in the values above.
+	const boundAttributes = useSelect(
+		( select ) => {
+			const bindings =
+				select( blockEditorStore ).getBlockAttributes( clientId )
+					?.metadata?.bindings;
+			if ( ! bindings ) {
+				return [];
+			}
+			const { getBlockBindingsSource } = unlock( select( blocksStore ) );
+			return Object.entries( bindings )
+				.filter( ( [ , binding ] ) =>
+					getBlockBindingsSource( binding.source )
+				)
+				.map( ( [ attributeName ] ) => attributeName );
+		},
+		[ clientId ]
+	);
+
 	const blockType = getBlockType( name );
 
 	// Generate fields from user-defined attributes marked by PHP.
@@ -105,18 +124,9 @@ function AutoRegisterControls( {
 	}
 
 	// The editor can't tell whether a bound value is at its default, so
-	// bound attributes are left out of reset. A binding to an unregistered
-	// source is skipped like in the values above, so the control edits and
-	// resets the block's own value.
-	const isBound = ( attributeName: string ) => {
-		const binding = attributes?.metadata?.bindings?.[ attributeName ];
-		return (
-			!! binding &&
-			!! unlock( blocksSelectors ).getBlockBindingsSource(
-				binding.source
-			)
-		);
-	};
+	// bound attributes are left out of reset.
+	const isBound = ( attributeName: string ) =>
+		boundAttributes.includes( attributeName );
 
 	return (
 		<InspectorControls>
