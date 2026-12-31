@@ -74,12 +74,11 @@ import {
 } from '../utils/style-state';
 import { useOpenImageMediaEditorModal } from './use-open-image-media-editor-modal';
 import {
-	MIN_SIZE,
 	ALLOWED_MEDIA_TYPES,
 	SIZED_LAYOUTS,
 	DEFAULT_MEDIA_SIZE_SLUG,
 } from './constants';
-import { evalAspectRatio, mediaPosition } from './utils';
+import { evalAspectRatio, getMinSize, mediaPosition } from './utils';
 import type {
 	ContentOnlyControlsProps,
 	FeaturedImageControlProps,
@@ -1468,10 +1467,7 @@ export default function Image( {
 		const customRatio = pixelSize.width! / pixelSize.height!;
 		const naturalRatio = naturalWidth! / naturalHeight!;
 		const ratio = numericRatio || customRatio || naturalRatio || 1;
-		const minWidth =
-			naturalWidth! < naturalHeight! ? MIN_SIZE : MIN_SIZE * ratio;
-		const minHeight =
-			naturalHeight! < naturalWidth! ? MIN_SIZE : MIN_SIZE / ratio;
+		const { minWidth, minHeight } = getMinSize( ratio );
 
 		// With the current implementation of ResizableBox, an image needs an
 		// explicit pixel value for the max-width. In absence of being able to

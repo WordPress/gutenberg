@@ -1081,6 +1081,40 @@ test.describe( 'Image', () => {
 		} );
 		expect( await target ).toBe( true );
 	} );
+
+	test( 'can resize a wide image down to 10px tall', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/image',
+			attributes: {
+				url: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="20"/>',
+			},
+		} );
+
+		const handle = editor.canvas.locator(
+			'.components-resizable-box__handle-right'
+		);
+		await expect( handle ).toBeVisible();
+
+		// Drag the right handle far to the left, past the minimum size.
+		const box = await handle.boundingBox();
+		await page.mouse.move( box.x + box.width / 2, box.y + box.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move( box.x - 350, box.y + box.height / 2, {
+			steps: 10,
+		} );
+		await page.mouse.up();
+
+		// The shorter side stops at 10px, so the 20:1 image is 200px wide.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/image',
+				attributes: { width: '200px', height: 'auto' },
+			},
+		] );
+	} );
 } );
 
 test.describe( 'Image - server-side uploads', () => {
