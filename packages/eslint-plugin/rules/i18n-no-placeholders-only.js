@@ -1,11 +1,38 @@
+const { TRANSLATION_FUNCTIONS } = require( '../utils/constants' );
 const {
-	TRANSLATION_FUNCTIONS,
-	REGEXP_SPRINTF_PLACEHOLDER,
 	getTextContentFromNode,
+} = require( '../utils/get-text-content-from-node' );
+const {
 	getTranslateFunctionName,
+} = require( '../utils/get-translate-function-name' );
+const {
 	getTranslateFunctionArgs,
-} = require( '../utils' );
+} = require( '../utils/get-translate-function-args' );
+const {
+	getSprintfPlaceholders,
+} = require( '../utils/get-sprintf-placeholders' );
 
+/**
+ * Returns a string without its sprintf placeholders. Escaped percent signs,
+ * such as `%%`, are kept, since they are text.
+ *
+ * @param {string} string String.
+ *
+ * @return {string} String without placeholders.
+ */
+function removePlaceholders( string ) {
+	let result = '';
+	let lastIndex = 0;
+
+	for ( const { start, end } of getSprintfPlaceholders( string ) ) {
+		result += string.slice( lastIndex, start );
+		lastIndex = end;
+	}
+
+	return result + string.slice( lastIndex );
+}
+
+/** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
 	meta: {
 		type: 'problem',
@@ -32,16 +59,15 @@ module.exports = {
 				);
 
 				for ( const arg of candidates ) {
-					const argumentString = getTextContentFromNode( arg );
-					if ( ! argumentString ) {
+					const argumentString = arg && getTextContentFromNode( arg );
+					if (
+						typeof argumentString !== 'string' ||
+						! argumentString
+					) {
 						continue;
 					}
 
-					const modifiedString = argumentString
-						.replace( /%%/g, 'VALID_ESCAPED_PERCENTAGE_SIGN' )
-						.replace( REGEXP_SPRINTF_PLACEHOLDER, '' );
-
-					if ( modifiedString.length > 0 ) {
+					if ( removePlaceholders( argumentString ).length > 0 ) {
 						continue;
 					}
 

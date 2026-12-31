@@ -87,9 +87,89 @@ describe( 'getLayoutStyle', () => {
 } );
 
 describe( 'FlexLayoutInspectorControls', () => {
+	it( 'should update the justification from the select control', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		renderInspectorControls( { onChange } );
+
+		await user.click(
+			await screen.findByRole( 'combobox', { name: 'Justification' } )
+		);
+		await user.click(
+			await screen.findByRole( 'option', { name: 'Space around' } )
+		);
+
+		expect( onChange ).toHaveBeenCalledWith( {
+			justifyContent: 'space-around',
+		} );
+	} );
+
+	it( 'should fall back to the first option when the justification is not available for the orientation', async () => {
+		renderInspectorControls( {
+			layout: { orientation: 'horizontal', justifyContent: 'stretch' },
+		} );
+
+		expect(
+			await screen.findByRole( 'combobox', { name: 'Justification' } )
+		).toHaveTextContent( 'Left' );
+	} );
+
+	it( 'should not change the justification when the orientation changes', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const renderWithLayout = ( layout: Record< string, string > ) => (
+			<ToolsPanel
+				label="Layout"
+				resetAll={ vi.fn() }
+				panelId={ PANEL_ID }
+			>
+				<FlexLayoutInspectorControls
+					clientId={ PANEL_ID }
+					layout={ layout }
+					onChange={ onChange }
+				/>
+			</ToolsPanel>
+		);
+		const { rerender } = render(
+			renderWithLayout( {
+				orientation: 'vertical',
+				justifyContent: 'center',
+			} )
+		);
+		await user.click(
+			await screen.findByRole( 'combobox', { name: 'Justification' } )
+		);
+		await user.click(
+			await screen.findByRole( 'option', { name: 'Stretch' } )
+		);
+		expect( onChange ).toHaveBeenCalledWith( {
+			orientation: 'vertical',
+			justifyContent: 'stretch',
+		} );
+		onChange.mockClear();
+
+		rerender(
+			renderWithLayout( {
+				orientation: 'vertical',
+				justifyContent: 'stretch',
+			} )
+		);
+		rerender(
+			renderWithLayout( {
+				orientation: 'horizontal',
+				justifyContent: 'stretch',
+			} )
+		);
+
+		expect(
+			await screen.findByRole( 'combobox', { name: 'Justification' } )
+		).toHaveTextContent( 'Left' );
+		expect( onChange ).not.toHaveBeenCalled();
+	} );
+
 	it( 'should not render the wrap toggle by default', async () => {
 		renderInspectorControls();
-		await screen.findByRole( 'radio', { name: 'Justify items left' } );
+		await screen.findByRole( 'combobox', { name: 'Justification' } );
 
 		expect(
 			screen.queryByRole( 'checkbox', {

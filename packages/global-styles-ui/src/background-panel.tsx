@@ -11,21 +11,6 @@ const { BackgroundPanel: StylesBackgroundPanel } = unlock(
 	blockEditorPrivateApis
 );
 
-/**
- * Checks if there is a current value in the background image block support
- * attributes.
- *
- * @param style Style attribute.
- * @return Whether the block has a background image value set.
- */
-export function hasBackgroundImageValue( style: any ): boolean {
-	return (
-		!! style?.background?.backgroundImage?.id ||
-		!! style?.background?.backgroundImage?.url ||
-		typeof style?.background?.backgroundImage === 'string'
-	);
-}
-
 export default function BackgroundPanel() {
 	const [ style ] = useStyle( '', undefined, 'user', false );
 	const [ inheritedStyle, setStyle ] = useStyle(

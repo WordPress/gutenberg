@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	DropZone,
 	Icon as WCIcon,
 	Spinner as WCSpinner,
@@ -93,7 +93,7 @@ function normalizeValue( value: number | number[] | undefined ): number[] {
  */
 function ConditionalMediaUpload( { render, multiple, ...props }: any ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	if ( ( window as any ).__experimentalDataViewsMediaModal ) {
+	if ( window.__experimentalDataViewsMediaModal ) {
 		return (
 			<>
 				{ render && render( { open: () => setIsModalOpen( true ) } ) }
@@ -247,7 +247,7 @@ function MoveButtons( {
 	const isHorizontal = orientation === 'horizontal';
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronLeft : chevronUp }
 				label={ isHorizontal ? __( 'Move left' ) : __( 'Move up' ) }
@@ -260,7 +260,7 @@ function MoveButtons( {
 					moveItem( itemId, 'up' );
 				} }
 			/>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronRight : chevronDown }
 				label={ isHorizontal ? __( 'Move right' ) : __( 'Move down' ) }
@@ -277,6 +277,13 @@ function MoveButtons( {
 	);
 }
 
+function isImage( attachment: MediaEditAttachment ) {
+	if ( attachment.mime_type ) {
+		return attachment.mime_type.startsWith( 'image' );
+	}
+	return 'media_type' in attachment && attachment.media_type === 'image';
+}
+
 function MediaPreview( {
 	attachment,
 	getPreviewUrl,
@@ -291,7 +298,7 @@ function MediaPreview( {
 			? getPreviewUrl( attachment as Attachment< 'view' > )
 			: attachment.source_url;
 	const mimeType = attachment.mime_type || '';
-	if ( mimeType.startsWith( 'image' ) ) {
+	if ( isImage( attachment ) ) {
 		return (
 			<img
 				className="media-edit__thumbnail"
@@ -360,8 +367,7 @@ function ExpandedMediaEditAttachments( {
 			} ) }
 		>
 			{ allItems?.map( ( attachment, index ) => {
-				const hasPreviewImage =
-					attachment.mime_type?.startsWith( 'image' );
+				const hasPreviewImage = isImage( attachment );
 				const isBlob = isBlobURL( attachment.source_url );
 				const attachmentNumericId = attachment.id as number;
 				return (
@@ -430,7 +436,7 @@ function ExpandedMediaEditAttachments( {
 											orientation="horizontal"
 										/>
 									) }
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										icon={ closeSmall }
 										label={ __( 'Remove' ) }
@@ -548,7 +554,7 @@ function CompactMediaEditAttachments( {
 													orientation="vertical"
 												/>
 											) }
-											<Button
+											<WCButton
 												__next40pxDefaultSize
 												icon={ closeSmall }
 												label={ __( 'Remove' ) }
@@ -649,7 +655,6 @@ export function MediaEditControl< Item >( {
 	validity,
 	isPickerFiltered,
 	featuredImageFlow,
-	pickerTitle,
 	getPreviewUrl,
 }: MediaEditProps< Item > & {
 	/**
@@ -662,10 +667,6 @@ export function MediaEditControl< Item >( {
 	 * extending `editor.MediaUpload` recognize the featured image by it.
 	 */
 	featuredImageFlow?: boolean;
-	/**
-	 * Title of the picker, in place of the field label.
-	 */
-	pickerTitle?: string;
 	/**
 	 * The URL an image preview loads, in place of the full-size file.
 	 */
@@ -959,7 +960,7 @@ export function MediaEditControl< Item >( {
 		<Stack direction="column" gap="sm" onBlur={ onBlur }>
 			<fieldset className="media-edit" data-field-id={ field.id }>
 				<MediaUploadComponent
-					title={ pickerTitle ?? field.label }
+					title={ field.label }
 					featuredImageFlow={ featuredImageFlow }
 					// The deprecated name is passed too, because the callbacks on
 					// `editor.MediaUpload` read it from the props and would

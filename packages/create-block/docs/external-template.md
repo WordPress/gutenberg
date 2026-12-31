@@ -75,6 +75,7 @@ The following configurable variables are used with the template files. Template 
 -   `npmDependencies` (default: `[]`) – the list of remote npm packages to be installed in the project with [`npm install`](https://docs.npmjs.com/cli/v8/commands/npm-install) when `wpScripts` is enabled.
 -   `npmDevDependencies` (default: `[]`) – the list of remote npm packages to be installed in the project with [`npm install --save-dev`](https://docs.npmjs.com/cli/v8/commands/npm-install) when `wpScripts` is enabled.
 -   `customPackageJSON` (no default) - allows definition of additional properties for the generated package.json file.
+-   `typescript` (no default) – opts the template in to the `--typescript` option. Set it to `false` to scaffold JavaScript unless the user asks for TypeScript, or to `true` to scaffold TypeScript by default. When it is not set, the `--typescript` option shows an error.
 
 **Plugin header and readme fields** (learn more about [header requirements](https://developer.wordpress.org/plugins/plugin-basics/header-requirements/) and [readmes](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/)):
 
@@ -134,6 +135,16 @@ transformer: ( view ) => {
       };
 },
 ```
+
+#### TypeScript support
+
+When `typescript` is enabled, template files can use these variables:
+
+-   `{{#typescript}}` – renders content only for TypeScript.
+-   `{{jsExt}}` – `ts` for TypeScript, `js` otherwise.
+-   `{{jsxExt}}` – `tsx` for TypeScript, `jsx` otherwise.
+
+File names can also use these variables, for example `edit.{{jsxExt}}.mustache` or `view.{{jsExt}}.mustache`. A template with its own `pluginTemplatesPath` must also provide the `tsconfig.json` and `src/style-imports.d.ts` files. The default plugin templates include both. A template that reuses the default block templates must list `@wordpress/block-editor`, `@wordpress/blocks` and `@wordpress/i18n` in `npmDependencies`, or the type check fails.
 
 ### `variants`
 

@@ -44,11 +44,7 @@ class Gutenberg_Hierarchical_Sort {
 	 * @return bool Return true if the request is eligible for hierarchical sorting.
 	 */
 	public static function is_eligible( $request ) {
-		if ( ! isset( $request['orderby_hierarchy'] ) || true !== $request['orderby_hierarchy'] ) {
-			return false;
-		}
-
-		return true;
+		return isset( $request['orderby_hierarchy'] ) && true === $request['orderby_hierarchy'];
 	}
 
 	public static function get_ancestor( $post_id ) {

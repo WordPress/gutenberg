@@ -7,14 +7,14 @@ import {
 	createInterpolateElement,
 } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	Flex,
 	FlexItem,
 	Icon as WCIcon,
 	Modal,
 } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as noticesStore } from '@wordpress/notices';
 import type { FormEvent } from 'react';
@@ -25,10 +25,12 @@ import {
 	getBlockVisibilityViewportEntries,
 	getViewportCheckboxState,
 	getHideEverywhereCheckboxState,
+	getUpdatedBlockVisibility,
 } from './utils';
-import type { TreeBlock } from '../../store/types';
+import type { BlockEditorThunkArgs, TreeBlock } from '../../store/types';
 import type { BlockVisibilityModalProps } from './types';
 import type { ViewportBreakpoints } from './use-block-visibility';
+import { unlock } from '../../lock-unlock';
 
 type CheckboxStates = Record< string, boolean | null >;
 
@@ -37,8 +39,6 @@ const DEFAULT_VIEWPORT_CHECKBOX_VALUES = {
 	[ BLOCK_VISIBILITY_VIEWPORTS.tablet.key ]: false,
 	[ BLOCK_VISIBILITY_VIEWPORTS.desktop.key ]: false,
 };
-
-const EMPTY_BLOCKS: TreeBlock[] = [];
 
 /**
  * Modal component for configuring block visibility across viewports.
@@ -56,16 +56,30 @@ export default function BlockVisibilityModal( {
 	clientIds,
 	onClose,
 }: BlockVisibilityModalProps ) {
+	const registry = useRegistry();
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 
-	const blocks = useSelect(
-		( select ) =>
-			// The modal is opened for existing blocks.
-			( select( blockEditorStore ).getBlocksByClientId(
-				clientIds
-			) as TreeBlock[] ) ?? EMPTY_BLOCKS,
+	const { selectedBlocks, canEditVisibility } = useSelect(
+		( select ) => {
+			const blockEditor = unlock< BlockEditorThunkArgs[ 'select' ] >(
+				select( blockEditorStore )
+			);
+			return {
+				selectedBlocks: blockEditor.getBlocksByClientId(
+					clientIds
+				) as ( TreeBlock | null )[],
+				canEditVisibility:
+					blockEditor.canEditBlocksVisibility( clientIds ),
+			};
+		},
 		[ clientIds ]
+	);
+	// The modal retains root IDs after opening. A deleted target becomes `null`.
+	const blocks = useMemo(
+		() =>
+			selectedBlocks.filter( ( block ): block is TreeBlock => !! block ),
+		[ selectedBlocks ]
 	);
 	const listViewShortcut = useSelect( ( select ) => {
 		// The editor registers the List View shortcut.
@@ -109,8 +123,8 @@ export default function BlockVisibilityModal( {
 	const [ viewportChecked, setViewportChecked ] = useState(
 		initialViewportValues?.viewportChecked ?? {}
 	);
-	const [ hideEverywhere, setHideEverywhere ] = useState(
-		initialViewportValues?.hideEverywhere ?? false
+	const [ hideEverywhere, setHideEverywhere ] = useState< boolean | null >(
+		initialViewportValues.hideEverywhere
 	);
 
 	const handleViewportCheckboxChange = useCallback(
@@ -184,30 +198,25 @@ export default function BlockVisibilityModal( {
 	const handleSubmit = useCallback(
 		( event: FormEvent ) => {
 			event.preventDefault();
-			const newVisibility = hideEverywhere
-				? false
-				: {
-						viewport: viewportEntries.reduce(
-							( acc, [ , { key } ] ) => {
-								if ( viewportChecked[ key ] ) {
-									// Values are inverted to hide the block on the selected viewport.
-									// In the UI, the checkbox is checked (true) when the block is hidden on the selected viewport,
-									// so 'false' means hide the block on the selected viewport.
-									acc[ key ] = false;
-								}
-								return acc;
-							},
-							// The reducer fills the empty object.
-							{} as Record< string, boolean >
-						),
-					};
+			// Permissions can change while the dialog is open. Recheck every target
+			// before writing so a mixed selection cannot edit content-only blocks.
+			if (
+				! unlock(
+					registry.select( blockEditorStore )
+				).canEditBlocksVisibility( clientIds )
+			) {
+				return;
+			}
 			const attributesByClientId = Object.fromEntries(
-				blocks.map( ( { clientId, attributes } ) => [
-					clientId,
+				blocks.map( ( block ) => [
+					block.clientId,
 					{
 						metadata: cleanEmptyObject( {
-							...attributes?.metadata,
-							blockVisibility: newVisibility,
+							...block.attributes?.metadata,
+							blockVisibility: getUpdatedBlockVisibility( block, {
+								hideEverywhere,
+								viewportChecked,
+							} ),
 						} ),
 					},
 				] )
@@ -226,13 +235,13 @@ export default function BlockVisibilityModal( {
 		},
 		[
 			blocks,
+			registry,
 			clientIds,
 			createSuccessNotice,
 			hideEverywhere,
 			noticeMessage,
 			onClose,
 			updateBlockAttributes,
-			viewportEntries,
 			viewportChecked,
 		]
 	);
@@ -364,24 +373,24 @@ export default function BlockVisibilityModal( {
 					expanded={ false }
 				>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ onClose }
 							__next40pxDefaultSize
 						>
 							{ __( 'Cancel' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="primary"
 							type="submit"
-							disabled={ ! isDirty }
+							disabled={ ! isDirty || ! canEditVisibility }
 							accessibleWhenDisabled
 							__next40pxDefaultSize
 						>
 							{ __( 'Apply' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 			</form>

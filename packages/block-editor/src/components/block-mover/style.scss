@@ -81,7 +81,7 @@
 		content: "";
 		position: absolute;
 		display: block;
-		border-radius: $radius-small;
+		border-radius: var(--wpds-border-radius-sm);
 		height: $grid-unit-40;
 
 		// Position the focus rectangle.
@@ -100,5 +100,12 @@
 	// to keep it inside the button.
 	&:focus::before {
 		outline-offset: 0;
+	}
+
+	// Keep the focus ring inset enough to stay visible instead of following
+	// the toolbar group's offsets. Matches the toolbar group's specificity.
+	&.has-icon.has-icon::before {
+		left: 2px;
+		right: 2px;
 	}
 }

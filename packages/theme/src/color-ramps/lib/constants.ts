@@ -1,5 +1,4 @@
 import { OKLCH, type PlainColorObject } from 'colorjs.io/fn';
-import type { Ramp } from './types.ts';
 
 export const WHITE: PlainColorObject = {
 	space: OKLCH,
@@ -46,38 +45,6 @@ export const ACCENT_SCALE_BASE_LIGHTNESS_THRESHOLDS = {
 export const CONTRAST_EPSILON = 4e-3;
 
 export const MAX_BISECTION_ITERATIONS = 10;
-
-export const CONTRAST_COMBINATIONS: {
-	bgs: ( keyof Ramp )[];
-	fgs: ( keyof Ramp )[];
-	target: number;
-}[] = [
-	{
-		bgs: [ 'surface1', 'surface2', 'surface3' ],
-		fgs: [ 'fgSurface3', 'fgSurface4' ],
-		target: 4.5,
-	},
-	{
-		bgs: [ 'surface4', 'surface5' ],
-		fgs: [ 'fgSurface4' ],
-		target: 4.5,
-	},
-	{
-		bgs: [ 'bgFill1', 'bgFill2' ],
-		fgs: [ 'fgFill' ],
-		target: 4.5,
-	},
-	{
-		bgs: [ 'bgFillInverted1', 'bgFillInverted2' ],
-		fgs: [ 'fgFillInverted' ],
-		target: 4.5,
-	},
-	{
-		bgs: [ 'surface1', 'surface2', 'surface3' ],
-		fgs: [ 'stroke3' ],
-		target: 3,
-	},
-];
 
 // Used when generating the DTCG tokens and the static color ramps.
 export const DEFAULT_SEED_COLORS = {

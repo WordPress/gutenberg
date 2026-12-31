@@ -2,103 +2,39 @@ import { describe, expect, it, vi } from 'vitest';
 import { getHorizontalRelativeGradientPosition } from '../utils';
 
 describe( 'getHorizontalRelativeGradientPosition', () => {
-	it( 'should return relative percentage position', () => {
+	it.each( [
+		{ case: 'a relative percentage', x: 0, mouseX: 500, expected: 50 },
+		{
+			case: 'a percentage relative to the container left edge',
+			x: 50,
+			mouseX: 550,
+			expected: 50,
+		},
+		{ case: 'a whole percentage', x: 0, mouseX: 333, expected: 33 },
+		{ case: '0 left of the container', x: 50, mouseX: 2, expected: 0 },
+		{
+			case: '100 right of the container',
+			x: 50,
+			mouseX: 1500,
+			expected: 100,
+		},
+	] )( 'returns $case', ( { x, mouseX, expected } ) => {
 		vi.spyOn(
 			window.HTMLElement.prototype,
 			'getBoundingClientRect'
-		).mockImplementationOnce(
-			() =>
-				( {
-					x: 0,
-					width: 1000,
-				} ) as DOMRect
-		);
+		).mockImplementationOnce( () => ( { x, width: 1000 } ) as DOMRect );
 
-		const containerElement = document.createElement( 'div' );
 		expect(
-			getHorizontalRelativeGradientPosition( 500, containerElement )
-		).toBe( 50 );
+			getHorizontalRelativeGradientPosition(
+				mouseX,
+				document.createElement( 'div' )
+			)
+		).toBe( expected );
 	} );
 
-	it( 'should subtract the x position of the container from the mouse position', () => {
-		vi.spyOn(
-			window.HTMLElement.prototype,
-			'getBoundingClientRect'
-		).mockImplementationOnce(
-			() =>
-				( {
-					x: 50,
-					width: 1000,
-				} ) as DOMRect
-		);
-
-		const containerElement = document.createElement( 'div' );
+	it( 'returns undefined without a container', () => {
 		expect(
-			getHorizontalRelativeGradientPosition( 550, containerElement )
-		).toBe( 50 );
-	} );
-
-	it( 'should clamp to a whole percentage number', () => {
-		vi.spyOn(
-			window.HTMLElement.prototype,
-			'getBoundingClientRect'
-		).mockImplementationOnce(
-			() =>
-				( {
-					x: 0,
-					width: 1000,
-				} ) as DOMRect
-		);
-
-		const containerElement = document.createElement( 'div' );
-
-		expect(
-			getHorizontalRelativeGradientPosition( 333, containerElement )
-		).toBe( 33 );
-	} );
-
-	it( 'should clamp to zero when mouse position is less the x position', () => {
-		vi.spyOn(
-			window.HTMLElement.prototype,
-			'getBoundingClientRect'
-		).mockImplementationOnce(
-			() =>
-				( {
-					x: 50,
-					width: 1000,
-				} ) as DOMRect
-		);
-		const containerElement = document.createElement( 'div' );
-
-		expect(
-			getHorizontalRelativeGradientPosition( 2, containerElement )
-		).toBe( 0 );
-	} );
-
-	it( 'should clamp to 100 when mouse position is greater than width', () => {
-		vi.spyOn(
-			window.HTMLElement.prototype,
-			'getBoundingClientRect'
-		).mockImplementationOnce(
-			() =>
-				( {
-					x: 50,
-					width: 1000,
-				} ) as DOMRect
-		);
-
-		const containerElement = document.createElement( 'div' );
-
-		expect(
-			getHorizontalRelativeGradientPosition( 1500, containerElement )
-		).toBe( 100 );
-	} );
-
-	it( 'should return undefined if no containerElement is provided', () => {
-		const containerElement = null;
-
-		expect(
-			getHorizontalRelativeGradientPosition( 1500, containerElement )
+			getHorizontalRelativeGradientPosition( 1500, null )
 		).toBeUndefined();
 	} );
 } );

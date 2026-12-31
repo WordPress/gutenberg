@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 6.4.0 (2026-12-16)
+
+### Bug Fixes
+
+-   `Notice` & `NoticeOptions`: Allow `ReactNode` for the `icon` property to match `Snackbar`. Consumers reading `notice.icon` from `getNotices()` should narrow the type before using it as a `string` ([#88506](https://github.com/WordPress/gutenberg/pull/88506)).
+
+## 6.3.0 (2026-12-02)
+
+## 6.2.0 (2026-11-18)
+
 ### Enhancements
 
 -   `InlineNotices`: Keep the component mounted when there are no notices so it can announce the first new message. It now renders a list element and live regions even when empty. Notices present on mount stay silent ([#85799](https://github.com/WordPress/gutenberg/pull/85799)).

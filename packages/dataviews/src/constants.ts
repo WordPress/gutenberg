@@ -1,6 +1,5 @@
 import { __ } from '@wordpress/i18n';
 import { arrowDown, arrowUp } from '@wordpress/icons';
-import type { DayNumber } from './types';
 
 // Filter operators.
 export const OPERATOR_IS_ANY = 'isAny';
@@ -48,8 +47,6 @@ export const LAYOUT_ACTIVITY = 'activity';
 export const LAYOUT_PICKER_GRID = 'pickerGrid';
 export const LAYOUT_PICKER_TABLE = 'pickerTable';
 export const LAYOUT_PICKER_ACTIVITY = 'pickerActivity';
-
-export const DAYS_OF_WEEK: DayNumber[] = [ 0, 1, 2, 3, 4, 5, 6 ];
 
 // The preset aspect ratios available for item media previews. Source of
 // truth for the `MediaAspectRatio` type (derived from this array), and used

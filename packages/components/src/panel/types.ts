@@ -84,9 +84,12 @@ export type PanelBodyProps = {
 	 */
 	opened?: boolean;
 	/**
-	 * Title text. It shows even when it is closed.
+	 * Title of the component. It shows even when the component is closed.
+	 * It renders inside a `button` within an `h2`, so pass only text or
+	 * inline elements. Do not pass interactive elements, such as links
+	 * or buttons.
 	 */
-	title?: string;
+	title?: React.ReactNode;
 	/**
 	 * Scrolls the content into view when visible. This improves the UX when
 	 * multiple `PanelBody` components are stacked in a scrollable container.
@@ -106,7 +109,7 @@ export type PanelBodyTitleProps = Omit< ButtonAsButtonProps, 'icon' > & {
 	 */
 	isOpened?: boolean;
 	/**
-	 * The title text.
+	 * The title of the `PanelBody`.
 	 */
-	title?: string;
+	title?: React.ReactNode;
 };

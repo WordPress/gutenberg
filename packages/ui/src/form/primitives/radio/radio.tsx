@@ -7,9 +7,8 @@ import styles from './style.module.css';
 import type { RadioProps } from './types';
 
 /**
- * A low-level radio button primitive.
- *
- * Prefer `RadioGroupControl` for standard labeled radio groups.
+ * A low-level radio button primitive. Prefer `RadioGroupControl` for standard
+ * labeled radio groups.
  *
  * Must be rendered inside a `RadioGroup`.
  */

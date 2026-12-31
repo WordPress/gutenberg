@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { getBlockType } from '@wordpress/blocks';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import { useInstanceId, useViewportMatch } from '@wordpress/compose';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -137,7 +137,7 @@ const BlockMoverButton = forwardRef<
 
 		return (
 			<>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					ref={ ref }
 					className={ clsx(

@@ -17,5 +17,5 @@
 
 // Fresh has no rule in the admin-schemes.css shipped by older WordPress versions, so it would inherit the :root default above. Plugins bundle these defaults while WordPress supplies the scheme stylesheet, so the rule must travel with them.
 body.admin-color-fresh {
-	@include mixins.admin-scheme(#007cba);
+	@include mixins.admin-scheme(#006daa);
 }

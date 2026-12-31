@@ -83,10 +83,11 @@ function block_core_table_of_contents_get_heading_link( $id, $context = array() 
  * @return string Content with page breaks wrapped as nextpage blocks.
  */
 function block_core_table_of_contents_normalize_nextpage_blocks( $content ) {
-	// Collapse already-wrapped nextpage blocks first so the replacement below
-	// never nests a page break inside another nextpage wrapper.
+	// Collapse already-wrapped nextpage blocks first, with or without
+	// attributes, so the replacement below never nests a page break inside
+	// another nextpage wrapper.
 	$content = preg_replace(
-		'/<!--\s+wp:(?:core\/)?nextpage\s+-->\s*<!--nextpage-->\s*<!--\s+\/wp:(?:core\/)?nextpage\s+-->/',
+		'/<!--\s+wp:(?:core\/)?nextpage\s+(?:\{.*?\}\s+)?-->\s*<!--nextpage-->\s*<!--\s+\/wp:(?:core\/)?nextpage\s+-->/',
 		'<!--nextpage-->',
 		$content
 	);
@@ -208,7 +209,7 @@ function block_core_table_of_contents_normalize_heading_context( $content, $cont
  * @return array Heading data.
  */
 function block_core_table_of_contents_get_headings_from_content( $content, $max_level = 0, $context = array() ) {
-	if ( ! class_exists( 'WP_Block_Processor' ) || '' === trim( $content ) ) {
+	if ( '' === trim( $content ) ) {
 		return array();
 	}
 
@@ -269,6 +270,9 @@ function block_core_table_of_contents_get_current_page_number() {
 /**
  * Converts a flat list of headings to a nested list.
  *
+ * Each heading is nested under the closest heading before it that has a
+ * shallower level.
+ *
  * @param array $headings Flat heading data.
  *
  * @return array Nested heading data.
@@ -276,46 +280,46 @@ function block_core_table_of_contents_get_current_page_number() {
 function block_core_table_of_contents_linear_to_nested_heading_list( $headings ) {
 	$nested_headings = array();
 
-	foreach ( $headings as $index => $heading ) {
-		if (
-			'' === $heading['content'] ||
-			$heading['level'] !== $headings[0]['level']
-		) {
-			continue;
-		}
-
-		if (
-			isset( $headings[ $index + 1 ] ) &&
-			$headings[ $index + 1 ]['level'] > $heading['level']
-		) {
-			// The following headings are children until another heading at
-			// the current level appears. Slice that child run for recursion
-			// so nested nodes are not duplicated as top-level siblings.
-			$end_of_slice = count( $headings );
-			for ( $i = $index + 1; $i < count( $headings ); $i++ ) {
-				if ( $headings[ $i ]['level'] === $heading['level'] ) {
-					$end_of_slice = $i;
-					break;
-				}
+	// Headings without content are left out before nesting, so their
+	// sub-headings join the section before them.
+	$headings = array_values(
+		array_filter(
+			$headings,
+			static function ( $heading ) {
+				return '' !== $heading['content'];
 			}
+		)
+	);
 
-			// The child slice starts after the current heading, so each
-			// recursive call receives fewer headings than its caller.
-			$child_headings    = array_slice(
-				$headings,
-				$index + 1,
-				$end_of_slice - $index - 1
-			);
-			$nested_headings[] = array(
-				'heading'  => $heading,
-				'children' => block_core_table_of_contents_linear_to_nested_heading_list( $child_headings ),
-			);
-		} else {
-			$nested_headings[] = array(
-				'heading'  => $heading,
-				'children' => null,
-			);
+	$heading_count = count( $headings );
+
+	$index = 0;
+	while ( $index < $heading_count ) {
+		$heading = $headings[ $index ];
+
+		// The following headings are children for as long as they are deeper
+		// than the current one. A heading at the same level or shallower
+		// starts the next node.
+		$end_of_slice = $index + 1;
+		while (
+			$end_of_slice < $heading_count &&
+			$headings[ $end_of_slice ]['level'] > $heading['level']
+		) {
+			++$end_of_slice;
 		}
+
+		// The child slice starts after the current heading, so each
+		// recursive call receives fewer headings than its caller.
+		$children = block_core_table_of_contents_linear_to_nested_heading_list(
+			array_slice( $headings, $index + 1, $end_of_slice - $index - 1 )
+		);
+
+		$nested_headings[] = array(
+			'heading'  => $heading,
+			'children' => $children ? $children : null,
+		);
+
+		$index = $end_of_slice;
 	}
 
 	return $nested_headings;
@@ -367,6 +371,8 @@ function block_core_table_of_contents_build_list_items( $nested_headings, $list_
 
 /**
  * Renders the table of contents block from current post headings.
+ *
+ * @global string[] $wp_current_filter Stores the list of current filters with the current one last.
  *
  * @param array         $attributes Attributes of the block being rendered.
  * @param string        $content    Content of the block being rendered.

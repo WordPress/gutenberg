@@ -5,6 +5,11 @@ import { render } from 'vitest-browser-react';
 import { ThemeProvider } from '../theme-provider';
 import type { ThemeProviderColorWarning } from '../theme-provider-color-warnings';
 import styles from '../style.module.css';
+import { getContrast } from '../color-ramps/lib/color-utils';
+import {
+	SEMANTIC_FOCUS_CONTRAST_PAIRS,
+	getSemanticColorCustomProperty,
+} from '../semantic-color-contrast-pairs';
 // Browser Mode verifies the generated design-token stylesheet itself.
 import '../../prebuilt/css/design-tokens.css';
 
@@ -16,8 +21,9 @@ import '../../prebuilt/css/design-tokens.css';
 const BRAND_BG = '--wpds-color-background-interactive-brand-strong';
 const SURFACE_BG = '--wpds-color-background-surface-neutral';
 const CURSOR_CONTROL = '--wpds-cursor-control';
+const CONTENT_STRONG = '--wpds-color-foreground-content-neutral-strong';
 const BORDER_RADIUS_SM = '--wpds-border-radius-sm';
-const PRIMARY = '#1e90ff';
+const PRIMARY = '#007cba';
 const OTHER_PRIMARY = '#8e44ad';
 const BACKGROUND = '#f8f8f8';
 const FORMER_WARNING_PRIMARY = '#608010';
@@ -90,6 +96,27 @@ describe( 'ThemeProvider', () => {
 		expect( readProp( provider, SURFACE_BG ) ).toBe( BACKGROUND );
 	} );
 
+	it( 'keeps legacy accent text readable when the brand fill moves away from the seed', async () => {
+		await render(
+			<ThemeProvider
+				color={ { primary: DEFAULT_PRIMARY, background: '#1e1e1e' } }
+			>
+				<span>Legacy accent</span>
+			</ThemeProvider>
+		);
+
+		const child = screen.getByText( 'Legacy accent' );
+		const accent = readProp( child, '--wp-components-color-accent' );
+		expect( accent ).toBe( DEFAULT_PRIMARY );
+		expect( readProp( child, BRAND_BG ) ).not.toBe( accent );
+		expect(
+			getContrast(
+				accent,
+				readProp( child, '--wp-components-color-accent-inverted' )
+			)
+		).toBeGreaterThanOrEqual( 4.5 );
+	} );
+
 	it( 'does not define color tokens if neither customized nor inherited', async () => {
 		await render(
 			<ThemeProvider>
@@ -105,6 +132,62 @@ describe( 'ThemeProvider', () => {
 		).toBe( '' );
 	} );
 
+	it( 'keeps heading text readable inside an older provider that does not define the strong token', async () => {
+		await render(
+			<>
+				{ /* The wrapper of a provider published before the strong token. */ }
+				<div
+					data-wpds-corner-radius="subtle"
+					style={
+						{
+							'--wpds-color-foreground-content-neutral':
+								'#f0f0f0',
+						} as React.CSSProperties
+					}
+				>
+					<span>older provider</span>
+				</div>
+				<ThemeProvider color={ { background: '#1e1e1e' } }>
+					<span>current provider</span>
+				</ThemeProvider>
+			</>
+		);
+
+		expect(
+			readProp( screen.getByText( 'older provider' ), CONTENT_STRONG )
+		).toBe( '#f0f0f0' );
+
+		// A provider that sets the token keeps its own value. The two tokens
+		// match by default, so give the normal one a different value.
+		const current = screen.getByText( 'current provider' );
+		const { style } = getScopingProvider( current );
+		style.setProperty(
+			'--wpds-color-foreground-content-neutral',
+			'#ff0000'
+		);
+		expect( readProp( current, CONTENT_STRONG ) ).toBe(
+			style.getPropertyValue( CONTENT_STRONG )
+		);
+	} );
+
+	it( 'keeps heading text readable outside an older root provider that only mirrors its colors', async () => {
+		const root = document.documentElement;
+		const CONTENT = '--wpds-color-foreground-content-neutral';
+
+		// Versions 1.0 to 1.2 mirror the color tokens, but not the preset
+		// attributes, onto the document root.
+		root.style.setProperty( CONTENT, '#f0f0f0' );
+		try {
+			await render( <span>portaled</span> );
+
+			expect(
+				readProp( screen.getByText( 'portaled' ), CONTENT_STRONG )
+			).toBe( '#f0f0f0' );
+		} finally {
+			root.style.removeProperty( CONTENT );
+		}
+	} );
+
 	it( 'does not report color warnings when no colors are calculated', async () => {
 		const onColorWarnings = vi.fn();
 
@@ -113,7 +196,7 @@ describe( 'ThemeProvider', () => {
 		expect( onColorWarnings ).not.toHaveBeenCalled();
 	} );
 
-	it( 'reports low-contrast highlights even when their text is accessible', async () => {
+	it( 'keeps brand highlights visible against their neutral and brand surfaces', async () => {
 		const onColorWarnings =
 			vi.fn<
 				( warnings: readonly ThemeProviderColorWarning[] ) => void
@@ -125,23 +208,29 @@ describe( 'ThemeProvider', () => {
 					background: FORMER_WARNING_BACKGROUND,
 				} }
 				onColorWarnings={ onColorWarnings }
-			/>
+			>
+				<button>Focus contrast sample</button>
+			</ThemeProvider>
 		);
 
-		expect( onColorWarnings ).toHaveBeenCalledWith(
-			expect.arrayContaining( [
-				{
-					type: 'contrast',
-					backgroundToken: 'background.surface.neutral-strong',
-					backgroundColor: '#563c79',
-					foregroundToken:
-						'background.interactive.brand-strong-active',
-					foregroundColor: '#6e8f27',
-					requiredContrast: 3,
-					achievedContrast: expect.closeTo( 2.4249, 4 ),
-				},
-			] )
-		);
+		expect( onColorWarnings ).toHaveBeenCalledWith( [] );
+		const sample = screen.getByRole( 'button', {
+			name: 'Focus contrast sample',
+		} );
+		for ( const pair of SEMANTIC_FOCUS_CONTRAST_PAIRS ) {
+			expect(
+				getContrast(
+					readProp(
+						sample,
+						getSemanticColorCustomProperty( pair.background )
+					),
+					readProp(
+						sample,
+						getSemanticColorCustomProperty( pair.foreground )
+					)
+				)
+			).toBeGreaterThanOrEqual( 3 );
+		}
 
 		onColorWarnings.mockClear();
 		await rerender(

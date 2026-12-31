@@ -11,6 +11,27 @@ const { subscribeOwnedListener, ownsSelection } = unlock( richTextPrivateApis );
 const { subscribeDelegatedListener } = unlock( composePrivateApis );
 
 const enter: RichTextEventListener = ( props ) => ( element ) => {
+	// Shift+Enter is handled on keydown: Safari on macOS sends it as
+	// insertParagraph. Shift only counts after a Shift key press: the iOS
+	// keyboard sets the shift key on Return while it shows capitals.
+	let isShiftHeld = false;
+	function onKeyDown( event: KeyboardEvent ) {
+		isShiftHeld =
+			event.key === 'Shift' || ( isShiftHeld && event.shiftKey );
+		if (
+			event.key !== 'Enter' ||
+			! isShiftHeld ||
+			event.defaultPrevented
+		) {
+			return;
+		}
+		event.preventDefault();
+		const { disableLineBreaks, onChange, getValue } = props.current;
+		if ( ! disableLineBreaks ) {
+			onChange( insert( getValue(), '\n' ) );
+		}
+	}
+
 	// Enter is handled on beforeinput: the input type tells a paragraph
 	// break from a line break. The iOS keyboard sends Return with the
 	// shift key down while it shows capitals, so the key event cannot.
@@ -121,9 +142,16 @@ const enter: RichTextEventListener = ( props ) => ( element ) => {
 		onBeforeInput,
 		true
 	);
+	const unsubscribeKeyDown = subscribeOwnedListener(
+		element,
+		'keydown',
+		onKeyDown,
+		true
+	);
 	return () => {
 		unsubscribeDefaultBeforeInput();
 		unsubscribeBeforeInput();
+		unsubscribeKeyDown();
 	};
 };
 

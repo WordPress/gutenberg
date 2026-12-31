@@ -320,8 +320,8 @@ function SiteHealthPage() {
 					 * `normalizeFields` wraps it over `getValue`.
 					 */
 					const delta =
-						STATUS_ORDER[ a as unknown as HealthCheckStatus ] -
-						STATUS_ORDER[ b as unknown as HealthCheckStatus ];
+						STATUS_ORDER[ a as HealthCheckStatus ] -
+						STATUS_ORDER[ b as HealthCheckStatus ];
 					return direction === 'asc' ? delta : -delta;
 				},
 			},

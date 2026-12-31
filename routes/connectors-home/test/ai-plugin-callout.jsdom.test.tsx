@@ -48,7 +48,7 @@ vi.mock( import( '@wordpress/components' ), async () => {
 			href: string;
 			children: ReactNode;
 		} ) => createElement( 'a', { href }, children ),
-	} as unknown as typeof import( '@wordpress/components' );
+	} as typeof import( '@wordpress/components' );
 } );
 
 vi.mock(

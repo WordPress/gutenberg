@@ -19,10 +19,7 @@ const transform = addTransforms as unknown as (
 	results: TestBlock[]
 ) => TestBlock;
 // The test block types need no category, edit or save.
-const register = registerBlockType as unknown as (
-	name: string,
-	settings: Record< string, unknown >
-) => void;
+const register = registerBlockType;
 
 describe( 'allowedBlocks', () => {
 	afterEach( () => {

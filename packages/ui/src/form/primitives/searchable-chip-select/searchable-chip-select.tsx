@@ -16,7 +16,7 @@ function getChipsToolbarLabel( selectedCount: number ): string | undefined {
 	if ( selectedCount === 0 ) {
 		return undefined;
 	}
-	return _n( 'Selected item', 'Selected items', selectedCount );
+	return __( 'Selected items' );
 }
 
 function getInputSelectionHint( selectedCount: number ): string | undefined {
@@ -38,9 +38,8 @@ function getInputSelectionHint( selectedCount: number ): string | undefined {
 
 /**
  * A low-level primitive for a searchable multi-selection field with chips, with
- * support for a creatable footer action.
- *
- * Prefer `SearchableChipSelectControl` when using with a standard label and description.
+ * support for a creatable footer action. Prefer `SearchableChipSelectControl`
+ * when using with a standard label and description.
  */
 export const SearchableChipSelect = forwardRef<
 	HTMLInputElement,

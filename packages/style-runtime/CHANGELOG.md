@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.18.0 (2026-12-16)
+
+## 0.17.0 (2026-12-02)
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
+## 0.16.0 (2026-11-18)
+
 ### Internal
 
 -   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).

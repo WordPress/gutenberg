@@ -49,7 +49,7 @@ test.describe( 'Templates', () => {
 		await expect( titles ).toHaveCount( 1 );
 		await expect( titles.first() ).toHaveText( 'Tag Archives' );
 		await page
-			.getByRole( 'button', { name: 'Reset search', exact: true } )
+			.getByRole( 'button', { name: 'Clear search', exact: true } )
 			.click();
 		await expect( titles ).toHaveCount( 6 );
 

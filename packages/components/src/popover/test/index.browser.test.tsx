@@ -123,6 +123,48 @@ describe( 'Popover', () => {
 			} );
 		} );
 
+		describe( 'variant', () => {
+			it( 'should apply the `unstyled` variant', async () => {
+				await render(
+					<Popover variant="unstyled" role="tooltip">
+						Hello
+					</Popover>
+				);
+
+				await waitFor( () =>
+					expect( screen.getByRole( 'tooltip' ) ).toHaveClass(
+						'is-unstyled'
+					)
+				);
+			} );
+
+			it( 'should warn and use the default style for the deprecated `toolbar` variant', async () => {
+				await render(
+					<Popover variant="toolbar" role="tooltip">
+						Hello
+					</Popover>
+				);
+
+				const popover = await screen.findByRole( 'tooltip' );
+				expect( popover ).not.toHaveClass( 'is-alternate' );
+				expect( popover ).not.toHaveClass( 'is-toolbar' );
+				expect( console ).toHaveWarned();
+			} );
+
+			it( 'should warn and use the default style for the deprecated `isAlternate` prop', async () => {
+				await render(
+					<Popover isAlternate role="tooltip">
+						Hello
+					</Popover>
+				);
+
+				const popover = await screen.findByRole( 'tooltip' );
+				expect( popover ).not.toHaveClass( 'is-alternate' );
+				expect( popover ).not.toHaveClass( 'is-toolbar' );
+				expect( console ).toHaveWarned();
+			} );
+		} );
+
 		describe( 'anchor', () => {
 			it( 'should render correctly when anchor is provided', async () => {
 				const PopoverWithAnchor = ( args: PopoverProps ) => {
@@ -967,5 +1009,50 @@ describe( 'Popover', () => {
 		expect( onKeyDown ).toHaveBeenCalled();
 		expect( onKeyDown.mock.calls[ 0 ][ 0 ].key ).toBe( 'Escape' );
 		expect( onClose ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'reserves a stable scrollbar gutter when popover content overflows vertically', async () => {
+		let contentElement: HTMLElement | null = null;
+		await render(
+			<Popover animate={ false }>
+				<div
+					ref={ ( node ) => {
+						// eslint-disable-next-line testing-library/no-node-access
+						contentElement = node?.parentElement ?? null;
+					} }
+					style={ { width: 200, height: 2000 } }
+				>
+					Tall content
+				</div>
+			</Popover>
+		);
+
+		await waitFor( () =>
+			expect( contentElement ).toHaveStyle( {
+				scrollbarGutter: 'stable',
+			} )
+		);
+	} );
+
+	it( 'does not reserve a scrollbar gutter when popover content fits vertically', async () => {
+		let contentElement: HTMLElement | null = null;
+		await render(
+			<Popover animate={ false }>
+				<div
+					ref={ ( node ) => {
+						// eslint-disable-next-line testing-library/no-node-access
+						contentElement = node?.parentElement ?? null;
+					} }
+					style={ { width: 200, height: 40 } }
+				>
+					Short content
+				</div>
+			</Popover>
+		);
+
+		await waitFor( () =>
+			expect( contentElement ).toHaveStyle( { overflow: 'auto' } )
+		);
+		expect( contentElement ).toHaveStyle( { scrollbarGutter: 'auto' } );
 	} );
 } );

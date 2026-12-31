@@ -483,7 +483,7 @@ test.describe( 'Navigation block', () => {
 			await navigation.addPage( 'Cat' );
 
 			/**
-			 * Test: Can add submenu item(custome-link) using the keyboard
+			 * Test: Can add submenu item(custom-link) using the keyboard
 			 */
 			navigation.useToolbarButton( 'Add submenu' );
 
@@ -837,7 +837,7 @@ test.describe( 'Navigation block', () => {
 					},
 				} );
 
-				// Open the insepctor sidebar, as this is the easiest way to visually see block selection
+				// Open the inspector sidebar, as this is the easiest way to visually see block selection
 				await editor.openDocumentSettingsSidebar();
 
 				// CRITICAL: Wait for synced link entities to load BEFORE interacting with them
@@ -1353,6 +1353,102 @@ test.describe( 'Navigation block', () => {
 		await expect( navigation.getLinkPopover() ).toBeHidden();
 
 		await requestUtils.deleteAllPosts();
+	} );
+
+	// The Page List already lists a published page, so adding a link to it too
+	// would show the page twice. A draft isn't in the Page List, so it still
+	// gets a link.
+	// See https://github.com/WordPress/gutenberg/issues/87361.
+	test.describe( 'Creating a page when the menu has a Page List', () => {
+		test.beforeEach(
+			async ( { admin, editor, page, requestUtils, navigation } ) => {
+				await admin.createNewPost();
+				const { id: menuId } = await requestUtils.createNavigationMenu(
+					{
+						title: 'Page List',
+						content: '<!-- wp:page-list /-->',
+					}
+				);
+				await editor.insertBlock( {
+					name: 'core/navigation',
+					attributes: { ref: menuId },
+				} );
+
+				const navBlock = navigation.getNavBlock();
+				await expect(
+					editor.canvas.getByRole( 'document', {
+						name: 'Block: Page List',
+					} )
+				).toBeVisible();
+				await editor.selectBlocks( navBlock );
+				await navBlock
+					.getByRole( 'button', { name: 'Add page' } )
+					.click();
+
+				await expect( navigation.getLinkControlSearch() ).toBeFocused();
+				await page
+					.getByRole( 'button', { name: 'Create page' } )
+					.click();
+				await page
+					.getByRole( 'textbox', { name: 'Title' } )
+					.fill( 'Contact' );
+			}
+		);
+
+		test.afterEach( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllPages();
+		} );
+
+		test( 'does not add a link to a published page', async ( {
+			editor,
+			page,
+			navigation,
+		} ) => {
+			await page.getByRole( 'button', { name: 'Create page' } ).click();
+
+			await expect(
+				page
+					.getByRole( 'button', { name: 'Dismiss this notice' } )
+					.filter( { hasText: 'Contact page created successfully.' } )
+			).toBeVisible();
+			await expect( navigation.getLinkPopover() ).toBeHidden();
+			await expect(
+				editor.canvas
+					.getByRole( 'document', { name: 'Block: Page List' } )
+					.getByRole( 'link', { name: 'Contact' } )
+			).toBeVisible();
+			await expect
+				.poll( () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/block-editor' )
+								.getBlocksByName( 'core/navigation-link' )
+								.length
+					)
+				)
+				.toBe( 0 );
+		} );
+
+		test( 'adds a link to a draft page', async ( { page, navigation } ) => {
+			await page.getByRole( 'checkbox', { name: 'Publish' } ).uncheck();
+			await page.getByRole( 'button', { name: 'Create page' } ).click();
+
+			await expect(
+				navigation.getLinkControlLink( 'Contact' )
+			).toBeFocused();
+			await expect
+				.poll( () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/block-editor' )
+								.getBlocksByName( 'core/navigation-link' )
+								.length
+					)
+				)
+				.toBe( 1 );
+		} );
 	} );
 
 	test( 'Adding new links to a navigation block with existing inner blocks triggers creation of a single Navigation Menu', async ( {
@@ -1956,6 +2052,58 @@ test.describe( 'Navigation block', () => {
 			await expect( linkButton ).toContainText( 'Published' );
 		} );
 
+		test( 'marks taxonomy links as invalid when the term is missing', async ( {
+			editor,
+			admin,
+			navigation,
+			requestUtils,
+		} ) => {
+			await test.step( 'Setup - Create menu with links to missing terms', async () => {
+				await admin.createNewPost();
+
+				// Use non-existent term IDs to simulate deleted terms.
+				const nonExistentTermId = 99999;
+
+				// One category link with an entity binding, and one older tag
+				// link without a binding, which also covers the tag to
+				// post_tag mapping.
+				const menu = await requestUtils.createNavigationMenu( {
+					title: 'Test Menu with Missing Terms',
+					content: `<!-- wp:navigation-link {"label":"Unavailable Category","type":"category","id":${ nonExistentTermId },"kind":"taxonomy","metadata":{"bindings":{"url":{"source":"core/term-data","args":{"field":"link"}}}}} /-->
+<!-- wp:navigation-link {"label":"Unavailable Tag","type":"tag","id":${ nonExistentTermId },"url":"http://localhost/tag/unavailable/","kind":"taxonomy"} /-->`,
+				} );
+
+				await editor.insertBlock( {
+					name: 'core/navigation',
+					attributes: {
+						ref: menu.id,
+					},
+				} );
+			} );
+
+			await test.step( 'Verify both Nav Links show "Invalid" suffix', async () => {
+				const navBlock = navigation.getNavBlock();
+				await editor.selectBlocks( navBlock );
+
+				for ( const [ blockName, label ] of [
+					[ 'Category Link', 'Unavailable Category' ],
+					[ 'Tag Link', 'Unavailable Tag' ],
+				] ) {
+					const placeholderText = navBlock
+						.getByRole( 'document', {
+							name: `Block: ${ blockName }`,
+						} )
+						.locator(
+							'.wp-block-navigation-link__placeholder-text'
+						);
+					await expect( placeholderText ).toBeVisible();
+					await expect( placeholderText ).toHaveText(
+						`${ label } (Invalid)`
+					);
+				}
+			} );
+		} );
+
 		test( 'handles unavailable entity binding', async ( {
 			editor,
 			page,
@@ -2365,6 +2513,134 @@ test.describe( 'Navigation block', () => {
 
 		test.afterEach( async ( { requestUtils } ) => {
 			await requestUtils.deleteAllPages();
+		} );
+
+		// A held click closes the popover on blur before the click lands, and
+		// a quick one after. Both must leave it closed.
+		for ( const delay of [ 0, 200 ] ) {
+			const kind = delay ? 'held' : 'quick';
+
+			test( `closes the LinkPicker popover with a ${ kind } click on its button`, async ( {
+				editor,
+				page,
+				navigation,
+			} ) => {
+				await editor.selectBlocks(
+					navigation
+						.getNavBlock()
+						.getByRole( 'document', { name: 'Block: Page Link' } )
+						.first()
+				);
+				await editor.openDocumentSettingsSidebar();
+
+				const button = page
+					.getByRole( 'region', { name: 'Editor settings' } )
+					.getByRole( 'button', { name: /Link to/ } );
+				const popover = navigation.getLinkPopover();
+
+				await button.click();
+				await expect( popover ).toBeVisible();
+
+				await button.click( { delay } );
+				await expect( popover ).toBeHidden();
+				await expect( button ).toHaveAttribute(
+					'aria-expanded',
+					'false'
+				);
+
+				await button.click( { delay } );
+				await expect( popover ).toBeVisible();
+			} );
+
+			test( `closes the Link UI with a ${ kind } click on the toolbar Link button`, async ( {
+				editor,
+				page,
+				navigation,
+			} ) => {
+				await editor.selectBlocks(
+					navigation
+						.getNavBlock()
+						.getByRole( 'document', { name: 'Block: Page Link' } )
+						.first()
+				);
+
+				const button = page
+					.getByRole( 'toolbar', { name: 'Block tools' } )
+					.getByRole( 'button', { name: 'Link' } );
+				const popover = navigation.getLinkPopover();
+
+				await button.click();
+				await expect( popover ).toBeVisible();
+
+				await button.click( { delay } );
+				await expect( popover ).toBeHidden();
+
+				await button.click( { delay } );
+				await expect( popover ).toBeVisible();
+			} );
+		}
+
+		// Keyboard activation has no press, so it takes a different path
+		// from a mouse click.
+		test( 'opens the LinkPicker popover from its button with the keyboard', async ( {
+			editor,
+			page,
+			navigation,
+		} ) => {
+			await editor.selectBlocks(
+				navigation
+					.getNavBlock()
+					.getByRole( 'document', { name: 'Block: Page Link' } )
+					.first()
+			);
+			await editor.openDocumentSettingsSidebar();
+
+			const button = page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'button', { name: /Link to/ } );
+			const popover = navigation.getLinkPopover();
+
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			// Focus moves into the popover, so Escape is handled there.
+			await expect( popover.locator( ':focus' ) ).toBeVisible();
+
+			await page.keyboard.press( 'Escape' );
+			await expect( popover ).toBeHidden();
+
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( popover ).toBeVisible();
+		} );
+
+		test( 'opens the Link UI from the toolbar Link button with the keyboard', async ( {
+			editor,
+			page,
+			navigation,
+		} ) => {
+			await editor.selectBlocks(
+				navigation
+					.getNavBlock()
+					.getByRole( 'document', { name: 'Block: Page Link' } )
+					.first()
+			);
+
+			const button = page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Link' } );
+			const popover = navigation.getLinkPopover();
+
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			// Focus moves into the popover, so Escape is handled there.
+			await expect( popover.locator( ':focus' ) ).toBeVisible();
+
+			await page.keyboard.press( 'Escape' );
+			await expect( popover ).toBeHidden();
+
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( popover ).toBeVisible();
 		} );
 
 		test( 'can update page link to a new page link', async ( {
@@ -2880,6 +3156,67 @@ test.describe( 'Navigation block', () => {
 				)
 				.toBe( 'Nested link' );
 		} );
+	} );
+} );
+
+test.describe( 'Navigation block submenu toggle styles', () => {
+	let postId;
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+		const stylesPostId =
+			await requestUtils.getCurrentThemeGlobalStylesPostId();
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			data: {
+				id: stylesPostId,
+				styles: {
+					blocks: {
+						'core/navigation': {
+							css: '& .wp-block-navigation-item__content { background-color: rgb(0, 0, 255); }',
+						},
+					},
+				},
+			},
+		} );
+		( { id: postId } = await requestUtils.createPost( {
+			title: 'Submenu toggle styles',
+			status: 'publish',
+			content:
+				'<!-- wp:navigation {"submenuVisibility":"click","overlayMenu":"never"} -->' +
+				'<!-- wp:navigation-submenu {"label":"About","url":"#"} -->' +
+				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- /wp:navigation -->',
+		} ) );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.resetThemeGlobalStyles();
+		await requestUtils.deleteAllPosts();
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'applies custom CSS to the click-to-open submenu toggle', async ( {
+		page,
+	} ) => {
+		await page.goto( `/?p=${ postId }` );
+
+		await expect(
+			page.getByRole( 'button', { name: 'About submenu' } )
+		).toHaveCSS( 'background-color', 'rgb(0, 0, 255)' );
+	} );
+
+	test( 'applies custom CSS to the submenu toggle in the editor', async ( {
+		admin,
+		editor,
+	} ) => {
+		await admin.editPost( postId );
+
+		await expect(
+			editor.canvas.locator( 'button.wp-block-navigation-item__content' )
+		).toHaveCSS( 'background-color', 'rgb(0, 0, 255)' );
 	} );
 } );
 

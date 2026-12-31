@@ -20,7 +20,7 @@ function render_block_core_query_pagination_previous( $attributes, $content, $bl
 	$page_key            = isset( $block->context['queryId'] ) ? 'query-' . $block->context['queryId'] . '-page' : 'query-page';
 	$enhanced_pagination = (bool) ( $block->context['enhancedPagination'] ?? false );
 	$max_page            = (int) ( $block->context['query']['pages'] ?? 0 );
-	$page                = empty( $_GET[ $page_key ] ) ? 1 : (int) $_GET[ $page_key ];
+	$page                = max( 1, (int) ( $_GET[ $page_key ] ?? 1 ) );
 	$wrapper_attributes  = get_block_wrapper_attributes();
 	$show_label          = (bool) ( $block->context['showLabel'] ?? true );
 	$default_label       = __( 'Previous Page' );
@@ -53,7 +53,8 @@ function render_block_core_query_pagination_previous( $attributes, $content, $bl
 		if ( 1 < $page && $page <= $total ) {
 			$content = sprintf(
 				'<a href="%1$s" %2$s>%3$s</a>',
-				esc_url( add_query_arg( $page_key, $page - 1 ) ),
+				/** This filter is documented in wp-includes/general-template.php */
+				esc_url( apply_filters( 'paginate_links', add_query_arg( $page_key, $page - 1 ) ) ),
 				$wrapper_attributes,
 				$label
 			);

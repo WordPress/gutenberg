@@ -1,7 +1,7 @@
-import { __ } from '@wordpress/i18n';
+import { __, isRTL } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import { useInstanceId, useViewportMatch } from '@wordpress/compose';
-import { chevronRight } from '@wordpress/icons';
+import { chevronLeft, chevronRight } from '@wordpress/icons';
 import {
 	Composite,
 	MenuGroup,
@@ -42,7 +42,7 @@ function PatternTransformationsMenu( {
 					event.preventDefault();
 					setShowTransforms( ! showTransforms );
 				} }
-				icon={ chevronRight }
+				icon={ isRTL() ? chevronLeft : chevronRight }
 			>
 				{ __( 'Patterns' ) }
 			</MenuItem>

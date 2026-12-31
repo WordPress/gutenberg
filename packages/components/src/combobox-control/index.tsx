@@ -43,16 +43,16 @@ const DetectOutside = withFocusOutside(
 	}
 );
 
-const getIndexOfMatchingSuggestion = (
-	selectedSuggestion: ComboboxControlOption | null,
-	matchingSuggestions: ComboboxControlOption[]
+const getIndexOfMatchingSuggestion = < T extends string | number >(
+	selectedSuggestion: ComboboxControlOption< T > | null,
+	matchingSuggestions: ComboboxControlOption< T >[]
 ) =>
 	selectedSuggestion === null
 		? -1
 		: matchingSuggestions.indexOf( selectedSuggestion );
 
 /**
- * `ComboboxControl` is an enhanced version of a [`SelectControl`](../select-control/README.md) with the addition of
+ * `ComboboxControl` is an enhanced version of a [`SelectControl`](https://wordpress.github.io/gutenberg/?path=/docs/components-selectcontrol--docs) with the addition of
  * being able to search for options using a search input.
  *
  * ```jsx
@@ -99,7 +99,9 @@ const getIndexOfMatchingSuggestion = (
  * }
  * ```
  */
-function ComboboxControl( props: ComboboxControlProps ) {
+function ComboboxControl< T extends string | number = string >(
+	props: ComboboxControlProps< T >
+) {
 	const {
 		value: valueProp,
 		label,
@@ -139,8 +141,8 @@ function ComboboxControl( props: ComboboxControlProps ) {
 	const inputContainer = useRef< HTMLInputElement >( null );
 
 	const matchingSuggestions = useMemo( () => {
-		const startsWithMatch: ComboboxControlOption[] = [];
-		const containsMatch: ComboboxControlOption[] = [];
+		const startsWithMatch: ComboboxControlOption< T >[] = [];
+		const containsMatch: ComboboxControlOption< T >[] = [];
 		const match = normalizeTextString( inputValue );
 		options.forEach( ( option ) => {
 			const index = normalizeTextString( option.label ).indexOf( match );
@@ -155,7 +157,7 @@ function ComboboxControl( props: ComboboxControlProps ) {
 	}, [ inputValue, options ] );
 
 	const onSuggestionSelected = (
-		newSelectedSuggestion: ComboboxControlOption
+		newSelectedSuggestion: ComboboxControlOption< T >
 	) => {
 		if ( newSelectedSuggestion.disabled ) {
 			return;
@@ -207,9 +209,20 @@ function ComboboxControl( props: ComboboxControlProps ) {
 					preventDefault = true;
 					break;
 				case 'Escape':
+					// Only consume Escape while the control is expanded (the
+					// suggestions list is shown, or results are loading), so
+					// that a parent dialog (e.g. `Modal`, `Popover`) can close
+					// when the control is already collapsed. The first Escape
+					// always ends the search and restores the selected label,
+					// whether or not the results have arrived. Also stop
+					// propagation then, because some dialogs (e.g. the
+					// `@wordpress/ui` `Dialog`) do not check `defaultPrevented`.
+					if ( isExpanded ) {
+						preventDefault = true;
+						event.stopPropagation();
+					}
 					setIsExpanded( false );
 					setSelectedSuggestion( null );
-					preventDefault = true;
 					break;
 				default:
 					break;
@@ -258,10 +271,14 @@ function ComboboxControl( props: ComboboxControlProps ) {
 
 	// Stop propagation of the keydown event when pressing Enter on the Reset
 	// button to prevent calling the onKeydown callback on the container div
-	// element which actually sets the selected suggestion.
+	// element which actually sets the selected suggestion. Let Escape
+	// propagate, so that a parent dialog (e.g. `Modal`) can close.
 	const handleResetStopPropagation: React.KeyboardEventHandler<
 		HTMLButtonElement
 	> = ( event ) => {
+		if ( event.code === 'Escape' ) {
+			return;
+		}
 		event.stopPropagation();
 	};
 
@@ -362,7 +379,7 @@ function ComboboxControl( props: ComboboxControlProps ) {
 							// The empty string for `value` here is not actually used, but is
 							// just a quick way to satisfy the TypeScript requirements of SuggestionsList.
 							// See: https://github.com/WordPress/gutenberg/pull/47581/files#r1091089330
-							match={ { label: inputValue, value: '' } }
+							match={ { label: inputValue, value: '' as T } }
 							displayTransform={ ( suggestion ) =>
 								suggestion.label
 							}

@@ -1,4 +1,4 @@
-import type { Key, MouseEventHandler } from 'react';
+import type { MouseEventHandler } from 'react';
 import type Popover from '../popover';
 import type { HeadingSize } from '../heading/types';
 
@@ -127,8 +127,6 @@ type PaletteEditDuotones = {
 export type PaletteEditProps = BasePaletteEdit &
 	( PaletteEditColors | PaletteEditGradients | PaletteEditDuotones );
 
-type EditingElement = number | null;
-
 export type ColorPickerPopoverProps< T extends PaletteElement > = {
 	element: T;
 	onChange: ( newElement: T ) => void;
@@ -150,7 +148,6 @@ export type OptionProps< T extends PaletteElement > = {
 	variant: PaletteVariant;
 	colorPalette?: Color[];
 	canOnlyChangeValues: PaletteEditProps[ 'canOnlyChangeValues' ];
-	key: Key;
 	onRemove: MouseEventHandler< HTMLButtonElement >;
 	popoverProps?: PaletteEditProps[ 'popoverProps' ];
 };
@@ -162,7 +159,5 @@ export type PaletteEditListViewProps< T extends PaletteElement > = {
 	colorPalette?: Color[];
 	canOnlyChangeValues: PaletteEditProps[ 'canOnlyChangeValues' ];
 	addColorRef: React.RefObject< HTMLButtonElement | null >;
-	editingElement?: EditingElement;
 	popoverProps?: PaletteEditProps[ 'popoverProps' ];
-	setEditingElement: ( newEditingElement?: EditingElement ) => void;
 };

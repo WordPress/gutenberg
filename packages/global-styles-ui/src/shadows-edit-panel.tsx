@@ -9,7 +9,7 @@ import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	Dropdown,
-	Button,
+	Button as WCButton,
 	FlexItem,
 	ColorPalette,
 } from '@wordpress/components';
@@ -207,7 +207,7 @@ function ShadowEditor( { shadow, onChange }: ShadowEditorProps ) {
 				<Stack justify="space-between" align="flex-start">
 					<Subtitle level={ 3 }>{ __( 'Shadows' ) }</Subtitle>
 					<FlexItem className="global-styles-ui__shadows-panel__options-container">
-						<Button
+						<WCButton
 							size="small"
 							icon={ plus }
 							label={ __( 'Add shadow' ) }
@@ -293,7 +293,7 @@ function ShadowItem( {
 
 				return (
 					<>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							icon={ shadowIcon }
 							{ ...toggleProps }
@@ -301,9 +301,9 @@ function ShadowItem( {
 							{ shadowObj.inset
 								? __( 'Inner shadow' )
 								: __( 'Drop shadow' ) }
-						</Button>
+						</WCButton>
 						{ canRemove && (
-							<Button
+							<WCButton
 								size="small"
 								icon={ reset }
 								{ ...removeButtonProps }

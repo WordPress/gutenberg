@@ -46,10 +46,7 @@ describe( 'resolveColumnCap', () => {
 	it( 'treats a map with no numeric keys as unset', () => {
 		expect( resolveColumnCap( { columns: {} }, 1000 ) ).toBeUndefined();
 		expect(
-			resolveColumnCap(
-				{ columns: { wide: 4 } as unknown as ColumnSteps },
-				1000
-			)
+			resolveColumnCap( { columns: { wide: 4 } as ColumnSteps }, 1000 )
 		).toBeUndefined();
 	} );
 
