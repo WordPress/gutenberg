@@ -18,10 +18,9 @@ export interface PixelData {
 }
 
 /**
- * The most pixels to read an image's content from. Reading needs a canvas
- * and a copy of its pixels, 4 bytes each, so a 24 megapixel photo would
- * take about 96 MB twice over. This is the largest canvas iOS Safari
- * allows, 4096 × 4096.
+ * The most pixels to read an image's content from, 4096 × 4096. Reading
+ * needs a canvas and a copy of its pixels, 4 bytes each, so even this
+ * takes 128 MiB between the two.
  */
 export const MAX_SCAN_PIXELS = 4096 * 4096;
 

@@ -7,13 +7,22 @@ import {
 	type NormalizedRect,
 } from '@wordpress/image-editor';
 import { useMediaEditor } from '../../state';
+import type { ContentScan } from '../../state/use-media-editor-state';
+import { useMediaEditorContext } from '../media-editor-provider';
 import {
+	MAX_SCAN_PIXELS,
 	getContentBounds,
 	loadPixels,
 	type PixelBounds,
 } from '../../utils/content-bounds';
 
 interface UseCropToContentReturn {
+	/**
+	 * Whether the image has a transparent border to remove at all. When
+	 * it has, the button stays, so a change to the crop, ratio or
+	 * rotation can make it available again.
+	 */
+	hasContent: boolean;
 	/**
 	 * Whether a click would remove empty space from the crop: the crop
 	 * holds all of the content and transparent space around it, the
@@ -66,9 +75,7 @@ function flipRect( rect: NormalizedRect, flip?: Flip ): NormalizedRect {
  * @param state The editor state.
  * @return The region, or `null` before an image loads.
  */
-export function getCropSourceRegion(
-	state: ImageEditorState
-): PixelBounds | null {
+function getCropSourceRegion( state: ImageEditorState ): PixelBounds | null {
 	const edit = getImageEdit( state );
 	if ( ! edit || ! state.image ) {
 		return null;
@@ -123,7 +130,7 @@ function hasSpaceAroundContent( region: PixelBounds, content: PixelBounds ) {
  * @param state   The editor state.
  * @return The state, or `null` when a click would change nothing.
  */
-export function getCropToContentState(
+function getCropToContentState(
 	content: PixelBounds | null,
 	state: ImageEditorState
 ): ImageEditorState | null {
@@ -162,35 +169,52 @@ export function getCropToContentState(
 }
 
 /**
- * The last image's content, so the scan runs once per image however often
- * the Crop panel opens. Only the box is kept; the pixels are let go.
+ * The image's content, read once per image in an editing session. Only
+ * the box is kept; the pixels are let go.
+ *
+ * @param scanRef         The session's last scan.
+ * @param scanRef.current The scan, or `null` before the first.
+ * @param src             The image URL.
  */
-let lastScan: { src: string; content: Promise< PixelBounds | null > } | null =
-	null;
-
-function findContent( src: string ) {
-	if ( lastScan?.src !== src ) {
-		lastScan = {
+function findContent( scanRef: { current: ContentScan | null }, src: string ) {
+	if ( scanRef.current?.src !== src ) {
+		const scan: ContentScan = {
 			src,
 			content: loadPixels( src )
 				.then( ( pixels ) =>
 					pixels ? getContentBounds( pixels ) : null
 				)
-				.catch( () => null ),
+				.catch( () => {
+					// The read may work next time, so don't keep it.
+					if ( scanRef.current === scan ) {
+						scanRef.current = null;
+					}
+					return null;
+				} ),
 		};
+		scanRef.current = scan;
 	}
-	return lastScan.content;
+	return scanRef.current.content;
 }
 
 /**
  * Finds the image's content once it loads, and fits the crop to it on
  * request: the smallest crop that holds everything but a fully transparent
- * border, as the "Crop to content" button offers.
+ * border, as the "Trim transparent edges" button offers.
  */
 export function useCropToContent(): UseCropToContentReturn {
-	const { imageEditor, beginGesture, endGesture } = useMediaEditor();
+	const { media } = useMediaEditorContext();
+	const { imageEditor, beginGesture, endGesture, contentScanRef } =
+		useMediaEditor();
 	const { state } = imageEditor;
-	const src = state.image?.src;
+	const { image } = state;
+	const src = image?.src;
+	// A JPEG has no transparency, and a very large image would need too
+	// much memory to read, so neither is scanned.
+	const isScannable =
+		!! image &&
+		media?.mime_type !== 'image/jpeg' &&
+		image.naturalWidth * image.naturalHeight <= MAX_SCAN_PIXELS;
 
 	const [ found, setFound ] = useState< {
 		src: string;
@@ -198,11 +222,11 @@ export function useCropToContent(): UseCropToContentReturn {
 	} | null >( null );
 
 	useEffect( () => {
-		if ( ! src ) {
+		if ( ! src || ! isScannable ) {
 			return;
 		}
 		let isCurrent = true;
-		findContent( src ).then( ( content ) => {
+		findContent( contentScanRef, src ).then( ( content ) => {
 			if ( isCurrent ) {
 				setFound( { src, content } );
 			}
@@ -210,9 +234,10 @@ export function useCropToContent(): UseCropToContentReturn {
 		return () => {
 			isCurrent = false;
 		};
-	}, [ src ] );
+	}, [ src, isScannable, contentScanRef ] );
 
-	const content = found && found.src === src ? found.content : null;
+	const content =
+		isScannable && found && found.src === src ? found.content : null;
 	const canCropToContent = !! getCropToContentState( content, state );
 
 	const cropToContent = useCallback( () => {
@@ -232,5 +257,5 @@ export function useCropToContent(): UseCropToContentReturn {
 		endGesture();
 	}, [ content, state, imageEditor, beginGesture, endGesture ] );
 
-	return { canCropToContent, cropToContent };
+	return { hasContent: !! content, canCropToContent, cropToContent };
 }

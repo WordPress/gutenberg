@@ -17,6 +17,7 @@ import {
 	areMediaEditorStatesEqual,
 	buildInitialMediaEditorState,
 } from './composite-reducer';
+import type { PixelBounds } from '../utils/content-bounds';
 import type {
 	CropOptionsSlice,
 	EditsSlice,
@@ -67,6 +68,15 @@ function areImagesEqual(
 		a?.naturalWidth === b?.naturalWidth &&
 		a?.naturalHeight === b?.naturalHeight
 	);
+}
+
+/**
+ * A read of an image's content for "Crop to content": the URL it read and
+ * the bounds it found, or `null` when there is no transparent border.
+ */
+export interface ContentScan {
+	src: string;
+	content: Promise< PixelBounds | null >;
 }
 
 /**
@@ -141,6 +151,12 @@ export interface MediaEditorSession {
 	beginGesture: () => void;
 	/** Close a gesture boundary and commit the pre-gesture snapshot. */
 	endGesture: () => void;
+	/**
+	 * The last content scan for "Crop to content", kept for the session,
+	 * so switching panels does not read the pixels again and another
+	 * editor starts afresh.
+	 */
+	contentScanRef: { current: ContentScan | null };
 }
 
 /**
@@ -183,6 +199,7 @@ export function useMediaEditorState(): MediaEditorSession {
 	// output before React commits. Every mutation path writes it
 	// synchronously.
 	const stateRef = useRef( state );
+	const contentScanRef = useRef< ContentScan | null >( null );
 
 	// History stacks: full snapshots. Refs avoid re-renders on every
 	// push; a boolean state pair drives the undo/redo indicators.
@@ -412,6 +429,7 @@ export function useMediaEditorState(): MediaEditorSession {
 			redo,
 			beginGesture,
 			endGesture,
+			contentScanRef,
 		} ),
 		[
 			imageEditor,

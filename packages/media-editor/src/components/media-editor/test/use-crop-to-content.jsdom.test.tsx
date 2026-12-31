@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import {
 	getImageEdit,
 	getOutputSize,
@@ -7,7 +7,16 @@ import {
 } from '@wordpress/image-editor';
 import { useCropToContent } from '../use-crop-to-content';
 import { MediaEditorStateProvider, useMediaEditor } from '../../../state';
+import { useMediaEditorContext } from '../../media-editor-provider';
 import { loadPixels, type PixelData } from '../../../utils/content-bounds';
+
+vi.mock(
+	import( '../../media-editor-provider' ),
+	async ( importOriginal ) => ( {
+		...( await importOriginal() ),
+		useMediaEditorContext: vi.fn(),
+	} )
+);
 
 vi.mock(
 	import( '../../../utils/content-bounds' ),
@@ -109,18 +118,57 @@ function expectCentred( state: { cropRect: NormalizedRect } ) {
 	expect( cropRect.y + cropRect.height / 2 ).toBeCloseTo( 0.5, 6 );
 }
 
-// The hook keeps the last image's content, so each render loads a new
-// URL and scans the pixels the test mocks.
-let renders = 0;
+function setMimeType( mimeType: string ) {
+	vi.mocked( useMediaEditorContext ).mockReturnValue( {
+		media: { mime_type: mimeType },
+	} as ReturnType< typeof useMediaEditorContext > );
+}
 
+// Each render is a new editing session, with nothing scanned yet.
 function renderCropToContent( image = IMAGE ) {
 	const { result } = renderHook(
 		() => ( { session: useMediaEditor(), ...useCropToContent() } ),
 		{ wrapper: MediaEditorStateProvider }
 	);
-	const src = `${ ++renders }-${ image.src }`;
-	act( () => result.current.session.setSourceImage( { ...image, src } ) );
+	const { src } = image;
+	act( () => result.current.session.setSourceImage( image ) );
 	return { result, src };
+}
+
+/**
+ * One editing session, with the crop controls mounted or not, as when the
+ * person switches between the Crop and Details panels.
+ */
+function renderSession() {
+	const current: {
+		session?: ReturnType< typeof useMediaEditor >;
+		crop?: ReturnType< typeof useCropToContent >;
+	} = {};
+	function Session() {
+		current.session = useMediaEditor();
+		return null;
+	}
+	function CropControls() {
+		current.crop = useCropToContent();
+		return null;
+	}
+	const editor = ( showCrop: boolean ) => (
+		<MediaEditorStateProvider>
+			<Session />
+			{ showCrop && <CropControls /> }
+		</MediaEditorStateProvider>
+	);
+	const view = render( editor( true ) );
+	act( () => current.session!.setSourceImage( IMAGE ) );
+	return {
+		current,
+		/** Switch to another panel and back to Crop. */
+		reopenCrop() {
+			view.rerender( editor( false ) );
+			current.crop = undefined;
+			view.rerender( editor( true ) );
+		},
+	};
 }
 
 /**
@@ -141,6 +189,7 @@ async function renderReady( image = IMAGE ) {
 describe( 'useCropToContent', () => {
 	beforeEach( () => {
 		vi.mocked( loadPixels ).mockReset().mockResolvedValue( LOGO );
+		setMimeType( 'image/png' );
 	} );
 
 	it.each( [
@@ -161,22 +210,64 @@ describe( 'useCropToContent', () => {
 
 		await waitFor( () => expect( loadPixels ).toHaveBeenCalledWith( src ) );
 		await act( () => finishScan() );
+		expect( result.current.hasContent ).toBe( false );
 		expect( result.current.canCropToContent ).toBe( false );
 	} );
 
-	it( 'reads the pixels once per image', async () => {
-		const { src } = await renderReady();
+	it( 'does not read a JPEG, which has no transparency', () => {
+		setMimeType( 'image/jpeg' );
+		const { result } = renderCropToContent();
 
-		// The Crop panel opens again on the same image.
-		const { result } = renderHook(
-			() => ( { session: useMediaEditor(), ...useCropToContent() } ),
-			{ wrapper: MediaEditorStateProvider }
-		);
-		act( () => result.current.session.setSourceImage( { ...IMAGE, src } ) );
+		expect( loadPixels ).not.toHaveBeenCalled();
+		expect( result.current.hasContent ).toBe( false );
+	} );
+
+	it( 'does not read an image too large to scan', () => {
+		renderCropToContent( {
+			src: 'huge.png',
+			naturalWidth: 5000,
+			naturalHeight: 4000,
+		} );
+
+		expect( loadPixels ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reads the pixels once in an editing session', async () => {
+		const { current, reopenCrop } = renderSession();
 		await waitFor( () =>
-			expect( result.current.canCropToContent ).toBe( true )
+			expect( current.crop?.canCropToContent ).toBe( true )
+		);
+
+		reopenCrop();
+		await waitFor( () =>
+			expect( current.crop?.canCropToContent ).toBe( true )
 		);
 		expect( loadPixels ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'reads the pixels again in another editing session', async () => {
+		await renderReady();
+		await renderReady();
+
+		expect( loadPixels ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'reads the pixels again after a failed read', async () => {
+		vi.mocked( loadPixels ).mockRejectedValueOnce( new Error( 'Offline' ) );
+		const { current, reopenCrop } = renderSession();
+		await waitFor( () => expect( loadPixels ).toHaveBeenCalledTimes( 1 ) );
+		await act( async () => {
+			await vi
+				.mocked( loadPixels )
+				.mock.results[ 0 ].value.catch( () => {} );
+		} );
+		expect( current.crop?.hasContent ).toBe( false );
+
+		reopenCrop();
+		await waitFor( () =>
+			expect( current.crop?.canCropToContent ).toBe( true )
+		);
+		expect( loadPixels ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	it.each( [
@@ -230,6 +321,8 @@ describe( 'useCropToContent', () => {
 		await waitFor( () =>
 			expect( result.current.canCropToContent ).toBe( false )
 		);
+		// Still shown, so focus stays on the button.
+		expect( result.current.hasContent ).toBe( true );
 
 		act( () => result.current.session.undo() );
 		await waitFor( () =>
@@ -282,7 +375,7 @@ describe( 'useCropToContent', () => {
 	it( 'trims a crop that still holds all of the content', async () => {
 		const { result } = await renderReady();
 
-		// Zoomed in a little, the crop shows x 36–364 and y 18–182.
+		// Zoomed in a little, the crop shows x 18–382 and y 9–191.
 		act( () => result.current.session.imageEditor.setZoom( 1.1 ) );
 		expect( result.current.canCropToContent ).toBe( true );
 		act( () => result.current.cropToContent() );
