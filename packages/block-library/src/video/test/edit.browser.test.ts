@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { userEvent } from 'vitest/browser';
 import { initializeEditor } from '@wordpress/integration-tests/helpers/integration-test-editor';
 
@@ -29,13 +29,12 @@ test( 'keeps changes to text tracks made during an upload', async () => {
 	await userEvent.click(
 		await screen.findByRole( 'button', { name: 'Text tracks' } )
 	);
-	fireEvent.change( screen.getByTestId( 'form-file-upload-input' ), {
-		target: {
-			files: [ 'fr.vtt', 'es.vtt' ].map(
-				( name ) => new File( [ 'WEBVTT' ], name, { type: 'text/vtt' } )
-			),
-		},
-	} );
+	await userEvent.upload(
+		screen.getByTestId( 'form-file-upload-input' ),
+		[ 'fr.vtt', 'es.vtt' ].map(
+			( name ) => new File( [ 'WEBVTT' ], name, { type: 'text/vtt' } )
+		)
+	);
 	const { onFileChange } = mediaUpload.mock.calls[ 0 ][ 0 ];
 
 	await userEvent.click(
