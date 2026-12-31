@@ -24,9 +24,10 @@ export interface MediaEditorCropPanelProps {
 
 /**
  * Sidebar panel for crop controls: rotate, flip and zoom above the
- * aspect-ratio selector and the "Crop to content" button. Rendered where
- * the panel docks; below that the transform controls sit under the canvas
- * instead, placed by the editor.
+ * aspect-ratio selector and, for an image with a transparent border, the
+ * "Trim transparent edges" button. Rendered where the panel docks; below
+ * that the transform controls sit under the canvas instead, placed by the
+ * editor.
  * @param props
  * @param props.aspectRatioValue
  * @param props.onAspectRatioChange
@@ -39,7 +40,7 @@ export default function MediaEditorCropPanel( {
 	aspectRatioOptions,
 	disabled = false,
 }: MediaEditorCropPanelProps ) {
-	const { canCropToContent, cropToContent } = useCropToContent();
+	const { hasContent, canCropToContent, cropToContent } = useCropToContent();
 	const items = aspectRatioOptions.map( ( preset ) => ( {
 		label: preset.label,
 		value: preset.value.toString(),
@@ -107,18 +108,21 @@ export default function MediaEditorCropPanel( {
 					</SelectControl.Item>
 				) ) }
 			</SelectControl>
-			{ /* Wrapped, so the panel's column does not stretch it. */ }
-			<div>
-				<WCButton
-					variant="tertiary"
-					size="compact"
-					disabled={ disabled || ! canCropToContent }
-					accessibleWhenDisabled
-					onClick={ cropToContent }
-				>
-					{ __( 'Crop to content' ) }
-				</WCButton>
-			</div>
+			{ /* Only for an image with a transparent border to remove. */ }
+			{ hasContent && (
+				// Wrapped, so the panel's column does not stretch it.
+				<div>
+					<WCButton
+						__next40pxDefaultSize
+						variant="secondary"
+						disabled={ disabled || ! canCropToContent }
+						accessibleWhenDisabled
+						onClick={ cropToContent }
+					>
+						{ __( 'Trim transparent edges' ) }
+					</WCButton>
+				</div>
+			) }
 		</Stack>
 	);
 }

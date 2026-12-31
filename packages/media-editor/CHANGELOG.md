@@ -4,7 +4,7 @@
 
 ### New Features
 
--   `MediaEditor`: Add a "Crop to content" button to the Crop panel, below the aspect ratio. It trims a fully transparent border from the crop, and is available with a free aspect ratio ([#89158](https://github.com/WordPress/gutenberg/pull/89158)).
+-   `MediaEditor`: Add a "Trim transparent edges" button to the Crop panel, below the aspect ratio. It shows for an image with a fully transparent border, trims that border from the crop, and is available with a free aspect ratio ([#89158](https://github.com/WordPress/gutenberg/pull/89158)).
 
 ## 0.25.0 (2026-12-16)
 

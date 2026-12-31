@@ -8,6 +8,7 @@ import { useCropToContent } from '../../media-editor/use-crop-to-content';
 
 vi.mock( import( '../../media-editor/use-crop-to-content' ), () => ( {
 	useCropToContent: vi.fn( () => ( {
+		hasContent: false,
 		canCropToContent: false,
 		cropToContent: () => {},
 	} ) ),
@@ -82,10 +83,14 @@ describe( 'MediaEditorCropPanel', () => {
 		);
 	} );
 
-	describe( 'Crop to content', () => {
-		function mockCropToContent( canCropToContent: boolean ) {
+	describe( 'Trim transparent edges', () => {
+		function mockCropToContent(
+			canCropToContent: boolean,
+			hasContent = true
+		) {
 			const cropToContent = vi.fn();
 			vi.mocked( useCropToContent ).mockReturnValue( {
+				hasContent,
 				canCropToContent,
 				cropToContent,
 			} );
@@ -98,7 +103,7 @@ describe( 'MediaEditorCropPanel', () => {
 
 			const aspectRatio = screen.getByLabelText( 'Aspect ratio' );
 			const button = screen.getByRole( 'button', {
-				name: 'Crop to content',
+				name: 'Trim transparent edges',
 			} );
 
 			expect( aspectRatio.compareDocumentPosition( button ) ).toBe(
@@ -106,12 +111,23 @@ describe( 'MediaEditorCropPanel', () => {
 			);
 		} );
 
+		it( 'is hidden when the image has no transparent border', () => {
+			mockCropToContent( false, false );
+			setupCropPanel();
+
+			expect(
+				screen.queryByRole( 'button', {
+					name: 'Trim transparent edges',
+				} )
+			).not.toBeInTheDocument();
+		} );
+
 		it( 'crops to the content on click', () => {
 			const cropToContent = mockCropToContent( true );
 			setupCropPanel();
 
 			fireEvent.click(
-				screen.getByRole( 'button', { name: 'Crop to content' } )
+				screen.getByRole( 'button', { name: 'Trim transparent edges' } )
 			);
 
 			expect( cropToContent ).toHaveBeenCalledTimes( 1 );
@@ -125,7 +141,7 @@ describe( 'MediaEditorCropPanel', () => {
 			setupCropPanel( { disabled } );
 
 			const button = screen.getByRole( 'button', {
-				name: 'Crop to content',
+				name: 'Trim transparent edges',
 			} );
 			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
 			fireEvent.click( button );
