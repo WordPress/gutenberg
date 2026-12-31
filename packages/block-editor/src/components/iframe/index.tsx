@@ -193,8 +193,10 @@ function getIframeSrc( resolvedAssets: ResolvedAssets ) {
 			/* Lowest specificity to not override global styles */
 			:where(body) {
 				margin: 0;
-				/* Default background color in case zoom out mode background
-				colors the html element */
+			}
+			/* Default background color in case zoom out mode background
+			colors the html element. Skips the initial body to avoid a flash. */
+			:where(.block-editor-iframe__body) {
 				background-color: white;
 			}
 		</style>

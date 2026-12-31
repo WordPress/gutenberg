@@ -13,6 +13,11 @@
 	&:not(.is-full-canvas) .editor-visual-editor {
 		background: var(--wpds-color-background-surface-neutral-weak);
 	}
+
+	// Let the frame's site background show through while the canvas loads.
+	.editor-visual-editor:not(.has-horizontal-padding, .has-vertical-padding) {
+		background: transparent;
+	}
 }
 
 .edit-site-layout__content {
