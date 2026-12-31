@@ -75,6 +75,88 @@ function render_block_core_footnotes( $attributes, $content, $block ) {
 }
 
 /**
+ * Links footnote references and return links across pages of a post.
+ *
+ * @since 7.3.0
+ *
+ * @param string $content Rendered post content for the current page.
+ * @return string Post content with cross-page footnote links.
+ */
+function block_core_footnotes_link_pages( $content ) {
+	global $multipage, $page, $pages;
+
+	if ( ! $multipage || ! get_post() || ! is_array( $pages ) ) {
+		return $content;
+	}
+
+	$current_page = (int) $page;
+	if ( ! isset( $pages[ $current_page - 1 ] ) ) {
+		return $content;
+	}
+
+	// The Footnotes block can be moved to any page of the post.
+	$notes_page = 0;
+	foreach ( $pages as $index => $part ) {
+		if ( has_block( 'core/footnotes', $part ) ) {
+			$notes_page = $index + 1;
+			break;
+		}
+	}
+	if ( ! $notes_page ) {
+		return $content;
+	}
+
+	// Only the page containing the notes needs to find references on other pages.
+	$reference_pages = $current_page === $notes_page ? $pages : array( $current_page - 1 => $pages[ $current_page - 1 ] );
+	$targets         = array();
+	foreach ( $reference_pages as $index => $part ) {
+		if ( $index + 1 === $notes_page || ! str_contains( $part, 'data-fn' ) ) {
+			continue;
+		}
+
+		$references = new WP_HTML_Tag_Processor( $part );
+		while ( $references->next_tag( 'SUP' ) ) {
+			$id = $references->get_attribute( 'data-fn' );
+			if ( ! is_string( $id ) || '' === $id ) {
+				continue;
+			}
+
+			if ( $current_page === $notes_page ) {
+				$targets[ "#$id-link" ] = $index + 1;
+			} else {
+				$targets[ "#$id" ] = $notes_page;
+			}
+		}
+	}
+
+	if ( ! $targets ) {
+		return $content;
+	}
+
+	$urls  = array();
+	$links = new WP_HTML_Tag_Processor( $content );
+	while ( $links->next_tag( 'A' ) ) {
+		$href = $links->get_attribute( 'href' );
+		if ( ! isset( $targets[ $href ] ) ) {
+			continue;
+		}
+
+		$target = $targets[ $href ];
+		if ( ! isset( $urls[ $target ] ) ) {
+			// Use the same permalink and preview handling as wp_link_pages().
+			$link = new WP_HTML_Tag_Processor( _wp_link_page( $target ) );
+			if ( ! $link->next_tag( 'A' ) ) {
+				continue;
+			}
+			$urls[ $target ] = $link->get_attribute( 'href' );
+		}
+		$links->set_attribute( 'href', $urls[ $target ] . $href );
+	}
+	return $links->get_updated_html();
+}
+add_filter( 'the_content', 'block_core_footnotes_link_pages', 12 );
+
+/**
  * Registers the `core/footnotes` block on the server.
  *
  * @since 6.3.0
