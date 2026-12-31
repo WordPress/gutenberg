@@ -15,6 +15,18 @@ The example above registers a block style named `fancy-quote` to the `core/quote
 
 By adding `isDefault: true` you can mark the registered block style as the one that is recognized as active when no custom class name is provided. It also means that there will be no custom class name added to the HTML output for the style that is marked as default.
 
+Use `additionalCSSClasses` to add your own CSS classes, separated by spaces, along with the `is-style-*` class when the block style is selected. This is useful for applying existing classes from a design system or CSS library:
+
+```js
+wp.blocks.registerBlockStyle( 'core/quote', {
+	name: 'blue-quote',
+	label: 'Blue Quote',
+	additionalCSSClasses: 'ui-kit--quote ui-kit--quote--primary',
+} );
+```
+
+The classes are saved in the block when the style is selected, and removed when another style is selected. Changing `additionalCSSClasses` later does not update blocks that already use the style.
+
 To remove a block style use `wp.blocks.unregisterBlockStyle()`.
 
 _Example:_
@@ -71,6 +83,8 @@ Besides the two mandatory properties, the styles properties array should also in
 -   `style_data`: Contains a theme.json-like notation in an array of style properties.
 
 It is also possible to set the `is_default` property to `true` to mark one of the block styles as the default one, should one be missing.
+
+To add your own CSS classes to the block along with the `is-style-*` class, set the `additional_css_classes` property to a string of space-separated class names. It is the equivalent of `additionalCSSClasses` in JavaScript.
 
 The following code sample registers a style for the quote block named "Blue Quote", and provides an inline style that makes quote blocks with the "Blue Quote" style have blue color:
 

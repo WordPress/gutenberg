@@ -79,6 +79,35 @@ describe( 'replaceActiveStyle', () => {
 			'custom-class is-style-small'
 		);
 	} );
+
+	it( 'Should replace the additional CSS classes along with the style', () => {
+		const activeStyle = {
+			name: 'large',
+			additionalCSSClasses: 'ui-kit ui-kit--large',
+		};
+		const newStyle = {
+			name: 'small',
+			additionalCSSClasses: 'ui-kit ui-kit--small',
+		};
+		const className = 'custom-class is-style-large ui-kit ui-kit--large';
+
+		expect( replaceActiveStyle( className, activeStyle, newStyle ) ).toBe(
+			'custom-class is-style-small ui-kit ui-kit--small'
+		);
+	} );
+
+	it( 'Should remove the additional CSS classes when the new style has none', () => {
+		const activeStyle = {
+			name: 'large',
+			additionalCSSClasses: 'ui-kit ui-kit--large',
+		};
+		const newStyle = { name: 'default' };
+		const className = 'custom-class is-style-large ui-kit ui-kit--large';
+
+		expect( replaceActiveStyle( className, activeStyle, newStyle ) ).toBe(
+			'custom-class is-style-default'
+		);
+	} );
 } );
 
 describe( 'getRenderedStyles', () => {

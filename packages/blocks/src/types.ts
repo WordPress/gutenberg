@@ -988,6 +988,11 @@ export interface BlockStyle {
 	 */
 	isDefault?: boolean;
 	/**
+	 * Space-separated CSS classes added to the block, besides
+	 * `is-style-{name}`, when the style is selected.
+	 */
+	additionalCSSClasses?: string;
+	/**
 	 * Source of the style.
 	 */
 	source?: string;
