@@ -93,7 +93,9 @@
 		"contentRole": true
 	},
 	"selectors": {
-		"dimensions": ".wp-block-page-list:not(.wp-block-navigation__responsive-container.is-menu-open *)"
+		"dimensions": {
+			"minWidth": ".wp-block-page-list:not(.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) *)"
+		}
 	},
 	"editorStyle": "wp-block-page-list-editor",
 	"style": "wp-block-page-list"
