@@ -65,7 +65,8 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 
 _Defined via the [`selectors`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-selectors/) property in block.json._
 
-- **dimensions**: `.wp-block-home-link:not(.wp-block-navigation__responsive-container.is-menu-open *)`
+- **dimensions**:
+  - minWidth: `.wp-block-home-link:not(.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) *)`
 
 ## Block Markup
 

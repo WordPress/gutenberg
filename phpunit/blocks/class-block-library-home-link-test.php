@@ -11,7 +11,7 @@
  */
 class Block_Library_Home_Link_Test extends WP_UnitTestCase {
 
-	public function test_global_styles_minimum_size_skips_open_overlay() {
+	public function test_global_styles_minimum_width_skips_default_open_overlay() {
 		$theme_json = new WP_Theme_JSON_Gutenberg(
 			array(
 				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
@@ -19,11 +19,12 @@ class Block_Library_Home_Link_Test extends WP_UnitTestCase {
 					'blocks' => array(
 						'core/home-link' => array(
 							'dimensions' => array(
-								'minWidth' => '300px',
+								'minWidth'  => '300px',
+								'minHeight' => '80px',
 							),
 							'@mobile'    => array(
 								'dimensions' => array(
-									'minHeight' => '80px',
+									'minWidth' => '200px',
 								),
 							),
 						),
@@ -33,10 +34,10 @@ class Block_Library_Home_Link_Test extends WP_UnitTestCase {
 		);
 
 		$stylesheet = $theme_json->get_stylesheet( array( 'styles' ) );
-		$selector   = ':root :where(.wp-block-home-link:not(.wp-block-navigation__responsive-container.is-menu-open *))';
+		$selector   = ':root :where(.wp-block-home-link:not(.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) *))';
 
 		$this->assertStringContainsString( $selector . '{min-width: 300px;}', $stylesheet );
-		$this->assertStringContainsString( '{' . $selector . '{min-height: 80px;}}', $stylesheet );
-		$this->assertStringNotContainsString( ':root :where(.wp-block-home-link){', $stylesheet );
+		$this->assertStringContainsString( '{' . $selector . '{min-width: 200px;}}', $stylesheet );
+		$this->assertStringContainsString( ':root :where(.wp-block-home-link){min-height: 80px;}', $stylesheet );
 	}
 }

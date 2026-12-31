@@ -81,7 +81,9 @@
 		}
 	},
 	"selectors": {
-		"dimensions": ".wp-block-home-link:not(.wp-block-navigation__responsive-container.is-menu-open *)"
+		"dimensions": {
+			"minWidth": ".wp-block-home-link:not(.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) *)"
+		}
 	},
 	"editorStyle": "wp-block-home-link-editor",
 	"style": "wp-block-home-link"
