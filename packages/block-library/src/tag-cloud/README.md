@@ -19,7 +19,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `showTagCounts` | `boolean` | `false` | — |
 | `smallestFontSize` | `string` | `"8pt"` | — |
 | `largestFontSize` | `string` | `"22pt"` | — |
-| `tagName` | `string` | — | — |
+| `tagName` | `string` | `"nav"` | — |
 
 ## Supports
 

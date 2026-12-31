@@ -30,7 +30,8 @@
 			"default": "22pt"
 		},
 		"tagName": {
-			"type": "string"
+			"type": "string",
+			"default": "nav"
 		}
 	},
 	"usesContext": [ "showSubmenuIcon" ],

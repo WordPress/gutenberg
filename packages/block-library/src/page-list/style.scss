@@ -20,7 +20,7 @@
 	box-sizing: border-box;
 }
 
-// The optional `<nav>` wrapper takes the block's place in its parent. The element
+// The `<nav>` wrapper takes the block's place in its parent. The element
 // inside keeps its own look, without the margins the parent would have replaced.
 :where(.is-layout-flow, .is-layout-constrained) > nav:where(.wp-block-page-list__nav) > * {
 	margin-block: 0;

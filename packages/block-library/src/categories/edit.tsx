@@ -221,7 +221,7 @@ export default function CategoriesEdit( {
 		className: classes,
 	} );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
-	const defaultTagName = displayAsDropdown ? 'div' : 'ul';
+	const ownTagName = displayAsDropdown ? 'div' : 'ul';
 
 	return (
 		<TagName { ...blockProps }>
@@ -366,20 +366,13 @@ export default function CategoriesEdit( {
 			</InspectorControls>
 			<InspectorControls group="advanced">
 				<HTMLElementControl
-					tagName={ tagName === 'nav' ? 'nav' : defaultTagName }
+					tagName={ tagName === 'nav' ? 'nav' : ownTagName }
 					onChange={ ( value: string ) =>
-						setAttributes( {
-							tagName: value === 'nav' ? value : undefined,
-						} )
+						setAttributes( { tagName: value } )
 					}
 					options={ [
-						{
-							label: displayAsDropdown
-								? __( 'Default (<div>)' )
-								: __( 'Default (<ul>)' ),
-							value: defaultTagName,
-						},
-						{ label: '<nav>', value: 'nav' },
+						{ label: __( 'Default (<nav>)' ), value: 'nav' },
+						{ label: `<${ ownTagName }>`, value: ownTagName },
 					] }
 				/>
 			</InspectorControls>

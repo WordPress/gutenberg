@@ -14,7 +14,8 @@
 			"default": 0
 		},
 		"tagName": {
-			"type": "string"
+			"type": "string",
+			"default": "nav"
 		}
 	},
 	"usesContext": [

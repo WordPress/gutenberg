@@ -53,8 +53,8 @@ class Tests_Blocks_Render_Tag_Cloud extends WP_UnitTestCase {
 	 */
 	public function data_tag_name() {
 		return array(
-			'default' => array( array(), 'P', null ),
-			'nav'     => array( array( 'tagName' => 'nav' ), 'NAV', 'Tags' ),
+			'default'     => array( array(), 'NAV', 'Tags' ),
+			'without nav' => array( array( 'tagName' => 'p' ), 'P', null ),
 		);
 	}
 }

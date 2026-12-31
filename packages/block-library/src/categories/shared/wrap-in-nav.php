@@ -63,6 +63,10 @@ function block_core_shared_wrap_in_nav( $block_content, $block, $instance ) {
 	}
 
 	// The parent layout sets margins on the `<nav>`, so the chosen ones move there.
+	$viewport_class = block_core_shared_move_viewport_margins_to_nav( $attributes['style'] ?? null, $nav_classes[0] );
+	if ( $viewport_class ) {
+		$nav_classes[] = $viewport_class;
+	}
 	$margin = $attributes['style']['spacing']['margin'] ?? null;
 	$styles = wp_style_engine_get_styles( array( 'spacing' => array( 'margin' => $margin ) ) );
 	$style  = $element->get_attribute( 'style' );
@@ -82,6 +86,74 @@ function block_core_shared_wrap_in_nav( $block_content, $block, $instance ) {
 		empty( $styles['css'] ) ? '' : ' style="' . esc_attr( $styles['css'] ) . '"',
 		$element->get_updated_html()
 	);
+}
+
+/**
+ * Moves the margins chosen for a screen size from the block's own element to its `<nav>`.
+ *
+ * Block supports add these to the block's own element as `!important` rules.
+ *
+ * @since 7.3.0
+ *
+ * @param mixed  $style     The block's `style` attribute.
+ * @param string $nav_class The class of the `<nav>`.
+ *
+ * @return string The class to add to the `<nav>`, or an empty string if there are no such margins.
+ */
+function block_core_shared_move_viewport_margins_to_nav( $style, $nav_class ) {
+	$viewport_styles = array_filter(
+		is_array( $style ) ? $style : array(),
+		static function ( $value, $key ) {
+			return str_starts_with( $key, '@' ) && ! empty( $value['spacing']['margin'] );
+		},
+		ARRAY_FILTER_USE_BOTH
+	);
+	if ( ! $viewport_styles ) {
+		return '';
+	}
+
+	$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
+	$media_queries     = array();
+	if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+		$media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+	} elseif ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+		$media_queries = wp_get_viewport_media_queries( $viewport_settings );
+	}
+
+	$margins = array();
+	foreach ( array_intersect_key( $media_queries, $viewport_styles ) as $viewport => $media_query ) {
+		$styles = wp_style_engine_get_styles( array( 'spacing' => array( 'margin' => $viewport_styles[ $viewport ]['spacing']['margin'] ) ) );
+		if ( ! empty( $styles['declarations'] ) ) {
+			$margins[ $media_query ] = $styles['declarations'];
+		}
+	}
+	if ( ! $margins ) {
+		return '';
+	}
+
+	$class_name = wp_unique_id_from_values( $margins, $nav_class . '-' );
+	$rules      = array();
+	foreach ( $margins as $media_query => $declarations ) {
+		$rules[] = array(
+			'selector'     => ".$class_name",
+			'declarations' => array_map(
+				static function ( $value ) {
+					return $value . ' !important';
+				},
+				$declarations
+			),
+			'rules_group'  => $media_query,
+		);
+		$rules[] = array(
+			// The tag makes this outrank the rule from block supports.
+			'selector'     => "nav.$class_name > *",
+			'declarations' => array_fill_keys( array_keys( $declarations ), '0 !important' ),
+			'rules_group'  => $media_query,
+		);
+	}
+	wp_style_engine_get_stylesheet_from_css_rules( $rules, array( 'context' => 'block-supports' ) );
+
+	return $class_name;
 }
 
 /**

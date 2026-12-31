@@ -74,17 +74,14 @@ class Tests_Blocks_Render_Categories extends WP_UnitTestCase {
 	 * @param bool   $display_as_dropdown Whether the terms are shown in a dropdown.
 	 * @param string $block_tag           The tag of the block inside the `<nav>` element.
 	 */
-	public function test_nav_tag_name_wraps_the_block_in_a_labelled_nav( $display_as_dropdown, $block_tag ) {
+	public function test_block_is_wrapped_in_a_labelled_nav_by_default( $display_as_dropdown, $block_tag ) {
 		$category_id = self::factory()->category->create();
 		self::factory()->post->create( array( 'post_category' => array( $category_id ) ) );
 
 		$block = new WP_Block(
 			array(
 				'blockName' => 'core/categories',
-				'attrs'     => array(
-					'displayAsDropdown' => $display_as_dropdown,
-					'tagName'           => 'nav',
-				),
+				'attrs'     => array( 'displayAsDropdown' => $display_as_dropdown ),
 			)
 		);
 
@@ -156,6 +153,39 @@ class Tests_Blocks_Render_Categories extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'margin-top:0;', $processor->get_attribute( 'style' ) );
 		$this->assertStringContainsString( 'margin-left:0;', $processor->get_attribute( 'style' ) );
 		$this->assertStringContainsString( 'linear-gradient', $processor->get_attribute( 'style' ) );
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_shared_move_viewport_margins_to_nav
+	 */
+	public function test_margins_for_a_screen_size_replace_the_default_ones_on_the_nav() {
+		$category_id = self::factory()->category->create();
+		self::factory()->post->create( array( 'post_category' => array( $category_id ) ) );
+		WP_Style_Engine_CSS_Rules_Store_Gutenberg::remove_all_stores();
+
+		$processor = new WP_HTML_Tag_Processor(
+			do_blocks(
+				get_comment_delimited_block_content(
+					'core/categories',
+					array(
+						'tagName' => 'nav',
+						'style'   => array(
+							'spacing' => array( 'margin' => array( 'left' => '20px' ) ),
+							'@mobile' => array( 'spacing' => array( 'margin' => array( 'left' => '40px' ) ) ),
+						),
+					),
+					''
+				)
+			)
+		);
+
+		$this->assertTrue( $processor->next_tag( 'nav' ) );
+		$this->assertSame( 'margin-left:20px;', $processor->get_attribute( 'style' ) );
+		$this->assertSame( 1, preg_match( '/wp-block-categories__nav-[a-f0-9]{8}/', $processor->get_attribute( 'class' ), $matches ) );
+
+		$stylesheet = gutenberg_style_engine_get_stylesheet_from_context( 'block-supports', array( 'prettify' => false ) );
+		$this->assertStringContainsString( ".{$matches[0]}{margin-left:40px !important;}", $stylesheet );
+		$this->assertStringContainsString( "nav.{$matches[0]} > *{margin-left:0 !important;}", $stylesheet );
 	}
 
 	/**

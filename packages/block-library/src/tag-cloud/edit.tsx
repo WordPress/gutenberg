@@ -138,13 +138,11 @@ function TagCloudEdit( {
 			<HTMLElementControl
 				tagName={ tagName === 'nav' ? 'nav' : 'p' }
 				onChange={ ( value: string ) =>
-					setAttributes( {
-						tagName: value === 'nav' ? value : undefined,
-					} )
+					setAttributes( { tagName: value } )
 				}
 				options={ [
-					{ label: __( 'Default (<p>)' ), value: 'p' },
-					{ label: '<nav>', value: 'nav' },
+					{ label: __( 'Default (<nav>)' ), value: 'nav' },
+					{ label: '<p>', value: 'p' },
 				] }
 			/>
 		</InspectorControls>
@@ -276,7 +274,7 @@ function TagCloudEdit( {
 	const { content, status, error } = useServerSideRender( {
 		// The preview leaves out the `<nav>` wrapper. Block props go on the
 		// outermost element, which would move the block's styles off its own.
-		attributes: { ...attributes, tagName: undefined },
+		attributes: { ...attributes, tagName: 'p' },
 		skipBlockSupportAttributes: true,
 		block: name,
 	} );

@@ -41,7 +41,8 @@
 			"default": true
 		},
 		"tagName": {
-			"type": "string"
+			"type": "string",
+			"default": "nav"
 		}
 	},
 	"usesContext": [ "enhancedPagination", "showSubmenuIcon" ],

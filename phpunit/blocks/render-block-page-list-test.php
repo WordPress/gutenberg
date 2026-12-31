@@ -177,13 +177,13 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 	 * @param array  $context      Block context from parent blocks.
 	 * @param string $expected_tag The expected wrapper tag.
 	 */
-	public function test_should_render_nav_tag_name_only_outside_the_navigation_block( $context, $expected_tag ) {
+	public function test_should_render_nav_by_default_only_outside_the_navigation_block( $context, $expected_tag ) {
 		self::factory()->post->create( array( 'post_type' => 'page' ) );
 
 		$block = new WP_Block(
 			array(
 				'blockName' => 'core/page-list',
-				'attrs'     => array( 'tagName' => 'nav' ),
+				'attrs'     => array(),
 			),
 			$context
 		);

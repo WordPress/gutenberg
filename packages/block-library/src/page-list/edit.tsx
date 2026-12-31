@@ -334,13 +334,11 @@ export default function PageListEdit( {
 					<HTMLElementControl
 						tagName={ tagName === 'nav' ? 'nav' : 'ul' }
 						onChange={ ( value: string ) =>
-							setAttributes( {
-								tagName: value === 'nav' ? value : undefined,
-							} )
+							setAttributes( { tagName: value } )
 						}
 						options={ [
-							{ label: __( 'Default (<ul>)' ), value: 'ul' },
-							{ label: '<nav>', value: 'nav' },
+							{ label: __( 'Default (<nav>)' ), value: 'nav' },
+							{ label: '<ul>', value: 'ul' },
 						] }
 					/>
 				</InspectorControls>

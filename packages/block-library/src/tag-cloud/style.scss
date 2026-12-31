@@ -35,7 +35,7 @@
 	text-decoration: none !important; // !important needed to override generic post content link decoration.
 }
 
-// The optional `<nav>` wrapper takes the block's place in its parent. The element
+// The `<nav>` wrapper takes the block's place in its parent. The element
 // inside keeps its own look, without the margins the parent would have replaced.
 :where(.is-layout-flow, .is-layout-constrained) > nav:where(.wp-block-tag-cloud__nav) > * {
 	margin-block: 0;
