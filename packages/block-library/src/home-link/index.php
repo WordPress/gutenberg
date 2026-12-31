@@ -11,7 +11,7 @@
  *
  * @since 6.0.0
  *
- * @since 7.0.0 Added the `$attributes` parameter.
+ * @since 7.3.0 Added the `$attributes` parameter.
  *
  * @param array $context    home link block context.
  * @param array $attributes Optional. Home link block attributes. Default empty array.
@@ -71,7 +71,7 @@ function block_core_home_link_build_css_colors( $context, $attributes = array() 
  *
  * @since 6.0.0
  *
- * @since 7.0.0 Added the `$attributes` parameter.
+ * @since 7.3.0 Added the `$attributes` parameter.
  *
  * @param array $context    Home link block context.
  * @param array $attributes Optional. Home link block attributes. Default empty array.
