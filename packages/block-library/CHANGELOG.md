@@ -15,6 +15,7 @@
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
 -   Query Pagination: Run the `paginate_links` filter on the Next Page and Previous Page links of a custom query, like the Page Numbers block ([#89112](https://github.com/WordPress/gutenberg/pull/89112)).
 -   Table of Contents: List headings that are shallower than the first heading, and end a section at a shallower heading, instead of leaving them out ([#88136](https://github.com/WordPress/gutenberg/pull/88136)).
+-   Archives: Make the label above the dropdown editable in the editor canvas ([#70492](https://github.com/WordPress/gutenberg/pull/70492)).
 
 ### Bug Fixes
 
