@@ -1288,6 +1288,42 @@ describe( 'saveEntityRecord', () => {
 		} );
 	} );
 
+	it( 'sends a template key with a single slash in the request path', async () => {
+		const template = { id: 'twentytwentyfive//404', content: 'Hi' };
+		const configs = [
+			{
+				name: 'wp_template',
+				kind: 'postType',
+				baseURL: '/wp/v2/templates',
+			},
+		];
+		const select = {
+			getRawEntityRecord: () => ( {} ),
+		};
+		const resolveSelect = { getEntityConfig: mockEntityConfig( configs ) };
+
+		apiFetchMock.mockImplementation( () => template );
+
+		await saveEntityRecord(
+			'postType',
+			'wp_template',
+			template
+		)( thunkArgs( { select, dispatch, resolveSelect } ) );
+
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/wp/v2/templates/twentytwentyfive/404',
+			method: 'PUT',
+			data: template,
+		} );
+		// The record keeps its key.
+		expect( dispatch ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				type: 'SAVE_ENTITY_RECORD_START',
+				recordId: 'twentytwentyfive//404',
+			} )
+		);
+	} );
+
 	it( 'triggers a PUT request for an existing record with a custom key', async () => {
 		const postType = { slug: 'page', title: 'Pages' };
 		const configs = [

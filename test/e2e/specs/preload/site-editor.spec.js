@@ -50,7 +50,7 @@ test.describe( 'Preload', () => {
 		expect( Array.from( new Set( requests ) ).sort() ).toEqual(
 			[
 				'GET /wp/v2/posts?context=edit&offset=0&order=desc&orderby=date&per_page=10&ignore_sticky=false',
-				'GET /wp/v2/template-parts/emptytheme//header?context=edit',
+				'GET /wp/v2/template-parts/emptytheme/header?context=edit',
 				'OPTIONS /wp/v2/settings',
 				'POST /wp/v2/users/me',
 			].sort()
