@@ -1,7 +1,51 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import markdown from '../lib/markdown';
 import formatter from '../lib/markdown/formatter';
 
+const formatTags = ( tags ) =>
+	formatter(
+		'/home/my-path',
+		'/home/my-path/docs-api.md',
+		[
+			{
+				path: '/home/my-path/docs-code.js',
+				description: 'My declaration example.',
+				tags,
+				name: 'myDeclaration',
+				lineStart: 1,
+				lineEnd: 2,
+			},
+		],
+		'API docs'
+	);
+
+const expectedDocs = ( sections ) =>
+	`# API docs
+
+## myDeclaration
+
+My declaration example.
+${ sections }
+`;
+
 describe( 'Formatter', () => {
+	it( 'formats autolinks', () => {
+		const docs = formatter( '', '', [
+			{
+				name: 'example',
+				description: 'See [https://example.com].',
+				tags: [],
+			},
+		] );
+
+		expect( docs.trim() ).toBe(
+			'# example\n\nSee \\[<https://example.com>].'
+		);
+	} );
+
 	it( 'returns markdown', () => {
 		const rootDir = '/home/my-path';
 		const docPath = '/home/my-path/docs';
@@ -86,6 +130,190 @@ Ordered Lists:
 
 - \`number\`: The result of the declaration.
 `
+		);
+	} );
+
+	it.each( [ '*', '-', '1.' ] )(
+		'nests %s list items in a tag description under the tag item',
+		( marker ) => {
+			const docs = formatter(
+				'/home/my-path',
+				'/home/my-path/docs-api.md',
+				[
+					{
+						path: '/home/my-path/docs-code.js',
+						description: 'My declaration example.',
+						tags: [
+							{
+								tag: 'param',
+								description: `Handle content as blocks or inline content.
+${ marker } 'AUTO': Decide based on the content passed.
+${ marker } 'INLINE': Always handle as inline content,
+and return string.`,
+								type: 'string',
+								name: 'mode',
+							},
+						],
+						name: 'myDeclaration',
+						lineStart: 1,
+						lineEnd: 2,
+					},
+				],
+				'API docs'
+			);
+			expect( docs ).toBe(
+				`# API docs
+
+## myDeclaration
+
+My declaration example.
+
+
+*Parameters*
+
+- *mode* \`string\`: Handle content as blocks or inline content.
+  ${ marker } 'AUTO': Decide based on the content passed.
+  ${ marker } 'INLINE': Always handle as inline content, and return string.
+`
+			);
+		}
+	);
+
+	it( 'joins list item lines in Type and Type Definition descriptions', () => {
+		const docs = formatTags( [
+			{
+				tag: 'type',
+				description: `Modes:
+- 'AUTO': Decide.
+- 'INLINE': Inline.`,
+				type: 'string',
+				name: '',
+			},
+			{
+				tag: 'typedef',
+				description: `Modes:
+- 'AUTO': Decide.
+- 'INLINE': Inline.`,
+				type: 'string',
+				name: 'Mode',
+			},
+		] );
+		expect( docs ).toBe(
+			expectedDocs( `
+
+*Type*
+
+- \`string\`Modes: - 'AUTO': Decide. - 'INLINE': Inline.
+
+*Type Definition*
+
+- *Mode* \`string\`: Modes: - 'AUTO': Decide. - 'INLINE': Inline.` )
+		);
+	} );
+
+	it.each( [
+		[
+			'Parameters',
+			'- *credits* `string`:',
+			{ tag: 'param', type: 'string', name: 'credits' },
+		],
+		[ 'Returns', '- `string`:', { tag: 'return', type: 'string' } ],
+		[
+			'Properties',
+			'- *credits* `string`:',
+			{ tag: 'property', type: 'string', name: 'credits' },
+		],
+	] )(
+		'joins a %s description line that starts with a number other than 1',
+		( section, itemStart, tag ) => {
+			// A `@return` tag's first word is parsed as its name.
+			const description =
+				tag.tag === 'return'
+					? {
+							name: 'Released',
+							description: 'in\n2024. Credits to the project.',
+						}
+					: {
+							description:
+								'Released in\n2024. Credits to the project.',
+						};
+			const docs = formatTags( [ { ...tag, ...description } ] );
+			expect( docs ).toBe(
+				expectedDocs( `
+
+*${ section }*
+
+${ itemStart } Released in 2024. Credits to the project.` )
+			);
+		}
+	);
+
+	it( 'nests ordered list items with any number after a list item that starts at 1', () => {
+		const docs = formatTags( [
+			{
+				tag: 'param',
+				description: `Modes:
+1. 'AUTO': Decide.
+2. 'INLINE': Inline.`,
+				type: 'string',
+				name: 'mode',
+			},
+		] );
+		expect( docs ).toBe(
+			expectedDocs( `
+
+*Parameters*
+
+- *mode* \`string\`: Modes:
+  1. 'AUTO': Decide.
+  2. 'INLINE': Inline.` )
+		);
+	} );
+} );
+
+describe( 'Markdown output', () => {
+	let dir;
+	let doc;
+
+	beforeEach( () => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		doc = join( dir, 'README.md' );
+	} );
+
+	afterEach( () => rmSync( dir, { recursive: true, force: true } ) );
+
+	const toToken = { toToken: true, useToken: 'api' };
+	const apiSection =
+		'## API\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->';
+
+	const generate = ( options ) => {
+		markdown(
+			{ ...options, output: doc },
+			dir,
+			doc,
+			[ { name: 'a', description: 'Does a.', tags: [] } ],
+			null
+		);
+		return readFileSync( doc, 'utf8' );
+	};
+
+	it( 'preserves seven hashes when replacing a level-six section', () => {
+		writeFileSync( doc, '###### API\n\nOld content.\n\n## Next\n' );
+
+		const first = generate( { toSection: 'API' } );
+		expect( first ).toContain( '####### a\n\nDoes a.' );
+		expect( first ).toContain( '## Next' );
+		expect( first ).not.toContain( 'Old content.' );
+
+		expect( generate( { toSection: 'API' } ) ).toBe( first );
+	} );
+
+	it( 'autolinks only the unescaped URL outside the token', () => {
+		const urls = 'https\\://example.org and https://example.org';
+		writeFileSync( doc, `${ urls }\n\n${ apiSection }\n` );
+
+		expect( generate( toToken ) ).toContain(
+			'https\\://example.org and <https://example.org>'
 		);
 	} );
 } );

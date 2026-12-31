@@ -11,6 +11,7 @@ By using the MCP server, you can be confident that your AI agents are correctly 
 - Which components should be used for a given interaction or user interface, like a button or a dropdown
 - How to implement those components in code, following sample code from the design system documentation
 - How to implement new components following the design system styling standards with design tokens
+- How to compose those components into an interaction, following the design system patterns, like confirming a destructive action or wording an error message
 
 Without the MCP server, an AI agent may produce a functional and convincing result, but there's a higher risk that its resources are out-of-date or inaccurate, and it may try to use components which are no longer recommended for use. Since AI agents are unable to read [the WordPress Gutenberg Storybook documentation](https://wordpress.github.io/gutenberg/), the MCP server provides an alternative, machine-readable interface to that same information.
 
@@ -75,3 +76,5 @@ The package is ESM-only and requires Node.js 22.13.0 or newer. It exports `creat
 The Design System MCP server is published as the `@wordpress/design-system-mcp` package, an individual package that's part of the [Gutenberg project](https://github.com/WordPress/gutenberg). The project is organized as a monorepo. It's made up of multiple self-contained software packages, each with a specific purpose. The packages in this monorepo are published to [npm](https://www.npmjs.com/org/wordpress) and used by [WordPress](https://make.wordpress.org/core/) as well as by the broader JavaScript ecosystem.
 
 To find out more about contributing to the Design System MCP server or Gutenberg as a whole, please read the project's main [contributor guide](https://github.com/WordPress/gutenberg/tree/HEAD/CONTRIBUTING.md).
+
+To run and test your local copy of the server in an MCP client, read the package's [contributing information](https://github.com/WordPress/gutenberg/tree/HEAD/packages/design-system-mcp/CONTRIBUTING.md).

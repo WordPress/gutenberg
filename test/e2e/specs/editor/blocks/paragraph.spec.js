@@ -70,6 +70,38 @@ test.describe( 'Paragraph', () => {
 		).toHaveCount( 0 );
 	} );
 
+	test( 'should type in an empty drop cap paragraph @webkit @firefox', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { dropCap: true },
+		} );
+		await page.keyboard.type( 'a' );
+		await page.keyboard.type( 'bc' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { dropCap: true, content: 'abc' },
+			},
+		] );
+
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.type( 'x' );
+		await page.keyboard.type( 'yz' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { dropCap: true, content: 'xyz' },
+			},
+		] );
+	} );
+
 	test.describe( 'Empty paragraph', () => {
 		test.use( {
 			// Make the viewport large enough so that a scrollbar isn't displayed.
@@ -190,6 +222,13 @@ test.describe( 'Paragraph', () => {
 		} );
 
 		test.describe( 'Dragging positions', () => {
+			test.beforeEach( async ( { editor } ) => {
+				// These tests drag to the exact edges of blocks, and the edges
+				// only sit on whole pixels while the settings sidebar is open.
+				// An earlier test can leave it closed in the saved preferences.
+				await editor.openDocumentSettingsSidebar();
+			} );
+
 			test( 'Only the first block is an empty paragraph block', async ( {
 				editor,
 				draggingUtils,

@@ -1,0 +1,40 @@
+/**
+ * Front-end admin bar colors from wordpress-develop#16348. See
+ * admin-color-schemes.php.
+ *
+ * On the front end, Core always draws the admin bar with these rules from
+ * `admin-bar.css`, whatever the user's color scheme. Generated like
+ * admin-color-schemes.css: the rules whose values change, plus the later Core
+ * rules they would otherwise outrank. Those keep Core's values and order.
+ */
+
+#wpadminbar {
+	background: #070b0d;
+}
+
+#wpadminbar .menupop .ab-sub-wrapper,
+#wpadminbar .shortlink-input {
+	background: #1a1e21;
+}
+
+#wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+#wpadminbar .ab-top-menu > li.hover {
+	background: #1a1e21;
+}
+
+#wpadminbar .ab-icon {
+	background-image: none;
+}
+
+#wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+#wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #2e3336;
+}
+
+#wpadminbar .screen-reader-shortcut {
+	background: #f0f0f1;
+}
+
+#wpadminbar .screen-reader-shortcut:focus {
+	background: #f0f0f1;
+}

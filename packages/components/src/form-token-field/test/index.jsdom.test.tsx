@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	render,
 	screen,
@@ -9,7 +9,19 @@ import {
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { useState } from '@wordpress/element';
+import { isRTL } from '@wordpress/i18n';
+import { Dialog } from '@wordpress/ui';
 import FormTokenField from '../';
+import Modal from '../../modal';
+
+vi.mock( import( '@wordpress/i18n' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	isRTL: vi.fn( () => false ),
+} ) );
+
+const mockedIsRTL = vi.mocked( isRTL );
+
+globalThis.wpVitest.mockCSSSupports();
 
 globalThis.wpVitest.mockMatchMedia();
 
@@ -113,6 +125,10 @@ const SHOW_HOW_TO_DEPRECATION =
 	'`__experimentalShowHowTo` prop in wp.components.FormTokenField is deprecated since version 7.1. Please use `help` prop instead. Note: The `help` prop now defaults to the previous how-to text. Pass an empty string to hide it.';
 
 describe( 'FormTokenField', () => {
+	afterEach( () => {
+		mockedIsRTL.mockReturnValue( false );
+	} );
+
 	describe( 'basic usage', () => {
 		it( "should add tokens with the input's value when pressing the enter key", async () => {
 			const user = userEvent.setup();
@@ -400,6 +416,33 @@ describe( 'FormTokenField', () => {
 			await user.type( input, '[Enter]' );
 			expect( onChangeSpy ).not.toHaveBeenCalled();
 			expectTokensToBeInTheDocument( [ 'melon' ] );
+		} );
+
+		it( 'should swap the left and right arrow keys in RTL languages', async () => {
+			mockedIsRTL.mockReturnValue( true );
+			const user = userEvent.setup();
+			const onChangeSpy = vi.fn();
+
+			render(
+				<FormTokenFieldWithState
+					initialValue={ [ 'kiwi', 'peach', 'coconut' ] }
+					onChange={ onChangeSpy }
+				/>
+			);
+
+			const input = screen.getByRole( 'combobox' );
+
+			// Tokens run from right to left, so the right arrow moves the cursor
+			// before "coconut" and then before "peach".
+			await user.type( input, '[ArrowRight][ArrowRight][Backspace]' );
+			expect( onChangeSpy ).toHaveBeenLastCalledWith( [
+				'peach',
+				'coconut',
+			] );
+
+			// The left arrow moves the cursor after "peach".
+			await user.type( input, '[ArrowLeft][Backspace]' );
+			expect( onChangeSpy ).toHaveBeenLastCalledWith( [ 'coconut' ] );
 		} );
 
 		it( 'should allow moving the cursor through the tokens when pressing the arrow keys, and should remove the token in front of the cursor when pressing the delete key', async () => {
@@ -1162,6 +1205,63 @@ describe( 'FormTokenField', () => {
 
 			expect( screen.queryByRole( 'listbox' ) ).not.toBeInTheDocument();
 			expect( onChangeSpy ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should close the suggestion list first, and then a parent Modal, when the Escape key is pressed', async () => {
+			const user = userEvent.setup();
+			const onRequestClose = vi.fn();
+
+			render(
+				<Modal title="Modal" onRequestClose={ onRequestClose }>
+					<FormTokenFieldWithState
+						suggestions={ [ 'Black', 'Ash', 'Onyx', 'Ebony' ] }
+					/>
+				</Modal>
+			);
+
+			const input = screen.getByRole( 'combobox' );
+
+			await user.type( input, 'ony' );
+			expect( screen.getByRole( 'listbox' ) ).toBeVisible();
+
+			await user.keyboard( '[Escape]' );
+			expect( screen.queryByRole( 'listbox' ) ).not.toBeInTheDocument();
+			expect( onRequestClose ).not.toHaveBeenCalled();
+
+			await user.keyboard( '[Escape]' );
+			expect( onRequestClose ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'should close the suggestion list first, and then a parent `@wordpress/ui` Dialog, when the Escape key is pressed', async () => {
+			const user = userEvent.setup();
+			const onOpenChange = vi.fn();
+
+			render(
+				<Dialog.Root open onOpenChange={ onOpenChange }>
+					<Dialog.Popup>
+						<Dialog.Title>Dialog</Dialog.Title>
+						<FormTokenFieldWithState
+							suggestions={ [ 'Black', 'Ash', 'Onyx', 'Ebony' ] }
+						/>
+					</Dialog.Popup>
+				</Dialog.Root>
+			);
+
+			const input = await screen.findByRole( 'combobox' );
+
+			await user.type( input, 'ony' );
+			expect( screen.getByRole( 'listbox' ) ).toBeVisible();
+
+			await user.keyboard( '[Escape]' );
+			expect( screen.queryByRole( 'listbox' ) ).not.toBeInTheDocument();
+			expect( onOpenChange ).not.toHaveBeenCalled();
+
+			await user.keyboard( '[Escape]' );
+			expect( onOpenChange ).toHaveBeenCalledTimes( 1 );
+			expect( onOpenChange ).toHaveBeenCalledWith(
+				false,
+				expect.anything()
+			);
 		} );
 
 		it( 'should hide the suggestion list on an empty input', async () => {
@@ -2491,8 +2591,6 @@ describe( 'FormTokenField', () => {
 		} );
 	} );
 
-	// This section is definitely testing things in a non-user centric way,
-	// but I wasn't sure if there was a better way.
 	describe( 'aria attributes', () => {
 		it( 'should add the correct aria attributes to the input as the user interacts with it', async () => {
 			const user = userEvent.setup();
@@ -2513,6 +2611,7 @@ describe( 'FormTokenField', () => {
 			expect( input ).toHaveAttribute( 'aria-autocomplete', 'list' );
 			expect( input ).toHaveAttribute( 'aria-expanded', 'false' );
 			expect( input ).not.toHaveAttribute( 'aria-owns' );
+			expect( input ).not.toHaveAttribute( 'aria-controls' );
 			expect( input ).not.toHaveAttribute( 'aria-activedescendant' );
 
 			// Typing "Pi" will show the "Pistachio" and "Pine" suggestions.
@@ -2522,7 +2621,11 @@ describe( 'FormTokenField', () => {
 			expect( suggestionList ).toBeVisible();
 
 			expect( input ).toHaveAttribute( 'aria-expanded', 'true' );
-			expect( input ).toHaveAttribute( 'aria-owns', suggestionList.id );
+			expect( input ).not.toHaveAttribute( 'aria-owns' );
+			expect( input ).toHaveAttribute(
+				'aria-controls',
+				suggestionList.id
+			);
 			expect( input ).not.toHaveAttribute( 'aria-activedescendant' );
 
 			// Select the "Pine" suggestion
@@ -2534,7 +2637,11 @@ describe( 'FormTokenField', () => {
 				{ name: 'Pine', selected: true }
 			);
 			expect( input ).toHaveAttribute( 'aria-expanded', 'true' );
-			expect( input ).toHaveAttribute( 'aria-owns', suggestionList.id );
+			expect( input ).not.toHaveAttribute( 'aria-owns' );
+			expect( input ).toHaveAttribute(
+				'aria-controls',
+				suggestionList.id
+			);
 			expect( input ).toHaveAttribute(
 				'aria-activedescendant',
 				pineSuggestion.id
@@ -2563,6 +2670,7 @@ describe( 'FormTokenField', () => {
 
 			expect( input ).toHaveAttribute( 'aria-expanded', 'false' );
 			expect( input ).not.toHaveAttribute( 'aria-owns' );
+			expect( input ).not.toHaveAttribute( 'aria-controls' );
 			expect( input ).not.toHaveAttribute( 'aria-activedescendant' );
 		} );
 	} );

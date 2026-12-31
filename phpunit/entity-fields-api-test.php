@@ -29,7 +29,7 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 	 *
 	 * @var string[]
 	 */
-	const EVERY_POST_TYPE_FIELDS = array( 'date', 'last_edited_date', 'password', 'scheduled_date', 'status', 'template' );
+	const EVERY_POST_TYPE_FIELDS = array( 'date', 'last_edited_date', 'password', 'publish_date', 'scheduled_date', 'status', 'template' );
 
 	/**
 	 * The ids of the default fields the design post types exclude: those
@@ -37,7 +37,7 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 	 *
 	 * @var string[]
 	 */
-	const DESIGN_EXCLUDED_FIELDS = array( 'date', 'password', 'scheduled_date', 'slug', 'status', 'template' );
+	const DESIGN_EXCLUDED_FIELDS = array( 'date', 'password', 'publish_date', 'scheduled_date', 'slug', 'status', 'template' );
 
 	/**
 	 * The callbacks a test hooked to `wp_entity_fields_api_init`, as callback and
@@ -545,7 +545,6 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 		return array(
 			'discussion'        => array( 'discussion', array( 'comments', 'trackbacks' ) ),
 			'excerpt'           => array( 'excerpt', array( 'excerpt' ) ),
-			'parent'            => array( 'parent', array( 'page-attributes' ) ),
 			'ping_status'       => array( 'ping_status', array( 'trackbacks' ) ),
 			'title'             => array( 'title', array( 'title' ) ),
 			'post-content-info' => array( 'post-content-info', array( 'editor' ) ),
@@ -564,6 +563,7 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 			'date'             => array( 'date', true ),
 			'last_edited_date' => array( 'last_edited_date', false ),
 			'password'         => array( 'password', true ),
+			'publish_date'     => array( 'publish_date', true ),
 			'scheduled_date'   => array( 'scheduled_date', true ),
 			'status'           => array( 'status', true ),
 			'template'         => array( 'template', true ),
@@ -588,7 +588,8 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 		$this->assertContains( $field_id, array_column( wp_get_registered_entity_fields( 'postType', 'gutenberg_plain' ), 'id' ) );
 		foreach ( array( 'wp_template', 'wp_template_part', 'wp_block', 'wp_navigation' ) as $post_type ) {
 			$ids = array_column( wp_get_registered_entity_fields( 'postType', $post_type ), 'id' );
-			if ( $excluded_for_design ) {
+			// Patterns show their status, read-only.
+			if ( $excluded_for_design && ! ( 'wp_block' === $post_type && 'status' === $field_id ) ) {
 				$this->assertNotContains( $field_id, $ids, "$post_type excludes the field." );
 			} else {
 				$this->assertContains( $field_id, $ids, "$post_type gets the field." );
@@ -618,6 +619,49 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 			$this->assertContains( $field_id, array_column( wp_get_registered_entity_fields( 'postType', $post_type ), 'id' ), "$post_type gets the field." );
 		}
 		$this->assertNotContains( $field_id, array_column( wp_get_registered_entity_fields( 'postType', 'gutenberg_without' ), 'id' ) );
+	}
+
+	/**
+	 * The parent field requires both hierarchy and page attributes support.
+	 *
+	 * @dataProvider data_parent_field_requirements
+	 *
+	 * @param bool $hierarchical   Whether the post type is hierarchical.
+	 * @param bool $has_attributes Whether the post type supports page attributes.
+	 * @param bool $has_parent     Whether the parent field should be registered.
+	 */
+	public function test_the_parent_field_requires_hierarchy_and_page_attributes( $hierarchical, $has_attributes, $has_parent ) {
+		register_post_type(
+			'gutenberg_parent',
+			array(
+				'show_in_rest' => true,
+				'hierarchical' => $hierarchical,
+				'supports'     => $has_attributes ? array( 'page-attributes' ) : array(),
+			)
+		);
+
+		try {
+			self::reset_registry();
+			$ids = array_column( wp_get_registered_entity_fields( 'postType', 'gutenberg_parent' ), 'id' );
+		} finally {
+			unregister_post_type( 'gutenberg_parent' );
+		}
+
+		$this->assertSame( $has_parent, in_array( 'parent', $ids, true ) );
+	}
+
+	/**
+	 * Hierarchy and page attributes support are independent post type settings.
+	 *
+	 * @return array[] Post type settings and expected parent field registration.
+	 */
+	public function data_parent_field_requirements() {
+		return array(
+			'hierarchical with attributes'        => array( true, true, true ),
+			'hierarchical without attributes'     => array( true, false, false ),
+			'non-hierarchical with attributes'    => array( false, true, false ),
+			'non-hierarchical without attributes' => array( false, false, false ),
+		);
 	}
 
 	/**
@@ -701,6 +745,51 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Firing the action again once the registry has been read does not reopen
+	 * it: the registrations, updates, and unregistrations made then are
+	 * refused, and so are the core collections, which register again on it.
+	 */
+	public function test_firing_the_action_again_does_not_reopen_the_registry() {
+		$this->setExpectedIncorrectUsage( 'WP_Entity_Fields_Registry::register_collection' );
+		$this->setExpectedIncorrectUsage( 'WP_Entity_Fields_Registry::register' );
+		$this->setExpectedIncorrectUsage( 'WP_Entity_Fields_Registry::update' );
+		$this->setExpectedIncorrectUsage( 'WP_Entity_Fields_Registry::unregister' );
+		$fields   = wp_get_registered_entity_fields( 'postType', 'page' );
+		$callback = static function () {
+			wp_register_entity_fields(
+				'test-plugin',
+				'postType',
+				'page',
+				array(
+					array(
+						'id'    => 'late',
+						'type'  => 'text',
+						'label' => 'Late',
+					),
+				)
+			);
+			wp_update_entity_fields(
+				'test-plugin',
+				'postType',
+				'page',
+				array(
+					array(
+						'id'    => 'author',
+						'label' => 'Late',
+					),
+				)
+			);
+			wp_unregister_entity_fields( 'postType', 'page', array( 'date' ) );
+		};
+		add_action( 'wp_entity_fields_api_init', $callback );
+		$this->callbacks[] = array( $callback, 10 );
+
+		do_action( 'wp_entity_fields_api_init' );
+
+		$this->assertSame( $fields, wp_get_registered_entity_fields( 'postType', 'page' ) );
+	}
+
+	/**
 	 * The core fields are registered on `wp_entity_fields_api_init` at priority 0,
 	 * before the plugins hooking the action at the default priority.
 	 */
@@ -758,6 +847,9 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 		$this->assertSame( 'Description', $fields['excerpt']['label'] );
 		$this->assertSame( 'Title', $fields['title']['label'] );
 		$this->assertTrue( $fields['sync-status']['readOnly'] );
+		$this->assertTrue( $fields['status']['readOnly'], 'The status is shown, read-only.' );
+		$this->assertFalse( $fields['status']['filterBy'], 'The Patterns screen does not filter by status.' );
+		$this->assertFalse( $fields['status']['enableHiding'], 'The Patterns screen does not offer the status as a column.' );
 		$this->assertSame(
 			array( 'excerpt', 'sync-status', 'title' ),
 			array_column( wp_get_registered_entity_field_modules( 'postType', 'wp_block' ), 'fields', 'id' )['@wordpress/core-fields/wp_block']
@@ -862,6 +954,30 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 				add_theme_support( 'post-thumbnails' );
 			}
 		}
+	}
+
+	/**
+	 * The featured media field takes its label and placeholder from the
+	 * `featured_image` and `set_featured_image` labels of the post type.
+	 */
+	public function test_the_featured_media_field_takes_the_featured_image_labels_of_the_post_type() {
+		register_post_type(
+			'gutenberg_book',
+			array(
+				'show_in_rest' => true,
+				'supports'     => array( 'thumbnail' ),
+				'labels'       => array(
+					'featured_image'     => 'Book cover',
+					'set_featured_image' => 'Set book cover',
+				),
+			)
+		);
+		$this->post_types[] = 'gutenberg_book';
+		self::reset_registry();
+
+		$field = array_column( wp_get_registered_entity_fields( 'postType', 'gutenberg_book' ), null, 'id' )['featured_media'];
+		$this->assertSame( 'Book cover', $field['label'] );
+		$this->assertSame( 'Set book cover', $field['placeholder'] );
 	}
 
 	/**

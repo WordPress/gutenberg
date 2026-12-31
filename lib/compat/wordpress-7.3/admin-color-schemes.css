@@ -1,0 +1,1195 @@
+/**
+ * Admin menu and admin bar colors from wordpress-develop#16348 for each
+ * bundled admin color scheme. See admin-color-schemes.php.
+ *
+ * Generated from Core's styles before and after that change. Each scheme has
+ * the rules whose values change, plus the later Core rules they would
+ * otherwise outrank, such as hover and focus states. Those keep Core's values
+ * and order.
+ *
+ * Rules are scoped to the scheme's body class, so they follow the preview on
+ * the Profile screen. `:where()` keeps Core's selector specificity.
+ */
+
+/* Modern */
+
+:where(body.admin-color-modern) #adminmenuback,
+:where(body.admin-color-modern) #adminmenuwrap,
+:where(body.admin-color-modern) #adminmenu {
+	background: #070a09;
+}
+
+:where(body.admin-color-modern) #adminmenu div.wp-menu-image {
+	color: #f1f3f3;
+}
+
+:where(body.admin-color-modern) #adminmenu .wp-submenu,
+:where(body.admin-color-modern) #adminmenu .wp-has-current-submenu .wp-submenu,
+:where(body.admin-color-modern) #adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+:where(body.admin-color-modern) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #1a1d1c;
+}
+
+:where(body.admin-color-modern) #adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+:where(body.admin-color-modern) #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #1a1d1c;
+}
+
+:where(body.admin-color-modern) #adminmenu .wp-submenu .wp-submenu-head {
+	color: #b5b6b5;
+}
+
+:where(body.admin-color-modern) #adminmenu .wp-submenu a,
+:where(body.admin-color-modern) #adminmenu .wp-has-current-submenu .wp-submenu a,
+:where(body.admin-color-modern) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+:where(body.admin-color-modern) #adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #b5b6b5;
+}
+
+:where(body.admin-color-modern) #adminmenu .wp-submenu a:focus,
+:where(body.admin-color-modern) #adminmenu .wp-submenu a:hover,
+:where(body.admin-color-modern) #adminmenu .wp-has-current-submenu .wp-submenu a:focus,
+:where(body.admin-color-modern) #adminmenu .wp-has-current-submenu .wp-submenu a:hover {
+	color: #7b90ff;
+}
+
+:where(body.admin-color-modern) #adminmenu .wp-submenu li.current a:hover,
+:where(body.admin-color-modern) #adminmenu .wp-submenu li.current a:focus {
+	color: #7b90ff;
+}
+
+:where(body.admin-color-modern) #adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+:where(body.admin-color-modern).folded #adminmenu li.current.menu-top {
+	color: #fff;
+	background: #3858e9;
+}
+
+:where(body.admin-color-modern) #adminmenu .menu-counter,
+:where(body.admin-color-modern) #adminmenu .awaiting-mod,
+:where(body.admin-color-modern) #adminmenu .update-plugins {
+	background: #3858e9;
+}
+
+:where(body.admin-color-modern) #adminmenu li.current a .awaiting-mod,
+:where(body.admin-color-modern) #adminmenu li a.wp-has-current-submenu .update-plugins,
+:where(body.admin-color-modern) #adminmenu li:hover a .awaiting-mod {
+	background: #1a1d1c;
+}
+
+:where(body.admin-color-modern) #adminmenu li.menu-top:hover > a .update-plugins {
+	color: #fff;
+	background: #1a1d1c;
+}
+
+:where(body.admin-color-modern) #collapse-button {
+	color: #f1f3f3;
+}
+
+:where(body.admin-color-modern) #collapse-button:hover,
+:where(body.admin-color-modern) #collapse-button:focus {
+	background: #3858e9;
+}
+
+:where(body.admin-color-modern) #wpadminbar {
+	background: #070a09;
+}
+
+:where(body.admin-color-modern) #wpadminbar a.ab-item {
+	color: #fff;
+}
+
+:where(body.admin-color-modern) #wpadminbar .ab-icon,
+:where(body.admin-color-modern) #wpadminbar .ab-item::before,
+:where(body.admin-color-modern) #wpadminbar .ab-item::after {
+	color: #f1f3f3;
+}
+
+:where(body.admin-color-modern) #wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+:where(body.admin-color-modern) #wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+:where(body.admin-color-modern) #wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #1a1d1c;
+}
+
+:where(body.admin-color-modern) #wpadminbar:not(.mobile) li:hover .ab-icon {
+	color: #7b90ff;
+}
+
+:where(body.admin-color-modern) #wpadminbar .menupop .ab-sub-wrapper {
+	background: #1a1d1c;
+}
+
+:where(body.admin-color-modern) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-modern) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #181d1b;
+}
+
+:where(body.admin-color-modern) #wpadminbar .ab-submenu .ab-item,
+:where(body.admin-color-modern) #wpadminbar .quicklinks .menupop ul li a,
+:where(body.admin-color-modern) #wpadminbar .quicklinks .menupop.hover ul li a,
+:where(body.admin-color-modern) #wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #b5b6b5;
+}
+
+:where(body.admin-color-modern) #wpadminbar .quicklinks li .blavatar,
+:where(body.admin-color-modern) #wpadminbar .menupop .menupop > .ab-item::before {
+	color: #f1f3f3;
+}
+
+:where(body.admin-color-modern) #wpadminbar .quicklinks .menupop ul li a:hover,
+:where(body.admin-color-modern) #wpadminbar .quicklinks .menupop ul li a:focus,
+:where(body.admin-color-modern) #wpadminbar .quicklinks .menupop.hover ul li a:hover,
+:where(body.admin-color-modern) #wpadminbar .quicklinks .menupop.hover ul li a:focus,
+:where(body.admin-color-modern) #wpadminbar li:hover .ab-icon,
+:where(body.admin-color-modern) #wpadminbar li .ab-item:focus .ab-icon,
+:where(body.admin-color-modern) #wpadminbar li.hover .ab-icon {
+	color: #7b90ff;
+}
+
+:where(body.admin-color-modern) #wpadminbar .quicklinks li a:hover .blavatar,
+:where(body.admin-color-modern) #wpadminbar .quicklinks li a:focus .blavatar {
+	color: #7b90ff;
+}
+
+:where(body.admin-color-modern) #wpadminbar.mobile .quicklinks .ab-icon,
+:where(body.admin-color-modern) #wpadminbar.mobile .quicklinks .ab-item::before {
+	color: #f1f3f3;
+}
+
+:where(body.admin-color-modern) #wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #161f1c;
+}
+
+:where(body.admin-color-modern) #wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #161f1c;
+	background-color: #161f1c;
+}
+
+:where(body.admin-color-modern) #wpadminbar #wp-admin-bar-user-info .username {
+	color: #b5b6b5;
+}
+
+:where(body.admin-color-modern) div#wp-responsive-toggle a::before {
+	color: #f1f3f3;
+}
+
+:where(body.admin-color-modern) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #1a1d1c;
+}
+
+:where(body.admin-color-modern) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon {
+	color: #f1f3f3;
+}
+
+/* Fresh */
+
+:where(body.admin-color-fresh) #adminmenuback,
+:where(body.admin-color-fresh) #adminmenuwrap,
+:where(body.admin-color-fresh) #adminmenu,
+:where(body.admin-color-fresh) #adminmenu .wp-submenu {
+	background-color: #070b0d;
+}
+
+:where(body.admin-color-fresh) #adminmenu .wp-submenu {
+	background-color: #1a1e21;
+}
+
+:where(body.admin-color-fresh) #adminmenu li.menu-top:hover,
+:where(body.admin-color-fresh) #adminmenu li.opensub > a.menu-top,
+:where(body.admin-color-fresh) #adminmenu li > a.menu-top:focus-visible {
+	background-color: #070b0d;
+}
+
+:where(body.admin-color-fresh) #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,
+:where(body.admin-color-fresh) #adminmenu li.current a.menu-top,
+:where(body.admin-color-fresh) #adminmenu .wp-has-current-submenu .wp-submenu .wp-submenu-head {
+	background: #006daa;
+}
+
+:where(body.admin-color-fresh) #adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+:where(body.admin-color-fresh) #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #1a1e21;
+}
+
+:where(body.admin-color-fresh) #adminmenu .menu-counter,
+:where(body.admin-color-fresh) #adminmenu .awaiting-mod,
+:where(body.admin-color-fresh) #adminmenu .update-plugins {
+	background-color: #d63638;
+}
+
+:where(body.admin-color-fresh) #adminmenu li.current a .awaiting-mod,
+:where(body.admin-color-fresh) #adminmenu li a.wp-has-current-submenu .update-plugins {
+	background-color: #d63638;
+}
+
+@media screen and (max-width: 782px) {
+	:where(body.admin-color-fresh) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+		background: #1a1e21;
+	}
+}
+
+:where(body.admin-color-fresh) #wpadminbar {
+	background: #070b0d;
+}
+
+:where(body.admin-color-fresh) #wpadminbar .menupop .ab-sub-wrapper,
+:where(body.admin-color-fresh) #wpadminbar .shortlink-input {
+	background: #1a1e21;
+}
+
+:where(body.admin-color-fresh) #wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+:where(body.admin-color-fresh) #wpadminbar .ab-top-menu > li.hover {
+	background: #1a1e21;
+}
+
+:where(body.admin-color-fresh) #wpadminbar .ab-icon {
+	background-image: none;
+}
+
+:where(body.admin-color-fresh) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-fresh) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #2e3336;
+}
+
+:where(body.admin-color-fresh) #wpadminbar .screen-reader-shortcut {
+	background: #f0f0f1;
+}
+
+:where(body.admin-color-fresh) #wpadminbar .screen-reader-shortcut:focus {
+	background: #f0f0f1;
+}
+
+/* Midnight */
+
+:where(body.admin-color-midnight) #adminmenuback,
+:where(body.admin-color-midnight) #adminmenuwrap,
+:where(body.admin-color-midnight) #adminmenu {
+	background: #06080a;
+}
+
+:where(body.admin-color-midnight) #adminmenu a:hover,
+:where(body.admin-color-midnight) #adminmenu li.menu-top:hover,
+:where(body.admin-color-midnight) #adminmenu li.opensub > a.menu-top,
+:where(body.admin-color-midnight) #adminmenu li > a.menu-top:focus-visible {
+	background-color: #bf332b;
+}
+
+:where(body.admin-color-midnight) #adminmenu .wp-submenu,
+:where(body.admin-color-midnight) #adminmenu .wp-has-current-submenu .wp-submenu,
+:where(body.admin-color-midnight) #adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+:where(body.admin-color-midnight) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #191d1f;
+}
+
+:where(body.admin-color-midnight) #adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+:where(body.admin-color-midnight) #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #191d1f;
+}
+
+:where(body.admin-color-midnight) #adminmenu .wp-submenu .wp-submenu-head {
+	color: #b4b5b6;
+}
+
+:where(body.admin-color-midnight) #adminmenu .wp-submenu a,
+:where(body.admin-color-midnight) #adminmenu .wp-has-current-submenu .wp-submenu a,
+:where(body.admin-color-midnight) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+:where(body.admin-color-midnight) #adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #b4b5b6;
+}
+
+:where(body.admin-color-midnight) #adminmenu .wp-submenu a:focus,
+:where(body.admin-color-midnight) #adminmenu .wp-submenu a:hover,
+:where(body.admin-color-midnight) #adminmenu .wp-has-current-submenu .wp-submenu a:focus,
+:where(body.admin-color-midnight) #adminmenu .wp-has-current-submenu .wp-submenu a:hover {
+	color: #fff;
+}
+
+:where(body.admin-color-midnight) #adminmenu .wp-submenu li.current a:hover,
+:where(body.admin-color-midnight) #adminmenu .wp-submenu li.current a:focus {
+	color: #fff;
+}
+
+:where(body.admin-color-midnight) #adminmenu li.current a.menu-top,
+:where(body.admin-color-midnight) #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu {
+	background: #bf332b;
+}
+
+:where(body.admin-color-midnight) #adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+:where(body.admin-color-midnight).folded #adminmenu li.current.menu-top {
+	color: #fff;
+	background: #bf332b;
+}
+
+:where(body.admin-color-midnight) #adminmenu .menu-counter,
+:where(body.admin-color-midnight) #adminmenu .awaiting-mod,
+:where(body.admin-color-midnight) #adminmenu .update-plugins {
+	background: #69a8bb;
+}
+
+:where(body.admin-color-midnight) #adminmenu li.current a .awaiting-mod,
+:where(body.admin-color-midnight) #adminmenu li a.wp-has-current-submenu .update-plugins,
+:where(body.admin-color-midnight) #adminmenu li:hover a .awaiting-mod {
+	background: #191d1f;
+}
+
+:where(body.admin-color-midnight) #adminmenu li.menu-top:hover > a .update-plugins {
+	color: #fff;
+	background: #191d1f;
+}
+
+:where(body.admin-color-midnight) #collapse-button:hover,
+:where(body.admin-color-midnight) #collapse-button:focus {
+	background: #bf332b;
+}
+
+:where(body.admin-color-midnight) #wpadminbar {
+	background: #06080a;
+}
+
+:where(body.admin-color-midnight) #wpadminbar a.ab-item {
+	color: #fff;
+}
+
+:where(body.admin-color-midnight) #wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+:where(body.admin-color-midnight) #wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+:where(body.admin-color-midnight) #wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #191d1f;
+}
+
+:where(body.admin-color-midnight) #wpadminbar:not(.mobile) li:hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-midnight) #wpadminbar .menupop .ab-sub-wrapper {
+	background: #191d1f;
+}
+
+:where(body.admin-color-midnight) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-midnight) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #151a1f;
+}
+
+:where(body.admin-color-midnight) #wpadminbar .ab-submenu .ab-item,
+:where(body.admin-color-midnight) #wpadminbar .quicklinks .menupop ul li a,
+:where(body.admin-color-midnight) #wpadminbar .quicklinks .menupop.hover ul li a,
+:where(body.admin-color-midnight) #wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #b4b5b6;
+}
+
+:where(body.admin-color-midnight) #wpadminbar .quicklinks li .blavatar {
+	color: #f1f2f3;
+}
+
+:where(body.admin-color-midnight) #wpadminbar .quicklinks .menupop ul li a:hover,
+:where(body.admin-color-midnight) #wpadminbar .quicklinks .menupop ul li a:focus,
+:where(body.admin-color-midnight) #wpadminbar .quicklinks .menupop.hover ul li a:hover,
+:where(body.admin-color-midnight) #wpadminbar .quicklinks .menupop.hover ul li a:focus,
+:where(body.admin-color-midnight) #wpadminbar li:hover .ab-icon,
+:where(body.admin-color-midnight) #wpadminbar li .ab-item:focus .ab-icon,
+:where(body.admin-color-midnight) #wpadminbar li.hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-midnight) #wpadminbar .quicklinks li a:hover .blavatar,
+:where(body.admin-color-midnight) #wpadminbar .quicklinks li a:focus .blavatar {
+	color: #fff;
+}
+
+:where(body.admin-color-midnight) #wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #131a20;
+}
+
+:where(body.admin-color-midnight) #wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #131a20;
+	background-color: #131a20;
+}
+
+:where(body.admin-color-midnight) #wpadminbar #wp-admin-bar-user-info .username {
+	color: #b4b5b6;
+}
+
+:where(body.admin-color-midnight) .wp-responsive-open div#wp-responsive-toggle a {
+	background: #bf332b;
+}
+
+:where(body.admin-color-midnight) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #191d1f;
+}
+
+/* Ectoplasm */
+
+:where(body.admin-color-ectoplasm) #adminmenuback,
+:where(body.admin-color-ectoplasm) #adminmenuwrap,
+:where(body.admin-color-ectoplasm) #adminmenu {
+	background: #523f6d;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu a:hover,
+:where(body.admin-color-ectoplasm) #adminmenu li.menu-top:hover,
+:where(body.admin-color-ectoplasm) #adminmenu li.opensub > a.menu-top,
+:where(body.admin-color-ectoplasm) #adminmenu li > a.menu-top:focus-visible {
+	background-color: #606e00;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu .wp-submenu,
+:where(body.admin-color-ectoplasm) #adminmenu .wp-has-current-submenu .wp-submenu,
+:where(body.admin-color-ectoplasm) #adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+:where(body.admin-color-ectoplasm) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #413256;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+:where(body.admin-color-ectoplasm) #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #413256;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu .wp-submenu .wp-submenu-head {
+	color: #dcd9e2;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu .wp-submenu a,
+:where(body.admin-color-ectoplasm) #adminmenu .wp-has-current-submenu .wp-submenu a,
+:where(body.admin-color-ectoplasm) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+:where(body.admin-color-ectoplasm) #adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #dcd9e2;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu .wp-submenu a:focus,
+:where(body.admin-color-ectoplasm) #adminmenu .wp-submenu a:hover,
+:where(body.admin-color-ectoplasm) #adminmenu .wp-has-current-submenu .wp-submenu a:focus,
+:where(body.admin-color-ectoplasm) #adminmenu .wp-has-current-submenu .wp-submenu a:hover {
+	color: #fff;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu .wp-submenu li.current a:hover,
+:where(body.admin-color-ectoplasm) #adminmenu .wp-submenu li.current a:focus {
+	color: #fff;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu li.current a.menu-top,
+:where(body.admin-color-ectoplasm) #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu {
+	background: #606e00;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+:where(body.admin-color-ectoplasm).folded #adminmenu li.current.menu-top {
+	color: #fff;
+	background: #606e00;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu .menu-counter,
+:where(body.admin-color-ectoplasm) #adminmenu .awaiting-mod,
+:where(body.admin-color-ectoplasm) #adminmenu .update-plugins {
+	background: #d46f15;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu li.current a .awaiting-mod,
+:where(body.admin-color-ectoplasm) #adminmenu li a.wp-has-current-submenu .update-plugins,
+:where(body.admin-color-ectoplasm) #adminmenu li:hover a .awaiting-mod {
+	background: #413256;
+}
+
+:where(body.admin-color-ectoplasm) #adminmenu li.menu-top:hover > a .update-plugins {
+	color: #fff;
+	background: #413256;
+}
+
+:where(body.admin-color-ectoplasm) #collapse-button:hover,
+:where(body.admin-color-ectoplasm) #collapse-button:focus {
+	background: #606e00;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar {
+	background: #523f6d;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar a.ab-item {
+	color: #fff;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+:where(body.admin-color-ectoplasm) #wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+:where(body.admin-color-ectoplasm) #wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #413256;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar:not(.mobile) li:hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar .menupop .ab-sub-wrapper {
+	background: #413256;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #64537c;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar .ab-submenu .ab-item,
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks .menupop ul li a,
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks .menupop.hover ul li a,
+:where(body.admin-color-ectoplasm) #wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #dcd9e2;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks li .blavatar {
+	color: #ece6f6;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks .menupop ul li a:hover,
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks .menupop ul li a:focus,
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks .menupop.hover ul li a:hover,
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks .menupop.hover ul li a:focus,
+:where(body.admin-color-ectoplasm) #wpadminbar li:hover .ab-icon,
+:where(body.admin-color-ectoplasm) #wpadminbar li .ab-item:focus .ab-icon,
+:where(body.admin-color-ectoplasm) #wpadminbar li.hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks li a:hover .blavatar,
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks li a:focus .blavatar {
+	color: #fff;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #634c84;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #634c84;
+	background-color: #634c84;
+}
+
+:where(body.admin-color-ectoplasm) #wpadminbar #wp-admin-bar-user-info .username {
+	color: #dcd9e2;
+}
+
+:where(body.admin-color-ectoplasm) .wp-responsive-open div#wp-responsive-toggle a {
+	background: #606e00;
+}
+
+:where(body.admin-color-ectoplasm) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #413256;
+}
+
+/* Blue */
+
+:where(body.admin-color-blue) #adminmenuback,
+:where(body.admin-color-blue) #adminmenuwrap,
+:where(body.admin-color-blue) #adminmenu {
+	background: #215177;
+}
+
+:where(body.admin-color-blue) #adminmenu .wp-submenu,
+:where(body.admin-color-blue) #adminmenu .wp-has-current-submenu .wp-submenu,
+:where(body.admin-color-blue) #adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+:where(body.admin-color-blue) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #193e5b;
+}
+
+:where(body.admin-color-blue) #adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+:where(body.admin-color-blue) #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #193e5b;
+}
+
+:where(body.admin-color-blue) #adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+:where(body.admin-color-blue).folded #adminmenu li.current.menu-top {
+	background: #437aa8;
+}
+
+:where(body.admin-color-blue) #adminmenu .menu-counter,
+:where(body.admin-color-blue) #adminmenu .awaiting-mod,
+:where(body.admin-color-blue) #adminmenu .update-plugins {
+	background: #e1a948;
+}
+
+:where(body.admin-color-blue) #adminmenu li.current a .awaiting-mod,
+:where(body.admin-color-blue) #adminmenu li a.wp-has-current-submenu .update-plugins,
+:where(body.admin-color-blue) #adminmenu li:hover a .awaiting-mod,
+:where(body.admin-color-blue) #adminmenu li.menu-top:hover > a .update-plugins {
+	background: #193e5b;
+}
+
+:where(body.admin-color-blue) #collapse-button:hover,
+:where(body.admin-color-blue) #collapse-button:focus {
+	background: #437aa8;
+}
+
+:where(body.admin-color-blue) #wpadminbar {
+	background: #215177;
+}
+
+:where(body.admin-color-blue) #wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+:where(body.admin-color-blue) #wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+:where(body.admin-color-blue) #wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #193e5b;
+}
+
+:where(body.admin-color-blue) #wpadminbar .menupop .ab-sub-wrapper {
+	background: #193e5b;
+}
+
+:where(body.admin-color-blue) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-blue) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #2f638c;
+}
+
+:where(body.admin-color-blue) #wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #296493;
+}
+
+:where(body.admin-color-blue) #wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #296493;
+	background-color: #296493;
+}
+
+:where(body.admin-color-blue) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #193e5b;
+}
+
+/* Coffee */
+
+:where(body.admin-color-coffee) #adminmenuback,
+:where(body.admin-color-coffee) #adminmenuwrap,
+:where(body.admin-color-coffee) #adminmenu {
+	background: #574b42;
+}
+
+:where(body.admin-color-coffee) #adminmenu .wp-submenu,
+:where(body.admin-color-coffee) #adminmenu .wp-has-current-submenu .wp-submenu,
+:where(body.admin-color-coffee) #adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+:where(body.admin-color-coffee) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #433a33;
+}
+
+:where(body.admin-color-coffee) #adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+:where(body.admin-color-coffee) #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #433a33;
+}
+
+:where(body.admin-color-coffee) #adminmenu .wp-submenu .wp-submenu-head {
+	color: #cdc9c6;
+}
+
+:where(body.admin-color-coffee) #adminmenu .wp-submenu a,
+:where(body.admin-color-coffee) #adminmenu .wp-has-current-submenu .wp-submenu a,
+:where(body.admin-color-coffee) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+:where(body.admin-color-coffee) #adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #cdc9c6;
+}
+
+:where(body.admin-color-coffee) #adminmenu .wp-submenu a:focus,
+:where(body.admin-color-coffee) #adminmenu .wp-submenu a:hover,
+:where(body.admin-color-coffee) #adminmenu .wp-has-current-submenu .wp-submenu a:focus,
+:where(body.admin-color-coffee) #adminmenu .wp-has-current-submenu .wp-submenu a:hover {
+	color: #fff;
+}
+
+:where(body.admin-color-coffee) #adminmenu .wp-submenu li.current a:hover,
+:where(body.admin-color-coffee) #adminmenu .wp-submenu li.current a:focus {
+	color: #fff;
+}
+
+:where(body.admin-color-coffee) #adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+:where(body.admin-color-coffee).folded #adminmenu li.current.menu-top {
+	color: #fff;
+	background: #916745;
+}
+
+:where(body.admin-color-coffee) #adminmenu .menu-counter,
+:where(body.admin-color-coffee) #adminmenu .awaiting-mod,
+:where(body.admin-color-coffee) #adminmenu .update-plugins {
+	background: #9ea476;
+}
+
+:where(body.admin-color-coffee) #adminmenu li.current a .awaiting-mod,
+:where(body.admin-color-coffee) #adminmenu li a.wp-has-current-submenu .update-plugins,
+:where(body.admin-color-coffee) #adminmenu li:hover a .awaiting-mod {
+	background: #433a33;
+}
+
+:where(body.admin-color-coffee) #adminmenu li.menu-top:hover > a .update-plugins {
+	color: #fff;
+	background: #433a33;
+}
+
+:where(body.admin-color-coffee) #collapse-button:hover,
+:where(body.admin-color-coffee) #collapse-button:focus {
+	background: #916745;
+}
+
+:where(body.admin-color-coffee) #wpadminbar {
+	background: #574b42;
+}
+
+:where(body.admin-color-coffee) #wpadminbar a.ab-item {
+	color: #fff;
+}
+
+:where(body.admin-color-coffee) #wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+:where(body.admin-color-coffee) #wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+:where(body.admin-color-coffee) #wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #433a33;
+}
+
+:where(body.admin-color-coffee) #wpadminbar:not(.mobile) li:hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-coffee) #wpadminbar .menupop .ab-sub-wrapper {
+	background: #433a33;
+}
+
+:where(body.admin-color-coffee) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-coffee) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #655d58;
+}
+
+:where(body.admin-color-coffee) #wpadminbar .ab-submenu .ab-item,
+:where(body.admin-color-coffee) #wpadminbar .quicklinks .menupop ul li a,
+:where(body.admin-color-coffee) #wpadminbar .quicklinks .menupop.hover ul li a,
+:where(body.admin-color-coffee) #wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #cdc9c6;
+}
+
+:where(body.admin-color-coffee) #wpadminbar .quicklinks li .blavatar {
+	color: hsl(25.7142857143, 7%, 95%);
+}
+
+:where(body.admin-color-coffee) #wpadminbar .quicklinks .menupop ul li a:hover,
+:where(body.admin-color-coffee) #wpadminbar .quicklinks .menupop ul li a:focus,
+:where(body.admin-color-coffee) #wpadminbar .quicklinks .menupop.hover ul li a:hover,
+:where(body.admin-color-coffee) #wpadminbar .quicklinks .menupop.hover ul li a:focus,
+:where(body.admin-color-coffee) #wpadminbar li:hover .ab-icon,
+:where(body.admin-color-coffee) #wpadminbar li .ab-item:focus .ab-icon,
+:where(body.admin-color-coffee) #wpadminbar li.hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-coffee) #wpadminbar .quicklinks li a:hover .blavatar,
+:where(body.admin-color-coffee) #wpadminbar .quicklinks li a:focus .blavatar {
+	color: #fff;
+}
+
+:where(body.admin-color-coffee) #wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #6b5d51;
+}
+
+:where(body.admin-color-coffee) #wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #6b5d51;
+	background-color: #6b5d51;
+}
+
+:where(body.admin-color-coffee) #wpadminbar #wp-admin-bar-user-info .username {
+	color: #cdc9c6;
+}
+
+:where(body.admin-color-coffee) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #433a33;
+}
+
+/* Light */
+
+:where(body.admin-color-light) #adminmenuback,
+:where(body.admin-color-light) #adminmenuwrap,
+:where(body.admin-color-light) #adminmenu {
+	background: #e1e5e4;
+}
+
+:where(body.admin-color-light) #adminmenu .wp-submenu .wp-submenu-head {
+	color: #676868;
+}
+
+:where(body.admin-color-light) #adminmenu .wp-submenu a,
+:where(body.admin-color-light) #adminmenu .wp-has-current-submenu .wp-submenu a,
+:where(body.admin-color-light) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+:where(body.admin-color-light) #adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #676868;
+}
+
+:where(body.admin-color-light) #adminmenu .wp-submenu a:focus,
+:where(body.admin-color-light) #adminmenu .wp-submenu a:hover,
+:where(body.admin-color-light) #adminmenu .wp-has-current-submenu .wp-submenu a:focus,
+:where(body.admin-color-light) #adminmenu .wp-has-current-submenu .wp-submenu a:hover {
+	color: #007cba;
+}
+
+:where(body.admin-color-light) #adminmenu .wp-submenu li.current a:hover,
+:where(body.admin-color-light) #adminmenu .wp-submenu li.current a:focus {
+	color: #007cba;
+}
+
+:where(body.admin-color-light) #adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+:where(body.admin-color-light).folded #adminmenu li.current.menu-top {
+	color: #fff;
+}
+
+:where(body.admin-color-light) #adminmenu li.menu-top:hover > a .update-plugins {
+	color: #333;
+}
+
+:where(body.admin-color-light) #wpadminbar {
+	background: #e1e5e4;
+}
+
+:where(body.admin-color-light) #wpadminbar a.ab-item {
+	color: #333;
+}
+
+:where(body.admin-color-light) #wpadminbar:not(.mobile) li:hover .ab-icon {
+	color: #007cba;
+}
+
+:where(body.admin-color-light) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-light) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #f5f5f5;
+}
+
+:where(body.admin-color-light) #wpadminbar .ab-submenu .ab-item,
+:where(body.admin-color-light) #wpadminbar .quicklinks .menupop ul li a,
+:where(body.admin-color-light) #wpadminbar .quicklinks .menupop.hover ul li a,
+:where(body.admin-color-light) #wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #676868;
+}
+
+:where(body.admin-color-light) #wpadminbar .quicklinks li .blavatar {
+	color: #6a6a6a;
+}
+
+:where(body.admin-color-light) #wpadminbar .quicklinks .menupop ul li a:hover,
+:where(body.admin-color-light) #wpadminbar .quicklinks .menupop ul li a:focus,
+:where(body.admin-color-light) #wpadminbar .quicklinks .menupop.hover ul li a:hover,
+:where(body.admin-color-light) #wpadminbar .quicklinks .menupop.hover ul li a:focus,
+:where(body.admin-color-light) #wpadminbar li:hover .ab-icon,
+:where(body.admin-color-light) #wpadminbar li .ab-item:focus .ab-icon,
+:where(body.admin-color-light) #wpadminbar li.hover .ab-icon {
+	color: #007cba;
+}
+
+:where(body.admin-color-light) #wpadminbar .quicklinks li a:hover .blavatar,
+:where(body.admin-color-light) #wpadminbar .quicklinks li a:focus .blavatar {
+	color: #007cba;
+}
+
+:where(body.admin-color-light) #wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #f4f6f5;
+}
+
+:where(body.admin-color-light) #wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #f4f6f5;
+	background-color: #f4f6f5;
+}
+
+:where(body.admin-color-light) #wpadminbar #wp-admin-bar-user-info .username {
+	color: #676868;
+}
+
+/* Ocean */
+
+:where(body.admin-color-ocean) #adminmenuback,
+:where(body.admin-color-ocean) #adminmenuwrap,
+:where(body.admin-color-ocean) #adminmenu {
+	background: #375158;
+}
+
+:where(body.admin-color-ocean) #adminmenu .wp-submenu,
+:where(body.admin-color-ocean) #adminmenu .wp-has-current-submenu .wp-submenu,
+:where(body.admin-color-ocean) #adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+:where(body.admin-color-ocean) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #293d42;
+}
+
+:where(body.admin-color-ocean) #adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+:where(body.admin-color-ocean) #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #293d42;
+}
+
+:where(body.admin-color-ocean) #adminmenu .wp-submenu .wp-submenu-head {
+	color: #c3cbcd;
+}
+
+:where(body.admin-color-ocean) #adminmenu .wp-submenu a,
+:where(body.admin-color-ocean) #adminmenu .wp-has-current-submenu .wp-submenu a,
+:where(body.admin-color-ocean) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+:where(body.admin-color-ocean) #adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #c3cbcd;
+}
+
+:where(body.admin-color-ocean) #adminmenu .wp-submenu a:focus,
+:where(body.admin-color-ocean) #adminmenu .wp-submenu a:hover,
+:where(body.admin-color-ocean) #adminmenu .wp-has-current-submenu .wp-submenu a:focus,
+:where(body.admin-color-ocean) #adminmenu .wp-has-current-submenu .wp-submenu a:hover {
+	color: #fff;
+}
+
+:where(body.admin-color-ocean) #adminmenu .wp-submenu li.current a:hover,
+:where(body.admin-color-ocean) #adminmenu .wp-submenu li.current a:focus {
+	color: #fff;
+}
+
+:where(body.admin-color-ocean) #adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+:where(body.admin-color-ocean).folded #adminmenu li.current.menu-top {
+	color: #fff;
+	background: #567958;
+}
+
+:where(body.admin-color-ocean) #adminmenu .menu-counter,
+:where(body.admin-color-ocean) #adminmenu .awaiting-mod,
+:where(body.admin-color-ocean) #adminmenu .update-plugins {
+	background: #aa9d88;
+}
+
+:where(body.admin-color-ocean) #adminmenu li.current a .awaiting-mod,
+:where(body.admin-color-ocean) #adminmenu li a.wp-has-current-submenu .update-plugins,
+:where(body.admin-color-ocean) #adminmenu li:hover a .awaiting-mod {
+	background: #293d42;
+}
+
+:where(body.admin-color-ocean) #adminmenu li.menu-top:hover > a .update-plugins {
+	color: #fff;
+	background: #293d42;
+}
+
+:where(body.admin-color-ocean) #collapse-button:hover,
+:where(body.admin-color-ocean) #collapse-button:focus {
+	background: #567958;
+}
+
+:where(body.admin-color-ocean) #wpadminbar {
+	background: #375158;
+}
+
+:where(body.admin-color-ocean) #wpadminbar a.ab-item {
+	color: #fff;
+}
+
+:where(body.admin-color-ocean) #wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+:where(body.admin-color-ocean) #wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+:where(body.admin-color-ocean) #wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #293d42;
+}
+
+:where(body.admin-color-ocean) #wpadminbar:not(.mobile) li:hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-ocean) #wpadminbar .menupop .ab-sub-wrapper {
+	background: #293d42;
+}
+
+:where(body.admin-color-ocean) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-ocean) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #4b6268;
+}
+
+:where(body.admin-color-ocean) #wpadminbar .ab-submenu .ab-item,
+:where(body.admin-color-ocean) #wpadminbar .quicklinks .menupop ul li a,
+:where(body.admin-color-ocean) #wpadminbar .quicklinks .menupop.hover ul li a,
+:where(body.admin-color-ocean) #wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #c3cbcd;
+}
+
+:where(body.admin-color-ocean) #wpadminbar .quicklinks li .blavatar {
+	color: #f2fcff;
+}
+
+:where(body.admin-color-ocean) #wpadminbar .quicklinks .menupop ul li a:hover,
+:where(body.admin-color-ocean) #wpadminbar .quicklinks .menupop ul li a:focus,
+:where(body.admin-color-ocean) #wpadminbar .quicklinks .menupop.hover ul li a:hover,
+:where(body.admin-color-ocean) #wpadminbar .quicklinks .menupop.hover ul li a:focus,
+:where(body.admin-color-ocean) #wpadminbar li:hover .ab-icon,
+:where(body.admin-color-ocean) #wpadminbar li .ab-item:focus .ab-icon,
+:where(body.admin-color-ocean) #wpadminbar li.hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-ocean) #wpadminbar .quicklinks li a:hover .blavatar,
+:where(body.admin-color-ocean) #wpadminbar .quicklinks li a:focus .blavatar {
+	color: #fff;
+}
+
+:where(body.admin-color-ocean) #wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #45656e;
+}
+
+:where(body.admin-color-ocean) #wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #45656e;
+	background-color: #45656e;
+}
+
+:where(body.admin-color-ocean) #wpadminbar #wp-admin-bar-user-info .username {
+	color: #c3cbcd;
+}
+
+:where(body.admin-color-ocean) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #293d42;
+}
+
+/* Sunrise */
+
+:where(body.admin-color-sunrise) #adminmenuback,
+:where(body.admin-color-sunrise) #adminmenuwrap,
+:where(body.admin-color-sunrise) #adminmenu {
+	background: #892e2b;
+}
+
+:where(body.admin-color-sunrise) #adminmenu div.wp-menu-image {
+	color: hsl(1.914893617, 7%, 95%);
+}
+
+:where(body.admin-color-sunrise) #adminmenu .wp-submenu,
+:where(body.admin-color-sunrise) #adminmenu .wp-has-current-submenu .wp-submenu,
+:where(body.admin-color-sunrise) #adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+:where(body.admin-color-sunrise) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #6e2522;
+}
+
+:where(body.admin-color-sunrise) #adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+:where(body.admin-color-sunrise) #adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #6e2522;
+}
+
+:where(body.admin-color-sunrise) #adminmenu .wp-submenu .wp-submenu-head {
+	color: #dcc0bf;
+}
+
+:where(body.admin-color-sunrise) #adminmenu .wp-submenu a,
+:where(body.admin-color-sunrise) #adminmenu .wp-has-current-submenu .wp-submenu a,
+:where(body.admin-color-sunrise) #adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+:where(body.admin-color-sunrise) #adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #dcc0bf;
+}
+
+:where(body.admin-color-sunrise) #adminmenu .wp-submenu a:focus,
+:where(body.admin-color-sunrise) #adminmenu .wp-submenu a:hover,
+:where(body.admin-color-sunrise) #adminmenu .wp-has-current-submenu .wp-submenu a:focus,
+:where(body.admin-color-sunrise) #adminmenu .wp-has-current-submenu .wp-submenu a:hover {
+	color: #fff;
+}
+
+:where(body.admin-color-sunrise) #adminmenu .wp-submenu li.current a:hover,
+:where(body.admin-color-sunrise) #adminmenu .wp-submenu li.current a:focus {
+	color: #fff;
+}
+
+:where(body.admin-color-sunrise) #adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+:where(body.admin-color-sunrise).folded #adminmenu li.current.menu-top {
+	color: #fff;
+	background: #ad631e;
+}
+
+:where(body.admin-color-sunrise) #adminmenu .menu-counter,
+:where(body.admin-color-sunrise) #adminmenu .awaiting-mod,
+:where(body.admin-color-sunrise) #adminmenu .update-plugins {
+	background: #ccaf0b;
+}
+
+:where(body.admin-color-sunrise) #adminmenu li.current a .awaiting-mod,
+:where(body.admin-color-sunrise) #adminmenu li a.wp-has-current-submenu .update-plugins,
+:where(body.admin-color-sunrise) #adminmenu li:hover a .awaiting-mod {
+	background: #6e2522;
+}
+
+:where(body.admin-color-sunrise) #adminmenu li.menu-top:hover > a .update-plugins {
+	color: #fff;
+	background: #6e2522;
+}
+
+:where(body.admin-color-sunrise) #collapse-button {
+	color: hsl(1.914893617, 7%, 95%);
+}
+
+:where(body.admin-color-sunrise) #collapse-button:hover,
+:where(body.admin-color-sunrise) #collapse-button:focus {
+	background: #ad631e;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar {
+	background: #892e2b;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar a.ab-item {
+	color: #fff;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar .ab-icon,
+:where(body.admin-color-sunrise) #wpadminbar .ab-item::before,
+:where(body.admin-color-sunrise) #wpadminbar .ab-item::after {
+	color: hsl(1.914893617, 7%, 95%);
+}
+
+:where(body.admin-color-sunrise) #wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+:where(body.admin-color-sunrise) #wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+:where(body.admin-color-sunrise) #wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #6e2522;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar:not(.mobile) li:hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar .menupop .ab-sub-wrapper {
+	background: #6e2522;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #9d3e3b;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar .ab-submenu .ab-item,
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks .menupop ul li a,
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks .menupop.hover ul li a,
+:where(body.admin-color-sunrise) #wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #dcc0bf;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks li .blavatar,
+:where(body.admin-color-sunrise) #wpadminbar .menupop .menupop > .ab-item::before {
+	color: hsl(1.914893617, 7%, 95%);
+}
+
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks .menupop ul li a:hover,
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks .menupop ul li a:focus,
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks .menupop.hover ul li a:hover,
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks .menupop.hover ul li a:focus,
+:where(body.admin-color-sunrise) #wpadminbar li:hover .ab-icon,
+:where(body.admin-color-sunrise) #wpadminbar li .ab-item:focus .ab-icon,
+:where(body.admin-color-sunrise) #wpadminbar li.hover .ab-icon {
+	color: #fff;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks li a:hover .blavatar,
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks li a:focus .blavatar {
+	color: #fff;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar.mobile .quicklinks .ab-icon,
+:where(body.admin-color-sunrise) #wpadminbar.mobile .quicklinks .ab-item::before {
+	color: hsl(1.914893617, 7%, 95%);
+}
+
+:where(body.admin-color-sunrise) #wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #a43734;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #a43734;
+	background-color: #a43734;
+}
+
+:where(body.admin-color-sunrise) #wpadminbar #wp-admin-bar-user-info .username {
+	color: #dcc0bf;
+}
+
+:where(body.admin-color-sunrise) div#wp-responsive-toggle a::before {
+	color: hsl(1.914893617, 7%, 95%);
+}
+
+:where(body.admin-color-sunrise) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #6e2522;
+}
+
+:where(body.admin-color-sunrise) .wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon {
+	color: hsl(1.914893617, 7%, 95%);
+}

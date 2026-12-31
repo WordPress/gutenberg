@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Test RSS Feed</title>
+<link>https://www.example.com</link>
+<description>An item without a link.</description>
+<item>
+<title>A post without a link</title>
+<guid isPermaLink="false">no-link-1</guid>
+<description>A post without a link.</description>
+<pubDate>Wed, 19 Mar 2025 10:00:00 +0000</pubDate>
+</item>
+</channel>
+</rss>

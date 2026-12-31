@@ -145,33 +145,6 @@ export function getSpacingPresetCssVar( value: unknown ) {
 }
 
 /**
- * Converts spacing preset value into a Range component value .
- *
- * @param presetValue  Value to convert to Range value.
- * @param spacingSizes Array of current spacing preset value objects.
- *
- * @return The int value for use in Range control.
- */
-export function getSliderValueFromPreset(
-	presetValue: string | undefined,
-	spacingSizes: SpacingSize[]
-) {
-	if ( presetValue === undefined ) {
-		return 0;
-	}
-	const slug =
-		parseFloat( presetValue ) === 0
-			? '0'
-			: getPresetSlug( presetValue, SPACING_PRESET_TYPE );
-	const sliderValue = spacingSizes.findIndex( ( spacingSize ) => {
-		return String( spacingSize.slug ) === slug;
-	} );
-
-	// Returning NaN rather than undefined as undefined makes range control thumb sit in center
-	return sliderValue !== -1 ? sliderValue : NaN;
-}
-
-/**
  * Determines whether a particular axis has support. If no axis is
  * specified, this function checks if either axis is supported.
  *

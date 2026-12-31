@@ -25,11 +25,9 @@ import { BLOCK_VISIBILITY_VIEWPORTS } from '../components/block-visibility/const
 import {
 	DEFAULT_BLOCK_STYLE_STATE,
 	getStyleForState,
-	hasViewportBlockStyleState,
-	setStyleForState,
 } from './block-style-state';
+import { getUpdatedChildLayoutStyle } from './layout-child-utils';
 import type {
-	BlockStyleState,
 	BlockListBlockFeatureProps,
 	ChildLayoutBlockStyle,
 	ChildLayoutControlsPureProps,
@@ -147,6 +145,11 @@ export function getChildLayoutStyleRules( {
 			declarations[ 'grid-column' ] = `${ columnStart }`;
 		} else if ( columnSpan ) {
 			declarations[ 'grid-column' ] = `span ${ columnSpan }`;
+		} else if (
+			hasViewportOverride( 'columnStart' ) &&
+			columnStart === null
+		) {
+			declarations[ 'grid-column' ] = 'auto';
 		}
 	}
 
@@ -161,6 +164,8 @@ export function getChildLayoutStyleRules( {
 			declarations[ 'grid-row' ] = `${ rowStart }`;
 		} else if ( rowSpan ) {
 			declarations[ 'grid-row' ] = `span ${ rowSpan }`;
+		} else if ( hasViewportOverride( 'rowStart' ) && rowStart === null ) {
+			declarations[ 'grid-row' ] = 'auto';
 		}
 	}
 
@@ -301,47 +306,6 @@ export function getResponsiveChildLayoutStyles( {
 		.join( '' );
 }
 
-/**
- * Merges child layout changes into the active layout style state.
- *
- * @param style         Block style attributes.
- * @param layout        Child layout changes.
- * @param selectedState Selected block style state.
- * @return Updated block style attributes.
- */
-export function getUpdatedChildLayoutStyle(
-	style: ChildLayoutBlockStyle | undefined,
-	layout: ChildLayout,
-	selectedState: BlockStyleState | undefined
-): ChildLayoutBlockStyle | undefined {
-	if ( ! hasViewportBlockStyleState( selectedState ) ) {
-		return {
-			...style,
-			layout: {
-				...style?.layout,
-				...layout,
-			},
-		};
-	}
-
-	const layoutState = {
-		// A viewport state is selected here.
-		viewport: selectedState!.viewport,
-		pseudo: DEFAULT_BLOCK_STYLE_STATE.pseudo,
-	};
-	// A style state holds the child layout it overrides.
-	const stateStyle = getStyleForState( style, layoutState ) as
-		ChildLayoutBlockStyle | undefined;
-
-	return setStyleForState( style, layoutState, {
-		...stateStyle,
-		layout: {
-			...stateStyle?.layout,
-			...layout,
-		},
-	} );
-}
-
 function useBlockPropsChildLayoutStyles( {
 	style,
 }: BlockListBlockFeatureProps & { style?: ChildLayoutBlockStyle } ) {
@@ -446,6 +410,8 @@ function GridTools( {
 	isManualPlacement,
 	parentLayout,
 }: GridToolsProps ) {
+	const isManualGrid =
+		isManualPlacement && window.__experimentalEnableGridInteractivity;
 	const {
 		rootClientId,
 		isVisible,
@@ -455,6 +421,8 @@ function GridTools( {
 		viewportSettings,
 		isChildBlockAGrid,
 		selectedState,
+		isResponsiveEditing,
+		isDragging,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -464,12 +432,17 @@ function GridTools( {
 				getBlockAttributes,
 				getSettings,
 				getSelectedBlockStyleState,
+				getDraggedBlockClientIds,
+				isDraggingBlocks,
+				isResponsiveEditing: getIsResponsiveEditing,
 			} = unlock( select( blockEditorStore ) );
 			const _rootClientId = getBlockRootClientId( clientId );
 
+			// The Canvas renders the overlay during a multi-selection drag.
 			if (
 				getTemplateLock( _rootClientId ) ||
-				getBlockEditingMode( _rootClientId ) !== 'default'
+				getBlockEditingMode( _rootClientId ) !== 'default' ||
+				( isManualGrid && getDraggedBlockClientIds().length > 1 )
 			) {
 				return {
 					rootClientId: _rootClientId,
@@ -496,9 +469,11 @@ function GridTools( {
 				// Check if the selected child block is itself a grid.
 				isChildBlockAGrid: blockAttributes?.layout?.type === 'grid',
 				selectedState: getSelectedBlockStyleState( clientId ),
+				isResponsiveEditing: getIsResponsiveEditing(),
+				isDragging: isDraggingBlocks(),
 			};
 		},
-		[ clientId ]
+		[ clientId, isManualGrid ]
 	);
 
 	// Get the block's DOM element to derive the canvas iframe window,
@@ -553,7 +528,10 @@ function GridTools( {
 		return null;
 	}
 
-	const showResizer = allowSizingOnChildren && ! isBlockItselfCurrentlyHidden;
+	// A dragged block is scaled down as its own drag preview. Unmount the
+	// resizer for the drag, so that its handles don't keep that scale.
+	const showResizer =
+		allowSizingOnChildren && ! isBlockItselfCurrentlyHidden && ! isDragging;
 
 	function updateLayout( layout: ChildLayout ) {
 		setAttributes( {
@@ -583,16 +561,17 @@ function GridTools( {
 					parentLayout={ parentLayout }
 				/>
 			) }
-			{ isManualPlacement &&
-				window.__experimentalEnableGridInteractivity && (
-					<GridItemMovers
-						layout={ style?.layout }
-						parentLayout={ parentLayout }
-						onChange={ updateLayout }
-						gridClientId={ rootClientId }
-						blockClientId={ clientId }
-					/>
-				) }
+			{ isManualGrid && (
+				<GridItemMovers
+					style={ style }
+					selectedState={ selectedState }
+					isResponsiveEditing={ isResponsiveEditing }
+					parentLayout={ parentLayout }
+					onChange={ updateLayout }
+					gridClientId={ rootClientId }
+					blockClientId={ clientId }
+				/>
+			) }
 		</>
 	);
 }

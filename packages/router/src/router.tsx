@@ -150,11 +150,11 @@ export function useHistory() {
 	);
 }
 
-export default function useMatch(
+function useMatch(
 	location: LocationWithQuery,
 	matcher: RouteRecognizer,
 	pathArg: string,
-	matchResolverArgs: Record< string, any >
+	matchResolverArgs?: Record< string, any >
 ): Match | undefined {
 	const { query: rawQuery = {} } = location;
 	const [ resolvedMatch, setMatch ] = useState< Match | undefined >();
@@ -224,11 +224,11 @@ export function RouterProvider( {
 	children,
 	matchResolverArgs,
 }: {
-	routes: Route[];
+	routes?: Route[];
 	pathArg: string;
 	beforeNavigate?: BeforeNavigate;
-	children: React.ReactNode;
-	matchResolverArgs: Record< string, any >;
+	children: ReactNode;
+	matchResolverArgs?: Record< string, any >;
 } ) {
 	const location = useSyncExternalStore(
 		history.listen,

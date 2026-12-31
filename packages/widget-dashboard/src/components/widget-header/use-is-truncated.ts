@@ -7,43 +7,43 @@ import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 // Sub-pixel noise; a real clip is at least a glyph.
 const FIT_TOLERANCE = 0.05;
 
-// `scrollWidth`/`clientWidth` are integers and miss a clip under 1px that
-// the browser already ellipsizes. jsdom has no `Range` geometry.
-function measure( element: HTMLElement, slack: number ) {
-	const range = document.createRange();
+// How far the text extends beyond the element, in px. `scrollWidth` and
+// `clientWidth` are integers and miss a clip under 1px that the browser
+// already ellipsizes. jsdom has no `Range` geometry.
+function measureOverflow( element: HTMLElement ) {
+	const range = element.ownerDocument.createRange();
 	range.selectNodeContents( element );
-	const overflow =
-		typeof range.getBoundingClientRect === 'function'
-			? range.getBoundingClientRect().width -
+	return typeof range.getBoundingClientRect === 'function'
+		? range.getBoundingClientRect().width -
 				element.getBoundingClientRect().width
-			: element.scrollWidth - element.clientWidth;
-	return overflow > slack + FIT_TOLERANCE;
+		: element.scrollWidth - element.clientWidth;
 }
 
 /**
- * Whether a single-line element clips its text: the ref to observe, then the
- * answer.
+ * Whether a single-line element clips its text: the ref to observe, the
+ * answer, then how many pixels of text are clipped.
  *
  * @param reclaim Width a control shown only while clipped gives back, so it
  *                cannot keep the text clipped.
  */
 export function useIsTruncated< T extends HTMLElement >(
 	reclaim = 0
-): [ ( element?: T | null ) => void, boolean ] {
+): [ ( element?: T | null ) => void, boolean, number ] {
 	const [ element, setElement ] = useState< T | null >( null );
 	const [ isTruncated, setIsTruncated ] = useState( false );
+	const [ overflow, setOverflow ] = useState( 0 );
 
 	// The observer reads these between renders.
 	const isTruncatedRef = useRef( false );
 	const reclaimRef = useRef( reclaim );
 
 	const update = useCallback( ( target: HTMLElement ) => {
-		const next = measure(
-			target,
-			isTruncatedRef.current ? reclaimRef.current : 0
-		);
+		const measured = measureOverflow( target );
+		const slack = isTruncatedRef.current ? reclaimRef.current : 0;
+		const next = measured > slack + FIT_TOLERANCE;
 		isTruncatedRef.current = next;
 		setIsTruncated( next );
+		setOverflow( Math.max( 0, measured ) );
 	}, [] );
 
 	const observeRef = useResizeObserver< T >( ( [ { target } ] ) =>
@@ -80,5 +80,5 @@ export function useIsTruncated< T extends HTMLElement >(
 		};
 	}, [ element, update ] );
 
-	return [ measureRef, isTruncated ];
+	return [ measureRef, isTruncated, overflow ];
 }

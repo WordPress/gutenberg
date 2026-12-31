@@ -8,13 +8,13 @@ import {
 import { createRequire, isBuiltin } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { globSync } from 'glob';
 import typescript from 'typescript';
 import {
 	discoverTestFiles,
 	getVitestTestsByProject,
 	VITEST_PROJECT_NAMES,
 } from './discover-test-files.mjs';
+import { globFiles } from './find-files.mts';
 import { resolveTypeRoots } from './resolve-type-roots.mjs';
 import {
 	findVitestIsolationOptOuts,
@@ -47,17 +47,11 @@ const jsdomTests = new Set( vitestTestsByProject.jsdom );
 const browserTests = new Set( vitestTestsByProject.browser );
 const vitestInfrastructure = [
 	'test/unit/vitest.config.mjs',
-	...globSync(
+	...globFiles(
 		'test/unit/config/**/*.vitest*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}',
-		{
-			cwd: ROOT_DIR,
-			nodir: true,
-		}
+		ROOT_DIR
 	),
-	...globSync( 'test/unit/scripts/*.{mjs,mts}', {
-		cwd: ROOT_DIR,
-		nodir: true,
-	} ),
+	...globFiles( 'test/unit/scripts/*.{mjs,mts}', ROOT_DIR ),
 ];
 const files = [
 	...new Set( [ ...vitestTests, ...vitestInfrastructure ] ),

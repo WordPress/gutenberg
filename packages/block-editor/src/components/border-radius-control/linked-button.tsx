@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { link, linkOff } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import type { BorderRadiusLinkedButtonProps } from './types';
@@ -10,7 +10,7 @@ export default function LinkedButton( {
 	const label = isLinked ? __( 'Unlink radii' ) : __( 'Link radii' );
 
 	return (
-		<Button
+		<WCButton
 			{ ...props }
 			className="components-border-radius-control__linked-button"
 			size="small"

@@ -5,9 +5,6 @@ import { useSelect } from '@wordpress/data';
 import { useResolvedStyle } from '../inherited-value-context';
 import { globalStylesDataKey } from '../../../store/private-keys';
 
-// Coverage for `useResolvedStyle` with the inheritance indicator experiment
-// off, which is what WordPress Core gets. The cascade resolves either way: the
-// experiment gates the label treatment and the reset dot, not the values.
 // Only `useSelect` is called by the hook. The other four are needed at import
 // time by the store modules this file pulls in transitively.
 vi.mock( import( '@wordpress/data' ), () => ( {
@@ -42,11 +39,11 @@ vi.mock( import( '../../../hooks/block-style-variation' ), () => ( {
 } ) );
 
 // The mocked hook returns what each test sets up.
-const mockedUseSelect = useSelect as unknown as Mock<
+const mockedUseSelect = useSelect as Mock<
 	( mapSelect: ( select: unknown ) => unknown ) => unknown
 >;
 
-describe( 'useResolvedStyle with the indicator experiment off', () => {
+describe( 'useResolvedStyle cascade layers', () => {
 	beforeEach( () => {
 		mockedUseSelect.mockReset();
 		mockedUseSelect.mockImplementation( ( mapSelect ) =>

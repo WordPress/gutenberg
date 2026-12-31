@@ -17,6 +17,7 @@ export const PREFERENCES_DEFAULTS = {
  * @property {boolean}       hasFixedToolbar                        Whether or not the editor toolbar is fixed
  * @property {boolean}       distractionFree                        Whether or not the editor UI is distraction free
  * @property {boolean}       focusMode                              Whether the focus mode is enabled or not
+ * @property {boolean}       showBlockBoundaries                    Whether block boundaries are shown
  * @property {Array}         styles                                 Editor Styles
  * @property {boolean}       keepCaretInsideBlock                   Whether caret should move between blocks in edit mode
  * @property {string}        bodyPlaceholder                        Empty post placeholder
@@ -190,6 +191,7 @@ export const SETTINGS_DEFAULTS = {
 		'core/buttons': { enterDirection: 'rightToLeft' },
 		'core/button': { enterDirection: 'rightToLeft' },
 		'core/social-links': { enterDirection: 'rightToLeft' },
+		'core/social-link': { enterDirection: 'rightToLeft' },
 		'core/page-list': { enterDirection: 'rightToLeft' },
 		'core/spacer': { enterDirection: 'rightToLeft' },
 		'core/home-link': { enterDirection: 'rightToLeft' },

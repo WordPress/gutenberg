@@ -1,12 +1,13 @@
 import {
 	BaseControl,
-	Button,
-	Popover,
+	Button as WCButton,
+	Popover as WCPopover,
 	useBaseControlProps,
 } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import { useState, useId, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import type { MouseEvent } from 'react';
 import LinkControl from '../link-control';
 import { LinkPreview } from './link-preview';
 import type { LinkControlValue } from '../link-control/types';
@@ -35,6 +36,7 @@ export function LinkPicker( {
 	const dialogTitleId = `link-picker-title-${ instanceId }`;
 	const dialogDescriptionId = `link-picker-description-${ instanceId }`;
 	const anchorRef = useRef< HTMLButtonElement >( null );
+	const wasOpenOnPressRef = useRef( false );
 
 	// Use the proper BaseControl pattern for associating help text
 	const { baseControlProps, controlProps } = useBaseControlProps( {
@@ -61,9 +63,19 @@ export function LinkPicker( {
 	return (
 		<BaseControl { ...baseControlProps }>
 			<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
-			<Button
+			<WCButton
 				ref={ anchorRef }
-				onClick={ () => setIsOpen( ! isOpen ) }
+				onMouseDown={ () => {
+					wasOpenOnPressRef.current = isOpen;
+				} }
+				// Non-pointer activation has no press, and a `detail` of 0.
+				onClick={ ( event: MouseEvent ) =>
+					setIsOpen(
+						event.detail === 0
+							? ! isOpen
+							: ! wasOpenOnPressRef.current
+					)
+				}
 				aria-haspopup="dialog"
 				aria-expanded={ isOpen }
 				aria-describedby={ controlProps[ 'aria-describedby' ] }
@@ -78,9 +90,9 @@ export function LinkPicker( {
 					image={ preview.image }
 					badges={ preview.badges }
 				/>
-			</Button>
+			</WCButton>
 			{ isOpen && (
-				<Popover
+				<WCPopover
 					anchor={ anchorRef.current }
 					onClose={ () => setIsOpen( false ) }
 					placement="left-start"
@@ -112,7 +124,7 @@ export function LinkPicker( {
 							settings={ [] }
 						/>
 					</div>
-				</Popover>
+				</WCPopover>
 			) }
 		</BaseControl>
 	);

@@ -3,10 +3,10 @@ import { forwardRef } from '@wordpress/element';
 import type { RootProps } from './types';
 
 /**
- * Groups all parts of the collapsible.
+ * A panel that the user can expand and collapse with a button.
  *
- * `Collapsible` is a collection of React components that combine to render
- * a collapsible panel controlled by a button.
+ * `Collapsible.Root` groups the `Collapsible.Trigger` button and the
+ * `Collapsible.Panel` that it controls.
  */
 export const Root = forwardRef< HTMLDivElement, RootProps >(
 	function CollapsibleRoot( props, forwardedRef ) {

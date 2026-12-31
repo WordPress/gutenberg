@@ -3,8 +3,8 @@ import { screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import { createRef } from '@wordpress/element';
+import { ThemeProvider } from '@wordpress/theme';
 import * as Dialog from '../index';
-import { ThemeProvider } from '../../utils/theme-provider';
 
 describe( 'Dialog', () => {
 	it( 'forwards ref', async () => {

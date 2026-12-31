@@ -32,7 +32,8 @@ function block_core_tabs_generate_tabs_list( array $innerblocks = array(), strin
 							? $tabs_id . '-tab-' . $tab_number
 							: 'tab-' . $tab_number );
 
-					$tabs_list[] = esc_attr( $tab_id );
+					// Escaped where it's output, so escaping here would double-escape it.
+					$tabs_list[] = (string) $tab_id;
 					++$tab_number;
 				}
 			}
@@ -41,6 +42,48 @@ function block_core_tabs_generate_tabs_list( array $innerblocks = array(), strin
 	}
 
 	return $tabs_list;
+}
+
+/**
+ * Returns the index of the default tab of a tabs block.
+ *
+ * Uses the first tab panel with `isDefault`, then the legacy `activeTabIndex`
+ * attribute, which blocks never opened in the editor may still have, then the
+ * first tab.
+ *
+ * @since 7.3.0
+ *
+ * @param array $parsed_block The parsed tabs block.
+ * @param int   $tab_count    Number of tabs.
+ *
+ * @return int Index of the default tab.
+ */
+function block_core_tabs_get_default_tab_index( array $parsed_block, int $tab_count ): int {
+	foreach ( $parsed_block['innerBlocks'] ?? array() as $inner_block ) {
+		if ( 'core/tab-panels' !== ( $inner_block['blockName'] ?? '' ) ) {
+			continue;
+		}
+
+		$tab_index = 0;
+		foreach ( $inner_block['innerBlocks'] ?? array() as $tab_block ) {
+			if ( 'core/tab-panel' !== ( $tab_block['blockName'] ?? '' ) ) {
+				continue;
+			}
+
+			if ( true === ( $tab_block['attrs']['isDefault'] ?? false ) ) {
+				return $tab_index;
+			}
+			++$tab_index;
+		}
+		break;
+	}
+
+	$legacy_index = $parsed_block['attrs']['activeTabIndex'] ?? 0;
+	if ( is_int( $legacy_index ) && $legacy_index >= 0 && $legacy_index < $tab_count ) {
+		return $legacy_index;
+	}
+
+	return 0;
 }
 
 /**
@@ -57,9 +100,27 @@ function block_core_tabs_generate_tabs_list( array $innerblocks = array(), strin
  */
 function block_core_tabs_provide_context( array $context, array $parsed_block ): array {
 	if ( 'core/tabs' === $parsed_block['blockName'] ) {
-		// Generate a unique ID for the tabs instance first, so it can be used
-		// to derive stable tab IDs.
-		$tabs_id                   = $parsed_block['attrs']['anchor'] ?? wp_unique_prefixed_id( 'tabs_' );
+		static $seen_ids = array();
+
+		$anchor = $parsed_block['attrs']['anchor'] ?? '';
+		$anchor = is_string( $anchor ) ? $anchor : '';
+
+		/*
+		 * Use the anchor as the tabs ID the first time it is rendered, so links
+		 * to its tabs keep working. A repeat render (e.g. a synced pattern used
+		 * twice) gets a generated ID, so its tab IDs don't clash. Every ID used
+		 * is recorded so generated IDs and anchors never collide.
+		 */
+		if ( '' !== $anchor && ! isset( $seen_ids[ $anchor ] ) ) {
+			$tabs_id = $anchor;
+		} else {
+			do {
+				$tabs_id = wp_unique_prefixed_id( '' !== $anchor ? $anchor . '__' : 'tabs_' );
+			} while ( isset( $seen_ids[ $tabs_id ] ) );
+		}
+
+		$seen_ids[ $tabs_id ] = true;
+
 		$tabs_list                 = block_core_tabs_generate_tabs_list( $parsed_block['innerBlocks'] ?? array(), $tabs_id );
 		$context['core/tabs-list'] = $tabs_list;
 		$context['core/tabs-id']   = $tabs_id;
@@ -81,9 +142,10 @@ add_filter( 'render_block_context', 'block_core_tabs_provide_context', 10, 2 );
  * @return string Updated HTML.
  */
 function block_core_tabs_render_block_callback( array $attributes, string $content, \WP_Block $block ): string {
-	$active_tab_index = $attributes['activeTabIndex'] ?? 0;
-	$tabs_list        = $block->context['core/tabs-list'] ?? array();
-	$tabs_id          = $block->context['core/tabs-id'] ?? null;
+	$tabs_list = $block->context['core/tabs-list'] ?? array();
+	$tabs_id   = $block->context['core/tabs-id'] ?? null;
+
+	$active_tab_index = block_core_tabs_get_default_tab_index( $block->parsed_block, count( $tabs_list ) );
 
 	if ( empty( $tabs_id ) ) {
 		// If malformed tabs, return early to avoid errors.
@@ -106,9 +168,11 @@ function block_core_tabs_render_block_callback( array $attributes, string $conte
 	);
 	$tag_processor->set_attribute( 'data-wp-init', 'callbacks.activateTabByHash' );
 	$tag_processor->set_attribute( 'data-wp-on-window--hashchange', 'callbacks.activateTabByHash' );
-	$tag_processor->set_attribute( 'data-wp-on--keydown', 'actions.handleTabKeyDown' );
 
 	$output = $tag_processor->get_updated_html();
+
+	// Text direction for the arrow keys, as the view script can't use `isRTL()`.
+	wp_interactivity_config( 'core/tabs', array( 'isRTL' => is_rtl() ) );
 
 	/**
 	 * Builds a client side state for just this tabs instance, so each

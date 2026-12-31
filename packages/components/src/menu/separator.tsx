@@ -22,9 +22,7 @@ export const Separator = forwardRef<
 		<Ariakit.MenuSeparator
 			ref={ ref }
 			{ ...props }
-			className={ clsx( styles.separator, className, {
-				[ styles[ 'is-toolbar' ] ]: menuContext.variant === 'toolbar',
-			} ) }
+			className={ clsx( styles.separator, className ) }
 			store={ menuContext.store }
 		/>
 	);

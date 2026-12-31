@@ -10,7 +10,7 @@ export function useHeading(
 	const {
 		as: asProp,
 		level = 2,
-		color,
+		color = 'var(--wpds-color-foreground-content-neutral-strong)',
 		isBlock = true,
 		weight = 'var(--wpds-typography-font-weight-emphasis)',
 		...otherProps

@@ -2,6 +2,14 @@
 
 The following guide is for setting up your local environment to contribute to the Gutenberg project. There is significant overlap between an environment to contribute and an environment used to extend the WordPress block editor. You can review the [Development Environment tutorial](/docs/getting-started/devenv/README.md) for additional setup information.
 
+## New contributors: set up with a desktop app
+
+If you haven't set up a development environment before, the [WordPress Contributor Toolkit](https://wordpress.github.io/contributor-toolkit/) can do it for you. It's a free desktop app from the WordPress project for macOS (Apple Silicon), Windows (x64) and Linux (x86_64). It downloads Gutenberg, builds it and runs it in a local WordPress site. You don't need to install Git, Node.js, npm or Docker.
+
+When your change is ready, you can open a pull request from the app with your GitHub account. The app makes its own copy of the code, so it can't use a clone you already have.
+
+To set up your environment by hand, follow the rest of this guide.
+
 ## Prerequisites
 
 -   Node.js
@@ -12,8 +20,8 @@ We recommend using the [Node Version Manager](https://github.com/nvm-sh/nvm) (nv
 -   Git
     Gutenberg is using git for source control. Make sure you have an updated version of git installed on your computer, as well as a GitHub account. You can read the [Git Workflow](/docs/contributors/code/git-workflow.md) to learn more about using git and GitHub with Gutenberg
 
--   [Recommended] Docker Desktop
-    We recommend using the [wp-env package](/packages/env/README.md) for setting WordPress environment locally. You'll need to install Docker to use `wp-env`. See the [Development Environment tutorial for additional details](/docs/getting-started/devenv/README.md).
+-   [Recommended] Docker
+    We recommend using the [wp-env package](/packages/env/README.md) for setting WordPress environment locally. You'll need a Docker runtime, such as [Colima](https://github.com/abiosoft/colima) on macOS or Docker Desktop, to use `wp-env`. See [Set up Docker](/docs/getting-started/devenv/get-started-with-wp-env.md#set-up-docker) for details.
     > Note: To install Docker on Windows 10 Home Edition, follow the [install instructions from Docker for Windows with WSL2](https://docs.docker.com/docker-for-windows/wsl/).
 
 As an alternative to Docker setup, you can use [Local](https://localwp.com/), [WampServer](https://wampserver.aviatechno.net/), or [MAMP](https://www.mamp.info/), or even use a remote server.
@@ -87,7 +95,7 @@ MySQL is listening on port 51220
  ✔ Done! (in 261s 898ms)
 ```
 
-And if you open Docker dashboard by rightclicking the icon in the menu bar(on Mac) or system tray (on Linux and Windows) and selecting 'Dashboard', you will see that the script has downloaded some Docker Images, and is running a Docker Container with fully functional WordPress installation:
+If you use Docker Desktop and open its dashboard by rightclicking the icon in the menu bar(on Mac) or system tray (on Linux and Windows) and selecting 'Dashboard', you will see that the script has downloaded some Docker Images, and is running a Docker Container with fully functional WordPress installation:
 ![Screenshot of the WordPress Docker Container Running](https://cldup.com/mt9cKES-YZ.png)
 ![Screenshot of the Downloaded Docker Images for WordPress Development Environment](https://cldup.com/bNpgaRSkcG.png)
 

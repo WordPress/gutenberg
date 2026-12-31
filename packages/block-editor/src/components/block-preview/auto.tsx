@@ -27,11 +27,13 @@ function ScaledBlockPreview( {
 
 	const [ contentResizeListener, { height: contentHeight } ] =
 		useResizeObserver();
-	const { styles } = useSelect( ( select ) => {
-		const settings = select( store ).getSettings();
+	const { styles, hasMultipleRootBlocks } = useSelect( ( select ) => {
+		const { getSettings, getBlockCount } = select( store );
+		const settings = getSettings();
 		return {
 			// The settings hold the editor styles.
 			styles: settings.styles as EditorStylesStyle[] | undefined,
+			hasMultipleRootBlocks: getBlockCount() > 1,
 		};
 	}, [] );
 
@@ -108,7 +110,20 @@ function ScaledBlockPreview( {
 			>
 				<EditorStyles styles={ editorStyles } />
 				{ contentResizeListener }
-				<MemoizedBlockList renderAppender={ false } />
+				<MemoizedBlockList
+					renderAppender={ false }
+					/*
+					 * The root blockGap rules hang off `.wp-site-blocks`, so a
+					 * preview needs the class to space its root blocks apart
+					 * the way the editor canvas does. A single block has no
+					 * sibling to space against, and the accompanying
+					 * `:first-child` and `:last-child` resets would only strip
+					 * the margins it was rendered to show.
+					 */
+					className={
+						hasMultipleRootBlocks ? 'wp-site-blocks' : undefined
+					}
+				/>
 			</Iframe>
 		</Disabled>
 	);

@@ -21,6 +21,20 @@ test.describe( 'Code', () => {
 		] );
 	} );
 
+	test( 'should keep backticks as text', async ( { editor, page } ) => {
+		await editor.insertBlock( { name: 'core/code' } );
+		await page.keyboard.type( 'Use `x` here' );
+
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/code',
+				attributes: {
+					content: 'Use `x` here',
+				},
+			},
+		] );
+	} );
+
 	test( 'should delete block when backspace in an empty code', async ( {
 		editor,
 		page,

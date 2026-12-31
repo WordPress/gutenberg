@@ -9,7 +9,7 @@ const filenameField: Partial< Field< MediaItem > > = {
 	type: 'text',
 	label: __( 'File name' ),
 	getValue: ( { item }: { item: MediaItem } ) =>
-		getFilename( item?.source_url || '' ),
+		getFilename( item?.source_url ),
 	render: FileNameView,
 	enableSorting: false,
 	filterBy: false,

@@ -5,7 +5,7 @@ import TokenList from '@wordpress/token-list';
 import { kebabCase } from '@wordpress/kebab-case';
 import { shouldSkipSerialization } from './utils';
 import { TYPOGRAPHY_SUPPORT_KEY } from './typography';
-import type { BlockSupportEditProps, BlockWrapperProps } from './types';
+import type { BlockWrapperProps } from './types';
 
 export const FONT_FAMILY_SUPPORT_KEY = 'typography.__experimentalFontFamily';
 
@@ -92,20 +92,6 @@ export default {
 		return hasBlockSupport( name, FONT_FAMILY_SUPPORT_KEY );
 	},
 };
-
-/**
- * Resets the font family block support attribute. This can be used when
- * disabling the font family support controls for a block via a progressive
- * discovery panel.
- *
- * @param props               Block props.
- * @param props.setAttributes Function to set block's attributes.
- */
-export function resetFontFamily( {
-	setAttributes,
-}: Pick< BlockSupportEditProps, 'setAttributes' > ) {
-	setAttributes( { fontFamily: undefined } );
-}
 
 addFilter(
 	'blocks.registerBlockType',

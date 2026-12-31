@@ -13,6 +13,12 @@
 
 .block-editor-block-allowed-blocks-modal {
 	z-index: z-index(".block-editor-block-allowed-blocks-modal");
+
+	// Keep focused blocks clear of the sticky actions: their vertical padding,
+	// the buttons, and the top border.
+	.block-editor-block-manager__content {
+		--wp-block-editor-block-manager-obscured-bottom: #{2 * $grid-unit-20 + $button-size-next-default-40px + $border-width};
+	}
 }
 
 .block-editor-block-allowed-blocks-modal__actions {
@@ -24,4 +30,19 @@
 	padding: $grid-unit-20 $grid-unit-30;
 	position: sticky;
 	z-index: 1;
+}
+
+// In a very short window, the sticky actions and category title would cover
+// most of the list, and a focused block would have little room between them.
+// Let the actions scroll with the list instead, at its end. Below this height,
+// about two blocks fit between them at desktop widths. The scroll container
+// belongs to Modal, so the window height is the closest available measure.
+@media (max-height: 399px) {
+	.block-editor-block-allowed-blocks-modal .block-editor-block-manager__content {
+		--wp-block-editor-block-manager-obscured-bottom: 0px;
+	}
+
+	.block-editor-block-allowed-blocks-modal__actions {
+		position: static;
+	}
 }

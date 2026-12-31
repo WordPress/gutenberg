@@ -8,7 +8,9 @@ export interface UseDropZoneProps {
 	 */
 	isDisabled?: boolean;
 	/**
-	 * Called when dragging has started.
+	 * Called when dragging has started, on the first `dragenter` or
+	 * `dragover` in the document. A drag can start on a `dragover`, as
+	 * browsers can skip the `dragenter` in an iframe.
 	 */
 	onDragStart?: ( e: DragEvent ) => void;
 	/**
@@ -24,7 +26,9 @@ export interface UseDropZoneProps {
 	 */
 	onDragLeave?: ( e: DragEvent ) => void;
 	/**
-	 * Called when dragging has ended.
+	 * Called once when a tracked drag ends. A `dragend` or `drop` event in the
+	 * drop zone's document or, for an iframe, its parent document ends the drag.
+	 * The first `mousemove` in either document serves as a fallback.
 	 */
 	onDragEnd?: ( e: MouseEvent ) => void;
 	/**

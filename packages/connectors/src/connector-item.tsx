@@ -1,11 +1,11 @@
 import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
-	__experimentalItem as Item,
+	__experimentalItem as WCItem,
 	__experimentalText as WCText,
 	ExternalLink,
 	FlexBlock,
-	Button,
+	Button as WCButton,
 	TextControl,
 } from '@wordpress/components';
 import { createInterpolateElement, useId, useState } from '@wordpress/element';
@@ -32,7 +32,7 @@ export function ConnectorItem( {
 }: ConnectorItemProps ) {
 	const headingId = useId();
 	return (
-		<Item className={ className } role="listitem">
+		<WCItem className={ className } role="listitem">
 			<VStack spacing={ 4 } role="group" aria-labelledby={ headingId }>
 				<HStack alignment="center" spacing={ 4 } wrap>
 					{ logo }
@@ -41,6 +41,7 @@ export function ConnectorItem( {
 							<WCText
 								weight="var(--wpds-typography-font-weight-emphasis)"
 								size={ 15 }
+								color="var(--wpds-color-foreground-content-neutral-strong)"
 								id={ headingId }
 								as="h2"
 							>
@@ -55,7 +56,7 @@ export function ConnectorItem( {
 				</HStack>
 				{ children }
 			</VStack>
-		</Item>
+		</WCItem>
 	);
 }
 
@@ -129,25 +130,9 @@ function useConnectorSettingsSave< TValue >(
 	};
 }
 
-function ConnectorSettingsFrame( {
-	readOnly,
-	children,
-}: {
-	readOnly: boolean;
-	children: ReactNode;
-} ) {
+function ConnectorSettingsFrame( { children }: { children: ReactNode } ) {
 	return (
-		<VStack
-			spacing={ 4 }
-			className="connector-settings"
-			style={
-				readOnly
-					? {
-							'--wp-components-color-background': '#f0f0f0',
-						}
-					: undefined
-			}
-		>
+		<VStack spacing={ 4 } className="connector-settings">
 			{ children }
 		</VStack>
 	);
@@ -173,16 +158,16 @@ function ConnectorSettingsFooter( {
 
 		return (
 			<HStack justify="flex-start">
-				<Button variant="link" isDestructive onClick={ onRemove }>
+				<WCButton variant="link" isDestructive onClick={ onRemove }>
 					{ __( 'Remove and replace' ) }
-				</Button>
+				</WCButton>
 			</HStack>
 		);
 	}
 
 	return (
 		<HStack justify="flex-start">
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				variant="primary"
 				disabled={ ! canSave || isSaving }
@@ -191,7 +176,7 @@ function ConnectorSettingsFooter( {
 				onClick={ onSave }
 			>
 				{ __( 'Save' ) }
-			</Button>
+			</WCButton>
 		</HStack>
 	);
 }
@@ -280,7 +265,7 @@ export function DefaultConnectorSettings( {
 	};
 
 	return (
-		<ConnectorSettingsFrame readOnly={ readOnly }>
+		<ConnectorSettingsFrame>
 			<TextControl
 				label={ __( 'API Key' ) }
 				value={ apiKey }
@@ -382,7 +367,7 @@ export function ApplicationPasswordConnectorSettings( {
 	}
 
 	return (
-		<ConnectorSettingsFrame readOnly={ readOnly }>
+		<ConnectorSettingsFrame>
 			<TextControl
 				label={ __( 'Username' ) }
 				value={ username }

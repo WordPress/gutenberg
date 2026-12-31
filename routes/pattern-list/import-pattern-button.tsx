@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useRef } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useDispatch } from '@wordpress/data';
@@ -22,13 +22,13 @@ export default function ImportPatternButton() {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				variant="secondary"
 				size="compact"
 				onClick={ () => inputRef.current?.click() }
 			>
 				{ __( 'Import pattern from JSON' ) }
-			</Button>
+			</WCButton>
 			<input
 				type="file"
 				accept=".json"
