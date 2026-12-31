@@ -1,8 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
 import {
-	embedContentIcon,
-	embedAudioIcon,
-	embedPhotoIcon,
 	embedVideoIcon,
 	embedTwitterIcon,
 	embedYouTubeIcon,
@@ -18,6 +15,19 @@ import {
 	embedAnimotoIcon,
 	embedDailymotionIcon,
 	embedPinterestIcon,
+	embedCloudupIcon,
+	embedCrowdsignalIcon,
+	embedIssuuIcon,
+	embedKickstarterIcon,
+	embedMixcloudIcon,
+	embedReverbNationIcon,
+	embedScribdIcon,
+	embedSmugMugIcon,
+	embedSoundCloudIcon,
+	embedSpeakerDeckIcon,
+	embedTedIcon,
+	embedTikTokIcon,
+	embedVideoPressIcon,
 	embedWolframIcon,
 	embedPocketCastsIcon,
 	embedBlueskyIcon,
@@ -98,7 +108,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'soundcloud',
 		title: getTitle( 'SoundCloud' ),
-		icon: embedAudioIcon,
+		icon: embedSoundCloudIcon,
 		keywords: [ __( 'music' ), __( 'audio' ) ],
 		description: __( 'Embed SoundCloud content.' ),
 		patterns: [ /^https?:\/\/(www\.)?soundcloud\.com\/.+/i ],
@@ -145,7 +155,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'cloudup',
 		title: getTitle( 'Cloudup' ),
-		icon: embedContentIcon,
+		icon: embedCloudupIcon,
 		description: __( 'Embed Cloudup content.' ),
 		patterns: [ /^https?:\/\/cloudup\.com\/.+/i ],
 		attributes: { providerNameSlug: 'cloudup', responsive: true },
@@ -163,7 +173,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'crowdsignal',
 		title: getTitle( 'Crowdsignal' ),
-		icon: embedContentIcon,
+		icon: embedCrowdsignalIcon,
 		keywords: [ 'polldaddy', __( 'survey' ) ],
 		description: __( 'Embed Crowdsignal (formerly Polldaddy) content.' ),
 		patterns: [
@@ -183,7 +193,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'issuu',
 		title: getTitle( 'Issuu' ),
-		icon: embedContentIcon,
+		icon: embedIssuuIcon,
 		description: __( 'Embed Issuu content.' ),
 		patterns: [ /^https?:\/\/(www\.)?issuu\.com\/.+/i ],
 		attributes: { providerNameSlug: 'issuu', responsive: true },
@@ -191,7 +201,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'kickstarter',
 		title: getTitle( 'Kickstarter' ),
-		icon: embedContentIcon,
+		icon: embedKickstarterIcon,
 		description: __( 'Embed Kickstarter content.' ),
 		patterns: [
 			/^https?:\/\/(www\.)?kickstarter\.com\/.+/i,
@@ -202,7 +212,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'mixcloud',
 		title: getTitle( 'Mixcloud' ),
-		icon: embedAudioIcon,
+		icon: embedMixcloudIcon,
 		keywords: [ __( 'music' ), __( 'audio' ) ],
 		description: __( 'Embed Mixcloud content.' ),
 		patterns: [ /^https?:\/\/(www\.)?mixcloud\.com\/.+/i ],
@@ -228,7 +238,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'reverbnation',
 		title: getTitle( 'ReverbNation' ),
-		icon: embedAudioIcon,
+		icon: embedReverbNationIcon,
 		description: __( 'Embed ReverbNation content.' ),
 		patterns: [ /^https?:\/\/((legacy|www)\.)?reverbnation\.com\/.+/i ],
 		attributes: { providerNameSlug: 'reverbnation', responsive: true },
@@ -236,7 +246,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'scribd',
 		title: getTitle( 'Scribd' ),
-		icon: embedContentIcon,
+		icon: embedScribdIcon,
 		description: __( 'Embed Scribd content.' ),
 		patterns: [ /^https?:\/\/(www\.)?scribd\.com\/.+/i ],
 		attributes: { providerNameSlug: 'scribd', responsive: true },
@@ -244,7 +254,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'smugmug',
 		title: getTitle( 'SmugMug' ),
-		icon: embedPhotoIcon,
+		icon: embedSmugMugIcon,
 		description: __( 'Embed SmugMug content.' ),
 		patterns: [ /^https?:\/\/(.+\.)?smugmug\.com\/.*/i ],
 		attributes: {
@@ -256,7 +266,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'speaker-deck',
 		title: getTitle( 'Speaker Deck' ),
-		icon: embedContentIcon,
+		icon: embedSpeakerDeckIcon,
 		description: __( 'Embed Speaker Deck content.' ),
 		patterns: [ /^https?:\/\/(www\.)?speakerdeck\.com\/.+/i ],
 		attributes: { providerNameSlug: 'speaker-deck', responsive: true },
@@ -264,7 +274,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'tiktok',
 		title: getTitle( 'TikTok' ),
-		icon: embedVideoIcon,
+		icon: embedTikTokIcon,
 		keywords: [ __( 'video' ) ],
 		description: __( 'Embed a TikTok video.' ),
 		patterns: [ /^https?:\/\/(www\.)?tiktok\.com\/.+/i ],
@@ -273,7 +283,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'ted',
 		title: getTitle( 'TED' ),
-		icon: embedVideoIcon,
+		icon: embedTedIcon,
 		description: __( 'Embed a TED video.' ),
 		patterns: [ /^https?:\/\/(www\.|embed\.)?ted\.com\/.+/i ],
 		attributes: { providerNameSlug: 'ted', responsive: true },
@@ -290,7 +300,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'videopress',
 		title: getTitle( 'VideoPress' ),
-		icon: embedVideoIcon,
+		icon: embedVideoPressIcon,
 		keywords: [ __( 'video' ) ],
 		description: __( 'Embed a VideoPress video.' ),
 		patterns: [ /^https?:\/\/videopress\.com\/.+/i ],
@@ -299,7 +309,7 @@ const variations: EmbedVariation[] = [
 	{
 		name: 'wordpress-tv',
 		title: getTitle( 'WordPress.tv' ),
-		icon: embedVideoIcon,
+		icon: embedWordPressIcon,
 		description: __( 'Embed a WordPress.tv video.' ),
 		patterns: [ /^https?:\/\/wordpress\.tv\/.+/i ],
 		attributes: { providerNameSlug: 'wordpress-tv', responsive: true },
