@@ -2,6 +2,7 @@ import { Fill, ToolbarButton } from '@wordpress/components';
 import { displayShortcut } from '@wordpress/keycodes';
 import type { ComponentProps } from 'react';
 import { TOOLBAR_FORMATS } from './format-toolbar/formats';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { RichTextToolbarButtonProps } from './types';
 
 // We need the `RichText.ToolbarControls` slot handler to identify core fills
@@ -20,6 +21,7 @@ export function RichTextToolbarButton( {
 	shortcutCharacter,
 	...props
 }: RichTextToolbarButtonProps ) {
+	const showIconLabels = useShowIconLabels();
 	let shortcut: string | undefined;
 	let fillName = 'RichText.ToolbarControls';
 
@@ -36,6 +38,7 @@ export function RichTextToolbarButton( {
 	return (
 		<Fill name={ fillName }>
 			<NamedToolbarButton
+				showTooltip={ ! showIconLabels }
 				{ ...props }
 				name={ name }
 				shortcut={ shortcut }

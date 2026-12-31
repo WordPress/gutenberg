@@ -8,7 +8,7 @@ import {
 	justifyStretchVertical,
 	justifySpaceBetweenVertical,
 } from '@wordpress/icons';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type {
 	BlockVerticalAlignment,
 	BlockVerticalAlignmentUIProps,

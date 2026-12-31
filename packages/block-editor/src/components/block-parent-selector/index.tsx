@@ -8,10 +8,8 @@ import { plus } from '@wordpress/icons';
 import useBlockDisplayInformation from '../use-block-display-information';
 import BlockIcon from '../block-icon';
 import Inserter from '../inserter';
-import {
-	useShowHoveredOrFocusedGestures,
-	useShowIconLabels,
-} from '../block-toolbar/utils';
+import { useShowHoveredOrFocusedGestures } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 

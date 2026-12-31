@@ -1,7 +1,7 @@
 import { ToolbarGroup, ToolbarItem } from '@wordpress/components';
 import BlockSettingsDropdown from './block-settings-dropdown';
 import NoteIconToolbarSlotFill from '../../components/collab/note-icon-toolbar-slot';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { BlockSettingsMenuProps } from './types';
 
 function BlockSettingsMenu( { clientIds, ...props }: BlockSettingsMenuProps ) {

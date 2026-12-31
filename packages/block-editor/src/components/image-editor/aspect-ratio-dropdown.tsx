@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { useSettings } from '../use-settings';
 import { POPOVER_PROPS } from './constants';
 import { useImageEditingContext } from './context';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { AspectRatioGroupProps, AspectRatioOption } from './types';
 
 function AspectRatioGroup( {
@@ -68,6 +69,7 @@ export default function AspectRatioDropdown( {
 } ) {
 	const { isInProgress, aspect, setAspect, defaultAspect } =
 		useImageEditingContext();
+	const showIconLabels = useShowIconLabels();
 
 	// The aspect ratio settings are lists of options and a flag.
 	const [ defaultRatios, themeRatios, showDefaultRatios ] = useSettings(
@@ -81,7 +83,7 @@ export default function AspectRatioDropdown( {
 			icon={ aspectRatioIcon }
 			label={ __( 'Aspect Ratio' ) }
 			popoverProps={ POPOVER_PROPS }
-			toggleProps={ toggleProps }
+			toggleProps={ { showTooltip: ! showIconLabels, ...toggleProps } }
 		>
 			{ ( { onClose } ) => (
 				<>

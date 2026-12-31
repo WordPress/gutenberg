@@ -8,9 +8,11 @@ import { __ } from '@wordpress/i18n';
 import { search } from '@wordpress/icons';
 import { MIN_ZOOM, MAX_ZOOM, POPOVER_PROPS } from './constants';
 import { useImageEditingContext } from './context';
+import { useShowIconLabels } from '../use-show-icon-labels';
 
 export default function ZoomDropdown() {
 	const { isInProgress, zoom, setZoom } = useImageEditingContext();
+	const showIconLabels = useShowIconLabels();
 	return (
 		<Dropdown
 			contentClassName="wp-block-image__zoom"
@@ -19,6 +21,7 @@ export default function ZoomDropdown() {
 				<ToolbarButton
 					icon={ search }
 					label={ __( 'Zoom' ) }
+					showTooltip={ ! showIconLabels }
 					onClick={ onToggle }
 					aria-expanded={ isOpen }
 					disabled={ isInProgress }

@@ -10,7 +10,7 @@ import {
 	justifyStretch,
 } from '@wordpress/icons';
 import { __, _x } from '@wordpress/i18n';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { JustifyContentUIProps, JustifyContentValue } from './types';
 
 const icons = {

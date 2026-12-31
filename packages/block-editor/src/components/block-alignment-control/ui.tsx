@@ -10,7 +10,7 @@ import {
 import BlockIcon from '../block-icon';
 import { useAlignmentMenu } from './use-available-alignments';
 import { BLOCK_ALIGNMENTS_CONTROLS, DEFAULT_CONTROL } from './constants';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { BlockAlignmentUIProps } from './types';
 import type { LayoutAlignment } from '../../layouts/types';
 

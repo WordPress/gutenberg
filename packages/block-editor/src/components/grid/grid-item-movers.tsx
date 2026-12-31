@@ -13,6 +13,7 @@ import { useInstanceId } from '@wordpress/compose';
 import BlockControls from '../block-controls';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
 import { store as blockEditorStore } from '../../store';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import {
 	DEFAULT_BLOCK_STYLE_STATE,
 	getStyleForState,
@@ -154,6 +155,7 @@ export function GridItemMover( {
 	description,
 }: GridItemMoverProps ) {
 	const instanceId = useInstanceId( GridItemMover );
+	const showIconLabels = useShowIconLabels();
 	const descriptionId = `block-editor-grid-item-mover-button__description-${ instanceId }`;
 	return (
 		<>
@@ -164,6 +166,7 @@ export function GridItemMover( {
 				) }
 				icon={ icon }
 				label={ label }
+				showTooltip={ ! showIconLabels }
 				aria-describedby={ descriptionId }
 				// The button ignores a `null` click handler.
 				onClick={ ( isDisabled ? null : onClick ) as typeof onClick }

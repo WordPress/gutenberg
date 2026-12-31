@@ -2,7 +2,7 @@ import { __, isRTL } from '@wordpress/i18n';
 import { ToolbarDropdownMenu, ToolbarGroup } from '@wordpress/components';
 import { alignLeft, alignRight, alignCenter } from '@wordpress/icons';
 import type { ComponentProps, ComponentType } from 'react';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { AlignmentControlOption, AlignmentUIProps } from './types';
 
 const DEFAULT_ALIGNMENT_CONTROLS: AlignmentControlOption[] = [
