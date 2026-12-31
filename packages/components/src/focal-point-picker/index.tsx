@@ -281,6 +281,7 @@ export function FocalPointPicker( {
 					} }
 					ref={ dragAreaRef }
 					role="button"
+					aria-label={ __( 'Focal point' ) }
 					tabIndex={ -1 }
 				>
 					<Grid bounds={ bounds } showOverlay={ showGridOverlay } />
