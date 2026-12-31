@@ -1,5 +1,7 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
+const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
+
 test.use( {
 	styleBook: async ( { page }, use ) => {
 		await use( new StyleBook( { page } ) );
@@ -276,14 +278,25 @@ test.describe( 'Style Book in Styles', () => {
 		await expect( blockExamples ).toBeVisible();
 	} );
 
-	test( 'should reflect unsaved edits to a block style variation @site-editor-v1-only', async ( {
+	test( 'should reflect unsaved edits to a block style variation', async ( {
 		admin,
 		page,
 	} ) => {
-		await admin.visitAdminPage(
-			'site-editor.php',
-			'p=/styles&preview=stylebook&section=/blocks/core%252Fimage/variations/rounded'
-		);
+		const query = new URLSearchParams( {
+			preview: 'stylebook',
+			section: '/blocks/core%2Fimage/variations/rounded',
+		} );
+		if ( isSiteEditorV2 ) {
+			await admin.visitAdminPage(
+				'admin.php',
+				`page=site-editor-v2&p=${ encodeURIComponent( `/styles?${ query }` ) }`
+			);
+		} else {
+			await admin.visitAdminPage(
+				'site-editor.php',
+				`p=/styles&${ query }`
+			);
+		}
 		const image = page
 			.frameLocator( '[name="style-book-canvas"]' )
 			.locator( '.is-style-rounded img' );
