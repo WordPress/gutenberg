@@ -1,8 +1,11 @@
 import type { ComponentProps, ForwardedRef } from 'react';
-import type { Button, DistributiveOmit } from '@wordpress/components';
+import type {
+	Button as WCButton,
+	DistributiveOmit,
+} from '@wordpress/components';
 
 type ToggleButtonProps = DistributiveOmit<
-	ComponentProps< typeof Button >,
+	ComponentProps< typeof WCButton >,
 	'ref' | 'onToggle'
 >;
 

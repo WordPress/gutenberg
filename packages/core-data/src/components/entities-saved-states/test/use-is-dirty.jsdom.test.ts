@@ -4,15 +4,16 @@ import { act, renderHook } from '@testing-library/react';
 import { useSelect } from '@wordpress/data';
 import { useIsDirty } from '../hooks/use-is-dirty';
 
-vi.mock( import( '@wordpress/data' ), () => {
+vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
 	return {
+		...( await importOriginal() ),
 		useSelect: vi.fn(),
 	};
 } );
 
 beforeEach( () => {
 	// The mocked `useSelect` runs the map function with a stubbed `select`.
-	( useSelect as unknown as Mock ).mockImplementation(
+	( useSelect as Mock ).mockImplementation(
 		( fn: ( select: () => unknown ) => unknown ) => {
 			const select = () => {
 				return {

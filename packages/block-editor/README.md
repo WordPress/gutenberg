@@ -321,7 +321,7 @@ _Parameters_
 
 - _props_ `Object`: Components props.
 - _props.hideDragHandle_ `boolean`: Show or hide the Drag Handle for drag and drop functionality.
-- _props.variant_ `string`: Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+- _props.variant_ `string`: Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
 
 ### BlockTools
 
@@ -661,7 +661,7 @@ _Returns_
 
 ### getTransformClassesAndStyles
 
-Provides the inline styles for a block's transform support attributes.
+Provides the class name and inline styles for a block's transform support attributes.
 
 _Parameters_
 
@@ -669,7 +669,7 @@ _Parameters_
 
 _Returns_
 
-- Transform block support derived inline styles.
+- Transform block support derived class name and inline styles.
 
 ### getTypographyClassesAndStyles
 
@@ -991,6 +991,7 @@ _Properties_
 - _hasFixedToolbar_ `boolean`: Whether or not the editor toolbar is fixed
 - _distractionFree_ `boolean`: Whether or not the editor UI is distraction free
 - _focusMode_ `boolean`: Whether the focus mode is enabled or not
+- _showBlockBoundaries_ `boolean`: Whether block boundaries are shown
 - _styles_ `Array`: Editor Styles
 - _keepCaretInsideBlock_ `boolean`: Whether caret should move between blocks in edit mode
 - _bodyPlaceholder_ `string`: Empty post placeholder
@@ -1144,7 +1145,10 @@ Undocumented declaration.
 
 ### useBlockDisplayInformation
 
-Hook used to try to find a matching block variation and return the appropriate information for display reasons. In order to to try to find a match we need to things: 1. Block's client id to extract it's current attributes. 2. A block variation should have set `isActive` prop to a proper function.
+Hook used to try to find a matching block variation and return the appropriate information for display reasons. In order to to try to find a match we need to things:
+
+1.  Block's client id to extract it's current attributes.
+2.  A block variation should have set `isActive` prop to a proper function.
 
 If for any reason a block variation match cannot be found, the returned information come from the Block Type. If no blockType is found with the provided clientId, returns null.
 

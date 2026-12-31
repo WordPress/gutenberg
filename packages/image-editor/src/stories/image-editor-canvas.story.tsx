@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, useCallback, useEffect, useRef } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	RangeControl,
 	ToggleControl,
 	Flex,
@@ -303,28 +303,28 @@ const WithControlsComponent = () => {
 			<div className={ styles.toolbar }>
 				<Flex align="center" gap={ 2 } wrap>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ cloudUpload }
 							onClick={ openFilePicker }
 						>
 							Upload
-						</Button>
+						</WCButton>
 					</FlexItem>
 					{ isCustom && (
 						<FlexItem>
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ resetToSample }
 							>
 								Use sample
-							</Button>
+							</WCButton>
 						</FlexItem>
 					) }
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ rotateLeft }
@@ -334,7 +334,7 @@ const WithControlsComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ rotateRight }
@@ -344,7 +344,7 @@ const WithControlsComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ flipHorizontal }
@@ -355,7 +355,7 @@ const WithControlsComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ flipVertical }
@@ -408,7 +408,7 @@ const WithControlsComponent = () => {
 					</FlexItem>
 					<FlexItem isBlock />
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ resetIcon }
@@ -417,7 +417,7 @@ const WithControlsComponent = () => {
 							onClick={ handleReset }
 						>
 							Reset
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 				<div className={ styles.sliders }>
@@ -564,27 +564,27 @@ const ApplyAnEditComponent = () => {
 					rows={ 3 }
 				/>
 				<Stack direction="row" gap="sm" align="center" wrap="wrap">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ apply }
 					>
 						Apply
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ () => setText( formatEdit( state ) ) }
 					>
 						Copy the current edit
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ () => controller.reset() }
 					>
 						Reset
-					</Button>
+					</WCButton>
 					<SwitchControl
 						label="Lock the crop to a square"
 						checked={ state.aspectRatio === 1 }
@@ -612,6 +612,79 @@ const ApplyAnEditComponent = () => {
 			{ IMAGE_CREDIT }
 		</div>
 	);
+};
+
+/**
+ * A crop-only editor, shaped like a site icon cropper: a locked square,
+ * no rotation or flipping, and a minimum size. The zoom slider's range
+ * follows the crop.
+ */
+const CROP_ONLY_MINIMUM = 512;
+
+const CropOnlyComponent = () => {
+	const [ state, setState ] = useState( () =>
+		createImageEditorState( { aspectRatio: 1 } )
+	);
+	const controller = useImageEditor( {
+		state,
+		onChange: setState,
+		allowRotation: false,
+		allowFlip: false,
+		minCropSize: { width: CROP_ONLY_MINIMUM, height: CROP_ONLY_MINIMUM },
+	} );
+	const size = getOutputSize( state );
+
+	return (
+		<div>
+			<div className={ styles.container }>
+				<ImageEditorCanvas
+					src={ SAMPLE_IMAGE }
+					controller={ controller }
+					showDimming
+					freeformCrop
+				/>
+			</div>
+			<div className={ styles.sliders }>
+				<RangeControl
+					label="Zoom"
+					min={ controller.minZoom }
+					max={ controller.maxZoom }
+					step={ 0.01 }
+					value={ state.zoom }
+					onChange={ ( value ) => {
+						if ( value !== undefined ) {
+							controller.setZoom( value );
+						}
+					} }
+				/>
+			</div>
+			<Flex justify="space-between" align="center">
+				<FlexItem>{ IMAGE_CREDIT }</FlexItem>
+				{ size && (
+					<FlexItem
+						style={ {
+							fontSize: 11,
+							color: '#757575',
+							fontFamily: 'monospace',
+						} }
+					>
+						{ Math.round( size.width ) } ×{ ' ' }
+						{ Math.round( size.height ) } px, minimum{ ' ' }
+						{ CROP_ONLY_MINIMUM }
+					</FlexItem>
+				) }
+			</Flex>
+		</div>
+	);
+};
+
+export const CropOnly: Story = {
+	parameters: {
+		// FIXME: Image credit text and its link fail color-contrast.
+		// See: https://github.com/WordPress/gutenberg/issues/81596
+		a11y: { test: 'todo' },
+	},
+	render: CropOnlyComponent,
 };
 
 export const ApplyAnEdit: Story = {
@@ -841,28 +914,28 @@ const DebugComponent = () => {
 			<div className={ styles.toolbar }>
 				<Flex align="center" gap={ 2 } wrap>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ cloudUpload }
 							onClick={ openFilePicker }
 						>
 							Upload
-						</Button>
+						</WCButton>
 					</FlexItem>
 					{ isCustom && (
 						<FlexItem>
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ resetToSample }
 							>
 								Use sample
-							</Button>
+							</WCButton>
 						</FlexItem>
 					) }
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ rotateLeft }
@@ -872,7 +945,7 @@ const DebugComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ rotateRight }
@@ -882,7 +955,7 @@ const DebugComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ flipHorizontal }
@@ -893,7 +966,7 @@ const DebugComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ flipVertical }
@@ -912,7 +985,7 @@ const DebugComponent = () => {
 					</FlexItem>
 					<FlexItem isBlock />
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ resetIcon }
@@ -921,7 +994,7 @@ const DebugComponent = () => {
 							onClick={ () => reset() }
 						>
 							Reset
-						</Button>
+						</WCButton>
 					</FlexItem>
 					<FlexItem>
 						<SelectControl
@@ -941,7 +1014,7 @@ const DebugComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ downloadIcon }
@@ -962,7 +1035,7 @@ const DebugComponent = () => {
 							} }
 						>
 							Download
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 				<div className={ styles.sliders }>

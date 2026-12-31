@@ -16,7 +16,7 @@
 .block-editor-block-list__insertion-point-indicator {
 	position: absolute;
 	background: var(--wp-admin-theme-color);
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	transform-origin: center;
 	opacity: 0;
 	will-change: transform, opacity;
@@ -107,35 +107,12 @@
 		pointer-events: all;
 		margin-top: $grid-unit-10;
 		margin-bottom: $grid-unit-10;
-		border: $border-width solid $gray-900;
-		border-radius: $radius-small;
-		overflow: visible; // allow the parent selector to be visible
 		position: static;
 		width: auto;
-
-		&.has-parent {
-			margin-left: calc(#{$grid-unit-60} + #{$grid-unit-10});
-			.show-icon-labels & {
-				margin-left: 0;
-			}
-		}
-
-		// Make room for the inserter next to the parent selector.
-		&.has-parent:has(.block-editor-block-parent-selector__inserter) {
-			margin-left: calc(#{$grid-unit-60} + #{$grid-unit-30} + #{$grid-unit-15} + #{$grid-unit-10} + 2 * #{$border-width});
-			.show-icon-labels & {
-				margin-left: 0;
-			}
-		}
 	}
 
 	.block-editor-block-toolbar {
 		overflow: visible;
-	}
-
-	.block-editor-block-toolbar .components-toolbar-group,
-	.block-editor-block-toolbar .components-toolbar {
-		border-right-color: $gray-900;
 	}
 
 	// Hide the block toolbar if the insertion point is shown.
@@ -154,26 +131,32 @@
 	}
 
 	.block-editor-block-parent-selector {
-		position: absolute;
-		left: calc(-#{$grid-unit-60} - #{$grid-unit-10} - #{$border-width});
-
 		// With the inserter next to the parent button, the border moves to
 		// the shared container so the pair reads as one toolbar segment.
 		// The toolbar group sizing comes from the components-toolbar-group
 		// class the container carries when the inserter is in it; only the
-		// detached position and the full border are its own.
+		// full border is its own.
 		&:has(.block-editor-block-parent-selector__inserter) {
-			left: calc(-#{$grid-unit-60} - #{$grid-unit-30} - #{$grid-unit-15} - #{$grid-unit-10} - 3 * #{$border-width});
-			border: $border-width solid $gray-900;
-			border-radius: $radius-small;
+			border: var(--wpds-border-width-xs) solid transparent;
+			border-radius: var(--wpds-border-radius-md);
 			// The box paints the background, like the toolbar box does for
 			// its groups.
-			background-color: $white;
+			background-color: var(--wpds-color-background-surface-neutral-strong);
+			box-shadow: var(--wpds-shadow-outer-md);
+
+			// The group overlaps the container border, like the groups in
+			// the toolbar box overlap its border.
+			> .components-toolbar-group {
+				margin-block: -$border-width;
+				background: none;
+				flex-wrap: nowrap;
+			}
 
 			// The same rule the Toolbar container has for its last group;
 			// this box stands in for it here.
-			> .components-toolbar-group:last-child {
-				border-right: none;
+			> .components-toolbar-group:last-child::after,
+			> .components-toolbar:last-child::after {
+				content: none;
 			}
 
 			.block-editor-block-parent-selector__button {
@@ -181,6 +164,7 @@
 				// background and border behind them.
 				border: none;
 				background: none;
+				box-shadow: none;
 			}
 		}
 
@@ -199,7 +183,7 @@
 				transform: translate(-50%, -50%);
 				width: $button-size-small;
 				height: $button-size-small;
-				border-radius: $radius-small;
+				border-radius: var(--wpds-border-radius-sm);
 				background: $gray-900;
 			}
 
@@ -216,7 +200,7 @@
 			.show-icon-labels & {
 				width: auto;
 				padding: 0 $grid-unit-15;
-				color: inherit;
+				color: var(--wpds-color-foreground-interactive-neutral);
 
 				svg {
 					display: none;
@@ -234,7 +218,7 @@
 				}
 
 				&:hover {
-					color: var(--wp-admin-theme-color);
+					color: var(--wpds-color-foreground-interactive-brand-active);
 
 					&::after {
 						background: none;
@@ -253,10 +237,12 @@
 		}
 
 		.block-editor-block-parent-selector__button {
-			border: $border-width solid $gray-900;
+			border: var(--wpds-border-width-xs) solid transparent;
+			border-radius: var(--wpds-border-radius-md);
 			padding-right: 6px;
 			padding-left: 6px;
-			background-color: $white;
+			background-color: var(--wpds-color-background-surface-neutral-strong);
+			box-shadow: var(--wpds-shadow-outer-md);
 
 			.show-icon-labels & {
 				padding-right: $grid-unit-15;
@@ -273,15 +259,22 @@
 			max-width: fit-content;
 		}
 
+		// The parent selector looks like the toolbar groups: a border around
+		// the buttons, and the shadow of the toolbar around them.
 		.block-editor-block-parent-selector {
-			position: relative;
-			left: auto;
-			margin-left: -$border-width;
+			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border-radius: 0;
+			box-shadow: none;
+
+			> .components-toolbar-group {
+				margin-block: 0;
+			}
 		}
 
-		.block-editor-block-mover__move-button-container,
-		.block-editor-block-toolbar__block-controls .block-editor-block-mover {
-			border-left: 1px solid $gray-900;
+		.block-editor-block-parent-selector__button {
+			border: none;
+			border-radius: 0;
+			box-shadow: none;
 		}
 	}
 }
@@ -300,4 +293,12 @@
 
 .block-editor-block-tools--is-dragging > .popover-slot {
 	display: none;
+}
+
+// Clip the grid overlay to the editor canvas it covers.
+.block-editor-block-tools__grid-visualizer {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	pointer-events: none;
 }

@@ -64,12 +64,6 @@ class WP_Block_Supports_Background_Test extends WP_UnitTestCase {
 		return $this->theme_root;
 	}
 
-	private function get_apostrophe_entity() {
-		// WP 6.9+ has get_block_bindings_supported_attributes() and uses &apos;
-		// WP 6.8 and earlier use &#039;
-		return function_exists( 'get_block_bindings_supported_attributes' ) ? '&apos;' : '&#039;';
-	}
-
 	/**
 	 * Tests that background image block support works as expected.
 	 *
@@ -127,9 +121,7 @@ class WP_Block_Supports_Background_Test extends WP_UnitTestCase {
 	 * @return array
 	 */
 	public function data_background_block_support() {
-		// Get the appropriate apostrophe encoding based on WordPress version.
-		// function_exists() works in data providers, unlike get_bloginfo().
-		$apos = $this->get_apostrophe_entity();
+		$apos = '&apos;';
 
 		return array(
 			'background image style is applied'      => array(
@@ -503,7 +495,7 @@ class WP_Block_Supports_Background_Test extends WP_UnitTestCase {
 	 * Tests that background gradients using functions beyond rgb()/rgba(), and
 	 * gradients combined with a url() image, survive KSES sanitization.
 	 *
-	 * @covers ::gutenberg_allow_extended_gradient_backgrounds
+	 * @covers ::safecss_filter_attr
 	 *
 	 * @dataProvider data_background_gradient_values_pass_kses
 	 *

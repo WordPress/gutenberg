@@ -11,6 +11,7 @@ import {
 import memoize from 'memize';
 import { useMemo, useContext } from '@wordpress/element';
 import { ThemeContext } from './context.ts';
+import { DEFAULT_THEME_SETTINGS } from './default-theme-settings.ts';
 import colorTokens from './prebuilt/ts/color-tokens.ts';
 import {
 	buildBgRamp,
@@ -20,6 +21,7 @@ import {
 } from './color-ramps/index.ts';
 import { getColorString, getContrast } from './color-ramps/lib/color-utils.ts';
 import { MINIMUM_TEXT_CONTRAST } from './semantic-color-contrast-pairs.ts';
+import { shadowTokensCSS } from './shadow.ts';
 import { DEFAULT_RAMPS } from './color-ramps/lib/default-ramps.ts';
 import type { ThemeProviderProps } from './types.ts';
 import {
@@ -178,15 +180,19 @@ function colorTokensCSS(
 
 function generateStyles( {
 	primary,
+	surface,
 	colorEntries,
 }: {
 	primary: string;
+	surface: string;
 	colorEntries: Entry[];
 } ): CSSProperties {
 	const styles = Object.fromEntries(
 		[
 			// Semantic color tokens
 			colorEntries,
+			// Shadow tokens, whose shadow opacity follows the surface they fall on
+			shadowTokensCSS( surface ),
 			// Legacy overrides
 			legacyWpAdminThemeOverridesCSS( primary ),
 			legacyWpComponentsOverridesCSS,
@@ -237,6 +243,9 @@ function generateThemeProviderColors(
 	return {
 		styles: generateStyles( {
 			primary: seeds.primary,
+			// The ramp can move the neutral surface color away from the seed,
+			// so scale the shadows for that color.
+			surface: bgRamp.ramp.surface2,
 			colorEntries,
 		} ),
 		warnings: collectThemeProviderColorWarnings(
@@ -284,7 +293,9 @@ export function useThemeProviderStyles( {
 		: undefined;
 	const cursorControl = cursor?.control ?? inheritedSettings.cursor?.control;
 	const cornerRadiusPreset =
-		cornerRadius ?? inheritedSettings.cornerRadius ?? 'subtle';
+		cornerRadius ??
+		inheritedSettings.cornerRadius ??
+		DEFAULT_THEME_SETTINGS.cornerRadius;
 
 	const resolvedSettings = useMemo(
 		() => ( {

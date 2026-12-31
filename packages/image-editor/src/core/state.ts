@@ -13,7 +13,7 @@ import {
 	MIN_ZOOM,
 } from './constants';
 import { normalizeRotation, degreesToRadians } from './math/rotation';
-import { restrictPanZoom, restrictCropRect } from './containment';
+import { restrictPanZoom, restrictCropRect, getMaxZoom } from './containment';
 import { computeInscribedRect } from './crop-rect';
 import { getRotatedBBox } from './camera';
 
@@ -243,17 +243,65 @@ export function areImageEditorStatesEqual(
 	);
 }
 
+/** Limits the reducer applies on top of the state's own. */
+export interface ImageEditorReducerOptions {
+	/** The smallest crop allowed, in source pixels. Caps the zoom. */
+	minCropSize?: Size;
+	/** Whether rotation actions change the state. Defaults to true. */
+	allowRotation?: boolean;
+	/** Whether flip actions change the state. Defaults to true. */
+	allowFlip?: boolean;
+}
+
+/**
+ * Clear a rotation or flip the options do not allow from a state the
+ * consumer supplied. The crop keeps its place in the view and containment
+ * refits the image under it. Returns the same object when nothing changes.
+ *
+ * @param state   The supplied state.
+ * @param options The limits in force.
+ * @return The state without the disallowed parts.
+ */
+export function clearDisallowedEdits(
+	state: InternalImageEditorState,
+	options?: ImageEditorReducerOptions
+): InternalImageEditorState {
+	const clearRotation =
+		options?.allowRotation === false && state.rotation !== 0;
+	const clearFlip =
+		options?.allowFlip === false &&
+		( state.flip.horizontal || state.flip.vertical );
+	if ( ! clearRotation && ! clearFlip ) {
+		return state;
+	}
+	// Commit the contained pose as the base, or the next fine rotation
+	// would derive from the pose of the frame just cleared.
+	return commitBase(
+		enforceContainment(
+			fitCropToLockedRatio( {
+				...state,
+				rotation: clearRotation ? 0 : state.rotation,
+				flip: clearFlip
+					? { horizontal: false, vertical: false }
+					: state.flip,
+			} )
+		)
+	);
+}
+
 function clampRequestedZoom(
 	state: InternalImageEditorState,
-	zoom: number
+	zoom: number,
+	options?: ImageEditorReducerOptions
 ): number {
+	const maxZoom = getMaxZoom( state, options?.minCropSize );
 	// With an image, enforceContainment raises zoom to the coverage-aware
 	// floor below. Without an image, no enforcement runs, so MIN_ZOOM stays
 	// the conservative resting default.
 	if ( state.image ) {
-		return Math.min( MAX_ZOOM, Math.max( ABSOLUTE_MIN_ZOOM, zoom ) );
+		return Math.min( maxZoom, Math.max( ABSOLUTE_MIN_ZOOM, zoom ) );
 	}
-	return Math.min( MAX_ZOOM, Math.max( MIN_ZOOM, zoom ) );
+	return Math.min( maxZoom, Math.max( MIN_ZOOM, zoom ) );
 }
 
 /**
@@ -391,13 +439,15 @@ function commitBase(
  * derives from the base without mutating it, preventing accumulated
  * clamp drift during continuous fine rotation.
  *
- * @param state  The current editor state.
- * @param action The action to process.
+ * @param state   The current editor state.
+ * @param action  The action to process.
+ * @param options Limits beyond the state's own, such as a minimum crop size.
  * @return The new editor state.
  */
 export function imageEditorReducer(
 	state: InternalImageEditorState,
-	action: ImageEditorAction
+	action: ImageEditorAction,
+	options?: ImageEditorReducerOptions
 ): InternalImageEditorState {
 	// Every action runs through enforceContainment to maintain the invariant:
 	// the image always fully covers the crop area.
@@ -425,7 +475,7 @@ export function imageEditorReducer(
 		}
 
 		case 'SET_ZOOM': {
-			const z = clampRequestedZoom( state, action.payload );
+			const z = clampRequestedZoom( state, action.payload, options );
 			return commitBase(
 				enforceContainment( {
 					...state,
@@ -435,7 +485,7 @@ export function imageEditorReducer(
 		}
 
 		case 'SET_ZOOM_AT_POINT': {
-			const z = clampRequestedZoom( state, action.payload.zoom );
+			const z = clampRequestedZoom( state, action.payload.zoom, options );
 			return commitBase(
 				enforceContainment( {
 					...state,
@@ -446,6 +496,9 @@ export function imageEditorReducer(
 		}
 
 		case 'SET_ROTATION': {
+			if ( options?.allowRotation === false ) {
+				return state;
+			}
 			// Rotate the base pan around the crop-rect center by the
 			// delta from the base rotation. Deriving each tick from
 			// the fixed base — rather than compounding on the previous
@@ -472,6 +525,9 @@ export function imageEditorReducer(
 		}
 
 		case 'SNAP_ROTATE_90': {
+			if ( options?.allowRotation === false ) {
+				return state;
+			}
 			// 90° snap: the crop rect rotates 90° around its own center
 			// (width/height swap), and the pan rotates 90° around the
 			// pan-space origin. The combination keeps the same image
@@ -531,6 +587,9 @@ export function imageEditorReducer(
 		}
 
 		case 'SET_FLIP': {
+			if ( options?.allowFlip === false ) {
+				return state;
+			}
 			// Mirror the crop rect and pan so the same image content stays
 			// framed after a flip. Flip in the camera matrix is composed
 			// outside rotation (viewport-relative), so both `pan` and
@@ -641,13 +700,17 @@ export function imageEditorReducer(
 		}
 
 		case 'RESET':
+			// The baseline may predate a rotation or flip being disallowed.
 			return commitBase(
-				enforceContainment(
-					fitCropToLockedRatio( {
-						...DEFAULT_STATE,
-						image: state.image,
-						...action.payload,
-					} )
+				clearDisallowedEdits(
+					enforceContainment(
+						fitCropToLockedRatio( {
+							...DEFAULT_STATE,
+							image: state.image,
+							...action.payload,
+						} )
+					),
+					options
 				)
 			);
 	}

@@ -1,5 +1,8 @@
 import { trash, image, Icon, category } from '@wordpress/icons';
-import { Button, __experimentalText as WCText } from '@wordpress/components';
+import {
+	Button as WCButton,
+	__experimentalText as WCText,
+} from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import type { Field, Action } from '../../types';
 
@@ -814,20 +817,20 @@ export const actions: Action< SpaceObject >[] = [
 				<Stack direction="column" gap="xl">
 					<WCText>{ label }</WCText>
 					<Stack direction="row" gap="sm" justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ closeModal }
 						>
 							Cancel
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							onClick={ closeModal }
 						>
 							Delete
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			);
@@ -967,6 +970,16 @@ export const fields: Field< SpaceObject >[] = [
 				description: value,
 			},
 		} ),
+	},
+	{
+		// A long value with no spaces, like a file name or a hash, which the
+		// table still wraps inside its column and clamps to a few lines.
+		label: 'File name',
+		id: 'fileName',
+		type: 'text',
+		enableSorting: false,
+		getValue: ( { item } ) =>
+			`${ item.name.title.toLowerCase() }_mission_archive_high_resolution_surface_capture_orbit_${ item.id }_calibrated_final_revision.png`,
 	},
 	{
 		label: 'Email',

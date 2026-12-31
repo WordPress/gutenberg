@@ -1,7 +1,7 @@
 import deepMerge from 'deepmerge';
 import {
 	__experimentalSpacer as Spacer,
-	Button,
+	Button as WCButton,
 	Modal,
 } from '@wordpress/components';
 import { useContext, useMemo, useRef, useState } from '@wordpress/element';
@@ -134,20 +134,20 @@ function ModalContent< Item >( {
 				gap="md"
 			>
 				<Spacer style={ { flex: 1 } } />
-				<Button
+				<WCButton
 					variant="tertiary"
 					onClick={ onClose }
 					__next40pxDefaultSize
 				>
 					{ cancelLabel }
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					variant="primary"
 					onClick={ onApply }
 					__next40pxDefaultSize
 				>
 					{ applyLabel }
-				</Button>
+				</WCButton>
 			</Stack>
 		</Modal>
 	);

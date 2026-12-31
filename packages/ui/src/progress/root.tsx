@@ -12,9 +12,9 @@ const DEFAULT_RENDER = ( props: React.ComponentProps< typeof Stack > ) => (
 );
 
 /**
- * Groups the progress bar, label, and value for a task.
- * Pass `null` as the value for indeterminate progress.
- * Use `Progress.Label`, `aria-label`, or `aria-labelledby` to name the task.
+ * A progress bar that shows how much of a task is complete, with an optional
+ * label and value. Pass `null` as the value for indeterminate progress. Use
+ * `Progress.Label`, `aria-label`, or `aria-labelledby` to name the task.
  */
 const Root = forwardRef< HTMLDivElement, RootProps >( function ProgressRoot(
 	{ className, render = DEFAULT_RENDER, ...props },

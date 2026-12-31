@@ -1,11 +1,4 @@
 /**
- * This version number should be incremented whenever there are breaking changes
- * to Yjs doc schema or in how it is interpreted by code in the SyncConfig. This
- * allows implementors to invalidate persisted CRDT docs.
- */
-export const CRDT_DOC_VERSION = 1;
-
-/**
  * CRDT documents can hold meta information in a map. This map exists only in
  * memory and is not synced or persisted. This key can be used to indicate that
  * a (temporary) document has been loaded from persistence.
@@ -35,9 +28,11 @@ export const CRDT_STATE_MAP_SAVED_AT_KEY = 'savedAt';
 export const CRDT_STATE_MAP_SAVED_BY_KEY = 'savedBy';
 
 /**
- * Y.Map key representing the version of the CRDT document schema.
+ * WordPress Heartbeat action that fires on the first tick after the user logs
+ * in again. It also fires when a long-open tab's nonces expire, so callbacks
+ * must be safe to run at any time.
  */
-export const CRDT_STATE_MAP_VERSION_KEY = 'version';
+export const HEARTBEAT_LOGIN_ACTION = 'heartbeat.nonces-expired';
 
 /**
  * Origin string for CRDT document changes originating from the local editor.

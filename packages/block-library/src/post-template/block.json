@@ -5,7 +5,7 @@
 	"title": "Post Template",
 	"category": "theme",
 	"ancestor": [ "core/query" ],
-	"description": "Contains the block elements used to render a post, like the title, date, featured image, content or excerpt, and more.",
+	"description": "Contain the block elements used to render a post, like the title, date, featured image, content or excerpt, and more.",
 	"textdomain": "default",
 	"usesContext": [
 		"queryId",

@@ -64,24 +64,3 @@ export interface BasePost extends CommonPost {
 export interface BasePostWithEmbeddedAuthor extends BasePost {
 	_embedded: EmbeddedAuthor;
 }
-
-interface EditorSupport {
-	notes?: boolean;
-}
-
-export interface PostType {
-	slug: string;
-	viewable: boolean;
-	supports?: {
-		'page-attributes'?: boolean;
-		title?: boolean;
-		excerpt?: boolean;
-		revisions?: boolean;
-		author?: string;
-		thumbnail?: string;
-		comments?: string;
-		editor?: boolean | [ EditorSupport ];
-		trackbacks?: boolean;
-		'post-formats'?: boolean;
-	};
-}

@@ -43,7 +43,7 @@ jobs:
               run: npm run storybook:build
 
             - name: Validate Storybook sidebar
-              run: node storybook/scripts/validate-sidebar.mjs
+              run: node storybook/scripts/validate-sidebar.mts
 
             - name: Validate manifest matches design-system-mcp contract
               run: node packages/design-system-mcp/scripts/validate-manifest.mjs

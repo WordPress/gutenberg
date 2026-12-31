@@ -185,6 +185,8 @@ export interface EntitySyncManager {
 	 * Called for every `editEntityRecord`, BEFORE the edit reaches the
 	 * store. The edits already have merged fields applied
 	 * (see `mergedEdits` on the entity config).
+	 * `recordId` is `undefined` for keyless entities and records
+	 * that have not yet been assigned an ID.
 	 *
 	 * Known ordering: a manager that calls `editRecord` synchronously from
 	 * here has its edit overwritten by the store update that follows.
@@ -193,7 +195,7 @@ export interface EntitySyncManager {
 	update: (
 		kind: string,
 		name: string,
-		recordId: EntitySyncRecordId,
+		recordId: EntitySyncRecordId | undefined,
 		edits: EntitySyncRecord,
 		options: EntitySyncEditOptions
 	) => void;
@@ -201,6 +203,7 @@ export interface EntitySyncManager {
 	/**
 	 * Called right before a save request goes out for an existing record,
 	 * with the edits about to be saved.
+	 * `recordId` is `undefined` for keyless entities.
 	 *
 	 * This is the place to add sync-related data to the request. Any
 	 * object returned here is merged over the edits, so the manager can
@@ -209,16 +212,16 @@ export interface EntitySyncManager {
 	beforeSave?: (
 		kind: string,
 		name: string,
-		recordId: EntitySyncRecordId,
+		recordId: EntitySyncRecordId | undefined,
 		edits: EntitySyncRecord,
 		context: EntitySyncBeforeSaveContext
 	) => EntitySyncRecord | void | Promise< EntitySyncRecord | void >;
 
 	/**
 	 * Called after a regular (non-autosave) save succeeded and the response
-	 * was received into the store. `recordId` is the id the save was
-	 * called with, so it is undefined for a record that was just created.
-	 * Read the new id from `context.savedRecord` in that case.
+	 * was received into the store. `recordId` is the ID passed to the save.
+	 * It is `undefined` for keyless entities and newly created records.
+	 * For a newly created record, read the new ID from `context.savedRecord`.
 	 */
 	afterSave?: (
 		kind: string,
@@ -248,11 +251,12 @@ export interface EntitySyncManager {
 	 * Whether the manager has the record loaded: `load` accepted it and it
 	 * was not unloaded since. core-data then leaves the record's
 	 * undo history to the manager instead of recording its edits.
+	 * Return `false` when `recordId` is `undefined`.
 	 */
 	isLoaded?: (
 		kind: string,
 		name: string,
-		recordId: EntitySyncRecordId
+		recordId: EntitySyncRecordId | undefined
 	) => boolean;
 
 	/**

@@ -121,7 +121,7 @@ const UnconnectedConfirmDialog = (
 };
 
 /**
- * `ConfirmDialog` is built on top of [`Modal`](/packages/components/src/modal/README.md)
+ * `ConfirmDialog` is built on top of [`Modal`](https://wordpress.github.io/gutenberg/?path=/docs/components-modal--docs)
  * and displays a confirmation dialog, with _confirm_ and _cancel_ buttons.
  *
  * The dialog is confirmed by clicking the _confirm_ button or by pressing the `Enter` key.

@@ -2,7 +2,8 @@ import { getBlockType } from '@wordpress/blocks';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useContext, useMemo, useState } from '@wordpress/element';
 import {
-	PanelBody,
+	__experimentalToolsPanel as ToolsPanel,
+	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalVStack as VStack,
 	__experimentalHasSplitBorders as hasSplitBorders,
 } from '@wordpress/components';
@@ -129,6 +130,7 @@ const {
 	TransformPanel: StylesTransformPanel,
 	ImageSettingsPanel,
 	AdvancedPanel: StylesAdvancedPanel,
+	useToolsPanelDropdownMenuProps,
 } = unlock( blockEditorPrivateApis );
 
 interface ScreenBlockProps {
@@ -206,6 +208,12 @@ function ScreenBlock( {
 	const inheritedStyleWithResolvedBackground =
 		useStyleWithResolvedBackground( inheritedStyle );
 
+	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const resetCSS = () => {
+		const { css: _css, ...rest } = style ?? {};
+		setStyle( rest );
+	};
+
 	const [ userSettings ] = useSetting( '', name, 'user' );
 	const [ rawSettings, setSettings ] = useSetting( '', name );
 	const settingsForBlockElement = useSettingsForBlockElement(
@@ -216,14 +224,14 @@ function ScreenBlock( {
 
 	// Only allow `blockGap` support if serialization has not been skipped, to be sure global spacing can be applied.
 	let disableBlockGap = false;
+	const spacingSkipSerialization =
+		blockType?.supports?.spacing?.__experimentalSkipSerialization;
 	if (
 		settingsForBlockElement?.spacing?.blockGap &&
 		blockType?.supports?.spacing?.blockGap &&
-		( blockType?.supports?.spacing?.__experimentalSkipSerialization ===
-			true ||
-			blockType?.supports?.spacing?.__experimentalSkipSerialization?.some?.(
-				( spacingType: string ) => spacingType === 'blockGap'
-			) )
+		( spacingSkipSerialization === true ||
+			( Array.isArray( spacingSkipSerialization ) &&
+				spacingSkipSerialization.includes( 'blockGap' ) ) )
 	) {
 		disableBlockGap = true;
 	}
@@ -467,20 +475,31 @@ function ScreenBlock( {
 			) }
 
 			{ canEditCSS && (
-				<PanelBody title={ __( 'Advanced' ) } initialOpen={ false }>
-					<StylesAdvancedPanel
-						value={ style }
-						onChange={ setStyle }
-						inheritedValue={ inheritedStyle }
-						help={ sprintf(
-							// translators: %s: is the name of a block e.g., 'Image' or 'Table'.
-							__(
-								'Add your own CSS to customize the appearance of the %s block. You do not need to include a CSS selector, just add the property and value.'
-							),
-							blockType?.title!
-						) }
-					/>
-				</PanelBody>
+				<ToolsPanel
+					label={ __( 'Advanced' ) }
+					resetAll={ resetCSS }
+					dropdownMenuProps={ dropdownMenuProps }
+				>
+					<ToolsPanelItem
+						label={ __( 'Additional CSS' ) }
+						isShownByDefault
+						hasValue={ () => typeof style?.css === 'string' }
+						onDeselect={ resetCSS }
+					>
+						<StylesAdvancedPanel
+							value={ style }
+							onChange={ setStyle }
+							inheritedValue={ inheritedStyle }
+							help={ sprintf(
+								// translators: %s: is the name of a block e.g., 'Image' or 'Table'.
+								__(
+									'Add your own CSS to customize the appearance of the %s block. You do not need to include a CSS selector, just add the property and value.'
+								),
+								blockType?.title!
+							) }
+						/>
+					</ToolsPanelItem>
+				</ToolsPanel>
 			) }
 		</>
 	);

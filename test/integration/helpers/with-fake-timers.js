@@ -19,7 +19,12 @@ export async function withFakeTimers( fn ) {
 
 	if ( ! usingFakeTimers ) {
 		if ( globalThis.wpVitest ) {
-			timers.useFakeTimers();
+			// jsdom runs animation frames on a single Node `setInterval`, which
+			// it recreates only once idle. Created on the fake clock, it would
+			// be dropped with it and no later frame in the file would run.
+			timers.useFakeTimers( {
+				toNotFake: [ 'setInterval', 'clearInterval' ],
+			} );
 		} else {
 			timers.useFakeTimers( { legacyFakeTimers: true } );
 		}

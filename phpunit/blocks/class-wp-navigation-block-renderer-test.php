@@ -63,7 +63,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 		// Invoke the private method.
 		$result = $method->invoke( null, $site_title_block );
 
-		$expected = '<li class="wp-block-navigation-item"><h1 class="wp-block-site-title"><a href="http://' . WP_TESTS_DOMAIN . '" target="_self" rel="home">Test Blog</a></h1></li>';
+		$expected = '<li class="wp-block-navigation-item"><h1 class="wp-block-site-title"><a href="http://' . WP_TESTS_DOMAIN . '/" target="_self" rel="home">Test Blog</a></h1></li>';
 		$this->assertEqualHTML( $expected, $result );
 	}
 
@@ -390,7 +390,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 	 *
 	 * @covers WP_Navigation_Block_Renderer::get_responsive_container_markup
 	 *
-	 * @see https://github.com/WordPress/gutenberg/issues/77510
+	 * @link https://github.com/WordPress/gutenberg/issues/77510
 	 */
 	public function test_shortcode_block_in_navigation_overlay_is_rendered() {
 		add_shortcode(
@@ -510,7 +510,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 	 *
 	 * @covers WP_Navigation_Block_Renderer::render
 	 *
-	 * @see https://github.com/WordPress/gutenberg/issues/82288
+	 * @link https://github.com/WordPress/gutenberg/issues/82288
 	 */
 	public function test_submenu_detection_is_not_shared_between_navigation_blocks() {
 		$view_module = '@wordpress/block-library/navigation/view';
@@ -531,5 +531,23 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 			'<!-- /wp:navigation -->'
 		);
 		$this->assertNotContains( $view_module, wp_script_modules()->get_queue(), 'A navigation without submenus should not enqueue the view module because a previous navigation had a submenu.' );
+	}
+
+	/**
+	 * Test that a text decoration that is not a string adds no class.
+	 *
+	 * @group navigation-renderer
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_classes
+	 */
+	public function test_non_string_text_decoration_adds_no_class() {
+		$reflection = new ReflectionClass( 'WP_Navigation_Block_Renderer_Gutenberg' );
+		$method     = $reflection->getMethod( 'get_classes' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$method->setAccessible( true );
+		}
+		$attributes = array( 'style' => array( 'typography' => array( 'textDecoration' => array( 'a' => 'b' ) ) ) );
+
+		$this->assertStringNotContainsString( 'has-text-decoration', $method->invoke( null, $attributes ) );
 	}
 }

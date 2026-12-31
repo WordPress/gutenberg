@@ -55,5 +55,3 @@ export interface CollectionFontFace {
 
 export type FontCollection< C extends Context = 'edit' > =
 	_BaseEntityRecords.FontCollection< C >;
-
-export type { _BaseEntityRecords as BaseEntityRecords };

@@ -22,7 +22,7 @@ describe( 'matchers', () => {
 			expect( console ).toHaveWarned();
 			expect(
 				renderToString(
-					match as unknown as Parameters< typeof renderToString >[ 0 ]
+					match as Parameters< typeof renderToString >[ 0 ]
 				)
 			).toBe( html );
 		} );
@@ -46,7 +46,7 @@ describe( 'matchers', () => {
 			expect( console ).toHaveWarned();
 			expect(
 				renderToString(
-					match as unknown as Parameters< typeof renderToString >[ 0 ]
+					match as Parameters< typeof renderToString >[ 0 ]
 				)
 			).toBe( `<body>${ html }</body>` );
 		} );

@@ -6,7 +6,7 @@ import {
 	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import {
 	Icon,
 	alignNone,
@@ -71,17 +71,17 @@ export default {
 			{
 				value: 'left',
 				icon: justifyLeft,
-				label: __( 'Justify items left' ),
+				label: _x( 'Left', 'Flex layout justification option' ),
 			},
 			{
 				value: 'center',
 				icon: justifyCenter,
-				label: __( 'Justify items center' ),
+				label: _x( 'Center', 'Flex layout justification option' ),
 			},
 			{
 				value: 'right',
 				icon: justifyRight,
-				label: __( 'Justify items right' ),
+				label: _x( 'Right', 'Flex layout justification option' ),
 			},
 		];
 		const [ availableUnits ] = useSettings( 'spacing.units' );

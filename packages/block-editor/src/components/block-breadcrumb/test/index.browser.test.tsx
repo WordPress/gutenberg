@@ -27,7 +27,7 @@ beforeEach( async () => {
 		title: 'Breadcrumb test block',
 		category: 'text',
 		attributes: { metadata: { type: 'object' } },
-		__experimentalLabel: ( attributes ) => attributes.metadata?.name ?? '',
+		label: ( attributes ) => attributes.metadata?.name ?? '',
 		save: () => null,
 	} );
 	registry = createRegistry();

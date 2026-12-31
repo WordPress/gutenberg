@@ -1,9 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
-import {
-	buildScopedBlockSelector,
-	buildRootStyleStateSelector,
-} from '../state-utils';
+import { describe, expect, it } from 'vitest';
+import { buildScopedBlockSelector } from '../state-utils';
 
 describe( 'buildScopedBlockSelector', () => {
 	const BASE = '.wp-elements-abc123';
@@ -135,47 +131,4 @@ describe( 'buildScopedBlockSelector with a block name', () => {
 			).toBe( expected );
 		}
 	);
-} );
-
-describe( 'state selector builders', () => {
-	const BASE = '.wp-elements-abc123';
-
-	beforeEach( () => {
-		registerBlockType( 'test/button', {
-			apiVersion: 3,
-			title: 'Button',
-			category: 'text',
-			attributes: {},
-			edit: () => null,
-			save: () => null,
-			selectors: {
-				root: '.wp-block-button .wp-block-button__link',
-			},
-		} );
-		registerBlockType( 'test/plain', {
-			apiVersion: 3,
-			title: 'Plain',
-			category: 'text',
-			attributes: {},
-			edit: () => null,
-			save: () => null,
-		} );
-	} );
-
-	afterEach( () => {
-		unregisterBlockType( 'test/button' );
-		unregisterBlockType( 'test/plain' );
-	} );
-
-	it( 'scopes root state styles to the descendant element from selectors.root', () => {
-		expect( buildRootStyleStateSelector( BASE, 'test/button' ) ).toBe(
-			`${ BASE } .wp-block-button__link`
-		);
-	} );
-
-	it( 'falls back to the base selector when block has no selectors.root', () => {
-		expect( buildRootStyleStateSelector( BASE, 'test/plain' ) ).toBe(
-			BASE
-		);
-	} );
 } );

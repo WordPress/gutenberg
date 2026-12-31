@@ -41,6 +41,7 @@ Other token families use shorter forms when a segment would be redundant:
 | Typography              | `--wpds-typography-<property>-<role-or-size>`                    | `--wpds-typography-font-size-md`                          |
 | Motion                  | `--wpds-motion-<property>-<scale-or-intent>`                     | `--wpds-motion-easing-balanced`                           |
 | Cursor                  | `--wpds-cursor-<target>`                                         | `--wpds-cursor-control`                                   |
+| Shadow                  | `--wpds-shadow-<property>-<size>`                                | `--wpds-shadow-outer-md`                                  |
 
 ### Type
 
@@ -52,6 +53,7 @@ Indicates what kind of value the token represents, usually mapping to a [Design 
 | `dimension`  | Spacing, sizing, and other measurable lengths (e.g., padding, margins, widths) |
 | `border`     | Border properties like radius and width                                        |
 | `cursor`     | Cursor values for interactive affordances                                      |
+| `shadow`     | Shadows that raise a surface above the content beneath it                      |
 | `motion`     | Animation durations and easing curves                                          |
 | `typography` | Typography properties like font family, font size, and line-height             |
 
@@ -76,6 +78,7 @@ The specific design property being defined.
 | `font-family`   | Font family                         |
 | `font-weight`   | Font weight                         |
 | `line-height`   | Line height                         |
+| `outer`         | Shadow cast outside the element     |
 
 ### Target
 
@@ -160,6 +163,22 @@ The interactive state of the element. The default (no modifier) is the idle stat
 | ---------- | ----------------------------------- |
 | `active`   | Hovered, pressed, or selected state |
 | `disabled` | Unavailable or inoperable state     |
+
+## Raising a surface
+
+Use an outer shadow token to raise a surface above the content beneath it. Choose the level by the kind of surface:
+
+| Surface                                | Examples                   | Shadow                   |
+| -------------------------------------- | -------------------------- | ------------------------ |
+| Raised slightly above its surroundings | Content frame, widget tile | `--wpds-shadow-outer-xs` |
+| Small transient surface                | Tooltip, snackbar          | `--wpds-shadow-outer-sm` |
+| Floating surface anchored to a trigger | Popover, menu, select list | `--wpds-shadow-outer-md` |
+| Surface above the whole page           | Dialog, drawer             | `--wpds-shadow-outer-lg` |
+
+- Every shadow token draws the edge of the surface: a 1px ring around it and a short contact shadow under it. The ring is black on light backgrounds and white on dark ones. Don't add a visible stroke to a surface that uses a shadow token, or the edge doubles up. The ring is drawn outside the surface, so a parent that clips its overflow can cut it off. Leave at least 1px of space around the surface.
+- A control that already has a border as its edge, such as a switch thumb, doesn't need a shadow token's edge. Give it a static shadow instead.
+- Forced-colors mode removes box shadows. Give the surface a transparent border or outline: forced-colors mode draws it in `CanvasText`, so the edge of the surface stays visible, and the surface keeps its size.
+- The shadow tokens assume that the area behind the surface uses its `ThemeProvider`'s `--wpds-color-background-surface-neutral`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
 
 ## Intentional omissions
 
@@ -248,6 +267,7 @@ The semantic token set is role-based, not a complete matrix of every property, t
 | `--wpds-color-background-indicator-warning`                   | Background color for indicators with a warning tone and normal emphasis (eg. the filled portion of a meter).                     |
 | `--wpds-color-background-indicator-error`                     | Background color for indicators with an error tone and normal emphasis (eg. the filled portion of a meter).                      |
 | `--wpds-color-foreground-content-neutral`                     | Foreground color for content like text with normal emphasis.                                                                     |
+| `--wpds-color-foreground-content-neutral-strong`              | Foreground color for content like headings with strong emphasis.                                                                 |
 | `--wpds-color-foreground-content-neutral-weak`                | Foreground color for content like text with weak emphasis.                                                                       |
 | `--wpds-color-foreground-content-success`                     | Foreground color for content like text with success tone and normal emphasis.                                                    |
 | `--wpds-color-foreground-content-success-weak`                | Foreground color for content like text with success tone and weak emphasis.                                                      |
@@ -346,6 +366,15 @@ The semantic token set is role-based, not a complete matrix of every property, t
 | `--wpds-dimension-surface-width-lg`  | Large surface width                                                      |
 | `--wpds-dimension-surface-width-xl`  | Extra large surface width                                                |
 | `--wpds-dimension-surface-width-2xl` | 2x extra large surface width                                             |
+
+### Shadow
+
+| Variable name            | Description                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `--wpds-shadow-outer-xs` | Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles. |
+| `--wpds-shadow-outer-sm` | Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.     |
+| `--wpds-shadow-outer-md` | Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus.                        |
+| `--wpds-shadow-outer-lg` | Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers.                        |
 
 ### Motion
 

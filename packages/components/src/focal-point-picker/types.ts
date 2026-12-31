@@ -1,7 +1,6 @@
 import type {
 	CSSProperties,
 	ReactEventHandler,
-	Ref,
 	VideoHTMLAttributes,
 } from 'react';
 import type { BaseControlProps } from '../base-control/types';
@@ -74,7 +73,6 @@ export type FocalPointPickerMediaProps = Pick<
 	'autoPlay' | 'muted'
 > & {
 	alt: string;
-	mediaRef?: Ref< HTMLDivElement | HTMLVideoElement | HTMLImageElement >;
 	onLoad?: ReactEventHandler< HTMLVideoElement | HTMLImageElement >;
 	src: string;
 };

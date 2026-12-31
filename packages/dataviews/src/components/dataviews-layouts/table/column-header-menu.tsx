@@ -1,7 +1,7 @@
 import type { ReactNode, Ref, PropsWithoutRef, RefAttributes } from 'react';
 import { __, isRTL } from '@wordpress/i18n';
 import { arrowLeft, arrowRight, unseen, funnel } from '@wordpress/icons';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { forwardRef, Children, Fragment, useContext } from '@wordpress/element';
 import { inertValue } from '@wordpress/react-inert-value';
 import {
@@ -114,7 +114,7 @@ const _HeaderMenu = forwardRef( function HeaderMenu< Item >(
 			{ isCovered && <VisuallyHidden>{ header }</VisuallyHidden> }
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						size="compact"
 						className="dataviews-view-table-header-button"
 						ref={ ref }

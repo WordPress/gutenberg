@@ -588,7 +588,8 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 		$this->assertContains( $field_id, array_column( wp_get_registered_entity_fields( 'postType', 'gutenberg_plain' ), 'id' ) );
 		foreach ( array( 'wp_template', 'wp_template_part', 'wp_block', 'wp_navigation' ) as $post_type ) {
 			$ids = array_column( wp_get_registered_entity_fields( 'postType', $post_type ), 'id' );
-			if ( $excluded_for_design ) {
+			// Patterns show their status, read-only.
+			if ( $excluded_for_design && ! ( 'wp_block' === $post_type && 'status' === $field_id ) ) {
 				$this->assertNotContains( $field_id, $ids, "$post_type excludes the field." );
 			} else {
 				$this->assertContains( $field_id, $ids, "$post_type gets the field." );
@@ -846,6 +847,9 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 		$this->assertSame( 'Description', $fields['excerpt']['label'] );
 		$this->assertSame( 'Title', $fields['title']['label'] );
 		$this->assertTrue( $fields['sync-status']['readOnly'] );
+		$this->assertTrue( $fields['status']['readOnly'], 'The status is shown, read-only.' );
+		$this->assertFalse( $fields['status']['filterBy'], 'The Patterns screen does not filter by status.' );
+		$this->assertFalse( $fields['status']['enableHiding'], 'The Patterns screen does not offer the status as a column.' );
 		$this->assertSame(
 			array( 'excerpt', 'sync-status', 'title' ),
 			array_column( wp_get_registered_entity_field_modules( 'postType', 'wp_block' ), 'fields', 'id' )['@wordpress/core-fields/wp_block']
@@ -950,6 +954,30 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 				add_theme_support( 'post-thumbnails' );
 			}
 		}
+	}
+
+	/**
+	 * The featured media field takes its label and placeholder from the
+	 * `featured_image` and `set_featured_image` labels of the post type.
+	 */
+	public function test_the_featured_media_field_takes_the_featured_image_labels_of_the_post_type() {
+		register_post_type(
+			'gutenberg_book',
+			array(
+				'show_in_rest' => true,
+				'supports'     => array( 'thumbnail' ),
+				'labels'       => array(
+					'featured_image'     => 'Book cover',
+					'set_featured_image' => 'Set book cover',
+				),
+			)
+		);
+		$this->post_types[] = 'gutenberg_book';
+		self::reset_registry();
+
+		$field = array_column( wp_get_registered_entity_fields( 'postType', 'gutenberg_book' ), null, 'id' )['featured_media'];
+		$this->assertSame( 'Book cover', $field['label'] );
+		$this->assertSame( 'Set book cover', $field['placeholder'] );
 	}
 
 	/**

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import { UP, DOWN, ENTER, TAB } from '@wordpress/keycodes';
 import {
 	BaseControl,
-	Button,
+	Button as WCButton,
 	__experimentalInputControl as WCInputControl,
 	Spinner as WCSpinner,
 	Popover as WCPopover,
@@ -551,7 +551,7 @@ function Suggestions( {
 				} ) }
 			>
 				{ suggestions.map( ( suggestion, index ) => (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						{ ...buildSuggestionItemProps( suggestion, index ) }
 						key={ suggestion.id }
@@ -564,7 +564,7 @@ function Suggestions( {
 						onClick={ () => handleSuggestionClick( suggestion ) }
 					>
 						{ suggestion.title }
-					</Button>
+					</WCButton>
 				) ) }
 			</div>
 		</WCPopover>

@@ -9,6 +9,10 @@
 	overflow-anchor: none;
 }
 
+.customize-widgets-error-boundary__report-title {
+	color: var(--wpds-color-foreground-content-neutral-strong);
+}
+
 .customize-widgets-error-boundary__report-section {
 	margin: 0;
 	white-space: pre-wrap;

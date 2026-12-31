@@ -76,7 +76,6 @@ function UncontrolledInnerBlocks( props: InnerBlocksProps ) {
 		__experimentalDirectInsert,
 		template,
 		templateLock,
-		wrapperRef,
 		templateInsertUpdatesSelection,
 		__experimentalCaptureToolbars: captureToolbars,
 		__experimentalAppenderTagName,
@@ -155,8 +154,6 @@ function UncontrolledInnerBlocks( props: InnerBlocksProps ) {
 			renderAppender={ renderAppender }
 			__experimentalAppenderTagName={ __experimentalAppenderTagName }
 			layout={ memoedLayout }
-			// @ts-expect-error The block list ignores `wrapperRef`.
-			wrapperRef={ wrapperRef }
 			placeholder={ placeholder }
 		/>
 	);

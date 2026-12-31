@@ -100,7 +100,7 @@ describe( 'getListViewDropTarget', () => {
 			nestingLevel: 1,
 		},
 		// The stub elements only provide the rect that the drop target reads.
-	] as unknown as ListViewDropZoneBlock[];
+	] as ListViewDropZoneBlock[];
 
 	it( 'should return the correct target when dragging a block over the top half of the first block', () => {
 		[
@@ -379,7 +379,7 @@ describe( 'getListViewDropTarget', () => {
 				nestingLevel: 1,
 			},
 			// The stub elements only provide the rect that the drop target reads.
-		] as unknown as ListViewDropZoneBlock[];
+		] as ListViewDropZoneBlock[];
 
 		it( 'should keep nesting when the cursor is in the gap below the target and over the nesting indentation', () => {
 			[
@@ -433,7 +433,7 @@ describe( 'getListViewDropTarget', () => {
 					// The stub element only provides the rect that the drop target reads.
 					element: {
 						getBoundingClientRect: () => rect( 100, 150 ),
-					} as unknown as Element,
+					} as Element,
 				},
 			];
 

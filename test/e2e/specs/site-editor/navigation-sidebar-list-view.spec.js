@@ -321,6 +321,68 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 		} );
 	} );
 
+	test( 'can edit submenu links from the settings popover', async ( {
+		admin,
+		page,
+		requestUtils,
+		linkControl,
+	} ) => {
+		const createdMenu = await requestUtils.createNavigationMenu( {
+			title: 'Submenu Link Menu',
+			content:
+				'<!-- wp:navigation-submenu {"label":"Submenu Item","type":"custom","url":"http://www.wordpress.org/submenu/","kind":"custom"} -->' +
+				'<!-- wp:navigation-link {"label":"Child Item","type":"custom","url":"http://www.wordpress.org/child/","kind":"custom"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-submenu {"label":"No URL Submenu"} -->' +
+				'<!-- wp:navigation-link {"label":"Other Child","type":"custom","url":"http://www.wordpress.org/other/","kind":"custom"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: createdMenu?.id,
+			postType: 'wp_navigation',
+		} );
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		const labelInput = page.getByRole( 'textbox', { name: 'Text' } );
+		const linkPicker = page.getByRole( 'button', { name: /^Link to/ } );
+		const newTabCheckbox = page.getByRole( 'checkbox', {
+			name: 'Open in new tab',
+		} );
+
+		await test.step( 'shows the link settings for a submenu', async () => {
+			// The sidebar edits the menu in contentOnly mode, which makes
+			// submenus open on click in the canvas. That must not hide the
+			// submenu's link settings.
+			await listView
+				.getByRole( 'link', { name: 'Submenu Item' } )
+				.click();
+
+			await expect( labelInput ).toHaveValue( 'Submenu Item' );
+			await expect( linkPicker ).toBeVisible();
+			await expect( newTabCheckbox ).toBeVisible();
+		} );
+
+		await test.step( 'adds a link to a submenu that has no URL', async () => {
+			await listView
+				.getByRole( 'link', { name: 'No URL Submenu' } )
+				.click( { delay: 100 } );
+
+			await expect( labelInput ).toHaveValue( 'No URL Submenu' );
+			await expect( linkPicker ).toHaveText( /Add link/ );
+			await linkPicker.click();
+			await linkControl.useLinkControlSearch( 'Test Page 1' );
+
+			// The submenu keeps its label and gains the link.
+			await expect( linkPicker ).toHaveText( /Test Page 1/ );
+			await expect(
+				listView.getByRole( 'link', { name: 'No URL Submenu' } )
+			).toBeVisible();
+		} );
+	} );
+
 	test( 'shows the appender for an empty menu', async ( {
 		admin,
 		page,

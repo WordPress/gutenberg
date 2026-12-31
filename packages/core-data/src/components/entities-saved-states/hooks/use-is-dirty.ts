@@ -1,7 +1,6 @@
 import { useSelect } from '@wordpress/data';
 import { useMemo, useState } from '@wordpress/element';
-import { STORE_NAME } from '../../../name';
-import type { store as coreStore } from '../../../';
+import { store as coreStore } from '../../../';
 import type {
 	EntitySavedStatesRecord,
 	IsDirtyState,
@@ -24,8 +23,7 @@ export const useIsDirty = (): IsDirtyState => {
 				__experimentalGetDirtyEntityRecords,
 				getEntityRecordEdits,
 				getEntityConfig,
-				// The store is selected by name, which carries no store types.
-			} = select( STORE_NAME as unknown as typeof coreStore );
+			} = select( coreStore );
 
 			return {
 				editedEntities: __experimentalGetDirtyEntityRecords(),

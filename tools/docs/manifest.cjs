@@ -1,36 +1,43 @@
 /* eslint no-console: [ 'error', { allow: [ 'error' ] } ] */
-const fs = require( 'fs' );
-const path = require( 'path' );
-const { join, resolve } = path;
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
+const { join, resolve, sep } = path;
 const { pascalCase } = require( 'change-case' );
-const { globSync } = require( 'glob' );
 
 const ROOT_DIR = resolve( __dirname, '../..' );
 const baseRepoUrl = '..';
-const blockJsonPaths = globSync( 'packages/block-library/src/*/block.json', {
-	cwd: ROOT_DIR,
-	posix: true,
-} ).sort();
-const blockCategoryPaths = globSync(
-	'docs/reference-guides/core-blocks/category-*.md',
-	{ cwd: ROOT_DIR, posix: true }
-).sort();
-const componentPaths = globSync( 'packages/components/src/*/**/README.md', {
-	cwd: ROOT_DIR,
-	posix: true,
-	// Don't expose documentation for private components just yet.
-	ignore: [
-		'packages/components/src/theme/README.md',
-		'packages/components/src/view/README.md',
-		'packages/components/src/menu/README.md',
-		'packages/components/src/tabs/README.md',
-		'packages/components/src/badge/README.md',
-	],
-} ).sort( ( a, b ) => a.localeCompare( b ) );
-const packagePaths = globSync( 'packages/*/package.json', {
-	cwd: ROOT_DIR,
-	posix: true,
-} )
+const toPosixPath = ( fileName ) => fileName.replaceAll( sep, '/' );
+const blockJsonPaths = fs
+	.globSync( 'packages/block-library/src/*/block.json', {
+		cwd: ROOT_DIR,
+	} )
+	.map( toPosixPath )
+	.sort();
+const blockCategoryPaths = fs
+	.globSync( 'docs/reference-guides/core-blocks/category-*.md', {
+		cwd: ROOT_DIR,
+	} )
+	.map( toPosixPath )
+	.sort();
+const componentPaths = fs
+	.globSync( 'packages/components/src/*/**/README.md', {
+		cwd: ROOT_DIR,
+		// Don't expose documentation for private components just yet.
+		exclude: [
+			'packages/components/src/theme/README.md',
+			'packages/components/src/view/README.md',
+			'packages/components/src/menu/README.md',
+			'packages/components/src/tabs/README.md',
+			'packages/components/src/badge/README.md',
+		],
+	} )
+	.map( toPosixPath )
+	.sort( ( a, b ) => a.localeCompare( b ) );
+const packagePaths = fs
+	.globSync( 'packages/*/package.json', {
+		cwd: ROOT_DIR,
+	} )
+	.map( toPosixPath )
 	.sort()
 	.filter(
 		// Ignore private packages.

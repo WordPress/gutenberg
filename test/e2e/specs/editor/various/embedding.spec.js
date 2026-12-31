@@ -313,6 +313,67 @@ test.describe( 'Embedding content', () => {
 		).toBeVisible();
 	} );
 
+	test( 'should save responsive classes when an embed with a prefilled URL upgrades to a variation', async ( {
+		editor,
+		embedUtils,
+	} ) => {
+		const { url } = MOCK_EMBED_VIDEO_SUCCESS_RESPONSE;
+		await embedUtils.interceptRequests( {
+			[ url ]: MOCK_EMBED_VIDEO_SUCCESS_RESPONSE,
+		} );
+
+		await editor.insertBlock( {
+			name: 'core/embed',
+			attributes: { url, className: 'custom-class' },
+		} );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/embed',
+				attributes: {
+					url,
+					providerNameSlug: 'youtube',
+					type: 'video',
+					responsive: true,
+					className:
+						'custom-class wp-embed-aspect-16-9 wp-has-aspect-ratio',
+				},
+			},
+		] );
+
+		expect( await editor.getEditedPostContent() ).toContain(
+			'<figure class="wp-block-embed is-type-video is-provider-youtube wp-block-embed-youtube custom-class wp-embed-aspect-16-9 wp-has-aspect-ratio">'
+		);
+	} );
+
+	test( 'should save responsive classes for a Vimeo player URL', async ( {
+		editor,
+		embedUtils,
+	} ) => {
+		const url = 'https://player.vimeo.com/video/80575038';
+		await embedUtils.interceptRequests( {
+			[ url ]: {
+				html: '<iframe width="600" height="480"></iframe>',
+				type: 'video',
+				provider_name: 'Vimeo',
+			},
+		} );
+
+		await embedUtils.insertEmbed( url );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/embed',
+				attributes: {
+					url,
+					providerNameSlug: 'vimeo',
+					responsive: true,
+					className: 'wp-embed-aspect-4-3 wp-has-aspect-ratio',
+				},
+			},
+		] );
+	} );
+
 	test( 'should undo URL submit and preview-driven upgrade in a single step', async ( {
 		editor,
 		embedUtils,

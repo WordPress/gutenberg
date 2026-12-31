@@ -32,11 +32,9 @@ const offLabel = (
 );
 
 /**
- * A low-level switch primitive.
+ * A low-level switch primitive. Prefer `SwitchControl` for labeled items.
  *
  * Use `Field` to associate an accessible label.
- *
- * Prefer `SwitchControl` for labeled items.
  */
 export const Switch = forwardRef< HTMLSpanElement, SwitchProps >(
 	function UnforwardedSwitch( { className, ...props }, ref ) {

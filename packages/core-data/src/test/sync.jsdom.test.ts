@@ -217,6 +217,34 @@ describe( 'the default entity sync manager', () => {
 			expect( mockSyncManager.unload ).not.toHaveBeenCalled();
 		} );
 
+		it( 'treats a keyless record as unloaded even when sync is active', async () => {
+			const { getSyncManager } = await import( '../sync' );
+			getSyncManager();
+			mockSyncManager.isLoaded.mockReturnValue( true );
+
+			expect( manager.isLoaded( 'root', 'site', undefined ) ).toBe(
+				false
+			);
+			expect( mockSyncManager.isLoaded ).not.toHaveBeenCalled();
+		} );
+
+		it( 'skips syncing edits and pre-save changes for a keyless record', async () => {
+			// Supply a sync config so only the missing ID prevents syncing.
+			mockStore( { syncConfig: {} } );
+			const edits = { title: 'Updated site title' };
+
+			manager.update( 'root', 'site', undefined, edits, {
+				isCached: false,
+				undoIgnore: false,
+			} );
+			await manager.beforeSave( 'root', 'site', undefined, edits, {
+				persistedRecord: { title: 'Site title' },
+				isAutosave: false,
+			} );
+
+			expect( mockSyncManager.update ).not.toHaveBeenCalled();
+		} );
+
 		it( 'loads the record with the Yjs handlers added', async () => {
 			const syncConfig = { supportsPersistence: true };
 			const dispatcher = mockStore( { syncConfig, key: 'id' } );

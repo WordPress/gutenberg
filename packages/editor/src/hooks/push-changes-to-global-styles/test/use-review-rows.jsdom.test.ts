@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useReviewRows } from '../use-review-rows';
 import { EMPTY_VALUE_LABEL } from '../format-style-value';
+import type { ChangeRow } from '../types';
 
 const fontSizeRow = {
 	id: 'typography.fontSize',
@@ -34,7 +35,7 @@ const paddingRow = {
 };
 
 function getReviewRows(
-	rows: object[],
+	rows: ChangeRow[],
 	styles: Record< string, unknown >,
 	elements: string[],
 	name = 'core/button'

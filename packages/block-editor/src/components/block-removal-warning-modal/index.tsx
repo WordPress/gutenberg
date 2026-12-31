@@ -2,7 +2,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	Modal,
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -82,14 +82,14 @@ export function BlockRemovalWarningModal( {
 					/>
 				) }
 				<HStack justify="right">
-					<Button
+					<WCButton
 						variant="tertiary"
 						onClick={ clearBlockRemovalPrompt }
 						__next40pxDefaultSize
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						variant="primary"
 						onClick={ onConfirmRemoval }
 						disabled={ isRemoveDisabled }
@@ -97,7 +97,7 @@ export function BlockRemovalWarningModal( {
 						__next40pxDefaultSize
 					>
 						{ __( 'Delete' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		</Modal>

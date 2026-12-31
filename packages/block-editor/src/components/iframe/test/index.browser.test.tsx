@@ -7,19 +7,19 @@ import Iframe from '../';
 import { store as blockEditorStore } from '../../../store';
 
 /**
- * Clicks inside the canvas, from the canvas realm.
+ * Moves the mouse inside the canvas, from the canvas realm.
  *
- * A click driven through the Playwright provider would be positioned against
+ * A move driven through the Playwright provider would be positioned against
  * the parent viewport, which does not address the iframe's own.
  *
- * @param element Element inside the iframe document to click.
+ * @param element Element inside the iframe document to move over.
  * @param clientX Horizontal position within the iframe's viewport.
  * @param clientY Vertical position within the iframe's viewport.
  */
-function clickInCanvas( element: Element, clientX = 0, clientY = 0 ) {
+function moveMouseInCanvas( element: Element, clientX = 0, clientY = 0 ) {
 	const canvasWindow = element.ownerDocument.defaultView!;
 	element.dispatchEvent(
-		new canvasWindow.PointerEvent( 'click', {
+		new canvasWindow.MouseEvent( 'mousemove', {
 			bubbles: true,
 			composed: true,
 			clientX,
@@ -61,34 +61,33 @@ describe( 'Iframe', () => {
 		} );
 	} );
 
-	it( 'redispatches a canvas click on the iframe element', async () => {
+	it( 'redispatches a canvas mouse move on the iframe element', async () => {
 		const { frame, button } = await renderCanvas();
-		const onClick = vi.fn();
-		frame.addEventListener( 'click', onClick );
+		const onMouseMove = vi.fn();
+		frame.addEventListener( 'mousemove', onMouseMove );
 
-		clickInCanvas( button, 10, 20 );
+		moveMouseInCanvas( button, 10, 20 );
 
-		expect( onClick ).toHaveBeenCalledTimes( 1 );
+		expect( onMouseMove ).toHaveBeenCalledTimes( 1 );
 		// The copy carries the canvas position, so a listener outside the
 		// canvas reads the coordinates against its own viewport.
 		const { left, top } = frame.getBoundingClientRect();
-		const [ event ] = onClick.mock.calls[ 0 ] as [ MouseEvent ];
+		const [ event ] = onMouseMove.mock.calls[ 0 ] as [ MouseEvent ];
 		expect( event.clientX ).toBe( 10 + left );
 		expect( event.clientY ).toBe( 20 + top );
 	} );
 
-	it( 'calls a React click handler outside the canvas once', async () => {
-		const onClick = vi.fn();
+	it( 'calls a React mouse move handler outside the canvas once', async () => {
+		const onMouseMove = vi.fn();
 		const { frame, button } = await renderCanvas( ( canvas ) => (
-			// eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- A plain parent listener is the behavior under test.
-			<div onClick={ onClick }>{ canvas }</div>
+			<div onMouseMove={ onMouseMove }>{ canvas }</div>
 		) );
 
-		clickInCanvas( button );
+		moveMouseInCanvas( button );
 
-		// The click arrives twice: as the React portal bubble, and as the copy
+		// The move arrives twice: as the React portal bubble, and as the copy
 		// redispatched on the iframe. Only the copy reaches the handler.
-		expect( onClick ).toHaveBeenCalledTimes( 1 );
-		expect( onClick.mock.calls[ 0 ][ 0 ].target ).toBe( frame );
+		expect( onMouseMove ).toHaveBeenCalledTimes( 1 );
+		expect( onMouseMove.mock.calls[ 0 ][ 0 ].target ).toBe( frame );
 	} );
 } );

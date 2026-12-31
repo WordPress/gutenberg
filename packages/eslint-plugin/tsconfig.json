@@ -2,7 +2,7 @@
 	"$schema": "https://json.schemastore.org/tsconfig.json",
 	"extends": "@wordpress/monorepo-tools/tsconfig/base.json",
 	"compilerOptions": {
-		"rootDir": "rules"
+		"rootDir": "."
 	},
 	"references": [
 		{ "path": "../prettier-config" },
@@ -11,6 +11,20 @@
 	// NOTE: This package is being progressively typed. You are encouraged to
 	// expand this array with files which can be type-checked. At some point in
 	// the future, this can be simplified to an `includes` of `src/**/*`.
-	"files": [ "rules/dependency-group.js", "rules/no-unsafe-wp-apis.js" ],
+	"files": [
+		"rules/dependency-group.js",
+		"rules/i18n-no-concatenation.js",
+		"rules/i18n-no-html-wrapped-strings.js",
+		"rules/i18n-no-placeholders-only.js",
+		"rules/i18n-plural-placeholder.js",
+		"rules/i18n-translator-comments.js",
+		"rules/no-unsafe-wp-apis.js",
+		"rules/valid-sprintf.js",
+		"utils/constants.js",
+		"utils/get-sprintf-placeholders.js",
+		"utils/get-text-content-from-node.js",
+		"utils/get-translate-function-args.js",
+		"utils/get-translate-function-name.js"
+	],
 	"include": []
 }
