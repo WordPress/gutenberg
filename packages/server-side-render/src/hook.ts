@@ -4,6 +4,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 import { sanitizeBlockAttributes } from '@wordpress/blocks';
 import { parseErrorMessage } from './errors';
+import { enqueueRequest } from './request-queue';
 
 export function rendererPath(
 	block: string,
@@ -153,17 +154,21 @@ export function useServerSideRender(
 				{
 					setResponse( { status: 'loading' } );
 
-					apiFetch< { rendered: string } >( {
-						path,
-						method: isPostRequest ? 'POST' : 'GET',
-						body,
-						headers: isPostRequest
-							? {
-									'Content-Type': 'application/json',
-								}
-							: {},
-						signal: controller.signal,
-					} )
+					enqueueRequest(
+						() =>
+							apiFetch< { rendered: string } >( {
+								path,
+								method: isPostRequest ? 'POST' : 'GET',
+								body,
+								headers: isPostRequest
+									? {
+											'Content-Type': 'application/json',
+										}
+									: {},
+								signal: controller.signal,
+							} ),
+						controller.signal
+					)
 						.then( ( res ) => {
 							setResponse( {
 								status: 'success',

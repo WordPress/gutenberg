@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Limit block previews to six render requests at a time, so a post with many server-rendered blocks no longer gets 503 errors on servers with few resources ([#74919](https://github.com/WordPress/gutenberg/issues/74919)).
+
 ## 7.4.0 (2026-12-16)
 
 ## 7.3.0 (2026-12-02)
