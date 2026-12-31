@@ -8,6 +8,7 @@ import type {
 	StyleVariation,
 } from '@wordpress/global-styles-engine';
 import { __ } from '@wordpress/i18n';
+import { kebabCase } from '@wordpress/kebab-case';
 import { unlock } from './lock-unlock';
 
 const { getViewportBreakpoints, resolveStyle, PRESET_METADATA } = unlock(
@@ -347,7 +348,8 @@ export function getNewIndexFromPresets(
 	const nameRegex = new RegExp( `^${ slugPrefix }([\\d]+)$` );
 	const highestPresetValue = presets.reduce( ( currentHighest, preset ) => {
 		if ( typeof preset?.slug === 'string' ) {
-			const matches = preset?.slug.match( nameRegex );
+			// The CSS variables use the kebab-cased slug, so `color1` is `color-1`.
+			const matches = kebabCase( preset.slug ).match( nameRegex );
 			if ( matches ) {
 				const id = parseInt( matches[ 1 ], 10 );
 				if ( id > currentHighest ) {

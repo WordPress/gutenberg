@@ -67,7 +67,10 @@ describe( 'getNewIndexFromPresets', () => {
 describe( 'renumberAddedPreset', () => {
 	it( 'skips the slugs that the theme uses', () => {
 		const added = { slug: 'custom-color-1', name: 'Color 1' };
-		const theme = [ { slug: 'custom-color-1', name: 'Brand' } ];
+		const theme = [
+			{ slug: 'custom-color-1', name: 'Brand' },
+			{ slug: 'custom-color2', name: 'Accent' },
+		];
 
 		expect(
 			renumberAddedPreset(
@@ -77,7 +80,7 @@ describe( 'renumberAddedPreset', () => {
 				'custom-color-',
 				( index ) => `Color ${ index }`
 			)
-		).toEqual( [ { slug: 'custom-color-2', name: 'Color 2' } ] );
+		).toEqual( [ { slug: 'custom-color-3', name: 'Color 3' } ] );
 	} );
 } );
 
