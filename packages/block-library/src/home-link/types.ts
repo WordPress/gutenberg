@@ -2,6 +2,14 @@ export interface HomeLinkAttributes {
 	label?: string;
 	opensInNewTab?: boolean;
 	description?: string;
+	textColor?: string;
+	backgroundColor?: string;
+	style?: {
+		color?: {
+			text?: string;
+			background?: string;
+		};
+	};
 	[ key: string ]: unknown;
 }
 
