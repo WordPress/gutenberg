@@ -2,9 +2,7 @@ import { __experimentalText as WCText } from '@wordpress/components';
 import { __, _x, _n, sprintf } from '@wordpress/i18n';
 import { count as wordCount } from '@wordpress/wordcount';
 import { useMemo } from '@wordpress/element';
-
-// Taken from packages/editor/src/components/time-to-read/index.jsx.
-const AVERAGE_READING_RATE = 189;
+import { getAverageReadingRate } from '../../utils/reading-rate';
 
 export function PostContentInformationUI( {
 	postContent,
@@ -28,7 +26,7 @@ export function PostContentInformationUI( {
 	if ( ! wordsCounted ) {
 		return null;
 	}
-	const readingTime = Math.round( wordsCounted / AVERAGE_READING_RATE );
+	const readingTime = Math.round( wordsCounted / getAverageReadingRate() );
 	const wordsCountText = sprintf(
 		// translators: %s: the number of words in the post.
 		_n( '%s word', '%s words', wordsCounted ),
