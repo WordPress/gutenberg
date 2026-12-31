@@ -27,6 +27,10 @@ const DEFAULT_RENDER = (
 
 /**
  * A button that clears the input value.
+ *
+ * Avoid it in most cases. It is not a Tab stop, and deleting the text does the
+ * same thing. See the [Usage Guidelines](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-form-primitives-autocomplete--usage-guidelines)
+ * for the reasons and exceptions.
  */
 export const Clear = forwardRef< HTMLButtonElement, AutocompleteClearProps >(
 	function UnforwardedClear(

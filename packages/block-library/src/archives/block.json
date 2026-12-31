@@ -15,6 +15,10 @@
 			"type": "boolean",
 			"default": true
 		},
+		"label": {
+			"type": "string",
+			"role": "content"
+		},
 		"showPostCounts": {
 			"type": "boolean",
 			"default": false
