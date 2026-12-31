@@ -4721,7 +4721,7 @@ class WP_Theme_JSON_Gutenberg {
 		}
 
 		if ( isset( $incoming_data['styles'] ) && is_array( $incoming_data['styles'] ) ) {
-			static::replace_duotone_values( $this->theme_json['styles'], $incoming_data['styles'] );
+			self::replace_duotone_values( $this->theme_json['styles'], $incoming_data['styles'] );
 		}
 	}
 
@@ -4745,7 +4745,7 @@ class WP_Theme_JSON_Gutenberg {
 				$styles['filter']['duotone'] = $value['duotone'];
 				continue;
 			}
-			static::replace_duotone_values( $styles[ $key ], $value );
+			self::replace_duotone_values( $styles[ $key ], $value );
 		}
 	}
 
