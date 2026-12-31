@@ -3,7 +3,7 @@ import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	TextControl,
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -46,10 +46,10 @@ export default function TitleModal( {
 						label={ __( 'Name' ) }
 						value={ title }
 						onChange={ setTitle }
-						placeholder={ __( 'Custom Template Part' ) }
+						placeholder={ __( 'Custom template part' ) }
 					/>
 					<HStack justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ () => {
@@ -58,8 +58,8 @@ export default function TitleModal( {
 							} }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							variant="primary"
 							type="submit"
 							accessibleWhenDisabled
@@ -67,7 +67,7 @@ export default function TitleModal( {
 							__next40pxDefaultSize
 						>
 							{ __( 'Create' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</VStack>
 			</form>

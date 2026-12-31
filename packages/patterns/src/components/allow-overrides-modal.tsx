@@ -1,4 +1,4 @@
-import { Button, TextControl, Modal } from '@wordpress/components';
+import { Button as WCButton, TextControl, Modal } from '@wordpress/components';
 import { Stack, Text } from '@wordpress/ui';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useId } from '@wordpress/element';
@@ -71,21 +71,21 @@ export function AllowOverridesModal( {
 						onChange={ setEditedBlockName }
 					/>
 					<Stack gap="sm" justify="end">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onClose }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							aria-disabled={ ! isNameValid }
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Enable' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>
@@ -120,20 +120,20 @@ export function DisallowOverridesModal( {
 						) }
 					</Text>
 					<Stack gap="sm" justify="end">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onClose }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Disable' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>

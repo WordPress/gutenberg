@@ -942,4 +942,121 @@ test.describe( 'Query block', () => {
 			} );
 		} );
 	} );
+
+	test.describe( 'Query block as a pattern', () => {
+		test.beforeEach( async ( { page, editor, pageUtils } ) => {
+			await editor.setContent( `<!-- wp:query {"queryId":1,"query":{"perPage":3,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"date","author":"","search":"","exclude":[],"sticky":"","inherit":false},"metadata":{"patternName":"theme/posts-list","name":"Posts list"}} -->
+<div class="wp-block-query"><!-- wp:post-template -->
+<!-- wp:post-title /-->
+<!-- /wp:post-template --></div>
+<!-- /wp:query -->` );
+
+			await pageUtils.pressKeys( 'access+o' );
+			await page
+				.getByRole( 'treegrid', { name: 'Block navigation structure' } )
+				.getByRole( 'gridcell', { name: 'Posts list', exact: true } )
+				.click();
+			await editor.openDocumentSettingsSidebar();
+		} );
+
+		// See: https://github.com/WordPress/gutenberg/issues/78930
+		test( 'shows the query settings without editing the pattern', async ( {
+			page,
+			editor,
+		} ) => {
+			const editorSettings = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			// The block is still presented as a pattern.
+			await expect(
+				editorSettings.getByRole( 'button', { name: 'Edit pattern' } )
+			).toBeVisible();
+
+			await editorSettings
+				.getByRole( 'radiogroup', { name: 'Query type' } )
+				.getByRole( 'radio', { name: 'Default' } )
+				.click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/query',
+					attributes: { query: { inherit: true } },
+				},
+			] );
+		} );
+
+		test( 'keeps the query settings when a block inside the pattern is selected', async ( {
+			page,
+			editor,
+		} ) => {
+			await editor.selectBlocks(
+				editor.canvas
+					.getByRole( 'document', { name: 'Block: Title' } )
+					.first()
+			);
+			await expect
+				.poll( () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/block-editor' )
+								.getSelectedBlock()?.name
+					)
+				)
+				.toBe( 'core/post-title' );
+
+			await page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'radiogroup', { name: 'Query type' } )
+				.getByRole( 'radio', { name: 'Default' } )
+				.click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/query',
+					attributes: { query: { inherit: true } },
+				},
+			] );
+		} );
+
+		test( 'shows the query settings once, with the Advanced panel, when editing the pattern', async ( {
+			page,
+			editor,
+		} ) => {
+			const editorSettings = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			const queryType = editorSettings.getByRole( 'radiogroup', {
+				name: 'Query type',
+			} );
+			const advancedPanel = editorSettings.getByRole( 'button', {
+				name: 'Advanced',
+				exact: true,
+			} );
+
+			// As a pattern, only the query settings are shown.
+			await expect( queryType ).toBeVisible();
+			await expect( advancedPanel ).toBeHidden();
+
+			await editorSettings
+				.getByRole( 'button', { name: 'Edit pattern' } )
+				.click();
+
+			await expect(
+				editorSettings.getByRole( 'button', { name: 'Exit pattern' } )
+			).toBeVisible();
+			await expect( advancedPanel ).toBeVisible();
+			// The settings move to the default group, and are not duplicated.
+			await expect( queryType ).toHaveCount( 1 );
+
+			await queryType.getByRole( 'radio', { name: 'Default' } ).click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/query',
+					attributes: { query: { inherit: true } },
+				},
+			] );
+		} );
+	} );
 } );

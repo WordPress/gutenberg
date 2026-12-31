@@ -13,7 +13,7 @@
 *.ttf binary
 
 # Directories with vendored code.
-packages/edit-site/lib/** linguist-vendored
+packages/global-styles-ui/src/font-library/lib/** linguist-vendored
 
 # The changelog.txt file is authored as markdown.
 changelog.txt linguist-language=Markdown

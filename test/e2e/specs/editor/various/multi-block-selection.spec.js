@@ -481,7 +481,10 @@ test.describe( 'Multi-block selection (@firefox, @webkit)', () => {
 			name: 'Block: Paragraph',
 		} );
 		const { height } = await paragraphBlock.boundingBox();
-		await paragraphBlock.click( { position: { x: 0, y: height / 2 } } );
+		// Click 1px inside the left edge, not on it: when the paragraph sits
+		// on a fractional pixel, a click on its exact edge can land on the
+		// parent instead. The caret still goes before the first character.
+		await paragraphBlock.click( { position: { x: 1, y: height / 2 } } );
 		await paragraphBlock.click( {
 			position: { x: 25, y: height / 2 },
 			modifiers: [ 'Shift' ],

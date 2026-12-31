@@ -15,6 +15,17 @@ export type ConnectionError = NonNullable<
 	ConnectionStatusDisconnected[ 'error' ]
 >;
 
+/**
+ * Options accepted by the `getViewConfig` selector.
+ */
+export interface GetViewConfigOptions {
+	/**
+	 * Subset of top-level config properties to request, as an array or a
+	 * comma-separated string. When omitted, the full config is requested.
+	 */
+	fields?: string | string[];
+}
+
 export interface AnyFunction {
 	( ...args: any[] ): any;
 }

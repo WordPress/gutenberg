@@ -27,7 +27,9 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `shortCodeTransforms` | `array` | `[]` | — |
 | `columns` | `number` | — | — |
 | `caption` | `rich-text` | — | [Source](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#value-source): `rich-text`. [Selector](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#value-source): `.blocks-gallery-caption`. [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
+| `captionPosition` | `string` | — | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `overlay`, `outside` |
 | `imageCrop` | `boolean` | `true` | — |
+| `gridImageCrop` | `boolean` | `false` | — |
 | `randomOrder` | `boolean` | `false` | — |
 | `fixedHeight` | `boolean` | `true` | — |
 | `linkTarget` | `string` | — | — |

@@ -68,7 +68,7 @@ describe( 'getInserterMediaCategories', () => {
 			per_page: 20,
 			media_type: 'image',
 			parent: 42,
-			orderBy: 'date',
+			orderby: 'date',
 		};
 		expect( getEntityRecords ).toHaveBeenCalledWith(
 			'postType',
@@ -100,6 +100,35 @@ describe( 'getInserterMediaCategories', () => {
 			totalPages: 1,
 		} );
 	} );
+
+	it.each( [
+		{ search: 'apple', expectedOrderby: 'relevance' },
+		{ search: '   ', expectedOrderby: 'date' },
+		{ search: '0', expectedOrderby: 'date' },
+	] )(
+		'orders a search for "$search" by $expectedOrderby',
+		async ( { search, expectedOrderby } ) => {
+			const getEntityRecords = vi.fn().mockResolvedValue( [] );
+			vi.mocked( resolveSelect ).mockReturnValue( {
+				getEntityRecords,
+			} as never );
+			vi.mocked( select ).mockReturnValue( {
+				getEntityRecordsTotalItems: vi.fn(),
+				getEntityRecordsTotalPages: vi.fn(),
+			} as never );
+
+			const images = getInserterMediaCategories( 42, 'Post' ).find(
+				( category ) => category.name === 'images'
+			);
+			await images!.fetch!( { per_page: 20, search } );
+
+			expect( getEntityRecords ).toHaveBeenCalledWith(
+				'postType',
+				'attachment',
+				expect.objectContaining( { orderby: expectedOrderby } )
+			);
+		}
+	);
 
 	it( 'attaches and detaches attachment records', async () => {
 		const saveEntityRecord = vi.fn().mockResolvedValue( {} );
@@ -234,7 +263,7 @@ describe( 'getInserterMediaCategories', () => {
 					per_page: 20,
 					media_type: 'image',
 					parent: 42,
-					orderBy: 'date',
+					orderby: 'date',
 				},
 			]
 		);
@@ -297,7 +326,7 @@ describe( 'getInserterMediaCategories', () => {
 				{
 					per_page: 20,
 					media_type: 'image',
-					orderBy: 'date',
+					orderby: 'date',
 				},
 			]
 		);

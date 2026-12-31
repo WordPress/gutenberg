@@ -18,11 +18,11 @@ This README is the entry point for package consumers. It covers how to load desi
 
 ## Public API
 
-| Entrypoint                           | Supported use                                                                                                                                                         |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@wordpress/theme`                   | `ThemeProvider` and the generated token scale types, such as `PaddingSize` and `GapSize`. Derive provider props and callback types from the component as shown below. |
-| `@wordpress/theme/design-tokens.css` | Default semantic `--wpds-*` custom properties. Load once per document.                                                                                                |
-| `@wordpress/theme/design-tokens.js`  | Default token-name array, plus `tokens` metadata and `groups` named exports. Does not load styles.                                                                    |
+| Entrypoint                           | Supported use                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@wordpress/theme`                   | `ThemeProvider`, `DEFAULT_THEME_SETTINGS`, and the generated token scale types, such as `PaddingSize` and `GapSize`. Derive provider props and callback types from the component as shown below. |
+| `@wordpress/theme/design-tokens.css` | Default semantic `--wpds-*` custom properties. Load once per document.                                                                                                                           |
+| `@wordpress/theme/design-tokens.js`  | Default token-name array, plus `tokens` metadata and `groups` named exports. Does not load styles.                                                                                               |
 
 The `privateApis` export exists for temporary compatibility with older WordPress bundles. It is not a supported consumer API. Token source JSON, ramp builders, generated fallback maps, and other paths not listed in the package's `exports` are implementation details.
 
@@ -231,7 +231,7 @@ The `cornerRadius` prop sets the overall roundness preset for the theme subtree.
 
 ### Shadows
 
-The background seed also sets the strength of the `--wpds-shadow-outer-*` tokens. `ThemeProvider` scales them for its neutral surface color: the value of `--wpds-color-background-surface-neutral` that it generates from the seed, which can differ slightly from the seed itself. With the default background seed, the shadows match the `$elevation-*` shadows in `@wordpress/base-styles`. Black shadows show less against a dark color, so every layer's opacity is scaled to darken the neutral surface color by about the same perceived amount (CIELAB lightness) as it darkens white: about 1.3× for `#bbbbbb`, 3.2× for `#3d3d3d`, and up to 5× for the darkest colors, with no single layer above 25%. Near black, a shadow has little left to darken, so it shows less. See [Raising a surface](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/docs/tokens.md#raising-a-surface) for which shadow to use for each kind of surface.
+The background seed also sets the strength of the `--wpds-shadow-outer-*` tokens. `ThemeProvider` scales them for its neutral surface color: the value of `--wpds-color-background-surface-neutral` that it generates from the seed, which can differ slightly from the seed itself. Black shadows show less against a dark color, so every layer's opacity is scaled to darken the neutral surface color by about the same perceived amount (CIELAB lightness) as it darkens white: about 1.3× for `#bbbbbb`, 3.2× for `#3d3d3d`, and up to 5× for the darkest colors, with no single black layer above 25%. Near black, a shadow has little left to darken, so it shows less. Every shadow also starts with the edge of the surface, in place of a stroke: a 1px ring around it and a 1px contact shadow under it. The ring is black at 8% and scaled the same way on light colors, and white at 10% on colors darker than a CIELAB lightness of 50, where a black ring barely shows. After the edge, each level has the soft layers of the matching `$elevation-*` shadow in `@wordpress/base-styles`. See [Raising a surface](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/docs/tokens.md#raising-a-surface) for which shadow to use for each kind of surface.
 
 A shadow falls on whatever is painted behind an element on screen, but a CSS custom property takes its value from the element's parents in the markup. The shadow tokens can't detect what is behind an element, so they assume that the area behind a surface uses the neutral surface color of the provider the surface is rendered in. That holds when you paint that area with `--wpds-color-background-surface-neutral` from the same provider. Two layouts break the assumption, and the consumer has to handle both:
 
@@ -256,6 +256,33 @@ The provider can be used recursively to override or modify the theme for a speci
 ```
 
 The `ThemeProvider` redefines some of the design system tokens. Components consuming semantic design system tokens will automatically follow the chosen theme. Note that the tokens are defined and inherited using the CSS cascade, and therefore the DOM tree, not the React tree. This is very important when using React portals.
+
+### Resetting a setting to its default
+
+A nested provider inherits every setting that it omits, so omitting a setting can't restore its default. To reset a setting inside a provider that overrides it, pass its default value from `DEFAULT_THEME_SETTINGS`:
+
+```tsx
+import { DEFAULT_THEME_SETTINGS, ThemeProvider } from '@wordpress/theme';
+
+<ThemeProvider color={ { primary: '#a00', background: '#1e1e1e' } }>
+	{ /* dark UI with a red accent */ }
+	<ThemeProvider
+		color={ { background: DEFAULT_THEME_SETTINGS.color.background } }
+	>
+		{ /* default light background, still with the red accent */ }
+	</ThemeProvider>
+</ThemeProvider>;
+```
+
+`DEFAULT_THEME_SETTINGS` has the same shape as the provider settings: `color.primary`, `color.background`, `cursor.control`, and `cornerRadius`. Use it instead of a hard-coded color. A light seed such as `#fff` is not a substitute for the default background: the generated neutral surfaces would lose their contrast with each other. The object is frozen, because every script on the page shares it.
+
+`DEFAULT_THEME_SETTINGS` is a runtime API. WordPress 7.3 and Gutenberg 24.7 add it to the WordPress copy of the package (`wp.theme`). A script that uses `wp.theme` and supports older versions gets `undefined` there. Read it with optional chaining, and add a fallback value:
+
+```js
+const background = DEFAULT_THEME_SETTINGS?.color.background ?? '#fcfcfc';
+```
+
+Without the fallback, the setting is `undefined` and the provider inherits it from its parent. A script that bundles its own copy of `@wordpress/theme` always has the export. Bundling another package, such as `@wordpress/admin-ui`, does not bundle `@wordpress/theme`. Code in that package still uses `wp.theme` and needs the fallback.
 
 ### `isRoot` and the containing document
 
@@ -316,20 +343,14 @@ The public token surface is the semantic `--wpds-*` custom properties documented
 
 ### Building
 
-This package is built in two steps. When `npm run build` is run at the root of the repo, it will first run the "prebuild" step of this package, which is defined in the `build` script of this package's package.json.
+Run `npm run build --workspace @wordpress/theme` from the repository root to regenerate:
 
-This step will:
+1. Default color ramps.
+2. Primitive colors and derived CSS, JavaScript, and TypeScript token files.
+3. Token fallbacks and the design tokens reference.
+4. Figma-compatible token files in `prebuilt/figma`.
 
-1. Generate default color ramps.
-2. Generate primitive tokens.
-3. Build CSS and JavaScript token files.
-4. Update the design tokens documentation.
-5. Generate Figma-compatible token files in `prebuilt/figma`.
-6. Format all generated files.
-
-The files generated in this step will all be committed to the repo.
-
-After the prebuild step, the package will be built into its final form via the repo's standard package build script.
+Commit the generated changes. The root `npm run build` runs this generation step before compiling the packages.
 
 ## Contributing to this package
 

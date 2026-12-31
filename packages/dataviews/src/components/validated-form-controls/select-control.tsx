@@ -45,7 +45,7 @@ const UnforwardedValidatedSelectControl = (
 				{
 					// A runtime boolean cannot statically discriminate
 					// SelectControl's single/multiple props union.
-					...( restProps as unknown as SelectControlProps )
+					...( restProps as SelectControlProps )
 				}
 			/>
 		</ControlWithError>

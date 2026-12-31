@@ -334,6 +334,34 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		] );
 	} );
 
+	test( 'should keep backticks typed in inline code', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.canvas
+			.locator( 'role=document[name="Add default block"i]' )
+			.click();
+		await page.keyboard.type( 'A `code`' );
+		// Move into the end of the inline code.
+		await page.keyboard.press( 'ArrowLeft' );
+
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'A <code>code</code>' },
+			},
+		] );
+
+		await page.keyboard.type( '`x`' );
+
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'A <code>code`x`</code>' },
+			},
+		] );
+	} );
+
 	test( 'should transform when typing backtick over selection', async ( {
 		page,
 		editor,

@@ -1,2 +1,1 @@
-export { parseItemContent, useItemContent } from './item-content';
-export type { ItemAriaProps, ItemContentComponents } from './item-content';
+export { useItemContent } from './item-content';

@@ -7,11 +7,7 @@ import {
 	__experimentalGetColorClassesAndStyles as getColorClassesAndStyles,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
-import type {
-	BlockAttribute,
-	BlockDeprecation,
-	BlockSupports,
-} from '@wordpress/blocks';
+import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
 import type {
 	DeprecatedTableAttributes,
 	SectionProps,
@@ -165,7 +161,7 @@ const v4: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const { hasFixedLayout, head, body, foot, caption } =
 			attributes as DeprecatedTableAttributes & TableAttributes;
@@ -387,7 +383,7 @@ const v3: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 			},
 		},
 		__experimentalSelector: '.wp-block-table > table',
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const { hasFixedLayout, head, body, foot, caption } =
 			attributes as DeprecatedTableAttributes & TableAttributes;

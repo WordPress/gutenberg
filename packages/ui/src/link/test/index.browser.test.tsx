@@ -70,3 +70,30 @@ it( 'underlines the styled link text without underlining the new-tab indicator',
 	expect( getComputedStyle( text ).textDecorationLine ).toBe( 'underline' );
 	expect( getComputedStyle( indicator ).textDecorationLine ).toBe( 'none' );
 } );
+
+it( 'keeps the new-tab indicator of a named link in place inside an admin tree item', async () => {
+	await render(
+		<>
+			<style>
+				{
+					// The admin tree styles assume that every hidden span is a Dashicon.
+					'[role="treeitem"] span[aria-hidden] { display: inline; font-family: dashicons; font-size: 20px; line-height: 1; position: absolute; pointer-events: none; }'
+				}
+			</style>
+			<div role="tree">
+				<div role="treeitem" aria-selected="false">
+					<Link href="#" openInNewTab aria-label="WordPress docs">
+						Docs
+					</Link>
+				</div>
+			</div>
+		</>
+	);
+
+	const indicator = getComputedStyle(
+		screen.getByLabelText( '(opens in a new tab)' )
+	);
+
+	expect( indicator.position ).toBe( 'static' );
+	expect( indicator.fontFamily ).not.toBe( 'dashicons' );
+} );

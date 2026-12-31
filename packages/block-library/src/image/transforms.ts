@@ -413,4 +413,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockConfiguration< ImageAttributes >[ 'transforms' ];
+export default transforms as BlockConfiguration< ImageAttributes >[ 'transforms' ];

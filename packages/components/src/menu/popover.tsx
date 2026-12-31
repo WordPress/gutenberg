@@ -67,16 +67,12 @@ export const Popover = forwardRef<
 					{ ...htmlProps }
 					className={ clsx(
 						styles[ 'menu-surface' ],
-						htmlProps.className,
-						{
-							[ styles[ 'is-toolbar' ] ]:
-								menuContext.variant === 'toolbar',
-						}
+						htmlProps.className
 					) }
 				/>
 			</div>
 		),
-		[ menuContext.variant ]
+		[]
 	);
 
 	return (

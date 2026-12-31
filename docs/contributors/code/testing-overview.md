@@ -368,7 +368,7 @@ Integration tests render the components needed for a block or editor behavior as
 
 This approach tests most block editor behavior without the full end-to-end framework. Use Browser Mode when an integration test depends on browser rendering or native input. Keep end-to-end tests for behavior that requires a complete WordPress site or navigation between pages.
 
-[`The Cover block`](https://github.com/WordPress/gutenberg/blob/trunk/packages/block-library/src/cover/test/edit.browser.test.js) is an example of a block that uses this level of testing to provide coverage for a large percentage of the editor interactions.
+[`The Cover block`](https://github.com/WordPress/gutenberg/blob/trunk/packages/block-library/src/cover/test/edit.browser.test.ts) is an example of a block that uses this level of testing to provide coverage for a large percentage of the editor interactions.
 
 To set up a Browser Mode integration test:
 
@@ -555,6 +555,8 @@ test( 'loads the button stylesheet', async () => {
 		.toHaveStyle( { height: '40px' } );
 } );
 ```
+
+Browser Mode keeps the pointer where an earlier test left it, so an element can render under it in a `:hover` state. This is more likely in a shuffled run. Before you assert a resting style, such as a default color, move the pointer off the element under test.
 
 ### Debugging Vitest unit tests
 

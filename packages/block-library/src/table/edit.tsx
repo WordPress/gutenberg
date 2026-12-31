@@ -12,16 +12,15 @@ import {
 	BlockControls,
 	RichText,
 	BlockIcon,
-	AlignmentControl,
 	useBlockProps,
 	__experimentalUseColorProps as useColorProps,
 	__experimentalUseBorderProps as useBorderProps,
 	useBackgroundProps,
 	useBlockEditingMode,
 } from '@wordpress/block-editor';
-import { __, _x } from '@wordpress/i18n';
+import { __, _x, isRTL } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	Placeholder,
 	TextControl,
 	ToggleControl,
@@ -31,10 +30,10 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import {
-	alignLeft,
-	alignRight,
-	alignCenter,
 	blockTable as icon,
+	justifyCenter,
+	justifyLeft,
+	justifyRight,
 	tableColumnAfter,
 	tableColumnBefore,
 	tableColumnDelete,
@@ -68,17 +67,17 @@ import type {
 
 const ALIGNMENT_CONTROLS = [
 	{
-		icon: alignLeft,
+		icon: justifyLeft,
 		title: __( 'Align column left' ),
 		align: 'left',
 	},
 	{
-		icon: alignCenter,
+		icon: justifyCenter,
 		title: __( 'Align column center' ),
 		align: 'center',
 	},
 	{
-		icon: alignRight,
+		icon: justifyRight,
 		title: __( 'Align column right' ),
 		align: 'right',
 	},
@@ -504,18 +503,32 @@ function TableEdit( {
 
 	const isEmpty = ! sections.length;
 
+	// Mirrors the RTL-aware fallback of `AlignmentControl`.
+	const cellAlignment = getCellAlignment();
+	const columnAlignmentIcon =
+		ALIGNMENT_CONTROLS.find( ( { align } ) => align === cellAlignment )
+			?.icon ?? ( isRTL() ? justifyRight : justifyLeft );
+	const columnAlignmentControls = ALIGNMENT_CONTROLS.map( ( control ) => {
+		const isActive = control.align === cellAlignment;
+		return {
+			...control,
+			isActive,
+			role: 'menuitemradio',
+			onClick: () =>
+				onChangeColumnAlignment( isActive ? undefined : control.align ),
+		};
+	} );
+
 	return (
 		<figure { ...useBlockProps( { ref: tableRef } ) }>
 			{ ! isEmpty && blockEditingMode === 'default' && (
 				<>
 					<BlockControls group="block">
-						<AlignmentControl
+						<ToolbarDropdownMenu
+							icon={ columnAlignmentIcon }
 							label={ __( 'Align column content' ) }
-							alignmentControls={ ALIGNMENT_CONTROLS }
-							value={ getCellAlignment() }
-							onChange={ ( nextAlign ) =>
-								onChangeColumnAlignment( nextAlign )
-							}
+							controls={ columnAlignmentControls }
+							popoverProps={ { placement: 'bottom-start' } }
 						/>
 					</BlockControls>
 					<BlockControls group="other">
@@ -647,13 +660,13 @@ function TableEdit( {
 							min="1"
 							className="blocks-table__placeholder-input"
 						/>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Create Table' ) }
-						</Button>
+						</WCButton>
 					</form>
 				</Placeholder>
 			) : (

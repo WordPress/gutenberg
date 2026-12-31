@@ -1,3 +1,9 @@
+declare global {
+	interface Window {
+		__experimentalDataViewsMediaModal?: boolean;
+	}
+}
+
 type InserterMediaCategory =
 	import( '../../../store/types' ).InserterMediaCategory;
 

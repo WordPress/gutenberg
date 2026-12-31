@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { RichTextToolbarButton } from '@wordpress/block-editor';
 import {
 	TextControl,
-	Button,
+	Button as WCButton,
 	Popover as WCPopover,
 } from '@wordpress/components';
 import { SelectControl, Stack } from '@wordpress/ui';
@@ -147,7 +147,7 @@ function InlineLanguageUI( {
 					} }
 				/>
 				<Stack justify="right">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						type="submit"

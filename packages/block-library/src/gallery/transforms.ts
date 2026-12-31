@@ -382,4 +382,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockConfiguration< GalleryAttributes >[ 'transforms' ];
+export default transforms as BlockConfiguration< GalleryAttributes >[ 'transforms' ];

@@ -58,7 +58,11 @@ function PostTimeToReadEdit( {
 
 		const totalWords = wordCount( content || '', wordCountType );
 
-		const readingSpeed = averageReadingSpeed ?? 189;
+		// Fall back to the default reading speed to avoid a division by zero.
+		const readingSpeed =
+			averageReadingSpeed && averageReadingSpeed > 0
+				? averageReadingSpeed
+				: 189;
 
 		// Add "time to read" part, if enabled.
 		if ( displayMode === 'time' ) {

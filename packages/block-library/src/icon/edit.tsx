@@ -222,9 +222,6 @@ export function Edit( {
 						toggleProps={ {
 							as: ToolbarButton,
 						} }
-						popoverProps={ {
-							className: 'is-alternate',
-						} }
 						text={ __( 'Label' ) }
 					>
 						{ () => (

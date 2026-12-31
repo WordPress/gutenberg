@@ -13,7 +13,7 @@ const GALLERY = {
 	linkTarget: '_blank',
 	sizeSlug: 'medium',
 	aspectRatio: '4/3',
-} as unknown as GalleryAttributes;
+} as GalleryAttributes;
 
 describe( 'isGalleryFlexLayout', () => {
 	it.each( [

@@ -317,6 +317,35 @@ function isBlockValidNow( block: Block ): boolean {
 }
 
 /**
+ * Remove the attributes that are set to undefined.
+ *
+ * @param attributes The block attributes.
+ * @return The attributes that have a value.
+ */
+function omitUndefinedAttributes( attributes: object | undefined ) {
+	return Object.fromEntries(
+		Object.entries( attributes ?? {} ).filter(
+			( [ , value ] ) => undefined !== value
+		)
+	);
+}
+
+/**
+ * Check whether a block from the editor has the same data as a stored block.
+ *
+ * Two differences are ignored. Both appear when a saved post is loaded again:
+ *
+ * - The `originalContent` of a valid block. The parser sets it to the saved
+ *   HTML. It does not change while a user types, and a block added in the
+ *   editor has none, so the stored value is often out of date. An invalid
+ *   block is saved from its `originalContent`, so there it does count.
+ * - An attribute set to undefined, such as a text color that was cleared. The
+ *   parser leaves the attribute out.
+ *
+ * If these counted as changes, adding or removing a block would rewrite every
+ * block between it and the next block with such a difference. The caller
+ * stores the new `originalContent` with `updateOriginalContent()`.
+ *
  * @param {any}   gblock
  * @param {Y.Map} yblock
  */
@@ -325,13 +354,26 @@ function areBlocksEqual( gblock: Block, yblock: YBlock ): boolean {
 
 	// we must not sync clientId, as this can't be generated consistently and
 	// hence will lead to merge conflicts.
-	const overwrites = {
+	const overwrites: Record< string, null > = {
 		innerBlocks: null,
 		clientId: null,
 	};
+
+	if ( gblock.isValid && yblockAsJson.isValid ) {
+		overwrites.originalContent = null;
+	}
+
 	const res = fastDeepEqual(
-		Object.assign( {}, gblock, overwrites ),
-		Object.assign( {}, yblockAsJson, overwrites )
+		{
+			...gblock,
+			...overwrites,
+			attributes: omitUndefinedAttributes( gblock.attributes ),
+		},
+		{
+			...yblockAsJson,
+			...overwrites,
+			attributes: omitUndefinedAttributes( yblockAsJson.attributes ),
+		}
 	);
 	const inners = gblock.innerBlocks || [];
 	const yinners = yblock.get( 'innerBlocks' );
@@ -342,6 +384,31 @@ function areBlocksEqual( gblock: Block, yblock: YBlock ): boolean {
 			areBlocksEqual( block, yinners.get( i ) )
 		)
 	);
+}
+
+/**
+ * Store the `originalContent` of a block that `areBlocksEqual()` found equal,
+ * and of its inner blocks.
+ *
+ * @param gblock The block from the editor.
+ * @param yblock The stored block.
+ */
+function updateOriginalContent( gblock: Block, yblock: YBlock ): void {
+	if ( gblock.originalContent !== yblock.get( 'originalContent' ) ) {
+		if ( undefined === gblock.originalContent ) {
+			yblock.delete( 'originalContent' );
+		} else {
+			yblock.set( 'originalContent', gblock.originalContent );
+		}
+	}
+
+	const yinners = yblock.get( 'innerBlocks' );
+
+	gblock.innerBlocks?.forEach( ( innerBlock, index ) => {
+		if ( yinners ) {
+			updateOriginalContent( innerBlock, yinners.get( index ) );
+		}
+	} );
 }
 
 function createNewYAttributeMap(
@@ -537,7 +604,10 @@ export function mergeCrdtBlocks(
 		areBlocksEqual( incomingBlocksToSync[ left ], yblocks.get( left ) );
 		left++
 	) {
-		/* nop */
+		updateOriginalContent(
+			incomingBlocksToSync[ left ],
+			yblocks.get( left )
+		);
 	}
 
 	// skip equal blocks from right
@@ -550,7 +620,10 @@ export function mergeCrdtBlocks(
 		);
 		right++
 	) {
-		/* nop */
+		updateOriginalContent(
+			incomingBlocksToSync[ incomingBlocksToSync.length - right - 1 ],
+			yblocks.get( yblocks.length - right - 1 )
+		);
 	}
 
 	const numOfUpdatesNeeded = numOfCommonEntries - left - right;

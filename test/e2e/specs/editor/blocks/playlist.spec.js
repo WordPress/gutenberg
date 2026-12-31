@@ -457,7 +457,15 @@ test.describe( 'Playlist block', () => {
 			},
 		] );
 
-		await blockSettings.getByRole( 'button', { name: 'Reset' } ).click();
+		// The track's audio has a Reset of its own, so pick the one beside the
+		// image.
+		await blockSettings
+			.locator( '.block-library-utils__media-control' )
+			.filter( {
+				has: page.getByRole( 'button', { name: trackImageName } ),
+			} )
+			.getByRole( 'button', { name: 'Reset' } )
+			.click();
 
 		await expect( trackImageControl ).toBeFocused();
 		await expect( alternativeText ).toBeHidden();

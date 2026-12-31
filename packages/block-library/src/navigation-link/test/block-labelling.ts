@@ -3,7 +3,7 @@ import { _x, sprintf } from '@wordpress/i18n';
 import type { NavigationLinkAttributes } from '../types';
 
 /**
- * The __experimentalLabel function extracted for isolated testing.
+ * The `label` function extracted for isolated testing.
  * This avoids importing the full settings object which has complex dependencies.
  *
  * @param attributes    Block attributes.
@@ -11,7 +11,7 @@ import type { NavigationLinkAttributes } from '../types';
  * @param root0.context The context for the label.
  * @return The label for the given context.
  */
-const __experimentalLabel = (
+const getLabel = (
 	attributes: NavigationLinkAttributes | null | undefined,
 	{ context }: { context?: string }
 ): string | undefined => {
@@ -40,7 +40,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'page',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -53,7 +53,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'post',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -66,7 +66,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'category',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -79,7 +79,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'post_tag',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -92,7 +92,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'something',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -104,7 +104,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'page',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -114,7 +114,7 @@ describe( 'Navigation Link Block Labelling', () => {
 		it( 'should return "Add link" when attributes are empty', () => {
 			const attributes = {};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -122,7 +122,7 @@ describe( 'Navigation Link Block Labelling', () => {
 		} );
 
 		it( 'should return "Add link" when attributes are null', () => {
-			const result = __experimentalLabel( null, {
+			const result = getLabel( null, {
 				context: 'appender',
 			} );
 
@@ -130,7 +130,7 @@ describe( 'Navigation Link Block Labelling', () => {
 		} );
 
 		it( 'should return "Add link" when attributes are undefined', () => {
-			const result = __experimentalLabel( undefined, {
+			const result = getLabel( undefined, {
 				context: 'appender',
 			} );
 
@@ -143,7 +143,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'product',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -156,7 +156,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'product_category',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'appender',
 			} );
 
@@ -170,7 +170,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				label: 'Home Page',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'list-view',
 			} );
 
@@ -184,7 +184,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'page',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'unknown',
 			} );
 
@@ -198,7 +198,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'page',
 			};
 
-			const result = __experimentalLabel( attributes, {} );
+			const result = getLabel( attributes, {} );
 
 			expect( result ).toBe( 'My Link' );
 		} );
@@ -209,7 +209,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'page',
 			};
 
-			const result = __experimentalLabel( attributes, {
+			const result = getLabel( attributes, {
 				context: 'unknown',
 			} );
 
@@ -225,7 +225,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'page',
 			};
 
-			const result = __experimentalLabel( defaultBlockAttributes, {
+			const result = getLabel( defaultBlockAttributes, {
 				context: 'appender',
 			} );
 
@@ -238,7 +238,7 @@ describe( 'Navigation Link Block Labelling', () => {
 				type: 'post',
 			};
 
-			const result = __experimentalLabel( defaultBlockAttributes, {
+			const result = getLabel( defaultBlockAttributes, {
 				context: 'appender',
 			} );
 

@@ -2,7 +2,6 @@
 const dns = require( 'dns' ).promises;
 const fs = require( 'fs' ).promises;
 const path = require( 'path' );
-const got = require( 'got' );
 const { getCache, setCache } = require( './cache' );
 
 /**
@@ -92,9 +91,27 @@ async function getLatestWordPressVersion( options ) {
 		return latestVersion;
 	}
 
-	const versions = await got(
-		'https://api.wordpress.org/core/stable-check/1.0/'
-	).json();
+	let versions;
+	for ( let attempt = 0; ; attempt++ ) {
+		try {
+			const response = await fetch(
+				'https://api.wordpress.org/core/stable-check/1.0/'
+			);
+			if ( ! response.ok ) {
+				await response.body?.cancel();
+				throw new Error(
+					`WordPress version request failed: HTTP ${ response.status }`
+				);
+			}
+			versions = await response.json();
+			break;
+		} catch ( error ) {
+			if ( attempt > 0 ) {
+				throw error;
+			}
+			await new Promise( ( resolve ) => setTimeout( resolve, 1000 ) );
+		}
+	}
 
 	for ( const [ version, status ] of Object.entries( versions ) ) {
 		if ( status === 'latest' ) {

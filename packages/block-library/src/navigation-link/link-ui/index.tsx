@@ -1,11 +1,15 @@
 import { __unstableStripHTML as stripHTML, focus } from '@wordpress/dom';
 import {
 	Popover as WCPopover,
-	Button,
+	Button as WCButton,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { LinkControl, useBlockEditingMode } from '@wordpress/block-editor';
+import {
+	LinkControl,
+	useBlockEditingMode,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
 import {
 	useMemo,
 	useState,
@@ -110,7 +114,33 @@ function UnforwardedLinkUI(
 		]
 	);
 
+	const {
+		getBlockRootClientId,
+		getClientIdsOfDescendants,
+		getBlockName,
+		getBlockAttributes,
+	} = useSelect( blockEditorStore );
+
 	const handlePageCreated = ( pageLink: CreatedPageLink ) => {
+		// A Page List of top-level pages in the same Navigation already lists
+		// a new published top-level page, so don't add a link to it as well.
+		// A draft isn't listed and a page added to a submenu belongs there, so
+		// both still get a link.
+		const parentClientId = getBlockRootClientId( clientId );
+		const isListedByPageList =
+			pageLink.status === 'publish' &&
+			!! parentClientId &&
+			getBlockName( parentClientId ) === 'core/navigation' &&
+			getClientIdsOfDescendants( parentClientId ).some(
+				( descendantId ) =>
+					getBlockName( descendantId ) === 'core/page-list' &&
+					! getBlockAttributes( descendantId )?.parentPageID
+			);
+		if ( isListedByPageList ) {
+			props.onClose?.();
+			return;
+		}
+
 		// Set the new page as the current link
 		props.onChange( pageLink );
 		// Return to main Link UI and focus the first focusable element
@@ -333,7 +363,7 @@ const LinkUITools = ( {
 	return (
 		<VStack spacing={ 0 } className="link-ui-tools">
 			{ canAddPage && (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					ref={ addPageButtonRef }
 					icon={ plus }
@@ -344,10 +374,10 @@ const LinkUITools = ( {
 					aria-haspopup={ blockInserterAriaRole }
 				>
 					{ __( 'Create page' ) }
-				</Button>
+				</WCButton>
 			) }
 			{ canAddBlock && (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					ref={ addBlockButtonRef }
 					icon={ plus }
@@ -358,7 +388,7 @@ const LinkUITools = ( {
 					aria-haspopup={ blockInserterAriaRole }
 				>
 					{ __( 'Add block' ) }
-				</Button>
+				</WCButton>
 			) }
 		</VStack>
 	);

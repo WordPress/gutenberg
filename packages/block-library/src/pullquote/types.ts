@@ -13,6 +13,11 @@ export type PullQuoteAttributes = {
 	};
 };
 
+export type PullQuoteTransformBlockAttributes = {
+	content?: string;
+	anchor?: string;
+};
+
 export type DeprecatedPullQuoteAttributes = Omit<
 	PullQuoteAttributes,
 	'value' | 'citation'

@@ -298,10 +298,7 @@ export default function parse(
 ): Block[] {
 	return grammarParse( content ).reduce(
 		( accumulator: Block[], rawBlock ) => {
-			const block = parseRawBlock(
-				rawBlock as unknown as RawBlock,
-				options
-			);
+			const block = parseRawBlock( rawBlock as RawBlock, options );
 			if ( block ) {
 				accumulator.push( block );
 			}

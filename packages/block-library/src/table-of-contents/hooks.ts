@@ -80,8 +80,7 @@ function getLatestHeadings(
 
 			if ( typeof permalink === 'string' ) {
 				headingPageLink = addQueryArgs(
-					// @ts-expect-error `removeQueryArgs` takes the keys as rest params; the array coerces to `page`.
-					removeQueryArgs( permalink, [ 'page' ] ),
+					removeQueryArgs( permalink, 'page' ),
 					{ page: headingPage }
 				);
 			}

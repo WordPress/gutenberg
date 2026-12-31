@@ -11,6 +11,7 @@ import {
 import memoize from 'memize';
 import { useMemo, useContext } from '@wordpress/element';
 import { ThemeContext } from './context.ts';
+import { DEFAULT_THEME_SETTINGS } from './default-theme-settings.ts';
 import colorTokens from './prebuilt/ts/color-tokens.ts';
 import {
 	buildBgRamp,
@@ -292,7 +293,9 @@ export function useThemeProviderStyles( {
 		: undefined;
 	const cursorControl = cursor?.control ?? inheritedSettings.cursor?.control;
 	const cornerRadiusPreset =
-		cornerRadius ?? inheritedSettings.cornerRadius ?? 'subtle';
+		cornerRadius ??
+		inheritedSettings.cornerRadius ??
+		DEFAULT_THEME_SETTINGS.cornerRadius;
 
 	const resolvedSettings = useMemo(
 		() => ( {

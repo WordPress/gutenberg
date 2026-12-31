@@ -64,11 +64,7 @@ function MediaTab( {
 			}
 			// When the experimental DataViews media modal is enabled,
 			// we need to extract the media type from mime_type (e.g., 'image/jpeg' -> 'image')
-			const isDataViewsModal = (
-				window as Window & {
-					__experimentalDataViewsMediaModal?: boolean;
-				}
-			 ).__experimentalDataViewsMediaModal;
+			const isDataViewsModal = window.__experimentalDataViewsMediaModal;
 			const type =
 				isDataViewsModal && item.mime_type
 					? item.mime_type.split( '/' )[ 0 ]

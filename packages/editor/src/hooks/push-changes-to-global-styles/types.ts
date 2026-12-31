@@ -1,3 +1,5 @@
+import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
+
 export interface StylePathValue {
 	path: string[];
 	value: unknown;
@@ -50,16 +52,6 @@ export interface BlockAttributesWithStyle {
 	[ key: string ]: unknown;
 }
 
-export interface BlockUserConfig {
-	border?: BorderValue;
-	[ key: string ]: unknown;
-}
-
-export interface GlobalStylesConfig {
-	styles?: {
-		blocks?: Record< string, BlockUserConfig >;
-		[ key: string ]: unknown;
-	};
-	settings?: Record< string, unknown >;
-	[ key: string ]: unknown;
-}
+export type BlockUserConfig = NonNullable<
+	NonNullable< GlobalStylesConfig[ 'styles' ] >[ 'blocks' ]
+>[ string ];

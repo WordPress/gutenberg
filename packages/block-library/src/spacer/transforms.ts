@@ -1,6 +1,4 @@
 import { createBlock } from '@wordpress/blocks';
-import type { BlockType } from '@wordpress/blocks';
-import type { SpacerAttributes } from './types';
 
 const transforms = {
 	to: [
@@ -14,6 +12,6 @@ const transforms = {
 			},
 		},
 	],
-} as unknown as BlockType< SpacerAttributes >[ 'transforms' ];
+};
 
 export default transforms;

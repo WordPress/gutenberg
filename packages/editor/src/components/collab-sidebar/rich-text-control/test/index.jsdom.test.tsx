@@ -35,7 +35,7 @@ function registerTestFormatType(
 ) {
 	registerFormatType(
 		name,
-		settings as unknown as Parameters< typeof registerFormatType >[ 1 ]
+		settings as Parameters< typeof registerFormatType >[ 1 ]
 	);
 }
 

@@ -6,11 +6,7 @@ import {
 	__experimentalGetBorderClassesAndStyles as getBorderClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
-import type {
-	BlockAttribute,
-	BlockDeprecation,
-	BlockSupports,
-} from '@wordpress/blocks';
+import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
 import type { CSSProperties } from 'react';
 import { mediaPosition } from './utils';
 import type {
@@ -325,7 +321,7 @@ const v4: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	},
 	supports: {
 		anchor: true,
-	} as unknown as BlockSupports,
+	},
 	save( { attributes } ) {
 		const {
 			url,
@@ -497,7 +493,7 @@ const v5: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				margin: '0 0 1em 0',
 			},
 		},
-	} as unknown as BlockSupports,
+	},
 	save( { attributes } ) {
 		const {
 			url,
@@ -670,7 +666,7 @@ const v6: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				width: true,
 			},
 		},
-	} as unknown as BlockSupports,
+	},
 	migrate( attributes ) {
 		const { height, width } = attributes;
 		return {
@@ -873,7 +869,7 @@ const v7: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				width: true,
 			},
 		},
-	} as unknown as BlockSupports,
+	},
 	migrate( attributes ) {
 		const { width, height } = attributes;
 		return {
@@ -1074,7 +1070,7 @@ const v8: BlockDeprecation< ImageAttributes, ImageV8Attributes > = {
 				width: true,
 			},
 		},
-	} as unknown as BlockSupports,
+	},
 	migrate( { width, height, ...attributes } ) {
 		// We need to perform a check here because in cases
 		// where attributes are added dynamically to blocks,
@@ -1225,7 +1221,7 @@ const v9: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 			enabled: {
 				type: 'boolean',
 			},
-		} as unknown as BlockAttribute,
+		} as BlockAttribute,
 		title: {
 			type: 'string',
 			source: 'attribute',
@@ -1312,7 +1308,7 @@ const v9: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 		shadow: {
 			__experimentalSkipSerialization: true,
 		},
-	} as unknown as BlockSupports,
+	},
 	save( { attributes } ) {
 		const {
 			url,

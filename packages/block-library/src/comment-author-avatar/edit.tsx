@@ -39,10 +39,8 @@ export default function Edit( {
 	);
 	const avatarUrls = avatars ? Object.values( avatars ) : null;
 	const sizes = avatars ? Object.keys( avatars ) : null;
-	const minSize = sizes ? ( sizes[ 0 ] as unknown as number ) : 24;
-	const maxSize = sizes
-		? ( sizes[ sizes.length - 1 ] as unknown as number )
-		: 96;
+	const minSize = sizes ? Number( sizes[ 0 ] ) : 24;
+	const maxSize = sizes ? Number( sizes[ sizes.length - 1 ] ) : 96;
 	const blockProps = useBlockProps();
 	const spacingProps = useSpacingProps( attributes );
 	const maxSizeBuffer = Math.floor( maxSize * 2.5 );

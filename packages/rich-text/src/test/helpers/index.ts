@@ -751,7 +751,7 @@ const rawSpec: RawSpecItem[] = [
 	},
 ];
 
-export const spec: SpecItem[] = rawSpec as unknown as SpecItem[];
+export const spec: SpecItem[] = rawSpec as SpecItem[];
 
 const rawSpecWithRegistration: RawSpecRegistrationItem[] = [
 	{
@@ -982,4 +982,4 @@ const rawSpecWithRegistration: RawSpecRegistrationItem[] = [
 ];
 
 export const specWithRegistration: SpecRegistrationItem[] =
-	rawSpecWithRegistration as unknown as SpecRegistrationItem[];
+	rawSpecWithRegistration as SpecRegistrationItem[];

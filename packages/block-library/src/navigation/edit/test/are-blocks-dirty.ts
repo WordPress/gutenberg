@@ -32,14 +32,11 @@ describe( 'areBlocksDirty', () => {
 	it( `should be dirty if the blocks' attributes don't match`, () => {
 		expect(
 			areBlocksDirty(
-				[
-					{ name: 'core/paragraph' },
-					{ dropCap: false },
-				] as unknown as Block[],
+				[ { name: 'core/paragraph' }, { dropCap: false } ] as Block[],
 				[
 					{ name: 'core/paragraph' },
 					{ content: 'I am actually dirty.' },
-				] as unknown as Block[]
+				] as Block[]
 			)
 		).toBe( true );
 	} );
@@ -96,7 +93,7 @@ describe( 'areBlocksDirty', () => {
 							name: 'core/page-list',
 							innerBlocks: [ { name: 'core/page-list-item' } ],
 						},
-					] as unknown as Block[]
+					] as Block[]
 				)
 			).toBe( false );
 		} );
@@ -123,7 +120,7 @@ describe( 'areBlocksDirty', () => {
 							name: 'core/page-list',
 							innerBlocks: [ { name: 'core/page-list-item' } ],
 						},
-					] as unknown as Block[]
+					] as Block[]
 				)
 			).toBe( true );
 		} );

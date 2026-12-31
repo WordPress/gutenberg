@@ -24,6 +24,7 @@ import { store as interfaceStore } from '@wordpress/interface';
 import { decodeEntities } from '@wordpress/html-entities';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
+import usePostViewTarget from '../../utils/use-post-view-target';
 import {
 	PATTERN_POST_TYPE,
 	TEMPLATE_PART_POST_TYPE,
@@ -92,10 +93,12 @@ const getEditorCommandLoader = () =>
 			showBlockBreadcrumbs,
 			isDistractionFree,
 			isFocusMode,
+			showBlockBoundaries,
 			isPreviewMode,
 			isViewable,
 			isPublished,
 			viewLink,
+			currentPostId,
 			viewItemLabel,
 			isCodeEditingEnabled,
 			isRichEditingEnabled,
@@ -106,6 +109,7 @@ const getEditorCommandLoader = () =>
 			const { get } = select( preferencesStore );
 			const {
 				isListViewOpened,
+				getCurrentPostId,
 				getCurrentPostType,
 				getEditorSettings,
 				getEditedPostAttribute,
@@ -121,10 +125,12 @@ const getEditorCommandLoader = () =>
 				showBlockBreadcrumbs: get( 'core', 'showBlockBreadcrumbs' ),
 				isDistractionFree: get( 'core', 'distractionFree' ),
 				isFocusMode: get( 'core', 'focusMode' ),
+				showBlockBoundaries: get( 'core', 'showBlockBoundaries' ),
 				isPreviewMode: getSettings().isPreviewMode,
 				isViewable: postType?.viewable ?? false,
 				isPublished: isCurrentPostPublished(),
 				viewLink: getEditedPostAttribute( 'link' ) as string,
+				currentPostId: getCurrentPostId(),
 				viewItemLabel: postType?.labels?.view_item,
 				isCodeEditingEnabled: getEditorSettings().codeEditingEnabled,
 				isRichEditingEnabled: getEditorSettings().richEditingEnabled,
@@ -137,6 +143,7 @@ const getEditorCommandLoader = () =>
 					!! getEditorSettings().disableContentOnlyForTemplateParts,
 			};
 		}, [] );
+		const viewTarget = usePostViewTarget( currentPostId, viewLink );
 		const { getActiveComplementaryArea } = useSelect( interfaceStore );
 		const { toggle } = useDispatch( preferencesStore );
 		const { createInfoNotice } = useDispatch( noticesStore );
@@ -209,6 +216,27 @@ const getEditorCommandLoader = () =>
 			callback: ( { close } ) => {
 				toggleSpotlightMode();
 				close();
+			},
+		} );
+
+		commands.push( {
+			name: 'core/toggle-block-boundaries',
+			label: showBlockBoundaries
+				? __( 'Hide block boundaries' )
+				: __( 'Show block boundaries' ),
+			category: 'command',
+			callback: ( { close } ) => {
+				toggle( 'core', 'showBlockBoundaries' );
+				close();
+				createInfoNotice(
+					showBlockBoundaries
+						? __( 'Block boundaries hidden.' )
+						: __( 'Block boundaries visible.' ),
+					{
+						id: 'core/editor/toggle-block-boundaries/notice',
+						type: 'snackbar',
+					}
+				);
 			},
 		} );
 
@@ -367,7 +395,13 @@ const getEditorCommandLoader = () =>
 					category: 'view',
 					callback: ( { close } ) => {
 						close();
-						window.open( viewLink, '_blank' );
+						// A link gets `noopener` from the browser on a
+						// `_blank` target. `window.open()` never does.
+						window.open(
+							viewLink,
+							viewTarget,
+							viewTarget === '_blank' ? 'noopener' : undefined
+						);
 					},
 				} );
 			}
@@ -496,17 +530,14 @@ const getPageContentFocusCommands = () =>
 			canEditTemplate,
 		} = useSelect( ( select ) => {
 			const {
-				getRenderingMode,
 				getEditorSettings: _getEditorSettings,
 				getCurrentTemplateId,
 			} = unlock( select( editorStore ) );
 			const editorSettings = _getEditorSettings();
 			const _templateId = getCurrentTemplateId();
 			return {
-				isTemplateHidden: getRenderingMode() === 'post-only',
 				onNavigateToEntityRecord:
 					editorSettings.onNavigateToEntityRecord,
-				getEditorSettings: _getEditorSettings,
 				goBack: editorSettings.onNavigateToPreviousEntityRecord,
 				templateId: _templateId,
 				isPreviewMode: editorSettings.isPreviewMode,

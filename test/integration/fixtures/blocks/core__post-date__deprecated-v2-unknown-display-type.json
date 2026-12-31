@@ -1,0 +1,17 @@
+[
+	{
+		"name": "core/post-date",
+		"isValid": true,
+		"attributes": {
+			"datetime": "",
+			"isLink": false,
+			"anchor": "important",
+			"style": {
+				"typography": {
+					"textAlign": "center"
+				}
+			}
+		},
+		"innerBlocks": []
+	}
+]

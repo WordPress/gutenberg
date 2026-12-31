@@ -1,6 +1,6 @@
 import { Progress } from '@wordpress/ui';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalConfirmDialog as ConfirmDialog,
 	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
@@ -29,6 +29,7 @@ import LibraryFontVariant from './library-font-variant';
 import { sortFontFaces } from './utils/sort-font-faces';
 import {
 	setUIValuesNeeded,
+	compareFontsByName,
 	loadFontFaceInBrowser,
 	unloadFontFaceInBrowser,
 	getDisplaySrcFromFontFace,
@@ -58,7 +59,8 @@ function getFontFamiliesKey(
 					)
 					.sort(),
 			} ) )
-			.sort( ( a, b ) => a.slug.localeCompare( b.slug ) );
+			// A theme.json preset may omit `slug`.
+			.sort( ( a, b ) => ( a.slug ?? '' ).localeCompare( b.slug ?? '' ) );
 	}
 	return JSON.stringify( normalized );
 }
@@ -118,7 +120,7 @@ function InstalledFonts() {
 	const themeFonts = fontFamilies?.theme
 		? fontFamilies.theme
 				.map( ( f ) => setUIValuesNeeded( f, { source: 'theme' } ) )
-				.sort( ( a, b ) => a.name.localeCompare( b.name ) )
+				.sort( compareFontsByName )
 		: [];
 	const themeFontsSlugs = new Set( themeFonts.map( ( f ) => f.slug ) );
 	const baseThemeFonts = baseFontFamilies?.theme
@@ -126,7 +128,7 @@ function InstalledFonts() {
 				baseFontFamilies.theme
 					.filter( ( f ) => ! themeFontsSlugs.has( f.slug ) )
 					.map( ( f ) => setUIValuesNeeded( f, { source: 'theme' } ) )
-					.sort( ( a, b ) => a.name.localeCompare( b.name ) )
+					.sort( compareFontsByName )
 			)
 		: [];
 
@@ -506,16 +508,16 @@ function InstalledFonts() {
 							</Progress.Root>
 						) }
 						{ shouldDisplayDeleteButton && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								isDestructive
 								variant="tertiary"
 								onClick={ handleUninstallClick }
 							>
 								{ __( 'Delete' ) }
-							</Button>
+							</WCButton>
 						) }
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							onClick={ handleUpdate }
@@ -523,7 +525,7 @@ function InstalledFonts() {
 							accessibleWhenDisabled
 						>
 							{ __( 'Update' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</>
 			) }

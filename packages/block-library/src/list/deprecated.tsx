@@ -3,7 +3,6 @@ import type {
 	BlockAttribute,
 	BlockDeprecation,
 	BlockSaveProps,
-	BlockSupports,
 } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import { migrateToListV2, migrateTypeToInlineStyle } from './utils';
@@ -52,7 +51,7 @@ const v0: BlockDeprecation< ListAttributes > = {
 		__unstablePasteTextInline: true,
 		__experimentalSelector: 'ol,ul',
 		__experimentalSlashInserter: true,
-	} as BlockSupports,
+	},
 	save( { attributes }: BlockSaveProps< ListAttributes > ) {
 		const { ordered, values, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
@@ -123,7 +122,7 @@ const v1: BlockDeprecation< ListAttributes > = {
 		__unstablePasteTextInline: true,
 		__experimentalSelector: 'ol,ul',
 		__experimentalSlashInserter: true,
-	} as BlockSupports,
+	},
 	save( { attributes }: BlockSaveProps< ListAttributes > ) {
 		const { ordered, values, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
@@ -202,7 +201,7 @@ const v2: BlockDeprecation< ListAttributes > = {
 		__unstablePasteTextInline: true,
 		__experimentalSelector: 'ol,ul',
 		__experimentalSlashInserter: true,
-	} as BlockSupports,
+	},
 	isEligible( { type }: ListAttributes ) {
 		return !! type;
 	},
@@ -284,7 +283,7 @@ const v3: BlockDeprecation< ListAttributes > = {
 		__experimentalSelector: 'ol,ul',
 		__experimentalOnMerge: 'true',
 		__experimentalSlashInserter: true,
-	} as BlockSupports,
+	},
 	save( { attributes }: BlockSaveProps< ListAttributes > ) {
 		const { ordered, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';

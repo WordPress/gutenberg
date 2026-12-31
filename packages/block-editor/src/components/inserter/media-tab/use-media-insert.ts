@@ -9,7 +9,34 @@ import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../../store';
 import type { MediaUploadFunction } from '../../provider/types';
 
-const ALLOWED_MEDIA_TYPES = [ 'image' ];
+const BLOCK_MEDIA_CONFIG: Record<
+	string,
+	{
+		urlAttribute: 'url' | 'src';
+		allowedTypes: string[];
+		fallbackFileName: string;
+		getSuccessMessage: () => string;
+	}
+> = {
+	'core/audio': {
+		urlAttribute: 'src',
+		allowedTypes: [ 'audio' ],
+		fallbackFileName: 'audio.mp3',
+		getSuccessMessage: () => __( 'Audio uploaded and inserted.' ),
+	},
+	'core/video': {
+		urlAttribute: 'src',
+		allowedTypes: [ 'video' ],
+		fallbackFileName: 'video.mp4',
+		getSuccessMessage: () => __( 'Video uploaded and inserted.' ),
+	},
+	'core/image': {
+		urlAttribute: 'url',
+		allowedTypes: [ 'image' ],
+		fallbackFileName: 'image.jpg',
+		getSuccessMessage: () => __( 'Image uploaded and inserted.' ),
+	},
+};
 
 /**
  * Inserts a media block from the inserter, uploading external media into the
@@ -54,11 +81,16 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 			const settings = getSettings();
 			const clonedBlock = cloneBlock( previewBlock );
 			// Block attributes are untyped, so declare the media ones read here.
-			const { id, url, caption } = clonedBlock.attributes as {
+			const { id, url, src, caption } = clonedBlock.attributes as {
 				id?: number;
 				url?: string;
+				src?: string;
 				caption?: string;
 			};
+			const mediaConfig = BLOCK_MEDIA_CONFIG[ clonedBlock.name ];
+			const mediaUrl =
+				mediaConfig &&
+				( mediaConfig.urlAttribute === 'src' ? src : url );
 
 			// User has no permission to upload media.
 			if ( ! id && ! settings.mediaUpload ) {
@@ -72,19 +104,23 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 				return;
 			}
 
+			if ( ! mediaConfig || ! mediaUrl ) {
+				setPendingExternalBlock( previewBlock );
+				return;
+			}
+
 			setInsertingId( itemId );
 			// Media item does not exist in library, so try to upload it.
-			// Fist fetch the image data. This may fail if the image host
+			// Fist fetch the media data. This may fail if the host
 			// doesn't allow CORS with the domain.
-			// If this happens, we insert the image block using the external
+			// If this happens, we insert the block using the external
 			// URL and let the user know about the possible implications.
 			window
-				// @ts-expect-error Bug: audio and video blocks hold `src`, so this fetches `undefined`.
-				.fetch( url )
+				.fetch( mediaUrl )
 				.then( ( response ) => response.blob() )
 				.then( ( blob ) => {
-					// Bug: audio and video blocks have no `url`, see above.
-					const fileName = getFilename( url ) || 'image.jpg';
+					const fileName =
+						getFilename( mediaUrl ) || mediaConfig.fallbackFileName;
 					const file = new File( [ blob ], fileName, {
 						type: blob.type,
 					} );
@@ -93,39 +129,44 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 					( settings.mediaUpload as MediaUploadFunction )( {
 						filesList: [ file ],
 						additionalData: { caption },
-						onFileChange( [ img ] ) {
-							// Uploaded attachments have a URL.
-							if ( isBlobURL( img.url as string ) ) {
+						onFileChange( [ uploadedMedia ] ) {
+							// Uploaded attachments have a URL; empty lists can arrive before `onError`.
+							if (
+								typeof uploadedMedia?.url !== 'string' ||
+								! uploadedMedia.url ||
+								isBlobURL( uploadedMedia.url )
+							) {
 								return;
 							}
+
+							const updatedAttributes = {
+								...clonedBlock.attributes,
+								id: uploadedMedia.id,
+								[ mediaConfig.urlAttribute ]: uploadedMedia.url,
+							};
 
 							if ( ! getBlock( clonedBlock.clientId ) ) {
 								// Ensure the block is only inserted once.
 								onInsert( {
 									...clonedBlock,
-									attributes: {
-										...clonedBlock.attributes,
-										id: img.id,
-										url: img.url,
-									},
+									attributes: updatedAttributes,
 								} );
 
 								createSuccessNotice(
-									__( 'Image uploaded and inserted.' ),
+									mediaConfig.getSuccessMessage(),
 									{ type: 'snackbar', id: 'inserter-notice' }
 								);
 							} else {
 								// For subsequent calls, update the existing block.
-								updateBlockAttributes( clonedBlock.clientId, {
-									...clonedBlock.attributes,
-									id: img.id,
-									url: img.url,
-								} );
+								updateBlockAttributes(
+									clonedBlock.clientId,
+									updatedAttributes
+								);
 							}
 
 							setInsertingId( undefined );
 						},
-						allowedTypes: ALLOWED_MEDIA_TYPES,
+						allowedTypes: mediaConfig.allowedTypes,
 						onError( message ) {
 							createErrorNotice( message, {
 								type: 'snackbar',

@@ -701,3 +701,89 @@ describe.each( [
 		expect( input ).toHaveFocus();
 	} );
 } );
+
+describe( 'ComboboxControl with number values', () => {
+	const pages = [
+		{ label: 'About', value: 12 },
+		{ label: 'Contact', value: 34 },
+	];
+
+	it( 'should show the label of the selected number value', () => {
+		render(
+			<_ComboboxControl
+				label={ defaultLabelText }
+				options={ pages }
+				value={ 34 }
+			/>
+		);
+
+		expect( getInput( defaultLabelText ) ).toHaveValue( 'Contact' );
+	} );
+
+	it( 'should pass the selected number value to `onChange` unchanged', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<_ComboboxControl
+				label={ defaultLabelText }
+				options={ pages }
+				onChange={ onChange }
+			/>
+		);
+
+		await user.click( getInput( defaultLabelText ) );
+		await user.click( getOption( 'About' ) );
+
+		expect( onChange ).toHaveBeenCalledWith( 12 );
+	} );
+} );
+
+describe( 'ComboboxControl static typing', () => {
+	/* eslint-disable vitest/expect-expect -- TypeScript checks these cases during typecheck. */
+	it( 'should infer the value type from `options`, but not from `value` or `onChange`', () => {
+		const ids = [ { label: 'About', value: 12 } ];
+		const onStr: ( value: string | null ) => void = () => {};
+		const onNum: ( value: number | null ) => void = () => {};
+
+		<_ComboboxControl value={ 12 } options={ ids } onChange={ onNum } />;
+
+		// @ts-expect-error A string value does not match number options.
+		<_ComboboxControl value="12" options={ ids } />;
+
+		// @ts-expect-error A string handler does not accept number values.
+		<_ComboboxControl options={ ids } onChange={ onStr } />;
+	} );
+
+	it( 'should check `value` and `onChange` against the option values', () => {
+		const onChange: ( value: 'small' | 'large' | null ) => void = () => {};
+
+		<_ComboboxControl
+			value="small"
+			options={ [
+				{ label: 'Small', value: 'small' },
+				{ label: 'Large', value: 'large' },
+			] }
+			onChange={ onChange }
+		/>;
+
+		<_ComboboxControl
+			// @ts-expect-error "medium" is not "small" or "large".
+			value="medium"
+			options={ [
+				{ label: 'Small', value: 'small' },
+				{ label: 'Large', value: 'large' },
+			] }
+		/>;
+	} );
+
+	it( 'should accept an explicit type argument', () => {
+		const value: string = 'medium';
+
+		<_ComboboxControl< string >
+			value={ value }
+			options={ [ { label: 'Small', value: 'small' } ] }
+		/>;
+	} );
+
+	/* eslint-enable vitest/expect-expect */
+} );

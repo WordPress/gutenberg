@@ -24,7 +24,7 @@ const STATUS = {
 // they are pinned on every read and never persisted — a preference is shared by
 // every view of the same entity, and only some of them lock the filter.
 describe( 'locked filters', () => {
-	const defaultView = { type: 'table', filters: [] } as unknown as View;
+	const defaultView = { type: 'table', filters: [] } as View;
 	const activeViewOverrides = { filters: [ LOCKED ] };
 
 	it( 'should pin the locked filters an override provides', () => {
@@ -72,7 +72,7 @@ describe( 'locked filters', () => {
 // layout, say). DataViews renders nothing for a type it is not given, so such a
 // type is ignored and the layers below decide.
 describe( 'persisted type the layouts do not offer', () => {
-	const defaultView = { type: 'table', perPage: 20 } as unknown as View;
+	const defaultView = { type: 'table', perPage: 20 } as View;
 	const defaultLayouts = { table: { perPage: 50 }, grid: true as const };
 
 	it( 'should resolve the type out of the layers below', () => {

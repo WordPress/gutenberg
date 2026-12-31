@@ -73,6 +73,12 @@ export const FluidWidth: Story = {
 	},
 };
 
+/**
+ * The `disabled` prop takes a matcher, or an array of matchers. This story
+ * combines a date, `after`, `before`, an interval, a range, `dayOfWeek`, and a
+ * function. The "Disabling Days" section of the usage guidelines shows every
+ * matcher shape.
+ */
 export const DisabledDates: Story = {
 	args: {
 		disabled: DISABLED_DATES_SAMPLE,

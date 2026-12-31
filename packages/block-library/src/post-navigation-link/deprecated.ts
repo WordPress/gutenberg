@@ -1,4 +1,4 @@
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import migrateTextAlign from '../utils/migrate-text-align';
 import type { PostNavigationLinkAttributes } from './types';
 
@@ -55,7 +55,7 @@ const v1: BlockDeprecation< PostNavigationLinkAttributes > = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	} as BlockSupports,
+	},
 	migrate: migrateTextAlign,
 	isEligible( attributes: PostNavigationLinkAttributes ) {
 		return (

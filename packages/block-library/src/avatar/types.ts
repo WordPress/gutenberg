@@ -1,5 +1,5 @@
 export interface AvatarAttributes {
-	userId?: number;
+	userId?: number | null;
 	size: number;
 	isLink: boolean;
 	linkTarget: string;
@@ -14,7 +14,7 @@ export interface AvatarBlockContext {
 
 export interface AvatarData {
 	src: string;
-	minSize: number | string;
+	minSize: number;
 	maxSize: number;
 	alt: string;
 }

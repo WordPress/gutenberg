@@ -170,6 +170,24 @@ function DuotonePanelPure( {
 			? duotoneStyle
 			: getColorsFromDuotonePreset( duotoneStyle, duotonePalette );
 
+	// Both the Filters panel and the toolbar control save through this, so
+	// they replace only the duotone and keep the block's other colors, such
+	// as its text color. Passing `undefined` removes the duotone.
+	const setDuotoneStyle = (
+		newDuotone: NonNullable< PanelStyle[ 'filter' ] >[ string ] | undefined
+	) => {
+		const newStyle = {
+			...style,
+			color: {
+				...style?.color,
+				duotone: newDuotone,
+			},
+		};
+		setAttributes( {
+			style: cleanEmptyObject( newStyle ),
+		} );
+	};
+
 	return (
 		<>
 			<InspectorControls group="filter">
@@ -182,17 +200,9 @@ function DuotonePanelPure( {
 					value={ {
 						filter: { duotone: duotoneStyle },
 					} }
-					onChange={ ( newDuotone: PanelStyle ) => {
-						const newStyle = {
-							...style,
-							color: {
-								...newDuotone?.filter,
-							},
-						};
-						setAttributes( {
-							style: cleanEmptyObject( newStyle ),
-						} );
-					} }
+					onChange={ ( newDuotone: PanelStyle ) =>
+						setDuotoneStyle( newDuotone?.filter?.duotone )
+					}
 					settings={ settings }
 					inheritedValue={ inheritedValue }
 				/>
@@ -218,19 +228,9 @@ function DuotonePanelPure( {
 									duotonePalette
 								);
 
-						const newStyle = {
-							...style,
-							color: {
-								...style?.color,
-								duotone: maybePreset ?? newDuotone, // use preset or fallback to custom colors.
-							},
-						};
-						setAttributes( {
-							style: cleanEmptyObject( newStyle ),
-						} );
+						// Use the preset, or fall back to the custom colors.
+						setDuotoneStyle( maybePreset ?? newDuotone );
 					} }
-					// @ts-expect-error `DuotoneControl` ignores `settings`.
-					settings={ settings }
 				/>
 			</BlockControls>
 		</>

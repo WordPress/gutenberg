@@ -117,12 +117,10 @@ export default function useNestedSettingsUpdate(
 			newSettings.orientation = orientation;
 		} else {
 			// Layout types return `horizontal` or `vertical` for a valid layout.
-			newSettings.orientation =
-				// @ts-expect-error Bug: an unknown layout type has no `getOrientation`, so this throws.
-				layoutType.getOrientation(
-					// Without a layout, the default layout type ignores it.
-					layout as Layout
-				) as BlockListSettings[ 'orientation' ];
+			newSettings.orientation = layoutType?.getOrientation(
+				// Without a layout, the default layout type ignores it.
+				layout as Layout
+			) as BlockListSettings[ 'orientation' ];
 		}
 
 		if ( __experimentalDefaultBlock !== undefined ) {

@@ -1,24 +1,21 @@
-const { command } = require( 'execa' );
 const { info } = require( './log' );
+const runNpm = require( './run-npm' );
 
 module.exports = async ( { rootDirectory } ) => {
 	info( '' );
 	info(
 		'Installing `@wordpress/scripts` package. It might take a couple of minutes...'
 	);
-	await command( 'npm install @wordpress/scripts --save-dev', {
-		cwd: rootDirectory,
-	} );
+	await runNpm(
+		[ 'install', '@wordpress/scripts', '--save-dev' ],
+		rootDirectory
+	);
 
 	info( '' );
 	info( 'Formatting JavaScript files.' );
-	await command( 'npm run format', {
-		cwd: rootDirectory,
-	} );
+	await runNpm( [ 'run', 'format' ], rootDirectory );
 
 	info( '' );
 	info( 'Compiling block and generating blocks manifest.' );
-	await command( 'npm run build', {
-		cwd: rootDirectory,
-	} );
+	await runNpm( [ 'run', 'build' ], rootDirectory );
 };

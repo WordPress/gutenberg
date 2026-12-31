@@ -1,5 +1,7 @@
 import { mergeProps, useRender } from '@base-ui/react';
+import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
+import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import styles from './style.module.css';
 import type { FullBleedProps } from './types';
 
@@ -34,7 +36,14 @@ export const FullBleed = forwardRef< HTMLDivElement, FullBleedProps >(
 			render,
 			ref,
 			props: mergeProps< 'div' >(
-				{ className: styles.fullbleed },
+				{
+					className: clsx(
+						styles.fullbleed,
+						// Lets components that draw a frame of their own,
+						// such as `Item.Group`, drop that frame edge to edge.
+						fullBleedStyles.container
+					),
+				},
 				props
 			),
 		} );

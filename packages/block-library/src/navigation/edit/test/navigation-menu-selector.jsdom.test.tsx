@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
-import { dispatch } from '@wordpress/data';
+import { useEntityRecords } from '@wordpress/core-data';
 import NavigationMenuSelector from '../navigation-menu-selector';
 import useNavigationMenu from '../../use-navigation-menu';
 
@@ -45,6 +44,9 @@ const navigationMenusFixture = [
 	navigationMenu3,
 ];
 
+// The label that the Navigation block passes to the selector.
+const actionLabel = "Switch to '%s'";
+
 const classicMenusFixture = [
 	{
 		id: 1,
@@ -61,28 +63,11 @@ const classicMenusFixture = [
 ];
 
 /**
- * Mocks `useNavigationMenu` and seeds the create permission the selector reads
- * with `canUser`, so the resolver doesn't send a request.
+ * Mocks the value returned by `useNavigationMenu`.
  *
- * @param value                              Value returned by `useNavigationMenu`.
- * @param value.canUserCreateNavigationMenus Whether the user can create menus.
+ * @param value Value returned by `useNavigationMenu`.
  */
-function mockNavigationMenu( {
-	canUserCreateNavigationMenus,
-	...value
-}: {
-	canUserCreateNavigationMenus?: boolean;
-	[ key: string ]: unknown;
-} ) {
-	const { receiveUserPermission, finishResolution } = dispatch( coreStore );
-	receiveUserPermission(
-		'create/postType/wp_navigation',
-		!! canUserCreateNavigationMenus
-	);
-	// `canUser` caches its resolution by resource, without the action.
-	finishResolution( 'canUser', [
-		{ kind: 'postType', name: 'wp_navigation' },
-	] );
+function mockNavigationMenu( value: Record< string, unknown > ) {
 	vi.mocked( useNavigationMenu ).mockReturnValue( value as never );
 }
 
@@ -139,6 +124,27 @@ describe( 'NavigationMenuSelector', () => {
 				screen.getByRole( 'button', {
 					name: 'Choose or create a Navigation Menu',
 				} )
+			).toBeInTheDocument();
+		} );
+
+		it( 'should show the title of the current menu without decoding it again', async () => {
+			mockNavigationMenu( {
+				navigationMenu: {
+					id: navigationMenu1.id,
+					title: 'Fish &amp; Chips',
+					status: 'publish',
+				},
+				navigationMenus: navigationMenusFixture,
+				hasResolvedNavigationMenus: true,
+				canSwitchNavigationMenu: true,
+			} );
+
+			render(
+				<NavigationMenuSelector currentMenuId={ navigationMenu1.id } />
+			);
+
+			expect(
+				screen.getByRole( 'button', { name: 'Fish &amp; Chips' } )
 			).toBeInTheDocument();
 		} );
 	} );
@@ -248,11 +254,16 @@ describe( 'NavigationMenuSelector', () => {
 				const toggleButton = screen.getByRole( 'button' );
 				await user.click( toggleButton );
 
-				// Check the Tools Group and Create Menu Button are present.
+				// Check the Tools Group and Create Menu Button are not present.
 				const toolsGroup = screen.queryByRole( 'group', {
 					name: 'Tools',
 				} );
 				expect( toolsGroup ).not.toBeInTheDocument();
+				expect(
+					screen.queryByRole( 'menuitem', {
+						name: 'Create new Menu',
+					} )
+				).not.toBeInTheDocument();
 			} );
 
 			it( 'should call handler callback and close popover when create menu button is clicked', async () => {
@@ -387,7 +398,9 @@ describe( 'NavigationMenuSelector', () => {
 					canSwitchNavigationMenu: true,
 				} );
 
-				render( <NavigationMenuSelector /> );
+				render(
+					<NavigationMenuSelector actionLabel={ actionLabel } />
+				);
 
 				const toggleButton = screen.getByRole( 'button' );
 				await user.click( toggleButton );
@@ -399,10 +412,32 @@ describe( 'NavigationMenuSelector', () => {
 
 				navigationMenusFixture.forEach( ( item ) => {
 					const menuItem = screen.queryByRole( 'menuitemradio', {
-						name: item?.title?.rendered,
+						name: `Switch to '${ item?.title?.rendered }'`,
 					} );
 					expect( menuItem ).toBeInTheDocument();
 				} );
+			} );
+
+			it( 'should label the menus with the action label', async () => {
+				const user = userEvent.setup();
+
+				mockNavigationMenu( {
+					navigationMenus: [ navigationMenu1 ],
+					hasResolvedNavigationMenus: true,
+					canSwitchNavigationMenu: true,
+				} );
+
+				render(
+					<NavigationMenuSelector actionLabel="Switch to '%s'" />
+				);
+
+				await user.click( screen.getByRole( 'button' ) );
+
+				expect(
+					screen.getByRole( 'menuitemradio', {
+						name: `Switch to '${ navigationMenu1.title.rendered }'`,
+					} )
+				).toBeInTheDocument();
 			} );
 
 			it( 'should render fallback title when menu has no title', async () => {
@@ -426,7 +461,9 @@ describe( 'NavigationMenuSelector', () => {
 					canSwitchNavigationMenu: true,
 				} );
 
-				render( <NavigationMenuSelector /> );
+				render(
+					<NavigationMenuSelector actionLabel={ actionLabel } />
+				);
 
 				const toggleButton = screen.getByRole( 'button' );
 				await user.click( toggleButton );
@@ -439,13 +476,13 @@ describe( 'NavigationMenuSelector', () => {
 				// Check for sequentially named fallback titles.
 				expect(
 					screen.getByRole( 'menuitemradio', {
-						name: '(no title 1)',
+						name: "Switch to '(no title 1)'",
 					} )
 				).toBeInTheDocument();
 
 				expect(
 					screen.getByRole( 'menuitemradio', {
-						name: '(no title 2)',
+						name: "Switch to '(no title 2)'",
 					} )
 				).toBeInTheDocument();
 			} );
@@ -462,6 +499,7 @@ describe( 'NavigationMenuSelector', () => {
 
 				render(
 					<NavigationMenuSelector
+						actionLabel={ actionLabel }
 						currentMenuId={ navigationMenusFixture[ 0 ].id }
 					/>
 				);
@@ -470,13 +508,13 @@ describe( 'NavigationMenuSelector', () => {
 				await user.click( toggleButton );
 
 				const menuItem = screen.getByRole( 'menuitemradio', {
-					name: navigationMenusFixture[ 0 ].title.rendered,
+					name: `Switch to '${ navigationMenusFixture[ 0 ].title.rendered }'`,
 				} );
 
 				expect( menuItem ).toBeChecked();
 			} );
 
-			it( 'should call the handler when the Navigation Menu is selected', async () => {
+			it( 'should let a user without create permission switch the Navigation Menu', async () => {
 				const user = userEvent.setup();
 
 				const handler = vi.fn();
@@ -484,12 +522,13 @@ describe( 'NavigationMenuSelector', () => {
 				mockNavigationMenu( {
 					navigationMenus: navigationMenusFixture,
 					hasResolvedNavigationMenus: true,
-					canUserCreateNavigationMenus: true,
+					canUserCreateNavigationMenus: false,
 					canSwitchNavigationMenu: true,
 				} );
 
 				render(
 					<NavigationMenuSelector
+						actionLabel={ actionLabel }
 						onSelectNavigationMenu={ handler }
 					/>
 				);
@@ -499,7 +538,7 @@ describe( 'NavigationMenuSelector', () => {
 
 				await user.click(
 					screen.getByRole( 'menuitemradio', {
-						name: navigationMenusFixture[ 0 ].title.rendered,
+						name: `Switch to '${ navigationMenusFixture[ 0 ].title.rendered }'`,
 					} )
 				);
 

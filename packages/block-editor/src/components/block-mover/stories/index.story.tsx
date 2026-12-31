@@ -49,10 +49,7 @@ const meta = {
 	],
 	argTypes: {
 		clientIds: {
-			control: {
-				// @ts-expect-error Bug: `none` is not a control type, `false` hides the control.
-				type: 'none',
-			},
+			control: false,
 			description: 'The client IDs of the blocks to move.',
 		},
 		hideDragHandle: {

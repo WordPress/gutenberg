@@ -16,6 +16,7 @@
 		{ "path": "../api-fetch/tsconfig.build.json" },
 		{ "path": "../blob/tsconfig.build.json" },
 		{ "path": "../block-editor/tsconfig.build.json" },
+		{ "path": "../block-library/tsconfig.build.json" },
 		{ "path": "../block-serialization-default-parser" },
 		{ "path": "../blocks/tsconfig.build.json" },
 		{ "path": "../commands/tsconfig.build.json" },

@@ -69,7 +69,7 @@ ajv.addFormat( 'uri', isAbsoluteUrl );
 
 /**
  * Formats AJV errors into a simple error message.
- * The Abilities API will wrap this with ability_invalid_input/output to match the server side format.
+ * The Abilities API will wrap this with ability_invalid_input or ability_output_schema_mismatch to match the server side format.
  *
  * @param ajvError The AJV validation error.
  * @param param    The base parameter name.
@@ -223,7 +223,7 @@ export function validateValueFromSchema(
 		}
 
 		// Return the first error as a simple message string
-		// The API will wrap this with ability_invalid_input/output
+		// The API will wrap this with ability_invalid_input or ability_output_schema_mismatch
 		if ( validate.errors && validate.errors.length > 0 ) {
 			// For anyOf/oneOf, look for the more specific error
 			const anyOfError = validate.errors.find(

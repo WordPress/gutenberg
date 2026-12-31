@@ -284,7 +284,6 @@ const selectUserPatterns = createSelector(
 		return {
 			patterns,
 			isResolving,
-			categories: userPatternCategories,
 		};
 	},
 	( select ) => [
@@ -400,7 +399,7 @@ export function useAugmentPatternsWithPermissions(
 	);
 }
 
-export const usePatterns = (
+const usePatterns = (
 	postType: string | null,
 	categoryId?: string,
 	{ search = '', syncStatus }: { search?: string; syncStatus?: string } = {}

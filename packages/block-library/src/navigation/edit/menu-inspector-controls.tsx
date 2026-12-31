@@ -4,6 +4,7 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { PanelBody, Spinner as WCSpinner } from '@wordpress/components';
+import { Notice } from '@wordpress/ui';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { useContext } from '@wordpress/element';
@@ -13,6 +14,7 @@ import DeletedNavigationWarning from './deleted-navigation-warning';
 import useNavigationMenu from '../use-navigation-menu';
 import LeafMoreMenu from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
+import getPermissionNotice from './get-permission-notice';
 import NavigationListViewHeader from './navigation-list-view-header';
 import type {
 	MainContentProps,
@@ -48,11 +50,19 @@ const MainContent = ( {
 		useDispatch( blockEditorStore )
 	);
 
-	const { navigationMenu } = useNavigationMenu( currentMenuId! );
+	const {
+		navigationMenu,
+		isNavigationMenuReadOnly,
+		canUserCreateNavigationMenus,
+	} = useNavigationMenu( currentMenuId! );
 
 	if ( currentMenuId && isNavigationMenuMissing ) {
 		return (
-			<DeletedNavigationWarning onCreateNew={ onCreateNew } isNotice />
+			<DeletedNavigationWarning
+				onCreateNew={ onCreateNew }
+				canCreate={ canUserCreateNavigationMenus }
+				isNotice
+			/>
 		);
 	}
 
@@ -60,12 +70,24 @@ const MainContent = ( {
 		return <WCSpinner />;
 	}
 
+	const permissionNotice = getPermissionNotice( {
+		ref: currentMenuId,
+		isNavigationMenuReadOnly,
+		canUserCreateNavigationMenus,
+	} );
+	if ( permissionNotice ) {
+		return (
+			<Notice.Root intent="info">
+				<Notice.Description>{ permissionNotice }</Notice.Description>
+			</Notice.Root>
+		);
+	}
+
 	const description = navigationMenu
 		? sprintf(
 				/* translators: %s: The name of a menu. */
 				__( 'Structure for Navigation Menu: %s' ),
-				( navigationMenu?.title as unknown as string ) ||
-					__( 'Untitled menu' )
+				( navigationMenu?.title as string ) || __( 'Untitled menu' )
 			)
 		: __(
 				'You have not yet created any menus. Displaying a list of your Pages'
@@ -121,7 +143,6 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 	if ( ! showBlockTitle ) {
 		return (
 			<InspectorControls group="list">
-				{ /* @ts-expect-error `title` does not accept null. */ }
 				<PanelBody title={ null }>
 					<NavigationListViewHeader
 						clientId={ clientId }

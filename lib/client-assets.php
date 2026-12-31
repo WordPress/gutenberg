@@ -130,8 +130,8 @@ function gutenberg_register_packages_styles( $styles ) {
 	$components_style->deps[] = 'dashicons';
 	$components_style->deps[] = 'wp-theme';
 
-	// wp-edit-post: add wp-edit-blocks (custom handle not auto-inferred)
-	$styles->query( 'wp-edit-post', 'registered' )->deps[] = 'wp-edit-blocks';
+	// wp-edit-post: add block editor styles for the UI outside the canvas
+	$styles->query( 'wp-edit-post', 'registered' )->deps[] = 'wp-block-library-editor';
 
 	// wp-edit-site: add core WP styles and custom handles
 	$edit_site_style         = $styles->query( 'wp-edit-site', 'registered' );
@@ -345,9 +345,7 @@ function gutenberg_enqueue_stored_styles( $options = array() ) {
 	 * Since the corresponding action hook in Core is removed below,
 	 * this function should still honour any styles stored using the Core Style Engine store.
 	 */
-	if ( class_exists( 'WP_Style_Engine_CSS_Rules_Store' ) ) {
-		$additional_stores = array_merge( $additional_stores, WP_Style_Engine_CSS_Rules_Store::get_stores() );
-	}
+	$additional_stores = array_merge( $additional_stores, WP_Style_Engine_CSS_Rules_Store::get_stores() );
 
 	foreach ( array_keys( $additional_stores ) as $store_name ) {
 		if ( in_array( $store_name, $core_styles_keys, true ) ) {

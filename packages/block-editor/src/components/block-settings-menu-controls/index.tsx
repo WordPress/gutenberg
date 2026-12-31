@@ -3,6 +3,7 @@ import {
 	MenuGroup,
 	__experimentalStyleProvider as StyleProvider,
 } from '@wordpress/components';
+import { Children } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import type { ComponentProps } from 'react';
 import {
@@ -87,8 +88,7 @@ const BlockSettingsMenuControlsSlot = ( {
 		>
 			{ ( fills ) => {
 				if (
-					// @ts-expect-error Compares the negated fill count with 0, true without fills.
-					! fills?.length > 0 &&
+					! Children.count( fills ) &&
 					! showConvertToGroupButton &&
 					! showLockButton
 				) {

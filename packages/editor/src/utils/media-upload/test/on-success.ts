@@ -22,7 +22,7 @@ const receiveEntityRecords = vi.fn();
 describe( 'mediaUploadOnSuccess', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		( dispatch as unknown as Mock ).mockReturnValue( {
+		( dispatch as Mock ).mockReturnValue( {
 			invalidateResolution,
 			receiveEntityRecords,
 			__unstableAcquireStoreLock: vi.fn(),

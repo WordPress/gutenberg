@@ -64,7 +64,7 @@ jobs:
               run: .github/scripts/validate-labeler-config.sh
 
             - name: Use desired version of Node.js
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version: ${{ matrix.node }}
                   package-manager-cache: false
@@ -101,6 +101,9 @@ jobs:
                   npm run --workspace @wordpress/validation-tools check-root-dependencies -- --base "$BASE_SHA"
 
             - name: Lint package-lock.json file
+              # Development releases write wp/next's lockfile with legacy peer resolution, which `npm ls` rejects.
+              env:
+                  GUTENBERG_VALIDATE_PACKAGE_LOCK: ${{ github.ref == 'refs/heads/wp/next' && 'NEVER' || '' }}
               run: npm run lint:lockfile
 
             - name: Validate TypeScript config
@@ -210,7 +213,7 @@ jobs:
                   persist-credentials: false
 
             - name: Use desired version of Node.js
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version-file: '.nvmrc'
                   # No cache restoration: this workflow also runs on push,

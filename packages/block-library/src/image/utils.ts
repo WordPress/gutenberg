@@ -16,8 +16,7 @@ import type { ImageMediaDetails, WindowWithWp } from './types';
  */
 export function getDefaultLinkDestination(): string {
 	switch (
-		( window as unknown as WindowWithWp ).wp?.media?.view?.settings
-			?.defaultProps?.link
+		( window as WindowWithWp ).wp?.media?.view?.settings?.defaultProps?.link
 	) {
 		case 'file':
 			return LINK_DESTINATION_MEDIA;

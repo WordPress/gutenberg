@@ -31,7 +31,12 @@ import type { PermissionResource } from './utils/types';
 import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
 import type { Action, CoreDataThunkArgs } from './private-types';
 import type { State } from './selectors';
-import type { EntityConfig, RestRecord, TransientEditConfig } from './types';
+import type {
+	EntityConfig,
+	RestRecord,
+	TransientEditConfig,
+	GetViewConfigOptions,
+} from './types';
 
 /**
  * Requests authors from the REST API.
@@ -1400,11 +1405,7 @@ export const getEditorAssets =
  *                       full config is requested.
  */
 export const getViewConfig =
-	(
-		kind: string,
-		name: string,
-		options: { fields?: Array< string > | null } = {}
-	) =>
+	( kind: string, name: string, options: GetViewConfigOptions = {} ) =>
 	async ( { dispatch }: CoreDataThunkArgs ) => {
 		const query: Query = { kind, name };
 		const fields = getNormalizedCommaSeparable( options.fields );

@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import PublishButtonLabel from './label';
 import { store as editorStore } from '../../store';
@@ -6,7 +6,7 @@ import type { PostPublishButtonProps, SavedEntity } from './types';
 
 const noop = () => {};
 
-export function PostPublishButton( {
+function PostPublishButton( {
 	forceIsDirty,
 	isOpen,
 	isToggle,
@@ -161,7 +161,6 @@ export function PostPublishButton( {
 		className: 'editor-post-publish-panel__toggle',
 		isBusy: isSaving && isPublished,
 		variant: 'primary' as const,
-		size: 'compact' as const,
 		onClick: createOnClick( onClickToggle ),
 		'aria-haspopup': hasNonPostEntityChanges
 			? ( 'dialog' as const )
@@ -169,13 +168,13 @@ export function PostPublishButton( {
 	};
 	const componentProps = isToggle ? toggleProps : buttonProps;
 	return (
-		<Button
+		<WCButton
 			{ ...componentProps }
 			className={ `${ componentProps.className } editor-post-publish-button__button` }
 			size="compact"
 		>
 			<PublishButtonLabel />
-		</Button>
+		</WCButton>
 	);
 }
 

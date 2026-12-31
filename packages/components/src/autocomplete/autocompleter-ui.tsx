@@ -125,7 +125,7 @@ export function AutocompleterUI( {
 	const [ a11yCompatTarget, setA11yCompatTarget ] =
 		useState< HTMLElement | null >( null );
 	const debouncedSpeak = useDebounce( speak, 500 );
-	const onClickOutside = useEvent( reset );
+	const onInteractOutside = useEvent( reset );
 	const onItemsChange = useEvent( ( nextItems: KeyedOption[] ) => {
 		onChangeOptions( nextItems );
 		debouncedSpeak(
@@ -153,16 +153,20 @@ export function AutocompleterUI( {
 		),
 		useRefEffect( ( node: HTMLElement ) => {
 			const { ownerDocument } = node;
-			const listener = ( event: MouseEvent | TouchEvent ) => {
+			const listener = (
+				event: MouseEvent | TouchEvent | FocusEvent
+			) => {
 				if ( ! node.contains( event.target as Node ) ) {
-					onClickOutside( event );
+					onInteractOutside( event );
 				}
 			};
 			ownerDocument.addEventListener( 'mousedown', listener );
 			ownerDocument.addEventListener( 'touchstart', listener );
+			ownerDocument.addEventListener( 'focusin', listener );
 			return () => {
 				ownerDocument.removeEventListener( 'mousedown', listener );
 				ownerDocument.removeEventListener( 'touchstart', listener );
+				ownerDocument.removeEventListener( 'focusin', listener );
 			};
 		}, [] ),
 	] );

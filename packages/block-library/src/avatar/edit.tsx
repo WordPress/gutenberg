@@ -112,7 +112,6 @@ const AvatarInspectorControls = ( {
 								size: newSize,
 							} )
 						}
-						// @ts-expect-error Bug: `minSize` is an avatar URL key, so it is a string.
 						min={ avatar.minSize }
 						max={ avatar.maxSize }
 						initialPosition={ attributes?.size }
@@ -235,13 +234,9 @@ const ResizableAvatar = ( {
 } ) => {
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
-	const doubledSizedSrc = addQueryArgs(
-		// @ts-expect-error `removeQueryArgs` takes the keys as rest arguments; the array works only because `delete` stringifies it.
-		removeQueryArgs( avatar?.src, [ 's' ] ),
-		{
-			s: attributes?.size * 2,
-		}
-	);
+	const doubledSizedSrc = addQueryArgs( removeQueryArgs( avatar?.src, 's' ), {
+		s: attributes?.size * 2,
+	} );
 	return (
 		<div { ...blockProps }>
 			<AvatarLinkWrapper isLink={ attributes.isLink }>

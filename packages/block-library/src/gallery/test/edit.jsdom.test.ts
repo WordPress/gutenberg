@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createBlock, registerBlockType } from '@wordpress/blocks';
 import type { Block, BlockConfiguration } from '@wordpress/blocks';
@@ -44,8 +44,8 @@ const createGallery = ( attributes = {} ) =>
 		} ),
 	] );
 
-// The Gallery only offers its aspect ratio control when the theme or the
-// defaults provide ratios to choose from.
+// Ratios for the aspect ratio control. Without them only Original is offered,
+// so the control shows only for a saved ratio that isn't offered.
 const ASPECT_RATIO_SETTINGS = {
 	__experimentalFeatures: {
 		dimensions: {
@@ -299,6 +299,77 @@ describe( 'Gallery block', () => {
 		} );
 	} );
 
+	describe( 'Aspect ratio', () => {
+		test( 'shows a saved ratio the theme no longer offers as unavailable', async () => {
+			await setup(
+				createGallery( { aspectRatio: '4/3' } ),
+				ASPECT_RATIO_SETTINGS
+			);
+			await selectBlock( 'Block: Gallery' );
+
+			const aspectRatio = await screen.findByRole( 'combobox', {
+				name: 'Aspect ratio',
+			} );
+			expect( aspectRatio ).toHaveTextContent( '4/3 (unavailable)' );
+			await userEvent.click( aspectRatio );
+			expect(
+				await screen.findByRole( 'option', {
+					name: '4/3 (unavailable)',
+				} )
+			).toHaveAttribute( 'aria-disabled', 'true' );
+			expect(
+				await screen.findByRole( 'option', { name: 'Original' } )
+			).not.toHaveAttribute( 'aria-disabled' );
+		} );
+
+		test( 'keeps the control for a saved ratio when no ratios are offered', async () => {
+			// Without ratios from the theme or the defaults, only Original is
+			// offered.
+			await setup( createGallery( { aspectRatio: '4/3' } ) );
+			await selectBlock( 'Block: Gallery' );
+
+			expect(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( '4/3 (unavailable)' );
+		} );
+
+		test( 'keeps the control for a viewport override to Original when no ratios are offered', async () => {
+			await setup( [
+				createGallery( {
+					aspectRatio: '4/3',
+					layout: { type: 'grid' },
+				} ),
+				createBlock( VIEWPORT_STATE_INITIALIZER ),
+			] );
+			await selectBlock( 'Block: Gallery Grid' );
+
+			const aspectRatio = await screen.findByRole( 'combobox', {
+				name: 'Aspect ratio',
+			} );
+			await userEvent.click( aspectRatio );
+			await userEvent.click(
+				await screen.findByRole( 'option', { name: 'Original' } )
+			);
+
+			// Original is now the only item, but the override can still be
+			// reset to bring back the saved ratio.
+			expect(
+				screen.getByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( 'Original' );
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', {
+					name: 'Aspect ratio, reset to default',
+				} )
+			);
+			expect(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( '4/3 (unavailable)' );
+		} );
+	} );
+
 	describe( 'Layout', () => {
 		test( 'keeps the custom Gallery controls for the default Flex layout', async () => {
 			await setup( createGallery() );
@@ -333,19 +404,40 @@ describe( 'Gallery block', () => {
 			).not.toBeInTheDocument();
 		} );
 
-		test( 'does not show a Settings tab when the Gallery has no viewport-enabled controls', async () => {
+		test( 'sets a mobile caption position on a Grid Gallery and restores the desktop position on reset', async () => {
 			await setup( [
-				createGallery( { layout: { type: 'grid' } } ),
+				createGallery( {
+					layout: { type: 'grid' },
+					captionPosition: 'outside',
+				} ),
 				createBlock( VIEWPORT_STATE_INITIALIZER ),
 			] );
 			await selectBlock( 'Block: Gallery Grid' );
 
+			const captionPosition = await screen.findByRole( 'radiogroup', {
+				name: 'Image caption position',
+			} );
+			const outside = within( captionPosition ).getByRole( 'radio', {
+				name: 'Outside image',
+			} );
+			const overlay = within( captionPosition ).getByRole( 'radio', {
+				name: 'Overlay',
+			} );
+			expect( outside ).toBeChecked();
 			expect(
-				screen.queryByRole( 'tab', { name: 'Settings' } )
-			).not.toBeInTheDocument();
-			expect(
-				screen.queryByLabelText( 'Crop images to fit' )
-			).not.toBeInTheDocument();
+				screen.getByLabelText( 'Crop images to fit' )
+			).not.toBeChecked();
+
+			await userEvent.click( overlay );
+			expect( overlay ).toBeChecked();
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
+			);
+			expect( outside ).toBeChecked();
 		} );
 
 		test( 'offers the aspect ratio for a viewport state in a non-Flex layout', async () => {
@@ -358,15 +450,65 @@ describe( 'Gallery block', () => {
 			);
 			await selectBlock( 'Block: Gallery Grid' );
 
-			// Columns and crop to fit are Flex-only, but the aspect ratio
-			// applies in every layout, so the Grid Gallery has a viewport
-			// setting to show.
+			// Grid's aspect ratio can be set independently at each viewport.
 			expect(
 				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
 			).toBeInTheDocument();
 			expect(
-				screen.queryByLabelText( 'Crop images to fit' )
-			).not.toBeInTheDocument();
+				screen.getByLabelText( 'Crop images to fit' )
+			).not.toBeChecked();
+		} );
+
+		test( 'toggles Grid cropping and resets it to off', async () => {
+			await setup( createGallery( { layout: { type: 'grid' } } ) );
+			await selectBlock( 'Block: Gallery Grid' );
+
+			const crop = await screen.findByLabelText( 'Crop images to fit' );
+			expect( crop ).not.toBeChecked();
+			await userEvent.click( crop );
+			expect( crop ).toBeChecked();
+			expect(
+				screen.getByRole( 'document', { name: 'Block: Gallery Grid' } )
+			).toHaveClass( 'is-cropped' );
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
+			);
+			expect( crop ).not.toBeChecked();
+			expect(
+				screen.getByRole( 'document', { name: 'Block: Gallery Grid' } )
+			).not.toHaveClass( 'is-cropped' );
+		} );
+
+		test( 'sets a mobile crop override on a Grid Gallery and restores the desktop setting on reset', async () => {
+			await setup( [
+				createGallery( {
+					layout: { type: 'grid' },
+					gridImageCrop: true,
+				} ),
+				createBlock( VIEWPORT_STATE_INITIALIZER ),
+			] );
+			await selectBlock( 'Block: Gallery Grid' );
+
+			const crop = await screen.findByLabelText( 'Crop images to fit' );
+			expect( crop ).toBeChecked();
+			await userEvent.click( crop );
+			expect( crop ).not.toBeChecked();
+			// The viewport override does not change the desktop crop class.
+			expect(
+				screen.getByRole( 'document', { name: 'Block: Gallery Grid' } )
+			).toHaveClass( 'is-cropped' );
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
+			);
+			expect( crop ).toBeChecked();
 		} );
 
 		test( 'stores a viewport aspect ratio on the Gallery instead of the images', async () => {
@@ -418,9 +560,10 @@ describe( 'Gallery block', () => {
 			);
 			await selectBlock( 'Block: Gallery Grid' );
 
-			expect(
-				screen.queryByLabelText( 'Crop images to fit' )
-			).not.toBeInTheDocument();
+			const gridCrop = screen.getByLabelText( 'Crop images to fit' );
+			expect( gridCrop ).not.toBeChecked();
+			await userEvent.click( gridCrop );
+			expect( gridCrop ).toBeChecked();
 			expect(
 				screen.queryByRole( 'slider', { name: 'Columns' } )
 			).not.toBeInTheDocument();
@@ -434,8 +577,7 @@ describe( 'Gallery block', () => {
 				} )
 			);
 
-			// Switching layouts only changes the layout attribute. The Gallery's
-			// previous Flex settings are restored when switching back.
+			// Switching layouts restores each layout's own settings.
 			expect(
 				screen.getByRole( 'slider', { name: 'Columns' } )
 			).toHaveValue( '2' );
@@ -448,6 +590,9 @@ describe( 'Gallery block', () => {
 					name: 'Transform to Gallery Grid',
 				} )
 			);
+			expect(
+				screen.getByLabelText( 'Crop images to fit' )
+			).toBeChecked();
 			await userEvent.click(
 				screen.getByRole( 'tab', { name: 'Styles' } )
 			);

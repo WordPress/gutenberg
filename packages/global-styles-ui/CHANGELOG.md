@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the `--wpds-color-foreground-content-neutral-strong` token for the dates in the revisions list ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+
+### Bug Fixes
+
+-   Use the `custom-` prefix for new shadows and text shadows and skip theme slugs when adding custom shadows, text shadows or font sizes ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
+-   Fix a crash in the Typography panel when a theme's font family preset has no `fontFamily` or `name` ([#81075](https://github.com/WordPress/gutenberg/pull/81075)).
+-   Keep custom presets, such as colors, fonts, font sizes and shadows, when applying a style variation, color palette or typeset ([#85185](https://github.com/WordPress/gutenberg/pull/85185)).
+
+## 2.4.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
+-   Show the color dots of the style previews in forced colors mode, so each style variation can be told apart ([#88130](https://github.com/WordPress/gutenberg/pull/88130)).
+-   Style variation cards can be chosen with Space as well as Enter ([#88595](https://github.com/WordPress/gutenberg/pull/88595)).
+
 ## 2.3.0 (2026-12-02)
 
 ### Enhancements

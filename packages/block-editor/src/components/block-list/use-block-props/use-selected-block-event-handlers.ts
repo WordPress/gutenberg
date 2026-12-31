@@ -243,8 +243,7 @@ export function useEventHandlers( {
 					// A shallow clone of an element is an element.
 					const backClone = backNode.cloneNode() as HTMLElement;
 					backClone.style.display = 'none';
-					// @ts-expect-error Bug: assigning `null` sets the id to the string `null`.
-					backNode.id = null;
+					backNode.removeAttribute( 'id' );
 					backNode.after( backClone );
 					backNode.dataset.dragPile = 'true';
 					restoreBackNode = () => {
@@ -419,8 +418,7 @@ export function useEventHandlers( {
 				// A clone of an element is an element.
 				const clone = node.cloneNode() as HTMLElement;
 				clone.style.display = 'none';
-				// @ts-expect-error Bug: this sets the ID to `"null"`, not removes it.
-				node.id = null;
+				node.removeAttribute( 'id' );
 				node.after( clone );
 
 				let _scale = 1;

@@ -1,9 +1,5 @@
 import clsx from 'clsx';
-import type {
-	BlockDeprecation,
-	BlockSaveProps,
-	BlockSupports,
-} from '@wordpress/blocks';
+import type { BlockDeprecation, BlockSaveProps } from '@wordpress/blocks';
 import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
 import type { ButtonsAttributes, ButtonsDeprecatedAttributes } from './types';
 
@@ -57,7 +53,7 @@ const deprecated: BlockDeprecation< ButtonsAttributes >[] = [
 					blockGap: true,
 				},
 			},
-		} as BlockSupports,
+		},
 		isEligible: ( {
 			contentJustification,
 			orientation,
@@ -82,12 +78,12 @@ const deprecated: BlockDeprecation< ButtonsAttributes >[] = [
 			);
 		},
 	},
-	// @ts-expect-error Deprecation omits `attributes`.
 	{
+		attributes: {},
 		supports: {
 			align: [ 'center', 'left', 'right' ],
 			anchor: true,
-		} as BlockSupports,
+		},
 		save() {
 			return (
 				<div>

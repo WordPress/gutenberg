@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use the design system focus ring for the crop area and crop handles in the image editor canvas ([#85545](https://github.com/WordPress/gutenberg/pull/85545)).
+
+### Internal
+
+-   Remove unused internal re-exports ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
+
+## 0.3.0 (2026-12-16)
+
+### New Features
+
+-   Add `allowRotation`, `allowFlip` and `minCropSize` options to `useImageEditor`, for an editor that only crops ([#88327](https://github.com/WordPress/gutenberg/pull/88327)).
+
 ## 0.2.0 (2026-12-02)
 
 ### New Features

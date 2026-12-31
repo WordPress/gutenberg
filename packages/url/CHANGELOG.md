@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.4.0 (2026-12-16)
+
 ### Enhancements
 
 -   `getAuthority`, `getFilename`, `getFragment`, `getPath`, `getProtocol`, `getQueryString`: Type the return value as `string | undefined` instead of `string | void`. `getFilename` also accepts an `undefined` URL ([#87875](https://github.com/WordPress/gutenberg/pull/87875)).
@@ -9,6 +11,8 @@
 ### Bug Fixes
 
 -   `prependHTTP`, `prependHTTPS`: Don't prepend a protocol to a URL whose scheme contains digits, `+` or `-`, such as `chrome-extension://` or `web+demo://` ([#85515](https://github.com/WordPress/gutenberg/pull/85515)).
+-   Preserve `?` and `/` inside URL fragments when validating and extracting them, including scroll-to-text fragments ([#84336](https://github.com/WordPress/gutenberg/pull/84336)).
+-   `getQueryArgs`: Don't throw when a key is used both as a plain value and with brackets, such as `a=1&a[b]=2`. The later key wins, as in PHP. This also fixes `getQueryArg`, `hasQueryArg`, `addQueryArgs` and `removeQueryArgs` ([#88499](https://github.com/WordPress/gutenberg/pull/88499)).
 
 ## 5.3.0 (2026-12-02)
 

@@ -110,7 +110,7 @@ export function installPluginViaWpUpdates(
 	trigger?: Element | null
 ): Promise< WpUpdatesInstallOutcome > {
 	return new Promise( ( resolve, reject ) => {
-		const w = window as unknown as WpUpdatesGlobal;
+		const w = window as WpUpdatesGlobal;
 		const jq = w.jQuery;
 		const updates = w.wp?.updates;
 		if ( ! jq || ! updates?.installPlugin ) {

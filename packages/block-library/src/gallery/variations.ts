@@ -1,7 +1,8 @@
 import { __ } from '@wordpress/i18n';
-import { gallery, grid } from '@wordpress/icons';
+import { gallery } from '@wordpress/icons';
 import type { BlockVariation } from '@wordpress/blocks';
 import { ATTACHED_MEDIA } from './dynamic-source';
+import { galleryGridIcon } from './icons';
 import { isGalleryFlexLayout } from './shared';
 
 const variations: BlockVariation[] = [
@@ -46,7 +47,7 @@ const variations: BlockVariation[] = [
 		name: 'gallery-grid',
 		title: __( 'Gallery Grid' ),
 		description: __( 'Arrange images in a grid.' ),
-		icon: grid,
+		icon: galleryGridIcon,
 		attributes: {
 			layout: {
 				type: 'grid',

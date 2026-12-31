@@ -91,9 +91,31 @@ function capitalize( str: string ) {
 }
 
 /**
+ * WordPress query vars that make a site root URL load content other than the
+ * homepage, such as a single post, page or archive.
+ */
+const NON_HOMEPAGE_QUERY_VARS = [
+	'p',
+	'page_id',
+	'attachment_id',
+	'post_type',
+	'name',
+	'pagename',
+	'cat',
+	'tag',
+	'author',
+	's',
+];
+
+/**
  * Check if a URL points to the site homepage.
  * Handles protocol (http/https) and trailing slash variations.
  * Does not match subdomains unless they are the site URL.
+ *
+ * A URL at the site root is not the homepage if its query string makes
+ * WordPress load other content, e.g. the plain permalink `/?page_id=123` that
+ * a draft page uses. Other query strings and fragments, such as `/?lang=fr`
+ * or `/#top`, still count as the homepage.
  *
  * @param url     The URL to check
  * @param homeUrl The WordPress site URL
@@ -119,7 +141,14 @@ export function isHomepage( url?: string | null, homeUrl?: string ) {
 		const urlPath = urlParsed.pathname.replace( /\/$/, '' );
 		const homePath = homeParsed.pathname.replace( /\/$/, '' );
 
-		return urlPath === homePath;
+		if ( urlPath !== homePath ) {
+			return false;
+		}
+
+		// Plain permalinks such as `/?page_id=123` share the site root's path.
+		return ! NON_HOMEPAGE_QUERY_VARS.some( ( queryVar ) =>
+			urlParsed.searchParams.has( queryVar )
+		);
 	} catch {
 		return false;
 	}

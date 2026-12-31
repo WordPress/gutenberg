@@ -19,7 +19,7 @@ import {
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -246,8 +246,6 @@ function PostListView( {
 	// Fetching it again after a change updates the counts only: the user's
 	// view lives in preferences, which this does not touch.
 	const refreshViewCounts = useCallback( () => {
-		// @ts-expect-error `getViewConfig` is private, so it is missing from the
-		// selector names `invalidateResolution` accepts.
 		invalidateResolution( 'getViewConfig', [ 'postType', postType ] );
 	}, [ invalidateResolution, postType ] );
 
@@ -354,7 +352,7 @@ function PostListView( {
 				labels?.add_new_item &&
 				canCreateRecord &&
 				postType !== 'attachment' && (
-					<Button
+					<WCButton
 						variant="primary"
 						onClick={ () => {
 							navigate( {
@@ -364,7 +362,7 @@ function PostListView( {
 						size="compact"
 					>
 						{ labels.add_new_item }
-					</Button>
+					</WCButton>
 				)
 			}
 			hasPadding={ false }
