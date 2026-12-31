@@ -36,7 +36,7 @@
 -   Navigation: Lower the specificity of the click-to-open submenu toggle's reset styles, so custom CSS can change its background, border and font styles ([#88393](https://github.com/WordPress/gutenberg/pull/88393)).
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
 -   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
--   Gallery: Keep the width and height of the original image blocks when previewing the transform from Image to Gallery.([#89170](https://github.com/WordPress/gutenberg/pull/89170)).
+-   Gallery: Keep the width and height of the original image blocks when previewing the transform from Image to Gallery ([#89170](https://github.com/WordPress/gutenberg/pull/89170)).
 -   Tabs: Save the default tab as an `isDefault` attribute on its Tab Panel instead of the Tabs block's `activeTabIndex`, so it stays on the same tab panel when tab panels are moved, duplicated or deleted ([#87156](https://github.com/WordPress/gutenberg/pull/87156)).
 -   Image: Make lightbox arrow keys, navigation icons, and swipe direction work in RTL languages ([#89163](https://github.com/WordPress/gutenberg/pull/89163)).
 -   Navigation: Prevent a fatal error when a typography value in the block's `style` attribute, such as `fontStyle`, is not a string ([#89184](https://github.com/WordPress/gutenberg/pull/89184)).
