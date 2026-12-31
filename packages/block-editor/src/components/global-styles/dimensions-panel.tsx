@@ -19,6 +19,7 @@ import SpacingSizesControl from '../spacing-sizes-control';
 import DimensionControl from '../dimension-control';
 import ChildLayoutControl from '../child-layout-control';
 import AspectRatioTool from '../dimensions-tool/aspect-ratio-tool';
+import { isExplicitAspectRatio } from '../../hooks/dimensions';
 import { cleanEmptyObject } from '../../hooks/utils';
 import { setImmutably } from '../../utils/object';
 import {
@@ -44,6 +45,21 @@ type SpacingValues = ComponentProps< typeof SpacingSizesControl >[ 'values' ];
 type SpacingSides = ComponentProps< typeof SpacingSizesControl >[ 'sides' ];
 
 const AXIAL_SIDES = [ 'horizontal', 'vertical' ];
+
+/**
+ * Removes an aspect ratio that would conflict with a height.
+ *
+ * "Original" (`auto`) doesn't conflict, and removing it would let in a ratio
+ * from Global Styles.
+ *
+ * @param value The style value.
+ * @return The style value without an explicit aspect ratio.
+ */
+function clearExplicitAspectRatio( value: PanelStyle ): PanelStyle {
+	return isExplicitAspectRatio( value?.dimensions?.aspectRatio )
+		? setImmutably( value, [ 'dimensions', 'aspectRatio' ], undefined )
+		: value;
+}
 
 export function useHasDimensionsPanel(
 	settings: StyleSettings | undefined,
@@ -645,13 +661,7 @@ export default function DimensionsPanel( {
 			newValue
 		);
 		// Apply min-height, while removing any applied aspect ratio.
-		onChange(
-			setImmutably(
-				tempValue,
-				[ 'dimensions', 'aspectRatio' ],
-				undefined
-			)
-		);
+		onChange( clearExplicitAspectRatio( tempValue ) );
 	};
 	const resetMinHeightValue = () => {
 		setMinHeightValue( undefined );
@@ -674,13 +684,7 @@ export default function DimensionsPanel( {
 			newValue
 		);
 		// Apply height, while removing any applied aspect ratio.
-		onChange(
-			setImmutably(
-				tempValue,
-				[ 'dimensions', 'aspectRatio' ],
-				undefined
-			)
-		);
+		onChange( clearExplicitAspectRatio( tempValue ) );
 	};
 	const resetHeightValue = () => {
 		setHeightValue( undefined );

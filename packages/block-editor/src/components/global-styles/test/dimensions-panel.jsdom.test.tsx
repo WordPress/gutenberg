@@ -858,6 +858,40 @@ describe( 'DimensionsPanel — per-control placeholder pattern', () => {
 			expect( lastCall?.dimensions?.minHeight ).toBeDefined();
 			expect( lastCall?.dimensions?.width ).toBeUndefined();
 		} );
+
+		it.each( [
+			{
+				name: 'clears an explicit',
+				aspectRatio: '16/9',
+				expected: undefined,
+			},
+			{
+				name: 'keeps the "Original"',
+				aspectRatio: 'auto',
+				expected: 'auto',
+			},
+		] )(
+			'$name aspect ratio when a minHeight is set',
+			async ( { aspectRatio, expected } ) => {
+				const user = userEvent.setup();
+				const onChange = vi.fn();
+
+				renderPanel( {
+					value: { dimensions: { aspectRatio } },
+					inheritedValue: {},
+					settings: settingsWithDimensions,
+					onChange,
+				} );
+				await user.type(
+					getDimensionInput( /minimum height/i )!,
+					'500'
+				);
+
+				const { dimensions } = onChange.mock.lastCall![ 0 ];
+				expect( dimensions.minHeight ).toBeDefined();
+				expect( dimensions.aspectRatio ).toBe( expected );
+			}
+		);
 	} );
 
 	describe( 'aspectRatio (select control archetype)', () => {

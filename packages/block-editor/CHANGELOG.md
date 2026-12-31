@@ -32,7 +32,7 @@
 -   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
 -   Background image control: Fix an error when another block is selected while a background image is uploading ([#89121](https://github.com/WordPress/gutenberg/pull/89121)).
 -   Background: Don't add `has-background` to the wrapper of a block that skips background gradient serialization when migrating a legacy gradient ([#87225](https://github.com/WordPress/gutenberg/pull/87225)).
--   `getDimensionsClassesAndStyles`: Only return the `has-aspect-ratio` class for an explicit aspect ratio, matching the dimensions support, so `auto` is no longer treated as a set ratio ([#68568](https://github.com/WordPress/gutenberg/pull/68568)).
+-   Dimensions panel: Keep the "Original" aspect ratio when a minimum height or height is set ([#68568](https://github.com/WordPress/gutenberg/pull/68568)).
 -   Viewport styles: Keep the proportions of a lazy loaded image when the aspect ratio is "Original" (`auto`) ([#68568](https://github.com/WordPress/gutenberg/pull/68568)).
 
 ### Internal

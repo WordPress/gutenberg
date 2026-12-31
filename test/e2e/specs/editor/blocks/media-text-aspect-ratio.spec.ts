@@ -241,6 +241,44 @@ test.describe( 'Media & Text aspect ratio', () => {
 		await expect( aspectRatio ).toHaveText( /16:9/ );
 	} );
 
+	test( 'does not crop a legacy block when its minimum height is set', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await setGlobalStylesAspectRatio( requestUtils );
+		await admin.createNewPost();
+		await editor.setContent( LEGACY_BLOCK );
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Media & Text',
+			} )
+		);
+		await editor.openDocumentSettingsSidebar();
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settings.getByRole( 'tab', { name: 'Styles' } ).click();
+		await settings
+			.getByRole( 'button', { name: 'Dimensions options' } )
+			.click();
+		await page
+			.getByRole( 'menuitemcheckbox', { name: 'Minimum height, show' } )
+			.click();
+		await page.keyboard.press( 'Escape' );
+		await settings
+			.getByRole( 'spinbutton', { name: 'Minimum height' } )
+			.fill( '300' );
+
+		await expect
+			.poll( editor.getEditedPostContent )
+			.toContain( 'min-height:300px' );
+		expect( await computedStyles( editor.canvas, 'legacy' ) ).toMatchObject(
+			{ aspectRatio: 'auto', objectFit: 'fill' }
+		);
+	} );
+
 	test.describe( 'front end', () => {
 		test( 'crops media when the ratio is set on the block', async ( {
 			page,
