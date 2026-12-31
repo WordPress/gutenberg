@@ -28,7 +28,7 @@
 		"access": "public"
 	},
 	"scripts": {
-		"setup": "node ./setup-skills.mjs",
-		"validate": "node ./validate-skills.mjs"
+		"setup": "node ./setup-skills.mts",
+		"validate": "node ./validate-skills.mts"
 	}
 }

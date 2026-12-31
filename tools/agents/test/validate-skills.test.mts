@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
-import { validateSkill, validateSkills } from '../validate-skills.mjs';
+import { validateSkill, validateSkills } from '../validate-skills.mts';
 
 const VALID_SOURCE = `---
 name: testing

@@ -13,12 +13,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { setupSkills } from '../setup-skills.mjs';
+import { setupSkills } from '../setup-skills.mts';
 
 const execFileAsync = promisify( execFile );
 const setupScriptSource = path.join(
 	path.dirname( fileURLToPath( import.meta.url ) ),
-	'../setup-skills.mjs'
+	'../setup-skills.mts'
 );
 const temporaryRoots = [];
 
@@ -46,7 +46,7 @@ async function createRepository( skillNames = [ 'testing' ] ) {
 }
 
 function getSetupScript( repositoryRoot ) {
-	return path.join( repositoryRoot, 'tools/agents/setup-skills.mjs' );
+	return path.join( repositoryRoot, 'tools/agents/setup-skills.mts' );
 }
 
 async function createSkill( repositoryRoot, skillName ) {
