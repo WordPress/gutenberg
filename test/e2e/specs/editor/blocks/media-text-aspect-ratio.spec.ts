@@ -3,6 +3,8 @@ import type { FrameLocator, Page } from '@playwright/test';
 import {
 	test,
 	expect,
+	type Admin,
+	type Editor,
 	type RequestUtils,
 } from '@wordpress/e2e-test-utils-playwright';
 
@@ -14,7 +16,7 @@ const TEST_IMAGE_PATH = path.join(
 	'1024x768_e2e_test_image_size.jpeg'
 );
 
-// Markup as saved before the aspect ratio support, without the flag or the
+// Markup as saved before the aspect ratio support, without the
 // `is-aspect-ratio-aware` class.
 const LEGACY_BLOCK = `<!-- wp:media-text {"mediaType":"image"} -->
 <div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><img src="${ IMAGE_SRC }" alt="legacy"/></figure><div class="wp-block-media-text__content"><!-- wp:paragraph -->
@@ -38,7 +40,10 @@ const VARIATION_BLOCK = `<!-- wp:media-text {"mediaType":"image","className":"is
 <!-- /wp:media-text -->`;
 
 // Sets a ratio for the Media & Text block type in Global Styles.
-async function setGlobalStylesAspectRatio( requestUtils: RequestUtils ) {
+async function setGlobalStylesAspectRatio(
+	requestUtils: RequestUtils,
+	aspectRatio = '16/9'
+) {
 	const stylesPostId = await requestUtils.getCurrentThemeGlobalStylesPostId();
 	await requestUtils.rest( {
 		method: 'POST',
@@ -48,7 +53,7 @@ async function setGlobalStylesAspectRatio( requestUtils: RequestUtils ) {
 			styles: {
 				blocks: {
 					'core/media-text': {
-						dimensions: { aspectRatio: '16/9' },
+						dimensions: { aspectRatio },
 					},
 				},
 			},
@@ -66,6 +71,45 @@ async function computedStyles( page: Page | FrameLocator, alt: string ) {
 			boxRatio: rect.width / rect.height,
 		};
 	} );
+}
+
+// Publishes five blocks, as WordPress only lazy loads images after the first
+// few, and opens the post. The last image is `image-5`.
+async function visitPostWithLazyImage(
+	{
+		admin,
+		editor,
+		page,
+		requestUtils,
+	}: {
+		admin: Admin;
+		editor: Editor;
+		page: Page;
+		requestUtils: RequestUtils;
+	},
+	style?: object
+) {
+	const media = await requestUtils.uploadMedia( TEST_IMAGE_PATH );
+	await admin.createNewPost();
+	for ( let i = 1; i <= 5; i++ ) {
+		await editor.insertBlock( {
+			name: 'core/media-text',
+			attributes: {
+				mediaType: 'image',
+				mediaId: media.id,
+				mediaUrl: media.source_url,
+				mediaAlt: `image-${ i }`,
+				...( style && { style } ),
+			},
+		} );
+	}
+	const postId = await editor.publishPost();
+	await page.goto( `/?p=${ postId }` );
+
+	const image = page.getByRole( 'img', { name: 'image-5' } );
+	await image.scrollIntoViewIfNeeded();
+	await expect( image ).toHaveAttribute( 'loading', 'lazy' );
+	await expect( image ).toHaveAttribute( 'sizes', /^auto/ );
 }
 
 test.describe( 'Media & Text aspect ratio', () => {
@@ -99,71 +143,10 @@ test.describe( 'Media & Text aspect ratio', () => {
 				'<figure class="wp-block-media-text__media">'
 			);
 			expect( content ).not.toContain( 'is-aspect-ratio-aware' );
-			// The only difference is the flag recorded in the block comment.
-			expect( content ).toContain( '"isAspectRatioAware":false' );
-		} );
-
-		test( 'marks newly inserted blocks as aspect ratio aware', async ( {
-			admin,
-			editor,
-		} ) => {
-			await admin.createNewPost();
-			await editor.insertBlock( {
-				name: 'core/media-text',
-				attributes: { mediaType: 'image', mediaUrl: IMAGE_SRC },
-			} );
-
-			const content = await editor.getEditedPostContent();
-
+			// The only difference is the ratio recorded in the block comment.
 			expect( content ).toContain(
-				'<figure class="wp-block-media-text__media is-aspect-ratio-aware">'
+				'"style":{"dimensions":{"aspectRatio":"auto"}}'
 			);
-			// Equal to the default, so it is not written to the block comment.
-			expect( content ).not.toContain( 'isAspectRatioAware' );
-		} );
-
-		test( 'marks a legacy block aware once it is given an aspect ratio', async ( {
-			admin,
-			editor,
-			page,
-		} ) => {
-			await admin.createNewPost();
-			await editor.setContent( LEGACY_BLOCK );
-
-			await page.evaluate( () => {
-				const { select, dispatch } = ( window as any ).wp.data;
-				const [ block ] = select( 'core/block-editor' ).getBlocks();
-				dispatch( 'core/block-editor' ).updateBlockAttributes(
-					block.clientId,
-					{ style: { dimensions: { aspectRatio: '16/9' } } }
-				);
-			} );
-
-			const content = await editor.getEditedPostContent();
-
-			// The ratio must never be applied without the paired object-fit.
-			expect( content ).toContain( 'aspect-ratio:16/9' );
-			expect( content ).toContain( 'is-aspect-ratio-aware' );
-		} );
-
-		test( 'pairs the class with an aspect ratio set on the block', async ( {
-			admin,
-			editor,
-		} ) => {
-			await admin.createNewPost();
-			await editor.insertBlock( {
-				name: 'core/media-text',
-				attributes: {
-					mediaType: 'image',
-					mediaUrl: IMAGE_SRC,
-					style: { dimensions: { aspectRatio: '16/9' } },
-				},
-			} );
-
-			const content = await editor.getEditedPostContent();
-
-			expect( content ).toContain( 'is-aspect-ratio-aware' );
-			expect( content ).toContain( 'aspect-ratio:16/9' );
 		} );
 
 		test( 'hides the focal point when no ratio applies', async ( {
@@ -227,6 +210,35 @@ test.describe( 'Media & Text aspect ratio', () => {
 			expect( content ).toContain( 'object-position:25% 75%' );
 			expect( content ).not.toContain( 'aspect-ratio:' );
 		} );
+	} );
+
+	test( 'does not show a Global Styles ratio on a legacy block', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await setGlobalStylesAspectRatio( requestUtils );
+		await admin.createNewPost();
+		await editor.setContent( `${ LEGACY_BLOCK }\n\n${ CURRENT_BLOCK }` );
+		await editor.openDocumentSettingsSidebar();
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		const aspectRatio = settings.getByRole( 'combobox', {
+			name: 'Aspect ratio',
+		} );
+		const blocks = editor.canvas.getByRole( 'document', {
+			name: 'Block: Media & Text',
+		} );
+
+		await editor.selectBlocks( blocks.first() );
+		await settings.getByRole( 'tab', { name: 'Styles' } ).click();
+		await expect( aspectRatio ).toHaveText( 'Original' );
+
+		await editor.selectBlocks( blocks.last() );
+		await settings.getByRole( 'tab', { name: 'Styles' } ).click();
+		await expect( aspectRatio ).toHaveText( /16:9/ );
 	} );
 
 	test.describe( 'front end', () => {
@@ -314,32 +326,53 @@ test.describe( 'Media & Text aspect ratio', () => {
 			page,
 			requestUtils,
 		} ) => {
-			const media = await requestUtils.uploadMedia( TEST_IMAGE_PATH );
-
-			await admin.createNewPost();
-			// WordPress only lazy loads images after the first few.
-			for ( let i = 1; i <= 5; i++ ) {
-				await editor.insertBlock( {
-					name: 'core/media-text',
-					attributes: {
-						mediaType: 'image',
-						mediaId: media.id,
-						mediaUrl: media.source_url,
-						mediaAlt: `image-${ i }`,
-						style: ORIGINAL_STYLE,
-					},
-				} );
-			}
-			const postId = await editor.publishPost();
-			await page.goto( `/?p=${ postId }` );
-
-			const image = page.getByRole( 'img', { name: 'image-5' } );
-			await image.scrollIntoViewIfNeeded();
-			await expect( image ).toHaveAttribute( 'loading', 'lazy' );
-			await expect( image ).toHaveAttribute( 'sizes', /^auto/ );
+			await visitPostWithLazyImage(
+				{ admin, editor, page, requestUtils },
+				ORIGINAL_STYLE
+			);
 
 			const { boxRatio } = await computedStyles( page, 'image-5' );
 			expect( boxRatio ).toBeCloseTo( 1024 / 768, 1 );
+		} );
+
+		test( 'keeps the proportions of a lazy loaded image when set in Global Styles', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			await setGlobalStylesAspectRatio( requestUtils, 'auto' );
+			await visitPostWithLazyImage( {
+				admin,
+				editor,
+				page,
+				requestUtils,
+			} );
+
+			const { boxRatio } = await computedStyles( page, 'image-5' );
+			expect( boxRatio ).toBeCloseTo( 1024 / 768, 1 );
+		} );
+
+		test( 'keeps the proportions of a lazy loaded image when set for mobile only', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			await visitPostWithLazyImage(
+				{ admin, editor, page, requestUtils },
+				{
+					dimensions: { aspectRatio: '16/9' },
+					'@mobile': ORIGINAL_STYLE,
+				}
+			);
+
+			const desktop = await computedStyles( page, 'image-5' );
+			expect( desktop.boxRatio ).toBeCloseTo( 16 / 9, 1 );
+
+			await page.setViewportSize( { width: 375, height: 800 } );
+			const mobile = await computedStyles( page, 'image-5' );
+			expect( mobile.boxRatio ).toBeCloseTo( 1024 / 768, 1 );
 		} );
 
 		test( 'overrides a Global Styles ratio on a featured image', async ( {
@@ -402,12 +435,13 @@ test.describe( 'Media & Text aspect ratio', () => {
 			} );
 		} );
 
-		test( 'keeps a ratio set for mobile only', async ( {
+		test( 'overrides a Global Styles ratio next to a ratio set for mobile only', async ( {
 			admin,
 			editor,
 			page,
 			requestUtils,
 		} ) => {
+			await setGlobalStylesAspectRatio( requestUtils );
 			const media = await requestUtils.uploadMedia( TEST_IMAGE_PATH );
 
 			await admin.createNewPost();
@@ -424,6 +458,19 @@ test.describe( 'Media & Text aspect ratio', () => {
 					},
 				},
 			} );
+			// The editor and the front end generate this CSS separately.
+			await expect
+				.poll(
+					async () =>
+						(
+							await computedStyles(
+								editor.canvas,
+								'mobile-ratio'
+							)
+						).boxRatio
+				)
+				.toBeCloseTo( 1024 / 768, 1 );
+
 			const postId = await editor.publishPost();
 			await page.goto( `/?p=${ postId }` );
 

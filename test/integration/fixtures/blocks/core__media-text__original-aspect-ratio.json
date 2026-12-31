@@ -10,7 +10,6 @@
 			"mediaType": "image",
 			"mediaWidth": 50,
 			"isStackedOnMobile": true,
-			"isAspectRatioAware": true,
 			"useFeaturedImage": false,
 			"style": {
 				"dimensions": {

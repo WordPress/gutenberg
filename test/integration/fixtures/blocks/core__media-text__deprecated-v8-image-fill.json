@@ -16,7 +16,11 @@
 				"y": 0.84
 			},
 			"useFeaturedImage": false,
-			"isAspectRatioAware": false
+			"style": {
+				"dimensions": {
+					"aspectRatio": "auto"
+				}
+			}
 		},
 		"innerBlocks": [
 			{

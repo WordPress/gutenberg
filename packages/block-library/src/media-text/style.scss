@@ -96,6 +96,14 @@
 		object-fit: cover;
 	}
 
+	// "Original" on a block with a ratio for one viewport only. The class above
+	// also lets in a ratio from Global Styles, which this keeps off. `revert-layer`
+	// is used as `auto` would discard the ratio the browser takes from the image's
+	// `width` and `height`. The low specificity lets the viewport's ratio win.
+	:where(&.has-original-aspect-ratio) :where(img, video) {
+		aspect-ratio: revert-layer !important;
+	}
+
 	// Show the whole video in full screen, as browsers do by default.
 	&.is-aspect-ratio-aware video:fullscreen {
 		object-fit: contain;

@@ -15,7 +15,11 @@
 				"x": "0.56",
 				"y": "0.57"
 			},
-			"isAspectRatioAware": false
+			"style": {
+				"dimensions": {
+					"aspectRatio": "auto"
+				}
+			}
 		},
 		"innerBlocks": [
 			{

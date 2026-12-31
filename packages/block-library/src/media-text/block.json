@@ -81,10 +81,6 @@
 			"type": "boolean",
 			"default": true
 		},
-		"isAspectRatioAware": {
-			"type": "boolean",
-			"default": true
-		},
 		"verticalAlignment": {
 			"type": "string"
 		},

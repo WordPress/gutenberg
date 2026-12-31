@@ -30,7 +30,6 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `mediaWidth` | `number` | `50` | — |
 | `mediaSizeSlug` | `string` | — | — |
 | `isStackedOnMobile` | `boolean` | `true` | — |
-| `isAspectRatioAware` | `boolean` | `true` | — |
 | `verticalAlignment` | `string` | — | — |
 | `imageFill` | `boolean` | — | — |
 | `focalPoint` | `object` | — | — |

@@ -22,7 +22,6 @@ export interface MediaTextAttributes extends Record< string, unknown > {
 	mediaWidth: number;
 	mediaSizeSlug?: string;
 	isStackedOnMobile: boolean;
-	isAspectRatioAware?: boolean;
 	verticalAlignment?:
 		'top' | 'center' | 'bottom' | 'stretch' | 'space-between';
 	className?: string;

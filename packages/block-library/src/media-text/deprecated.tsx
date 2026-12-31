@@ -76,14 +76,20 @@ const migrateDefaultAlign = ( attributes: MediaTextDeprecatedAttributes ) => {
 	};
 };
 
-// Blocks saved before the aspect ratio support have no `is-aspect-ratio-aware`
-// class. The current version defaults `isAspectRatioAware` to `true`, so this
-// sets it to `false` explicitly, keeping their markup valid when reloaded.
-const migrateAspectRatioAware = (
+// Blocks saved before the aspect ratio support show their media in its own
+// proportions. "Original" keeps it that way, so a ratio from Global Styles
+// neither crops their media nor shows in the inspector.
+const migrateOriginalAspectRatio = (
 	attributes: MediaTextDeprecatedAttributes
 ) => ( {
 	...attributes,
-	isAspectRatioAware: false,
+	style: {
+		...attributes.style,
+		dimensions: {
+			...attributes.style?.dimensions,
+			aspectRatio: 'auto',
+		},
+	},
 } );
 
 const v0Attributes = {
@@ -376,10 +382,6 @@ const v8Attributes = {
 		type: 'boolean',
 		default: false,
 	},
-	isAspectRatioAware: {
-		type: 'boolean',
-		default: false,
-	},
 };
 
 const v8Supports = {
@@ -444,10 +446,7 @@ const v8Supports = {
 	allowedBlocks: true,
 };
 
-// Version before the media wrapper got the `is-aspect-ratio-aware` class. The
-// current version defaults `isAspectRatioAware` to `true`. Blocks saved before
-// then keep it off, so their markup is left as it is and their media keeps the
-// default `object-fit`.
+// Version before the media wrapper got the `is-aspect-ratio-aware` class.
 const v8 = {
 	attributes: v8Attributes,
 	supports: v8Supports,
@@ -554,6 +553,7 @@ const v8 = {
 			</div>
 		);
 	},
+	migrate: migrateOriginalAspectRatio,
 };
 
 // Version with 'none' as the default alignment.
@@ -668,7 +668,7 @@ const v7 = {
 			</div>
 		);
 	},
-	migrate: migrateAspectRatioAware,
+	migrate: migrateOriginalAspectRatio,
 };
 
 // Version with wide as the default alignment.
@@ -782,7 +782,7 @@ const v6 = {
 			</div>
 		);
 	},
-	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
+	migrate: compose( migrateDefaultAlign, migrateOriginalAspectRatio ),
 	isEligible(
 		attributes: MediaTextDeprecatedAttributes,
 		_innerBlocks: Block[],
@@ -922,7 +922,7 @@ const v5 = {
 			</div>
 		);
 	},
-	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
+	migrate: compose( migrateDefaultAlign, migrateOriginalAspectRatio ),
 };
 
 // Version with CSS grid
@@ -1020,7 +1020,7 @@ const v4 = {
 			</div>
 		);
 	},
-	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
+	migrate: compose( migrateDefaultAlign, migrateOriginalAspectRatio ),
 };
 
 // Version with ad-hoc color attributes
@@ -1081,7 +1081,7 @@ const v3 = {
 	migrate: compose(
 		migrateCustomColors,
 		migrateDefaultAlign,
-		migrateAspectRatioAware
+		migrateOriginalAspectRatio
 	),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
@@ -1209,7 +1209,7 @@ const v2 = {
 	migrate: compose(
 		migrateCustomColors,
 		migrateDefaultAlign,
-		migrateAspectRatioAware
+		migrateOriginalAspectRatio
 	),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
@@ -1303,7 +1303,7 @@ const v1 = {
 			attribute: 'src',
 		},
 	},
-	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
+	migrate: compose( migrateDefaultAlign, migrateOriginalAspectRatio ),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,

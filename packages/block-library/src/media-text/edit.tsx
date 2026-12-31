@@ -32,7 +32,7 @@ import { getFilename } from '@wordpress/url';
 import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	getMediaAspectRatioProps,
-	isMediaAspectRatioAware as getIsMediaAspectRatioAware,
+	getMediaAspectRatioSupport,
 } from './aspect-ratio';
 import MediaContainer from './media-container';
 import {
@@ -234,24 +234,20 @@ function MediaTextEdit( {
 	// off, so whichever was set last applies.
 	const hasAspectRatio = !! dimensionsProps.className;
 	const isImageFill = !! imageFill && ! hasAspectRatio;
-	// A ratio from Global Styles only reaches media marked aspect ratio aware,
-	// so the focal point is kept on that media too, ready for when it applies.
-	const isMediaAspectRatioAware = getIsMediaAspectRatioAware( attributes );
+	const aspectRatioSupport = getMediaAspectRatioSupport( attributes );
 	// Global Styles can set a ratio for the block type or for a style variation
 	// applied to the block. Only then is the media cropped without a ratio on
 	// the block, so only then does the focal point picker apply. The picker is
 	// in the inspector, so the cascade is only resolved for the selected block.
 	const { value: inheritedStyle } = useResolvedStyle(
-		isSelected && isMediaAspectRatioAware && ! hasAspectRatio ? name : null,
+		isSelected && aspectRatioSupport.canInherit ? name : null,
 		className
 	);
 	const inheritedAspectRatio = inheritedStyle?.dimensions?.aspectRatio;
 	const hasInheritedAspectRatio =
 		!! inheritedAspectRatio &&
 		`${ inheritedAspectRatio }`.trim().toLowerCase() !== 'auto';
-	const isMediaCropped =
-		hasAspectRatio ||
-		( isMediaAspectRatioAware && hasInheritedAspectRatio );
+	const isMediaCropped = hasAspectRatio || hasInheritedAspectRatio;
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
@@ -510,17 +506,20 @@ function MediaTextEdit( {
 						checked={ isImageFill }
 						onChange={ () => {
 							const newImageFill = ! isImageFill;
-							// Enabling fill clears any aspect ratio, as the two
-							// settings are mutually exclusive.
-							const newStyle = newImageFill
-								? cleanEmptyObject( {
-										...blockStyle,
-										dimensions: {
-											...blockStyle?.dimensions,
-											aspectRatio: undefined,
-										},
-									} )
-								: blockStyle;
+							// Enabling fill clears an aspect ratio, as the two
+							// settings are mutually exclusive. "Original" is kept,
+							// so turning fill off again doesn't bring in a ratio
+							// from Global Styles.
+							const newStyle =
+								newImageFill && hasAspectRatio
+									? cleanEmptyObject( {
+											...blockStyle,
+											dimensions: {
+												...blockStyle?.dimensions,
+												aspectRatio: undefined,
+											},
+										} )
+									: blockStyle;
 							setAttributes( {
 								imageFill: newImageFill,
 								style: newStyle,
@@ -663,9 +662,10 @@ function MediaTextEdit( {
 			<div { ...blockProps }>
 				{ mediaPosition === 'right' && <div { ...innerBlocksProps } /> }
 				<MediaContainer
-					className={ clsx( 'wp-block-media-text__media', {
-						'is-aspect-ratio-aware': isMediaAspectRatioAware,
-					} ) }
+					className={ clsx(
+						'wp-block-media-text__media',
+						aspectRatioSupport.className
+					) }
 					onSelectMedia={ onSelectMedia }
 					onWidthChange={ onWidthChange }
 					commitWidthChange={ commitWidthChange }
@@ -676,7 +676,7 @@ function MediaTextEdit( {
 						dimensionsProps,
 						focalPoint,
 						imageFill: isImageFill,
-						isAspectRatioAware: isMediaAspectRatioAware,
+						isAspectRatioAware: aspectRatioSupport.isAware,
 						isSelected,
 						isStackedOnMobile,
 						mediaAlt,

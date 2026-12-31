@@ -4,7 +4,7 @@ import type { BlockSaveProps } from '@wordpress/blocks';
 import { imageFillStyles } from './image-fill';
 import {
 	getMediaAspectRatioProps,
-	isMediaAspectRatioAware as getIsMediaAspectRatioAware,
+	getMediaAspectRatioSupport,
 } from './aspect-ratio';
 import { DEFAULT_MEDIA_SIZE_SLUG } from './constants';
 import type { MediaTextAttributes } from './types';
@@ -53,8 +53,8 @@ export default function save( {
 		: dimensionsProps.style;
 	// The media is cropped whenever it is aspect ratio aware, as the ratio can
 	// also come from Global Styles, so the focal point applies then too.
-	const isMediaAspectRatioAware = getIsMediaAspectRatioAware( attributes );
-	if ( ! isImageFill && isMediaAspectRatioAware && focalPoint ) {
+	const aspectRatioSupport = getMediaAspectRatioSupport( attributes );
+	if ( ! isImageFill && aspectRatioSupport.isAware && focalPoint ) {
 		mediaStyles = {
 			...dimensionsProps.style,
 			...imageFillStyles( mediaUrl, focalPoint ),
@@ -112,13 +112,13 @@ export default function save( {
 		gridTemplateColumns,
 	};
 
-	// Only blocks saved with the aspect ratio support carry this class, so older
-	// markup is left alone and its media keeps the default `object-fit`. A legacy
-	// block that is given a ratio picks the class up too, so the ratio is never
-	// applied without the `object-fit` that goes with it.
-	const mediaClasses = clsx( 'wp-block-media-text__media', {
-		'is-aspect-ratio-aware': isMediaAspectRatioAware,
-	} );
+	// Blocks saved before the aspect ratio support are migrated to "Original",
+	// so their markup is left alone and their media keeps the default
+	// `object-fit` until they are given a ratio.
+	const mediaClasses = clsx(
+		'wp-block-media-text__media',
+		aspectRatioSupport.className
+	);
 
 	if ( 'right' === mediaPosition ) {
 		return (
