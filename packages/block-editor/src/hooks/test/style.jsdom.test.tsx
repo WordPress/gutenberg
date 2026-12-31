@@ -286,7 +286,7 @@ describe( 'getStateStylesCSS', () => {
 		);
 	} );
 
-	it( 'does not add fallback dimensions when aspect ratio is the default', () => {
+	it( 'keeps the ratio from the image attributes when aspect ratio is the default', () => {
 		expect(
 			getStateStylesCSS(
 				{
@@ -296,7 +296,7 @@ describe( 'getStateStylesCSS', () => {
 				},
 				'.wp-block-test'
 			)
-		).toBe( '.wp-block-test { aspect-ratio: auto !important; }' );
+		).toBe( '.wp-block-test { aspect-ratio: revert-layer !important; }' );
 	} );
 
 	it( 'adds important fallback aspect ratio when height is set', () => {

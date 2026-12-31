@@ -826,7 +826,8 @@ class WP_Block_Supports_States_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests that fallback dimension styles are not added for the default aspect ratio.
+	 * Tests that the default aspect ratio keeps the ratio from the image attributes,
+	 * without fallback dimension styles.
 	 *
 	 * @covers ::gutenberg_get_state_style_with_fallback_dimension_styles
 	 */
@@ -842,7 +843,7 @@ class WP_Block_Supports_States_Test extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				'dimensions' => array(
-					'aspectRatio' => 'auto',
+					'aspectRatio' => 'revert-layer',
 				),
 			),
 			$actual

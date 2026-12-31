@@ -832,6 +832,13 @@ export function getStylesDeclarations(
 		// This ensures that a fixed height does not override the aspect ratio.
 		if ( cssProperty === 'aspect-ratio' ) {
 			output.push( 'min-height: unset' );
+
+			// `auto` would discard the ratio the browser takes from an image's
+			// `width` and `height`, which lazy loaded images rely on for their
+			// size. `revert-layer` drops any other ratio but keeps that one.
+			if ( `${ ruleValue }`.trim().toLowerCase() === 'auto' ) {
+				ruleValue = 'revert-layer';
+			}
 		}
 
 		output.push( `${ cssProperty }: ${ ruleValue }` );

@@ -665,6 +665,23 @@ describe( 'global styles renderer', () => {
 			);
 		} );
 
+		it( 'should keep the ratio from the image attributes for the "Original" aspect ratio', () => {
+			const tree = {
+				styles: {
+					blocks: {
+						'core/cover': { dimensions: { aspectRatio: 'auto' } },
+					},
+				},
+			} as unknown as GlobalStylesConfig;
+
+			const result = transformToStyles( tree, {
+				'core/cover': { selector: '.wp-block-cover' },
+			} );
+
+			expect( result ).toContain( 'aspect-ratio: revert-layer;' );
+			expect( result ).not.toContain( 'aspect-ratio: auto' );
+		} );
+
 		it( 'should skip preset classes for presets that are missing a slug', () => {
 			// A font family declaring only `fontFace`, with no `fontFamily`,
 			// `name` or `slug`, and one with an empty slug.

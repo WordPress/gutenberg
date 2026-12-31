@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 -   Skip presets that are missing a `slug` when generating custom properties and preset classes, instead of throwing a `TypeError` that crashes the editor ([#81075](https://github.com/WordPress/gutenberg/pull/81075)).
+-   Global Styles: Keep the proportions of a lazy loaded image when the aspect ratio is "Original" (`auto`) ([#68568](https://github.com/WordPress/gutenberg/pull/68568)).
 
 ## 2.4.0 (2026-12-16)
 

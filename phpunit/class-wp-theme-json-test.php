@@ -5836,6 +5836,28 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	/**
 	 * @covers WP_Theme_JSON_Gutenberg::remove_insecure_properties
 	 */
+	public function test_original_aspect_ratio_keeps_the_ratio_from_the_image_attributes() {
+		$data       = array(
+			'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+			'styles'  => array(
+				'blocks' => array(
+					'core/cover' => array(
+						'dimensions' => array(
+							'aspectRatio' => 'auto',
+						),
+					),
+				),
+			),
+		);
+		$theme_json = new WP_Theme_JSON_Gutenberg( $data );
+		$stylesheet = $theme_json->get_stylesheet( array( 'styles' ) );
+
+		$this->assertStringContainsString( 'aspect-ratio: revert-layer;', $stylesheet );
+		$this->assertStringNotContainsString( 'aspect-ratio: auto', $stylesheet );
+		// The saved value stays as it is.
+		$this->assertSame( $data['styles'], WP_Theme_JSON_Gutenberg::remove_insecure_properties( $data )['styles'] );
+	}
+
 	public function test_remove_insecure_properties_allows_background_gradient_only() {
 		$actual = WP_Theme_JSON_Gutenberg::remove_insecure_properties(
 			array(

@@ -266,6 +266,15 @@ function gutenberg_get_state_style_with_fallback_dimension_styles( $state_style 
 		);
 	}
 
+	/*
+	 * `auto` would discard the ratio the browser takes from an image's `width`
+	 * and `height`, which lazy loaded images rely on for their size.
+	 * `revert-layer` drops any other ratio but keeps that one.
+	 */
+	if ( is_string( $dimensions['aspectRatio'] ?? null ) && 'auto' === strtolower( trim( $dimensions['aspectRatio'] ) ) ) {
+		$state_style['dimensions']['aspectRatio'] = 'revert-layer';
+	}
+
 	return $state_style;
 }
 
