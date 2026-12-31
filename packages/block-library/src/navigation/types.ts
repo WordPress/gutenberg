@@ -289,6 +289,10 @@ export interface NavigationMenuBlockAttributes {
 			textDecoration?: string;
 			[ key: string ]: unknown;
 		};
+		dimensions?: {
+			minHeight?: string;
+			minWidth?: string;
+		};
 	} & Record< string, unknown >;
 }
 

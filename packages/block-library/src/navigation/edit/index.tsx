@@ -719,7 +719,9 @@ function Navigation( {
 				string | undefined,
 			backgroundColor: ( ! backgroundColor?.slug &&
 				backgroundColor?.color ) as string | undefined,
-			...getDimensionsClassesAndStyles( attributes ).style,
+			...getDimensionsClassesAndStyles( {
+				style: { dimensions: attributes.style?.dimensions },
+			} ).style,
 		},
 	} );
 
