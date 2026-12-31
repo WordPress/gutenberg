@@ -63,3 +63,21 @@ function gutenberg_get_block_supports_classes_and_styles( $block_attributes, $su
 
 	return $attributes;
 }
+
+/**
+ * Returns a class name for one instance of a block.
+ *
+ * The class name is the prefix, a hash of the block, and the number of the
+ * block among identical blocks, not among all blocks. So it doesn't change
+ * when other blocks render before the block, as with client-side navigation.
+ *
+ * @since 7.3.0
+ *
+ * @param array<string, mixed> $block  The block to name.
+ * @param string               $prefix Prefix for the class name.
+ *
+ * @return string The class name, such as `wp-elements-1a2b3c4d-1`.
+ */
+function gutenberg_get_block_instance_class_name( $block, $prefix ) {
+	return wp_unique_prefixed_id( wp_unique_id_from_values( $block, $prefix ) . '-' );
+}

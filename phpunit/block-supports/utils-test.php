@@ -77,4 +77,46 @@ class WP_Block_Supports_Utils_Test extends WP_UnitTestCase {
 			),
 		);
 	}
+
+	/**
+	 * Tests that identical blocks get the same hash, numbered 1 and 2.
+	 *
+	 * @covers ::gutenberg_get_block_instance_class_name
+	 */
+	public function test_get_block_instance_class_name_numbers_identical_blocks() {
+		$block = array(
+			'blockName' => 'core/group',
+			'attrs'     => array( 'className' => 'is-style-dark' ),
+		);
+		// A prefix only this test uses, so the count starts at 1.
+		$prefix = 'identical-blocks--';
+		$hash   = wp_unique_id_from_values( $block, $prefix );
+
+		$this->assertSame( "$hash-1", gutenberg_get_block_instance_class_name( $block, $prefix ), 'The first block should be numbered 1.' );
+		$this->assertSame( "$hash-2", gutenberg_get_block_instance_class_name( $block, $prefix ), 'An identical block should be numbered 2.' );
+	}
+
+	/**
+	 * Tests that different blocks are counted separately, so each one is numbered 1.
+	 *
+	 * @covers ::gutenberg_get_block_instance_class_name
+	 */
+	public function test_get_block_instance_class_name_numbers_different_blocks_separately() {
+		$first  = array(
+			'blockName' => 'core/group',
+			'attrs'     => array( 'className' => 'is-style-dark' ),
+		);
+		$second = array(
+			'blockName' => 'core/group',
+			'attrs'     => array(
+				'className' => 'is-style-dark',
+				'tagName'   => 'footer',
+			),
+		);
+		// A prefix only this test uses, so the count starts at 1.
+		$prefix = 'different-blocks--';
+
+		$this->assertSame( wp_unique_id_from_values( $first, $prefix ) . '-1', gutenberg_get_block_instance_class_name( $first, $prefix ) );
+		$this->assertSame( wp_unique_id_from_values( $second, $prefix ) . '-1', gutenberg_get_block_instance_class_name( $second, $prefix ) );
+	}
 }

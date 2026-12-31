@@ -181,14 +181,10 @@ function gutenberg_render_elements_support_styles( $parsed_block, $source_block 
 	}
 
 	/*
-	 * Count copies of the same block, not all blocks, so each instance keeps a
-	 * unique class that doesn't change when other blocks render before it, as
-	 * with client-side navigation. Hash the unfiltered block, so classes other
-	 * filters add here don't change it.
+	 * Name the block before any `render_block_data` filter changed it, so
+	 * classes other filters add don't change the name.
 	 */
-	$class_name         = wp_unique_prefixed_id(
-		wp_unique_id_from_values( $source_block ?? $parsed_block, 'wp-elements-' ) . '-'
-	);
+	$class_name         = gutenberg_get_block_instance_class_name( $source_block ?? $parsed_block, 'wp-elements-' );
 	$updated_class_name = isset( $parsed_block['attrs']['className'] ) ? $parsed_block['attrs']['className'] . " $class_name" : $class_name;
 
 	_wp_array_set( $parsed_block, array( 'attrs', 'className' ), $updated_class_name );

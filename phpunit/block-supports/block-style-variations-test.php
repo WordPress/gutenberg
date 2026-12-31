@@ -675,6 +675,153 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that the variation instance class is added to the block markup,
+	 * and that a class without a hash is not.
+	 *
+	 * @covers ::gutenberg_render_block_style_variation_class_name
+	 *
+	 * @dataProvider data_block_style_variation_class_name_in_markup
+	 *
+	 * @param string $class_name Block class name.
+	 * @param string $expected   Expected block markup.
+	 */
+	public function test_block_style_variation_class_name_in_markup( $class_name, $expected ) {
+		$block = array(
+			'blockName' => 'core/group',
+			'attrs'     => array( 'className' => $class_name ),
+		);
+
+		$this->assertSame(
+			$expected,
+			gutenberg_render_block_style_variation_class_name( '<div class="wp-block-group is-style-dark">Test</div>', $block )
+		);
+	}
+
+	/**
+	 * Data provider for {@see self::test_block_style_variation_class_name_in_markup()}.
+	 *
+	 * @return array<string, array{ class_name: string, expected: string }>
+	 */
+	public function data_block_style_variation_class_name_in_markup() {
+		return array(
+			'instance class'       => array(
+				'class_name' => 'is-style-dark is-style-dark--1a2b3c4d-1',
+				'expected'   => '<div class="wp-block-group is-style-dark is-style-dark--1a2b3c4d-1">Test</div>',
+			),
+			'class without a hash' => array(
+				'class_name' => 'is-style-dark is-style-dark--3',
+				'expected'   => '<div class="wp-block-group is-style-dark">Test</div>',
+			),
+		);
+	}
+
+	/**
+	 * Tests that the variation class of a block does not change when other
+	 * blocks with the variation render before it, as the posts of a Query Loop
+	 * page render before a footer.
+	 *
+	 * @covers ::gutenberg_render_block_style_variation_support_styles
+	 */
+	public function test_block_style_variation_class_name_ignores_blocks_rendered_before() {
+		switch_theme( 'block-theme' );
+		register_block_style(
+			'core/group',
+			array(
+				'name'       => 'rendered-before',
+				'style_data' => array(
+					'color' => array( 'background' => '#000000' ),
+				),
+			)
+		);
+		WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+
+		$row    = array(
+			'blockName' => 'core/group',
+			'attrs'     => array( 'className' => 'is-style-rendered-before' ),
+		);
+		$footer = array(
+			'blockName' => 'core/group',
+			'attrs'     => array(
+				'className' => 'is-style-rendered-before',
+				'tagName'   => 'footer',
+			),
+		);
+
+		try {
+			gutenberg_render_block_style_variation_support_styles( $row );
+			gutenberg_render_block_style_variation_support_styles( $row );
+			$actual = gutenberg_render_block_style_variation_support_styles( $footer );
+		} finally {
+			unregister_block_style( 'core/group', 'rendered-before' );
+			wp_deregister_style( 'block-style-variation-styles' );
+			WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+		}
+
+		$this->assertSame(
+			'is-style-rendered-before is-style-' . wp_unique_id_from_values( $footer, 'rendered-before--' ) . '-1',
+			$actual['attrs']['className'],
+			'The footer should be numbered 1, however many other blocks render before it.'
+		);
+	}
+
+	/**
+	 * Tests that the class element styles add in the same filter does not
+	 * change the variation class.
+	 *
+	 * @covers ::gutenberg_render_block_style_variation_support_styles
+	 */
+	public function test_block_style_variation_class_name_ignores_element_styles_class() {
+		switch_theme( 'block-theme' );
+		register_block_style(
+			'core/group',
+			array(
+				'name'       => 'with-elements',
+				'style_data' => array(
+					'color' => array( 'background' => '#000000' ),
+				),
+			)
+		);
+		WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+
+		$block = array(
+			'blockName'    => 'core/group',
+			'attrs'        => array(
+				'className' => 'is-style-with-elements',
+				'style'     => array(
+					'elements' => array(
+						'link' => array(
+							'color' => array( 'text' => '#ff0000' ),
+						),
+					),
+				),
+			),
+			'innerBlocks'  => array(),
+			'innerHTML'    => '<div class="wp-block-group is-style-with-elements"></div>',
+			'innerContent' => array( '<div class="wp-block-group is-style-with-elements"></div>' ),
+		);
+
+		try {
+			// Element styles run first and add a counter-based class.
+			$actual = apply_filters( 'render_block_data', $block, $block, null );
+		} finally {
+			unregister_block_style( 'core/group', 'with-elements' );
+			wp_deregister_style( 'block-style-variation-styles' );
+			WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+		}
+
+		$this->assertMatchesRegularExpression(
+			'/\bwp-elements-[0-9a-f]+-\d+\b/',
+			$actual['attrs']['className'],
+			'The element styles should add a class.'
+		);
+		$this->assertStringContainsString(
+			'is-style-' . wp_unique_id_from_values( $block, 'with-elements--' ) . '-1',
+			$actual['attrs']['className'],
+			'The variation class should be named from the block as parsed.'
+		);
+	}
+
+	/**
 	 * Renders a block's style variation and returns the instance stylesheet,
 	 * with the given block type styles in the theme origin.
 	 *
@@ -763,7 +910,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertMatchesRegularExpression(
-			'/:root :where\(p\.is-style-clip-text-color--[0-9a-f]{8}-\d+\)\{color: #00aa00;-webkit-text-fill-color: currentColor;\}/',
+			'/:root :where\(p\.is-style-clip-text-color--[0-9a-f]+-\d+\)\{color: #00aa00;-webkit-text-fill-color: currentColor;\}/',
 			$actual
 		);
 	}
@@ -803,7 +950,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertMatchesRegularExpression(
-			'/:root :where\(\.is-style-clip-section--[0-9a-f]{8}-\d+ p\)\{color: #aa00aa;-webkit-text-fill-color: currentColor;\}/',
+			'/:root :where\(\.is-style-clip-section--[0-9a-f]+-\d+ p\)\{color: #aa00aa;-webkit-text-fill-color: currentColor;\}/',
 			$actual
 		);
 	}
@@ -840,7 +987,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertMatchesRegularExpression(
-			'/@media \(width <= 480px\)\{:root :where\(p\.is-style-clip-mobile--[0-9a-f]{8}-\d+\)\{color: #0000aa;-webkit-text-fill-color: currentColor;\}\}/',
+			'/@media \(width <= 480px\)\{:root :where\(p\.is-style-clip-mobile--[0-9a-f]+-\d+\)\{color: #0000aa;-webkit-text-fill-color: currentColor;\}\}/',
 			$actual
 		);
 	}
@@ -878,7 +1025,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertMatchesRegularExpression(
-			'/:root :where\(\.wp-block-button\.is-style-clip-hover--[0-9a-f]{8}-\d+ \.wp-block-button__link:hover\)\{color: #aa0000;-webkit-text-fill-color: currentColor;\}/',
+			'/:root :where\(\.wp-block-button\.is-style-clip-hover--[0-9a-f]+-\d+ \.wp-block-button__link:hover\)\{color: #aa0000;-webkit-text-fill-color: currentColor;\}/',
 			$actual
 		);
 	}
@@ -918,6 +1065,6 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 			unregister_block_style( 'core/paragraph', 'no-clip' );
 		}
 
-		$this->assertMatchesRegularExpression( '/:root :where\(p\.is-style-no-clip--[0-9a-f]{8}-\d+\)\{color: #00aa00;\}/', $actual );
+		$this->assertMatchesRegularExpression( '/:root :where\(p\.is-style-no-clip--[0-9a-f]+-\d+\)\{color: #00aa00;\}/', $actual );
 	}
 }
