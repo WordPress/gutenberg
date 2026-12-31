@@ -13,6 +13,9 @@
 -   Search: Move the block's own Width setting to the `dimensions.width` block support, so width is set from the Dimensions panel and can be set in Global Styles. Existing `width` and `widthUnit` attributes keep rendering and migrate when a post is re-saved ([#82224](https://github.com/WordPress/gutenberg/pull/82224)).
 -   Search: Stop registering the legacy `width` and `widthUnit` attributes ([#89074](https://github.com/WordPress/gutenberg/pull/89074)).
 -   Comments Title: Show "Title" instead of "Post Title" in the template preview, like the Title block ([#89003](https://github.com/WordPress/gutenberg/pull/89003)).
+-   Query Pagination: Run the `paginate_links` filter on the Next Page and Previous Page links of a custom query, like the Page Numbers block ([#89112](https://github.com/WordPress/gutenberg/pull/89112)).
+-   Table of Contents: List headings that are shallower than the first heading, and end a section at a shallower heading, instead of leaving them out ([#88136](https://github.com/WordPress/gutenberg/pull/88136)).
+-   Archives: Make the label above the dropdown editable in the editor canvas ([#70492](https://github.com/WordPress/gutenberg/pull/70492)).
 
 ### Bug Fixes
 
@@ -33,6 +36,9 @@
 -   Navigation: Lower the specificity of the click-to-open submenu toggle's reset styles, so custom CSS can change its background, border and font styles ([#88393](https://github.com/WordPress/gutenberg/pull/88393)).
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
 -   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
+-   Tabs: Save the default tab as an `isDefault` attribute on its Tab Panel instead of the Tabs block's `activeTabIndex`, so it stays on the same tab panel when tab panels are moved, duplicated or deleted ([#87156](https://github.com/WordPress/gutenberg/pull/87156)).
+-   Image: Make lightbox arrow keys, navigation icons, and swipe direction work in RTL languages ([#89163](https://github.com/WordPress/gutenberg/pull/89163)).
+-   Navigation: Prevent a fatal error when a typography value in the block's `style` attribute, such as `fontStyle`, is not a string ([#89184](https://github.com/WordPress/gutenberg/pull/89184)).
 
 ## 12.4.0 (2026-12-16)
 

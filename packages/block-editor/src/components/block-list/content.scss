@@ -294,6 +294,18 @@
 	}
 }
 
+// Outline blocks to visualize their boundaries, except those that can't be selected.
+// `:where()` keeps the specificity low so the outline of blocks with notes wins in forced colors.
+:where(.show-block-boundaries) .block-editor-block-list__block:where(:not(.is-editing-disabled)) {
+	outline: 1px dashed var(--wp-admin-theme-color, #007cba);
+	outline-offset: -1px;
+
+	// Blocks with notes have a dashed outline in forced colors, so use a different style.
+	@media (forced-colors: active) {
+		outline-style: dotted;
+	}
+}
+
 .wp-block[data-align="left"] > *,
 .wp-block[data-align="right"] > *,
 .wp-block.alignleft,
