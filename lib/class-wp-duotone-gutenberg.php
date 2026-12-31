@@ -912,7 +912,7 @@ class WP_Duotone_Gutenberg {
 
 			// Value looks like this: 'var(--wp--preset--duotone--blue-orange)' or 'var:preset|duotone|blue-orange'.
 			$duotone_attr_path = array_merge( $block_node['path'], array( 'filter', 'duotone' ) );
-			$duotone_attr      = _wp_array_get( $theme_json, $duotone_attr_path, array() );
+			$duotone_attr      = self::resolve_ref( _wp_array_get( $theme_json, $duotone_attr_path, array() ), $theme_json );
 
 			if ( empty( $duotone_attr ) ) {
 				continue;
@@ -962,15 +962,36 @@ class WP_Duotone_Gutenberg {
 		$theme_json = WP_Theme_JSON_Resolver_Gutenberg::get_merged_data()->get_raw_data();
 		foreach ( $theme_json['styles']['blocks'] ?? array() as $block_name => $block_styles ) {
 			foreach ( $block_styles['variations'] ?? array() as $variation_styles ) {
-				self::add_global_style_variation_filter( $block_name, $variation_styles['filter']['duotone'] ?? null );
+				self::add_global_style_variation_filter( $block_name, self::resolve_ref( $variation_styles['filter']['duotone'] ?? null, $theme_json ) );
 
 				foreach ( $variation_styles['blocks'] ?? array() as $inner_block_name => $inner_block_styles ) {
-					self::add_global_style_variation_filter( $inner_block_name, $inner_block_styles['filter']['duotone'] ?? null );
+					self::add_global_style_variation_filter( $inner_block_name, self::resolve_ref( $inner_block_styles['filter']['duotone'] ?? null, $theme_json ) );
 				}
 			}
 		}
 
 		return self::$global_styles_variation_filters;
+	}
+
+	/**
+	 * Resolves a duotone `ref`, e.g. `{ "ref": "styles.blocks.core/image.filter.duotone" }`.
+	 *
+	 * Mirrors WP_Theme_JSON_Gutenberg::get_property_value(), which only
+	 * follows a ref to a string, such as a preset.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param mixed $duotone_attr The duotone value.
+	 * @param array $theme_json   The theme.json data the ref points into.
+	 * @return mixed The value the ref points to, or the value as is when it is not a ref.
+	 */
+	private static function resolve_ref( $duotone_attr, $theme_json ) {
+		if ( ! is_array( $duotone_attr ) || ! isset( $duotone_attr['ref'] ) || ! is_string( $duotone_attr['ref'] ) ) {
+			return $duotone_attr;
+		}
+
+		$ref_value = _wp_array_get( $theme_json, explode( '.', $duotone_attr['ref'] ), null );
+		return is_string( $ref_value ) ? $ref_value : null;
 	}
 
 	/**

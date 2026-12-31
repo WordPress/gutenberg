@@ -413,6 +413,44 @@ class WP_Duotone_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'wp-duotone-custom-0000ff-ffffff', $footer, 'A variation filter for another block type is not output.' );
 	}
 
+	/**
+	 * @covers ::render_duotone_support
+	 */
+	public function test_gutenberg_render_duotone_support_global_styles_refs() {
+		list( , $footer, $used_presets ) = $this->render_with_user_global_styles(
+			array(
+				'blocks' => array(
+					'core/cover'               => array(
+						'filter' => array( 'duotone' => 'var:preset|duotone|blue-orange' ),
+					),
+					'core/post-featured-image' => array(
+						'filter' => array( 'duotone' => 'var:preset|duotone|midnight' ),
+					),
+					'core/image'               => array(
+						'filter'     => array(
+							'duotone' => array( 'ref' => 'styles.blocks.core/cover.filter.duotone' ),
+						),
+						'variations' => array(
+							'rounded' => array(
+								'filter' => array(
+									'duotone' => array( 'ref' => 'styles.blocks.core/post-featured-image.filter.duotone' ),
+								),
+							),
+						),
+					),
+				),
+			),
+			array(
+				'blockName' => 'core/image',
+				'attrs'     => array(),
+			)
+		);
+
+		$this->assertStringContainsString( '<filter id="wp-duotone-blue-orange">', $footer );
+		$this->assertStringContainsString( '<filter id="wp-duotone-midnight">', $footer );
+		$this->assertEqualSets( array( 'wp-duotone-blue-orange', 'wp-duotone-midnight' ), $used_presets );
+	}
+
 	public function data_add_editor_settings_custom_filters() {
 		return array(
 			'classic theme' => array( 'default', 1 ),
