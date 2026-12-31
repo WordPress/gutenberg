@@ -165,3 +165,9 @@ $blocks-block__margin: 0.5em;
 		background-image: none;
 	}
 }
+
+// Pasted images have no `wp-image-*` class, so the image rule in common.scss skips them.
+:where(.wp-block-button img) {
+	height: auto;
+	max-width: 100%;
+}

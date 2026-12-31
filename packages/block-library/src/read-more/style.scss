@@ -10,3 +10,9 @@
 		}
 	}
 }
+
+// Pasted images have no `wp-image-*` class, so the image rule in common.scss skips them.
+:where(.wp-block-read-more img) {
+	height: auto;
+	max-width: 100%;
+}
