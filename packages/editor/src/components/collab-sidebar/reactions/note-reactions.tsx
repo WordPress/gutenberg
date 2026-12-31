@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import type { MouseEvent } from 'react';
 import { Menu as BUMenu } from '@base-ui/react/menu';
 import { __, sprintf, _n } from '@wordpress/i18n';
@@ -294,9 +293,7 @@ export function NoteReactions( {
 				align="flex-start"
 				justify="flex-start"
 				wrap="wrap"
-				className={ clsx( 'editor-collab-sidebar-panel__reactions', {
-					'is-floating': ! entries.length,
-				} ) }
+				className="editor-collab-sidebar-panel__reactions"
 			>
 				{ entries.map( ( [ hexKey, entry ] ) => (
 					<ReactionButton
