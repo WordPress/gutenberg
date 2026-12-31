@@ -1547,6 +1547,13 @@ export default function Image( {
 				onResizeStop={ ( event, direction, elt, delta ) => {
 					toggleSelection( true );
 					setResizeSize( null );
+
+					// Keep the current size when a handle is clicked without
+					// resizing the image.
+					if ( ! delta.width && ! delta.height ) {
+						return;
+					}
+
 					setPixelSize( ( current ) => ( {
 						width: current.width! + delta.width,
 						height: current.height! + delta.height,
