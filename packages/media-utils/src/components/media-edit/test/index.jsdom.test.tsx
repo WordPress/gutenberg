@@ -3,14 +3,17 @@ import {
 	screen,
 	waitForElementToBeRemoved,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	createReduxStore,
 	createRegistry,
 	RegistryProvider,
 } from '@wordpress/data';
+import { store as coreStore } from '@wordpress/core-data';
 import { addFilter, removeFilter } from '@wordpress/hooks';
 import { store as noticesStore } from '@wordpress/notices';
+import LegacyMediaUpload from '../../media-upload';
 import MediaEdit, { MediaEditControl } from '../index';
 
 globalThis.wpVitest.mockMatchMedia();
@@ -55,6 +58,7 @@ function createTestRegistry( {
 
 describe( 'MediaEdit', () => {
 	afterEach( () => {
+		vi.restoreAllMocks();
 		removeFilter( 'editor.MediaUpload', 'test/media-upload-marker' );
 	} );
 
@@ -185,6 +189,53 @@ describe( 'MediaEdit', () => {
 		expect( preview() ).toHaveAttribute(
 			'src',
 			'https://example.com/42-1024x768.jpg'
+		);
+	} );
+
+	it( 'refreshes the selected attachment preview after editing it in the media library', async () => {
+		const user = userEvent.setup();
+		const attachment = {
+			id: 42,
+			mime_type: 'image/jpeg',
+			source_url: 'https://example.com/image.jpg',
+			title: { rendered: 'Image' },
+		};
+		const registry = createTestRegistry( { attachments: [ attachment ] } );
+		const view = ( id: number ) => [
+			'postType',
+			'attachment',
+			id,
+			{ context: 'view' },
+		];
+		const { finishResolution } = registry.dispatch( coreStore );
+		finishResolution( 'getEntityRecord', view( 42 ) );
+		finishResolution( 'getEntityRecord', view( 43 ) );
+		const { hasFinishedResolution } = registry.select( coreStore );
+		vi.spyOn( LegacyMediaUpload.prototype, 'openModal' ).mockImplementation(
+			function ( this: LegacyMediaUpload ) {
+				this.props.onSelect( {
+					id: 42,
+					url: 'https://example.com/cropped.jpg',
+				} );
+			}
+		);
+
+		render(
+			<RegistryProvider value={ registry }>
+				<MediaEdit
+					data={ { featured_media: 42 } }
+					field={ field }
+					onChange={ () => {} }
+				/>
+			</RegistryProvider>
+		);
+		await user.click( screen.getByRole( 'button', { name: 'Replace' } ) );
+
+		expect( hasFinishedResolution( 'getEntityRecord', view( 42 ) ) ).toBe(
+			false
+		);
+		expect( hasFinishedResolution( 'getEntityRecord', view( 43 ) ) ).toBe(
+			true
 		);
 	} );
 

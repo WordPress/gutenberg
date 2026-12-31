@@ -751,7 +751,8 @@ export function MediaEditControl< Item >( {
 			.filter( ( a ): a is Attachment< 'view' > => a !== undefined );
 	}, [ stableAttachments, value ] );
 	const { createErrorNotice } = useDispatch( noticesStore );
-	const { receiveEntityRecords } = useDispatch( coreStore );
+	const { receiveEntityRecords, invalidateResolution } =
+		useDispatch( coreStore );
 	// Support one upload action at a time for now.
 	const [ targetItemId, setTargetItemId ] = useState< number >();
 	// Deferred open: the legacy class-based MediaUpload reads props
@@ -970,6 +971,20 @@ export function MediaEditControl< Item >( {
 					unstableFeaturedImageFlow={ featuredImageFlow }
 					onSelect={ ( selectedMedia: any ) => {
 						if ( ! multiple ) {
+							// Editing an image in the media library can change its URL
+							// without changing its ID. Refresh the individual preview
+							// (e.g. the Site Logo block) as well as the media list.
+							if (
+								selectedMedia.id &&
+								selectedMedia.id === value
+							) {
+								invalidateResolution( 'getEntityRecord', [
+									'postType',
+									'attachment',
+									selectedMedia.id,
+									{ context: 'view' },
+								] );
+							}
 							onChangeControl( selectedMedia.id );
 							setTargetItemId( undefined );
 							return;
