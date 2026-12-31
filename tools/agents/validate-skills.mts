@@ -2,6 +2,7 @@ import { glob, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { load } from 'js-yaml';
+import type { YAMLException } from 'js-yaml';
 
 // The SKILL.md frontmatter rules follow the Agent Skills specification:
 // https://agentskills.io/specification
@@ -19,11 +20,12 @@ const DESCRIPTION_MAX_LENGTH = 1024;
 // docs/contributors/code/agents-and-skills.md.
 const ALLOWED_FIELDS = new Set( [ 'name', 'description' ] );
 
-/**
- * @typedef {Object} SkillError
- * @property {number} line    1-based line in SKILL.md the error points at.
- * @property {string} message What is wrong.
- */
+type SkillError = {
+	/** 1-based line in SKILL.md the error points at. */
+	line: number;
+	/** What is wrong. */
+	message: string;
+};
 
 /**
  * Finds comments that silently cut off a plain (unquoted) field value.
@@ -32,12 +34,12 @@ const ALLOWED_FIELDS = new Set( [ 'name', 'description' ] );
  * `description: Use for #tags` loads as "Use for" and still parses.
  * Quoted values and `|` or `>` block scalars keep "#" as text.
  *
- * @param {string[]} frontmatterLines Lines between the "---" delimiters.
- * @return {Array<{field: string, index: number}>} Each field cut off, with the frontmatter line index of the comment.
+ * @param frontmatterLines Lines between the "---" delimiters.
+ * @return Each field cut off, with the frontmatter line index of the comment.
  */
-function findTrailingComments( frontmatterLines ) {
-	const found = [];
-	let plainField = null;
+function findTrailingComments( frontmatterLines: string[] ) {
+	const found: { field: string; index: number }[] = [];
+	let plainField: string | null = null;
 
 	frontmatterLines.forEach( ( line, index ) => {
 		const fieldMatch = line.match( /^([^\s#][^:]*):(?:[ \t]+(.*))?$/ );
@@ -70,12 +72,18 @@ function findTrailingComments( frontmatterLines ) {
 /**
  * Validates the frontmatter of one SKILL.md file.
  *
- * @param {Object} options               Validation options.
- * @param {string} options.directoryName Name of the skill's directory.
- * @param {string} options.source        Contents of SKILL.md.
- * @return {SkillError[]} The errors found, or an empty array.
+ * @param options               Validation options.
+ * @param options.directoryName Name of the skill's directory.
+ * @param options.source        Contents of SKILL.md.
+ * @return The errors found, or an empty array.
  */
-export function validateSkill( { directoryName, source } ) {
+export function validateSkill( {
+	directoryName,
+	source,
+}: {
+	directoryName: string;
+	source: string;
+} ): SkillError[] {
 	const lines = source.replace( /^\uFEFF/, '' ).split( /\r?\n/ );
 
 	if ( lines[ 0 ] !== '---' ) {
@@ -100,18 +108,19 @@ export function validateSkill( { directoryName, source } ) {
 
 	const frontmatterLines = lines.slice( 1, closingIndex );
 	// Frontmatter starts on line 2 of the file.
-	const toFileLine = ( frontmatterIndex ) => frontmatterIndex + 2;
-	const lineOf = ( field ) => {
+	const toFileLine = ( frontmatterIndex: number ) => frontmatterIndex + 2;
+	const lineOf = ( field: string ) => {
 		const index = frontmatterLines.findIndex( ( line ) =>
 			line.startsWith( `${ field }:` )
 		);
 		return index === -1 ? 1 : toFileLine( index );
 	};
 
-	let frontmatter;
+	let frontmatter: unknown;
 	try {
 		frontmatter = load( frontmatterLines.join( '\n' ) );
-	} catch ( error ) {
+	} catch ( caughtError ) {
+		const error = caughtError as YAMLException;
 		const reason = error.reason ?? error.message;
 		// An unquoted value that contains ": " is the usual cause, and the
 		// parser's own wording does not point at it.
@@ -158,7 +167,10 @@ export function validateSkill( { directoryName, source } ) {
 		}
 	}
 
-	const { name, description } = frontmatter;
+	const { name, description } = frontmatter as {
+		name?: unknown;
+		description?: unknown;
+	};
 
 	if ( typeof name !== 'string' || name === '' ) {
 		errors.push( {
@@ -215,12 +227,16 @@ export function validateSkill( { directoryName, source } ) {
  * Validates every skill in the repository: the `.agents/skills` catalog, and
  * the skills that packages ship in `packages/<package>/skills`.
  *
- * @param {Object} options                Validation options.
- * @param {string} options.repositoryRoot Repository root directory.
- * @return {Promise<Array<SkillError & {file: string}>>} The errors found, with the file each is in.
+ * @param options                Validation options.
+ * @param options.repositoryRoot Repository root directory.
+ * @return The errors found, with the file each is in.
  */
-export async function validateSkills( { repositoryRoot } ) {
-	const errors = [];
+export async function validateSkills( {
+	repositoryRoot,
+}: {
+	repositoryRoot: string;
+} ) {
+	const errors: ( SkillError & { file: string } )[] = [];
 
 	// The glob skips names that start with ".", so hidden files are ignored.
 	for await ( const entry of glob( SKILLS_GLOB, {
@@ -252,7 +268,7 @@ export async function validateSkills( { repositoryRoot } ) {
 				'utf8'
 			);
 		} catch ( error ) {
-			if ( error.code !== 'ENOENT' ) {
+			if ( ( error as NodeJS.ErrnoException ).code !== 'ENOENT' ) {
 				throw error;
 			}
 			errors.push( {

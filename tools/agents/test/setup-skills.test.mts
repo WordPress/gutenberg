@@ -20,7 +20,7 @@ const setupScriptSource = path.join(
 	path.dirname( fileURLToPath( import.meta.url ) ),
 	'../setup-skills.mts'
 );
-const temporaryRoots = [];
+const temporaryRoots: string[] = [];
 
 afterEach( async () => {
 	for ( const root of temporaryRoots.splice( 0 ) ) {
@@ -45,11 +45,11 @@ async function createRepository( skillNames = [ 'testing' ] ) {
 	return repositoryRoot;
 }
 
-function getSetupScript( repositoryRoot ) {
+function getSetupScript( repositoryRoot: string ) {
 	return path.join( repositoryRoot, 'tools/agents/setup-skills.mts' );
 }
 
-async function createSkill( repositoryRoot, skillName ) {
+async function createSkill( repositoryRoot: string, skillName: string ) {
 	const skillDirectory = path.join(
 		repositoryRoot,
 		'.agents/skills',
@@ -63,7 +63,10 @@ async function createSkill( repositoryRoot, skillName ) {
 	);
 }
 
-async function createFloatingSkill( repositoryRoot, skillName ) {
+async function createFloatingSkill(
+	repositoryRoot: string,
+	skillName: string
+) {
 	const skillDirectory = path.join(
 		repositoryRoot,
 		'.claude/skills',
@@ -173,7 +176,7 @@ describe( 'setupSkills', () => {
 
 	test( 'replaces the generated directory when the skill catalog changes', async () => {
 		const repositoryRoot = await createRepository();
-		const confirmedEntries = [];
+		const confirmedEntries: string[] = [];
 
 		await setupSkills( { repositoryRoot } );
 		await rm( path.join( repositoryRoot, '.agents/skills/testing' ), {
