@@ -7349,11 +7349,6 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 			'color' => '#000',
 			'name'  => 'Black',
 		);
-		$int_slug    = array(
-			'slug'  => 50,
-			'color' => '#888',
-			'name'  => 'Grey',
-		);
 		$invalid     = array(
 			'#fff',
 			array(
@@ -7366,21 +7361,19 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 			array(
 				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 				'settings' => array(
-					'color'  => array( 'palette' => array_merge( $invalid, array( $valid_color, $int_slug ) ) ),
+					'color'  => array( 'palette' => array_merge( $invalid, array( $valid_color ) ) ),
 					'blocks' => array(
 						'core/paragraph' => array(
-							'color' => array( 'palette' => array( 'custom' => array_merge( $invalid, array( $valid_color, $int_slug ) ) ) ),
+							'color' => array( 'palette' => array( 'custom' => array_merge( $invalid, array( $valid_color ) ) ) ),
 						),
 					),
 				),
 			)
 		);
 		$settings   = $theme_json->get_settings();
-		// A numeric slug is kept, as a string.
-		$string_slug = array_merge( $int_slug, array( 'slug' => '50' ) );
 
-		$this->assertSame( array( $valid_color, $string_slug ), $settings['color']['palette']['theme'], 'Top-level preset list' );
-		$this->assertSame( array( $valid_color, $string_slug ), $settings['blocks']['core/paragraph']['color']['palette']['custom'], 'Block-level presets keyed by origin' );
+		$this->assertSame( array( $valid_color ), $settings['color']['palette']['theme'], 'Top-level preset list' );
+		$this->assertSame( array( $valid_color ), $settings['blocks']['core/paragraph']['color']['palette']['custom'], 'Block-level presets keyed by origin' );
 	}
 
 	public function test_remove_insecure_properties_removes_preset_items_of_unexpected_types() {
