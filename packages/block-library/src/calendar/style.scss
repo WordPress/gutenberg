@@ -33,11 +33,9 @@
 		color: #40464d;
 	}
 
-	/*
-	 * Keep `.wp-block-calendar` outside `:where()` so the specificity stays
-	 * (0,1,0). This beats bare theme `td`/`th` rules while still allowing
-	 * Global Styles to override it.
-	 */
+	// Keep `.wp-block-calendar` outside `:where()` so the specificity stays
+	// (0,1,0). This beats bare theme `td`/`th` rules while still allowing
+	// Global Styles to override it.
 	:where(th),
 	:where(td) {
 		border: 1px solid;
@@ -74,10 +72,14 @@
 		}
 	}
 
+	// The editor rewrites split borders, e.g. `border-width: 4px 1px 1px`.
+	// Only a split border has a per-side declaration or a value followed by a space.
+	$not-split-border: ":not([style*='border-top'], [style*='border-right'], [style*='border-bottom'], [style*='border-left'], [style*='px '], [style*='em '], [style*='vw '], [style*='vh '], [style*='solid '], [style*='dashed '], [style*='dotted '], [style*='none '], [style*=') '])";
+
 	// Cells inherit style from the table through thead/tbody/tr (same as Table).
 	// Do not inherit width here: a style-only block border would overwrite a
 	// Global Styles width on the cells with the table's fallback 1px.
-	table[style*="border-style"] {
+	table[style*="border-style"]#{$not-split-border} {
 		thead,
 		tbody,
 		tr,
@@ -101,7 +103,7 @@
 	// Do not inherit style here: a width-only block border would overwrite a
 	// Global Styles style (e.g. dashed) on the cells with the table's solid fallback.
 	// Style inheritance is handled by the border-style rule above when set.
-	table[style*="border-width"] {
+	table[style*="border-width"]#{$not-split-border} {
 		thead,
 		tbody,
 		tr,
@@ -124,7 +126,9 @@
 
 	@each $edge, $selectors in $calendar-border-edges {
 		@each $property in ("color", "style", "width") {
-			table[style*="border-#{$edge}-#{$property}"] {
+			table[style*="border-#{$edge}-#{$property}"],
+			table[style*="border-#{$edge}:"],
+			table[style*="border-#{$property}:"] {
 				#{$selectors} {
 					border-#{$edge}-#{$property}: inherit;
 				}

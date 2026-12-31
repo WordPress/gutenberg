@@ -20,13 +20,13 @@ class Tests_Blocks_Render_Calendar extends WP_UnitTestCase {
 	/**
 	 * @covers ::gutenberg_render_block_core_calendar
 	 *
-	 * @dataProvider data_color_classes_and_styles
+	 * @dataProvider data_support_classes_and_styles
 	 *
 	 * @param array       $attributes     Block attributes.
 	 * @param string      $expected_class Expected table class attribute.
 	 * @param string|null $expected_style Expected table style attribute.
 	 */
-	public function test_applies_color_classes_and_styles_to_table( $attributes, $expected_class, $expected_style ) {
+	public function test_applies_support_classes_and_styles_to_table( $attributes, $expected_class, $expected_style ) {
 		$block = new WP_Block(
 			array(
 				'blockName' => 'core/calendar',
@@ -46,7 +46,7 @@ class Tests_Blocks_Render_Calendar extends WP_UnitTestCase {
 	 *
 	 * @return array
 	 */
-	public function data_color_classes_and_styles() {
+	public function data_support_classes_and_styles() {
 		return array(
 			'preset colors'           => array(
 				'attributes'     => array(
