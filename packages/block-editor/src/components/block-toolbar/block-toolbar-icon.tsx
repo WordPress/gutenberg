@@ -7,12 +7,12 @@ import {
 	getDefaultBlockName,
 	store as blocksStore,
 } from '@wordpress/blocks';
-import { store as preferencesStore } from '@wordpress/preferences';
 import type { SelectFunction } from '@wordpress/data';
 import BlockSwitcher from '../block-switcher';
 import BlockIcon from '../block-icon';
 import BlockStylesDropdown from './block-styles-dropdown';
 import PatternOverridesDropdown from './pattern-overrides-dropdown';
+import { useShowIconLabels } from './utils';
 import useBlockDisplayTitle from '../block-title/use-block-display-title';
 import { store as blockEditorStore } from '../../store';
 import { hasPatternOverridesDefaultBinding } from '../../utils/block-bindings';
@@ -153,14 +153,11 @@ export default function BlockToolbarIcon( {
 	clientIds,
 	isSynced,
 }: BlockToolbarIconProps ) {
-	const { icon, showIconLabels, variant } = useSelect(
+	const showIconLabels = useShowIconLabels();
+	const { icon, variant } = useSelect(
 		( select ) => {
 			return {
 				icon: getBlockIcon( { select, clientIds } ),
-				showIconLabels: select( preferencesStore ).get(
-					'core',
-					'showIconLabels'
-				),
 				variant: getBlockIconVariant( {
 					select,
 					clientIds,
