@@ -294,7 +294,44 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that an aspect ratio that isn't a string is ignored.
+	 * Test that a numeric aspect ratio is applied, as in the editor.
+	 *
+	 * @dataProvider data_numeric_aspect_ratios
+	 *
+	 * @param int|float $aspect_ratio The aspect ratio.
+	 */
+	public function test_render_block_core_media_text_featured_image_numeric_aspect_ratio( $aspect_ratio ) {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'style'            => array(
+				'dimensions' => array(
+					'aspectRatio' => $aspect_ratio,
+				),
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringContainsString( 'aspect-ratio:' . $aspect_ratio, $rendered );
+		$this->assertStringContainsString( 'has-aspect-ratio', $rendered );
+	}
+
+	/**
+	 * Data provider for the numeric aspect ratio test.
+	 *
+	 * @return array[]
+	 */
+	public function data_numeric_aspect_ratios() {
+		return array(
+			'integer' => array( 1 ),
+			'float'   => array( 1.5 ),
+		);
+	}
+
+	/**
+	 * Test that an aspect ratio that is neither a string nor a number is ignored.
 	 */
 	public function test_render_block_core_media_text_featured_image_invalid_aspect_ratio() {
 		$this->setup_query();

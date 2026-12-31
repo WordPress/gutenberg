@@ -46,7 +46,8 @@ function render_block_core_media_text( $attributes, $content ) {
 	// block wrapper, so it has to be added to the injected featured image here.
 	// It turns "Crop image to fill" off, as the two are mutually exclusive.
 	$aspect_ratio     = $attributes['style']['dimensions']['aspectRatio'] ?? null;
-	$has_aspect_ratio = is_string( $aspect_ratio ) && '' !== trim( $aspect_ratio ) && 'auto' !== strtolower( trim( $aspect_ratio ) );
+	$aspect_ratio     = is_string( $aspect_ratio ) || is_numeric( $aspect_ratio ) ? trim( (string) $aspect_ratio ) : '';
+	$has_aspect_ratio = '' !== $aspect_ratio && 'auto' !== strtolower( $aspect_ratio );
 	$image_fill       = ! $has_aspect_ratio && (bool) ( $attributes['imageFill'] ?? false );
 
 	$unique_id = 'wp-block-media-text__media-' . wp_unique_id();
