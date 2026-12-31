@@ -6,6 +6,8 @@ import { fetchInstallFontFace } from '../api';
 import { formatFontFaceName } from './preview-styles';
 import type { FontFamilyToUpload, FontUploadResult } from '../types';
 
+export { compareFontsByName } from './compare-fonts-by-name';
+
 /**
  * Browser dependencies
  */

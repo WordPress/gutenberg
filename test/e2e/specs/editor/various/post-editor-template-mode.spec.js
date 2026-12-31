@@ -158,6 +158,46 @@ test.describe( 'Post Editor Template mode', () => {
 			)
 		).toBeVisible();
 	} );
+
+	test( 'Applies custom classes from template post content block without style variation or entry content classes', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+
+		await requestUtils.createTemplate( 'wp_template', {
+			slug: 'single',
+			title: 'Single Post',
+			content:
+				'<!-- wp:post-title /-->\n<!-- wp:post-content {"className":"custom-template-editorial is-style-wide-content","layout":{"inherit":true}} /-->',
+		} );
+
+		await admin.createNewPost();
+
+		const rootContainer = editor.canvas.locator( '.is-root-container' );
+		await expect( rootContainer ).toHaveClass(
+			/(?=.*wp-block-post-content)(?=.*custom-template-editorial)/
+		);
+		await expect( rootContainer ).not.toHaveClass(
+			/is-style-wide-content|entry-content/
+		);
+
+		// Verify the custom class is removed when switching to a template without it.
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole( 'button', { name: 'Edit Template' } ).click();
+		await page.getByRole( 'combobox', { name: 'Template' } ).click();
+		await page
+			.getByRole( 'option', { name: 'Custom', exact: true } )
+			.click();
+		await page.keyboard.press( 'Escape' );
+
+		await expect( rootContainer ).toHaveClass( /wp-block-post-content/ );
+		await expect( rootContainer ).not.toHaveClass(
+			/custom-template-editorial/
+		);
+	} );
 } );
 
 class PostEditorTemplateMode {

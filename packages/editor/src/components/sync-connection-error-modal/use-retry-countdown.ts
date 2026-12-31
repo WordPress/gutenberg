@@ -17,8 +17,13 @@ export function useRetryCountdown(
 			return;
 		}
 
-		// Only clear countdown when explicitly connected.
-		if ( 'connected' === connectionStatus.status ) {
+		const isTerminalError =
+			'disconnected' === connectionStatus.status &&
+			Boolean( connectionStatus.error ) &&
+			! connectionStatus.willAutoRetryInMs;
+
+		// Clear countdown when connected or when retries stop on a terminal error.
+		if ( 'connected' === connectionStatus.status || isTerminalError ) {
 			setSecondsRemaining( undefined );
 			hasRetriedRef.current = false;
 			return;
