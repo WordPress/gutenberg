@@ -276,6 +276,40 @@ test.describe( 'Style Book in Styles', () => {
 		await expect( blockExamples ).toBeVisible();
 	} );
 
+	test( 'should reflect unsaved edits to a block style variation @site-editor-v1-only', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage(
+			'site-editor.php',
+			'p=/styles&preview=stylebook&section=/blocks/core%252Fimage/variations/rounded'
+		);
+		const image = page
+			.frameLocator( '[name="style-book-canvas"]' )
+			.locator( '.is-style-rounded img' );
+		await expect( image ).toBeVisible();
+
+		await page.evaluate( async () => {
+			const globalStylesId = await window.wp.data
+				.resolveSelect( 'core' )
+				.__experimentalGetCurrentGlobalStylesId();
+			const border = { color: '#ff0000', style: 'solid', width: '5px' };
+			window.wp.data
+				.dispatch( 'core' )
+				.editEntityRecord( 'root', 'globalStyles', globalStylesId, {
+					styles: {
+						blocks: {
+							'core/image': {
+								variations: { rounded: { border } },
+							},
+						},
+					},
+				} );
+		} );
+
+		await expect( image ).toHaveCSS( 'border-top-width', '5px' );
+	} );
+
 	test( 'should keep its state when going to Styles from Styles @site-editor-v1-only', async ( {
 		admin,
 		page,
