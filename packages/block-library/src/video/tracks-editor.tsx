@@ -19,9 +19,10 @@ import {
 	MediaUpload,
 	MediaUploadCheck,
 	store as blockEditorStore,
+	useBlockEditContext,
 } from '@wordpress/block-editor';
 import { upload, media } from '@wordpress/icons';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	createInterpolateElement,
 	useState,
@@ -204,10 +205,17 @@ function SingleTrackEditor( {
 	);
 }
 
+function createTrack( { id, title, url }: MediaTrackItem ): VideoTrack {
+	return { ...DEFAULT_TRACK, id, label: title || '', src: url };
+}
+
 export default function TracksEditor( {
 	tracks = [],
 	onChange,
 }: TracksEditorProps ) {
+	const { clientId } = useBlockEditContext();
+	const { getBlockAttributes } = useSelect( blockEditorStore );
+	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 	const mediaUpload = useSelect( ( select ) => {
 		return (
 			select( blockEditorStore ).getSettings() as {
@@ -224,53 +232,64 @@ export default function TracksEditor( {
 	);
 	const dropdownPopoverRef = useRef< HTMLDivElement >( null );
 
-	const handleTrackSelect = (
-		selectedTracks: MediaTrackItem[] = [],
-		appendTracks = false
-	) => {
-		const existingTracksMap = new Map(
-			tracks.map( ( track ) => [ track.id, track ] )
-		);
-		const tracksToAdd = selectedTracks.map( ( { id, title, url } ) => {
-			// Reuse existing tracks to preserve user-configured metadata.
-			if ( existingTracksMap.has( id ) ) {
-				return existingTracksMap.get( id ) as VideoTrack;
-			}
-
-			return {
-				...DEFAULT_TRACK,
-				id,
-				label: title || '',
-				src: url,
-			};
-		} );
-
-		if ( tracksToAdd.length === 0 ) {
+	const handleTrackSelect = ( selectedTracks: MediaTrackItem[] = [] ) => {
+		if ( ! selectedTracks.length ) {
 			return;
 		}
 
-		onChange( [ ...( appendTracks ? tracks : [] ), ...tracksToAdd ] );
+		// Reuse existing tracks to preserve user-configured metadata.
+		const existingTracksMap = new Map(
+			tracks.map( ( track ) => [ track.id, track ] )
+		);
+		onChange(
+			selectedTracks.map(
+				( track ) =>
+					existingTracksMap.get( track.id ) ?? createTrack( track )
+			)
+		);
 	};
 
 	function uploadFiles( event: ChangeEvent< HTMLInputElement > ) {
 		const files = event.target.files;
+		const received = new Set< number >();
 		mediaUpload( {
 			allowedTypes: ALLOWED_TYPES,
 			filesList: files,
 			onFileChange: ( selectedTracks ) => {
-				if ( ! Array.isArray( selectedTracks ) ) {
+				if ( ! clientId || ! Array.isArray( selectedTracks ) ) {
 					return;
 				}
 
-				// Wait until the track has been uploaded.
-				const uploadedTracks = selectedTracks.filter(
-					( track ) => !! track?.id
-				);
-
-				if ( ! uploadedTracks.length ) {
+				// The user may have edited tracks or selected another block
+				// while the files were uploading.
+				const currentTracks = getBlockAttributes( clientId )?.tracks as
+					VideoTrack[] | undefined;
+				if ( ! currentTracks ) {
 					return;
 				}
-				handleTrackSelect( uploadedTracks, true );
+
+				// Each update can include earlier results. Insert new tracks
+				// before the next completed file to preserve the upload order,
+				// without restoring tracks the user has since removed.
+				const nextTracks = [ ...currentTracks ];
+				let position = nextTracks.length;
+				for ( const file of [ ...selectedTracks ].reverse() ) {
+					if ( ! file?.id ) {
+						continue;
+					}
+					const index = nextTracks.findIndex(
+						( track ) => track.id === file.id
+					);
+					if ( index !== -1 ) {
+						position = index;
+					} else if ( ! received.has( file.id ) ) {
+						nextTracks.splice( position, 0, createTrack( file ) );
+					}
+					received.add( file.id );
+				}
+				if ( nextTracks.length !== currentTracks.length ) {
+					updateBlockAttributes( clientId, { tracks: nextTracks } );
+				}
 			},
 		} );
 	}
