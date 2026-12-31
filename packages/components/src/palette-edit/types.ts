@@ -68,12 +68,6 @@ export type BasePaletteEdit = {
 	 */
 	slugPrefix?: string;
 	/**
-	 * Elements of other palettes whose slugs a new element must not reuse.
-	 *
-	 * @default []
-	 */
-	reservedElements?: PaletteElement[];
-	/**
 	 * Props to pass through to the underlying Popover component.
 	 */
 	popoverProps?: Omit<

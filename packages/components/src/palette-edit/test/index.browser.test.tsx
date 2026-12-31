@@ -733,30 +733,6 @@ describe( 'PaletteEdit', () => {
 		} );
 	} );
 
-	it( 'skips the slugs of the reserved elements when adding a color', async () => {
-		const onChange = vi.fn();
-
-		await render(
-			<PaletteEdit
-				{ ...defaultProps }
-				colors={ [] }
-				slugPrefix="custom-"
-				reservedElements={ [
-					{ slug: 'custom-color-1', color: '#fff', name: 'Brand' },
-				] }
-				onChange={ onChange }
-			/>
-		);
-
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Add color' } )
-		);
-
-		expect( onChange ).toHaveBeenCalledWith( [
-			{ color: '#000', name: 'Color 2', slug: 'custom-color-2' },
-		] );
-	} );
-
 	it( 'calls the `onChange` with the new gradient appended', async () => {
 		const onChange = vi.fn();
 

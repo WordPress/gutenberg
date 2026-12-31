@@ -622,7 +622,6 @@ export function PaletteEdit( {
 	canOnlyChangeValues,
 	canReset,
 	slugPrefix = '',
-	reservedElements = [],
 	popoverProps,
 }: PaletteEditProps ) {
 	// PaletteEdit combines Components overlays with UI Menu. Direct package
@@ -752,7 +751,7 @@ export function PaletteEdit( {
 							onClick={ () => {
 								const { name, slug } =
 									getNameAndSlugForPosition(
-										[ ...reservedElements, ...elements ],
+										elements,
 										slugPrefix,
 										variant
 									);

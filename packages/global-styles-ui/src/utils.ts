@@ -360,6 +360,41 @@ export function getNewIndexFromPresets(
 	return highestPresetValue + 1;
 }
 
+/**
+ * Renumbers the preset that `PaletteEdit` has just added. `PaletteEdit` only
+ * knows the custom presets, so its number can already be taken by the theme.
+ *
+ * @param newPresets    The presets passed to the `onChange` of `PaletteEdit`.
+ * @param customPresets The custom presets before the change.
+ * @param themePresets  The theme presets.
+ * @param slugPrefix    The slug prefix, up to the number.
+ * @param getName       Returns the name of the preset with the given number.
+ * @return The presets to save.
+ */
+export function renumberAddedPreset< T extends { name: string; slug: string } >(
+	newPresets: T[] | undefined,
+	customPresets: T[] = [],
+	themePresets: T[] = [],
+	slugPrefix: string,
+	getName: ( index: number ) => string
+): T[] | undefined {
+	if ( newPresets?.length !== customPresets.length + 1 ) {
+		return newPresets;
+	}
+	const index = getNewIndexFromPresets(
+		[ ...themePresets, ...customPresets ],
+		slugPrefix
+	);
+	return [
+		...customPresets,
+		{
+			...newPresets[ customPresets.length ],
+			name: getName( index ),
+			slug: `${ slugPrefix }${ index }`,
+		},
+	];
+}
+
 // Heading blocks render at any level, so every heading screen shares one list.
 const HEADING_ELEMENTS = [ 'heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ];
 

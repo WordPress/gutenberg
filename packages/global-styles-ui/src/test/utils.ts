@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	getNewIndexFromPresets,
 	getValidPseudoStates,
+	renumberAddedPreset,
 	withUserCustomPresets,
 } from '../utils';
 
@@ -60,6 +61,23 @@ describe( 'getNewIndexFromPresets', () => {
 				expect( newIndex ).toBe( 1 );
 			} );
 		} );
+	} );
+} );
+
+describe( 'renumberAddedPreset', () => {
+	it( 'skips the slugs that the theme uses', () => {
+		const added = { slug: 'custom-color-1', name: 'Color 1' };
+		const theme = [ { slug: 'custom-color-1', name: 'Brand' } ];
+
+		expect(
+			renumberAddedPreset(
+				[ added ],
+				undefined,
+				theme,
+				'custom-color-',
+				( index ) => `Color ${ index }`
+			)
+		).toEqual( [ { slug: 'custom-color-2', name: 'Color 2' } ] );
 	} );
 } );
 
