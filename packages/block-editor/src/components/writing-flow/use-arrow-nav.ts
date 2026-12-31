@@ -8,7 +8,7 @@ import {
 	isRTL,
 	isFormElement,
 } from '@wordpress/dom';
-import { UP, DOWN, LEFT, RIGHT } from '@wordpress/keycodes';
+import { UP, DOWN, LEFT, RIGHT, isAppleOS } from '@wordpress/keycodes';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { getBlockType, hasBlockSupport } from '@wordpress/blocks';
@@ -82,12 +82,12 @@ export function isNavigationCandidate(
  * direction. A preference is made toward text fields, falling back to the block
  * focus stop if no other candidates exist for the block.
  *
- * @param target           Currently focused text field.
- * @param isReverse        True if considering as the first field.
- * @param containerElement Element containing all blocks.
- * @param onlyVertical     Whether to only consider tabbable elements
- *                         that are visually above or under the
- *                         target.
+ * @param target                           Currently focused text field.
+ * @param isReverse                        True if considering as the first field.
+ * @param containerElement                 Element containing all blocks.
+ * @param options                          Filters for candidate elements.
+ * @param options.onlyVertical             Only consider candidates above or below the target.
+ * @param options.excludeTargetDescendants Ignore elements within the current field.
  *
  * @return Optimal tab target, if one exists.
  */
@@ -95,8 +95,10 @@ export function getClosestTabbable(
 	target: Element,
 	isReverse: boolean,
 	containerElement: Element,
-	onlyVertical?: boolean
+	options: { onlyVertical?: boolean; excludeTargetDescendants?: boolean } = {}
 ): HTMLElement | undefined {
+	const { onlyVertical, excludeTargetDescendants } = options;
+
 	// Since the current focus target is not guaranteed to be a text field, find
 	// all focusables. Tabbability is considered later.
 	let focusableNodes = focus.focusable.find( containerElement );
@@ -119,6 +121,11 @@ export function getClosestTabbable(
 	}
 
 	function isTabCandidate( node: HTMLElement ) {
+		// Inline controls, such as footnotes, are part of the current field.
+		if ( excludeTargetDescendants && target.contains( node ) ) {
+			return false;
+		}
+
 		// Skip if there's only one child that is content editable (and thus a
 		// better candidate).
 		if (
@@ -366,6 +373,53 @@ export default function useArrowNav() {
 			// next, which is the exact reverse of LTR.
 			const isReverseDir = isRTL( target ) ? ! isReverse : isReverse;
 			const { keepCaretInsideBlock } = getSettings();
+			const edgeDirection = isVertical ? isReverse : isReverseDir;
+			// Word movement uses Option on Apple platforms and Control elsewhere.
+			const isWordMovement =
+				isHorizontal &&
+				! shiftKey &&
+				! metaKey &&
+				ctrlKey !== altKey &&
+				( isAppleOS( defaultView! ) ? altKey : ctrlKey );
+			const caretSelection = defaultView!.getSelection()!;
+
+			if (
+				keepCaretInsideBlock &&
+				( ! hasModifier || isWordMovement ) &&
+				! event.isComposing &&
+				event.target === node &&
+				target !== node &&
+				node.isContentEditable &&
+				target.isContentEditable &&
+				( isVertical || caretSelection.isCollapsed ) &&
+				isNavEdge( target, edgeDirection )
+			) {
+				const closestTabbable = getClosestTabbable(
+					target,
+					edgeDirection,
+					node,
+					{ onlyVertical: isVertical, excludeTargetDescendants: true }
+				);
+
+				// With a shared editing host, skipping block navigation does
+				// not stop the browser from moving the caret into another block.
+				if (
+					! closestTabbable ||
+					! isInSameBlock( target, closestTabbable )
+				) {
+					event.preventDefault();
+					if ( isVertical ) {
+						// At the first or last line, move to the field edge while
+						// keeping focus on the shared editing host.
+						caretSelection.collapse(
+							target,
+							isReverse ? 0 : target.childNodes.length
+						);
+					}
+				}
+
+				return;
+			}
 
 			if ( shiftKey ) {
 				if ( isNavEdge( target, isReverse ) ) {
@@ -397,7 +451,7 @@ export default function useArrowNav() {
 					target,
 					isReverse,
 					node,
-					true
+					{ onlyVertical: true }
 				);
 
 				if ( closestTabbable ) {
