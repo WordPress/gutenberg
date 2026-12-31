@@ -22,6 +22,7 @@ test.describe( 'Global styles variations', () => {
 		await Promise.all( [
 			requestUtils.deleteAllTemplates( 'wp_template' ),
 			requestUtils.deleteAllTemplates( 'wp_template_part' ),
+			requestUtils.resetThemeGlobalStyles(),
 		] );
 	} );
 
@@ -177,6 +178,50 @@ test.describe( 'Global styles variations', () => {
 		await expect(
 			page.locator( 'role=button[name="Awesome pink"i]' )
 		).toHaveCSS( 'background-color', 'rgba(204, 0, 255, 0.77)' );
+	} );
+
+	test( 'should keep custom presets when applying a variation and saving', async ( {
+		admin,
+		page,
+		siteEditorStyleVariations,
+		editor,
+		requestUtils,
+	} ) => {
+		const stylesPostId =
+			await requestUtils.getCurrentThemeGlobalStylesPostId();
+		const customPalette = [
+			{ slug: 'custom-teal', color: '#008080', name: 'Custom teal' },
+		];
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			data: {
+				id: stylesPostId,
+				settings: { color: { palette: { custom: customPalette } } },
+				styles: {},
+			},
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: 'gutenberg-test-themes/style-variations//index',
+			postType: 'wp_template',
+			canvas: 'edit',
+		} );
+		await siteEditorStyleVariations.browseStyles();
+		await page.getByRole( 'button', { name: 'yellow' } ).click();
+		await editor.saveSiteEditorEntities();
+
+		const globalStyles = await requestUtils.rest( {
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			params: { context: 'edit' },
+		} );
+
+		// The variation was applied...
+		expect( globalStyles.styles.color.background ).toBe( '#ffef0b' );
+		// ...and the custom palette survived it.
+		expect( globalStyles.settings.color?.palette?.custom ).toEqual(
+			customPalette
+		);
 	} );
 
 	test( 'should reflect style variations in the styles applied to the editor', async ( {
