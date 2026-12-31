@@ -4716,6 +4716,34 @@ class WP_Theme_JSON_Gutenberg {
 				_wp_array_set( $this->theme_json, $background_image_path, $content );
 			}
 		}
+
+		if ( isset( $incoming_data['styles'] ) && is_array( $incoming_data['styles'] ) ) {
+			static::replace_duotone_values( $this->theme_json['styles'], $incoming_data['styles'] );
+		}
+	}
+
+	/**
+	 * Replaces each duotone value with the incoming one, wherever it is in the styles.
+	 *
+	 * A list of custom colors must not be merged by index with a lower
+	 * layer's list or `ref` object, so the incoming value replaces it whole.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $styles          Merged styles, updated in place.
+	 * @param array $incoming_styles Incoming styles.
+	 */
+	private static function replace_duotone_values( &$styles, $incoming_styles ) {
+		foreach ( $incoming_styles as $key => $value ) {
+			if ( ! is_array( $value ) || ! isset( $styles[ $key ] ) || ! is_array( $styles[ $key ] ) ) {
+				continue;
+			}
+			if ( 'filter' === $key && isset( $value['duotone'] ) ) {
+				$styles['filter']['duotone'] = $value['duotone'];
+				continue;
+			}
+			static::replace_duotone_values( $styles[ $key ], $value );
+		}
 	}
 
 	/**

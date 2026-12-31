@@ -5433,6 +5433,73 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'wp-block-cover', $stylesheet );
 	}
 
+	public function data_merge_replaces_duotone_whole() {
+		$ref = array( 'ref' => 'styles.blocks.core/cover.filter.duotone' );
+		return array(
+			'longer theme list'  => array( array( '#ff0000', '#00ff00', '#333333' ), array( '#ff0000', '#00ff00' ) ),
+			'theme ref'          => array( $ref, array( '#ff0000', '#00ff00' ) ),
+			'user ref over list' => array( array( '#ff0000', '#00ff00' ), $ref ),
+			'user unset on list' => array( array( '#ff0000', '#00ff00' ), 'unset' ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_merge_replaces_duotone_whole
+	 *
+	 * @param mixed $theme_duotone The theme duotone value.
+	 * @param mixed $user_duotone  The user duotone value.
+	 */
+	public function test_merge_replaces_duotone_whole( $theme_duotone, $user_duotone ) {
+		$styles = static function ( $duotone ) {
+			$filter = array( 'filter' => array( 'duotone' => $duotone ) );
+			return array(
+				'blocks' => array(
+					'core/image' => array_merge(
+						$filter,
+						array(
+							'variations' => array(
+								'rounded' => $filter,
+							),
+						)
+					),
+					'core/group' => array(
+						'variations' => array(
+							'duotone-section' => array(
+								'blocks' => array( 'core/image' => $filter ),
+							),
+						),
+					),
+				),
+			);
+		};
+
+		register_block_style(
+			'core/group',
+			array(
+				'name'  => 'duotone-section',
+				'label' => 'Duotone section',
+			)
+		);
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => $styles( $theme_duotone ),
+			)
+		);
+		$theme_json->merge(
+			new WP_Theme_JSON_Gutenberg(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => $styles( $user_duotone ),
+				),
+				'custom'
+			)
+		);
+		unregister_block_style( 'core/group', 'duotone-section' );
+
+		$this->assertSame( $styles( $user_duotone ), $theme_json->get_raw_data()['styles'] );
+	}
+
 	public function test_remove_insecure_properties_removes_unsafe_styles_sub_properties() {
 		$actual = WP_Theme_JSON_Gutenberg::remove_insecure_properties(
 			array(
