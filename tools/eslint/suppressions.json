@@ -1292,6 +1292,11 @@
 			"count": 2
 		}
 	},
+	"packages/dataviews/build.cjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
 	"packages/dataviews/src/components/dataform-controls/array.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -1491,6 +1496,11 @@
 	"packages/dataviews/src/hooks/use-infinite-scroll.ts": {
 		"react-hooks/refs": {
 			"count": 2
+		}
+	},
+	"packages/design-system-mcp/scripts/validate-manifest.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
 		}
 	},
 	"packages/docgen/test/engine.js": {
@@ -1826,6 +1836,11 @@
 			"count": 2
 		}
 	},
+	"packages/eslint-plugin/test-utils/configure-rule-tester.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
 	"packages/fields/src/components/media-edit/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 5
@@ -2136,6 +2151,56 @@
 			"count": 2
 		}
 	},
+	"packages/hooks/benchmark/index.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/i18n/benchmark/index.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/icons/lib/build-worker-utils.cjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/icons/lib/generate-library.cjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/icons/lib/generate-manifest-php.cjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/icons/lib/normalize-icon-svg.cjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/icons/lib/test/generate-library.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/icons/lib/test/normalize-icon-svg.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/icons/lib/test/validate-collection.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/icons/lib/validate-collection.cjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
 	"packages/image-cropper/src/stories/index.story.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 3
@@ -2299,6 +2364,11 @@
 	},
 	"packages/server-side-render/src/server-side-render.tsx": {
 		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
+	"packages/url/scripts/download-wpt-data.js": {
+		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
