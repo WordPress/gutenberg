@@ -6,12 +6,14 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useSettings } from '../use-settings';
+import { useShowIconLabels } from '../block-toolbar/utils';
 import type { BlockVisibilityClientIdsProps } from './types';
 
 export default function BlockVisibilityViewportToolbar( {
 	clientIds,
 }: BlockVisibilityClientIdsProps ) {
 	const [ blockVisibility ] = useSettings( 'blockVisibility.allowEditing' );
+	const showIconLabels = useShowIconLabels();
 	const { canEditVisibility, areBlocksHiddenAnywhere } = useSelect(
 		( select ) => {
 			const { canEditBlocksVisibility, isBlockHiddenAnywhere } = unlock(
@@ -56,6 +58,7 @@ export default function BlockVisibilityViewportToolbar( {
 				label={
 					areBlocksHiddenAnywhere ? __( 'Hidden' ) : __( 'Visible' )
 				}
+				showTooltip={ ! showIconLabels }
 				onClick={ () => showViewportModal( clientIds ) }
 				aria-haspopup="dialog"
 			/>

@@ -6,6 +6,7 @@ import { _x } from '@wordpress/i18n';
 import { useConvertToGroupButtonProps } from '../convert-to-group-buttons';
 import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
+import { useShowIconLabels } from '../block-toolbar/utils';
 import type { Layout } from '../../layouts/types';
 
 const layouts: Record< string, Layout > = {
@@ -19,6 +20,7 @@ function BlockGroupToolbar() {
 	const { blocksSelection, clientIds, groupingBlockName, isGroupable } =
 		useConvertToGroupButtonProps();
 	const { replaceBlocks } = useDispatch( blockEditorStore );
+	const showIconLabels = useShowIconLabels();
 
 	const { canRemove, variations } = useSelect(
 		( select ) => {
@@ -80,12 +82,14 @@ function BlockGroupToolbar() {
 			<ToolbarButton
 				icon={ group }
 				label={ _x( 'Group', 'action: convert blocks to group' ) }
+				showTooltip={ ! showIconLabels }
 				onClick={ onConvertToGroup }
 			/>
 			{ canInsertRow && (
 				<ToolbarButton
 					icon={ row }
 					label={ _x( 'Row', 'action: convert blocks to row' ) }
+					showTooltip={ ! showIconLabels }
 					onClick={ onConvertToRow }
 				/>
 			) }
@@ -93,6 +97,7 @@ function BlockGroupToolbar() {
 				<ToolbarButton
 					icon={ stack }
 					label={ _x( 'Stack', 'action: convert blocks to stack' ) }
+					showTooltip={ ! showIconLabels }
 					onClick={ onConvertToStack }
 				/>
 			) }
@@ -100,6 +105,7 @@ function BlockGroupToolbar() {
 				<ToolbarButton
 					icon={ grid }
 					label={ _x( 'Grid', 'action: convert blocks to grid' ) }
+					showTooltip={ ! showIconLabels }
 					onClick={ onConvertToGrid }
 				/>
 			) }

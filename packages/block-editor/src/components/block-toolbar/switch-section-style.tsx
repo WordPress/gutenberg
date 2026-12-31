@@ -13,6 +13,7 @@ import { replaceActiveStyle } from '../block-styles/utils';
 import { store as blockEditorStore } from '../../store';
 import { globalStylesDataKey } from '../../store/private-keys';
 import { unlock } from '../../lock-unlock';
+import { useShowIconLabels } from './utils';
 import type { ClientIdProps } from './types';
 
 const { getVariationStyle } = unlock( globalStylesEnginePrivateApis );
@@ -40,6 +41,7 @@ function SwitchSectionStyle( { clientId }: ClientIdProps ) {
 		clientId,
 	} );
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
+	const showIconLabels = useShowIconLabels();
 
 	// Get global styles data
 	const { globalSettings, globalStyles, blockName } = useSelect(
@@ -94,6 +96,7 @@ function SwitchSectionStyle( { clientId }: ClientIdProps ) {
 			<ToolbarButton
 				onClick={ handleStyleSwitch }
 				label={ __( 'Shuffle styles' ) }
+				showTooltip={ ! showIconLabels }
 			>
 				<WCIcon
 					icon={ styleIcon }

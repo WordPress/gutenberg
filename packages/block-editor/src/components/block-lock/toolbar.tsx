@@ -4,12 +4,14 @@ import { useReducer, useState } from '@wordpress/element';
 import { lock, unlock } from '@wordpress/icons';
 import BlockLockModal from './modal';
 import useBlockLock from './use-block-lock';
+import { useShowIconLabels } from '../block-toolbar/utils';
 import type { BlockLockControlProps } from './types';
 
 export default function BlockLockToolbar( {
 	clientId,
 }: BlockLockControlProps ) {
 	const { canLock, isLocked } = useBlockLock( clientId );
+	const showIconLabels = useShowIconLabels();
 
 	const [ isModalOpen, toggleModal ] = useReducer(
 		( isActive: boolean ) => ! isActive,
@@ -41,6 +43,7 @@ export default function BlockLockToolbar( {
 					disabled={ ! canLock }
 					icon={ isLocked ? lock : unlock }
 					label={ label }
+					showTooltip={ ! showIconLabels }
 					onClick={ toggleModal }
 					aria-expanded={ isModalOpen }
 					aria-haspopup="dialog"
