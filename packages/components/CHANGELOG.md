@@ -15,6 +15,7 @@
 
 ### Bug Fixes
 
+-   `DuotonePicker`: Skip palette colors that can't be parsed, such as `color-mix()` values, when picking the default shadows and highlights colors. Picking only one custom color now applies a filter ([#XXXXX](https://github.com/WordPress/gutenberg/pull/XXXXX)).
 -   `FormTokenField`: Fix the left and right arrow keys moving the cursor the wrong way in RTL languages ([#89082](https://github.com/WordPress/gutenberg/pull/89082)).
 -   `Popover`: Reserve a stable scrollbar gutter when popover content overflows vertically, preventing an unintended horizontal scrollbar when classic scrollbars are enabled ([#88342](https://github.com/WordPress/gutenberg/pull/88342)).
 -   `Guide`: Fix the left and right arrow keys changing pages the wrong way in RTL languages ([#89081](https://github.com/WordPress/gutenberg/pull/89081)).

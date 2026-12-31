@@ -23,12 +23,17 @@ extend( [ namesPlugin ] );
 export function getDefaultColors(
 	palette: DuotonePickerProps[ 'colorPalette' ]
 ) {
+	// Duotone can't use colors colord can't parse, such as `color-mix()`.
+	const parsablePalette = palette?.filter( ( { color } ) =>
+		colord( color ).isValid()
+	);
+
 	// A default dark and light color are required.
-	if ( ! palette || palette.length < 2 ) {
+	if ( ! parsablePalette || parsablePalette.length < 2 ) {
 		return [ '#000', '#fff' ];
 	}
 
-	return palette
+	return parsablePalette
 		.map( ( { color } ) => ( {
 			color,
 			brightness: colord( color ).brightness(),
