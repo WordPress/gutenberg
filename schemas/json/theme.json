@@ -1584,7 +1584,7 @@
 					"type": "object",
 					"properties": {
 						"duotone": {
-							"description": "Sets the duotone filter: a preset reference, a CSS value such as `unset`, or a list of custom colors from dark to light.",
+							"description": "Sets the duotone filter: a preset reference, a CSS value such as `unset`, or a list of custom colors from dark to light. Custom colors must be hex, `rgb()` or `hsl()` values.",
 							"oneOf": [
 								{ "type": "string" },
 								{ "$ref": "#/definitions/refComplete" },
