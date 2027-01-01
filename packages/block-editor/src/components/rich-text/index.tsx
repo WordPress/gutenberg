@@ -137,8 +137,9 @@ function RichTextWrapper(
 	const selectField = ( select: SelectFunction ) => {
 		const selectSelection = () => {
 			// Avoid subscribing to the block editor store if the block is not
-			// selected, alone or with others.
-			if ( ! isBlockSelected && ! isBlockMultiSelected ) {
+			// selected, alone or with others. A field outside a block has no
+			// client ID, so only the store tells whether it is selected.
+			if ( clientId && ! isBlockSelected && ! isBlockMultiSelected ) {
 				return { isSelected: false };
 			}
 
