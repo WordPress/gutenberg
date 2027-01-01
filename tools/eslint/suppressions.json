@@ -2524,11 +2524,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/bin/rtc-test-ws-sync-server.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/admin/connectors.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
