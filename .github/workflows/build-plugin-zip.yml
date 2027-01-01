@@ -69,7 +69,7 @@ jobs:
             # credentials or unavailable requested permissions fail before version
             # bump commits are pushed.
             - name: Generate application token
-              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
               id: app-token
               with:
                   client-id: ${{ vars.PRINTING_PRESS_APP_CLIENT_ID }}
@@ -104,7 +104,7 @@ jobs:
 
         steps:
             - name: Generate application token
-              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
               id: app-token
               with:
                   client-id: ${{ vars.PRINTING_PRESS_APP_CLIENT_ID }}
@@ -386,7 +386,7 @@ jobs:
             # OCI Registry As Storage (ORAS) provides a way to push and pull non-image, generic artifacts (.gz files,
             # for example) to container registries such as GitHub Container Registry.
             - name: Setup ORAS
-              uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+              uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
 
             # The owner/repository is hard-coded because capital letters are not allowed when publishing to GitHub
             # Container Registry. The organization name is WordPress, so ${{ github.repository }} causes an error.
@@ -440,7 +440,7 @@ jobs:
 
         steps:
             - name: Generate application token
-              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
               id: app-token
               with:
                   client-id: ${{ vars.PRINTING_PRESS_APP_CLIENT_ID }}
@@ -503,7 +503,7 @@ jobs:
 
         steps:
             - name: Generate application token
-              uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+              uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
               id: app-token
               with:
                   client-id: ${{ vars.PRINTING_PRESS_APP_CLIENT_ID }}
