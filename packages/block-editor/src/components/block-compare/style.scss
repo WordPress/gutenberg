@@ -45,17 +45,25 @@
 		white-space: pre-wrap;
 
 		span {
-			background-color: #e6ffed;
 			padding-top: 3px;
 			padding-bottom: 3px;
 		}
 
 		span.block-editor-block-compare__added {
-			background-color: #acf2bd;
+			background-color: color-mix(in srgb, currentColor 5%, #00a32a 15%);
+
+			// Forced colors drop the background, so mark the added parts
+			// with system colors instead. Removed parts keep the line-through.
+			@media (forced-colors: active) {
+				background-color: Mark;
+				color: MarkText;
+			}
 		}
 
 		span.block-editor-block-compare__removed {
-			background-color: $alert-red;
+			background-color: color-mix(in srgb, currentColor 5%, #d63638 15%);
+			text-decoration: line-through;
+			text-decoration-color: #d63638;
 		}
 
 		// The newline marker sits inside a changed part and takes its highlight.
