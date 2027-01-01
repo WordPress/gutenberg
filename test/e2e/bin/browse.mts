@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
+import { chromium, type Browser, type Page } from '@playwright/test';
 import {
 	Admin,
 	Editor,
@@ -35,7 +35,16 @@ const session = `gutenberg-${ createHash( 'sha1' )
 	.digest( 'hex' )
 	.slice( 0, 8 ) }`;
 
-function playwrightCli( args ) {
+interface Helpers {
+	page: Page;
+	pageUtils: PageUtils;
+	editor: Editor;
+	admin: Admin;
+}
+
+type Block = Parameters< Editor[ 'insertBlock' ] >[ 0 ];
+
+function playwrightCli( args: string[] ) {
 	return spawnSync( 'playwright-cli', [ `-s=${ session }`, ...args ], {
 		stdio: 'inherit',
 	} ).status;
@@ -43,8 +52,10 @@ function playwrightCli( args ) {
 
 // Connects to the browser playwright-cli keeps open, through the port Chrome
 // picked itself and wrote to its profile.
-async function withHelpers( callback ) {
-	let browser;
+async function withHelpers< T >(
+	callback: ( helpers: Helpers ) => T | Promise< T >
+) {
+	let browser: Browser;
 	try {
 		const port = readFileSync(
 			path.join( profileDir, 'DevToolsActivePort' ),
@@ -100,21 +111,34 @@ async function open() {
 }
 
 // The e2e test utils worth calling by hand, by command name.
-const commands = {
+const commands: Record<
+	string,
+	( helpers: Helpers, ...args: any[] ) => unknown
+> = {
 	// WordPress escapes block markup passed to createNewPost as `content`.
-	'new-post': async ( { admin, editor }, { content, ...options } = {} ) => {
+	'new-post': async (
+		{ admin, editor },
+		{
+			content,
+			...options
+		}: Parameters< Admin[ 'createNewPost' ] >[ 0 ] = {}
+	) => {
 		await admin.createNewPost( options );
 		if ( content ) {
 			await editor.setContent( content );
 		}
 	},
-	'edit-post': ( { admin }, postId ) => admin.editPost( postId ),
-	'site-editor': ( { admin }, options ) => admin.visitSiteEditor( options ),
-	content: ( { editor }, markup ) =>
+	'edit-post': ( { admin }, postId: string | number ) =>
+		admin.editPost( postId ),
+	'site-editor': (
+		{ admin },
+		options?: Parameters< Admin[ 'visitSiteEditor' ] >[ 0 ]
+	) => admin.visitSiteEditor( options ),
+	content: ( { editor }, markup?: string ) =>
 		markup === undefined
 			? editor.getEditedPostContent()
 			: editor.setContent( markup ),
-	blocks: async ( { editor }, blocks ) => {
+	blocks: async ( { editor }, blocks?: Block[] ) => {
 		if ( blocks === undefined ) {
 			return editor.getBlocks();
 		}
@@ -123,27 +147,28 @@ const commands = {
 		for ( const block of blocks ) {
 			await editor.insertBlock( block );
 		}
+		return undefined;
 	},
-	insert: ( { editor }, block ) => editor.insertBlock( block ),
-	transform: ( { editor }, name ) => editor.transformBlockTo( name ),
-	keys: ( { pageUtils }, keys ) => pageUtils.pressKeys( keys ),
+	insert: ( { editor }, block: Block ) => editor.insertBlock( block ),
+	transform: ( { editor }, name: string ) => editor.transformBlockTo( name ),
+	keys: ( { pageUtils }, keys: string ) => pageUtils.pressKeys( keys ),
 	focus: ( { editor } ) => editor.getFocusOwnerLabel(),
 	save: ( { editor } ) => editor.saveDraft(),
 	publish: ( { editor } ) => editor.publishPost(),
 };
 
 // Like curl for the site's REST API, logged in as admin; needs no browser.
-async function api( method, restPath, data ) {
+async function api( method: string, restPath: string, data?: unknown ) {
 	const requestUtils = await RequestUtils.setup( {} );
 	return requestUtils.rest( { method, path: restPath, data } );
 }
 
-async function run( command, args ) {
+async function run( command: string, args: unknown[] ) {
 	if ( command === 'open' ) {
 		return open();
 	}
 	if ( command === 'api' ) {
-		return api( ...args );
+		return api( ...( args as Parameters< typeof api > ) );
 	}
 	return withHelpers( ( helpers ) =>
 		commands[ command ]( helpers, ...args )

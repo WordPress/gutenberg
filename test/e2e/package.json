@@ -41,7 +41,7 @@
 		"access": "public"
 	},
 	"scripts": {
-		"browse": "node bin/browse.mjs",
+		"browse": "node bin/browse.mts",
 		"test:e2e:trunk": "node bin/e2e-trunk-check.mts",
 		"test:e2e:update-timings": "flakiness-playwright-timings fetch -c ./playwright.config.ts -o timings.json",
 		"test:e2e": "wp-scripts test-e2e --config playwright.config.ts --wp-env-config=../../.wp-env.test.json",
