@@ -8,12 +8,8 @@ const ENDPOINT = [
 ];
 
 function defer() {
-	let resolve!: ( value?: unknown ) => void;
-	const deferred = new Promise( ( res ) => {
-		resolve = res;
-	} ) as Promise< unknown > & { resolve: typeof resolve };
-	deferred.resolve = resolve;
-	return deferred;
+	const { promise, resolve } = Promise.withResolvers< void >();
+	return Object.assign( promise, { resolve } );
 }
 
 test.describe( 'Server-side rendered block', () => {
