@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const VARIATIONS = [
 	[ 'Early Registration', 'test/test-meta-attribute-block-early' ],

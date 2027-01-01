@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const dashIconRegex = /<span.*?class=".*?dashicons-cart.*?">.*?<\/span>/;
 const circleString =
