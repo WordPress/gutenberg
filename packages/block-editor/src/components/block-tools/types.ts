@@ -22,6 +22,8 @@ export interface BlockToolsProps extends Omit<
 }
 
 export interface BlockToolbarPopoverProps {
+	focusOnMount?: boolean;
+	onFocusOutside?: () => void;
 	clientId: string;
 	isTyping?: boolean;
 	__unstableContentRef?: ContentRef;

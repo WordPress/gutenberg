@@ -34,16 +34,15 @@ export function useShowBlockTools() {
 			! isTyping() &&
 			isEmptyDefaultBlock &&
 			! getSettings().isDistractionFree;
-		const _showBlockToolbarPopover =
+		const canShowToolbar =
 			! isBlockInterfaceHidden() &&
 			! getSettings().hasFixedToolbar &&
-			! _showEmptyBlockSideInserter &&
-			hasSelectedBlock &&
-			! isEmptyDefaultBlock;
+			hasSelectedBlock;
 
 		return {
 			showEmptyBlockSideInserter: _showEmptyBlockSideInserter,
-			showBlockToolbarPopover: _showBlockToolbarPopover,
+			showBlockToolbarPopover: canShowToolbar && ! isEmptyDefaultBlock,
+			canFocusEmptyBlockToolbar: canShowToolbar && isEmptyDefaultBlock,
 		};
 	}, [] );
 }

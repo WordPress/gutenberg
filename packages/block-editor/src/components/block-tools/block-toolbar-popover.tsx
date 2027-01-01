@@ -17,6 +17,8 @@ import type { BlockToolbarPopoverProps } from './types';
 export default function BlockToolbarPopover( {
 	clientId,
 	isTyping,
+	focusOnMount,
+	onFocusOutside,
 	__unstableContentRef,
 }: BlockToolbarPopoverProps ) {
 	const { capturingClientId, isInsertionPointVisible, lastClientId } =
@@ -76,6 +78,7 @@ export default function BlockToolbarPopover( {
 				className={ clsx( 'block-editor-block-list__block-popover', {
 					'is-insertion-point-visible': isInsertionPointVisible,
 				} ) }
+				onFocusOutside={ onFocusOutside }
 				resize={ false }
 				{ ...popoverProps }
 				__unstableContentRef={ __unstableContentRef }
@@ -83,7 +86,7 @@ export default function BlockToolbarPopover( {
 				<PrivateBlockToolbar
 					// If the toolbar is being shown because of being forced
 					// it should focus the toolbar right after the mount.
-					focusOnMount={ isToolbarForcedRef.current }
+					focusOnMount={ focusOnMount || isToolbarForcedRef.current }
 					__experimentalInitialIndex={
 						initialToolbarItemIndexRef.current
 					}

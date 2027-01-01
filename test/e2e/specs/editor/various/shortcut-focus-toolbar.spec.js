@@ -20,10 +20,16 @@ test.describe( 'Focus toolbar shortcut (alt + F10)', () => {
 		await toolbarUtils.moveToToolbarShortcut();
 		await expect( toolbarUtils.documentToolbarButton ).toBeFocused();
 
-		// Test: Focus document toolbar from empty block
+		// Test: Focus block toolbar from empty block
 		await editor.insertBlock( { name: 'core/paragraph' } );
 		await toolbarUtils.moveToToolbarShortcut();
-		await expect( toolbarUtils.documentToolbarButton ).toBeFocused();
+		await expect( toolbarUtils.blockToolbarParagraphButton ).toBeFocused();
+
+		await page.keyboard.press( 'Escape' );
+		await expect(
+			editor.canvas.locator( '[data-type="core/paragraph"]' )
+		).toBeFocused();
+		await expect( toolbarUtils.blockToolbarParagraphButton ).toBeHidden();
 
 		// Test: Focus block toolbar from block content when block toolbar isn't visible
 		await editor.insertBlock( { name: 'core/paragraph' } );

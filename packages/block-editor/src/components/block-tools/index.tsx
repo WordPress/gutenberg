@@ -93,8 +93,16 @@ export default function BlockTools( {
 		canEditBlocksVisibility,
 	} = unlock( useSelect( blockEditorStore ) );
 	const { getGroupingBlockName } = useSelect( blocksStore );
-	const { showEmptyBlockSideInserter, showBlockToolbarPopover } =
-		useShowBlockTools();
+	const {
+		showEmptyBlockSideInserter,
+		showBlockToolbarPopover,
+		canFocusEmptyBlockToolbar,
+	} = useShowBlockTools();
+	const [ toolbarBlockId, setToolbarBlockId ] = useState< string | null >(
+		null
+	);
+	const showEmptyBlockToolbar =
+		canFocusEmptyBlockToolbar && toolbarBlockId === clientId;
 	const {
 		onContextMenu,
 		onMouseDown: onContextMenuMouseDown,
@@ -109,6 +117,7 @@ export default function BlockTools( {
 		getBlockName( getSelectedBlockClientIds()[ 0 ] )
 	);
 	const {
+		stopTyping,
 		duplicateBlocks,
 		removeBlocks,
 		replaceBlocks,
@@ -125,6 +134,19 @@ export default function BlockTools( {
 
 	function onKeyDown( event: KeyboardEvent< HTMLDivElement > ) {
 		if ( event.defaultPrevented ) {
+			return;
+		}
+
+		// Empty paragraphs normally show the side inserter instead of a
+		// toolbar. Let the shortcut reveal the toolbar until focus leaves it.
+		if (
+			canFocusEmptyBlockToolbar &&
+			isMatch( 'core/block-editor/focus-toolbar', event )
+		) {
+			event.preventDefault();
+			event.stopPropagation();
+			stopTyping();
+			setToolbarBlockId( clientId );
 			return;
 		}
 
@@ -306,15 +328,21 @@ export default function BlockTools( {
 					/>
 				) }
 
-				{ showEmptyBlockSideInserter && (
+				{ showEmptyBlockSideInserter && ! showEmptyBlockToolbar && (
 					<EmptyBlockInserter
 						__unstableContentRef={ __unstableContentRef }
 						clientId={ clientId }
 					/>
 				) }
 
-				{ showBlockToolbarPopover && (
+				{ ( showBlockToolbarPopover || showEmptyBlockToolbar ) && (
 					<BlockToolbarPopover
+						focusOnMount={ showEmptyBlockToolbar }
+						onFocusOutside={
+							showEmptyBlockToolbar
+								? () => setToolbarBlockId( null )
+								: undefined
+						}
 						__unstableContentRef={ __unstableContentRef }
 						clientId={ clientId }
 						isTyping={ isTyping }
