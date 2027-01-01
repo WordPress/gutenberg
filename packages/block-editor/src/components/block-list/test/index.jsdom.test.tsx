@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import {
+	getDefaultBlockName,
+	registerBlockType,
+	setDefaultBlockName,
+	unregisterBlockType,
+} from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import { dispatch, useRegistry } from '@wordpress/data';
 import BlockList from '../';
+import { useBlockProps } from '../use-block-props';
 import { BlockEditorProvider } from '../../provider';
+import { unlock } from '../../../lock-unlock';
 import { store as blockEditorStore } from '../../../store';
 
 type ObserverCallback = (
@@ -104,5 +112,90 @@ describe( 'BlockList visibility updates', () => {
 		} );
 		expect( isBlockVisible( 'b' ) ).toBe( false );
 		expect( isBlockVisible( 'a' ) ).toBe( true );
+	} );
+} );
+
+describe( 'BlockList empty-list ghost drop target', () => {
+	const TEST_BLOCK_NAME = 'test/default-paragraph';
+	let previousDefaultBlockName: string | null | undefined;
+
+	beforeEach( () => {
+		previousDefaultBlockName = getDefaultBlockName();
+		registerBlockType( TEST_BLOCK_NAME, {
+			apiVersion: 3,
+			title: 'Test Paragraph',
+			edit: function TestEdit() {
+				const blockProps = useBlockProps();
+				return <p { ...blockProps }>Placeholder</p>;
+			},
+			save: () => null,
+		} );
+		setDefaultBlockName( TEST_BLOCK_NAME );
+	} );
+
+	afterEach( () => {
+		if ( previousDefaultBlockName ) {
+			setDefaultBlockName( previousDefaultBlockName );
+		}
+		unregisterBlockType( TEST_BLOCK_NAME );
+	} );
+
+	it( 'marks the ghost block as a drop target only while dragging over its empty list', () => {
+		let registry: DataRegistry | undefined;
+		function CaptureRegistry() {
+			registry = useRegistry();
+			return null;
+		}
+		const { unmount } = render(
+			<BlockEditorProvider value={ [] }>
+				<CaptureRegistry />
+				<BlockList />
+			</BlockEditorProvider>
+		);
+
+		const ghostElement = screen.getByRole( 'document', {
+			name: 'Add default block',
+		} );
+		expect( ghostElement ).not.toHaveClass( 'is-drop-target' );
+
+		const actions = unlock( registry!.dispatch( blockEditorStore ) );
+
+		// Showing an insertion point without an active drag (for example,
+		// hovering in the inserter) must not highlight the ghost block.
+		act( () => {
+			actions.showInsertionPoint( '', 0 );
+		} );
+		expect( ghostElement ).not.toHaveClass( 'is-drop-target' );
+
+		act( () => {
+			actions.startDragging();
+			actions.showInsertionPoint( '', 0, { operation: 'insert' } );
+		} );
+		expect( ghostElement ).toHaveClass( 'is-drop-target' );
+
+		act( () => {
+			actions.showInsertionPoint( 'other-container', 0, {
+				operation: 'insert',
+			} );
+		} );
+		expect( ghostElement ).not.toHaveClass( 'is-drop-target' );
+
+		act( () => {
+			actions.showInsertionPoint( '', 0, { operation: 'insert' } );
+		} );
+		expect( ghostElement ).toHaveClass( 'is-drop-target' );
+
+		// Leaving the drop zone hides the insertion point while dragging stays active.
+		act( () => {
+			actions.hideInsertionPoint();
+		} );
+		expect( ghostElement ).not.toHaveClass( 'is-drop-target' );
+
+		act( () => {
+			actions.stopDragging();
+		} );
+		expect( ghostElement ).not.toHaveClass( 'is-drop-target' );
+
+		unmount();
 	} );
 } );
