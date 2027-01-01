@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // The extensible site editor deliberately ships no command palette outside the
 // editor canvas, so this suite only applies to the classic site editor.
