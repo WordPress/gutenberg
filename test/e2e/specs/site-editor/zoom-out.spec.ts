@@ -135,8 +135,9 @@ test.describe( 'Zoom Out', () => {
 		// Find the scroll container element
 		await page.evaluate( () => {
 			const { activeElement } =
-				( document.activeElement as HTMLIFrameElement | null )
-					?.contentDocument ?? document;
+				( document.activeElement instanceof HTMLIFrameElement
+					? document.activeElement.contentDocument
+					: null ) ?? document;
 			window.scrollContainer =
 				window.wp.dom.getScrollContainer( activeElement );
 			return window.scrollContainer;
