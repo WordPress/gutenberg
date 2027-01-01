@@ -80,12 +80,19 @@
 				"fontSize": true
 			}
 		},
+		"dimensions": {
+			"minHeight": true,
+			"minWidth": true
+		},
 		"renaming": false,
 		"interactivity": {
 			"clientNavigation": true
 		}
 	},
 	"selectors": {
+		"dimensions": {
+			"minWidth": ".wp-block-navigation-link:not(.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) *)"
+		},
 		"states": {
 			"-current": ".wp-block-navigation .current-menu-item"
 		}

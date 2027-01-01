@@ -397,4 +397,68 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 
 		return $block->render();
 	}
+
+	public function test_global_styles_minimum_width_skips_default_overlay() {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/navigation-link' => array(
+							'dimensions' => array(
+								'minWidth'  => '300px',
+								'minHeight' => '60px',
+							),
+							'@mobile'    => array(
+								'dimensions' => array(
+									'minWidth'  => '250px',
+									'minHeight' => '80px',
+								),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$stylesheet   = $theme_json->get_stylesheet( array( 'styles' ) );
+		$overlay_skip = ':not(.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) *)';
+		$min_width    = ':root :where(.wp-block-navigation-link' . $overlay_skip . ')';
+		$min_height   = ':root :where(.wp-block-navigation-link)';
+
+		$this->assertStringContainsString( $min_width . '{min-width: 300px;}', $stylesheet );
+		$this->assertStringContainsString( $min_height . '{min-height: 60px;}', $stylesheet );
+		$this->assertStringContainsString( '{' . $min_height . '{min-height: 80px;}' . $min_width . '{min-width: 250px;}}', $stylesheet );
+	}
+
+	public function test_global_styles_current_minimum_width_applies_to_current_item_only() {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/navigation-link' => array(
+							'-current' => array(
+								'dimensions' => array(
+									'minWidth' => '200px',
+								),
+								':hover'     => array(
+									'dimensions' => array(
+										'minHeight' => '60px',
+									),
+								),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$stylesheet   = $theme_json->get_stylesheet( array( 'styles' ) );
+		$overlay_skip = ':not(.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) *)';
+
+		$this->assertStringContainsString( ':root :where(.wp-block-navigation .current-menu-item' . $overlay_skip . '){min-width: 200px;}', $stylesheet );
+		$this->assertStringContainsString( ':root :where(.wp-block-navigation .current-menu-item:hover){min-height: 60px;}', $stylesheet );
+		$this->assertStringNotContainsString( ':root :where(.wp-block-navigation-link' . $overlay_skip . '){min-width: 200px;}', $stylesheet );
+	}
 }
