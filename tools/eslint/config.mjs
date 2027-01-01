@@ -1,6 +1,6 @@
 import { createRequire } from 'module';
 import { globSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'path';
+import { dirname, join, posix, resolve, sep } from 'path';
 import globals from 'globals';
 import eslintCommentsPlugin from '@eslint-community/eslint-plugin-eslint-comments';
 import storybookPlugin from 'eslint-plugin-storybook';
@@ -127,12 +127,12 @@ const typedFiles = globSync( 'packages/*/package.json', {
  * exceptions:
  *
  * - Workspaces that don't have a `tsconfig.json` TypeScript configuration.
- * - Packages published to NPM, where only the source code and tests should be
- *   written as TypeScript so that the published code can be run in versions of
- *   Node.js without support for TypeScript syntax.
+ * - Packages published to NPM, where the published code can stay JavaScript so
+ *   that it can be run in versions of Node.js without support for TypeScript
+ *   syntax. Their source code, tests, and unpublished files are TypeScript.
  */
 const { workspaces } = require( join( rootDir, 'package.json' ) );
-const typeScriptOnlyFiles = globSync(
+const typeScriptWorkspaces = globSync(
 	workspaces
 		.filter( ( pattern ) => ! pattern.startsWith( '!' ) )
 		.map( ( pattern ) => `${ pattern }/tsconfig.json` ),
@@ -140,12 +140,36 @@ const typeScriptOnlyFiles = globSync(
 )
 	.map( toPosixPath )
 	.sort()
-	.map( ( fileName ) => {
-		const dir = dirname( fileName );
-		return dir.startsWith( 'packages/' )
-			? `${ dir }/@(src|test)/**/*.${ JS_EXT }`
-			: `${ dir }/**/*.${ JS_EXT }`;
+	.map( ( fileName ) => dirname( fileName ) );
+const typeScriptPackages = typeScriptWorkspaces.filter( ( dir ) =>
+	dir.startsWith( 'packages/' )
+);
+const typeScriptOnlyFiles = typeScriptWorkspaces.map( ( dir ) =>
+	dir.startsWith( 'packages/' )
+		? `${ dir }/@(src|test)/**/*.${ JS_EXT }`
+		: `${ dir }/**/*.${ JS_EXT }`
+);
+// What npm publishes from each package: `files`, `bin`, and `main`. A public
+// package without `files` publishes everything. Negated `files` entries stay
+// negated, so that what they exclude is not treated as published.
+const publishedPackagePaths = typeScriptPackages.flatMap( ( dir ) => {
+	const {
+		private: isPrivate,
+		files = isPrivate ? [] : [ '**' ],
+		bin = {},
+		main,
+	} = require( join( rootDir, dir, 'package.json' ) );
+	return [
+		...files,
+		// npm always publishes these, so they go after the negated entries.
+		...( typeof bin === 'string' ? [ bin ] : Object.values( bin ) ),
+		...( main ? [ main ] : [] ),
+	].flatMap( ( entry ) => {
+		const negation = entry.startsWith( '!' ) ? '!' : '';
+		const path = posix.join( dir, entry.slice( negation.length ) );
+		return [ `${ negation }${ path }`, `${ negation }${ path }/**` ];
 	} );
+} );
 
 // All files from bundled packages: packages not registered as WordPress
 // scripts or script modules, which plugins therefore compile into their own
@@ -576,6 +600,21 @@ export default dedupePlugins( [
 			// Published as plain modules through package.json exports.
 			'tools/react-18/**',
 			'tools/react-19/**',
+		],
+		rules: {
+			'gutenberg/use-typescript': 'error',
+		},
+	},
+
+	// Override: TypeScript-only packages, outside `src/` and `test/`. Consumers
+	// never run the files a package does not publish.
+	{
+		files: typeScriptPackages.map( ( dir ) => `${ dir }/**/*.${ JS_EXT }` ),
+		ignores: [
+			...publishedPackagePaths,
+			'**/fixtures/**',
+			// Tools such as Stylelint load their own configuration files.
+			'**/.*',
 		],
 		rules: {
 			'gutenberg/use-typescript': 'error',

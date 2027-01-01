@@ -15,7 +15,7 @@ npm run test:e2e -- --headed
 npm run test:e2e -- --project=webkit --project=firefox
 
 # Run a single test file.
-npm run test:e2e -- <path_to_test_file> # E.g., npm run test:e2e -- site-editor/title.spec.js
+npm run test:e2e -- <path_to_test_file> # E.g., npm run test:e2e -- site-editor/title.spec.ts
 
 # Debugging.
 npm run test:e2e -- --debug

@@ -132,7 +132,7 @@ export const SingleSelection: StoryObj< typeof DropdownMenu > = {
 		icon: more,
 	},
 	render: function Render( args ) {
-		const [ mode, setMode ] = useState( 'visual' );
+		const [ mode, setMode ] = useState< 'visual' | 'code' >( 'visual' );
 
 		return (
 			<DropdownMenu { ...args }>

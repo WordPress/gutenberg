@@ -4,14 +4,18 @@
 
 ### Enhancements
 
+-   Add a `showBlockBoundaries` setting that displays outlines around blocks in the editor canvas ([#69388](https://github.com/WordPress/gutenberg/pull/69388)).
+-   Use design system tokens for the block warning and the "Edit as HTML" textarea instead of a dark gray border, to match the block toolbar and `Placeholder` ([#89088](https://github.com/WordPress/gutenberg/pull/89088)).
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
 -   Block List: Make Select All more responsive in long posts by deferring the rendering of off-screen selected blocks ([#88947](https://github.com/WordPress/gutenberg/pull/88947)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. When there isn't enough room before the block, the parent selector stays at the block's start ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
+-   Show a notice when cutting with the keyboard does nothing because the selection includes a block that can't be removed ([#89027](https://github.com/WordPress/gutenberg/pull/89027)).
 -   Position: Add a "Stick to" top or bottom choice for Sticky blocks, and an optional Position offset control for them, on each viewport ([#79879](https://github.com/WordPress/gutenberg/pull/79879)).
 
 ### Bug Fixes
 
+-   Block List: "Attempt recovery" now repairs an invalid block whose parent or post type has a template lock, instead of doing nothing ([#88957](https://github.com/WordPress/gutenberg/pull/88957)).
 -   Convert to blocks: Change blocks that are not allowed into allowed ones, such as a link in a Paragraph instead of an Embed, so converting Custom HTML or an invalid block no longer does nothing ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
 -   Writing flow: Pasting a single line of text over a selection that spans blocks now replaces the selection ([#79878](https://github.com/WordPress/gutenberg/pull/79878)).
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
@@ -26,6 +30,9 @@
 -   Keep the selection inside controlled inner blocks when the root blocks are reset ([#89011](https://github.com/WordPress/gutenberg/pull/89011)).
 -   Default block appender: Keep long placeholders from overlapping the inserter button ([#85496](https://github.com/WordPress/gutenberg/pull/85496)).
 -   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
+-   Background image control: Fix an error when another block is selected while a background image is uploading ([#89121](https://github.com/WordPress/gutenberg/pull/89121)).
+-   Background: Don't add `has-background` to the wrapper of a block that skips background gradient serialization when migrating a legacy gradient ([#87225](https://github.com/WordPress/gutenberg/pull/87225)).
+-   Inner block controllers: Undo and redo return the caret to the copy where the edit was made, even after it has moved to another copy or another Template Part ([#88205](https://github.com/WordPress/gutenberg/pull/88205)).
 
 ### Internal
 
@@ -46,7 +53,6 @@
 
 ### Bug Fixes
 
--   Inner block controllers: Undo and redo return the caret to the copy where the edit was made, even after it has moved to another copy or another Template Part ([#88205](https://github.com/WordPress/gutenberg/pull/88205)).
 -   `mergeBlocks`: Pressing Delete at the end of the text inside a Group, Cover or Media & Text block no longer deletes the following List, Table, Quote, Columns, Buttons, Cover or Custom HTML block. Only an empty text block is removed when the previous block can't be merged into ([#88515](https://github.com/WordPress/gutenberg/pull/88515)).
 -   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).

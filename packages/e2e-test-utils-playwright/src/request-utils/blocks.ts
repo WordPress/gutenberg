@@ -8,6 +8,7 @@ type CreateBlockPayload = {
 	status: 'publish' | 'future' | 'draft' | 'pending' | 'private';
 	content?: string;
 	meta?: unknown;
+	author?: number;
 	wp_pattern_category?: number[];
 };
 
@@ -51,5 +52,7 @@ export async function createBlock(
 	this: RequestUtils,
 	payload: CreateBlockPayload
 ) {
-	return this.createRecord( 'blocks', { ...payload } );
+	return this.createRecord< { id: number } >( 'blocks', {
+		...payload,
+	} );
 }
