@@ -34,6 +34,7 @@ export interface CommentTemplateInnerBlocksProps {
 	setActiveCommentId: ( commentId?: number ) => void;
 	firstCommentId?: number;
 	blocks: Block[];
+	layoutClassNames?: string;
 }
 
 export interface CommentTemplatePreviewProps {
@@ -50,6 +51,7 @@ export interface CommentsListProps {
 	setActiveCommentId: ( commentId?: number ) => void;
 	blocks: Block[];
 	firstCommentId?: number;
+	layoutClassNames?: string;
 }
 
 export interface CommentQueryArgsProps {

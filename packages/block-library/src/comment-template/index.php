@@ -27,6 +27,13 @@ function block_core_comment_template_render_comments( $comments, $block ) {
 
 	$content = '';
 	foreach ( $comments as $comment ) {
+		// Get an instance of the current Comment Template block.
+		$block_instance = $block->parsed_block;
+
+		// Set the block name to one that does not correspond to an existing registered block.
+		// This ensures that for the inner instances of the Comment Template block, we do not render any block supports.
+		$block_instance['blockName'] = 'core/null';
+
 		$comment_id           = $comment->comment_ID;
 		$filter_block_context = static function ( $context ) use ( $comment_id ) {
 			$context['commentId'] = $comment_id;
@@ -44,10 +51,10 @@ function block_core_comment_template_render_comments( $comments, $block ) {
 		add_filter( 'render_block_context', $filter_block_context, 1 );
 
 		/*
-		 * We construct a new WP_Block instance from the parsed block so that
+		 * We construct a new WP_Block instance from the block instance so that
 		 * it'll receive any changes made by the `render_block_data` filter.
 		 */
-		$block_content = ( new WP_Block( $block->parsed_block ) )->render( array( 'dynamic' => false ) );
+		$block_content = ( new WP_Block( $block_instance ) )->render( array( 'dynamic' => false ) );
 
 		remove_filter( 'render_block_context', $filter_block_context, 1 );
 
@@ -73,7 +80,7 @@ function block_core_comment_template_render_comments( $comments, $block ) {
 					$children,
 					$block
 				);
-				$block_content .= sprintf( '<ol>%1$s</ol>', $inner_content );
+				$block_content .= sprintf( '<ol class="wp-block-comment-template__replies">%1$s</ol>', $inner_content );
 				--$comment_depth;
 			} else {
 				$block_content .= block_core_comment_template_render_comments(
@@ -135,6 +142,58 @@ function render_block_core_comment_template( $attributes, $content, $block ) {
 		block_core_comment_template_render_comments( $comments, $block )
 	);
 }
+
+/**
+ * Copies the layout classes of the comment list to each list of replies,
+ * so replies are spaced by the same block gap as top-level comments.
+ *
+ * Runs after the layout block support has added its classes to the outer list.
+ *
+ * @since 7.3.0
+ *
+ * @param string $block_content The block content.
+ * @return string Filtered block content.
+ */
+function block_core_comment_template_add_layout_classes_to_replies( $block_content ) {
+	if ( ! $block_content ) {
+		return $block_content;
+	}
+
+	$processor = new WP_HTML_Tag_Processor( $block_content );
+	if ( ! $processor->next_tag( 'ol' ) ) {
+		return $block_content;
+	}
+
+	$layout_classes = array();
+	foreach ( $processor->class_list() as $class_name ) {
+		if (
+			str_starts_with( $class_name, 'is-layout-' ) ||
+			str_starts_with( $class_name, 'wp-block-comment-template-is-layout-' ) ||
+			str_starts_with( $class_name, 'wp-container-core-comment-template-is-layout-' )
+		) {
+			$layout_classes[] = $class_name;
+		}
+	}
+
+	if ( empty( $layout_classes ) ) {
+		return $block_content;
+	}
+
+	while ( $processor->next_tag(
+		array(
+			'tag_name'   => 'ol',
+			'class_name' => 'wp-block-comment-template__replies',
+		)
+	) ) {
+		foreach ( $layout_classes as $class_name ) {
+			$processor->add_class( $class_name );
+		}
+	}
+
+	return $processor->get_updated_html();
+}
+
+add_filter( 'render_block_core/comment-template', 'block_core_comment_template_add_layout_classes_to_replies' );
 
 /**
  * Registers the `core/comment-template` block on the server.
