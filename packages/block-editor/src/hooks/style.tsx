@@ -2,6 +2,7 @@ import { useMemo } from '@wordpress/element';
 import { addFilter } from '@wordpress/hooks';
 import { useSelect } from '@wordpress/data';
 import {
+	getBlockSelector,
 	mergeGlobalStyles,
 	privateApis as globalStylesEnginePrivateApis,
 } from '@wordpress/global-styles-engine';
@@ -479,12 +480,35 @@ function addStyleGroup(
 	} );
 }
 
+// Mirrors `getBlockSelector()`, which reads `__experimentalSelector` only for blocks without a `selectors` map.
+function getLegacyBlockStateSelectors(
+	blockType: BlockType,
+	stateStyles: PanelStyle | undefined
+) {
+	const selectors: Record< string, string > = {};
+
+	Object.keys( stateStyles || {} ).forEach( ( feature ) => {
+		const selector = getBlockSelector( blockType, feature );
+
+		if ( selector ) {
+			selectors[ feature ] = selector;
+		}
+	} );
+
+	return selectors;
+}
+
 function getStateStyleGroups(
 	stateStyles: PanelStyle | undefined,
 	name: string
 ) {
+	const blockType = getBlockType( name );
+	const declaredSelectors: NonNullable< BlockType[ 'selectors' ] > =
+		blockType?.selectors || {};
 	const blockSelectors: NonNullable< BlockType[ 'selectors' ] > =
-		getBlockType( name )?.selectors || {};
+		blockType && ! Object.keys( declaredSelectors ).length
+			? getLegacyBlockStateSelectors( blockType, stateStyles )
+			: declaredSelectors;
 	const groups = new Map< string, StyleGroup >();
 
 	Object.entries( stateStyles || {} ).forEach(
