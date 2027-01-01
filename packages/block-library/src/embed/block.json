@@ -45,7 +45,8 @@
 		"align": true,
 		"dimensions": {
 			"minHeight": true,
-			"minWidth": true
+			"minWidth": true,
+			"width": true
 		},
 		"spacing": {
 			"margin": true,
