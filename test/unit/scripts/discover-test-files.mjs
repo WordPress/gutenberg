@@ -6,7 +6,7 @@ import { globFiles } from './find-files.mts';
  */
 const TEST_EXT = '@([cm]js|[cm]ts|js|jsx|ts|tsx)';
 
-const TEST_PATTERNS = [
+export const TEST_PATTERNS = [
 	`**/__tests__/**/*.${ TEST_EXT }`,
 	`**/test/*.${ TEST_EXT }`,
 	`**/?(*.)test.${ TEST_EXT }`,
