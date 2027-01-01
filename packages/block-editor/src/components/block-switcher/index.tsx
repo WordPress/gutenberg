@@ -1,10 +1,12 @@
-import { __, _n, sprintf, _x } from '@wordpress/i18n';
-import { Text } from '@wordpress/ui';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import {
-	DropdownMenu,
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Menu, pending WordPress/gutenberg#76135.
+	Menu,
+} from '@wordpress/ui';
+import {
+	ToolbarButton,
 	ToolbarGroup,
 	ToolbarItem,
-	MenuGroup,
 } from '@wordpress/components';
 import {
 	switchToBlockType,
@@ -13,12 +15,14 @@ import {
 	isTemplatePart,
 } from '@wordpress/blocks';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { useState } from '@wordpress/element';
 import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import BlockTransformationsMenu from './block-transformations-menu';
 import { useBlockVariationTransforms } from './block-variation-transformations';
-import BlockStylesMenu from './block-styles-menu';
+import BlockStylesSubmenu from './block-styles-submenu';
 import PatternTransformationsMenu from './pattern-transformations-menu';
+import useTransformedPatterns from './use-transformed-patterns';
 import type {
 	BlockSwitcherDropdownMenuContentsProps,
 	BlockSwitcherProps,
@@ -34,13 +38,11 @@ function BlockSwitcherDropdownMenuContents( {
 		possibleBlockTransformations,
 		patterns,
 		blocks,
-		isUsingBindings,
 		canRemove,
 		hasBlockStyles,
 	} = useSelect(
 		( select ) => {
 			const {
-				getBlockAttributes,
 				getBlocksByClientId,
 				getBlockRootClientId,
 				getBlockTransformItems,
@@ -67,10 +69,6 @@ function BlockSwitcherDropdownMenuContents( {
 				patterns: __experimentalGetPatternTransformItems(
 					_blocks,
 					rootClientId
-				),
-				isUsingBindings: clientIds.every(
-					( clientId ) =>
-						!! getBlockAttributes( clientId )?.metadata?.bindings
 				),
 				canRemove: canRemoveBlocks( clientIds ),
 				hasBlockStyles: _hasBlockStyles,
@@ -151,7 +149,8 @@ function BlockSwitcherDropdownMenuContents( {
 		!! filteredBlockTransformations.length && canRemove && ! isSynced;
 	const hasPossibleBlockVariationTransformations =
 		!! blockVariationTransformations?.length;
-	const hasPatternTransformation = !! patterns?.length && canRemove;
+	const transformedPatterns = useTransformedPatterns( patterns, blocks );
+	const hasPatternTransformation = !! transformedPatterns.length && canRemove;
 	const hasBlockOrBlockVariationTransforms =
 		hasPossibleBlockTransformations ||
 		hasPossibleBlockVariationTransformations;
@@ -159,36 +158,38 @@ function BlockSwitcherDropdownMenuContents( {
 		hasBlockStyles ||
 		hasBlockOrBlockVariationTransforms ||
 		hasPatternTransformation;
+	const [ openSubmenus, setOpenSubmenus ] = useState( {
+		more: false,
+		styles: false,
+		patterns: false,
+	} );
+	const setSubmenuOpen = (
+		submenu: keyof typeof openSubmenus,
+		isOpen: boolean
+	) => {
+		setOpenSubmenus( ( prev ) =>
+			prev[ submenu ] === isOpen ? prev : { ...prev, [ submenu ]: isOpen }
+		);
+	};
+	const isAnySubmenuOpen =
+		( hasBlockOrBlockVariationTransforms && openSubmenus.more ) ||
+		( hasBlockStyles && openSubmenus.styles ) ||
+		( hasPatternTransformation && openSubmenus.patterns );
+
 	if ( ! hasContents ) {
 		return (
-			<p className="block-editor-block-switcher__no-transforms">
-				{ __( 'No transforms.' ) }
-			</p>
+			<Menu.Item disabled>
+				<Menu.ItemLabel>{ __( 'No transforms.' ) }</Menu.ItemLabel>
+			</Menu.Item>
 		);
 	}
 
-	const connectedBlockDescription = isSingleBlock
-		? _x(
-				'This block is connected.',
-				'block toolbar button label and description'
-			)
-		: _x(
-				'These blocks are connected.',
-				'block toolbar button label and description'
-			);
+	const showSeparator =
+		hasBlockOrBlockVariationTransforms &&
+		( hasBlockStyles || hasPatternTransformation );
 
 	return (
-		<div className="block-editor-block-switcher__container">
-			{ hasPatternTransformation && (
-				<PatternTransformationsMenu
-					blocks={ blocks }
-					patterns={ patterns }
-					onSelect={ ( transformedBlocks ) => {
-						onPatternTransform( transformedBlocks );
-						onClose();
-					} }
-				/>
-			) }
+		<>
 			{ hasBlockOrBlockVariationTransforms && (
 				<BlockTransformationsMenu
 					className="block-editor-block-switcher__transforms__menugroup"
@@ -199,6 +200,10 @@ function BlockSwitcherDropdownMenuContents( {
 						blockVariationTransformations
 					}
 					blocks={ blocks }
+					suppressPreview={ isAnySubmenuOpen }
+					onSubmenuOpenChange={ ( isOpen ) =>
+						setSubmenuOpen( 'more', isOpen )
+					}
 					onSelect={ ( name, variationName ) => {
 						onBlockTransform( name, variationName );
 						onClose();
@@ -209,20 +214,29 @@ function BlockSwitcherDropdownMenuContents( {
 					} }
 				/>
 			) }
+			{ showSeparator && <Menu.Separator /> }
 			{ hasBlockStyles && (
-				<BlockStylesMenu
+				<BlockStylesSubmenu
 					hoveredBlock={ blocks[ 0 ] }
 					onSwitch={ onClose }
+					onSubmenuOpenChange={ ( isOpen ) =>
+						setSubmenuOpen( 'styles', isOpen )
+					}
 				/>
 			) }
-			{ isUsingBindings && (
-				<MenuGroup>
-					<Text className="block-editor-block-switcher__binding-indicator">
-						{ connectedBlockDescription }
-					</Text>
-				</MenuGroup>
+			{ hasPatternTransformation && (
+				<PatternTransformationsMenu
+					patterns={ transformedPatterns }
+					onSubmenuOpenChange={ ( isOpen ) =>
+						setSubmenuOpen( 'patterns', isOpen )
+					}
+					onSelect={ ( transformedBlocks ) => {
+						onPatternTransform( transformedBlocks );
+						onClose();
+					} }
+				/>
 			) }
-		</div>
+		</>
 	);
 }
 
@@ -232,6 +246,7 @@ export const BlockSwitcher = ( {
 	label,
 	text,
 }: BlockSwitcherProps ) => {
+	const [ open, setOpen ] = useState( false );
 	const isSingleBlock = clientIds.length === 1;
 
 	const blockSwitcherDescription = isSingleBlock
@@ -246,33 +261,36 @@ export const BlockSwitcher = ( {
 				clientIds.length
 			);
 	return (
-		<ToolbarGroup>
-			<ToolbarItem>
-				{ ( toggleProps ) => (
-					<DropdownMenu
-						className="block-editor-block-switcher"
-						label={ label }
-						popoverProps={ {
-							placement: 'bottom-start',
-							className: 'block-editor-block-switcher__popover',
-						} }
-						icon={ children }
-						text={ text }
-						toggleProps={ {
-							description: blockSwitcherDescription,
-							...toggleProps,
-						} }
-						menuProps={ { orientation: 'both' } }
-					>
-						{ ( { onClose } ) => (
-							<BlockSwitcherDropdownMenuContents
-								onClose={ onClose }
-								clientIds={ clientIds }
-							/>
-						) }
-					</DropdownMenu>
-				) }
-			</ToolbarItem>
+		<ToolbarGroup className="block-editor-block-switcher">
+			<Menu.Root modal={ false } open={ open } onOpenChange={ setOpen }>
+				<ToolbarItem>
+					{ ( toggleProps ) => (
+						<Menu.Trigger
+							render={
+								<ToolbarButton
+									{ ...toggleProps }
+									className="block-editor-block-switcher__toggle"
+									icon={ children }
+									label={ label }
+									text={ text }
+									description={ blockSwitcherDescription }
+								/>
+							}
+						/>
+					) }
+				</ToolbarItem>
+				<Menu.Popup
+					className="block-editor-block-switcher__popup"
+					positioner={
+						<Menu.Positioner side="bottom" align="start" />
+					}
+				>
+					<BlockSwitcherDropdownMenuContents
+						onClose={ () => setOpen( false ) }
+						clientIds={ clientIds }
+					/>
+				</Menu.Popup>
+			</Menu.Root>
 		</ToolbarGroup>
 	);
 };

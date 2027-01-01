@@ -6,10 +6,30 @@
 	min-width: 300px;
 }
 
-.block-editor-block-switcher__transforms__menugroup .components-menu-item__button:focus:not([aria-disabled="true"]) .block-editor-block-icon.has-colors {
-	// Override inline icon colors to match the highlighted transform item.
-	color: inherit !important;
-	background-color: transparent !important;
+.block-editor-block-switcher__transforms__menugroup {
+	.block-editor-block-icon {
+		width: var(--wpds-dimension-size-2xs);
+		height: var(--wpds-dimension-size-2xs);
+
+		svg {
+			width: 100%;
+			height: 100%;
+			min-width: 0;
+			min-height: 0;
+		}
+
+		.dashicons {
+			font-size: var(--wpds-dimension-size-2xs);
+			width: 100%;
+			height: 100%;
+		}
+	}
+
+	[data-highlighted]:not([data-disabled], [aria-disabled="true"]) .block-editor-block-icon.has-colors {
+		// Override inline icon colors to match the highlighted transform item.
+		color: inherit !important;
+		background-color: transparent !important;
+	}
 }
 
 .block-editor-block-switcher__popover-preview-container {
@@ -32,58 +52,54 @@
 		// Subtract vertical margin from max-height.
 		max-height: calc(500px - #{$grid-unit-40});
 		margin: $grid-unit-20 0;
-		// Use padding to prevent the pattern previews focus style from being cut-off.
 		padding: 0 $grid-unit-20;
 		overflow: hidden;
+	}
+}
 
-		&.is-pattern-list-preview {
-			overflow: unset;
-		}
+.block-editor-block-switcher__pattern__transforms__menugroup {
+	scroll-padding-block: calc(2 * var(--wpds-border-width-focus));
+
+	.block-editor-block-switcher__preview {
+		grid-column: 1 / -1;
+		width: var(--wpds-dimension-surface-width-sm);
+		max-width: 100%;
+		box-sizing: border-box;
+		margin: $grid-unit-20 0;
+		// Use padding to prevent the pattern previews focus style from being cut-off.
+		padding: $grid-unit-10 $grid-unit-20;
+		overflow-x: clip;
 	}
 }
 
 .block-editor-block-switcher__preview-patterns-container {
-	padding-bottom: $grid-unit-20;
+	row-gap: $grid-unit-10;
 
-	.block-editor-block-switcher__preview-patterns-container-list__list-item {
-		margin-top: $grid-unit-20;
+	.block-editor-block-switcher__preview-patterns-container-list__item {
+		border-radius: var(--wpds-border-radius-sm);
 
-		.block-editor-block-preview__container {
-			cursor: var(--wpds-cursor-control);
+		&[data-highlighted]:not([data-disabled], [aria-disabled="true"]) {
+			background-color: transparent;
+			color: inherit;
+			@include outset-ring__focus();
+
+			@media ( forced-colors: active ) {
+				forced-color-adjust: auto;
+				background-color: transparent;
+				color: inherit;
+				outline-color: Highlight;
+			}
 		}
 
-		.block-editor-block-switcher__preview-patterns-container-list__item {
-			height: 100%;
-			border-radius: var(--wpds-border-radius-sm);
-			position: relative;
-			border: $border-width solid transparent;
+		&:hover:not(:focus-visible, [data-disabled], [aria-disabled="true"]) {
+			@include outset-ring__focus();
+			outline-color: $gray-900;
+		}
 
-			&:hover {
-				@include outset-ring__focus();
-				outline-color: $gray-900;
-			}
-
-			&:focus {
-				@include outset-ring__focus();
-			}
-
-			.block-editor-block-switcher__preview-patterns-container-list__item-title {
-				padding: $grid-unit-05;
-				font-size: 12px;
-				text-align: center;
-				cursor: var(--wpds-cursor-control);
-			}
+		.block-editor-block-switcher__preview-patterns-container-list__item-title {
+			padding: $grid-unit-05;
+			font-size: var(--wpds-typography-font-size-sm);
+			text-align: center;
 		}
 	}
-}
-
-.block-editor-block-switcher__no-transforms {
-	color: $gray-700;
-	padding: 6px $grid-unit;
-	margin: 0;
-}
-
-.block-editor-block-switcher__binding-indicator {
-	display: block;
-	padding: $grid-unit;
 }

@@ -16,7 +16,8 @@ test.describe( 'adding blocks', () => {
 
 		await editor.clickBlockToolbarButton( 'Quote' );
 
-		await page.getByRole( 'menuitem', { name: 'Plain' } ).click();
+		await page.getByRole( 'menuitem', { name: 'Styles' } ).click();
+		await page.getByRole( 'menuitemradio', { name: 'Plain' } ).click();
 
 		// Check the content
 		const content = await editor.getEditedPostContent();

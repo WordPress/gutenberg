@@ -111,7 +111,11 @@ test.describe( 'Keep styles on block transforms', () => {
 		await page.getByRole( 'option', { name: /^Large/ } ).click();
 		await editor.showBlockToolbar();
 		await page.getByRole( 'button', { name: 'Paragraph' } ).click();
-		await page.getByRole( 'menuitem', { name: 'Group' } ).click();
+		await page.getByRole( 'menuitem', { name: 'More…' } ).click();
+		await page
+			.getByRole( 'menu', { name: 'More…' } )
+			.getByRole( 'menuitem', { name: 'Group' } )
+			.click();
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{

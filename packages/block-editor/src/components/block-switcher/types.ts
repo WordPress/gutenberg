@@ -28,6 +28,11 @@ export interface BlockStylesMenuProps {
 	onSwitch: () => void;
 }
 
+export interface BlockStylesSubmenuProps extends BlockStylesMenuProps {
+	/** Called when the Styles submenu opens or closes. */
+	onSubmenuOpenChange?: ( open: boolean ) => void;
+}
+
 export interface UseBlockVariationTransformsArgs {
 	/** Client IDs of the selected blocks. */
 	clientIds: string[];
@@ -42,6 +47,8 @@ export interface BlockVariationTransformationsProps {
 	onSelect: ( name: string ) => void;
 	/** The selected blocks. */
 	blocks: Block[];
+	/** Whether to suppress the hover preview popover. */
+	suppressPreview?: boolean;
 }
 
 export interface BlockVariationTransformationItemProps {
@@ -74,6 +81,10 @@ export interface BlockTransformationsMenuProps {
 	onSelectVariation: ( name: string ) => void;
 	/** The selected blocks. */
 	blocks: Block[];
+	/** Whether to suppress the hover preview popover (e.g. when a sibling submenu is open). */
+	suppressPreview?: boolean;
+	/** Called when the More… submenu opens or closes. */
+	onSubmenuOpenChange?: ( open: boolean ) => void;
 }
 
 export interface RestTransformationItemsProps {
@@ -95,12 +106,12 @@ export interface BlockTransformationItemProps {
 }
 
 export interface PatternTransformationsMenuProps {
-	/** The selected blocks. */
-	blocks: Block[];
-	/** Patterns the blocks can be transformed to. */
-	patterns: BlockPattern[];
+	/** Patterns matched with the selected blocks. */
+	patterns: TransformedBlockPattern[];
 	/** Called with the blocks of the selected pattern. */
 	onSelect: ( transformedBlocks: Block[] ) => void;
+	/** Called when the Patterns submenu opens or closes. */
+	onSubmenuOpenChange?: ( open: boolean ) => void;
 }
 
 export interface TransformedPatternsProps {
@@ -113,6 +124,8 @@ export interface TransformedPatternsProps {
 export interface BlockPatternProps {
 	/** The pattern to preview. */
 	pattern: TransformedBlockPattern;
+	/** ID of the visually hidden pattern description element. */
+	descriptionId?: string;
 	/** Called with the blocks of the pattern. */
 	onSelect: ( transformedBlocks: Block[] ) => void;
 }

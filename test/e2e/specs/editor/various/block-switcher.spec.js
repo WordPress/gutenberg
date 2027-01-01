@@ -24,21 +24,23 @@ test.describe( 'Block Switcher', () => {
 		// Verify the block switcher exists.
 		await expect( blockSwitcher ).toHaveAttribute(
 			'aria-haspopup',
-			'true'
+			'menu'
 		);
 
-		// Verify the correct block transforms appear.
+		// Verify the correct block transforms appear in root and More… submenu.
 		await blockSwitcher.click();
-		await expect(
-			page.getByRole( 'menu', { name: 'List' } ).getByRole( 'menuitem' )
-		).toHaveText( [
+		const rootMenu = page.getByRole( 'menu', { name: 'List' } );
+		await expect( rootMenu.getByRole( 'menuitem' ) ).toHaveText( [
 			'Paragraph',
 			'Heading',
 			'Quote',
-			'Columns',
-			'Details',
-			'Group',
+			'More…',
 		] );
+
+		await rootMenu.getByRole( 'menuitem', { name: 'More…' } ).hover();
+		await expect(
+			page.getByRole( 'menu', { name: 'More…' } ).getByRole( 'menuitem' )
+		).toHaveText( [ 'Columns', 'Details', 'Group' ] );
 	} );
 
 	test( 'Should show the expected block transforms on the list block when the quote block is removed', async ( {
@@ -71,20 +73,22 @@ test.describe( 'Block Switcher', () => {
 		// Verify the block switcher exists.
 		await expect( blockSwitcher ).toHaveAttribute(
 			'aria-haspopup',
-			'true'
+			'menu'
 		);
 
-		// Verify the correct block transforms appear.
+		// Verify the correct block transforms appear in root and More… submenu.
 		await blockSwitcher.click();
-		await expect(
-			page.getByRole( 'menu', { name: 'List' } ).getByRole( 'menuitem' )
-		).toHaveText( [
+		const rootMenu = page.getByRole( 'menu', { name: 'List' } );
+		await expect( rootMenu.getByRole( 'menuitem' ) ).toHaveText( [
 			'Paragraph',
 			'Heading',
-			'Columns',
-			'Details',
-			'Group',
+			'More…',
 		] );
+
+		await rootMenu.getByRole( 'menuitem', { name: 'More…' } ).hover();
+		await expect(
+			page.getByRole( 'menu', { name: 'More…' } ).getByRole( 'menuitem' )
+		).toHaveText( [ 'Columns', 'Details', 'Group' ] );
 	} );
 
 	test( 'Should not show the block switcher if the block has no styles and cannot be removed', async ( {

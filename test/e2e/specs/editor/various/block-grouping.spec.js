@@ -31,6 +31,10 @@ test.describe( 'Block Grouping', () => {
 				.click();
 			await page
 				.getByRole( 'menu', { name: 'Multiple blocks selected' } )
+				.getByRole( 'menuitem', { name: 'More…' } )
+				.click();
+			await page
+				.getByRole( 'menu', { name: 'More…' } )
 				.getByRole( 'menuitem', { name: 'Group' } )
 				.click();
 

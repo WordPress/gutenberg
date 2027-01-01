@@ -1,5 +1,8 @@
 import { __ } from '@wordpress/i18n';
-import { MenuGroup, MenuItem } from '@wordpress/components';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Menu, pending WordPress/gutenberg#76135.
+	Menu,
+} from '@wordpress/ui';
 import {
 	getBlockMenuDefaultClassName,
 	switchToBlockType,
@@ -91,61 +94,91 @@ const BlockTransformationsMenu = ( {
 	onSelect,
 	onSelectVariation,
 	blocks,
+	suppressPreview = false,
+	onSubmenuOpenChange,
 }: BlockTransformationsMenuProps ) => {
 	const [ hoveredTransformItem, setHoveredTransformItem ] =
+		useState< InserterItem | null >();
+	const [ hoveredSubmenuTransformItem, setHoveredSubmenuTransformItem ] =
 		useState< InserterItem | null >();
 
 	const { priorityTextTransformations, restTransformations } =
 		useGroupedTransforms( possibleBlockTransformations );
-	// We have to check if both content transformations(priority and rest) are set
-	// in order to create a separate MenuGroup for them.
+	// We have to check if both content transformations(priority and rest) are set in order to move remaining transforms into a submenu.
 	const hasBothContentTransformations =
-		priorityTextTransformations.length && restTransformations.length;
-	const restTransformItems = !! restTransformations.length && (
-		<RestTransformationItems
-			restTransformations={ restTransformations }
-			onSelect={ onSelect }
-			setHoveredTransformItem={ setHoveredTransformItem }
-		/>
-	);
+		priorityTextTransformations.length > 0 &&
+		restTransformations.length > 0;
+	const handleSubmenuOpenChange = ( isOpen: boolean ) => {
+		if ( ! isOpen ) {
+			setHoveredSubmenuTransformItem( null );
+		} else {
+			setHoveredTransformItem( null );
+		}
+		onSubmenuOpenChange?.( isOpen );
+	};
+
 	return (
-		<>
-			<MenuGroup label={ __( 'Transform to' ) } className={ className }>
-				{ hoveredTransformItem && (
-					<PreviewBlockPopover
-						// The offered transformations apply to the blocks.
-						blocks={ switchToBlockType(
-							blocks,
-							hoveredTransformItem.name,
-							hoveredTransformItem.variationName
-						)! }
-					/>
-				) }
-				{ !! possibleBlockVariationTransformations?.length && (
-					<BlockVariationTransformations
-						transformations={
-							possibleBlockVariationTransformations
-						}
-						blocks={ blocks }
-						onSelect={ onSelectVariation }
-					/>
-				) }
-				{ priorityTextTransformations.map( ( item ) => (
-					<BlockTransformationItem
-						key={ item.id || item.name }
-						item={ item }
+		<Menu.Group className={ className }>
+			<Menu.GroupLabel>{ __( 'Transform to' ) }</Menu.GroupLabel>
+			{ ! suppressPreview && hoveredTransformItem && (
+				<PreviewBlockPopover
+					blocks={ switchToBlockType(
+						blocks,
+						hoveredTransformItem.name,
+						hoveredTransformItem.variationName
+					)! }
+				/>
+			) }
+			{ !! possibleBlockVariationTransformations?.length && (
+				<BlockVariationTransformations
+					transformations={ possibleBlockVariationTransformations }
+					blocks={ blocks }
+					onSelect={ onSelectVariation }
+					suppressPreview={ suppressPreview }
+				/>
+			) }
+			{ priorityTextTransformations.map( ( item ) => (
+				<BlockTransformationItem
+					key={ item.id || item.name }
+					item={ item }
+					onSelect={ onSelect }
+					setHoveredTransformItem={ setHoveredTransformItem }
+				/>
+			) ) }
+			{ ! hasBothContentTransformations &&
+				!! restTransformations.length && (
+					<RestTransformationItems
+						restTransformations={ restTransformations }
 						onSelect={ onSelect }
 						setHoveredTransformItem={ setHoveredTransformItem }
 					/>
-				) ) }
-				{ ! hasBothContentTransformations && restTransformItems }
-			</MenuGroup>
-			{ !! hasBothContentTransformations && (
-				<MenuGroup className={ className }>
-					{ restTransformItems }
-				</MenuGroup>
+				) }
+			{ hasBothContentTransformations && (
+				<Menu.SubmenuRoot onOpenChange={ handleSubmenuOpenChange }>
+					<Menu.SubmenuTrigger>
+						<Menu.ItemLabel>{ __( 'More…' ) }</Menu.ItemLabel>
+					</Menu.SubmenuTrigger>
+					<Menu.Popup className={ className }>
+						{ hoveredSubmenuTransformItem && (
+							<PreviewBlockPopover
+								blocks={ switchToBlockType(
+									blocks,
+									hoveredSubmenuTransformItem.name,
+									hoveredSubmenuTransformItem.variationName
+								)! }
+							/>
+						) }
+						<RestTransformationItems
+							restTransformations={ restTransformations }
+							onSelect={ onSelect }
+							setHoveredTransformItem={
+								setHoveredSubmenuTransformItem
+							}
+						/>
+					</Menu.Popup>
+				</Menu.SubmenuRoot>
 			) }
-		</>
+		</Menu.Group>
 	);
 };
 
@@ -171,21 +204,18 @@ function BlockTransformationItem( {
 }: BlockTransformationItemProps ) {
 	const { name, icon, title, isDisabled } = item;
 	return (
-		<MenuItem
+		<Menu.Item
 			className={ getBlockMenuDefaultClassName( name ) }
-			onClick={ ( event ) => {
-				event.preventDefault();
-				onSelect( name, item.variationName );
-			} }
+			onClick={ () => onSelect( name, item.variationName ) }
 			disabled={ isDisabled }
+			prefix={ <BlockIcon icon={ icon } showColors /> }
 			onMouseLeave={ () => setHoveredTransformItem( null ) }
 			onMouseEnter={ () => setHoveredTransformItem( item ) }
 			onFocus={ () => setHoveredTransformItem( item ) }
 			onBlur={ () => setHoveredTransformItem( null ) }
 		>
-			<BlockIcon icon={ icon } showColors />
-			{ title }
-		</MenuItem>
+			<Menu.ItemLabel>{ title }</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }
 

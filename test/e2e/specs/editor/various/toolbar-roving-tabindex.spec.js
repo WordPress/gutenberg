@@ -270,6 +270,17 @@ class ToolbarRovingTabindexUtils {
 		await this.page
 			.getByRole( 'button', { name: currentBlockTitle, exact: true } )
 			.click();
+		const menu = this.page.getByRole( 'menu', {
+			name: currentBlockTitle,
+			exact: true,
+		} );
+		await menu.waitFor();
+		const moreItem = menu.getByRole( 'menuitem', {
+			name: 'More…',
+		} );
+		if ( await moreItem.isVisible() ) {
+			await moreItem.click();
+		}
 		await this.page
 			.getByRole( 'menuitem', { name: 'Group', exact: true } )
 			.click();

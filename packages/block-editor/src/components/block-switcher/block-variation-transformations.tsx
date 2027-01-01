@@ -1,4 +1,7 @@
-import { MenuItem } from '@wordpress/components';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Menu, pending WordPress/gutenberg#76135.
+	Menu,
+} from '@wordpress/ui';
 import {
 	getBlockMenuDefaultClassName,
 	cloneBlock,
@@ -64,13 +67,14 @@ const BlockVariationTransformations = ( {
 	transformations,
 	onSelect,
 	blocks,
+	suppressPreview = false,
 }: BlockVariationTransformationsProps ) => {
 	const [ hoveredTransformItemName, setHoveredTransformItemName ] = useState<
 		string | null
 	>();
 	return (
 		<>
-			{ hoveredTransformItemName && (
+			{ ! suppressPreview && hoveredTransformItemName && (
 				<PreviewBlockPopover
 					blocks={ cloneBlock(
 						blocks[ 0 ],
@@ -100,20 +104,17 @@ function BlockVariationTransformationItem( {
 }: BlockVariationTransformationItemProps ) {
 	const { name, icon, title } = item;
 	return (
-		<MenuItem
+		<Menu.Item
 			className={ getBlockMenuDefaultClassName( name ) }
-			onClick={ ( event ) => {
-				event.preventDefault();
-				onSelect( name );
-			} }
+			onClick={ () => onSelect( name ) }
+			prefix={ <BlockIcon icon={ icon } showColors /> }
 			onMouseLeave={ () => setHoveredTransformItemName( null ) }
 			onMouseEnter={ () => setHoveredTransformItemName( name ) }
 			onFocus={ () => setHoveredTransformItemName( name ) }
 			onBlur={ () => setHoveredTransformItemName( null ) }
 		>
-			<BlockIcon icon={ icon } showColors />
-			{ title }
-		</MenuItem>
+			<Menu.ItemLabel>{ title }</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }
 
