@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Tighten `keywords` validation in `validate-collection.cjs` to reject empty arrays, empty strings, duplicates within an entry, and terms that repeat the icon label ([#86589](https://github.com/WordPress/gutenberg/pull/86589)).
+
 ## 21.2.0 (2026-12-16)
 
 ### Enhancements
