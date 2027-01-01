@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 -   Skip presets that are missing a `slug` when generating custom properties and preset classes, instead of throwing a `TypeError` that crashes the editor ([#81075](https://github.com/WordPress/gutenberg/pull/81075)).
+-   `processCSSNesting`: Treat a nested rule without `&` as `& selector`, matching native CSS nesting, so rules such as `img { … }` in custom CSS are no longer dropped ([#86353](https://github.com/WordPress/gutenberg/pull/86353)).
 
 ## 2.4.0 (2026-12-16)
 
