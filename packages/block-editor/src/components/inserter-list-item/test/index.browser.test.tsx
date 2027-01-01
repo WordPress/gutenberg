@@ -1,5 +1,6 @@
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { render } from 'vitest-browser-react';
 import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
 import InserterListItem from '..';
 import InserterListbox, { InserterListboxGroup } from '../../inserter-listbox';
@@ -8,7 +9,7 @@ import type { InserterListItemProps } from '../types';
 const title = 'Recent posts';
 
 async function renderItem( highlight?: string ) {
-	render(
+	await render(
 		<InserterListbox>
 			<InserterListboxGroup>
 				<InserterListItem
@@ -28,8 +29,6 @@ async function renderItem( highlight?: string ) {
 			</InserterListboxGroup>
 		</InserterListbox>
 	);
-	// The listbox registers its items asynchronously.
-	await act( () => Promise.resolve() );
 	return screen.getByRole( 'option', { name: title } );
 }
 
