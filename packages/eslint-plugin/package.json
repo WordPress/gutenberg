@@ -27,18 +27,22 @@
 		"eslintrc",
 		"rules",
 		"utils",
-		"index.js"
+		"index.js",
+		"types"
 	],
 	"main": "index.js",
 	"exports": {
 		".": {
+			"types": "./types/index.d.ts",
 			"default": "./index.js"
 		},
 		"./eslintrc": {
+			"types": "./types/eslintrc.d.ts",
 			"default": "./eslintrc/index.js"
 		},
 		"./package.json": "./package.json"
 	},
+	"types": "./types/index.d.ts",
 	"dependencies": {
 		"@eslint/compat": "^2.0.0",
 		"@vitest/eslint-plugin": "^1.6.27",
