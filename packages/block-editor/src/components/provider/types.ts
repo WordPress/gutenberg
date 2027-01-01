@@ -41,6 +41,13 @@ export interface BlockSelectionState {
 	selectionStart?: BlockSelection;
 	selectionEnd?: BlockSelection;
 	initialPosition?: InitialPosition;
+	/**
+	 * The client ID of the inner block controller that held the selection,
+	 * when one did. Several controllers can show the same blocks, such as
+	 * two Navigation blocks on one menu, so the block IDs alone don't say
+	 * which copy the selection was in.
+	 */
+	controller?: string;
 }
 
 /**
@@ -65,7 +72,15 @@ export interface ClientIdMapping {
  */
 export type OnBlockUpdate = (
 	blocks: Block[],
-	options: { selection: BlockSelectionState; undoIgnore?: boolean }
+	options: {
+		selection: BlockSelectionState;
+		/**
+		 * Where the selection was right before the change, when it was in
+		 * this block list.
+		 */
+		selectionBefore?: BlockSelectionState;
+		undoIgnore?: boolean;
+	}
 ) => void;
 
 /**

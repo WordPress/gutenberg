@@ -67,11 +67,30 @@ export function useFocusFirstElement( {
 			.find( ref.current )
 			.filter( ( node ) => isTextField( node ) );
 
+		const {
+			clientId: selectionClientId,
+			attributeKey,
+			offset,
+		} = getSelectionStart();
+
+		// A caret the store holds in one of this block's fields, such as
+		// one an undo restores, goes to that field rather than to the
+		// first one.
+		const selectedInput =
+			selectionClientId === clientId && attributeKey
+				? textInputs.find(
+						( node ) =>
+							node.dataset.wpBlockAttributeKey === attributeKey
+					)
+				: undefined;
+
 		// If reversed (e.g. merge via backspace), use the last in the set of
 		// tabbables.
 		const isReverse = -1 === initialPosition;
 		const target =
-			textInputs[ isReverse ? textInputs.length - 1 : 0 ] || ref.current;
+			selectedInput ||
+			textInputs[ isReverse ? textInputs.length - 1 : 0 ] ||
+			ref.current;
 
 		if ( ! isInsideRootBlock( ref.current, target ) ) {
 			ref.current.focus();
@@ -101,7 +120,25 @@ export function useFocusFirstElement( {
 		const activeElement = ownerDocument.activeElement as HTMLElement | null;
 		// A rendered block's document has a window with a selection.
 		const selection = ownerDocument.defaultView!.getSelection()!;
-		const { clientId: selectionClientId, offset } = getSelectionStart();
+
+		// A caret the store holds in this block, such as one an undo or a
+		// redo restores, goes back where it was: the field applies it itself
+		// when it takes focus, and placing a caret at the start would
+		// replace it. An edge position of -1 still wins over a leftover
+		// caret, as below.
+		if (
+			initialPosition === 0 &&
+			offset !== undefined &&
+			selectionClientId === clientId &&
+			target.isContentEditable &&
+			! (
+				activeElement?.isContentEditable &&
+				activeElement.contains( target )
+			)
+		) {
+			target.focus();
+			return;
+		}
 		const hasCaret =
 			activeElement?.isContentEditable &&
 			activeElement.contains( target ) &&

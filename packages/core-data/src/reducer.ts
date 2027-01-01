@@ -545,6 +545,48 @@ export function undoManagerReference(
 	return state;
 }
 
+/**
+ * The selection the latest undo or redo put back, until a selection changes
+ * again, as each edit records the
+ * selection with it. An undo puts back the selection from before the first
+ * edit of the level, and a redo the one after its last edit. The history
+ * already holds both, and which one applies, so this is what the editor
+ * restores, whichever entity the level changed. Levels that recorded no
+ * selection, such as an edit made in a sidebar, leave it as it was.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ *
+ * @return Updated state.
+ */
+export function historySelection(
+	state: { selection: unknown } | null = null,
+	action: Action
+) {
+	// Any later change of a selection, such as a click or an edit, is newer
+	// than the one the history put back.
+	if ( action.type === 'EDIT_ENTITY_RECORD' ) {
+		return action.edits && 'selection' in action.edits ? null : state;
+	}
+	if ( action.type !== 'UNDO' && action.type !== 'REDO' ) {
+		return state;
+	}
+	const isUndo = action.type === 'UNDO';
+	const selections = (
+		action.record as Array< {
+			changes: Record< string, { from: unknown; to: unknown } >;
+		} >
+	 )
+		.map( ( { changes } ) => changes.selection )
+		.filter( ( change ) => change !== undefined );
+	const change = isUndo ? selections[ 0 ] : selections.at( -1 );
+	if ( ! change ) {
+		return state;
+	}
+	const selection = isUndo ? change.from : change.to;
+	return selection ? { selection } : state;
+}
+
 export function editsReference(
 	state: Record< string, never > = {},
 	action: Action
@@ -935,6 +977,7 @@ export default combineReducers( {
 	themeGlobalStyleRevisions,
 	entities,
 	editsReference,
+	historySelection,
 	undoManagerReference,
 	undoManager,
 	embedPreviews,
