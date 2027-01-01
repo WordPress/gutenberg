@@ -1,6 +1,7 @@
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { hasBlockSupport, store as blocksStore } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
 import { useMemo } from '@wordpress/element';
 import { Button as WCButton } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -18,11 +19,13 @@ export default function BlockVisibility() {
 
 	const {
 		blockTypes,
+		getBlockVariations,
 		allowedBlockTypes: _allowedBlockTypes,
 		hiddenBlockTypes: _hiddenBlockTypes,
 	} = useSelect( ( select ) => {
 		return {
 			blockTypes: select( blocksStore ).getBlockTypes(),
+			getBlockVariations: select( blocksStore ).getBlockVariations,
 			allowedBlockTypes:
 				select( editorStore ).getEditorSettings().allowedBlockTypes,
 			hiddenBlockTypes:
@@ -67,12 +70,34 @@ export default function BlockVisibility() {
 		( blockType ) => ! hiddenBlockTypes.includes( blockType.name )
 	);
 
+	// Hidden variations are stored along with the hidden blocks, as
+	// `blockName/variationName`.
+	const getHiddenVariations = ( types: BlockType[] ) =>
+		types.flatMap( ( { name } ) =>
+			( getBlockVariations( name, 'inserter' ) ?? [] )
+				.map( ( variation ) => `${ name }/${ variation.name }` )
+				.filter( ( id ) => _hiddenBlockTypes.includes( id ) )
+		);
+	const hiddenVariations = getHiddenVariations( filteredBlockTypes );
+
+	// The variations of a hidden block don't add to the count.
 	const numberOfHiddenBlocks =
-		filteredBlockTypes.length - selectedBlockTypes.length;
+		filteredBlockTypes.length -
+		selectedBlockTypes.length +
+		getHiddenVariations( selectedBlockTypes ).length;
 
 	function enableAllBlockTypes() {
-		onChangeSelectedBlockTypes( filteredBlockTypes );
+		showBlockTypes( [ ...hiddenBlockTypes, ...hiddenVariations ] );
 	}
+
+	const onChangeHiddenVariations = ( newHiddenVariations: string[] ) => {
+		showBlockTypes(
+			hiddenVariations.filter(
+				( id ) => ! newHiddenVariations.includes( id )
+			)
+		);
+		hideBlockTypes( newHiddenVariations );
+	};
 
 	const onChangeSelectedBlockTypes = (
 		newSelectedBlockTypes: Array< { name: string } >
@@ -123,6 +148,8 @@ export default function BlockVisibility() {
 				selectedBlockTypes={ selectedBlockTypes }
 				onChange={ onChangeSelectedBlockTypes }
 				showSelectAll={ false }
+				hiddenVariations={ hiddenVariations }
+				onChangeHiddenVariations={ onChangeHiddenVariations }
 			/>
 		</div>
 	);

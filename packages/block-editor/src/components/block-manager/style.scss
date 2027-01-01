@@ -49,16 +49,37 @@ $checklist-item-checkbox-inset: $grid-unit-15;
 
 .block-editor-block-manager__checklist-item {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: center;
 	margin-bottom: 0;
 	padding: $grid-unit-10 0 $grid-unit-10 $grid-unit-20;
+
+	// Wrap long titles instead of moving the icon to a new line.
+	> .components-checkbox-control {
+		flex: 1;
+		min-width: 0;
+	}
 
 	.block-editor-block-icon {
 		margin-right: 10px;
 		// Keep `fill` as a fallback for custom block icons that do not use `currentColor`.
 		fill: $gray-900;
 		color: $gray-900;
+	}
+}
+
+// Keep the toggle next to the block icon.
+.block-editor-block-manager__variations-toggle {
+	margin-inline-end: $grid-unit-10;
+}
+
+.block-editor-block-manager__variations {
+	flex-basis: 100%;
+	margin: $grid-unit-10 0 0;
+
+	.block-editor-block-manager__checklist-item {
+		border-bottom: none;
 	}
 }
 

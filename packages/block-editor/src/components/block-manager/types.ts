@@ -1,4 +1,4 @@
-import type { BlockType } from '@wordpress/blocks';
+import type { BlockType, BlockVariation } from '@wordpress/blocks';
 
 /**
  * Props of `BlockManager`.
@@ -20,6 +20,16 @@ export interface BlockManagerProps {
 	 * Whether to show the select all checkbox.
 	 */
 	showSelectAll?: boolean;
+	/**
+	 * The IDs of the block variations that are not selected, in the
+	 * `blockName/variationName` format.
+	 */
+	hiddenVariations?: string[];
+	/**
+	 * Function to be called when the hidden variations change. Variations are
+	 * only listed when it is set.
+	 */
+	onChangeHiddenVariations?: ( hiddenVariations: string[] ) => void;
 }
 
 /**
@@ -30,6 +40,14 @@ export interface BlockManagerCategoryProps {
 	blockTypes: BlockType[];
 	selectedBlockTypes: BlockType[];
 	onChange: ( selectedBlockTypes: BlockType[] ) => void;
+	getVariations: ( blockType: BlockType ) => BlockVariation[];
+	/**
+	 * Whether the block itself matches the search, not only its variations.
+	 */
+	isMatchingBlock: ( blockType: BlockType ) => boolean;
+	hiddenVariations: string[];
+	onChangeHiddenVariations?: ( hiddenVariations: string[] ) => void;
+	search: string;
 }
 
 /**
@@ -42,4 +60,24 @@ export interface BlockTypesChecklistProps {
 	 */
 	value: string[];
 	onItemChange: ( blockType: BlockType, nextIsChecked: boolean ) => void;
+	getVariations: ( blockType: BlockType ) => BlockVariation[];
+	hiddenVariations: string[];
+	onVariationChange: (
+		blockType: BlockType,
+		variation: BlockVariation,
+		nextIsChecked: boolean
+	) => void;
+	search: string;
+}
+
+/**
+ * Props of a block type in the checklist of `BlockManager`.
+ */
+export interface BlockTypesChecklistItemProps extends Pick<
+	BlockTypesChecklistProps,
+	'hiddenVariations' | 'onItemChange' | 'onVariationChange' | 'search'
+> {
+	blockType: BlockType;
+	isChecked: boolean;
+	variations: BlockVariation[];
 }

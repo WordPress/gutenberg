@@ -137,6 +137,7 @@ const {
 	sectionRootClientIdKey,
 	mediaEditKey,
 	getMediaSelectKey,
+	hiddenInserterItemsKey,
 	isIsolatedEditorKey,
 	deviceTypeKey,
 	isNavigationOverlayContextKey,
@@ -376,8 +377,13 @@ function useBlockEditorSettings(
 	);
 
 	const allowedBlockTypes = useMemo( () => {
-		// Omit hidden block types if exists and non-empty.
-		if ( hiddenBlockTypes && hiddenBlockTypes.length > 0 ) {
+		// Omit hidden block types, if there are any. Hidden variations are in
+		// the same list, but they are only left out of the inserter.
+		if (
+			blockTypes.some( ( { name } ) =>
+				hiddenBlockTypes?.includes( name )
+			)
+		) {
 			// Defer to passed setting for `allowedBlockTypes` if provided as
 			// anything other than `true` (where `true` is equivalent to allow
 			// all block types).
@@ -418,6 +424,7 @@ function useBlockEditorSettings(
 			imageMaxBitDepth,
 			generateAnimatedImageSubsizes,
 			allowedBlockTypes,
+			[ hiddenInserterItemsKey ]: hiddenBlockTypes,
 			allowRightClickOverrides,
 			focusMode,
 			showBlockBoundaries,
@@ -525,6 +532,7 @@ function useBlockEditorSettings(
 	}, [
 		isRevisionsMode,
 		allowedBlockTypes,
+		hiddenBlockTypes,
 		allowRightClickOverrides,
 		focusMode,
 		showBlockBoundaries,

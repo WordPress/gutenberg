@@ -12,14 +12,11 @@ test.describe( 'Block Visibility', () => {
 	} );
 
 	test.afterEach( async ( { page } ) => {
-		// Re-enable all blocks.
+		// Show all blocks and variations again.
 		await page.evaluate( () => {
-			const blockTypes = window.wp.data
-				.select( 'core/blocks' )
-				.getBlockTypes();
 			window.wp.data
-				.dispatch( 'core/edit-post' )
-				.showBlockTypes( blockTypes );
+				.dispatch( 'core/preferences' )
+				.set( 'core', 'hiddenBlockTypes', [] );
 		} );
 	} );
 
@@ -200,6 +197,86 @@ test.describe( 'Block Visibility', () => {
 			textCategoryBlocksList.getByRole( 'checkbox', { name: 'Poetry' } ),
 			'Poetry block should be visible'
 		).toBeVisible();
+	} );
+
+	test( 'should hide/show a block variation', async ( {
+		editor,
+		page,
+		pageUtils,
+		BlockVisibilityUtils,
+	} ) => {
+		const manager = page.getByRole( 'region', {
+			name: 'Available block types',
+		} );
+		const searchbox = page.getByRole( 'searchbox', {
+			name: 'Search for a block',
+		} );
+		const closeButton = page
+			.getByRole( 'dialog', { name: 'Preferences' } )
+			.getByRole( 'button', { name: 'Close' } );
+
+		await BlockVisibilityUtils.openBlockVisibilityManager();
+		await manager
+			.getByRole( 'button', { name: 'Group variations' } )
+			.click();
+		await manager.getByRole( 'checkbox', { name: 'Row' } ).uncheck();
+		await expect( page.getByText( '1 block is hidden.' ) ).toBeVisible();
+
+		// Variations can be found by name.
+		await searchbox.fill( 'youtube' );
+		await manager.getByRole( 'checkbox', { name: 'YouTube' } ).uncheck();
+		await expect( page.getByText( '2 blocks are hidden.' ) ).toBeVisible();
+		await closeButton.click();
+
+		// All block types are still allowed.
+		expect(
+			await page.evaluate(
+				() =>
+					window.wp.data.select( 'core/block-editor' ).getSettings()
+						.allowedBlockTypes
+			)
+		).toBe( true );
+
+		const inserterButton = page.getByRole( 'button', {
+			name: 'Block Inserter',
+			exact: true,
+		} );
+		const library = page.getByRole( 'region', { name: 'Block Library' } );
+		const row = library.getByRole( 'option', { name: 'Row', exact: true } );
+		const youtube = library.getByRole( 'option', { name: 'YouTube' } );
+		await inserterButton.click();
+		await expect(
+			library.getByRole( 'option', { name: 'Stack', exact: true } )
+		).toBeVisible();
+		await expect( row ).toBeHidden();
+		await expect(
+			library.getByRole( 'option', { name: 'Vimeo' } )
+		).toBeVisible();
+		await expect( youtube ).toBeHidden();
+		await inserterButton.click();
+
+		// Pasting a link still creates the embed.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		pageUtils.setClipboardData( {
+			plainText: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/embed',
+				attributes: { providerNameSlug: 'youtube' },
+			},
+		] );
+
+		// Reset shows the variations again.
+		await BlockVisibilityUtils.openBlockVisibilityManager();
+		await page.getByRole( 'button', { name: 'Reset' } ).click();
+		await closeButton.click();
+		await inserterButton.click();
+		await expect( row ).toBeVisible();
+		await expect( youtube ).toBeVisible();
 	} );
 
 	test( 'should reset hidden blocks', async ( {
