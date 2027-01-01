@@ -1,6 +1,7 @@
 import clsx from 'clsx';
-import { Disabled, Composite } from '@wordpress/components';
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { Button as WCButton, Disabled, Composite } from '@wordpress/components';
+import { __, _n, _x, isRTL, sprintf } from '@wordpress/i18n';
+import { comment as commentIcon } from '@wordpress/icons';
 import {
 	BlockList,
 	privateApis as blockEditorPrivateApis,
@@ -21,6 +22,7 @@ import type {
 	ForwardedRef,
 	KeyboardEvent,
 	MouseEvent,
+	Ref,
 } from 'react';
 import {
 	useMemo,
@@ -56,6 +58,7 @@ import type {
 	ColorOrigin,
 	Duotone,
 	StyleBookCategory,
+	StyleBookNoteActions,
 } from './types';
 
 interface StyleBookNavigation {
@@ -74,6 +77,20 @@ interface StyleBookProps {
 	showTabs?: boolean;
 	userConfig?: GlobalStylesConfig;
 	path?: string;
+	/**
+	 * Notes affordances to render beside each example. Omitted when notes are
+	 * unavailable.
+	 */
+	noteActions?: StyleBookNoteActions;
+	/**
+	 * Name of the example a selected note points at.
+	 */
+	highlightedAnchor?: string | null;
+	/**
+	 * Changes with each request to go to the highlighted example, so that a
+	 * repeated one is told apart from a rerender.
+	 */
+	highlightRequest?: number;
 }
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
@@ -136,7 +153,7 @@ const getStyleBookNavigationFromPath = (
  *
  * @return Object containing properties for each type of palette.
  */
-function useMultiOriginPalettes() {
+export function useMultiOriginPalettes() {
 	const { colors, gradients } = useMultipleOriginColorsAndGradients();
 
 	// Add duotone filters to the palettes data.
@@ -287,6 +304,9 @@ function StyleBook(
 		showTabs = true,
 		userConfig = {},
 		path = '',
+		noteActions,
+		highlightedAnchor,
+		highlightRequest,
 	}: StyleBookProps,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
@@ -303,6 +323,54 @@ function StyleBook(
 			),
 		[ examples ]
 	);
+
+	/*
+	 * A note can be anchored to an example on a tab other than the one on
+	 * screen. The scroll and the highlight both run inside the mounted panel,
+	 * so without following the anchor to its tab, selecting such a note does
+	 * nothing the user can see.
+	 */
+	const anchorTabs = useMemo( () => {
+		if ( ! highlightedAnchor ) {
+			return [];
+		}
+
+		const hasAnchor = ( category?: CategoryExamples ): boolean =>
+			!! category &&
+			( !! category.examples?.some(
+				( example ) => example.name === highlightedAnchor
+			) ||
+				!! category.subcategories?.some( hasAnchor ) );
+
+		return tabs
+			.filter( ( tab ) =>
+				hasAnchor( getExamplesByCategory( tab, examples ) )
+			)
+			.map( ( tab ) => tab.slug );
+	}, [ highlightedAnchor, tabs, examples ] );
+
+	const [ activeTab, setActiveTab ] = useState< string >();
+	const currentTab = activeTab ?? tabs[ 0 ]?.slug;
+
+	// Overview repeats examples from other tabs: Image is there and on Media.
+	// Stay on the current tab if it has the example, else prefer its own tab.
+	const followedRequestRef = useRef< number >( undefined );
+	useEffect( () => {
+		// Follow each request once, so that changing tabs by hand still works.
+		if (
+			! anchorTabs.length ||
+			followedRequestRef.current === highlightRequest
+		) {
+			return;
+		}
+		followedRequestRef.current = highlightRequest;
+		if ( ! anchorTabs.includes( currentTab ) ) {
+			setActiveTab(
+				anchorTabs.find( ( slug ) => slug !== 'overview' ) ??
+					anchorTabs[ 0 ]
+			);
+		}
+	}, [ highlightRequest, anchorTabs, currentTab ] );
 
 	const examplesForSinglePageUse = getExamplesForSinglePageUse( examples );
 
@@ -348,7 +416,8 @@ function StyleBook(
 			{ showTabs ? (
 				<Tabs.Root
 					className="editor-style-book__tabs"
-					defaultValue={ tabs[ 0 ]?.slug }
+					value={ currentTab }
+					onValueChange={ ( value ) => setActiveTab( value ) }
 				>
 					<div className="editor-style-book__tablist-container">
 						<Tabs.List>
@@ -386,6 +455,9 @@ function StyleBook(
 									settings={ settings }
 									title={ tab.title }
 									goTo={ goTo }
+									noteActions={ noteActions }
+									highlightedAnchor={ highlightedAnchor }
+									highlightRequest={ highlightRequest }
 								/>
 							</Tabs.Panel>
 						);
@@ -399,6 +471,9 @@ function StyleBook(
 					onSelect={ onSelect }
 					settings={ settings }
 					goTo={ goTo }
+					noteActions={ noteActions }
+					highlightedAnchor={ highlightedAnchor }
+					highlightRequest={ highlightRequest }
 				/>
 			) }
 		</div>
@@ -620,6 +695,9 @@ export const StyleBookBody = ( {
 	settings,
 	title,
 	goTo,
+	noteActions,
+	highlightedAnchor,
+	highlightRequest,
 }: {
 	category?: string;
 	examples?: {
@@ -634,6 +712,9 @@ export const StyleBookBody = ( {
 	>;
 	title?: string;
 	goTo: StyleBookNavigation | null;
+	noteActions?: StyleBookNoteActions;
+	highlightedAnchor?: string | null;
+	highlightRequest?: number;
 } ) => {
 	const [ isFocused, setIsFocused ] = useState( false );
 	const [ hasIframeLoaded, setHasIframeLoaded ] = useState( false );
@@ -673,6 +754,18 @@ export const StyleBookBody = ( {
 		}
 	}, [ goTo?.top, hasIframeLoaded ] );
 
+	// Bring the example a selected note points at into view. The anchor is
+	// used as an element id rather than a selector: example names contain a
+	// slash, which would need escaping in a selector but is fine for a lookup.
+	useEffect( () => {
+		if ( hasIframeLoaded && iframeRef.current && highlightedAnchor ) {
+			scrollToSection(
+				`example-${ highlightedAnchor }`,
+				iframeRef.current
+			);
+		}
+	}, [ highlightedAnchor, highlightRequest, hasIframeLoaded ] );
+
 	return (
 		<Iframe
 			onLoad={ handleLoad }
@@ -705,6 +798,8 @@ export const StyleBookBody = ( {
 				}
 				isSelected={ isSelected }
 				onSelect={ onSelect }
+				noteActions={ noteActions }
+				highlightedAnchor={ highlightedAnchor }
 				key={ title }
 			/>
 		</Iframe>
@@ -718,6 +813,8 @@ const Examples = memo(
 		label,
 		isSelected,
 		onSelect,
+		noteActions,
+		highlightedAnchor,
 	}: {
 		className: string;
 		filteredExamples?: {
@@ -727,6 +824,8 @@ const Examples = memo(
 		label: string;
 		isSelected?: ( blockName: string ) => boolean;
 		onSelect?: ( blockName: string, isBlockVariation?: boolean ) => void;
+		noteActions?: StyleBookNoteActions;
+		highlightedAnchor?: string | null;
 	} ) => {
 		return (
 			<Composite
@@ -740,10 +839,15 @@ const Examples = memo(
 						<Example
 							key={ example.name }
 							id={ `example-${ example.name }` }
+							name={ example.name }
 							title={ example.title }
 							content={ example.content }
 							blocks={ example.blocks }
 							isSelected={ isSelected?.( example.name ) }
+							noteActions={ noteActions }
+							isNoteHighlighted={
+								highlightedAnchor === example.name
+							}
 							onClick={
 								!! onSelect
 									? () =>
@@ -770,6 +874,8 @@ const Examples = memo(
 								examples={ subcategory.examples }
 								isSelected={ isSelected }
 								onSelect={ onSelect }
+								noteActions={ noteActions }
+								highlightedAnchor={ highlightedAnchor }
 							/>
 						</Composite.Group>
 					) ) }
@@ -782,10 +888,14 @@ const Subcategory = ( {
 	examples,
 	isSelected,
 	onSelect,
+	noteActions,
+	highlightedAnchor,
 }: {
 	examples?: ExtendedBlockExample[];
 	isSelected?: ( blockName: string ) => boolean;
 	onSelect?: ( blockName: string, isBlockVariation?: boolean ) => void;
+	noteActions?: StyleBookNoteActions;
+	highlightedAnchor?: string | null;
 } ) => {
 	return (
 		!! examples?.length &&
@@ -793,10 +903,13 @@ const Subcategory = ( {
 			<Example
 				key={ example.name }
 				id={ `example-${ example.name }` }
+				name={ example.name }
 				title={ example.title }
 				content={ example.content }
 				blocks={ example.blocks }
 				isSelected={ isSelected?.( example.name ) }
+				noteActions={ noteActions }
+				isNoteHighlighted={ highlightedAnchor === example.name }
 				onClick={
 					!! onSelect ? () => onSelect( example.name ) : undefined
 				}
@@ -807,20 +920,99 @@ const Subcategory = ( {
 
 const disabledExamples = [ 'example-duotones' ];
 
+/**
+ * The per-example notes affordance.
+ *
+ * It sits in its own grid cell because the example is itself a button. As a
+ * composite item it is reached with the arrow keys: the canvas hands Tab to the
+ * interface around it, so Tab alone can't step from one button to the next.
+ */
+const ExampleNoteButton = ( {
+	name,
+	title,
+	count,
+	onAddNote,
+	onOpenNotes,
+	buttonRef,
+}: Pick< StyleBookNoteActions, 'onAddNote' | 'onOpenNotes' > & {
+	/**
+	 * Style Book example name, used as the anchor.
+	 */
+	name: string;
+	/**
+	 * Example title, for the accessible label.
+	 */
+	title: string;
+	/**
+	 * Notes already left on this example.
+	 */
+	count: number;
+	buttonRef: Ref< HTMLButtonElement >;
+} ) => {
+	const hasNotes = count > 0;
+
+	return (
+		<Composite.Item
+			ref={ buttonRef }
+			render={
+				<WCButton
+					className="editor-style-book__example-note-button"
+					size="compact"
+					icon={ commentIcon }
+					variant={ hasNotes ? 'secondary' : 'tertiary' }
+					text={ hasNotes ? String( count ) : undefined }
+					label={
+						hasNotes
+							? sprintf(
+									/* translators: %1$d: number of notes. %2$s: Title of an example, e.g. Heading. */
+									_n(
+										'%1$d note on %2$s',
+										'%1$d notes on %2$s',
+										count
+									),
+									count,
+									title
+								)
+							: sprintf(
+									/* translators: %s: Title of an example, e.g. Heading. */
+									__( 'Add note on %s' ),
+									title
+								)
+					}
+				/>
+			}
+			onClick={ ( event: MouseEvent ) => {
+				event.stopPropagation();
+				if ( hasNotes ) {
+					onOpenNotes( name );
+				} else {
+					onAddNote( name );
+				}
+			} }
+		/>
+	);
+};
+
 const Example = ( {
 	id,
+	name,
 	title,
 	blocks,
 	isSelected,
 	onClick,
 	content,
+	noteActions,
+	isNoteHighlighted,
 }: {
 	id: string;
+	name: string;
 	title: string;
 	blocks?: BlockExample[ 'blocks' ];
 	isSelected?: boolean;
 	onClick?: () => void;
 	content?: BlockExample[ 'content' ];
+	noteActions?: StyleBookNoteActions;
+	isNoteHighlighted?: boolean;
 } ) => {
 	const originalSettings = useSelect(
 		( select ) => select( blockEditorStore ).getSettings(),
@@ -848,13 +1040,44 @@ const Example = ( {
 				}
 			: {};
 
+	const exampleRef = useRef< HTMLButtonElement >( null );
+	const noteButtonRef = useRef< HTMLButtonElement >( null );
+
+	// The canvas claims Left and Right to move the caret between blocks before
+	// the composite sees them, so move within the row in the capture phase.
+	const onRowKeyDownCapture = ( event: KeyboardEvent ) => {
+		if (
+			event.shiftKey ||
+			event.ctrlKey ||
+			event.altKey ||
+			event.metaKey ||
+			( event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' )
+		) {
+			return;
+		}
+		const isForward = ( event.key === 'ArrowRight' ) !== isRTL();
+		event.preventDefault();
+		( isForward ? noteButtonRef : exampleRef ).current?.focus();
+	};
+
+	const noteCount = noteActions?.counts?.[ name ] ?? 0;
+
 	return (
-		<div role="row">
+		<Composite.Row
+			role="row"
+			className={ clsx( 'editor-style-book__example-row', {
+				'has-note-actions': !! noteActions,
+				'has-notes': noteCount > 0,
+			} ) }
+			onKeyDownCapture={ onRowKeyDownCapture }
+		>
 			<div role="gridcell">
 				<Composite.Item
+					ref={ exampleRef }
 					className={ clsx( 'editor-style-book__example', {
 						'is-selected': isSelected,
 						'is-disabled-example': !! disabledProps?.disabled,
+						'is-note-anchor-highlighted': isNoteHighlighted,
 					} ) }
 					id={ id }
 					aria-label={
@@ -894,7 +1117,19 @@ const Example = ( {
 					</div>
 				</Composite.Item>
 			</div>
-		</div>
+			{ !! noteActions && (
+				<div role="gridcell">
+					<ExampleNoteButton
+						name={ name }
+						title={ title }
+						count={ noteCount }
+						buttonRef={ noteButtonRef }
+						onAddNote={ noteActions.onAddNote }
+						onOpenNotes={ noteActions.onOpenNotes }
+					/>
+				</div>
+			) }
+		</Composite.Row>
 	);
 };
 
