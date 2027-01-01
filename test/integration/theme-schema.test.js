@@ -16,11 +16,7 @@ describe( 'theme.json schema', () => {
 	let ajv;
 
 	beforeEach( () => {
-		ajv = new Ajv( {
-			// Used for matching unknown blocks without repeating core blocks names
-			// with patternProperties in settings.blocks and settings.styles
-			allowMatchingProperties: true,
-		} );
+		ajv = new Ajv();
 	} );
 
 	it( 'strictly adheres to the draft-07 meta schema', () => {
@@ -521,6 +517,87 @@ describe( 'theme.json schema', () => {
 		};
 
 		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
+	} );
+
+	describe( 'presets', () => {
+		const presets = {
+			fontSizes: {
+				setting: 'typography',
+				preset: { name: 'Small', slug: 'small', size: '1rem' },
+				// PHP fills in a missing name from the default preset.
+				optional: [ 'name' ],
+			},
+			fontFamilies: {
+				setting: 'typography',
+				preset: {
+					name: 'Body',
+					slug: 'body',
+					fontFamily: 'sans-serif',
+				},
+			},
+			spacingSizes: {
+				setting: 'spacing',
+				preset: { name: 'Small', slug: 'small', size: '1rem' },
+				optional: [ 'name' ],
+			},
+			dimensionSizes: {
+				setting: 'dimensions',
+				preset: { name: 'Small', slug: 'small', size: '10rem' },
+			},
+			radiusSizes: {
+				setting: 'border',
+				preset: { name: 'Small', slug: 'small', size: '4px' },
+			},
+			aspectRatios: {
+				setting: 'dimensions',
+				preset: { name: 'Square', slug: 'square', ratio: '1' },
+			},
+		};
+		const withPreset = ( key, preset ) => ( {
+			version: 3,
+			settings: {
+				[ presets[ key ].setting ]: { [ key ]: [ preset ] },
+			},
+		} );
+
+		test.each( Object.keys( presets ) )(
+			'accepts a complete `%s` preset',
+			( key ) => {
+				expect(
+					ajv.validate(
+						themeSchema,
+						withPreset( key, presets[ key ].preset )
+					)
+				).toBe( true );
+			}
+		);
+
+		test.each(
+			Object.entries( presets ).flatMap( ( [ key, { optional = [] } ] ) =>
+				optional.map( ( field ) => [ key, field ] )
+			)
+		)( 'accepts a `%s` preset missing `%s`', ( key, field ) => {
+			const { [ field ]: omitted, ...preset } = presets[ key ].preset;
+
+			expect(
+				ajv.validate( themeSchema, withPreset( key, preset ) )
+			).toBe( true );
+		} );
+
+		test.each(
+			Object.entries( presets ).flatMap(
+				( [ key, { preset, optional = [] } ] ) =>
+					Object.keys( preset )
+						.filter( ( field ) => ! optional.includes( field ) )
+						.map( ( field ) => [ key, field ] )
+			)
+		)( 'rejects a `%s` preset missing `%s`', ( key, field ) => {
+			const { [ field ]: omitted, ...preset } = presets[ key ].preset;
+
+			expect(
+				ajv.validate( themeSchema, withPreset( key, preset ) )
+			).toBe( false );
+		} );
 	} );
 
 	test.each( invalidFiles )( 'invalidates schema for `%s`', ( filepath ) => {

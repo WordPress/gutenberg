@@ -1,0 +1,30 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import * as AutocompleteStories from './index.story';
+
+<Meta of={ AutocompleteStories } name="Usage guidelines" />
+
+# Autocomplete usage guidelines
+
+## Avoid adding a clear button
+
+Leave out `Autocomplete.Clear` unless the field meets one of the [exceptions](#when-a-clear-button-is-reasonable) below. A clear button has these problems in an autocomplete:
+
+-   **It easily becomes a pointer-only feature.** The button is not a Tab stop, because focus has to stay on the input for item navigation. Anything the button does must also happen when the user deletes the text, and that is easy to miss.
+-   **It is redundant.** Deleting the text does the same thing. The text is also usually short-lived, because picking an item finishes the task.
+-   **It can be mistaken for a Close button.** When the field is in a popover or dialog, an X icon can look like it closes the popover or dialog.
+
+## When a clear button is reasonable
+
+Consider a clear button when the text is:
+
+-   A saved, optional value that users may want to remove.
+-   Long and awkward to delete on a touch screen, such as a URL.
+
+Deleting the text must have the same result as pressing the button. To handle both, check for an empty value in `onValueChange` on `Autocomplete.Root`. Do not rely on `onClick` on the button, or on the `clear-press` reason in `onValueChange`, because neither covers deleting the text.
+
+## Clear buttons in other components
+
+This guidance is specific to `Autocomplete`:
+
+-   [SearchInput](?path=/docs/design-system-components-form-primitives-searchinput--docs) has a clear button because its query usually stays applied to a page or list, so returning to the unfiltered view is a common step.
+-   `Combobox.Clear` clears the selection, not only the typed text. The "Clear all" button in [SearchableChipSelect](?path=/docs/design-system-components-form-primitives-searchablechipselect--docs) is a reasonable use.

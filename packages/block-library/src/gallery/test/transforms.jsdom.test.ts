@@ -46,6 +46,12 @@ describe( 'transforms', () => {
 				sizeSlug: {
 					type: 'string',
 				},
+				width: {
+					type: 'string',
+				},
+				height: {
+					type: 'string',
+				},
 			},
 			save: () => null,
 			category: 'media',
@@ -167,6 +173,30 @@ describe( 'transforms', () => {
 		expect( transformedBlocks![ 0 ] ).toMatchObject( {
 			name: 'core/group',
 			attributes: { layout: { type: 'grid' } },
+		} );
+	} );
+
+	it( 'transforms Images to Gallery without changing the dimensions of the original images', () => {
+		const images = [ 'one', 'two' ].map( ( name ) =>
+			createBlock( 'core/image', {
+				url: `https://example.com/${ name }.jpg`,
+				width: '300px',
+				height: '200px',
+			} )
+		);
+
+		const [ gallery ] = switchToBlockType( images, 'core/gallery' )!;
+
+		expect( gallery.innerBlocks ).toHaveLength( 2 );
+		gallery.innerBlocks.forEach( ( { attributes } ) => {
+			expect( attributes.width ).toBeUndefined();
+			expect( attributes.height ).toBeUndefined();
+		} );
+		images.forEach( ( { attributes } ) => {
+			expect( attributes ).toMatchObject( {
+				width: '300px',
+				height: '200px',
+			} );
 		} );
 	} );
 

@@ -650,7 +650,7 @@ function FontCollection( { slug }: { slug: string } ) {
 								/>
 								<WCButton
 									onClick={ () => setPage( page + 1 ) }
-									disabled={ page === totalPages }
+									disabled={ page >= totalPages }
 									accessibleWhenDisabled
 									label={ __( 'Next page' ) }
 									icon={ isRTL() ? previous : next }

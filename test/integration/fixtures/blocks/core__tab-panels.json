@@ -8,7 +8,8 @@
 				"name": "core/tab-panel",
 				"isValid": true,
 				"attributes": {
-					"label": "Tab 1"
+					"label": "Tab 1",
+					"isDefault": false
 				},
 				"innerBlocks": [
 					{
