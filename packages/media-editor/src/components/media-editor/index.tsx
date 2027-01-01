@@ -75,11 +75,15 @@ import MediaEditorKeyboardShortcutsModal from '../media-editor-keyboard-shortcut
 import {
 	MEDIA_EDITOR_NOTICES_CONTEXT,
 	useSaveMediaEditor,
+	type MediaEditorSaveMode,
 	type MediaEditorSaveResult,
 } from './use-save-media-editor';
 import { useCropOptions } from './use-crop-options';
 
-export type { MediaEditorSaveResult } from './use-save-media-editor';
+export type {
+	MediaEditorSaveMode,
+	MediaEditorSaveResult,
+} from './use-save-media-editor';
 
 // Embed query for the attachment's author and parent post. Shared between
 // the `getEntityRecord` read and the matching `invalidateResolution` so the
@@ -152,6 +156,16 @@ export interface MediaEditorProps {
 	aspectRatioPresets?: AspectRatioPreset[];
 	onClose?: () => void;
 	onSaved?: ( result: MediaEditorSaveResult ) => void;
+	/**
+	 * Where a save puts an edited image. `copy` creates a new attachment and
+	 * reports its id to `onSaved`; a host holding a reference, such as a block,
+	 * swaps to it. `replace` keeps this attachment and swaps its file, for a
+	 * host that edits the item itself; "Restore original" then offers the
+	 * backed-up original rather than the edit root.
+	 *
+	 * @default 'copy'
+	 */
+	saveMode?: MediaEditorSaveMode;
 	/** Called with the original's id when the user chooses "Edit original". */
 	onEditOriginal?: ( originalId: number ) => void;
 	renderFrame: ( props: MediaEditorFrameProps ) => ReactElement;
@@ -714,6 +728,7 @@ function MediaEditorContent( {
 	aspectRatioPresets,
 	onClose,
 	onSaved,
+	saveMode = 'copy',
 	onEditOriginal,
 	renderFrame,
 	noticesClassName = 'media-editor__snackbar',
@@ -858,7 +873,15 @@ function MediaEditorContent( {
 					media: originalRecord,
 				}
 			: undefined;
-	const canRestoreOriginal = !! originalSource;
+	// In replace mode an attachment whose file an in-place edit replaced
+	// carries the `wp:action-restore-original` link, and "Restore original"
+	// asks the server to put the backed-up file back. That takes precedence
+	// over the edit root; without it, a copy opened in replace mode can still
+	// go to its root.
+	const canRestoreInPlace =
+		saveMode === 'replace' &&
+		!! sourceMedia?._links?.[ 'wp:action-restore-original' ];
+	const canRestoreOriginal = canRestoreInPlace || !! originalSource;
 	const replacementSource =
 		isSourceReplaced && originalSource
 			? {
@@ -908,16 +931,9 @@ function MediaEditorContent( {
 			ATTACHMENT_EMBED_QUERY,
 		] );
 	}, [ activeId, invalidateResolution ] );
-	const handleRestoreOriginal = useCallback( () => {
-		// Restoring discards every pending edit, as the menu item says, so
-		// nothing staged against the attachment being replaced reaches a save.
-		clearEntityRecordEdits( 'postType', 'attachment', id );
-		if ( onEditOriginal && originalId ) {
-			onEditOriginal( originalId );
-			return;
-		}
-		setIsSourceReplaced( true );
-	}, [ clearEntityRecordEdits, id, onEditOriginal, originalId ] );
+	// The frame opens the edit root itself when it can; an in-place restore
+	// changes this attachment, so it happens here.
+	const opensOriginal = !! onEditOriginal && ! canRestoreInPlace;
 
 	// A bare replacement has no image editor change, so OR the flag in explicitly.
 	// Nothing saves named edits (`session.edits`), so `hasOutputEdits` leaves
@@ -951,14 +967,44 @@ function MediaEditorContent( {
 	const togglePanel = useCallback( () => {
 		setChosenPanel( activePanel ? null : currentTab );
 	}, [ activePanel, currentTab ] );
-	const { isSaving, save: saveMediaEditor } = useSaveMediaEditor( {
+	const {
+		isSaving,
+		save: saveMediaEditor,
+		restoreOriginal,
+	} = useSaveMediaEditor( {
 		session,
 		id,
 		isImage,
 		media: sourceMedia,
 		onSaved,
+		saveMode,
 		replacementSource,
 	} );
+	const handleRestoreOriginal = useCallback( () => {
+		if ( canRestoreInPlace ) {
+			// Immediate, as the classic screen's "Restore original image" is:
+			// the backed-up file is not exposed, so there is nothing to
+			// preview before saving. It discards the pending edits itself
+			// once the request succeeds.
+			restoreOriginal();
+			return;
+		}
+		// Restoring discards every pending edit, as the menu item says, so
+		// nothing staged against the attachment being replaced reaches a save.
+		clearEntityRecordEdits( 'postType', 'attachment', id );
+		if ( onEditOriginal && originalId ) {
+			onEditOriginal( originalId );
+			return;
+		}
+		setIsSourceReplaced( true );
+	}, [
+		canRestoreInPlace,
+		clearEntityRecordEdits,
+		id,
+		onEditOriginal,
+		originalId,
+		restoreOriginal,
+	] );
 
 	const handleChange = ( updates: Partial< Media > ) => {
 		// A save reads the pending edits once and then waits. An edit
@@ -1211,7 +1257,7 @@ function MediaEditorContent( {
 		onSave: saveMediaEditor,
 		canRestoreOriginal,
 		isSourceReplaced,
-		opensOriginal: !! onEditOriginal,
+		opensOriginal,
 		onRestoreOriginal: handleRestoreOriginal,
 	};
 
