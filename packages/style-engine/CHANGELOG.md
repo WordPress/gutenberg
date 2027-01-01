@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `typography.textDecorationColor`, `typography.textDecorationStyle`, `typography.textDecorationThickness` and `typography.textUnderlineOffset` style rules that generate the matching CSS properties ([#89194](https://github.com/WordPress/gutenberg/pull/89194)).
+
 ### Bug Fixes
 
 -   PHP style engine: leave out a declaration whose value contains a curly brace ([#89040](https://github.com/WordPress/gutenberg/pull/89040)).

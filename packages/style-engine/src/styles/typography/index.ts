@@ -97,6 +97,54 @@ const textDecoration = {
 	},
 };
 
+const textDecorationColor = {
+	name: 'textDecorationColor',
+	generate: ( style: Style, options: StyleOptions ) => {
+		return generateRule(
+			style,
+			options,
+			[ 'typography', 'textDecorationColor' ],
+			'textDecorationColor'
+		);
+	},
+};
+
+const textDecorationStyle = {
+	name: 'textDecorationStyle',
+	generate: ( style: Style, options: StyleOptions ) => {
+		return generateRule(
+			style,
+			options,
+			[ 'typography', 'textDecorationStyle' ],
+			'textDecorationStyle'
+		);
+	},
+};
+
+const textDecorationThickness = {
+	name: 'textDecorationThickness',
+	generate: ( style: Style, options: StyleOptions ) => {
+		return generateRule(
+			style,
+			options,
+			[ 'typography', 'textDecorationThickness' ],
+			'textDecorationThickness'
+		);
+	},
+};
+
+const textUnderlineOffset = {
+	name: 'textUnderlineOffset',
+	generate: ( style: Style, options: StyleOptions ) => {
+		return generateRule(
+			style,
+			options,
+			[ 'typography', 'textUnderlineOffset' ],
+			'textUnderlineOffset'
+		);
+	},
+};
+
 const textIndent = {
 	name: 'textIndent',
 	generate: ( style: Style, options: StyleOptions ) => {
@@ -166,6 +214,10 @@ export default [
 	lineHeight,
 	textColumns,
 	textDecoration,
+	textDecorationColor,
+	textDecorationStyle,
+	textDecorationThickness,
+	textUnderlineOffset,
 	textIndent,
 	textShadow,
 	textTransform,

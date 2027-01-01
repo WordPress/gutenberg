@@ -95,6 +95,26 @@ function gutenberg_add_text_wrap_to_safe_style_css( $attr ) {
 add_filter( 'safe_style_css', 'gutenberg_add_text_wrap_to_safe_style_css' );
 
 /**
+ * Adds the text decoration longhand properties and 'text-underline-offset' to
+ * the list of safe CSS properties.
+ * This is needed for the typography text decoration styles.
+ *
+ * @param string[] $attr Array of allowed CSS attributes.
+ * @return string[] Modified array of allowed CSS attributes.
+ */
+function gutenberg_add_text_decoration_properties_to_safe_style_css( $attr ) {
+	$properties = array(
+		'text-decoration-color',
+		'text-decoration-style',
+		'text-decoration-thickness',
+		'text-underline-offset',
+	);
+
+	return array_unique( array_merge( $attr, $properties ) );
+}
+add_filter( 'safe_style_css', 'gutenberg_add_text_decoration_properties_to_safe_style_css' );
+
+/**
  * Adds 'rotate' to the list of safe CSS properties.
  *
  * The transform block support outputs the individual `rotate` property. The

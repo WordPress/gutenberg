@@ -1822,6 +1822,34 @@
 								{ "$ref": "#/definitions/refComplete" }
 							]
 						},
+						"textDecorationColor": {
+							"description": "Sets the `text-decoration-color` CSS property.",
+							"oneOf": [
+								{ "type": "string" },
+								{ "$ref": "#/definitions/refComplete" }
+							]
+						},
+						"textDecorationStyle": {
+							"description": "Sets the `text-decoration-style` CSS property.",
+							"oneOf": [
+								{ "type": "string" },
+								{ "$ref": "#/definitions/refComplete" }
+							]
+						},
+						"textDecorationThickness": {
+							"description": "Sets the `text-decoration-thickness` CSS property.",
+							"oneOf": [
+								{ "type": "string" },
+								{ "$ref": "#/definitions/refComplete" }
+							]
+						},
+						"textUnderlineOffset": {
+							"description": "Sets the `text-underline-offset` CSS property.",
+							"oneOf": [
+								{ "type": "string" },
+								{ "$ref": "#/definitions/refComplete" }
+							]
+						},
 						"textShadow": {
 							"description": "Sets the `text-shadow` CSS property.",
 							"oneOf": [

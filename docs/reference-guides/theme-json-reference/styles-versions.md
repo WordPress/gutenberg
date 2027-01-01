@@ -38,9 +38,13 @@ New styles options are integrated into theme.json on a regular basis. Knowing th
 | `typography.textAlign`            |       6.6        |        6.6         |
 | `typography.textColumns`          |       6.1        |        N/A         |
 | `typography.textDecoration`       |       5.9        |        6.2         |
+| `typography.textDecorationColor`  |       7.3        |        N/A         |
+| `typography.textDecorationStyle`  |       7.3        |        N/A         |
+| `typography.textDecorationThickness` |       7.3        |        N/A         |
 | `typography.textIndent`           |       7.0        |        7.0         |
 | `typography.textShadow`           |       7.1        |        N/A         |
 | `typography.textTransform`        |       5.9        |        6.0         |
+| `typography.textUnderlineOffset`  |       7.3        |        N/A         |
 | `typography.textWrap`             |       7.3        |        N/A         |
 | `typography.writingMode`          |       6.3        |        6.3         |
 | `spacing.padding`                 |       5.9        |        5.9         |
