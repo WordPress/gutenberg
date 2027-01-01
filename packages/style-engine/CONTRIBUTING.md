@@ -8,14 +8,14 @@ The Style Engine PHP and JavaScript (JS) files exist inside the `style-engine` p
 
 In order to use the Style Engine in the Block Editor, these files must be compiled (in the case of JS) and copied to the build folder.
 
-When running the `npm run dev` script for example, webpack watches out for changes and will recompile/copy files as necessary if any changes are detected according to the rules in the [packages webpack config](https://github.com/WordPress/gutenberg/tree/HEAD/tools/webpack/packages.js).
+When running the `npm run dev` script for example, [`@wordpress/build`](https://github.com/WordPress/gutenberg/tree/HEAD/packages/wp-build/README.md) watches for changes and rebuilds or copies the affected files as necessary.
 
-No other configuration is required for JS: webpack will compile and export the Style Engine code as it does with all dependencies listed in [package.json](https://github.com/WordPress/gutenberg/tree/HEAD/package.json).
+No other configuration is required for JS: `@wordpress/build` compiles and exports the Style Engine code as it does for the other packages.
 
 The PHP files for packages, however, have a couple of extra steps during the build process:
 
 1. Functions with the `wp_` prefix are replaced with `gutenberg_`. So, for example, `wp_some_function` becomes `gutenberg_some_function` in the build directory. The reason for this is so that the Block Editor can call Style Engine functions that may have evolved since, or have not yet been included in, any WordPress release.
-2. For the same reasons, classes are given a `_Gutenberg` suffix: `WP_Style_Engine` becomes `WP_Style_Engine_Gutenberg`. The [packages webpack config](https://github.com/WordPress/gutenberg/tree/HEAD/tools/webpack/packages.js) contains a static list of PHP classes (`bundledPackagesPhpConfig`) that have to be copied and renamed during build. If you create a new PHP class in the Style Engine package, you should add your class name to the `replaceClasses` array.
+2. For the same reasons, classes are given a `_Gutenberg` suffix: `WP_Style_Engine` becomes `WP_Style_Engine_Gutenberg`. The classes to rename are listed in the `suffixClasses` array, under [`wpCopyFiles`](https://github.com/WordPress/gutenberg/tree/HEAD/packages/wp-build/README.md#wpcopyfiles) in the package's [package.json](https://github.com/WordPress/gutenberg/tree/HEAD/packages/style-engine/package.json). If you create a new PHP class in the Style Engine package, you should add your class name to that array.
 
 Remember: all PHP functions and methods inside the Style Engine package should use `wp_/WP_` prefixes. Usage outside of the package in Gutenberg can reference the `gutenberg` prefixes or suffixes from the built files.
 
