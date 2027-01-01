@@ -123,6 +123,24 @@ Beware that first onFileChange is called with temporary blob URLs and then with 
 Media upload component provides a UI button that allows users to open the WordPress media library. It is normally used in conjunction with the filter `editor.MediaUpload`.
 The component follows the interface specified in <https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/media-upload/README.md>, and more details regarding its usage can be checked there.
 
+### Listening for new media frames
+
+`MediaUpload` usually creates a new `wp.media` frame when the media modal opens. Plugins that need to attach listeners to the frame can listen for the `editor:media-frame-create` event on `wp.media.events`:
+
+```js
+wp.media.events.on( 'editor:media-frame-create', ( { frame } ) => {
+	frame.on( 'open', () => {
+		// The frame is open and its state is available.
+	} );
+} );
+```
+
+The event fires after `MediaUpload` has bound its own listeners and before the frame opens. It passes the newly created frame as `{ frame }` and is triggered once for each new frame in the single-image, gallery, and featured-image flows; a reused gallery frame is not announced again. The event only comes from `MediaUpload`, not from the experimental `MediaUploadModal`.
+
+When the event fires, `frame.state()` is undefined, so do state-dependent work inside an `open` handler as shown above.
+
+This event is separate from core's `editor:frame-create` event, which is triggered for the TinyMCE image editor frame.
+
 ## Contributing to this package
 
 This is an individual package that's part of the Gutenberg project. The project is organized as a monorepo. It's made up of multiple self-contained software packages, each with a specific purpose. The packages in this monorepo are published to [npm](https://www.npmjs.com/) and used by [WordPress](https://make.wordpress.org/core/) as well as other software projects.
