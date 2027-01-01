@@ -108,4 +108,23 @@
 	padding: 4px 2px 8px;
 	font-size: 12px;
 	hyphens: auto;
+
+	// Titles have the same weight as the highlight by default.
+	&.has-highlight {
+		font-weight: var(--wpds-typography-font-weight-default);
+	}
+
+	mark {
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		color: inherit;
+		background-color: transparent;
+	}
+}
+
+// Limits the title to three lines, like `Truncate` does without a highlight.
+.block-editor-block-types-list__item-title-highlight {
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	display: -webkit-box;
+	overflow: hidden;
 }

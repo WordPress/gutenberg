@@ -9,4 +9,5 @@ export interface BlockTypesListProps {
 	children?: ReactNode;
 	label?: string;
 	isDraggable?: boolean;
+	highlight?: InserterListItemProps[ 'highlight' ];
 }

@@ -24,4 +24,10 @@
 		@include outset-ring__focus;
 		outline-offset: 0;
 	}
+
+	mark {
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		color: inherit;
+		background-color: transparent;
+	}
 }

@@ -5,6 +5,7 @@ import {
 	createBlocksFromInnerBlocksTemplate,
 	store as blocksStore,
 } from '@wordpress/blocks';
+import { TextHighlight } from '@wordpress/components';
 import { useMemo } from '@wordpress/element';
 import { searchBlockItems } from '../components/inserter/search-items';
 import useBlockTypesState from '../components/inserter/hooks/use-block-types-state';
@@ -107,13 +108,18 @@ function createBlockCompleter(): BlockCompleter {
 										icon={ icon }
 										showColors
 									/>
-									{ title }
+									<span>
+										<TextHighlight
+											text={ title ?? '' }
+											highlight={ filterValue }
+										/>
+									</span>
 								</>
 							),
 							isDisabled,
 						};
 					} ),
-				[ filteredItems ]
+				[ filteredItems, filterValue ]
 			);
 
 			return [ options ];

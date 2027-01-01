@@ -65,9 +65,13 @@ export type WPCompleter<
 	isOptionDisabled?: ( option: TCompleterOption ) => boolean;
 	/**
 	 * A function that returns the label for a given option. A label may be a
-	 * string or a mixed array of strings, elements, and components.
+	 * string or a mixed array of strings, elements, and components. It also
+	 * receives the current search term, to highlight it in the label.
 	 */
-	getOptionLabel: ( option: TCompleterOption ) => OptionLabel;
+	getOptionLabel: (
+		option: TCompleterOption,
+		filterValue: string
+	) => OptionLabel;
 	/**
 	 * A function that takes a Range before and a Range after the autocomplete
 	 * trigger and query text and returns a boolean indicating whether the

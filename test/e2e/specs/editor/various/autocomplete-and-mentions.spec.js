@@ -77,6 +77,57 @@ test.describe( 'Autocomplete (@firefox, @webkit)', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
+	test( 'should highlight the search term in the results', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+
+		// The name of an option is not affected by the highlight.
+		await page.keyboard.type( '/pre' );
+		await expect(
+			page
+				.getByRole( 'option', { name: 'Preformatted', exact: true } )
+				.locator( 'mark' )
+		).toHaveText( 'Pre' );
+
+		// Matches both the name and the username.
+		await page.keyboard.press( 'Escape' );
+		for ( let i = 0; i < 4; i++ ) {
+			await page.keyboard.press( 'Backspace' );
+		}
+		await page.keyboard.type( '@buddy' );
+		await expect(
+			page
+				.getByRole( 'option', { name: 'Buddy Elf buddytheelf' } )
+				.locator( 'mark' )
+		).toHaveText( [ 'Buddy', 'buddy' ] );
+
+		// A block that matches by its keywords has nothing to highlight.
+		await page.getByRole( 'button', { name: 'Block Inserter' } ).click();
+		const library = page.getByRole( 'region', { name: 'Block Library' } );
+		await library.getByRole( 'searchbox' ).fill( 'photo' );
+		const image = library.getByRole( 'option', {
+			name: 'Image',
+			exact: true,
+		} );
+		await expect( image ).toBeVisible();
+		await expect( image.locator( 'mark' ) ).toHaveCount( 0 );
+
+		await library.getByRole( 'searchbox' ).fill( 'ima' );
+		await expect( image.locator( 'mark' ) ).toHaveText( 'Ima' );
+		await expect( image.locator( 'mark' ) ).toHaveCSS(
+			'font-weight',
+			'600'
+		);
+		await expect( image.getByText( 'Image' ) ).toHaveCSS(
+			'font-weight',
+			'400'
+		);
+	} );
+
 	[
 		[ 'User Mention', 'mention' ],
 		[ 'Custom Completer', 'option' ],

@@ -173,6 +173,7 @@ function InserterSearchResults( {
 				onSelect={ onSelectBlockType }
 				onHover={ onHover }
 				label={ __( 'Blocks' ) }
+				highlight={ filterValue }
 				isDraggable={ isDraggable }
 			/>
 		</InserterPanel>

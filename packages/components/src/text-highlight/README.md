@@ -25,7 +25,7 @@ The component accepts the following props.
 
 ### `highlight`: `string`
 
-The string to search for and highlight within the `text`. Case insensitive. Multiple matches.
+The string to search for and highlight within the `text`. Case and accent insensitive. Multiple matches.
 
 -   Required: Yes
 -   Default: `''`

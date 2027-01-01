@@ -47,10 +47,10 @@ const noteMentionCompleter = {
 					? users.map( ( user ) => ( {
 							key: `note-mention-${ user.slug }`,
 							value: user,
-							label: getUserLabel( user ),
+							label: getUserLabel( user, filterValue ),
 						} ) )
 					: [],
-			[ users ]
+			[ users, filterValue ]
 		);
 
 		return [ options ] as const;

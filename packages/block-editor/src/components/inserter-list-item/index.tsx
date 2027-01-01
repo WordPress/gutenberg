@@ -7,7 +7,10 @@ import {
 	isTemplatePart,
 } from '@wordpress/blocks';
 import type { BlockTypeIconDescriptor } from '@wordpress/blocks';
-import { __experimentalTruncate as Truncate } from '@wordpress/components';
+import {
+	TextHighlight,
+	__experimentalTruncate as Truncate,
+} from '@wordpress/components';
 import { ENTER, isAppleOS } from '@wordpress/keycodes';
 import BlockIcon from '../block-icon';
 import { InserterListboxItem } from '../inserter-listbox';
@@ -21,6 +24,7 @@ function InserterListItem( {
 	onSelect,
 	onHover,
 	isDraggable,
+	highlight = '',
 	...props
 }: InserterListItemProps ) {
 	const isDraggingRef = useRef( false );
@@ -53,6 +57,8 @@ function InserterListItem( {
 			item.innerContent,
 		]
 	);
+
+	const isHighlighted = !! highlight.trim();
 
 	const isSynced =
 		( isReusableBlock( item ) && item.syncStatus !== 'unsynced' ) ||
@@ -128,10 +134,25 @@ function InserterListItem( {
 						>
 							<BlockIcon icon={ item.icon } showColors />
 						</span>
-						<span className="block-editor-block-types-list__item-title">
-							<Truncate numberOfLines={ 3 }>
-								{ item.title }
-							</Truncate>
+						<span
+							className={ clsx(
+								'block-editor-block-types-list__item-title',
+								{ 'has-highlight': isHighlighted }
+							) }
+						>
+							{ /* `Truncate` only works with plain text. */ }
+							{ isHighlighted ? (
+								<span className="block-editor-block-types-list__item-title-highlight">
+									<TextHighlight
+										text={ item.title ?? '' }
+										highlight={ highlight }
+									/>
+								</span>
+							) : (
+								<Truncate numberOfLines={ 3 }>
+									{ item.title }
+								</Truncate>
+							) }
 						</span>
 					</InserterListboxItem>
 				</div>

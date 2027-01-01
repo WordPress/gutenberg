@@ -1,5 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
+import { TextHighlight } from '@wordpress/components';
 import { Icon, page, post } from '@wordpress/icons';
 import { decodeEntities } from '@wordpress/html-entities';
 
@@ -34,11 +35,16 @@ export default {
 		const expansionWords = item.title.split( /\s+/ );
 		return [ ...expansionWords ];
 	},
-	getOptionLabel( item: SearchOption ) {
+	getOptionLabel( item: SearchOption, filterValue: string ) {
 		return (
 			<>
 				<Icon icon={ item.subtype === 'page' ? page : post } />
-				{ decodeEntities( item.title ) }
+				<span>
+					<TextHighlight
+						text={ decodeEntities( item.title ) }
+						highlight={ filterValue }
+					/>
+				</span>
 			</>
 		);
 	},
