@@ -32,6 +32,7 @@
 -   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
 -   Background image control: Fix an error when another block is selected while a background image is uploading ([#89121](https://github.com/WordPress/gutenberg/pull/89121)).
 -   Background: Don't add `has-background` to the wrapper of a block that skips background gradient serialization when migrating a legacy gradient ([#87225](https://github.com/WordPress/gutenberg/pull/87225)).
+-   Export the props types of the public components, such as `InnerBlocksProps`, `RichTextProps` and `LinkControlProps`, and the types of `useBlockProps` and `useInnerBlocksProps`, from the package entry. They replace the `.Props` types of `@types/wordpress__block-editor`, which TypeScript no longer reads since the package publishes its own declarations ([#86427](https://github.com/WordPress/gutenberg/pull/86427)).
 
 ### Internal
 
