@@ -54,13 +54,14 @@ function render_block_core_query_pagination_next( $attributes, $content, $block 
 		$content = get_next_posts_link( $label, $max_page );
 		remove_filter( 'next_posts_link_attributes', $filter_link_attributes );
 	} elseif ( ! $max_page || $max_page > $page ) {
+		$permalink              = wp_is_rest_endpoint() ? get_permalink() : false;
 		$custom_query           = new WP_Query( build_query_vars_from_query_block( $block, $page ) );
 		$custom_query_max_pages = (int) $custom_query->max_num_pages;
 		if ( $custom_query_max_pages && $custom_query_max_pages !== $page ) {
 			$content = sprintf(
 				'<a href="%1$s" %2$s>%3$s</a>',
 				/** This filter is documented in wp-includes/general-template.php */
-				esc_url( apply_filters( 'paginate_links', add_query_arg( $page_key, $page + 1 ) ) ),
+				esc_url( apply_filters( 'paginate_links', add_query_arg( $page_key, $page + 1, $permalink ) ) ),
 				$wrapper_attributes,
 				$label
 			);
