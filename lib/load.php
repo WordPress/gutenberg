@@ -141,6 +141,7 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/admin-color-schemes.php';
+require __DIR__ . '/compat/wordpress-7.3/block-template-utils.php';
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
 if ( ! function_exists( '_block_bindings_parse_bound_inner_blocks' ) ) {
 	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-inner-blocks.php';
