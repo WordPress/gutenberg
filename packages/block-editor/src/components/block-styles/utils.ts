@@ -48,10 +48,16 @@ export function replaceActiveStyle(
 	const list = new TokenList( className );
 
 	if ( activeStyle ) {
-		list.remove( 'is-style-' + activeStyle.name );
+		list.remove(
+			'is-style-' + activeStyle.name,
+			...new TokenList( activeStyle.additionalCSSClasses )
+		);
 	}
 
-	list.add( 'is-style-' + newStyle.name );
+	list.add(
+		'is-style-' + newStyle.name,
+		...new TokenList( newStyle.additionalCSSClasses )
+	);
 
 	return list.value;
 }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `registerBlockStyle`: Accept `additionalCSSClasses`, extra CSS classes to add to the block when the style is selected ([#89223](https://github.com/WordPress/gutenberg/pull/89223)).
+
 ### Bug Fixes
 
 -   `pasteHandler`: Keep text that follows a paragraph in the pasted HTML in its own paragraph, instead of joining it onto that paragraph ([#88909](https://github.com/WordPress/gutenberg/pull/88909)).
