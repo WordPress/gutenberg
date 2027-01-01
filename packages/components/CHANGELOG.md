@@ -12,7 +12,7 @@
 -   `FocalPointPicker`: Use standard vertical dragging for both position inputs ([#89002](https://github.com/WordPress/gutenberg/pull/89002)).
 -   `Heading`, `Modal`, `Panel`, and `ToolsPanel`: Use the `--wpds-color-foreground-content-neutral-strong` token for headings. `Panel` titles no longer inherit a custom text color, so set it on the title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   `Placeholder`: Use a lighter border and a larger corner radius ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
--   `Autocomplete`: Pass the search term to `getOptionLabel` as its second argument, and show `<mark>` elements in option labels in bold instead of with a yellow background ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+-   `Autocomplete`: Pass the search term to `getOptionLabel` as its second argument, and show `<mark>` elements in option labels in bold instead of with a yellow background ([#89268](https://github.com/WordPress/gutenberg/pull/89268)).
 
 ### Bug Fixes
 
@@ -22,8 +22,8 @@
 -   `CustomGradientPicker`: Keep focus on the gradient bar when the last control point is removed with the "Remove Control Point" link ([#88906](https://github.com/WordPress/gutenberg/pull/88906)).
 -   `Tabs`: Draw the selection indicator with a border in both orientations, using the `--wpds-border-width-sm` token for its width, so it is now 2px thick at every screen resolution. It no longer shows as a dot in forced colors mode when no tab is selected, and no longer gets thicker in forced colors mode ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
 -   `TabPanel`: Use the `--wpds-border-width-sm` token for the selection indicator width instead of the focus ring width, so it is now 2px thick at every screen resolution ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
--   `TextHighlight`: Ignore accents when matching the text to highlight ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
--   `TextHighlight`: Fix the highlight showing as raw `<mark>` tags when the text contains something that looks like a tag ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+-   `TextHighlight`: Ignore accents when matching the text to highlight ([#89268](https://github.com/WordPress/gutenberg/pull/89268)).
+-   `TextHighlight`: Fix the highlight showing as raw `<mark>` tags when the text contains something that looks like a tag ([#89268](https://github.com/WordPress/gutenberg/pull/89268)).
 
 ### Internal
 
