@@ -78,7 +78,11 @@ async function readOverride(): Promise< WpEnvOverride | null > {
 			`${ OVERRIDE_FILE } is not a JSON object; refusing to edit.`
 		);
 	} catch ( error ) {
-		if ( ( error as NodeJS.ErrnoException ).code === 'ENOENT' ) {
+		if (
+			error instanceof Error &&
+			'code' in error &&
+			error.code === 'ENOENT'
+		) {
 			return null;
 		}
 		throw error;
@@ -94,7 +98,10 @@ async function writeOverride( data: WpEnvOverride ) {
 		try {
 			await fs.unlink( OVERRIDE_FILE );
 		} catch ( error ) {
-			if ( ( error as NodeJS.ErrnoException ).code !== 'ENOENT' ) {
+			if (
+				! ( error instanceof Error && 'code' in error ) ||
+				error.code !== 'ENOENT'
+			) {
 				throw error;
 			}
 		}
