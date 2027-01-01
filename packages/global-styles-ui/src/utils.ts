@@ -1,6 +1,7 @@
 import {
 	areGlobalStylesEqual,
 	privateApis as globalStylesEnginePrivateApis,
+	setSetting,
 } from '@wordpress/global-styles-engine';
 import type {
 	GlobalStylesConfig,
@@ -455,4 +456,43 @@ export function getOverridingBlockTypes(
 				)
 		);
 	} );
+}
+
+/**
+ * Sets one setting group, such as `lightbox` or `typography`, for a block in
+ * the user's global styles.
+ *
+ * The new value is merged with what the block already has in the user config,
+ * and nothing else is written. Settings that the block inherits from the site
+ * are left where they are, so later site-wide changes still reach the block.
+ *
+ * @param userConfig The user's global styles config.
+ * @param blockName  The block name, such as `core/image`.
+ * @param key        The setting group to update.
+ * @param newValue   The values to merge in, or `undefined` to remove the group.
+ * @return The updated user config.
+ */
+export function setBlockSetting(
+	userConfig: GlobalStylesConfig,
+	blockName: string,
+	key: string,
+	newValue: Record< string, unknown > | undefined
+): GlobalStylesConfig {
+	if ( newValue === undefined ) {
+		return setSetting( userConfig, key, undefined, blockName );
+	}
+	const blockSettings = userConfig?.settings?.blocks?.[ blockName ] as
+		Record< string, unknown > | undefined;
+	const currentValue = blockSettings?.[ key ];
+	return setSetting(
+		userConfig,
+		key,
+		{
+			...( currentValue && typeof currentValue === 'object'
+				? currentValue
+				: {} ),
+			...newValue,
+		},
+		blockName
+	);
 }

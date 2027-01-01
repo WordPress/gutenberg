@@ -27,7 +27,11 @@ import {
 } from './hooks';
 import { GlobalStylesContext } from './context';
 import { unlock } from './lock-unlock';
-import { getValidPseudoStates, getValidViewportStates } from './utils';
+import {
+	getValidPseudoStates,
+	getValidViewportStates,
+	setBlockSetting,
+} from './utils';
 
 // Initial control values.
 export const BACKGROUND_BLOCK_DEFAULT_VALUES = {
@@ -215,7 +219,7 @@ function ScreenBlock( {
 	};
 
 	const [ userSettings ] = useSetting( '', name, 'user' );
-	const [ rawSettings, setSettings ] = useSetting( '', name );
+	const [ rawSettings ] = useSetting( '', name );
 	const settingsForBlockElement = useSettingsForBlockElement(
 		rawSettings,
 		name
@@ -303,32 +307,21 @@ function ScreenBlock( {
 		setStyle( updatedStyle );
 
 		if ( newStyle.layout !== userSettings.layout ) {
-			setSettings( {
-				...userSettings,
-				layout: newStyle.layout,
-			} );
+			// Only write the block's layout. Spreading `userSettings` would
+			// also copy the site's user settings into the block.
+			onChangeGlobalStyles(
+				setSettingHelper( userConfig, 'layout', newStyle.layout, name )
+			);
 		}
 	};
 	const onChangeLightbox = ( newSetting: any ) => {
-		// If the newSetting is undefined, this means that the user has deselected
-		// (reset) the lightbox setting.
-		if ( newSetting === undefined ) {
-			setSettings( {
-				...rawSettings,
-				lightbox: undefined,
-			} );
-
-			// Otherwise, we simply set the lightbox setting to the new value but
-			// taking care of not overriding the other lightbox settings.
-		} else {
-			setSettings( {
-				...rawSettings,
-				lightbox: {
-					...rawSettings.lightbox,
-					...newSetting,
-				},
-			} );
-		}
+		// Only write the block's own lightbox setting, merged with what the
+		// block already has. An undefined value means the user has reset it.
+		// Spreading the merged settings here would copy the site's palette,
+		// fonts and other settings into the block.
+		onChangeGlobalStyles(
+			setBlockSetting( userConfig, name, 'lightbox', newSetting )
+		);
 	};
 
 	const onChangeTypography = ( newStyle: any ) => {
@@ -349,14 +342,11 @@ function ScreenBlock( {
 				styleWithoutSettings,
 				name
 			);
-			updatedConfig = setSettingHelper(
+			updatedConfig = setBlockSetting(
 				updatedConfig,
+				name,
 				'typography',
-				{
-					...userSettings.typography,
-					...newSettings.typography,
-				},
-				name
+				newSettings.typography
 			);
 			onChangeGlobalStyles( updatedConfig );
 		} else {
