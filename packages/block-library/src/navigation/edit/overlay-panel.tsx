@@ -27,6 +27,7 @@ import type { OverlayPanelProps } from '../types';
  * @param props.isResponsive              Whether overlay menu is responsive.
  * @param props.currentTheme              Current theme stylesheet name.
  * @param props.hasOverlays               Whether any overlay template parts exist.
+ * @param props.navigationAttributes      Parent Navigation block attributes.
  * @return The overlay panel component or null if overlay is disabled.
  */
 export default function OverlayPanel( {
@@ -43,6 +44,7 @@ export default function OverlayPanel( {
 	isResponsive,
 	currentTheme,
 	hasOverlays,
+	navigationAttributes,
 }: OverlayPanelProps ) {
 	const [ isCreatingOverlay, setIsCreatingOverlay ] = useState( false );
 
@@ -75,6 +77,7 @@ export default function OverlayPanel( {
 						onNavigateToEntityRecord={ onNavigateToEntityRecord }
 						isCreatingOverlay={ isCreatingOverlay }
 						setIsCreatingOverlay={ setIsCreatingOverlay }
+						navigationAttributes={ navigationAttributes }
 					/>
 				) }
 
