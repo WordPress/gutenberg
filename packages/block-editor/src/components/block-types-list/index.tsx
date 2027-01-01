@@ -19,6 +19,7 @@ function BlockTypesList( {
 	children,
 	label,
 	isDraggable = true,
+	highlight,
 }: BlockTypesListProps ) {
 	const className = 'block-editor-block-types-list';
 	const listId = useInstanceId( BlockTypesList, className );
@@ -37,6 +38,7 @@ function BlockTypesList( {
 							onHover={ onHover }
 							isDraggable={ isDraggable && ! item.isDisabled }
 							isFirst={ i === 0 && j === 0 }
+							highlight={ highlight }
 							rowId={ `${ listId }-${ i }` }
 						/>
 					) ) }

@@ -82,5 +82,19 @@ describe( 'TextHighlight', () => {
 
 			expect( highlightedEls ).toHaveLength( 0 );
 		} );
+
+		it( 'should keep text that looks like markup as is', () => {
+			const { container } = render(
+				<TextHighlight
+					text="The <video> element, not <mark>"
+					highlight="element"
+				/>
+			);
+
+			expect( container ).toHaveTextContent(
+				/^The <video> element, not <mark>$/
+			);
+			expect( getMarks( container ) ).toHaveLength( 1 );
+		} );
 	} );
 } );

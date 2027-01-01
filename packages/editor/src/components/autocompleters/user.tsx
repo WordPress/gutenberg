@@ -1,3 +1,4 @@
+import { TextHighlight } from '@wordpress/components';
 import { useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -12,10 +13,11 @@ interface AutocompleterUser {
 /**
  * Renders a user label for the autocompleter.
  *
- * @param user User object.
+ * @param user        User object.
+ * @param filterValue Search term to highlight in the label.
  * @return User label component.
  */
-export function getUserLabel( user: AutocompleterUser ) {
+export function getUserLabel( user: AutocompleterUser, filterValue = '' ) {
 	const avatar =
 		user.avatar_urls && user.avatar_urls[ 24 ] ? (
 			<img
@@ -31,10 +33,10 @@ export function getUserLabel( user: AutocompleterUser ) {
 		<>
 			{ avatar }
 			<span className="editor-autocompleters__user-name">
-				{ user.name }
+				<TextHighlight text={ user.name } highlight={ filterValue } />
 			</span>
 			<span className="editor-autocompleters__user-slug">
-				{ user.slug }
+				<TextHighlight text={ user.slug } highlight={ filterValue } />
 			</span>
 		</>
 	);
@@ -74,10 +76,10 @@ export default {
 					? users.map( ( user ) => ( {
 							key: `user-${ user.slug }`,
 							value: user,
-							label: getUserLabel( user ),
+							label: getUserLabel( user, filterValue ),
 						} ) )
 					: [],
-			[ users ]
+			[ users, filterValue ]
 		);
 
 		return [ options ];

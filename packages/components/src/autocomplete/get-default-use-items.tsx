@@ -61,7 +61,8 @@ export default function getDefaultUseItems(
 								key: `${ autocompleter.name }-${ optionIndex }`,
 								value: optionData,
 								label: autocompleter.getOptionLabel(
-									optionData
+									optionData,
+									filterValue
 								),
 								keywords: autocompleter.getOptionKeywords
 									? autocompleter.getOptionKeywords(

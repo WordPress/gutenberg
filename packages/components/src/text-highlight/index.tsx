@@ -1,4 +1,3 @@
-import { createInterpolateElement } from '@wordpress/element';
 import { escapeRegExp } from '../utils/strings';
 import type { TextHighlightProps } from './types';
 
@@ -30,9 +29,16 @@ export const TextHighlight = ( props: TextHighlightProps ) => {
 		'gi'
 	);
 
-	return createInterpolateElement( text.replace( regex, '<mark>$&</mark>' ), {
-		mark: <mark />,
-	} );
+	// The regex has a capturing group, so the matches are kept at odd indexes.
+	return (
+		<>
+			{ text
+				.split( regex )
+				.map( ( part, index ) =>
+					index % 2 ? <mark key={ index }>{ part }</mark> : part
+				) }
+		</>
+	);
 };
 
 TextHighlight.displayName = 'TextHighlight';

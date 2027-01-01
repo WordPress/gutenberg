@@ -13,4 +13,6 @@ export type InserterListItemProps = Omit<
 	onHover: ( item: InserterItem | null ) => void;
 	isDraggable?: boolean;
 	rowId?: string;
+	/** Text to highlight in the title of the item. */
+	highlight?: string;
 };

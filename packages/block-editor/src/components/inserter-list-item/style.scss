@@ -108,4 +108,15 @@
 	padding: 4px 2px 8px;
 	font-size: 12px;
 	hyphens: auto;
+
+	// Titles have the same weight as the highlight by default.
+	&.has-highlight {
+		font-weight: var(--wpds-typography-font-weight-default);
+	}
+
+	mark {
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		color: inherit;
+		background-color: transparent;
+	}
 }
