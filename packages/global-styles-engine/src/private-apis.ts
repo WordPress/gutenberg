@@ -7,6 +7,7 @@ import {
 	getDuotoneFilter,
 	getDuotoneStylesheet,
 	getDuotoneUnsetStylesheet,
+	resolveDuotoneColors,
 } from './utils/duotone';
 import { PRESET_METADATA } from './utils/common';
 import { transformToStylesWithTextClipBase } from './core/render';
@@ -23,6 +24,7 @@ lock( privateApis, {
 	getDuotoneFilter,
 	getDuotoneStylesheet,
 	getDuotoneUnsetStylesheet,
+	resolveDuotoneColors,
 	resolveStyle,
 	getVariationStyle,
 	PRESET_METADATA,
