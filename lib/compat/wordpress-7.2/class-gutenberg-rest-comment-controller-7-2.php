@@ -118,6 +118,35 @@ class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller 
 	// END CHANGE.
 
 	/**
+	 * Checks that a note's parent is a note on the same post.
+	 *
+	 * Copied from core, where it is private and cannot be called from this subclass.
+	 *
+	 * @since 7.2.0
+	 *
+	 * @param int $parent_id ID of the parent comment.
+	 * @param int $post_id   ID of the post the note is, or will be, on.
+	 * @return true|WP_Error True if the parent is valid, error object otherwise.
+	 */
+	protected function check_note_parent( int $parent_id, int $post_id ) {
+		$parent = get_comment( $parent_id );
+
+		if (
+			! $parent ||
+			'note' !== $parent->comment_type ||
+			( $post_id && $post_id !== (int) $parent->comment_post_ID )
+		) {
+			return new WP_Error(
+				'rest_comment_invalid_parent',
+				__( 'A note reply must be attached to a note on the same post.', 'gutenberg' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		return true;
+	}
+
+	/**
 	 * Check if post type supports notes.
 	 *
 	 * Copied from core, where it is private and cannot be called from this subclass.
@@ -659,6 +688,16 @@ class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller 
 				__( 'Cannot create a comment with that type.', 'gutenberg' ),
 				array( 'status' => 400 )
 			);
+		}
+		// END CHANGE.
+
+		// START CHANGE: Sync the note parent check from core 7.2.
+		if ( 'note' === $request['type'] && $request['parent'] ) {
+			$parent_check = $this->check_note_parent( absint( $request['parent'] ), absint( $request['post'] ) );
+
+			if ( is_wp_error( $parent_check ) ) {
+				return $parent_check;
+			}
 		}
 		// END CHANGE.
 
