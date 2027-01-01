@@ -3,7 +3,7 @@
  *
  * Regenerate with:
  *   cd test/e2e/bin
- *   node gen-ultrahdr-fixture.mjs ../assets/1024x768_e2e_test_image_ultrahdr.jpeg
+ *   node gen-ultrahdr-fixture.mts ../assets/1024x768_e2e_test_image_ultrahdr.jpeg
  *
  * Synthesizes a small UltraHDR JPEG (ISO 21496-1 gain map) using wasm-vips's
  * encoder so we don't need to vendor a binary asset from a third-party source.
@@ -11,28 +11,11 @@
  * Run manually (not part of CI). Console output is the script's user interface.
  */
 import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
-// `wasm-vips` is a dependency of `@wordpress/vips` and is installed under that
-// package's `node_modules` (it no longer hoists to the repo root as of 0.0.18),
-// so resolve it from there, mirroring test/performance/specs/media-processing.
-const require = createRequire(
-	path.join(
-		path.dirname( fileURLToPath( import.meta.url ) ),
-		'..',
-		'..',
-		'..',
-		'packages',
-		'vips',
-		'index.js'
-	)
-);
-const Vips = require( 'wasm-vips' );
+import Vips from 'wasm-vips';
 
 const out = process.argv[ 2 ];
 if ( ! out ) {
-	console.error( 'Usage: node gen-ultrahdr-fixture.mjs <output.jpeg>' );
+	console.error( 'Usage: node gen-ultrahdr-fixture.mts <output.jpeg>' );
 	process.exit( 1 );
 }
 
@@ -84,7 +67,9 @@ try {
 	fs.writeFileSync( out, Buffer.from( buf ) );
 	console.log( `Wrote ${ buf.length } bytes to ${ out }` );
 } catch ( err ) {
-	console.error( 'uhdrsaveBuffer failed:', err.message );
-	console.error( vips.error || vips.Error?.message || '(no extra detail)' );
+	console.error(
+		'uhdrsaveBuffer failed:',
+		( err as { message: unknown } ).message
+	);
 	process.exit( 1 );
 }
