@@ -34,7 +34,7 @@ export default function PresetEditHeader( {
 		<Stack justify="space-between" align="flex-start">
 			<ScreenHeader title={ title } description={ description } />
 			{ menuItems.length > 0 && (
-				<FlexItem>
+				<FlexItem className="global-styles-ui-preset-edit-header__menu">
 					<Spacer marginTop={ 2 } marginBottom={ 0 } paddingX={ 4 }>
 						<Menu.Root>
 							<Menu.Trigger
