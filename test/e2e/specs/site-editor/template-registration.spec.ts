@@ -1,12 +1,15 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { openPostSummary } = require( '../editor/various/post-summary/utils' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import { openPostSummary } from '../editor/various/post-summary/utils';
 
 // Whether the run targets the extensible site editor (v2).
 const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
-test.use( {
-	blockTemplateRegistrationUtils: async ( { editor, page }, use ) => {
-		await use( new BlockTemplateRegistrationUtils( { editor, page } ) );
+const test = base.extend< {
+	blockTemplateRegistrationUtils: BlockTemplateRegistrationUtils;
+} >( {
+	blockTemplateRegistrationUtils: async ( { page }, use ) => {
+		await use( new BlockTemplateRegistrationUtils( { page } ) );
 	},
 } );
 
@@ -378,11 +381,13 @@ test.describe( 'Block template registration', () => {
 } );
 
 class BlockTemplateRegistrationUtils {
-	constructor( { page } ) {
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 	}
 
-	async searchForTemplate( searchTerm ) {
+	async searchForTemplate( searchTerm: string ) {
 		const searchResults = this.page.getByLabel( 'Actions' );
 		// The list is fetched client-side after the route loads, which can
 		// take a while on slower CI runners.

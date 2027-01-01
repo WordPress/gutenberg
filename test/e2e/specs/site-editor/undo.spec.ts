@@ -1,4 +1,13 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Admin, Editor } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		holdIdleCallbacks: () => Promise< void >;
+		releaseIdleCallbacks: () => void;
+	}
+}
 
 test.describe( 'undo', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -182,7 +191,10 @@ test.describe( 'undo in a container duplicated from one entity', () => {
 
 // Opens the index template and inserts Part A and Part B at its end. Extra
 // attributes for Part B, such as a tag name, let a test tell it apart.
-async function insertParts( { admin, editor }, partBAttributes = {} ) {
+async function insertParts(
+	{ admin, editor }: { admin: Admin; editor: Editor },
+	partBAttributes = {}
+) {
 	await admin.visitSiteEditor( {
 		postId: 'emptytheme//index',
 		postType: 'wp_template',
@@ -208,10 +220,11 @@ async function insertParts( { admin, editor }, partBAttributes = {} ) {
 // in async mode catch up with store changes, and keeps a Template Part
 // rendered as an aside counted as off the canvas viewport. Must run before the
 // page loads.
-async function pinAsideOffScreen( page ) {
+async function pinAsideOffScreen( page: Page ) {
 	await page.addInitScript( () => {
 		const requestIdleCallback = window.requestIdleCallback;
-		let heldCallbacks = null;
+		let heldCallbacks: Parameters< typeof requestIdleCallback >[] | null =
+			null;
 		window.requestIdleCallback = ( ...args ) => {
 			if ( heldCallbacks ) {
 				heldCallbacks.push( args );
@@ -239,7 +252,10 @@ async function pinAsideOffScreen( page ) {
 		// whatever the scroll position.
 		const NativeObserver = window.IntersectionObserver;
 		window.IntersectionObserver = class extends NativeObserver {
-			constructor( callback, options ) {
+			constructor(
+				callback: IntersectionObserverCallback,
+				options?: IntersectionObserverInit
+			) {
 				super(
 					( entries, observer ) =>
 						callback(
@@ -247,10 +263,10 @@ async function pinAsideOffScreen( page ) {
 								entry.target.matches?.(
 									'aside[data-type="core/template-part"]'
 								)
-									? {
+									? ( {
 											target: entry.target,
 											isIntersecting: false,
-										}
+										} as IntersectionObserverEntry )
 									: entry
 							),
 							observer
@@ -311,12 +327,12 @@ test.describe( 'undo across containers of different entities', () => {
 					window.wp.data.select( 'core/block-editor' );
 				// The template also carries the theme's header part.
 				return getBlocksByName( 'core/template-part' )
-					.filter( ( clientId ) =>
+					.filter( ( clientId: string ) =>
 						getBlockAttributes( clientId ).slug.startsWith(
 							'part-'
 						)
 					)
-					.map( ( clientId ) =>
+					.map( ( clientId: string ) =>
 						getBlockAttributes(
 							getBlockOrder( clientId )[ 0 ]
 						)?.content?.toString?.()
@@ -424,12 +440,12 @@ test.describe( 'undo across containers of different entities', () => {
 					window.wp.data.select( 'core/block-editor' );
 				// The template also carries the theme's header part.
 				return getBlocksByName( 'core/template-part' )
-					.filter( ( clientId ) =>
+					.filter( ( clientId: string ) =>
 						getBlockAttributes( clientId ).slug.startsWith(
 							'part-'
 						)
 					)
-					.map( ( clientId ) =>
+					.map( ( clientId: string ) =>
 						getBlockAttributes(
 							getBlockOrder( clientId )[ 0 ]
 						)?.content?.toString?.()
@@ -488,7 +504,7 @@ test.describe( 'undo across containers of different entities', () => {
 				const [ partB ] = getBlocksByName(
 					'core/template-part'
 				).filter(
-					( clientId ) =>
+					( clientId: string ) =>
 						getBlockAttributes( clientId ).slug === 'part-b'
 				);
 				return __unstableGetVisibleBlocks().has( partB );

@@ -1,7 +1,9 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 const TEST_PAGE_TITLE = 'Test Page for Block Style Variations';
 
-async function selectBlockStyleVariation( page, variationName ) {
+async function selectBlockStyleVariation( page: Page, variationName: string ) {
 	const editorSettings = page.getByRole( 'region', {
 		name: 'Editor settings',
 	} );
@@ -34,7 +36,9 @@ async function selectBlockStyleVariation( page, variationName ) {
 	await variationRadio.click();
 }
 
-test.use( {
+const test = base.extend< {
+	siteEditorBlockStyleVariations: SiteEditorBlockStyleVariations;
+} >( {
 	siteEditorBlockStyleVariations: async ( { page, editor }, use ) => {
 		await use( new SiteEditorBlockStyleVariations( { page, editor } ) );
 	},
@@ -44,7 +48,7 @@ test.use( {
 const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
 test.describe( 'Block Style Variations', () => {
-	let stylesPostId;
+	let stylesPostId: string;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await Promise.all( [
@@ -308,7 +312,10 @@ test.describe( 'Block Style Variations', () => {
 } );
 
 class SiteEditorBlockStyleVariations {
-	constructor( { page, editor } ) {
+	page: Page;
+	editor: Editor;
+
+	constructor( { page, editor }: { page: Page; editor: Editor } ) {
 		this.page = page;
 		this.editor = editor;
 	}
@@ -320,7 +327,7 @@ class SiteEditorBlockStyleVariations {
 			.click();
 	}
 
-	async saveRevision( stylesPostId, styles = {}, settings = {} ) {
+	async saveRevision( stylesPostId: string, styles = {}, settings = {} ) {
 		await this.page.evaluate(
 			async ( [ _stylesPostId, _styles, _settings ] ) => {
 				window.wp.data
@@ -337,7 +344,7 @@ class SiteEditorBlockStyleVariations {
 	}
 }
 
-async function draftNewPage( page ) {
+async function draftNewPage( page: Page ) {
 	// The extensible site editor's Add Page opens a fresh page directly in
 	// the editor instead of prompting for a title in a dialog.
 	if ( isSiteEditorV2 ) {
@@ -371,7 +378,7 @@ async function draftNewPage( page ) {
 }
 
 // Create a Group block with 2 nested Group blocks.
-async function addPageContent( editor, page ) {
+async function addPageContent( editor: Editor, page: Page ) {
 	const inserterButton = page.locator(
 		'role=button[name="Block Inserter"i]'
 	);

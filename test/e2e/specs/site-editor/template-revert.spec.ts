@@ -1,6 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< { templateRevertUtils: TemplateRevertUtils } >( {
 	templateRevertUtils: async ( { editor, page }, use ) => {
 		await use( new TemplateRevertUtils( { editor, page } ) );
 	},
@@ -226,7 +228,10 @@ test.describe( 'Template Revert', () => {
 } );
 
 class TemplateRevertUtils {
-	constructor( { editor, page } ) {
+	editor: Editor;
+	page: Page;
+
+	constructor( { editor, page }: { editor: Editor; page: Page } ) {
 		this.editor = editor;
 		this.page = page;
 	}

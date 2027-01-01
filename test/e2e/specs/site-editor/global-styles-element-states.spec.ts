@@ -1,4 +1,23 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+interface StyledElement {
+	name: string;
+	listItem: string;
+	property: string;
+	sample: string;
+	getFrontEndTarget: ( linkOnly?: boolean ) => {
+		role: Parameters< Page[ 'getByRole' ] >[ 0 ];
+		name: string;
+	};
+	getStyles: ( color: string ) => Record< string, unknown >;
+}
+
+interface PreviewState {
+	state: string;
+	interaction: 'rest' | 'hover' | 'click' | 'tab' | 'press';
+	linkOnly?: boolean;
+}
 
 // Every state gets its own color, so a preview showing the wrong state can't
 // pass by accident.
@@ -12,7 +31,7 @@ const STATE_COLORS = {
 	':active': '#854d0e',
 };
 
-const ELEMENTS = [
+const ELEMENTS: StyledElement[] = [
 	{
 		name: 'Link',
 		listItem: 'Link',
@@ -39,7 +58,10 @@ const ELEMENTS = [
 ];
 
 // How a visitor puts a link in each state on the front end.
-const INTERACTIONS = {
+const INTERACTIONS: Record<
+	PreviewState[ 'interaction' ],
+	( page: Page, target: Locator ) => Promise< void >
+> = {
 	// An unvisited link at rest matches `:link`.
 	rest: async () => {},
 	hover: async ( page, target ) => {
@@ -73,7 +95,7 @@ const INTERACTIONS = {
 // The front end interaction each state in the States menu stands for, and
 // whether only links match the state.
 // Visited is left out: browsers hide `:visited` styles from scripts.
-const PREVIEW_STATES = [
+const PREVIEW_STATES: PreviewState[] = [
 	{ state: 'Default', interaction: 'rest' },
 	{ state: 'Link', interaction: 'rest', linkOnly: true },
 	{ state: 'Hover', interaction: 'hover' },
@@ -83,18 +105,21 @@ const PREVIEW_STATES = [
 ];
 
 // Names what a preview state is compared with on the front end.
-function getFrontEndKey( element, { interaction, linkOnly } ) {
+function getFrontEndKey(
+	element: StyledElement,
+	{ interaction, linkOnly }: PreviewState
+) {
 	const { role, name } = element.getFrontEndTarget( linkOnly );
 	return `${ role } "${ name }" ${ interaction }`;
 }
 
 test.describe( 'Global Styles - Element state previews', () => {
-	let postId;
+	let postId: number;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
 
-		const elements = {};
+		const elements: Record< string, unknown > = {};
 		for ( const element of ELEMENTS ) {
 			const styles = element.getStyles( DEFAULT_COLOR );
 			for ( const [ state, color ] of Object.entries( STATE_COLORS ) ) {
@@ -131,7 +156,7 @@ test.describe( 'Global Styles - Element state previews', () => {
 			admin,
 			page,
 		} ) => {
-			const frontEnd = {};
+			const frontEnd: Record< string, string > = {};
 			for ( const previewState of PREVIEW_STATES ) {
 				const key = getFrontEndKey( element, previewState );
 				if ( key in frontEnd ) {
