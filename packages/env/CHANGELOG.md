@@ -6,6 +6,10 @@
 
 -   Add a `runtime` option to `.wp-env.json`, so the runtime (`docker`, `playground` or `php`) can be set without passing `--runtime` to `wp-env start` ([#77902](https://github.com/WordPress/gutenberg/pull/77902)).
 
+### Enhancements
+
+-   Add shell completion for `wp-env` (Bash, Zsh, and Fish). Run `wp-env completion` and source the output to complete commands, options, and run containers ([#80276](https://github.com/WordPress/gutenberg/pull/80276)).
+
 ## 12.4.0 (2026-12-16)
 
 ### Bug Fixes
