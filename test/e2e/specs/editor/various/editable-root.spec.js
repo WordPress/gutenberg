@@ -1,6 +1,9 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'editableRoot host mode', () => {
+	// The canvas hosts editing only when the primary input is touch.
+	test.use( { hasTouch: true } );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
@@ -299,6 +302,9 @@ test.describe( 'Click into a block edited on its own element (@firefox, @webkit)
 } );
 
 test.describe( 'Deleting in host mode (@firefox, @webkit)', () => {
+	// The canvas hosts editing only when the primary input is touch.
+	test.use( { hasTouch: true } );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );

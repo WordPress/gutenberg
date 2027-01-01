@@ -116,6 +116,72 @@ describe( 'getRectangleFromRange', () => {
 		).toEqual( caretBox( paragraph.firstChild!, 3 ) );
 	} );
 
+	it( 'measures a position before a line break on the line it ends, past an empty text node', () => {
+		// Rich text renders an empty first line as an empty text node and a
+		// line break, and the browser can put the caret between the two.
+		container.innerHTML = '<p><br>def</p>';
+		const paragraph = container.firstChild as HTMLParagraphElement;
+		paragraph.insertBefore(
+			document.createTextNode( '' ),
+			paragraph.firstChild
+		);
+		const lineBreak = paragraph.querySelector( 'br' )!;
+		const breakRange = document.createRange();
+		breakRange.selectNode( lineBreak );
+		const breakLine = breakRange.getClientRects()[ 0 ];
+
+		const rect = getRectangleFromRange( collapsedRange( paragraph, 1 ) );
+
+		expect( rect ).not.toBeNull();
+		expect( rect!.top ).toBe( breakLine.top );
+		expect( rect!.height ).toBe( breakLine.height );
+		expect( rect!.top ).toBeLessThan(
+			caretBox( paragraph.lastChild!, 0 ).top
+		);
+	} );
+
+	it( 'measures a position in an empty text node after a format at the end of that format', () => {
+		// The browser can hit-test the end of a line into the empty text node
+		// that rich text renders after a format.
+		container.innerHTML = '<p>abc<strong>def</strong></p>';
+		const paragraph = container.firstChild as HTMLParagraphElement;
+		const emptyText = document.createTextNode( '' );
+		paragraph.appendChild( emptyText );
+		const formatText = paragraph.querySelector( 'strong' )!.firstChild!;
+
+		expect(
+			box( getRectangleFromRange( collapsedRange( emptyText, 0 ) ) )
+		).toEqual( caretBox( formatText, 3 ) );
+	} );
+
+	it( 'measures a position in an empty text node before a line break on the line it ends', () => {
+		container.innerHTML = '<p><br>def</p>';
+		const paragraph = container.firstChild as HTMLParagraphElement;
+		const emptyText = document.createTextNode( '' );
+		paragraph.insertBefore( emptyText, paragraph.firstChild );
+		const breakRange = document.createRange();
+		breakRange.selectNode( paragraph.querySelector( 'br' )! );
+
+		const rect = getRectangleFromRange( collapsedRange( emptyText, 0 ) );
+
+		expect( rect!.top ).toBe( breakRange.getClientRects()[ 0 ].top );
+		expect( rect!.top ).toBeLessThan(
+			caretBox( paragraph.lastChild!, 0 ).top
+		);
+	} );
+
+	it( 'measures a position before the line break of an empty paragraph', () => {
+		container.innerHTML = '<p><br></p>';
+		const paragraph = container.firstChild as HTMLParagraphElement;
+		const breakRange = document.createRange();
+		breakRange.selectNode( paragraph.firstChild! );
+
+		expect(
+			getRectangleFromRange( collapsedRange( paragraph, 0 ) )!.top
+		).toBe( breakRange.getClientRects()[ 0 ].top );
+		expect( paragraph.innerHTML ).toBe( '<br>' );
+	} );
+
 	it( 'returns null for a position with no text on either side', () => {
 		container.innerHTML = '<p><br></p>';
 		const paragraph = container.firstChild as HTMLParagraphElement;

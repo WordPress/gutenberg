@@ -30,6 +30,7 @@ import {
 } from './utils';
 import { STORE_NAME } from './constants';
 import { unlock } from '../lock-unlock';
+import { isTouchPrimaryInput } from '../utils/is-touch-primary-input';
 import {
 	selectBlockPatternsKey,
 	reusableBlocksSelectKey,
@@ -298,6 +299,9 @@ function hasExplicitDisabledParent( state: State, clientId: string ) {
  * editing mode, and has sibling blocks for a native selection to extend
  * into, all of them editable. Never in preview mode, where the content is
  * read-only and the wrapper taking focus would stop preview mode navigation.
+ * Only when the primary input is touch: elsewhere each block stays its own
+ * editing host, so that keyboard navigation and screen readers keep to the
+ * block, and cross-block selection uses the writing flow's own handling.
  *
  * @param state    Global application state.
  * @param clientId Block client ID.
@@ -309,6 +313,7 @@ export const canHostEditableRoot = createSelector(
 		if (
 			! clientId ||
 			state.settings.isPreviewMode ||
+			! isTouchPrimaryInput() ||
 			getBlockEditingMode( state, clientId ) !== 'default' ||
 			// Not when the block is edited as HTML: there is no rich text to
 			// host then, only a textarea, which the editing host would

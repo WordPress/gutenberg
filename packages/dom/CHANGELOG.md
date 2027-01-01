@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `getRectangleFromRange`: Measure a caret in or next to an empty text node from the text or line break next to it. Before, `isVerticalEdge` and `isHorizontalEdge` could return `false` for a caret on an empty first line (Chromium, WebKit) or at the end of a format at the end of a field (Firefox), so arrow keys did not leave the field ([#88653](https://github.com/WordPress/gutenberg/pull/88653)).
+
 ## 5.4.0 (2026-12-16)
 
 ### Enhancements
