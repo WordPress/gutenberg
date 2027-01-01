@@ -1,11 +1,11 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Whether the run targets the extensible site editor (v2). Its pagination
 // state lives in the route path carried by the `p` query param, under a
 // different name than the classic editor's top-level `pageNumber`.
 const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
-function getPageNumber( url ) {
+function getPageNumber( url: string ) {
 	const { searchParams } = new URL( url );
 	if ( ! isSiteEditorV2 ) {
 		return searchParams.get( 'pageNumber' );
@@ -20,7 +20,7 @@ test.describe( 'DataViews Pagination', () => {
 		// Create 11 pages to force pagination when perPage is set to 10.
 		await requestUtils.batchRest(
 			Array( 11 )
-				.fill()
+				.fill( undefined )
 				.map( ( _, i ) => ( {
 					method: 'POST',
 					path: '/wp/v2/pages',
@@ -46,7 +46,7 @@ test.describe( 'DataViews Pagination', () => {
 	} ) => {
 		// Open View options and set items per page to 10.
 		await page.getByRole( 'button', { name: 'View options' } ).click();
-		await page.getByRole( 'radio', { name: 10 } ).click();
+		await page.getByRole( 'radio', { name: '10', exact: true } ).click();
 		await page.keyboard.press( 'Escape' ); // Close the View options panel.
 
 		await page

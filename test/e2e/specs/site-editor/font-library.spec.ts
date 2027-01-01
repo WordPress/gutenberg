@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Font Library', () => {
 	test.afterAll( async ( { requestUtils } ) => {
@@ -206,12 +206,12 @@ test.describe( 'Font Library', () => {
 						).toBe( 240 );
 						expect(
 							( await category.locator( '..' ).boundingBox() )
-								.width
+								?.width
 						).toBe( 192 );
 						expect(
 							await category.evaluate( ( button ) => {
 								const value = button.firstElementChild;
-								return value.scrollWidth > value.clientWidth;
+								return value!.scrollWidth > value!.clientWidth;
 							} )
 						).toBe( false );
 					}
@@ -220,11 +220,11 @@ test.describe( 'Font Library', () => {
 					await expect( category ).toBeVisible();
 					await expect( search ).toBeVisible();
 					const categoryBounds = await category.boundingBox();
-					expect( categoryBounds.width ).toBeLessThanOrEqual( 192 );
+					expect( categoryBounds?.width ).toBeLessThanOrEqual( 192 );
 					const searchBounds = await search.boundingBox();
 					for ( const bounds of [ categoryBounds, searchBounds ] ) {
-						expect( bounds.x ).toBeGreaterThanOrEqual( 0 );
-						expect( bounds.x + bounds.width ).toBeLessThanOrEqual(
+						expect( bounds?.x ).toBeGreaterThanOrEqual( 0 );
+						expect( bounds!.x + bounds!.width ).toBeLessThanOrEqual(
 							width
 						);
 					}

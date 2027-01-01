@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Whether the run targets the extensible site editor (v2).
 const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
@@ -206,7 +206,7 @@ test.describe( 'Dataviews List Layout', () => {
 			'[role="row"]:has([data-active-item])'
 		);
 		const activeRowText = await activeRow.textContent();
-		const searchTerm = activeRowText.includes( 'One' ) ? 'Two' : 'One';
+		const searchTerm = activeRowText!.includes( 'One' ) ? 'Two' : 'One';
 
 		// Type a query that filters out the auto-activated item.
 		await searchBox.click();

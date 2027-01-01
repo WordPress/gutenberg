@@ -1,6 +1,7 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< { styleBook: StyleBook } >( {
 	styleBook: async ( { page }, use ) => {
 		await use( new StyleBook( { page } ) );
 	},
@@ -353,7 +354,9 @@ test.describe( 'Style Book for classic themes', () => {
 } );
 
 class StyleBook {
-	constructor( { page } ) {
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 	}
 

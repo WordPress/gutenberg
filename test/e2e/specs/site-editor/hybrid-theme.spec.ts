@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Hybrid theme', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -13,10 +13,18 @@ test.describe( 'Hybrid theme', () => {
 		await admin.visitAdminPage( 'site-editor.php', 'path=/patterns' );
 
 		await expect(
-			page.getByRole( 'heading', { level: 1, text: 'Patterns' } )
+			page.getByRole( 'heading', {
+				level: 1,
+				// @ts-expect-error Bug: `getByRole()` has no `text` option, it is `name`.
+				text: 'Patterns',
+			} )
 		).toBeVisible();
 		await expect(
-			page.getByRole( 'heading', { level: 2, text: 'All patterns' } )
+			page.getByRole( 'heading', {
+				level: 2,
+				// @ts-expect-error Bug: `getByRole()` has no `text` option, it is `name`.
+				text: 'All patterns',
+			} )
 		).toBeVisible();
 	} );
 
@@ -34,10 +42,18 @@ test.describe( 'Hybrid theme', () => {
 		);
 
 		await expect(
-			page.getByRole( 'heading', { level: 1, text: 'Patterns' } )
+			page.getByRole( 'heading', {
+				level: 1,
+				// @ts-expect-error Bug: `getByRole()` has no `text` option, it is `name`.
+				text: 'Patterns',
+			} )
 		).toBeVisible();
 		await expect(
-			page.getByRole( 'heading', { level: 2, text: 'All patterns' } )
+			page.getByRole( 'heading', {
+				level: 2,
+				// @ts-expect-error Bug: `getByRole()` has no `text` option, it is `name`.
+				text: 'All patterns',
+			} )
 		).toBeVisible();
 	} );
 

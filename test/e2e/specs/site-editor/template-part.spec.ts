@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Template Part', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -360,7 +360,7 @@ test.describe( 'Template Part', () => {
 		const paragraphLink = editor.canvas.locator(
 			`p >> a >> text="${ paragraphText }"`
 		);
-		await paragraphLink.click( 'p[data-type="core/paragraph"] a' );
+		await paragraphLink.click();
 
 		await expect( paragraph ).toBeVisible();
 	} );

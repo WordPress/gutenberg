@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Editing Navigation Menus', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -138,7 +138,7 @@ test.describe( 'Editing Navigation Menus', () => {
 			} )
 		).toBeVisible();
 
-		const menus = await requestUtils.rest( {
+		const menus = await requestUtils.rest< { title: { raw: string } }[] >( {
 			path: '/wp/v2/navigation',
 			params: { context: 'edit', search: 'Copy' },
 		} );

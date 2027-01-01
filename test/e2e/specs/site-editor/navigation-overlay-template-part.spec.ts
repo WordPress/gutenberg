@@ -1,4 +1,18 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type {
+	Admin,
+	Editor,
+	RequestUtils,
+} from '@wordpress/e2e-test-utils-playwright';
+
+type CreateNavigationOverlayOptions = {
+	admin: Admin;
+	editor: Editor;
+	page: Page;
+	requestUtils: RequestUtils;
+	menuContent?: string;
+};
 
 const createNavigationOverlay = async ( {
 	admin,
@@ -8,7 +22,7 @@ const createNavigationOverlay = async ( {
 	menuContent = `
 		<!-- wp:navigation-link {"label":"Link 1","type":"custom","url":"http://www.wordpress.org/"} /-->
 	`,
-} ) => {
+}: CreateNavigationOverlayOptions ) => {
 	await requestUtils.createNavigationMenu( {
 		title: 'Test Menu',
 		content: menuContent,
@@ -150,21 +164,18 @@ test.describe( 'Navigation Overlay Template Part', () => {
 			editor,
 			page,
 		} ) => {
-			await editor.insertBlock(
-				{
-					name: 'core/heading',
-					attributes: {
-						content: 'Custom Overlay Heading',
-						style: {
-							color: {
-								text: '#ff0000',
-								background: '#0000ff',
-							},
+			await editor.insertBlock( {
+				name: 'core/heading',
+				attributes: {
+					content: 'Custom Overlay Heading',
+					style: {
+						color: {
+							text: '#ff0000',
+							background: '#0000ff',
 						},
 					},
 				},
-				{ index: 0 }
-			);
+			} );
 
 			await page
 				.getByRole( 'region', { name: 'Editor top bar' } )
@@ -200,12 +211,9 @@ test.describe( 'Navigation Overlay Template Part', () => {
 			editor,
 			page,
 		} ) => {
-			await editor.insertBlock(
-				{
-					name: 'core/navigation-overlay-close',
-				},
-				{ index: 0 }
-			);
+			await editor.insertBlock( {
+				name: 'core/navigation-overlay-close',
+			} );
 
 			await page
 				.getByRole( 'region', { name: 'Editor top bar' } )
