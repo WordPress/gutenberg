@@ -28,7 +28,10 @@ interface FilesTransform {
 	type: string;
 	blockName: string;
 	isMatch?: ( files: File[] ) => boolean;
-	transform: ( files: File[] ) => Block | Block[];
+	transform: (
+		files: File[],
+		onChange: ( id: string, attributes: Record< string, unknown > ) => void
+	) => Block | Block[];
 }
 
 function getModalTitle( files: File[] ) {
@@ -187,7 +190,14 @@ export default function DroppedFilesModal( {
 			const { getSettings, getSectionRootClientId } = unlock(
 				select( blockEditorStore )
 			);
-			const _postType = select( editorStore ).getCurrentPostType();
+			const { getCurrentPostType, getRenderingMode } =
+				select( editorStore );
+			const _postType = getCurrentPostType();
+			// The content of the post within its template, or the main area of a
+			// template. Otherwise, the editor only shows the content.
+			const hasSectionRoot =
+				getRenderingMode() === 'template-locked' ||
+				_postType === 'wp_template';
 			return {
 				postType: _postType,
 				featuredImageLabel: _postType
@@ -195,8 +205,8 @@ export default function DroppedFilesModal( {
 							?.featured_image
 					: undefined,
 				postId: select( editorStore ).getCurrentPostId(),
-				// The content of the post, or the main area of a template.
-				rootClientId: getSectionRootClientId() || undefined,
+				rootClientId:
+					( hasSectionRoot && getSectionRootClientId() ) || undefined,
 				mediaUpload: getSettings().mediaUpload as
 					MediaUpload | undefined,
 			};
@@ -213,7 +223,8 @@ export default function DroppedFilesModal( {
 				( ! isMatch || isMatch( files ) )
 			);
 		} ) as unknown as FilesTransform | null );
-	const { insertBlocks } = useDispatch( blockEditorStore );
+	const { insertBlocks, updateBlockAttributes } =
+		useDispatch( blockEditorStore );
 	const { editEntityRecord } = useDispatch( coreStore );
 	const { createErrorNotice } = useDispatch( noticesStore );
 
@@ -233,7 +244,10 @@ export default function DroppedFilesModal( {
 		// The modal returns focus when it closes. Close it first, to leave focus
 		// on the inserted block.
 		flushSync( onClose );
-		const blocks = ( transform as FilesTransform ).transform( files );
+		const blocks = ( transform as FilesTransform ).transform(
+			files,
+			updateBlockAttributes
+		);
 		insertBlocks(
 			Array.isArray( blocks ) ? blocks : [ blocks ],
 			undefined,

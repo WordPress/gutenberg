@@ -6,7 +6,8 @@
 	display: grid;
 	gap: $grid-unit-20;
 
-	@include break-mobile() {
+	// The modal is as wide as the screen below this size.
+	@include break-small() {
 		grid-auto-columns: 144px;
 		grid-auto-flow: column;
 	}

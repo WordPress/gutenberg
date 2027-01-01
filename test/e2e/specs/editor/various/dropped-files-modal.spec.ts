@@ -56,6 +56,58 @@ test.describe( 'Dropping files outside of a drop zone', () => {
 		).toBeFocused();
 	} );
 
+	test( 'inserts an image after a main element', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { tagName: 'main' },
+			innerBlocks: [ { name: 'core/paragraph' } ],
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Last' },
+		} );
+		await dropOnTopBar( { page, pageUtils }, IMAGE );
+		await page
+			.getByRole( 'dialog' )
+			.getByRole( 'button', { name: 'End of the post' } )
+			.click();
+
+		await expect
+			.poll( async () =>
+				( await editor.getBlocks() ).map( ( { name } ) => name )
+			)
+			.toEqual( [
+				'core/paragraph',
+				'core/group',
+				'core/paragraph',
+				'core/image',
+			] );
+	} );
+
+	test( 'does nothing when the modal is closed', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		const tab = settings.getByRole( 'tab', { name: 'Post' } );
+		await tab.focus();
+		await dropOnTopBar( { page, pageUtils }, IMAGE );
+		const modal = page.getByRole( 'dialog' );
+		await expect( modal ).toBeVisible();
+		await page.keyboard.press( 'Escape' );
+
+		await expect( modal ).toBeHidden();
+		await expect( tab ).toBeFocused();
+		await expect.poll( editor.getBlocks ).toHaveLength( 1 );
+	} );
+
 	test( 'sets an image as the featured image', async ( {
 		editor,
 		page,
