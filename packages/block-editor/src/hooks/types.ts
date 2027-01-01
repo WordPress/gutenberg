@@ -213,6 +213,7 @@ export interface AnchorAttributes {
  * Props of the anchor control.
  */
 export interface AnchorEditProps {
+	name: BlockSupportEditProps[ 'name' ];
 	anchor?: string;
 	setAttributes: BlockSupportEditProps[ 'setAttributes' ];
 }

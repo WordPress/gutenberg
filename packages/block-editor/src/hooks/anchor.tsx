@@ -39,6 +39,7 @@ export function addAttribute( settings: BlockType ): BlockType {
 }
 
 function BlockEditAnchorControlPure( {
+	name,
 	anchor,
 	setAttributes,
 }: AnchorEditProps ) {
@@ -72,8 +73,11 @@ function BlockEditAnchorControlPure( {
 				placeholder={ null }
 				onChange={ ( nextValue ) => {
 					nextValue = nextValue.replace( ANCHOR_REGEX, '-' );
+					// The Heading block doesn't generate an anchor when it is an
+					// empty string, so a cleared one stays cleared.
+					const emptyValue = name === 'core/heading' ? '' : undefined;
 					setAttributes( {
-						anchor: nextValue !== '' ? nextValue : undefined,
+						anchor: nextValue !== '' ? nextValue : emptyValue,
 					} );
 				} }
 				autoCapitalize="none"
