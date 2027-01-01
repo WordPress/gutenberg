@@ -70,6 +70,10 @@ test.describe( 'Post revisions', () => {
 		const restoreButton = page.getByRole( 'button', { name: 'Restore' } );
 		await expect( restoreButton ).toBeVisible();
 
+		await expect(
+			page.getByTitle( 'Post revisions preview' )
+		).toBeVisible();
+
 		// Verify the current (updated) content is displayed in revisions preview.
 		await expect(
 			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )

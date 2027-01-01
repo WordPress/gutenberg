@@ -682,6 +682,7 @@ export const StyleBookBody = ( {
 				'is-button': !! onClick,
 			} ) }
 			name="style-book-canvas"
+			title={ __( 'Style Book' ) }
 			tabIndex={ 0 }
 			{ ...( onClick ? buttonModeProps : {} ) }
 		>

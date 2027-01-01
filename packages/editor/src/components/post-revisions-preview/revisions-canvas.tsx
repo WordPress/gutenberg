@@ -37,7 +37,12 @@ function CanvasContent( { showDiff }: { showDiff: boolean } ) {
 	return (
 		<>
 			{ showDiff && <DiffDescriptions /> }
-			<VisualEditor contentRef={ contentRef } />
+			<VisualEditor
+				contentRef={ contentRef }
+				iframeProps={ {
+					title: __( 'Post revisions preview' ),
+				} }
+			/>
 			{ showDiff && diffMarkers }
 		</>
 	);

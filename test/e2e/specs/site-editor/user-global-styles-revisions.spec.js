@@ -255,9 +255,7 @@ test.describe( 'Style Revisions', () => {
 			'aria-pressed',
 			'true'
 		);
-		await expect(
-			page.locator( 'iframe[name="style-book-canvas"]' )
-		).toBeVisible();
+		await expect( page.getByTitle( 'Style Book' ) ).toBeVisible();
 
 		await pageUtils.pressKeys( 'primary+k' );
 		await page.keyboard.type( 'style revisions' );
@@ -268,9 +266,7 @@ test.describe( 'Style Revisions', () => {
 		await expect(
 			stylesPanel.getByLabel( 'Global styles revisions list' )
 		).toBeVisible();
-		await expect(
-			page.locator( 'iframe[name="style-book-canvas"]' )
-		).toBeVisible();
+		await expect( page.getByTitle( 'Style Book' ) ).toBeVisible();
 		await expect( styleBookButton ).toHaveAttribute(
 			'aria-pressed',
 			'true'
@@ -521,13 +517,9 @@ test.describe( 'Style Revisions', () => {
 		await expect(
 			page.locator( 'iframe[name="revisions"]' )
 		).toBeVisible();
-		await expect(
-			page.locator( 'iframe[name="style-book-canvas"]' )
-		).toBeHidden();
+		await expect( page.getByTitle( 'Style Book' ) ).toBeHidden();
 		await styleBookButton.click();
-		await expect(
-			page.locator( 'iframe[name="style-book-canvas"]' )
-		).toBeVisible();
+		await expect( page.getByTitle( 'Style Book' ) ).toBeVisible();
 		await expect( page.locator( 'iframe[name="revisions"]' ) ).toBeHidden();
 
 		// Deactivating revisions view while the style book is open should close revisions,
@@ -535,9 +527,7 @@ test.describe( 'Style Revisions', () => {
 		await revisionsButton.click();
 
 		// Style book is still visible but...
-		await expect(
-			page.locator( 'iframe[name="style-book-canvas"]' )
-		).toBeVisible();
+		await expect( page.getByTitle( 'Style Book' ) ).toBeVisible();
 		// The Revisions list is hidden.
 		await expect(
 			page.getByLabel( 'Global styles revisions list' )
@@ -682,7 +672,8 @@ test.describe( 'Style Revisions', () => {
 			'true'
 		);
 		const styleBookBody = page
-			.frameLocator( '[name="style-book-canvas"]' )
+			.getByTitle( 'Style Book' )
+			.contentFrame()
 			.locator( 'body' );
 		await expect( styleBookBody ).toHaveCSS(
 			'background-color',
@@ -773,9 +764,7 @@ test.describe( 'Style Revisions', () => {
 		).toBeHidden();
 
 		// The site editor canvas has been restored.
-		await expect(
-			page.locator( 'iframe[name="style-book-canvas"]' )
-		).toBeVisible();
+		await expect( page.getByTitle( 'Style Book' ) ).toBeVisible();
 	} );
 
 	test( 'should allow opening the command menu from the header when open', async ( {
