@@ -1,8 +1,32 @@
 import { createBlock } from '@wordpress/blocks';
+import { isRTL } from '@wordpress/i18n';
 import { __unstableCreateElement as createElement } from '@wordpress/rich-text';
 import { getTransformedAttributes } from '../utils/get-transformed-attributes';
 import type { BlockModule } from '../utils/types';
-import type { ButtonsAttributes, ParagraphTransformAttributes } from './types';
+import type {
+	ButtonsAttributes,
+	ButtonTransformAttributes,
+	ParagraphTransformAttributes,
+} from './types';
+
+// Buttons that had their own alignment keep it as a class name. See
+// `migrateAlign` in the deprecations of the Button block.
+const ALIGN_CLASS_REGEX = /(^|\s)align(left|center|right)(?!\S)/;
+
+/**
+ * Returns the justification that keeps an old button in its place. The class
+ * name is a physical side, while the justification follows the text direction.
+ *
+ * @param className The class names of the button.
+ * @return The justification, or undefined if the button has no alignment.
+ */
+function getJustification( className?: string ) {
+	const alignment = className?.match( ALIGN_CLASS_REGEX )?.[ 2 ];
+	if ( ! alignment || alignment === 'center' || ! isRTL() ) {
+		return alignment;
+	}
+	return alignment === 'left' ? 'right' : 'left';
+}
 
 const transforms = {
 	from: [
@@ -10,17 +34,38 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/button' ],
-			transform: ( buttons: Record< string, unknown >[] ) =>
+			transform: ( buttons: ButtonTransformAttributes[] ) => {
+				const [ justification, ...otherJustifications ] = buttons.map(
+					( { className } ) => getJustification( className )
+				);
+				// The buttons share a row, so they can only keep an alignment
+				// that all of them have.
+				const justifyContent = otherJustifications.every(
+					( otherJustification ) =>
+						otherJustification === justification
+				)
+					? justification
+					: undefined;
+
 				// Creates the buttons block.
-				createBlock(
+				return createBlock(
 					'core/buttons',
-					{},
+					justifyContent
+						? { layout: { type: 'flex', justifyContent } }
+						: {},
 					// Loop the selected buttons.
 					buttons.map( ( attributes ) =>
 						// Create singular button in the buttons block.
-						createBlock( 'core/button', attributes )
+						createBlock( 'core/button', {
+							...attributes,
+							className:
+								attributes.className
+									?.replace( ALIGN_CLASS_REGEX, '' )
+									.trim() || undefined,
+						} )
 					)
-				),
+				);
+			},
 		},
 		{
 			type: 'block',

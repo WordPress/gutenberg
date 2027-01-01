@@ -19,6 +19,7 @@
 
 ### Bug Fixes
 
+-   Buttons: Transforming an old Button block that has its own alignment to Buttons keeps the alignment, as the justification of the Buttons block ([#88958](https://github.com/WordPress/gutenberg/pull/88958)).
 -   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
 -   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
