@@ -8,7 +8,8 @@ import {
 	FlexBlock,
 	FlexItem,
 } from '@wordpress/components';
-import { Icon, chevronRight } from '@wordpress/icons';
+import { isRTL } from '@wordpress/i18n';
+import { Icon, chevronLeft, chevronRight } from '@wordpress/icons';
 import { useEffect } from '@wordpress/element';
 import { useDebounce, useEvent } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
@@ -156,12 +157,15 @@ function BlockQuickNavigationItem( {
 				<FlexItem>
 					<BlockIcon icon={ blockInformation?.icon } />
 				</FlexItem>
-				<FlexBlock style={ { textAlign: 'left' } }>
+				<FlexBlock style={ { textAlign: 'start' } }>
 					<Truncate>{ blockTitle }</Truncate>
 				</FlexBlock>
 				{ canNavigateToListView && (
 					<FlexItem>
-						<Icon icon={ chevronRight } size={ 24 } />
+						<Icon
+							icon={ isRTL() ? chevronLeft : chevronRight }
+							size={ 24 }
+						/>
 					</FlexItem>
 				) }
 			</Flex>

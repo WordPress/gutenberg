@@ -110,6 +110,8 @@ function gutenberg_core_applies_admin_bar_scheme_on_front_end(): bool {
 /**
  * Updates the Profile screen swatches of the bundled schemes to the colors from
  * wordpress-develop#16348.
+ *
+ * @global array $_wp_admin_css_colors Registered admin color schemes.
  */
 function gutenberg_admin_color_scheme_swatches(): void {
 	global $_wp_admin_css_colors;
