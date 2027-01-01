@@ -87,7 +87,6 @@
 		"stylelint-scss": "^7.5.0",
 		"terser-webpack-plugin": "^5.3.10",
 		"typescript-eslint": "^8.70.1",
-		"url-loader": "^4.1.1",
 		"webpack": "^5.111.0",
 		"webpack-bundle-analyzer": "^4.9.1",
 		"webpack-cli": "^5.1.4",

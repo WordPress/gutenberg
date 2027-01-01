@@ -99,7 +99,7 @@ export default function EntityTypeList( {
 	let entityLabel = entityConfig.label;
 	if ( firstRecord?.name === 'wp_template_part' ) {
 		entityLabel =
-			1 === count ? __( 'Template Part' ) : __( 'Template Parts' );
+			1 === count ? __( 'Template part' ) : __( 'Template parts' );
 	}
 
 	return (

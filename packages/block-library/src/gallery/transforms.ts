@@ -186,12 +186,14 @@ const transforms = {
 
 				const validImages = attributes.filter( ( { url } ) => url );
 
-				const innerBlocks = validImages.map( ( image ) => {
-					// Gallery images can't currently be resized so make sure height and width are undefined.
-					image.width = undefined;
-					image.height = undefined;
-					return createBlock( 'core/image', image );
-				} );
+				// Gallery images can't be resized. Don't mutate the originals; transforms also run for previews.
+				const innerBlocks = validImages.map( ( image ) =>
+					createBlock( 'core/image', {
+						...image,
+						width: undefined,
+						height: undefined,
+					} )
+				);
 
 				return createBlock(
 					'core/gallery',

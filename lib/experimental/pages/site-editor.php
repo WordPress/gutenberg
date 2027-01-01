@@ -46,7 +46,7 @@ function gutenberg_site_editor_register_default_menu_items() {
 	// `block-template-parts` lets a classic theme opt into template parts alone,
 	// as the Template Part block itself allows.
 	if ( current_theme_supports( 'block-templates' ) || current_theme_supports( 'block-template-parts' ) ) {
-		gutenberg_register_site_editor_v2_menu_item( 'templateParts', __( 'Template Parts', 'gutenberg' ), '/template-parts', '' );
+		gutenberg_register_site_editor_v2_menu_item( 'templateParts', __( 'Template parts', 'gutenberg' ), '/template-parts', '' );
 	}
 
 	gutenberg_register_site_editor_v2_menu_item( 'patterns', __( 'Patterns', 'gutenberg' ), '/patterns', '' );
