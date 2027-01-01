@@ -9,7 +9,7 @@
  * server's in-memory document map so each test starts clean.
  */
 
-import http from 'node:http';
+import http, { type ServerResponse } from 'node:http';
 import process from 'node:process';
 import {
 	docs,
@@ -17,10 +17,6 @@ import {
 	setupWSConnection,
 } from '@y/websocket-server/utils';
 import { WebSocketServer } from 'ws';
-
-/**
- * @typedef {import('node:http').ServerResponse} ServerResponse
- */
 
 const DEFAULT_PORT = 18991;
 const PORT = parsePortArg();
@@ -61,10 +57,10 @@ const wss = new WebSocketServer( { noServer: true } );
 wss.on( 'connection', ( ws, request ) => {
 	if ( RTC_WS_DELAY > 0 ) {
 		const originalSend = ws.send.bind( ws );
-		ws.send = ( data, ...args ) => {
+		ws.send = ( ...args: unknown[] ) => {
 			setTimeout( () => {
 				if ( ws.readyState === ws.OPEN ) {
-					originalSend( data, ...args );
+					originalSend( ...( args as Parameters< typeof ws.send > ) );
 				}
 			}, RTC_WS_DELAY );
 		};
@@ -73,9 +69,9 @@ wss.on( 'connection', ( ws, request ) => {
 } );
 
 /**
- * @param {ServerResponse} response HTTP response.
+ * @param response HTTP response.
  */
-function reset( response ) {
+function reset( response: ServerResponse ) {
 	for ( const client of wss.clients ) {
 		client.close( 1001, 'reset' );
 	}
@@ -85,7 +81,7 @@ function reset( response ) {
 }
 
 const server = http.createServer( ( request, response ) => {
-	const url = new URL( request.url, `http://${ request.headers.host }` );
+	const url = new URL( request.url!, `http://${ request.headers.host }` );
 
 	if ( url.pathname === '/health' ) {
 		response.writeHead( 200, { 'content-type': 'application/json' } );

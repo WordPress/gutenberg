@@ -33,7 +33,7 @@ const PROVIDER_DIR = path.join(
 	REPO_ROOT,
 	'packages/e2e-tests/plugins/rtc-websocket-provider'
 );
-const WS_SERVER_SCRIPT = path.join( __dirname, 'rtc-test-ws-sync-server.mjs' );
+const WS_SERVER_SCRIPT = path.join( __dirname, 'rtc-test-ws-sync-server.mts' );
 const OVERRIDE_FILE = path.join( REPO_ROOT, '.wp-env.override.json' );
 const MOUNT_TARGET = 'wp-content/plugins/gutenberg-test-plugins';
 const MOUNT_SOURCE = './packages/e2e-tests/plugins';
