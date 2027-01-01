@@ -19,6 +19,7 @@
 
 ### Bug Fixes
 
+-   Navigation: Keep keyboard focus inside an open overlay menu after a submenu in it opens or closes, instead of trapping focus in the submenu or letting it leave the overlay ([#86392](https://github.com/WordPress/gutenberg/pull/86392)).
 -   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
 -   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
