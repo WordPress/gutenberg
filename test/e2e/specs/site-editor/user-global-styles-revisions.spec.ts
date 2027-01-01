@@ -1,4 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Frame, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type {
+	Admin,
+	Editor,
+	RequestUtils,
+} from '@wordpress/e2e-test-utils-playwright';
 
 const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
@@ -6,7 +12,9 @@ const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 // have to name the same theme the fixture activates.
 const THEME = 'emptytheme';
 
-test.use( {
+const test = base.extend< {
+	userGlobalStylesRevisions: UserGlobalStylesRevisions;
+} >( {
 	userGlobalStylesRevisions: async (
 		{ editor, page, requestUtils },
 		use
@@ -21,7 +29,7 @@ test.describe( 'Style Revisions', () => {
 	// Later tests use the revisions that earlier tests save.
 	test.describe.configure( { mode: 'serial' } );
 
-	let stylesPostId;
+	let stylesPostId: string;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await Promise.all( [
@@ -179,9 +187,12 @@ test.describe( 'Style Revisions', () => {
 	} );
 
 	for ( const [ startingScreen, visitStartingScreen ] of [
-		[ 'the site editor', ( admin ) => admin.visitSiteEditor() ],
-		[ 'the Dashboard', ( admin ) => admin.visitAdminPage( 'index.php' ) ],
-	] ) {
+		[ 'the site editor', ( admin: Admin ) => admin.visitSiteEditor() ],
+		[
+			'the Dashboard',
+			( admin: Admin ) => admin.visitAdminPage( 'index.php' ),
+		],
+	] as const ) {
 		test( `should open in the Styles panel from the command palette in ${ startingScreen }`, async ( {
 			admin,
 			page,
@@ -926,17 +937,15 @@ test.describe( 'Style Revisions', () => {
 			page.frameLocator( '[name="revisions-current"]' ).locator( 'body' )
 		).toHaveCSS( 'padding-top', '3000px' );
 
-		const selected = await (
-			await page.locator( 'iframe[name="revisions"]' ).elementHandle()
-		).contentFrame();
-		const current = await (
-			await page
-				.locator( 'iframe[name="revisions-current"]' )
-				.elementHandle()
-		).contentFrame();
-		const scrollTo = ( frame, fraction ) =>
+		const selected = ( await ( await page
+			.locator( 'iframe[name="revisions"]' )
+			.elementHandle() )!.contentFrame() )!;
+		const current = ( await ( await page
+			.locator( 'iframe[name="revisions-current"]' )
+			.elementHandle() )!.contentFrame() )!;
+		const scrollTo = ( frame: Frame, fraction: number ) =>
 			frame.evaluate( ( _fraction ) => {
-				const scroller = document.scrollingElement;
+				const scroller = document.scrollingElement!;
 				scroller.scrollTo( {
 					top:
 						_fraction *
@@ -944,9 +953,9 @@ test.describe( 'Style Revisions', () => {
 					behavior: 'instant',
 				} );
 			}, fraction );
-		const getScrollFraction = ( frame ) =>
+		const getScrollFraction = ( frame: Frame ) =>
 			frame.evaluate( () => {
-				const scroller = document.scrollingElement;
+				const scroller = document.scrollingElement!;
 				return (
 					scroller.scrollTop /
 					( scroller.scrollHeight - scroller.clientHeight )
@@ -1053,7 +1062,7 @@ test.describe( 'Style Revisions', () => {
 		const lastPageOption = page
 			.getByRole( 'option', { name: /^\d+$/ } )
 			.last();
-		const lastPageNumber = ( await lastPageOption.textContent() ).trim();
+		const lastPageNumber = ( await lastPageOption.textContent() )!.trim();
 		await lastPageOption.click();
 		await expect( currentPageSelect ).toHaveText( lastPageNumber );
 		// The theme defaults entry closes the last page.
@@ -1077,7 +1086,19 @@ test.describe( 'Style Revisions', () => {
 } );
 
 class UserGlobalStylesRevisions {
-	constructor( { editor, page, requestUtils } ) {
+	page: Page;
+	editor: Editor;
+	requestUtils: RequestUtils;
+
+	constructor( {
+		editor,
+		page,
+		requestUtils,
+	}: {
+		editor: Editor;
+		page: Page;
+		requestUtils: RequestUtils;
+	} ) {
 		this.page = page;
 		this.editor = editor;
 		this.requestUtils = requestUtils;
@@ -1101,7 +1122,7 @@ class UserGlobalStylesRevisions {
 			.click();
 	}
 
-	async saveRevision( stylesPostId, styles = {}, settings = {} ) {
+	async saveRevision( stylesPostId: string, styles = {}, settings = {} ) {
 		await this.page.evaluate(
 			async ( [ _stylesPostId, _styles, _settings ] ) => {
 				window.wp.data
