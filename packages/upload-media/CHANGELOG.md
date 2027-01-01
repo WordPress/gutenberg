@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Let the server create an image's sub-sizes when the browser can’t start a worker or load and compile WebAssembly ([#89152](https://github.com/WordPress/gutenberg/pull/89152)).
+
 ## 0.47.0 (2026-12-16)
 
 ### Bug Fixes

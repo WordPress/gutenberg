@@ -1,5 +1,5 @@
 /**
- * Subscribes to all `fetch` requests made from `page` and returns
+ * Subscribes to `fetch` requests made from `page`, excluding blob URLs, and returns
  * normalised `${ method } ${ path }${ query }` strings.
  *
  * Path captures the REST route, stripping the `/wp-json` prefix (or
@@ -19,6 +19,10 @@ function recordRequests( page ) {
 			return;
 		}
 		const urlObject = new URL( request.url() );
+		// The media worker fetches WebAssembly from a browser-local blob.
+		if ( urlObject.protocol === 'blob:' ) {
+			return;
+		}
 		const restRoute =
 			urlObject.searchParams.get( 'rest_route' ) ??
 			urlObject.pathname.replace( /^\/wp-json/, '' );

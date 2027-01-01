@@ -29,6 +29,41 @@ export interface FeatureDetectionResult {
  */
 let cachedResult: FeatureDetectionResult | null = null;
 
+// The browser may report a blocked worker after the synchronous check returns.
+let workerSupport: Promise< boolean > | undefined;
+
+// Don't hold up uploads indefinitely if the worker never responds.
+const WORKER_TEST_TIMEOUT = 5000;
+
+const workerErrors = {
+	start: 'Could not start a blob URL worker. The Content Security Policy (worker-src) may restrict workers.',
+	fetch: 'The worker could not fetch a blob URL. The Content Security Policy (connect-src) may restrict requests.',
+	compile:
+		'The worker could not compile WebAssembly. The Content Security Policy (script-src) may restrict compilation.',
+	timeout: 'The media processing worker check timed out.',
+};
+
+// Like vips, fetch the WebAssembly bytes from a blob URL inside a module
+// worker. An empty WASM module (magic number and version) is enough to
+// check compilation without loading vips itself.
+const workerTest = `
+	let failure = 'fetch';
+	const bytes = new Uint8Array( [ 0, 97, 115, 109, 1, 0, 0, 0 ] );
+	const url = URL.createObjectURL( new Blob( [ bytes ] ) );
+	try {
+		const response = await fetch( url );
+		const buffer = await response.arrayBuffer();
+		failure = 'compile';
+		await WebAssembly.compile( buffer );
+		failure = null;
+	} catch {
+		// Report the operation that failed.
+	} finally {
+		URL.revokeObjectURL( url );
+	}
+	postMessage( failure );
+`;
+
 /**
  * Detects whether the browser supports client-side media processing.
  *
@@ -41,9 +76,9 @@ let cachedResult: FeatureDetectionResult | null = null;
  * 5. Hardware concurrency: disables on devices reporting fewer than 2 CPU cores.
  * 6. Network conditions: disables when the data saver flag is on, or when the
  *    connection's effective type is `slow-2g` or `2g`.
- * 7. CSP compatibility for blob URL workers: a probe Worker is created from a
- *    blob: URL to confirm the site's Content Security Policy permits inline
- *    worker creation (`worker-src` must allow `blob:`).
+ * 7. A blob URL worker must be able to fetch and compile WebAssembly.
+ *    The first result can be `supported: true` while the worker is running.
+ *    Later calls return the corrected result.
  *
  * Results are cached after the first call. Use `clearFeatureDetectionCache()` to reset.
  *
@@ -132,28 +167,44 @@ export function detectClientSideMediaSupport(): FeatureDetectionResult {
 		}
 	}
 
-	// Check that blob URL workers are allowed by CSP.
-	// Security plugins often set a strict worker-src directive that blocks blob: URLs,
-	// which would prevent creating the WASM processing worker at runtime.
 	if ( typeof window !== 'undefined' ) {
+		let testWorker: Worker;
 		try {
-			const testBlob = new Blob( [ '' ], {
+			const testBlob = new Blob( [ workerTest ], {
 				type: 'application/javascript',
 			} );
 			const testUrl = URL.createObjectURL( testBlob );
 			try {
-				const testWorker = new Worker( testUrl );
-				testWorker.terminate();
+				testWorker = new Worker( testUrl, { type: 'module' } );
 			} finally {
 				URL.revokeObjectURL( testUrl );
 			}
 		} catch {
-			cachedResult = {
-				supported: false,
-				reason: "The site's Content Security Policy (CSP) does not allow blob: workers. The worker-src directive must include blob: to enable client-side media processing.",
-			};
+			cachedResult = { supported: false, reason: workerErrors.start };
 			return cachedResult;
 		}
+
+		const probe = new Promise< boolean >( ( resolve ) => {
+			const finish = ( failure: keyof typeof workerErrors | null ) => {
+				clearTimeout( timer );
+				testWorker.terminate();
+				// Clearing the cache may have started a new probe.
+				if ( failure && workerSupport === probe ) {
+					cachedResult = {
+						supported: false,
+						reason: workerErrors[ failure ],
+					};
+				}
+				resolve( failure === null );
+			};
+			const timer = setTimeout(
+				() => finish( 'timeout' ),
+				WORKER_TEST_TIMEOUT
+			);
+			testWorker.onmessage = ( event ) => finish( event.data );
+			testWorker.onerror = () => finish( 'start' );
+		} );
+		workerSupport = probe;
 	}
 
 	cachedResult = { supported: true };
@@ -169,6 +220,17 @@ export function detectClientSideMediaSupport(): FeatureDetectionResult {
  */
 export function isClientSideMediaSupported(): boolean {
 	return detectClientSideMediaSupport().supported;
+}
+
+/**
+ * Checks support for uploads made directly through the store and waits for
+ * the worker if the synchronous checks passed.
+ *
+ * @return Whether client-side media processing is supported.
+ */
+export function isClientSideMediaSupportedAsync(): Promise< boolean > {
+	const { supported } = detectClientSideMediaSupport();
+	return workerSupport ?? Promise.resolve( supported );
 }
 
 /**
@@ -195,6 +257,7 @@ export function isHeicCanvasSupported(): boolean {
  */
 export function clearFeatureDetectionCache(): void {
 	cachedResult = null;
+	workerSupport = undefined;
 }
 
 /**

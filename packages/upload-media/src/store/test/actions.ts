@@ -12,6 +12,7 @@ import { store as uploadStore } from '..';
 import { ItemStatus, OperationType, type QueueItem } from '../types';
 import { unlock } from '../../lock-unlock';
 import { ErrorCode, UploadError } from '../../upload-error';
+import { isClientSideMediaSupportedAsync } from '../../feature-detection';
 import { vipsCancelOperations, vipsResizeImage } from '../utils';
 import { cancelGifToVideoOperations } from '../utils/video-conversion';
 type WPDataRegistry = ReturnType< typeof createRegistry >;
@@ -44,6 +45,11 @@ vi.mock(
 			terminateVipsWorker: vi.fn(),
 		} ) as unknown as typeof import( '../utils' )
 );
+
+vi.mock( import( '../../feature-detection' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	isClientSideMediaSupportedAsync: vi.fn( () => Promise.resolve( true ) ),
+} ) );
 
 /*
  * actions.ts transitively imports private-actions, which also pulls in
@@ -224,6 +230,34 @@ describe( 'actions', () => {
 			// Server should not generate sub-sizes for vips-supported images.
 			expect( updatedItem.additionalData.generate_sub_sizes ).toBe(
 				false
+			);
+		} );
+
+		it( 'lets the server create the sub-sizes when the browser blocks the worker', async () => {
+			vi.mocked( isClientSideMediaSupportedAsync ).mockResolvedValueOnce(
+				false
+			);
+			unlock( registry.dispatch( uploadStore ) ).addItem( {
+				file: jpegFile,
+			} );
+
+			const item = unlock(
+				registry.select( uploadStore )
+			).getAllItems()[ 0 ];
+
+			await unlock( registry.dispatch( uploadStore ) ).prepareItem(
+				item.id
+			);
+
+			const updatedItem = unlock(
+				registry.select( uploadStore )
+			).getAllItems()[ 0 ];
+
+			expect( updatedItem.operations ).not.toEqual(
+				expect.arrayContaining( [ OperationType.ThumbnailGeneration ] )
+			);
+			expect( updatedItem.additionalData.generate_sub_sizes ).toBe(
+				true
 			);
 		} );
 
