@@ -6,7 +6,11 @@ import TokenList from '@wordpress/token-list';
 import { getTypographyFontSizeValue } from '@wordpress/global-styles-engine';
 import { getFontSize, getFontSizeClass } from '../components/font-sizes';
 import { TYPOGRAPHY_SUPPORT_KEY } from './typography';
-import { transformStyles, shouldSkipSerialization } from './utils';
+import {
+	transformStyles,
+	shouldSkipSerialization,
+	getStylePreset,
+} from './utils';
 import { useSettings } from '../components/use-settings';
 import type { BlockWrapperProps, FontSizeStyle } from './types';
 
@@ -109,6 +113,12 @@ function useBlockProps( {
 		return;
 	}
 
+	fontSize = getStylePreset(
+		name,
+		'fontSize',
+		fontSize,
+		style?.typography?.fontSize
+	);
 	let props: BlockWrapperProps | undefined;
 
 	if ( style?.typography?.fontSize ) {

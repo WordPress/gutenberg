@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { getBlockSupport } from '@wordpress/blocks';
+import { getBlockSupport, getBlockType } from '@wordpress/blocks';
 import { memo, useMemo, useEffect, useId, useState } from '@wordpress/element';
 import { useDispatch, useRegistry } from '@wordpress/data';
 import { createHigherOrderComponent } from '@wordpress/compose';
@@ -35,6 +35,33 @@ import type {
 	CleanedObject,
 	StyleOverrideOptions,
 } from './types';
+
+/**
+ * A saved custom style clears its preset attribute, but parsing can restore
+ * the block's default slug. Don't let that fallback mask the custom value.
+ *
+ * @param name        Block name.
+ * @param key         Attribute holding the preset slug.
+ * @param slug        Parsed preset slug.
+ * @param customValue Corresponding value in the style attribute.
+ *
+ * @return The preset slug to use in the editor, if any.
+ */
+export function getStylePreset(
+	name: string,
+	key: string,
+	slug: string | undefined,
+	customValue: unknown
+) {
+	if (
+		slug &&
+		customValue &&
+		getBlockType( name )?.attributes?.[ key ]?.default === slug
+	) {
+		return undefined;
+	}
+	return slug;
+}
 
 /**
  * Removed falsy values from nested object.

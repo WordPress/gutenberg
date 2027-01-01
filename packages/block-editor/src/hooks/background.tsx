@@ -5,7 +5,11 @@ import { useSelect } from '@wordpress/data';
 import { useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import InspectorControls from '../components/inspector-controls';
-import { cleanEmptyObject, shouldSkipSerialization } from './utils';
+import {
+	cleanEmptyObject,
+	getStylePreset,
+	shouldSkipSerialization,
+} from './utils';
 import { extractPresetSlug } from '../utils/color-values';
 import { store as blockEditorStore } from '../store';
 import useBlockColorContrastWarning from './contrast-checker';
@@ -250,11 +254,16 @@ export function BackgroundImagePanel( {
 			return {
 				style: blockAttributes?.style,
 				className: blockAttributes?.className,
-				backgroundColor: blockAttributes?.backgroundColor,
+				backgroundColor: getStylePreset(
+					name,
+					'backgroundColor',
+					blockAttributes?.backgroundColor,
+					blockAttributes?.style?.color?.background
+				),
 				gradient: blockAttributes?.gradient,
 			};
 		},
-		[ clientId ]
+		[ clientId, name ]
 	);
 
 	const { value: inheritedValue } = useResolvedStyle(

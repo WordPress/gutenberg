@@ -9,7 +9,11 @@ import {
 	getColorObjectByAttributeValues,
 } from '../components/colors';
 import { __experimentalGetGradientClass } from '../components/gradients';
-import { transformStyles, shouldSkipSerialization } from './utils';
+import {
+	transformStyles,
+	shouldSkipSerialization,
+	getStylePreset,
+} from './utils';
 import {
 	BACKGROUND_SUPPORT_KEY,
 	getBackgroundImageClasses,
@@ -260,6 +264,18 @@ function useBlockProps( {
 	if ( shouldSkipSerialization( name, COLOR_SUPPORT_KEY ) ) {
 		return backgroundClassName ? { className: backgroundClassName } : {};
 	}
+	textColor = getStylePreset(
+		name,
+		'textColor',
+		textColor,
+		style?.color?.text
+	);
+	backgroundColor = getStylePreset(
+		name,
+		'backgroundColor',
+		backgroundColor,
+		style?.color?.background
+	);
 	const extraStyles: {
 		color?: string | null;
 		backgroundColor?: string | null;
