@@ -2519,11 +2519,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/bin/gen-ultrahdr-fixture.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/bin/rtc-dev.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
