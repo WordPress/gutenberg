@@ -21,7 +21,7 @@ import {
 	store as coreStore,
 	useEntityRecords,
 } from '@wordpress/core-data';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
@@ -38,7 +38,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import type { ComponentType } from 'react';
 import { speak } from '@wordpress/a11y';
 import { page } from '@wordpress/icons';
-import { createBlock, getBlockSupport } from '@wordpress/blocks';
+import { createBlock, getBlockSupport, serialize } from '@wordpress/blocks';
 import { useInstanceId } from '@wordpress/compose';
 import useNavigationMenu from '../use-navigation-menu';
 import Placeholder from './placeholder';
@@ -47,7 +47,6 @@ import NavigationInnerBlocks from './inner-blocks';
 import ReadOnlyNavigationInnerBlocks from './read-only-inner-blocks';
 import NavigationMenuNameControl from './navigation-menu-name-control';
 import getPermissionNotice from './get-permission-notice';
-import UnsavedInnerBlocks from './unsaved-inner-blocks';
 import NavigationMenuDeleteControl from './navigation-menu-delete-control';
 import useNavigationNotice from './use-navigation-notice';
 import OverlayMenuPreview from './overlay-menu-preview';
@@ -368,6 +367,16 @@ function Navigation( {
 		isError: createNavigationMenuIsError,
 	} = useCreateNavigationMenu( clientId );
 
+	const registry = useRegistry();
+	const isConvertingInnerBlocksRef = useRef( false );
+	const createNavigationMenuFromInnerBlocks = useCallback(
+		( ...args: Parameters< typeof createNavigationMenu > ) => {
+			isConvertingInnerBlocksRef.current = true;
+			return createNavigationMenu( ...args );
+		},
+		[ createNavigationMenu ]
+	);
+
 	const createUntitledEmptyNavigationMenu = async () => {
 		await createNavigationMenu( '' );
 	};
@@ -534,8 +543,11 @@ function Navigation( {
 		[ selectBlock, clientId, setRef ]
 	);
 
+	const isCreatedMenu =
+		createNavigationMenuIsSuccess && ref === createNavigationMenuPost?.id;
 	const isEntityAvailable =
-		! isNavigationMenuMissing && isNavigationMenuResolved;
+		! isNavigationMenuMissing &&
+		( isNavigationMenuResolved || isCreatedMenu );
 
 	// If the block has inner blocks, but no menu id, then these blocks are either:
 	// - inserted via a pattern.
@@ -628,10 +640,12 @@ function Navigation( {
 	// - there is a ref attribute pointing to a Navigation Post
 	// - the Navigation Post isn't available (hasn't resolved) yet.
 	const isLoading =
-		! hasResolvedNavigationMenus ||
-		isCreatingNavigationMenu ||
-		isConvertingClassicMenu ||
-		!! ( ref && ! isEntityAvailable && ! isConvertingClassicMenu );
+		! hasUnsavedBlocks &&
+		! isCreatedMenu &&
+		( ! hasResolvedNavigationMenus ||
+			isCreatingNavigationMenu ||
+			isConvertingClassicMenu ||
+			!! ( ref && ! isEntityAvailable && ! isConvertingClassicMenu ) );
 
 	const textDecoration = attributes.style?.typography?.textDecoration;
 
@@ -736,10 +750,30 @@ function Navigation( {
 			speak( __( `Creating Navigation Menu.` ) );
 		}
 
-		if ( createNavigationMenuIsSuccess ) {
-			handleUpdateMenu( createNavigationMenuPost?.id, {
-				focusNavigationBlock: true,
-			} );
+		if ( createNavigationMenuIsSuccess && createNavigationMenuPost?.id ) {
+			if ( isConvertingInnerBlocksRef.current ) {
+				registry.batch( () => {
+					// Adopt the current blocks, including edits made during the request,
+					// so the entity handoff does not replace the selected block IDs.
+					const blocks = registry
+						.select( blockEditorStore )
+						.getBlocks( clientId );
+					registry
+						.dispatch( coreStore )
+						.editEntityRecord(
+							'postType',
+							'wp_navigation',
+							createNavigationMenuPost.id,
+							{ blocks, content: serialize( blocks ) }
+						);
+					handleUpdateMenu( createNavigationMenuPost.id );
+				} );
+				isConvertingInnerBlocksRef.current = false;
+			} else {
+				handleUpdateMenu( createNavigationMenuPost.id, {
+					focusNavigationBlock: true,
+				} );
+			}
 
 			showNavigationMenuStatusNotice(
 				__( `Navigation Menu successfully created.` )
@@ -747,6 +781,7 @@ function Navigation( {
 		}
 
 		if ( createNavigationMenuIsError ) {
+			isConvertingInnerBlocksRef.current = false;
 			showNavigationMenuStatusNotice(
 				__( 'Failed to create Navigation Menu.' )
 			);
@@ -761,6 +796,8 @@ function Navigation( {
 		handleUpdateMenu,
 		hideNavigationMenuStatusNotice,
 		showNavigationMenuStatusNotice,
+		registry,
+		clientId,
 	] );
 
 	useEffect( () => {
@@ -1020,57 +1057,9 @@ function Navigation( {
 	const isManageMenusButtonDisabled =
 		! hasManagePermissions || ! hasResolvedNavigationMenus;
 
-	if ( hasUnsavedBlocks && ! isCreatingNavigationMenu ) {
-		return (
-			<>
-				<MenuInspectorControls
-					clientId={ clientId }
-					currentMenuId={ ref }
-					isNavigationMenuMissing={ isNavigationMenuMissing }
-					isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
-					onCreateNew={ createUntitledEmptyNavigationMenu }
-					onSelectClassicMenu={ onSelectClassicMenu }
-					onSelectNavigationMenu={ onSelectNavigationMenu }
-					isLoading={ isLoading }
-					blockEditingMode={ blockEditingMode }
-				/>
-				{ blockEditingMode === 'default' && stylingInspectorControls }
-				<TagName
-					{ ...blockProps }
-					aria-describedby={
-						! isPlaceholder ? accessibleDescriptionId : undefined
-					}
-				>
-					<AccessibleDescription id={ accessibleDescriptionId }>
-						{ __( 'Unsaved Navigation Menu.' ) }
-					</AccessibleDescription>
-					<ResponsiveWrapper
-						id={ clientId }
-						onToggle={ setResponsiveMenuVisibility }
-						isOpen={ isResponsiveMenuOpen }
-						hasIcon={ hasIcon }
-						icon={ icon }
-						isResponsive={ isResponsive }
-						isHiddenByDefault={ isHiddenByDefault }
-						overlayBackgroundColor={ overlayBackgroundColor }
-						overlayTextColor={ overlayTextColor }
-						overlay={ overlay }
-						onNavigateToEntityRecord={ onNavigateToEntityRecord }
-					>
-						<UnsavedInnerBlocks
-							createNavigationMenu={ createNavigationMenu }
-							blocks={ innerBlocks }
-							hasSelection={ isSelected || isInnerBlockSelected }
-						/>
-					</ResponsiveWrapper>
-				</TagName>
-			</>
-		);
-	}
-
 	// Show a warning if the selected menu is no longer available.
 	// TODO - the user should be able to select a new one?
-	if ( ref && isNavigationMenuMissing ) {
+	if ( ! hasUnsavedBlocks && ref && isNavigationMenuMissing ) {
 		return (
 			<>
 				<MenuInspectorControls
@@ -1200,10 +1189,18 @@ function Navigation( {
 
 						{ ( ! isLoading || isHiddenByDefault ) && (
 							<>
-								<AccessibleMenuDescription
-									id={ accessibleDescriptionId }
-									menuTitle={ navigationMenu?.title }
-								/>
+								{ hasUnsavedBlocks ? (
+									<AccessibleDescription
+										id={ accessibleDescriptionId }
+									>
+										{ __( 'Unsaved Navigation Menu.' ) }
+									</AccessibleDescription>
+								) : (
+									<AccessibleMenuDescription
+										menuTitle={ navigationMenu?.title }
+										id={ accessibleDescriptionId }
+									/>
+								) }
 								<ResponsiveWrapper
 									id={ clientId }
 									onToggle={ setResponsiveMenuVisibility }
@@ -1221,21 +1218,32 @@ function Navigation( {
 										onNavigateToEntityRecord
 									}
 								>
-									{ isEntityAvailable &&
-										! isNavigationMenuReadOnly && (
-											<NavigationInnerBlocks
-												clientId={ clientId }
-												hasCustomPlaceholder={
-													!! CustomPlaceholder
-												}
-												templateLock={ templateLock }
-												orientation={
-													orientation as
-														| 'horizontal'
-														| 'vertical'
-												}
-											/>
-										) }
+									{ ( hasUnsavedBlocks ||
+										( isEntityAvailable &&
+											! isNavigationMenuReadOnly ) ) && (
+										<NavigationInnerBlocks
+											uncontrolledBlocks={
+												hasUnsavedBlocks
+													? innerBlocks
+													: undefined
+											}
+											createNavigationMenu={
+												createNavigationMenuFromInnerBlocks
+											}
+											isCreating={
+												isCreatingNavigationMenu
+											}
+											clientId={ clientId }
+											hasCustomPlaceholder={
+												!! CustomPlaceholder
+											}
+											templateLock={ templateLock }
+											orientation={
+												orientation as
+													'horizontal' | 'vertical'
+											}
+										/>
+									) }
 									{ isEntityAvailable &&
 										isNavigationMenuReadOnly && (
 											<ReadOnlyNavigationInnerBlocks
