@@ -65,6 +65,10 @@
 		left: 0;
 		bottom: 0;
 		right: 0;
+		// Without inner blocks, the block itself has the layout class. Keep the
+		// layout's content width and block spacing off the overlay.
+		margin: 0;
+		max-width: none;
 		opacity: 0.5;
 	}
 

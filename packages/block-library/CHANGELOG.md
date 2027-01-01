@@ -19,6 +19,7 @@
 
 ### Bug Fixes
 
+-   Cover: Make the overlay fill the whole block when the block has no inner blocks, instead of limiting it to the content width and shifting it by the block spacing ([#88951](https://github.com/WordPress/gutenberg/pull/88951)).
 -   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
 -   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
