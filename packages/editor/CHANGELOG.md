@@ -7,6 +7,7 @@
 -   Add an accessibility preference and command to show block boundaries in the editor canvas ([#69388](https://github.com/WordPress/gutenberg/pull/69388)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the titles in the publish panel, the collaborators popover, the revisions list, the resolved notes, and the error screen, and for the "Most used" terms heading ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
+-   Preferences: Block variations that show in the inserter, such as individual embeds, can now be hidden and shown in the Blocks preferences ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
 
 ### Deprecations
 

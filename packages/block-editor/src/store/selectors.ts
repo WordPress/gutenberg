@@ -32,6 +32,7 @@ import {
 } from './utils';
 import { orderBy } from '../utils/sorting';
 import { STORE_NAME } from './constants';
+import { hiddenInserterItemsKey } from './private-keys';
 import { unlock } from '../lock-unlock';
 import {
 	getContentLockingParent,
@@ -2596,7 +2597,11 @@ const getBlockTypeInserterItems = createSelector(
 			type.push( block );
 			return blocks;
 		};
-		const { core: coreItems, noncore: nonCoreItems } = items.reduce(
+		const hiddenItems = state.settings[ hiddenInserterItemsKey ];
+		const visibleItems = hiddenItems?.length
+			? items.filter( ( { id } ) => ! hiddenItems.includes( id ) )
+			: items;
+		const { core: coreItems, noncore: nonCoreItems } = visibleItems.reduce(
 			groupByType,
 			{ core: [], noncore: [] }
 		);
@@ -2607,6 +2612,7 @@ const getBlockTypeInserterItems = createSelector(
 		getBlockVariationsRaw(),
 		state.blocks.order,
 		state.preferences.insertUsage,
+		state.settings[ hiddenInserterItemsKey ],
 	]
 );
 

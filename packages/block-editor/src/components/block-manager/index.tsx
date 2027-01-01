@@ -1,4 +1,5 @@
 import { store as blocksStore } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import {
 	SearchControl,
@@ -6,38 +7,70 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { useEffect, useState } from '@wordpress/element';
+import { useCallback, useEffect, useState } from '@wordpress/element';
 import { useDebounce } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
 import BlockManagerCategory from './category';
+import { isMatchingVariation } from './utils';
 import type { BlockManagerProps } from './types';
+
+const EMPTY_ARRAY: never[] = [];
 
 /**
  * Provides a list of blocks with checkboxes.
  *
- * @param props                    Props.
- * @param props.blockTypes         An array of blocks.
- * @param props.selectedBlockTypes An array of selected blocks.
- * @param props.onChange           Function to be called when the selected blocks change.
- * @param props.showSelectAll      Whether to show the select all checkbox.
+ * @param props                          Props.
+ * @param props.blockTypes               An array of blocks.
+ * @param props.selectedBlockTypes       An array of selected blocks.
+ * @param props.onChange                 Function to be called when the selected blocks change.
+ * @param props.showSelectAll            Whether to show the select all checkbox.
+ * @param props.hiddenVariations         IDs of the block variations that are not selected.
+ * @param props.onChangeHiddenVariations Function to be called when the hidden variations change.
  */
 export default function BlockManager( {
 	blockTypes,
 	selectedBlockTypes,
 	onChange,
 	showSelectAll = true,
+	hiddenVariations = EMPTY_ARRAY,
+	onChangeHiddenVariations,
 }: BlockManagerProps ) {
 	const debouncedSpeak = useDebounce( speak, 500 );
 	const [ search, setSearch ] = useState( '' );
-	const { categories, isMatchingSearchTerm } = useSelect( ( select ) => {
-		return {
-			categories: select( blocksStore ).getCategories(),
-			isMatchingSearchTerm: select( blocksStore ).isMatchingSearchTerm,
-		};
-	}, [] );
+	const { categories, isMatchingSearchTerm, getBlockVariations } = useSelect(
+		( select ) => {
+			return {
+				categories: select( blocksStore ).getCategories(),
+				isMatchingSearchTerm:
+					select( blocksStore ).isMatchingSearchTerm,
+				getBlockVariations: select( blocksStore ).getBlockVariations,
+			};
+		},
+		[]
+	);
+
+	const hasVariations = !! onChangeHiddenVariations;
+	const getVariations = useCallback(
+		( { name, title }: BlockType ) =>
+			( hasVariations &&
+				getBlockVariations( name, 'inserter' )?.filter(
+					// A default variation replaces the block in the inserter.
+					// Skip it if it's the same to users, such as "Group".
+					( variation ) =>
+						! variation.isDefault || variation.title !== title
+				) ) ||
+			EMPTY_ARRAY,
+		[ hasVariations, getBlockVariations ]
+	);
 
 	const filteredBlockTypes = blockTypes.filter( ( blockType ) => {
-		return ! search || isMatchingSearchTerm( blockType, search );
+		return (
+			! search ||
+			isMatchingSearchTerm( blockType, search ) ||
+			getVariations( blockType ).some( ( variation ) =>
+				isMatchingVariation( variation, search )
+			)
+		);
 	} );
 
 	const isIndeterminate =
@@ -108,6 +141,10 @@ export default function BlockManager( {
 						) }
 						selectedBlockTypes={ selectedBlockTypes }
 						onChange={ onChange }
+						getVariations={ getVariations }
+						hiddenVariations={ hiddenVariations }
+						onChangeHiddenVariations={ onChangeHiddenVariations }
+						search={ search }
 					/>
 				) ) }
 				<BlockManagerCategory
@@ -117,6 +154,10 @@ export default function BlockManager( {
 					) }
 					selectedBlockTypes={ selectedBlockTypes }
 					onChange={ onChange }
+					getVariations={ getVariations }
+					hiddenVariations={ hiddenVariations }
+					onChangeHiddenVariations={ onChangeHiddenVariations }
+					search={ search }
 				/>
 			</div>
 		</VStack>

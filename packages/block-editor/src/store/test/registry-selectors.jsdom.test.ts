@@ -16,7 +16,9 @@ import {
 import { select, dispatch } from '@wordpress/data';
 import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import { store } from '../';
+import { hiddenInserterItemsKey } from '../private-keys';
 import { isFiltered } from '../utils';
+import { unlock } from '../../lock-unlock';
 import type { BlockPattern, TreeBlock } from '../types';
 
 type DeepPartial< T > = T extends ( ...args: never[] ) => unknown
@@ -481,6 +483,29 @@ describe( 'selectors', () => {
 
 			unregisterBlockVariation( 'core/test-block-a', 'foo' );
 			expect( getItemIds() ).not.toContain( 'core/test-block-a/foo' );
+		} );
+
+		it( 'should leave out hidden variations', async () => {
+			// The public action leaves out private settings.
+			const { __experimentalUpdateSettings: updateSettings } = unlock(
+				dispatch( store )
+			);
+			registerBlockVariation( 'core/test-block-a', {
+				name: 'foo',
+				title: 'Foo',
+			} );
+			await updateSettings( {
+				[ hiddenInserterItemsKey ]: [ 'core/test-block-a/foo' ],
+			} );
+			expect( getItemIds() ).toContain( 'core/test-block-a' );
+			expect( getItemIds() ).not.toContain( 'core/test-block-a/foo' );
+
+			await updateSettings( {
+				[ hiddenInserterItemsKey ]: [],
+			} );
+			expect( getItemIds() ).toContain( 'core/test-block-a/foo' );
+
+			unregisterBlockVariation( 'core/test-block-a', 'foo' );
 		} );
 	} );
 
