@@ -48,7 +48,11 @@ async function getUnmatchedEntries( source: string, target: string ) {
 	try {
 		targetEntries = await readdir( target );
 	} catch ( error ) {
-		if ( ( error as NodeJS.ErrnoException ).code === 'ENOENT' ) {
+		if (
+			error instanceof Error &&
+			'code' in error &&
+			error.code === 'ENOENT'
+		) {
 			return [];
 		}
 
