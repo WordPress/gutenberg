@@ -1340,38 +1340,48 @@ test.describe( 'Block Notes', () => {
 			await expect( reactionPill ).toBeEnabled();
 		} );
 
-		test( 'the add-reaction trigger is revealed on hover and focus', async ( {
+		test( 'the add-reaction trigger stays visible below the note content', async ( {
 			page,
 			blockNoteUtils,
 		} ) => {
 			await blockNoteUtils.insertBlockWithNote( {
-				content: 'Testing the hover trigger',
-				note: 'Test comment for the hover trigger',
+				content: 'Testing the add-reaction trigger',
+				note: 'Test comment for the add-reaction trigger',
 			} );
 
 			const trigger = page.getByRole( 'button', {
 				name: 'Add reaction',
 			} );
-			// The reply composer shares the note class, so match only notes
-			// that carry a reaction trigger.
-			const note = page
-				.locator( '.editor-collab-sidebar-panel__note' )
-				.filter( { has: trigger } );
+			const menu = page.getByRole( 'menu', { name: 'Add reaction' } );
+			const pill = page.getByRole( 'button', {
+				name: 'Thumbs up, 1 reaction',
+			} );
+			const expectTriggerBelowContent = async () => {
+				const contentBox = await page
+					.locator( '.editor-collab-sidebar-panel__note-content' )
+					.boundingBox();
+				const triggerBox = await trigger.boundingBox();
+				expect( triggerBox.y ).toBeGreaterThanOrEqual(
+					contentBox.y + contentBox.height
+				);
+			};
 
-			// Park the pointer outside the sidebar: adding the note leaves it
-			// over the thread, which would hold the trigger open.
+			// A screen reader's reading cursor can land on it without moving
+			// focus, so it must never be hidden while it is reachable.
 			await page.mouse.move( 0, 0 );
-			await expect( trigger ).toHaveCSS( 'opacity', '0' );
-
-			await note.hover();
 			await expect( trigger ).toHaveCSS( 'opacity', '1' );
+			await expectTriggerBelowContent();
 
-			// Keyboard reaches it too: the reveal hangs off the trigger, not
-			// the thread, which stays focused for as long as it is selected.
-			await page.mouse.move( 0, 0 );
-			await expect( trigger ).toHaveCSS( 'opacity', '0' );
+			// The trigger keeps focus when the first reaction lands.
 			await trigger.focus();
-			await expect( trigger ).toHaveCSS( 'opacity', '1' );
+			await page.keyboard.press( 'Enter' );
+			await expect(
+				menu.getByRole( 'menuitemcheckbox' ).first()
+			).toBeFocused();
+			await page.keyboard.press( 'Enter' );
+			await expect( pill ).toBeVisible();
+			await expect( trigger ).toBeFocused();
+			await expectTriggerBelowContent();
 		} );
 	} );
 

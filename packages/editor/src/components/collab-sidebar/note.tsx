@@ -272,10 +272,18 @@ export function Note( {
 		>
 			<div className="editor-collab-sidebar-panel__note-body">
 				{ body }
+				{ isOverflowing && 'edit' !== actionState && (
+					<UIButton
+						className="editor-collab-sidebar-panel__show-more-button"
+						variant="unstyled"
+						size="small"
+						onClick={ () => setIsExpanded( ! isExpanded ) }
+					>
+						{ ! isExpanded ? __( 'Show more' ) : __( 'Show less' ) }
+					</UIButton>
+				) }
 				<NoteReactions
 					noteId={ note.id }
-					// Not while editing: the trigger floats over the form's
-					// text field.
 					canReact={
 						isSelected &&
 						actionState !== 'edit' &&
@@ -296,16 +304,6 @@ export function Note( {
 				>
 					{ deleteConfirmMessage }
 				</ConfirmDialog>
-			) }
-			{ isOverflowing && 'edit' !== actionState && (
-				<UIButton
-					className="editor-collab-sidebar-panel__show-more-button"
-					variant="unstyled"
-					size="small"
-					onClick={ () => setIsExpanded( ! isExpanded ) }
-				>
-					{ ! isExpanded ? __( 'Show more' ) : __( 'Show less' ) }
-				</UIButton>
 			) }
 		</NoteCard>
 	);
