@@ -22,7 +22,7 @@ async function activateThemeWithRetry(
 			return;
 		} catch ( error ) {
 			const isTransient = /socket hang up|ECONNRESET/i.test(
-				( error as Error )?.message ?? ''
+				error instanceof Error ? error.message : ''
 			);
 			if ( ! isTransient || attempt === maxAttempts ) {
 				throw error;
