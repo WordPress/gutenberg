@@ -76,35 +76,139 @@ class Media_Processing_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @covers ::gutenberg_rest_get_attachment_filesize
+	 * Ensures the media endpoint returns the attachment's original file name and file size.
 	 */
-	public function test_rest_get_attachment_filesize() {
-		$attachment_id = self::factory()->attachment->create_object(
-			self::$image_file,
-			0,
-			array(
-				'post_mime_type' => 'image/jpeg',
-				'post_excerpt'   => 'A sample caption',
-			)
-		);
+	public function test_get_item_returns_filename_and_filesize() {
+		$attachment_id = $this->create_attachment_with_filesize_meta( null );
 
-		$this->assertSame( wp_filesize( self::$image_file ), gutenberg_rest_get_attachment_filesize( array( 'id' => $attachment_id ) ) );
+		$data = $this->get_media_item( $attachment_id );
+
+		$this->assertSame( 'canola.jpg', $data['filename'] );
+		$this->assertSame( wp_filesize( self::$image_file ), $data['filesize'] );
 	}
 
 	/**
-	 * @covers ::gutenberg_rest_get_attachment_filename
+	 * Ensures numeric `filesize` metadata values are returned as an integer.
+	 *
+	 * @ticket 89138
+	 *
+	 * @dataProvider data_numeric_filesize_meta
+	 *
+	 * @param mixed $stored_filesize   Stored `filesize` metadata value.
+	 * @param int   $expected_filesize Expected file size.
 	 */
-	public function test_rest_get_attachment_filename() {
+	public function test_get_item_casts_numeric_filesize_meta( $stored_filesize, int $expected_filesize ) {
+		$attachment_id = $this->create_attachment_with_filesize_meta( $stored_filesize );
+
+		$this->assertSame( $expected_filesize, $this->get_media_item( $attachment_id )['filesize'] );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array<string, array{ 0: mixed, 1: int }>
+	 */
+	public function data_numeric_filesize_meta(): array {
+		return array(
+			'integer'             => array( 123456, 123456 ),
+			'integer string'      => array( '123456', 123456 ),
+			'float string'        => array( '123.4', 123 ),
+			'scientific notation' => array( '1e3', 1000 ),
+			'float'               => array( 123.0, 123 ),
+		);
+	}
+
+	/**
+	 * Ensures invalid `filesize` metadata values fall back to the size of the file on disk
+	 * instead of causing a fatal error.
+	 *
+	 * @ticket 89138
+	 *
+	 * @dataProvider data_invalid_filesize_meta
+	 *
+	 * @param mixed $stored_filesize Stored `filesize` metadata value.
+	 */
+	public function test_get_item_ignores_invalid_filesize_meta( $stored_filesize ) {
+		$attachment_id = $this->create_attachment_with_filesize_meta( $stored_filesize );
+
+		$this->assertSame( wp_filesize( self::$image_file ), $this->get_media_item( $attachment_id )['filesize'] );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array<string, array{ 0: mixed }>
+	 */
+	public function data_invalid_filesize_meta(): array {
+		return array(
+			'non-numeric string'      => array( 'unknown' ),
+			'empty string'            => array( '' ),
+			'string with unit'        => array( '12 KB' ),
+			'boolean'                 => array( true ),
+			'array'                   => array( array( 123 ) ),
+			'zero'                    => array( 0 ),
+			'zero string'             => array( '0' ),
+			'negative integer'        => array( -5 ),
+			'negative integer string' => array( '-5' ),
+		);
+	}
+
+	/**
+	 * Ensures an attachment with invalid `filesize` metadata does not break the media collection endpoint.
+	 *
+	 * @ticket 89138
+	 */
+	public function test_get_items_with_invalid_filesize_meta() {
+		$attachment_id = $this->create_attachment_with_filesize_meta( 'unknown' );
+
+		$request  = new WP_REST_Request( 'GET', '/wp/v2/media' );
+		$response = rest_get_server()->dispatch( $request );
+		$data     = $response->get_data();
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( $attachment_id, $data[0]['id'] );
+		$this->assertSame( wp_filesize( self::$image_file ), $data[0]['filesize'] );
+	}
+
+	/**
+	 * Creates an image attachment, optionally storing the given `filesize` metadata value for it.
+	 *
+	 * @param mixed $filesize Value to store as `filesize` metadata, or null to store none.
+	 * @return int Attachment ID.
+	 */
+	private function create_attachment_with_filesize_meta( $filesize ): int {
 		$attachment_id = self::factory()->attachment->create_object(
 			self::$image_file,
 			0,
 			array(
 				'post_mime_type' => 'image/jpeg',
-				'post_excerpt'   => 'A sample caption',
+				'post_status'    => 'inherit',
 			)
 		);
 
-		$this->assertSame( 'canola.jpg', gutenberg_rest_get_attachment_filename( array( 'id' => $attachment_id ) ) );
+		if ( null !== $filesize ) {
+			$meta             = wp_get_attachment_metadata( $attachment_id );
+			$meta             = is_array( $meta ) ? $meta : array();
+			$meta['filesize'] = $filesize;
+			wp_update_attachment_metadata( $attachment_id, $meta );
+		}
+
+		return $attachment_id;
+	}
+
+	/**
+	 * Requests a single attachment from the media endpoint.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return array Response data.
+	 */
+	private function get_media_item( int $attachment_id ): array {
+		$request  = new WP_REST_Request( 'GET', '/wp/v2/media/' . $attachment_id );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+
+		return $response->get_data();
 	}
 
 	/**
