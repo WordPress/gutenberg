@@ -5,10 +5,14 @@ import { isUnmodifiedDefaultBlock } from '@wordpress/blocks';
 
 // Ruleset to add space for the typewriter effect. When typing in the last
 // block, there needs to be room to scroll up.
-const CSS =
-	':root :where(.editor-styles-wrapper)::after {content: ""; display: block; height: 40vh;}';
+const getCSS = ( space: string ) =>
+	`:root :where(.editor-styles-wrapper)::after {content: ""; display: block; height: ${ space };}`;
 
-export function usePaddingAppender( enabled?: boolean ) {
+/**
+ * @param enabled Whether clicking below the last block appends a block.
+ * @param space   CSS height of the space below the last block.
+ */
+export function usePaddingAppender( enabled?: boolean, space = '40vh' ) {
 	const registry = useRegistry();
 	const effect = useRefEffect< HTMLElement >(
 		( node ) => {
@@ -71,5 +75,5 @@ export function usePaddingAppender( enabled?: boolean ) {
 		},
 		[ registry ]
 	);
-	return enabled ? ( [ effect, CSS ] as const ) : ( [] as const );
+	return enabled ? ( [ effect, getCSS( space ) ] as const ) : ( [] as const );
 }

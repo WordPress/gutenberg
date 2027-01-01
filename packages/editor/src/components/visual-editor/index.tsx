@@ -431,6 +431,10 @@ function VisualEditor( {
 
 	const isNavigationPreview = postType === NAVIGATION_POST_TYPE && isPreview;
 
+	// A canvas sized by the resizable wrapper (device previews, resizable post
+	// types) cannot also take its height from its content.
+	const fitContent = !! iframeProps?.fitContent && ! enableResizing;
+
 	const [ paddingAppenderRef, paddingStyle ] = usePaddingAppender(
 		! isPreview && renderingMode === 'post-only' && ! isDesignPostType
 	);
@@ -542,6 +546,7 @@ function VisualEditor( {
 					// Horizontal padding leaves room for the resize handles
 					// that appear on the left/right of a resizable canvas.
 					'has-horizontal-padding': enableResizing,
+					'is-fit-content': fitContent,
 				}
 			) }
 		>
@@ -561,6 +566,7 @@ function VisualEditor( {
 					height="100%"
 					iframeProps={ {
 						...iframeProps,
+						fitContent,
 						style: iframeProps?.style,
 					} }
 				>
