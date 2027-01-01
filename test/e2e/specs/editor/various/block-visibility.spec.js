@@ -12,14 +12,11 @@ test.describe( 'Block Visibility', () => {
 	} );
 
 	test.afterEach( async ( { page } ) => {
-		// Re-enable all blocks.
+		// Show all blocks and variations again.
 		await page.evaluate( () => {
-			const blockTypes = window.wp.data
-				.select( 'core/blocks' )
-				.getBlockTypes();
 			window.wp.data
-				.dispatch( 'core/edit-post' )
-				.showBlockTypes( blockTypes );
+				.dispatch( 'core/preferences' )
+				.set( 'core', 'hiddenBlockTypes', [] );
 		} );
 	} );
 
@@ -230,6 +227,15 @@ test.describe( 'Block Visibility', () => {
 		await manager.getByRole( 'checkbox', { name: 'YouTube' } ).uncheck();
 		await expect( page.getByText( '2 blocks are hidden.' ) ).toBeVisible();
 		await closeButton.click();
+
+		// All block types are still allowed.
+		expect(
+			await page.evaluate(
+				() =>
+					window.wp.data.select( 'core/block-editor' ).getSettings()
+						.allowedBlockTypes
+			)
+		).toBe( true );
 
 		const inserterButton = page.getByRole( 'button', {
 			name: 'Block Inserter',

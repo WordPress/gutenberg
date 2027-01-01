@@ -213,9 +213,9 @@ export function getPreference(
 }
 
 /**
- * Returns an array of blocks that are hidden.
+ * Returns an array of blocks and block variations that are hidden.
  *
- * @return {Array} A list of the hidden block types
+ * @return {Array} A list of the hidden block types, and of the hidden variations as `blockName/variationName`
  */
 export const getHiddenBlockTypes = createRegistrySelector( ( select ) => () => {
 	return (

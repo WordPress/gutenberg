@@ -41,6 +41,10 @@ export interface BlockManagerCategoryProps {
 	selectedBlockTypes: BlockType[];
 	onChange: ( selectedBlockTypes: BlockType[] ) => void;
 	getVariations: ( blockType: BlockType ) => BlockVariation[];
+	/**
+	 * Whether the block itself matches the search, not only its variations.
+	 */
+	isMatchingBlock: ( blockType: BlockType ) => boolean;
 	hiddenVariations: string[];
 	onChangeHiddenVariations?: ( hiddenVariations: string[] ) => void;
 	search: string;

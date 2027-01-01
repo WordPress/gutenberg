@@ -81,11 +81,11 @@ _Returns_
 
 ### getHiddenBlockTypes
 
-Returns an array of blocks that are hidden.
+Returns an array of blocks and block variations that are hidden.
 
 _Returns_
 
-- `Array`: A list of the hidden block types
+- `Array`: A list of the hidden block types, and of the hidden variations as `blockName/variationName`
 
 ### getMetaBoxesPerLocation
 

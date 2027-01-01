@@ -76,12 +76,21 @@ describe( 'BlockManager variations', () => {
 			title: 'Navigation',
 			variations: [ { name: 'next', title: 'Next', isDefault: true } ],
 		} );
+		registerBlockType( 'test/file', {
+			...settings,
+			title: 'File',
+			// Like the File block, the default variation has no title.
+			variations: [
+				{ name: 'default', isDefault: true },
+			] as unknown as BlockType[ 'variations' ],
+		} );
 	} );
 
 	afterAll( () => {
 		unregisterBlockType( 'test/embed' );
 		unregisterBlockType( 'test/plain' );
 		unregisterBlockType( 'test/navigation' );
+		unregisterBlockType( 'test/file' );
 	} );
 
 	it( 'does not list variations unless they can be changed', () => {
@@ -102,6 +111,75 @@ describe( 'BlockManager variations', () => {
 		expect( screen.getAllByRole( 'checkbox' ) ).toHaveLength( 5 );
 		expect( checkbox( 'YouTube' ) ).toBeChecked();
 		expect( checkbox( 'Spotify' ) ).toBeChecked();
+	} );
+
+	it( 'does not list a default variation without a title', () => {
+		render(
+			<BlockManager
+				blockTypes={ [ getBlockType( 'test/file' ) as BlockType ] }
+				selectedBlockTypes={ [] }
+				onChange={ vi.fn() }
+				onChangeHiddenVariations={ vi.fn() }
+			/>
+		);
+
+		expect( checkbox( 'File' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'unchecks a block that has nothing left in the inserter', () => {
+		const navigation = getBlockType( 'test/navigation' ) as BlockType;
+		render(
+			<BlockManager
+				blockTypes={ [ navigation ] }
+				selectedBlockTypes={ [ navigation ] }
+				onChange={ vi.fn() }
+				hiddenVariations={ [ 'test/navigation/next' ] }
+				onChangeHiddenVariations={ vi.fn() }
+			/>
+		);
+
+		expect( checkbox( 'Navigation' ) ).not.toBeChecked();
+		expect( checkbox( 'Navigation' ) ).not.toBePartiallyChecked();
+		expect( checkbox( 'Media' ) ).not.toBePartiallyChecked();
+	} );
+
+	it( 'only changes matching variations from the category while searching', async () => {
+		const onChange = vi.fn();
+		render(
+			<Test
+				hidden={ [ 'test/embed/spotify' ] }
+				onChangeHiddenVariations={ onChange }
+			/>
+		);
+		await userEvent.type( screen.getByRole( 'searchbox' ), 'video' );
+		expect( checkbox( 'Media' ) ).toBeChecked();
+
+		await userEvent.click( checkbox( 'Media' ) );
+		expect( onChange ).toHaveBeenLastCalledWith( [
+			'test/embed/spotify',
+			'test/embed/youtube',
+		] );
+		expect( checkbox( 'Embed' ) ).toBePartiallyChecked();
+
+		await userEvent.click( checkbox( 'Media' ) );
+		expect( onChange ).toHaveBeenLastCalledWith( [ 'test/embed/spotify' ] );
+	} );
+
+	it( 'only shows matching variations of a hidden block from the category', async () => {
+		const onChange = vi.fn();
+		render(
+			<Test
+				isBlockSelected={ false }
+				onChangeHiddenVariations={ onChange }
+			/>
+		);
+		await userEvent.type( screen.getByRole( 'searchbox' ), 'video' );
+
+		await userEvent.click( checkbox( 'Media' ) );
+
+		expect( onChange ).toHaveBeenLastCalledWith( [ 'test/embed/spotify' ] );
+		expect( checkbox( 'YouTube' ) ).toBeChecked();
 	} );
 
 	it( 'lists a default variation that is named differently from the block', async () => {

@@ -3,7 +3,7 @@ import { useInstanceId } from '@wordpress/compose';
 import { CheckboxControl as WCCheckboxControl } from '@wordpress/components';
 import type { BlockType, BlockVariation } from '@wordpress/blocks';
 import BlockTypesChecklist from './checklist';
-import { getVariationId } from './utils';
+import { getVariationId, isMatchingVariation } from './utils';
 import type { BlockManagerCategoryProps } from './types';
 
 function BlockManagerCategory( {
@@ -12,6 +12,7 @@ function BlockManagerCategory( {
 	selectedBlockTypes,
 	onChange,
 	getVariations,
+	isMatchingBlock,
 	hiddenVariations,
 	onChangeHiddenVariations,
 	search,
@@ -111,51 +112,111 @@ function BlockManagerCategory( {
 		]
 	);
 
-	const toggleAllVisible = useCallback(
-		( nextIsChecked: boolean ) => {
-			if ( nextIsChecked ) {
-				onChange( [
-					...selectedBlockTypes,
-					...blockTypes.filter(
-						( blockType ) =>
-							! selectedBlockTypes.find(
-								( { name } ) => name === blockType.name
-							)
-					),
-				] );
-				showAllVariations( blockTypes );
-			} else {
-				onChange(
-					selectedBlockTypes.filter(
-						( selectedBlockType ) =>
-							! blockTypes.find(
-								( { name } ) => name === selectedBlockType.name
-							)
-					)
-				);
-			}
-		},
-		[ blockTypes, selectedBlockTypes, onChange, showAllVariations ]
-	);
-
 	if ( ! blockTypes.length ) {
 		return null;
 	}
 
-	const checkedBlockNames = blockTypes
-		.map( ( { name } ) => name )
-		.filter( ( type ) =>
-			( selectedBlockTypes ?? [] ).some(
-				( selectedBlockType ) => selectedBlockType.name === type
-			)
+	const isSelected = ( { name }: BlockType ) =>
+		( selectedBlockTypes ?? [] ).some(
+			( selectedBlockType ) => selectedBlockType.name === name
 		);
+	const isVariationVisible = (
+		blockType: BlockType,
+		variation: BlockVariation
+	) =>
+		isSelected( blockType ) &&
+		! hiddenVariations.includes( getVariationId( blockType, variation ) );
+
+	const checkedBlockNames = blockTypes
+		.filter( ( blockType ) => {
+			const variations = getVariations( blockType );
+			return (
+				isSelected( blockType ) &&
+				// With a default variation, the inserter doesn't list the block
+				// itself, so nothing is left once all variations are hidden.
+				( ! variations.some( ( { isDefault } ) => isDefault ) ||
+					variations.some( ( variation ) =>
+						isVariationVisible( blockType, variation )
+					) )
+			);
+		} )
+		.map( ( { name } ) => name );
+
+	// Some blocks are only listed because their variations match the search. The
+	// category then stands for those variations, not for the whole block.
+	const matchingBlockTypes = blockTypes.filter( isMatchingBlock );
+	const matchingVariations = blockTypes
+		.filter( ( blockType ) => ! isMatchingBlock( blockType ) )
+		.flatMap( ( blockType ) =>
+			getVariations( blockType )
+				.filter( ( variation ) =>
+					isMatchingVariation( variation, search )
+				)
+				.map( ( variation ) => ( {
+					id: getVariationId( blockType, variation ),
+					isVisible: isVariationVisible( blockType, variation ),
+				} ) )
+		);
+
+	const toggleAllVisible = ( nextIsChecked: boolean ) => {
+		const matchingIds = matchingVariations.map( ( { id } ) => id );
+		if ( ! nextIsChecked ) {
+			onChange(
+				selectedBlockTypes.filter(
+					( { name } ) =>
+						! matchingBlockTypes.some(
+							( blockType ) => blockType.name === name
+						)
+				)
+			);
+			if ( matchingIds.length ) {
+				onChangeHiddenVariations?.( [
+					...new Set( [ ...hiddenVariations, ...matchingIds ] ),
+				] );
+			}
+			return;
+		}
+
+		const blockTypesToShow = blockTypes.filter(
+			( blockType ) => ! isSelected( blockType )
+		);
+		onChange( [ ...selectedBlockTypes, ...blockTypesToShow ] );
+
+		const idsToShow = [
+			...getHiddenVariations( matchingBlockTypes ),
+			...matchingIds,
+		];
+		// Don't show the other variations of blocks that were hidden.
+		const idsToHide = blockTypesToShow
+			.filter( ( blockType ) => ! isMatchingBlock( blockType ) )
+			.flatMap( ( blockType ) =>
+				getVariations( blockType ).map( ( variation ) =>
+					getVariationId( blockType, variation )
+				)
+			);
+		if ( idsToShow.length ) {
+			onChangeHiddenVariations?.(
+				[ ...new Set( [ ...hiddenVariations, ...idsToHide ] ) ].filter(
+					( id ) => ! idsToShow.includes( id )
+				)
+			);
+		}
+	};
 
 	const titleId = 'block-editor-block-manager__category-title-' + instanceId;
 
 	const isAllChecked =
-		checkedBlockNames.length === blockTypes.length &&
-		getHiddenVariations( blockTypes ).length === 0;
-	const isIndeterminate = ! isAllChecked && checkedBlockNames.length > 0;
+		matchingBlockTypes.every( ( { name } ) =>
+			checkedBlockNames.includes( name )
+		) &&
+		getHiddenVariations( matchingBlockTypes ).length === 0 &&
+		matchingVariations.every( ( { isVisible } ) => isVisible );
+	const isIndeterminate =
+		! isAllChecked &&
+		( matchingBlockTypes.some( ( { name } ) =>
+			checkedBlockNames.includes( name )
+		) ||
+			matchingVariations.some( ( { isVisible } ) => isVisible ) );
 
 	return (
 		<div

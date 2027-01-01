@@ -31,6 +31,11 @@ function BlockTypesChecklistItem( {
 	const isVariationChecked = ( variation: ( typeof variations )[ number ] ) =>
 		isChecked &&
 		! hiddenVariations.includes( getVariationId( blockType, variation ) );
+	const variationsLabel = sprintf(
+		/* translators: %s: block title. */
+		__( '%s variations' ),
+		blockType.title
+	);
 	const isAllChecked = isChecked && variations.every( isVariationChecked );
 
 	return (
@@ -49,18 +54,17 @@ function BlockTypesChecklistItem( {
 					className="block-editor-block-manager__variations-toggle"
 					size="small"
 					icon={ isExpanded ? chevronUp : chevronDown }
-					label={ sprintf(
-						/* translators: %s: block title. */
-						__( '%s variations' ),
-						blockType.title
-					) }
+					label={ variationsLabel }
 					aria-expanded={ isExpanded }
 					onClick={ () => setIsExpanded( ! isExpanded ) }
 				/>
 			) }
 			<BlockIcon icon={ blockType.icon } />
 			{ ( isExpanded || hasMatches ) && (
-				<ul className="block-editor-block-manager__variations">
+				<ul
+					className="block-editor-block-manager__variations"
+					aria-label={ variationsLabel }
+				>
 					{ ( hasMatches ? matchingVariations : variations ).map(
 						( variation ) => (
 							<li
