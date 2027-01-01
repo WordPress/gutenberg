@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Any block type that provides the `pattern/overrides` context now hosts synced pattern editing, not only `core/block` ([#80182](https://github.com/WordPress/gutenberg/pull/80182)).
+
 ### Enhancements
 
 -   Add a `showBlockBoundaries` setting that displays outlines around blocks in the editor canvas ([#69388](https://github.com/WordPress/gutenberg/pull/69388)).

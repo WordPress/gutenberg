@@ -1,4 +1,5 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import { store as blocksStore } from '@wordpress/blocks';
 import type { BlockBindingsSource } from '@wordpress/blocks';
 import type {
 	BindingDispatch,
@@ -8,8 +9,6 @@ import type {
 	PatternOverrideBindingEntry,
 	PatternOverridesContext,
 } from './types';
-
-const CONTENT = 'content';
 
 export default {
 	name: 'core/pattern-overrides',
@@ -60,7 +59,7 @@ export default {
 		clientId: string;
 		bindings: Record< string, PatternOverrideBindingEntry >;
 	} ) {
-		const { getBlockAttributes, getBlockParentsByBlockName, getBlocks } =
+		const { getBlockAttributes, getBlockName, getBlockParents, getBlocks } =
 			select( blockEditorStore );
 		const currentBlockAttributes = getBlockAttributes( clientId ) as
 			PatternBlockAttributes | undefined;
@@ -69,10 +68,15 @@ export default {
 			return;
 		}
 
-		const [ patternClientId ] = getBlockParentsByBlockName(
-			clientId,
-			'core/block',
-			true
+		// The closest provider owns the overrides. Its context mapping also tells us
+		// which attribute stores them.
+		const { getBlockType } = select( blocksStore );
+		// Parents always exist, so each one has a name.
+		const patternClientId = getBlockParents( clientId, true ).find(
+			( parentId ) =>
+				getBlockType( getBlockName( parentId )! )?.providesContext?.[
+					'pattern/overrides'
+				]
 		);
 
 		// Extract the updated attributes from the source bindings.
@@ -101,12 +105,16 @@ export default {
 			syncBlocksWithSameName( getBlocks() as PatternBlock[] );
 			return;
 		}
+		// The search above only matches a block type with this mapping.
+		const contentAttribute = getBlockType(
+			getBlockName( patternClientId )!
+		)!.providesContext![ 'pattern/overrides' ];
 		const currentBindingValue = getBlockAttributes( patternClientId )?.[
-			CONTENT
+			contentAttribute
 		] as Record< string, Record< string, unknown > > | undefined;
 
 		dispatch( blockEditorStore ).updateBlockAttributes( patternClientId, {
-			[ CONTENT ]: {
+			[ contentAttribute ]: {
 				...currentBindingValue,
 				[ blockName ]: {
 					...currentBindingValue?.[ blockName ],
