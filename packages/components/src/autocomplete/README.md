@@ -101,7 +101,7 @@ The string prefix that should trigger the completer. For example, Gutenberg's bl
 
 #### getOptionLabel
 
-A function that returns the label for a given option. A label may be a string or a mixed array of strings, elements, and components. The function receives the current search term as its second argument, which can be used to highlight it in the label with the `TextHighlight` component.
+A function that returns the label for a given option. A label may be a string or a mixed array of strings, elements, and components. The function receives the current search term as its second argument, which can be used to highlight it in the label with the `TextHighlight` component. Wrap `TextHighlight` in an element, such as `<span>`, to keep the spaces around the highlighted text.
 
 -   Type: `Function`
 -   Required: Yes

@@ -83,6 +83,29 @@ describe( 'TextHighlight', () => {
 			expect( highlightedEls ).toHaveLength( 0 );
 		} );
 
+		it.each( [
+			[ 'Citación', 'citacion', [ 'Citación' ] ],
+			[ 'Citacion', 'citación', [ 'Citacion' ] ],
+			[ 'Cafe\u0301 Cafe', 'cafe', [ 'Cafe\u0301', 'Cafe' ] ],
+			[ 'Æther', 'aeth', [ 'Æth' ] ],
+			[ 'Æther', 'e', [ 'Æ', 'e' ] ],
+			[ '😀 Été', 'ete', [ 'Été' ] ],
+			[ 'C++ (beta)', '+ (', [ '+ (' ] ],
+			[ 'Two words', '   ', [] ],
+		] )(
+			'should highlight matches in "%s" for "%s"',
+			( text, highlight, expected ) => {
+				const { container } = render(
+					<TextHighlight text={ text } highlight={ highlight } />
+				);
+
+				expect( container ).toHaveTextContent( text );
+				expect(
+					getMarks( container ).map( ( mark ) => mark.textContent )
+				).toEqual( expected );
+			}
+		);
+
 		it( 'should keep text that looks like markup as is', () => {
 			const { container } = render(
 				<TextHighlight

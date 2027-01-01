@@ -204,6 +204,25 @@ describe( 'AutocompleterUI', () => {
 } );
 
 describe( 'getDefaultUseItems', () => {
+	it( 'passes the search term to getOptionLabel', async () => {
+		const completer = {
+			name: 'fruit',
+			triggerPrefix: '~',
+			options: [ 'Apple' ],
+			getOptionLabel: ( option: string, filterValue: string ) =>
+				`${ option } (${ filterValue })`,
+		};
+		const { result } = renderHook( () =>
+			getDefaultUseItems( completer )( 'app' )
+		);
+
+		await waitFor( () =>
+			expect(
+				result.current[ 0 ].map( ( option ) => option.label )
+			).toEqual( [ 'Apple (app)' ] )
+		);
+	} );
+
 	it.each( [ false, true ] )(
 		'ignores stale query results when isDebounced is %s',
 		async ( isDebounced ) => {

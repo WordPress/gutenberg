@@ -58,6 +58,8 @@ function InserterListItem( {
 		]
 	);
 
+	const isHighlighted = !! highlight.trim();
+
 	const isSynced =
 		( isReusableBlock( item ) && item.syncStatus !== 'unsynced' ) ||
 		isTemplatePart( item );
@@ -135,15 +137,22 @@ function InserterListItem( {
 						<span
 							className={ clsx(
 								'block-editor-block-types-list__item-title',
-								{ 'has-highlight': !! highlight }
+								{ 'has-highlight': isHighlighted }
 							) }
 						>
-							<Truncate numberOfLines={ 3 }>
-								<TextHighlight
-									text={ item.title ?? '' }
-									highlight={ highlight }
-								/>
-							</Truncate>
+							{ /* `Truncate` only works with plain text. */ }
+							{ isHighlighted ? (
+								<span className="block-editor-block-types-list__item-title-highlight">
+									<TextHighlight
+										text={ item.title ?? '' }
+										highlight={ highlight }
+									/>
+								</span>
+							) : (
+								<Truncate numberOfLines={ 3 }>
+									{ item.title }
+								</Truncate>
+							) }
 						</span>
 					</InserterListboxItem>
 				</div>

@@ -120,3 +120,11 @@
 		background-color: transparent;
 	}
 }
+
+// Limits the title to three lines, like `Truncate` does without a highlight.
+.block-editor-block-types-list__item-title-highlight {
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	display: -webkit-box;
+	overflow: hidden;
+}
