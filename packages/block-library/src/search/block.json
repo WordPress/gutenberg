@@ -44,7 +44,7 @@
 	},
 	"supports": {
 		"anchor": true,
-		"align": [ "left", "center", "right" ],
+		"align": [ "left", "center", "right", "wide", "full" ],
 		"background": {
 			"gradient": true,
 			"__experimentalSkipSerialization": true
