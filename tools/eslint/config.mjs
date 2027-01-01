@@ -150,7 +150,8 @@ const typeScriptOnlyFiles = typeScriptWorkspaces.map( ( dir ) =>
 		: `${ dir }/**/*.${ JS_EXT }`
 );
 // What npm publishes from each package: `files`, `bin`, and `main`. A public
-// package without `files` publishes everything.
+// package without `files` publishes everything. Negated `files` entries stay
+// negated, so that what they exclude is not treated as published.
 const publishedPackagePaths = typeScriptPackages.flatMap( ( dir ) => {
 	const {
 		private: isPrivate,
@@ -159,12 +160,14 @@ const publishedPackagePaths = typeScriptPackages.flatMap( ( dir ) => {
 		main,
 	} = require( join( rootDir, dir, 'package.json' ) );
 	return [
-		...files.filter( ( entry ) => ! entry.startsWith( '!' ) ),
+		...files,
+		// npm always publishes these, so they go after the negated entries.
 		...( typeof bin === 'string' ? [ bin ] : Object.values( bin ) ),
 		...( main ? [ main ] : [] ),
 	].flatMap( ( entry ) => {
-		const path = posix.join( dir, entry );
-		return [ path, `${ path }/**` ];
+		const negation = entry.startsWith( '!' ) ? '!' : '';
+		const path = posix.join( dir, entry.slice( negation.length ) );
+		return [ `${ negation }${ path }`, `${ negation }${ path }/**` ];
 	} );
 } );
 

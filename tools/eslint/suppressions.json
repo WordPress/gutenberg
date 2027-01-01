@@ -2417,6 +2417,71 @@
 			"count": 1
 		}
 	},
+	"packages/wp-build/lib/test/browserslist.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/build-concurrency.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/compile-inline-style-fallbacks.test.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/compile-inline-style.test.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/copy-files.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/externals.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/package-utils.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/php-generator.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/source-files.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/style-dependencies.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/style-injection.browser.test.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/style-injection.jsdom.test.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/wp-build/lib/test/translator-comments-plugin.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
 	"routes/connectors-home/ai-plugin-callout.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
