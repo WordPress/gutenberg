@@ -12,6 +12,7 @@
 -   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. When there isn't enough room before the block, the parent selector stays at the block's start ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
 -   Show a notice when cutting with the keyboard does nothing because the selection includes a block that can't be removed ([#89027](https://github.com/WordPress/gutenberg/pull/89027)).
 -   Position: Add a "Stick to" top or bottom choice for Sticky blocks, and an optional Position offset control for them, on each viewport ([#79879](https://github.com/WordPress/gutenberg/pull/79879)).
+-   Background image control: Add a height field next to the width, so a fixed size can be set by either dimension or both ([#89242](https://github.com/WordPress/gutenberg/pull/89242)).
 
 ### Bug Fixes
 
