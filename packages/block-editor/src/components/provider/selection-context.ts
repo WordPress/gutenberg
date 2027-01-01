@@ -1,5 +1,6 @@
 import { createContext } from '@wordpress/element';
-import type { EditHistory, SelectionContextValue } from './types';
+import type { SelectionContextValue } from './types';
+import { noopSelectionReconciler } from './selection-reconciler';
 
 const noop = () => {};
 
@@ -10,12 +11,12 @@ const noop = () => {};
  *                   Using a getter instead of a value avoids re-rendering the entire
  *                   block editor tree on every keystroke.
  * - `onChangeSelection`: Callback to report selection changes with external IDs back to the entity.
- * - `editHistory`: Where the selection was before and after each edit an inner block controller
- *                  sent out, keyed by the blocks value, so that an undo or a redo can bring the
- *                  selection back to the copy that was edited.
+ * - `reconciler`: Restores a recorded selection for the whole canvas, once every inner
+ *                 block controller has synced. It is kept out of the block-editor store,
+ *                 since a change to the blocks state would end a typing run in the history.
  */
 export const SelectionContext = createContext< SelectionContextValue >( {
 	getSelection: () => undefined,
 	onChangeSelection: noop,
-	editHistory: new WeakMap() as EditHistory,
+	reconciler: noopSelectionReconciler,
 } );
