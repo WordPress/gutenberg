@@ -119,6 +119,9 @@ jobs:
               run: npm run lint:skills
 
             - name: Test agent skill tools
+              # PowerShell drops the bare `--`, leaving npm to read `--project`
+              # as one of its own flags and fail with EUNKNOWNCONFIG.
+              shell: bash
               run: npm run test:unit:vitest -- --project=node tools/agents/test
 
             - name: Lint Styles
