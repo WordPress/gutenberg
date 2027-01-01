@@ -3,6 +3,7 @@ import {
 	createBlock,
 	createBlocksFromInnerBlocksTemplate,
 	getBlockType,
+	privateApis as blocksPrivateApis,
 } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
 import type {
@@ -10,6 +11,9 @@ import type {
 	GroupBlockAttributes,
 	MediaTextBlockAttributes,
 } from './types';
+import { unlock } from '../lock-unlock';
+
+const { isBlockAllowedInParent } = unlock( blocksPrivateApis );
 
 const MAXIMUM_SELECTED_BLOCKS = 6;
 const COLUMN_VERTICAL_ALIGNMENTS = [ 'top', 'center', 'bottom' ];
@@ -308,7 +312,10 @@ const transforms = {
 
 				return (
 					selectedBlocksLength &&
-					selectedBlocksLength <= MAXIMUM_SELECTED_BLOCKS
+					selectedBlocksLength <= MAXIMUM_SELECTED_BLOCKS &&
+					blocks.every( ( { name } ) =>
+						isBlockAllowedInParent( name, 'core/column' )
+					)
 				);
 			},
 		},
