@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'iframed masonry block', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -30,7 +30,7 @@ test.describe( 'iframed masonry block', () => {
 		const masonryBox = await masonry.boundingBox();
 
 		// Expect Masonry to set a non-zero height.
-		expect( masonryBox.height ).toBeGreaterThan( 0 );
+		expect( masonryBox?.height ).toBeGreaterThan( 0 );
 
 		// Expect Masonry to absolute position items.
 		await expect( masonry.locator( '.grid-item' ).first() ).toHaveCSS(

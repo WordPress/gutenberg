@@ -2869,32 +2869,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/plugins/iframed-block.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/plugins/iframed-enqueue-block-editor-settings.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/plugins/iframed-equeue-block-assets.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/plugins/iframed-inline-styles.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/plugins/iframed-masonry-block.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/plugins/iframed-multiple-block-stylesheets.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
