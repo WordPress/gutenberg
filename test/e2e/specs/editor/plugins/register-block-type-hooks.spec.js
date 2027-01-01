@@ -17,10 +17,10 @@ test.describe( 'Register block type hooks', () => {
 	test( 'has a custom category for Paragraph block', async ( { page } ) => {
 		await page.getByRole( 'button', { name: 'Block Inserter' } ).click();
 
-		expect(
+		await expect(
 			page.locator(
 				'role=listbox[name="Widgets"i] >> role=option[name="Paragraph"i]'
 			)
-		).toBeDefined();
+		).toBeVisible();
 	} );
 } );

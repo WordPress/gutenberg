@@ -6,6 +6,10 @@
 
 -   Remove the `url-loader` dependency from the default webpack configuration ([#88214](https://github.com/WordPress/gutenberg/pull/88214)).
 
+### Internal
+
+-   Declare `@wordpress/eslint-plugin`'s ESLint plugin peer dependencies in `dependencies` ([#89033](https://github.com/WordPress/gutenberg/pull/89033)).
+
 ## 38.0.0 (2026-12-16)
 
 ### Breaking Changes
