@@ -1,8 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { openPostSummary, setPublishDate } = require( './post-summary/utils' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { openPostSummary, setPublishDate } from './post-summary/utils';
 
 test.describe( 'Post visibility', () => {
-	[ 'large', 'small' ].forEach( ( viewport ) => {
+	( [ 'large', 'small' ] as const ).forEach( ( viewport ) => {
 		test( `can be changed when the viewport is ${ viewport }`, async ( {
 			page,
 			admin,

@@ -1,5 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { openPostSummary, setPublishDate } = require( './post-summary/utils' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { openPostSummary, setPublishDate } from './post-summary/utils';
 
 // Set browser to a timezone that's different to `timezone`.
 test.use( {
@@ -12,7 +12,7 @@ const TIMEZONES = [ 'Pacific/Honolulu', 'UTC', 'Australia/Sydney' ];
 
 TIMEZONES.forEach( ( timezone ) => {
 	test.describe( `Datepicker: ${ timezone }`, () => {
-		let originalTimezone;
+		let originalTimezone: string;
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			originalTimezone = ( await requestUtils.getSiteSettings() )

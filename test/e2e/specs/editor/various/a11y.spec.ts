@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.use( {
 	// Make the viewport tall enough so that some tabs panels within the
@@ -168,7 +169,7 @@ test.describe( 'a11y (@firefox, @webkit)', () => {
 			preferencesModal.locator( 'role=tabpanel[name="General"i]' )
 		).toBeVisible();
 
-		async function clickAndFocusTab( tab ) {
+		async function clickAndFocusTab( tab: Locator ) {
 			// Some browsers, e.g. Safari, don't set focus after a click. We need
 			// to ensure focus is set to start tabbing from a predictable place
 			// in the UI. This isn't part of the user flow we want to test.

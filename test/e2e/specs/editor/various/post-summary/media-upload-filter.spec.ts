@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 /*
  * Plugins extend the media picker through the `editor.MediaUpload` filter and
@@ -43,9 +44,9 @@ test.describe( 'Featured image media upload filter', () => {
  * Opens the picker and checks that the media modal is the featured-image
  * frame, then closes it.
  *
- * @param {import('@playwright/test').Page} page Playwright page.
+ * @param page Playwright page.
  */
-async function expectFeaturedImageFrame( page ) {
+async function expectFeaturedImageFrame( page: Page ) {
 	await page.getByRole( 'button', { name: 'Set featured image' } ).click();
 	const modal = page.locator( '.media-modal' );
 	await expect( modal.locator( '.media-frame-title' ) ).toHaveText(

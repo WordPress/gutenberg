@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'adding inline tokens', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -83,7 +83,7 @@ test.describe( 'adding inline tokens', () => {
 		const { source_url: src } = await requestUtils.uploadMedia(
 			'./assets/10x10_e2e_test_image_z9T8jK.png'
 		);
-		const image = ( width ) =>
+		const image = ( width: number ) =>
 			`<img loading="lazy" data-id="1" class="wp-image-1" style="width: ${ width }px;" src="${ src }" alt="">`;
 		await editor.insertBlock( {
 			name: 'core/paragraph',
@@ -128,7 +128,7 @@ test.describe( 'adding inline tokens', () => {
 		);
 		// Two images of different widths, so the popover shows which one is
 		// selected.
-		const image = ( width ) =>
+		const image = ( width: number ) =>
 			`<img class="wp-image-1" style="width: ${ width }px;" src="${ src }" alt="">`;
 		await editor.insertBlock( {
 			name: 'core/paragraph',

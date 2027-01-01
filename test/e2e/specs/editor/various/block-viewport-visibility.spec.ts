@@ -34,7 +34,7 @@ test.describe( 'Block viewport visibility', () => {
 
 		const canvasWidth = await editor.canvas
 			.locator( 'body' )
-			.evaluate( ( body ) => body.ownerDocument.defaultView.innerWidth );
+			.evaluate( ( body ) => body.ownerDocument.defaultView!.innerWidth );
 		expect( canvasWidth ).toBeGreaterThan( 480 );
 		expect( canvasWidth ).toBeLessThanOrEqual( 782 );
 		expect( await page.evaluate( () => window.innerWidth ) ).toBe( 1000 );

@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Post publish panel', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -71,7 +71,11 @@ test.describe( 'Post publish panel', () => {
 			.getByRole( 'textbox', { name: 'Add title' } )
 			.fill( 'Test Post' );
 		await page
-			.getByRole( 'region', 'Editor top bar' )
+			.getByRole(
+				'region',
+				// @ts-expect-error Bug: `getByRole()` takes `{ name }`, so the region's name is not checked.
+				'Editor top bar'
+			)
 			.getByRole( 'button', { name: 'Publish', exact: true } )
 			.click();
 
@@ -107,7 +111,11 @@ test.describe( 'Post publish panel', () => {
 			.getByRole( 'textbox', { name: 'Add title' } )
 			.fill( 'Test Post' );
 		await page
-			.getByRole( 'region', 'Editor top bar' )
+			.getByRole(
+				'region',
+				// @ts-expect-error Bug: `getByRole()` takes `{ name }`, so the region's name is not checked.
+				'Editor top bar'
+			)
 			.getByRole( 'button', { name: 'Publish', exact: true } )
 			.click();
 		await pageUtils.pressKeys( 'shift+Tab' );

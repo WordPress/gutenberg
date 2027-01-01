@@ -1,8 +1,7 @@
-const path = require( 'path' );
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const {
-	skipIfClientSideMediaInactive,
-} = require( './client-side-media-utils' );
+import path from 'path';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor, PageUtils } from '@wordpress/e2e-test-utils-playwright';
+import { skipIfClientSideMediaInactive } from './client-side-media-utils';
 
 const IMAGES = [
 	path.join( __dirname, '../../../assets/10x10_e2e_test_image_z9T8jK.png' ),
@@ -13,12 +12,15 @@ const IMAGES = [
  * Drops both images at once on the Cover block's placeholder, which does not
  * set `multiple` and so takes a single file (see gutenberg#82041).
  *
- * @param {Object} editor    Editor utils.
- * @param {Object} pageUtils Page utils.
+ * @param editor    Editor utils.
+ * @param pageUtils Page utils.
  *
- * @return {Promise<Object>} Locator for the Cover block.
+ * @return Locator for the Cover block.
  */
-async function dropTwoImagesOnCoverPlaceholder( editor, pageUtils ) {
+async function dropTwoImagesOnCoverPlaceholder(
+	editor: Editor,
+	pageUtils: PageUtils
+) {
 	await editor.insertBlock( { name: 'core/cover' } );
 
 	const coverBlock = editor.canvas.getByRole( 'document', {

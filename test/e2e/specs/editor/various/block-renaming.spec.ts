@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Block Renaming', () => {
 	test.beforeEach( async ( { admin, page } ) => {
@@ -65,7 +65,6 @@ test.describe( 'Block Renaming', () => {
 
 			const saveButton = renameModal.getByRole( 'button', {
 				name: 'Save',
-				type: 'submit',
 			} );
 
 			await expect( saveButton ).toBeDisabled();
