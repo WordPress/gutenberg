@@ -41,6 +41,7 @@ import { page } from '@wordpress/icons';
 import { createBlock, getBlockSupport } from '@wordpress/blocks';
 import { useInstanceId } from '@wordpress/compose';
 import useNavigationMenu from '../use-navigation-menu';
+import isSlugReferenceEnabled from '../is-slug-reference-enabled';
 import Placeholder from './placeholder';
 import ResponsiveWrapper from './responsive-wrapper';
 import NavigationInnerBlocks from './inner-blocks';
@@ -293,6 +294,13 @@ function Navigation( {
 	} = attributes;
 
 	const ref = attributes.ref;
+	// Without the Navigation Menu slugs experiment a `slug` is ignored, as it
+	// was before slugs existed, so the block behaves exactly as it did then.
+	const slug = isSlugReferenceEnabled() ? attributes.slug : undefined;
+	// A `slug` reference is resolved on the server. The editor cannot
+	// resolve one yet, so this only stops it writing to a block whose
+	// reference it cannot read.
+	const hasNavigationMenuReference = !! ( ref || slug );
 	useLayoutCustomProperties( {
 		clientId,
 		layout: attributes.layout,
@@ -548,7 +556,7 @@ function Navigation( {
 	const navigationFallbackId = useSelect(
 		( select ) => {
 			if (
-				ref ||
+				hasNavigationMenuReference ||
 				hasUnsavedBlocks ||
 				canUserCreateNavigationMenus === undefined
 			) {
@@ -571,15 +579,24 @@ function Navigation( {
 			// published menus ordered by date, newest first.
 			return navigationMenus?.[ 0 ]?.id ?? null;
 		},
-		[ ref, hasUnsavedBlocks, canUserCreateNavigationMenus, navigationMenus ]
+		[
+			hasNavigationMenuReference,
+			hasUnsavedBlocks,
+			canUserCreateNavigationMenus,
+			navigationMenus,
+		]
 	);
 
 	useEffect( () => {
 		// If:
-		// - there is an existing menu, OR
+		// - the block already references a menu, by ref or by slug, OR
 		// - there are existing (uncontrolled) inner blocks
 		// ...then don't request a fallback menu.
-		if ( ref || hasUnsavedBlocks || ! navigationFallbackId ) {
+		if (
+			hasNavigationMenuReference ||
+			hasUnsavedBlocks ||
+			! navigationFallbackId
+		) {
 			return;
 		}
 
@@ -592,7 +609,7 @@ function Navigation( {
 		__unstableMarkNextChangeAsNotPersistent();
 		setRef( navigationFallbackId );
 	}, [
-		ref,
+		hasNavigationMenuReference,
 		setRef,
 		hasUnsavedBlocks,
 		navigationFallbackId,
@@ -656,7 +673,7 @@ function Navigation( {
 		}
 
 		// Set vertical orientation and always-open submenus for new blocks.
-		if ( ! hasSetOverlayDefault.current && ! ref ) {
+		if ( ! hasSetOverlayDefault.current && ! hasNavigationMenuReference ) {
 			hasSetOverlayDefault.current = true;
 			setAttributes( {
 				submenuVisibility: 'always',
@@ -673,10 +690,10 @@ function Navigation( {
 		}
 	}, [
 		attributes.layout,
+		hasNavigationMenuReference,
 		isWithinOverlay,
 		name,
 		overlayMenu,
-		ref,
 		setAttributes,
 	] );
 
