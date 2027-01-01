@@ -10,6 +10,7 @@ import {
 	withColors,
 	ContrastChecker,
 	getColorClassName,
+	getDimensionsClassesAndStyles,
 	Warning,
 	__experimentalColorGradientSettingsDropdown as ColorGradientSettingsDropdown,
 	__experimentalUseMultipleOriginColorsAndGradients as useMultipleOriginColorsAndGradients,
@@ -718,6 +719,9 @@ function Navigation( {
 				string | undefined,
 			backgroundColor: ( ! backgroundColor?.slug &&
 				backgroundColor?.color ) as string | undefined,
+			...getDimensionsClassesAndStyles( {
+				style: { dimensions: attributes.style?.dimensions },
+			} ).style,
 		},
 	} );
 
