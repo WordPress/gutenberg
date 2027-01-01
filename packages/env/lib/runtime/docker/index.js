@@ -24,7 +24,11 @@ const {
 	resetDatabase,
 	setupWordPressDirectories,
 } = require( './wordpress' );
-const { readWordPressVersion, canAccessWPORG } = require( '../../wordpress' );
+const {
+	readWordPressVersion,
+	canAccessWPORG,
+	getWordPressVersionStatus,
+} = require( '../../wordpress' );
 const { didCacheChange, setCache } = require( '../../cache' );
 const md5 = require( '../../md5' );
 const retry = require( '../../retry' );
@@ -34,6 +38,30 @@ const retry = require( '../../retry' );
  */
 
 const CONFIG_CACHE_KEY = 'config_checksum';
+
+/**
+ * Warns when WordPress.org reports that a version of WordPress being used is
+ * outdated or insecure, so projects that pin a version know to update it.
+ *
+ * @param {string[]} wpVersions The versions of WordPress being used.
+ * @param {Object}   spinner    A CLI spinner which indicates progress.
+ */
+async function warnAboutWordPressVersions( wpVersions, spinner ) {
+	for ( const version of new Set( wpVersions ) ) {
+		const status = await getWordPressVersionStatus( version );
+		if ( status === 'insecure' ) {
+			spinner.warn(
+				`WordPress ${ version } is insecure: a newer release fixes known security issues. Consider updating the "core" option.`
+			);
+			spinner.start();
+		} else if ( status === 'outdated' ) {
+			spinner.warn(
+				`WordPress ${ version } is outdated: a newer release is available. Consider updating the "core" option.`
+			);
+			spinner.start();
+		}
+	}
+}
 
 /**
  * Docker runtime implementation for wp-env.
@@ -233,6 +261,7 @@ class DockerRuntime {
 				wpVersionMap.tests = wpVersions[ 1 ];
 			}
 			await downloadWPPHPUnit( fullConfig, wpVersionMap, spinner, debug );
+			await warnAboutWordPressVersions( wpVersions, spinner );
 		}
 
 		spinner.text = 'Starting WordPress.';

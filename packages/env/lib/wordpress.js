@@ -59,6 +59,41 @@ async function canAccessWPORG() {
 }
 
 /**
+ * Requests the stable-check endpoint on WordPress.org, which maps each
+ * WordPress release to its status: `latest`, `outdated` or `insecure`.
+ *
+ * @return {Promise<Object<string, string>>} The status of each release, keyed by version.
+ */
+let CACHED_WP_VERSIONS;
+async function getWordPressVersions() {
+	// Avoid extra network requests.
+	if ( CACHED_WP_VERSIONS ) {
+		return CACHED_WP_VERSIONS;
+	}
+
+	for ( let attempt = 0; ; attempt++ ) {
+		try {
+			const response = await fetch(
+				'https://api.wordpress.org/core/stable-check/1.0/'
+			);
+			if ( ! response.ok ) {
+				await response.body?.cancel();
+				throw new Error(
+					`WordPress version request failed: HTTP ${ response.status }`
+				);
+			}
+			CACHED_WP_VERSIONS = await response.json();
+			return CACHED_WP_VERSIONS;
+		} catch ( error ) {
+			if ( attempt > 0 ) {
+				throw error;
+			}
+			await new Promise( ( resolve ) => setTimeout( resolve, 1000 ) );
+		}
+	}
+}
+
+/**
  * Returns the latest stable version of WordPress by requesting the stable-check
  * endpoint on WordPress.org.
  *
@@ -91,28 +126,7 @@ async function getLatestWordPressVersion( options ) {
 		return latestVersion;
 	}
 
-	let versions;
-	for ( let attempt = 0; ; attempt++ ) {
-		try {
-			const response = await fetch(
-				'https://api.wordpress.org/core/stable-check/1.0/'
-			);
-			if ( ! response.ok ) {
-				await response.body?.cancel();
-				throw new Error(
-					`WordPress version request failed: HTTP ${ response.status }`
-				);
-			}
-			versions = await response.json();
-			break;
-		} catch ( error ) {
-			if ( attempt > 0 ) {
-				throw error;
-			}
-			await new Promise( ( resolve ) => setTimeout( resolve, 1000 ) );
-		}
-	}
-
+	const versions = await getWordPressVersions();
 	for ( const [ version, status ] of Object.entries( versions ) ) {
 		if ( status === 'latest' ) {
 			CACHED_WP_VERSION = version;
@@ -122,8 +136,30 @@ async function getLatestWordPressVersion( options ) {
 	}
 }
 
+/**
+ * Returns the status WordPress.org gives a release: `latest`, `outdated` or
+ * `insecure`. The status is only informative, so this never throws: when
+ * WordPress.org cannot be reached, or does not know the version (such as a
+ * beta), it returns undefined.
+ *
+ * @param {string} version The version of WordPress, like "6.0.1".
+ * @return {Promise<string|undefined>} The status of the release, if known.
+ */
+async function getWordPressVersionStatus( version ) {
+	if ( ! ( await canAccessWPORG() ) ) {
+		return undefined;
+	}
+	try {
+		const versions = await getWordPressVersions();
+		return versions[ version ];
+	} catch {
+		return undefined;
+	}
+}
+
 module.exports = {
 	readWordPressVersion,
 	canAccessWPORG,
 	getLatestWordPressVersion,
+	getWordPressVersionStatus,
 };
