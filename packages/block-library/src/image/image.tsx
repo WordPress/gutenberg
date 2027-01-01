@@ -3,6 +3,7 @@ import {
 	ExternalLink,
 	FocalPointPicker,
 	ResizableBox,
+	SelectControl as WCSelectControl,
 	Spinner as WCSpinner,
 	TextareaControl as WCTextareaControl,
 	TextControl,
@@ -925,6 +926,32 @@ export default function Image( {
 			/>
 		) );
 
+	const animationControl = isSingleSelected && (
+		<ToolsPanelItem
+			label={ __( 'Animation' ) }
+			isShownByDefault
+			hasValue={ () => attributes.animation !== '' }
+			onDeselect={ () => setAttributes( { animation: '' } ) }
+		>
+			<WCSelectControl
+				label={ __( 'Animation' ) }
+				value={ attributes.animation || '' }
+				options={ [
+					{ label: __( 'None' ), value: '' },
+					{
+						label: __( 'Fade in' ),
+						value: 'fade-in',
+					},
+				] }
+				onChange={ ( value ) => {
+					setAttributes( { animation: value } );
+				} }
+			/>
+		</ToolsPanelItem>
+	);
+
+	const showAnimation = ! viewport && !! animationControl;
+
 	const resetSettings = () => {
 		setAttributes( {
 			lightbox: undefined,
@@ -1282,7 +1309,7 @@ export default function Image( {
 					</ToolsPanelItem>
 				) }
 			</InspectorControls>
-			{ ( showResolution || showCaptionPosition ) && (
+			{ ( showResolution || showAnimation || showCaptionPosition ) && (
 				<InspectorControls
 					group={ viewport ? 'style-state' : 'default' }
 				>
@@ -1296,6 +1323,7 @@ export default function Image( {
 						}
 						dropdownMenuProps={ dropdownMenuProps }
 					>
+						{ showAnimation && animationControl }
 						{ showResolution && (
 							<ResolutionTool
 								value={ sizeSlug }
