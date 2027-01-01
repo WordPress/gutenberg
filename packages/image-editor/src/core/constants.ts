@@ -56,10 +56,30 @@ export const MAX_VIEW_SCALE = 8;
 export const PIXEL_SNAP_DISPLAY_SCALE = 1;
 
 /**
- * Wheel zoom sensitivity. A deltaY of 100 changes zoom by 0.25.
+ * Wheel zoom sensitivity: a deltaY multiplies the zoom by
+ * `exp( -deltaY * speed )`, so 100 changes it by about 28% at any zoom.
  * This could be made configurable as a prop to the ImageEditorCanvas component.
  */
 export const DEFAULT_WHEEL_ZOOM_SPEED = 0.0025;
+
+/**
+ * Trackpad pinch sensitivity. Chromium reports a pinch as a wheel event with
+ * Ctrl pressed and a deltaY of `-100 * ln( scale )`, so this speed makes the
+ * image grow by as much as the fingers spread.
+ */
+export const PINCH_WHEEL_ZOOM_SPEED = 0.01;
+
+/**
+ * Treat a Ctrl-modified pixel scroll as a pinch if its first delta is smaller
+ * than this threshold. Later updates can be larger when the browser merges them.
+ */
+export const MAX_PINCH_WHEEL_DELTA = 40;
+
+/**
+ * Pixels per line for a wheel event that scrolls in lines, as Firefox can
+ * report a mouse wheel.
+ */
+export const WHEEL_LINE_HEIGHT_PX = 16;
 
 /** Fine step for keyboard-driven editor movement, in normalized coordinates. */
 export const DEFAULT_KEYBOARD_STEP = 0.01;

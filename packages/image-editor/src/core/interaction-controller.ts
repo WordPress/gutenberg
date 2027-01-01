@@ -2,6 +2,9 @@ import type { InternalImageEditorState, NormalizedPoint, Size } from './types';
 import {
 	DEFAULT_KEYBOARD_STEP,
 	DEFAULT_WHEEL_ZOOM_SPEED,
+	MAX_PINCH_WHEEL_DELTA,
+	PINCH_WHEEL_ZOOM_SPEED,
+	WHEEL_LINE_HEIGHT_PX,
 	KEYBOARD_SHIFT_STEP_MULTIPLIER,
 	MIN_ZOOM,
 	MAX_ZOOM,
@@ -93,7 +96,10 @@ export interface InteractionControllerOptions {
 	minZoom?: number;
 	/** Maximum zoom level. Defaults to MAX_ZOOM. Read lazily. */
 	maxZoom?: number;
-	/** Zoom speed multiplier for wheel events. Defaults to 0.0025. Read lazily. */
+	/**
+	 * Zoom speed multiplier for wheel events. Defaults to 0.0025. Read lazily.
+	 * Trackpad pinches ignore it and follow the fingers.
+	 */
 	zoomSpeed?: number;
 	/**
 	 * Pan step size in normalized coords for keyboard events.
@@ -194,8 +200,11 @@ export class InteractionController {
 	/** Timer for wheel gesture debounce. */
 	private wheelGestureTimer: ReturnType< typeof setTimeout > | undefined;
 
-	/** Whether a wheel gesture is currently active. */
-	private wheelGestureActive = false;
+	/**
+	 * Input behind the current wheel gesture. `ctrl-scroll` is a mouse wheel
+	 * turned with Ctrl pressed, kept apart from a pinch.
+	 */
+	private wheelGesture: 'scroll' | 'ctrl-scroll' | 'pinch' | undefined;
 
 	/** Current requestAnimationFrame ID. */
 	private rafId = 0;
@@ -311,9 +320,9 @@ export class InteractionController {
 
 		// End a pending wheel gesture now, so its debounce timer cannot
 		// fire mid-drag and end the drag's gesture along with it.
-		if ( this.wheelGestureActive ) {
+		if ( this.wheelGesture ) {
 			clearTimeout( this.wheelGestureTimer );
-			this.wheelGestureActive = false;
+			this.wheelGesture = undefined;
 			this.options.onGestureEnd?.();
 		}
 
@@ -406,23 +415,41 @@ export class InteractionController {
 			return;
 		}
 
+		const deltaY =
+			e.deltaMode === e.DOM_DELTA_LINE
+				? e.deltaY * WHEEL_LINE_HEIGHT_PX
+				: e.deltaY;
+
 		// Debounced gesture boundaries for wheel zoom.
 		// Start on first wheel event, end after 300ms of no events.
-		if ( ! this.wheelGestureActive ) {
-			this.wheelGestureActive = true;
+		const canPinch = e.deltaMode === e.DOM_DELTA_PIXEL && e.ctrlKey;
+		const isNewGesture = ! this.wheelGesture;
+		if ( ! canPinch ) {
+			this.wheelGesture = 'scroll';
+		} else if ( isNewGesture || this.wheelGesture === 'scroll' ) {
+			// Only check the first delta with Ctrl pressed. Merged pinch updates can exceed the threshold.
+			this.wheelGesture =
+				Math.abs( deltaY ) < MAX_PINCH_WHEEL_DELTA
+					? 'pinch'
+					: 'ctrl-scroll';
+		}
+		if ( isNewGesture ) {
 			this.options.onGestureStart?.();
 		}
 		clearTimeout( this.wheelGestureTimer );
 		this.wheelGestureTimer = setTimeout( () => {
-			this.wheelGestureActive = false;
+			this.wheelGesture = undefined;
 			this.options.onGestureEnd?.();
 		}, DOUBLE_TAP_TIME );
 
 		const s = this.options.getState();
-		const delta = -e.deltaY * this.zoomSpeed;
+		const speed =
+			this.wheelGesture === 'pinch'
+				? PINCH_WHEEL_ZOOM_SPEED
+				: this.zoomSpeed;
 		const newZoom = Math.min(
 			this.maxZoom,
-			Math.max( this.minZoom, s.zoom + delta )
+			Math.max( this.minZoom, s.zoom * Math.exp( -deltaY * speed ) )
 		);
 
 		if ( newZoom === s.zoom ) {
@@ -988,10 +1015,10 @@ export class InteractionController {
 		this.lastTap = null;
 		// Reset the gesture bookkeeping too. The timers above are cancelled
 		// rather than run, so these flags would otherwise stay set: a stale
-		// `wheelGestureActive` suppresses the next wheel gesture's start,
+		// `wheelGesture` suppresses the next wheel gesture's start,
 		// and `setStatus` dedupes against `isDragging` / `isZooming`, so a
 		// stale value swallows the next real change.
-		this.wheelGestureActive = false;
+		this.wheelGesture = undefined;
 		this.isDragging = false;
 		this.isZooming = false;
 	}

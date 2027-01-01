@@ -38,6 +38,9 @@ function createWheelEvent(
 ): WheelEvent {
 	return {
 		preventDefault: vi.fn(),
+		DOM_DELTA_PIXEL: 0,
+		DOM_DELTA_LINE: 1,
+		deltaMode: 0,
 		deltaY: -100,
 		clientX: 0,
 		clientY: 0,

@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Use the design system focus ring for the crop area and crop handles in the image editor canvas ([#85545](https://github.com/WordPress/gutenberg/pull/85545)).
+-   Zoom by the same proportion per scroll at every zoom level, and make a trackpad pinch follow the fingers ([#89153](https://github.com/WordPress/gutenberg/pull/89153)).
 
 ### Internal
 
