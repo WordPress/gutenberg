@@ -464,6 +464,22 @@ describe( 'useNavigationMenus', () => {
 			expect( result.isNavigationMenuMissing ).toBe( false );
 		} );
 
+		it( 'resolves a slug renamed but not yet saved to its menu', () => {
+			// Renaming a slug from the block edits the menu record and the
+			// block together, and both are saved later.
+			resolveEditableMenus();
+			registry
+				.dispatch( coreStore )
+				.editEntityRecord( 'postType', 'wp_navigation', headerMenu.id, {
+					slug: 'main',
+				} );
+
+			expect( getMenuBySlug( 'main' ).resolvedMenuId ).toBe(
+				headerMenu.id
+			);
+			expect( getMenuBySlug( 'header' ).resolvedMenuId ).toBeUndefined();
+		} );
+
 		it( 'prefers the slug over the ref when both are given', () => {
 			resolveEditableMenus();
 

@@ -49,6 +49,7 @@ import ResponsiveWrapper from './responsive-wrapper';
 import NavigationInnerBlocks from './inner-blocks';
 import ReadOnlyNavigationInnerBlocks from './read-only-inner-blocks';
 import NavigationMenuNameControl from './navigation-menu-name-control';
+import NavigationMenuDetailsControl from './navigation-menu-details-control';
 import getPermissionNotice from './get-permission-notice';
 import UnsavedInnerBlocks from './unsaved-inner-blocks';
 import NavigationMenuDeleteControl from './navigation-menu-delete-control';
@@ -1073,6 +1074,17 @@ function Navigation( {
 
 	const accessibleDescriptionId = `${ clientId }-desc`;
 	const isHiddenByDefault = 'always' === overlayMenu;
+	const navigationMenuDeleteControl = canUserDeleteNavigationMenu && (
+		<NavigationMenuDeleteControl
+			onDelete={ () => {
+				replaceInnerBlocks( clientId, [] );
+				showNavigationMenuStatusNotice(
+					__( 'Navigation Menu successfully deleted.' )
+				);
+			} }
+		/>
+	);
+
 	const isManageMenusButtonDisabled =
 		! hasManagePermissions || ! hasResolvedNavigationMenus;
 
@@ -1230,20 +1242,28 @@ function Navigation( {
 						) }
 					{ blockEditingMode === 'default' && isEntityAvailable && (
 						<InspectorControls group="advanced">
-							{ canUserUpdateNavigationMenu && (
-								<NavigationMenuNameControl />
-							) }
-							{ canUserDeleteNavigationMenu && (
-								<NavigationMenuDeleteControl
-									onDelete={ () => {
-										replaceInnerBlocks( clientId, [] );
-										showNavigationMenuStatusNotice(
-											__(
-												'Navigation Menu successfully deleted.'
-											)
-										);
-									} }
-								/>
+							{ canUserUpdateNavigationMenu &&
+							isSlugReferenceEnabled() ? (
+								<NavigationMenuDetailsControl
+									navigationMenus={ navigationMenus }
+									onSlugChange={
+										slug
+											? ( newSlug ) =>
+													setAttributes( {
+														slug: newSlug,
+													} )
+											: undefined
+									}
+								>
+									{ navigationMenuDeleteControl }
+								</NavigationMenuDetailsControl>
+							) : (
+								<>
+									{ canUserUpdateNavigationMenu && (
+										<NavigationMenuNameControl />
+									) }
+									{ navigationMenuDeleteControl }
+								</>
 							) }
 							<ManageMenusButton
 								disabled={ isManageMenusButtonDisabled }

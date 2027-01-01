@@ -17,7 +17,8 @@ const POPOVER_PROPS = {
 export default function ScreenNavigationMoreMenu(
 	props: ScreenNavigationMoreMenuProps
 ) {
-	const { onDelete, onSave, onDuplicate, menuTitle, menuId } = props;
+	const { onDelete, onSave, onDuplicate, menuTitle, menuId, menuSlug } =
+		props;
 
 	const [ renameModalOpen, setRenameModalOpen ] = useState( false );
 	const [ deleteConfirmDialogOpen, setDeleteConfirmDialogOpen ] =
@@ -91,7 +92,9 @@ export default function ScreenNavigationMoreMenu(
 			{ renameModalOpen && (
 				<RenameModal
 					onClose={ closeModals }
+					menuId={ menuId }
 					menuTitle={ menuTitle }
+					menuSlug={ menuSlug }
 					onSave={ onSave }
 				/>
 			) }

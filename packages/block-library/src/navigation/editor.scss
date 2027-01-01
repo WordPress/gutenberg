@@ -560,6 +560,23 @@ body.editor-styles-wrapper .wp-block-navigation__responsive-container.is-menu-op
 	}
 }
 
+// The menu's name and slug, which are edited in the rename modal.
+.wp-block-navigation-menu-details {
+	margin-bottom: $grid-unit-20;
+}
+
+.wp-block-navigation-menu-details__actions {
+	> .components-button {
+		flex: 1;
+		justify-content: center;
+	}
+
+	.wp-block-navigation-delete-menu-button {
+		width: auto;
+		margin-bottom: 0;
+	}
+}
+
 .wp-block-navigation-delete-menu-button {
 	width: 100%;
 	justify-content: center;
