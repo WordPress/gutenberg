@@ -13,14 +13,14 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { setupSkills } from '../setup-skills.mjs';
+import { setupSkills } from '../setup-skills.mts';
 
 const execFileAsync = promisify( execFile );
 const setupScriptSource = path.join(
 	path.dirname( fileURLToPath( import.meta.url ) ),
-	'../setup-skills.mjs'
+	'../setup-skills.mts'
 );
-const temporaryRoots = [];
+const temporaryRoots: string[] = [];
 
 afterEach( async () => {
 	for ( const root of temporaryRoots.splice( 0 ) ) {
@@ -45,11 +45,11 @@ async function createRepository( skillNames = [ 'testing' ] ) {
 	return repositoryRoot;
 }
 
-function getSetupScript( repositoryRoot ) {
-	return path.join( repositoryRoot, 'tools/agents/setup-skills.mjs' );
+function getSetupScript( repositoryRoot: string ) {
+	return path.join( repositoryRoot, 'tools/agents/setup-skills.mts' );
 }
 
-async function createSkill( repositoryRoot, skillName ) {
+async function createSkill( repositoryRoot: string, skillName: string ) {
 	const skillDirectory = path.join(
 		repositoryRoot,
 		'.agents/skills',
@@ -63,7 +63,10 @@ async function createSkill( repositoryRoot, skillName ) {
 	);
 }
 
-async function createFloatingSkill( repositoryRoot, skillName ) {
+async function createFloatingSkill(
+	repositoryRoot: string,
+	skillName: string
+) {
 	const skillDirectory = path.join(
 		repositoryRoot,
 		'.claude/skills',
@@ -173,7 +176,7 @@ describe( 'setupSkills', () => {
 
 	test( 'replaces the generated directory when the skill catalog changes', async () => {
 		const repositoryRoot = await createRepository();
-		const confirmedEntries = [];
+		const confirmedEntries: string[] = [];
 
 		await setupSkills( { repositoryRoot } );
 		await rm( path.join( repositoryRoot, '.agents/skills/testing' ), {

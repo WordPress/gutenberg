@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
-import { validateSkill, validateSkills } from '../validate-skills.mjs';
+import { validateSkill, validateSkills } from '../validate-skills.mts';
 
 const VALID_SOURCE = `---
 name: testing
@@ -12,7 +12,7 @@ description: Use when writing tests.
 # Testing
 `;
 
-function messagesFor( source, directoryName = 'testing' ) {
+function messagesFor( source: string, directoryName = 'testing' ) {
 	return validateSkill( { directoryName, source } );
 }
 
@@ -235,7 +235,7 @@ description: |
 } );
 
 describe( 'validateSkills', () => {
-	const temporaryRoots = [];
+	const temporaryRoots: string[] = [];
 
 	afterEach( async () => {
 		for ( const root of temporaryRoots.splice( 0 ) ) {
@@ -243,7 +243,7 @@ describe( 'validateSkills', () => {
 		}
 	} );
 
-	async function createRepository( files ) {
+	async function createRepository( files: Record< string, string > ) {
 		const repositoryRoot = await realpath(
 			await mkdtemp( path.join( os.tmpdir(), 'gutenberg-skill-lint-' ) )
 		);

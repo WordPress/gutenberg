@@ -9,16 +9,20 @@ const TARGET_SKILLS_DIRECTORY = '.claude/skills';
 /**
  * Generates Claude Code's repository skill directory.
  *
- * @param {Object}   options                Setup options.
- * @param {string}   options.repositoryRoot Repository root directory.
- * @param {Function} [options.confirm]      Confirms removing unmatched skill entries.
- * @param {boolean}  [options.ifSafe]       Replaces skills only without unmatched entries.
- * @return {Promise<boolean>} Whether the skill directory was generated.
+ * @param options                Setup options.
+ * @param options.repositoryRoot Repository root directory.
+ * @param options.confirm        Confirms removing unmatched skill entries.
+ * @param options.ifSafe         Replaces skills only without unmatched entries.
+ * @return Whether the skill directory was generated.
  */
 export async function setupSkills( {
 	repositoryRoot,
 	confirm = () => true,
 	ifSafe = false,
+}: {
+	repositoryRoot: string;
+	confirm?: ( unmatchedEntries: string[] ) => boolean | Promise< boolean >;
+	ifSafe?: boolean;
 } ) {
 	const target = path.join( repositoryRoot, TARGET_SKILLS_DIRECTORY );
 	const source = path.join( repositoryRoot, SOURCE_SKILLS_DIRECTORY );
@@ -37,14 +41,18 @@ export async function setupSkills( {
 	await cp( source, target, { recursive: true } );
 	return true;
 }
-async function getUnmatchedEntries( source, target ) {
+async function getUnmatchedEntries( source: string, target: string ) {
 	const sourceEntries = await readdir( source );
 	let targetEntries;
 
 	try {
 		targetEntries = await readdir( target );
 	} catch ( error ) {
-		if ( error.code === 'ENOENT' ) {
+		if (
+			error instanceof Error &&
+			'code' in error &&
+			error.code === 'ENOENT'
+		) {
 			return [];
 		}
 
@@ -57,7 +65,7 @@ async function getUnmatchedEntries( source, target ) {
 		.sort();
 }
 
-async function confirmReplacement( unmatchedEntries ) {
+async function confirmReplacement( unmatchedEntries: string[] ) {
 	if ( ! process.stdin.isTTY ) {
 		throw new Error(
 			`Cannot replace ${ TARGET_SKILLS_DIRECTORY } non-interactively because it contains unmatched entries: ${ unmatchedEntries.join(
