@@ -1,6 +1,9 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< {
+	siteEditorStyleVariations: SiteEditorStyleVariations;
+} >( {
 	siteEditorStyleVariations: async ( { page }, use ) => {
 		await use( new SiteEditorStyleVariations( { page } ) );
 	},
@@ -252,7 +255,9 @@ test.describe( 'Global styles variations', () => {
 } );
 
 class SiteEditorStyleVariations {
-	constructor( { page } ) {
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 	}
 

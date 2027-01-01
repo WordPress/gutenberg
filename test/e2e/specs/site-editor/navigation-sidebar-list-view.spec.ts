@@ -1,4 +1,11 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+
+const test = base.extend< { linkControl: LinkControl } >( {
+	linkControl: async ( { page }, use ) => {
+		await use( new LinkControl( { page } ) );
+	},
+} );
 
 test.describe( 'Navigation sidebar - list view editing', () => {
 	const navMenuFixture = {
@@ -28,12 +35,6 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			requestUtils.deleteAllPages(),
 			requestUtils.activateTheme( 'twentytwentyone' ),
 		] );
-	} );
-
-	test.use( {
-		linkControl: async ( { page }, use ) => {
-			await use( new LinkControl( { page } ) );
-		},
 	} );
 
 	test( 'can use appender in site editor sidebar list view', async ( {
@@ -569,7 +570,9 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 } );
 
 class LinkControl {
-	constructor( { page } ) {
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 	}
 
@@ -579,7 +582,7 @@ class LinkControl {
 		} );
 	}
 
-	async useLinkControlSearch( searchTerm ) {
+	async useLinkControlSearch( searchTerm: string ) {
 		await expect( this.getLinkControlSearch() ).toBeFocused();
 
 		await this.page.keyboard.type( searchTerm, { delay: 50 } );
