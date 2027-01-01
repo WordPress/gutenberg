@@ -1,5 +1,14 @@
+import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
-import { useMemo, useState, useContext } from '@wordpress/element';
+import {
+	useCallback,
+	useContext,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { useRegistry } from '@wordpress/data';
 import { closeSmall, chevronDown } from '@wordpress/icons';
 import { useViewportMatch } from '@wordpress/compose';
@@ -8,11 +17,10 @@ import {
 	Button,
 	Checkbox,
 	Field,
-	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of IconButton, pending WordPress/gutenberg#76135.
-	IconButton,
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Menu, pending WordPress/gutenberg#76135.
 	Menu,
 	Stack,
+	Tooltip,
 } from '@wordpress/ui';
 import DataViewsContext from '../dataviews-context';
 import { ActionModal } from '../dataviews-item-actions';
@@ -230,24 +238,46 @@ function renderBulkActionsContent< Item >(
 	onChangeSelection: SetSelection,
 	totalItems: number,
 	isMobile: boolean,
+	toolbarRef: React.Ref< HTMLDivElement >,
+	isClearSelectionIconOnly: boolean,
 	selectionCheckboxRef?: React.Ref< HTMLSpanElement >,
 	onClearSelection?: () => void
 ) {
+	// Named for what it does, so it can't be read as closing the whole view.
+	// Text next to the actions also keeps it in sight for screen magnifier
+	// users. When the text doesn't fit, it's an icon with a tooltip instead,
+	// on the same button, so it keeps focus when the view resizes.
 	const clearSelection = selectedItems.length > 0 && (
-		<IconButton
-			className="dataviews-bulk-actions__clear"
-			variant="minimal"
-			tone="neutral"
-			size="compact"
-			icon={ closeSmall }
-			label={ __( 'Cancel' ) }
-			disabled={ !! actionInProgress }
-			focusableWhenDisabled={ false }
-			onClick={ () => {
-				onClearSelection?.();
-				onChangeSelection( EMPTY_ARRAY );
-			} }
-		/>
+		<Tooltip.Root disabled={ ! isClearSelectionIconOnly }>
+			<Tooltip.Trigger
+				// Overrides the root's `disabled`, so it repeats it. Like
+				// `IconButton`, also keeps the tooltip closed while disabled.
+				disabled={ ! isClearSelectionIconOnly || !! actionInProgress }
+				render={
+					<Button
+						className="dataviews-bulk-actions__clear"
+						variant="minimal"
+						tone="neutral"
+						size="compact"
+						disabled={ !! actionInProgress }
+						focusableWhenDisabled={ false }
+						onClick={ () => {
+							onClearSelection?.();
+							onChangeSelection( EMPTY_ARRAY );
+						} }
+					/>
+				}
+			>
+				<Button.Icon
+					className="dataviews-bulk-actions__clear-icon"
+					icon={ closeSmall }
+				/>
+				<span className="dataviews-bulk-actions__clear-text">
+					{ __( 'Clear selection' ) }
+				</span>
+			</Tooltip.Trigger>
+			<Tooltip.Popup>{ __( 'Clear selection' ) }</Tooltip.Popup>
+		</Tooltip.Root>
 	);
 	const renderActions = ( isMenuItem = false ) =>
 		actionsToShow.map( ( action ) => (
@@ -262,8 +292,11 @@ function renderBulkActionsContent< Item >(
 		) );
 	return (
 		<Stack
+			ref={ toolbarRef }
 			direction="row"
-			className="dataviews-bulk-actions"
+			className={ clsx( 'dataviews-bulk-actions', {
+				'is-clear-selection-icon-only': isClearSelectionIconOnly,
+			} ) }
 			gap="md"
 			align="center"
 			justify="start"
@@ -346,8 +379,13 @@ function BulkActionsContent< Item >( {
 	onClearSelection,
 }: ToolbarContentProps< Item > ) {
 	const { paginationInfo } = useContext( DataViewsContext );
+	// While an action runs, renders the toolbar as it was when the action
+	// started. It takes whether "Clear selection" fits, as the view can still
+	// resize.
 	const [ pendingContent, setPendingContent ] =
-		useState< React.JSX.Element >();
+		useState<
+			( isClearSelectionIconOnly: boolean ) => React.JSX.Element
+		>();
 	const registry = useRegistry();
 	const [ activeModal, setActiveModal ] = useState< {
 		action: ActionModalType< Item >;
@@ -358,7 +396,7 @@ function BulkActionsContent< Item >( {
 			setActiveModal( { action, items } );
 			return;
 		}
-		setPendingContent( renderContent( action.id ) );
+		setPendingContent( () => renderContent( action.id ) );
 		onActionInProgressChange?.( true );
 		try {
 			await action.callback( items, { registry } );
@@ -402,26 +440,102 @@ function BulkActionsContent< Item >( {
 			} ),
 		[ actions, selectedItems ]
 	);
-	const renderContent = ( actionInProgress: string | null ) =>
-		renderBulkActionsContent(
-			data,
-			actions,
-			getItemId,
-			isInfiniteScroll,
-			selection,
-			actionsToShow,
-			selectedItems,
-			actionInProgress,
-			onAction,
-			onChangeSelection,
-			paginationInfo.totalItems,
-			isMobile,
-			selectionCheckboxRef,
-			onClearSelection
+	// Whether "Clear selection" only fits as an icon. Measured with the text,
+	// as it doesn't depend on the viewport but on the room the view and the
+	// actions leave, which changes with their labels and translations.
+	const toolbarRef = useRef< HTMLDivElement | null >( null );
+	const setToolbar = useCallback( ( toolbar: HTMLDivElement | null ) => {
+		toolbarRef.current = toolbar;
+	}, [] );
+	const [ isClearSelectionIconOnly, setIsClearSelectionIconOnly ] =
+		useState( false );
+	const updateClearSelectionFit = () => {
+		const toolbar = toolbarRef.current;
+		// Nothing to fit when nothing is selected. Checked on the toolbar, as
+		// the one shown while an action runs keeps its selection.
+		if ( ! toolbar?.querySelector( '.dataviews-bulk-actions__clear' ) ) {
+			return;
+		}
+		const wasIconOnly = toolbar.classList.contains(
+			'is-clear-selection-icon-only'
 		);
+		toolbar.classList.remove( 'is-clear-selection-icon-only' );
+		// Only a scroll container counts its end padding in `scrollWidth`.
+		const { overflow } = toolbar.style;
+		toolbar.style.overflow = 'hidden';
+		const isOverflowing = toolbar.scrollWidth > toolbar.clientWidth;
+		toolbar.style.overflow = overflow;
+		// Leave the class to the next render.
+		toolbar.classList.toggle( 'is-clear-selection-icon-only', wasIconOnly );
+		setIsClearSelectionIconOnly( isOverflowing );
+	};
+	// Measured whenever the content may have changed, e.g. the actions or the
+	// count, and when the toolbar or its content resizes without a render, e.g.
+	// when text spacing changes or a font loads. One observer for all of them,
+	// so it measures once per frame however many of them resized.
+	const resizeObserverRef = useRef< ResizeObserver >( undefined );
+	const observedRef = useRef( new Set< Element >() );
+	useLayoutEffect( () => {
+		updateClearSelectionFit();
+		const toolbar = toolbarRef.current;
+		if ( ! toolbar || typeof ResizeObserver === 'undefined' ) {
+			return;
+		}
+		resizeObserverRef.current ??= new ResizeObserver(
+			updateClearSelectionFit
+		);
+		const resizeObserver = resizeObserverRef.current;
+		const observed = observedRef.current;
+		// The toolbar, and its children whose size decides whether the text
+		// fits: the checkbox, the count, the actions and "Clear selection".
+		const targets = new Set< Element >( [ toolbar, ...toolbar.children ] );
+		// Only (un)observes what changed, as observing an element measures it.
+		observed.forEach( ( element ) => {
+			if ( ! targets.has( element ) ) {
+				resizeObserver.unobserve( element );
+				observed.delete( element );
+			}
+		} );
+		targets.forEach( ( element ) => {
+			if ( ! observed.has( element ) ) {
+				resizeObserver.observe( element );
+				observed.add( element );
+			}
+		} );
+	} );
+	useEffect( () => {
+		const observed = observedRef.current;
+		return () => {
+			resizeObserverRef.current?.disconnect();
+			resizeObserverRef.current = undefined;
+			observed.clear();
+		};
+	}, [] );
+	const renderContent =
+		( actionInProgress: string | null ) => ( isIconOnly: boolean ) =>
+			renderBulkActionsContent(
+				data,
+				actions,
+				getItemId,
+				isInfiniteScroll,
+				selection,
+				actionsToShow,
+				selectedItems,
+				actionInProgress,
+				onAction,
+				onChangeSelection,
+				paginationInfo.totalItems,
+				isMobile,
+				setToolbar,
+				isIconOnly,
+				selectionCheckboxRef,
+				onClearSelection
+			);
 	return (
 		<>
-			{ pendingContent ?? renderContent( null ) }
+			{ ( pendingContent ?? renderContent( null ) )(
+				isClearSelectionIconOnly
+			) }
 			{ activeModal && (
 				<ActionModal
 					action={ activeModal.action }
