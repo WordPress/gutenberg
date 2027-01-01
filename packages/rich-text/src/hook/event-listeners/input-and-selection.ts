@@ -1,3 +1,4 @@
+import { isAppleOS } from '@wordpress/keycodes';
 import { getActiveFormats } from '../../get-active-formats';
 import { isCollapsed } from '../../is-collapsed';
 import { updateFormats } from '../../update-formats';
@@ -24,12 +25,16 @@ const PLACEHOLDER_ATTR_NAME = 'data-rich-text-placeholder';
 
 // Listen for the release only during a press in this element, so fields
 // don't each keep window listeners.
-export function onPointerDown( field: RichTextField ) {
+export function onPointerDown( field: RichTextField, event: PointerEvent ) {
 	const { defaultView } = field.element.ownerDocument;
 	field.isPointerDown = true;
+	// Not on Apple devices: there the caret has no touch handle to keep, and
+	// the iOS keyboard depends on how the caret is corrected.
+	field.keepTouchHandle = event.pointerType === 'touch' && ! isAppleOS();
 
 	function onPointerUp() {
 		field.isPointerDown = false;
+		field.keepTouchHandle = false;
 		defaultView!.removeEventListener( 'pointerup', onPointerUp );
 		defaultView!.removeEventListener( 'pointercancel', onPointerUp );
 	}
@@ -174,7 +179,21 @@ export function handleSelectionChange( field: RichTextField ) {
 	// from that later task moves the caret on iOS and the keyboard
 	// loses the capital.
 	if ( text.length === 0 ) {
-		applyRecord( { ...oldRecord, start, end } );
+		const { anchorNode } = selection;
+		if (
+			field.keepTouchHandle &&
+			selection.isCollapsed &&
+			anchorNode?.nodeType === element.TEXT_NODE
+		) {
+			// A long press placed the caret. Android closes its paste menu
+			// when a script sets the selection, because that removes the
+			// caret's touch handle. Replacing the padding with itself makes
+			// the browser move the caret to the start and keep the handle.
+			const padding = anchorNode as Text;
+			padding.replaceData( 0, padding.length, padding.data );
+		} else {
+			applyRecord( { ...oldRecord, start, end } );
+		}
 	}
 
 	field.selectionSnapshot = {
@@ -218,6 +237,14 @@ export function handleSelectionChange( field: RichTextField ) {
 	record.current = newValue;
 	applyRecord( newValue, { domOnly: true } );
 	onSelectionChange( start, end );
+}
+
+// Opening the menu may cancel the touch before `selectionchange` is delivered,
+// so process the caret of a long press while the touch is still known.
+export function onContextMenu( field: RichTextField ) {
+	if ( field.keepTouchHandle ) {
+		handleSelectionChange( field );
+	}
 }
 
 export function onCompositionStart( field: RichTextField ) {

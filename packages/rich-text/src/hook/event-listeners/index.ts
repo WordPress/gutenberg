@@ -46,6 +46,7 @@ const first: Handlers = {
 	copy: { selection: [ inputAndSelection.handleSelectionChange ] },
 	cut: { selection: [ inputAndSelection.handleSelectionChange ] },
 	paste: { selection: [ inputAndSelection.handleSelectionChange ] },
+	contextmenu: { selection: [ inputAndSelection.onContextMenu ] },
 	// `input` and `compositionend` must run before block-editor's
 	// `input-rules.js` element-level listeners, which call `getValue()`
 	// reading `record.current` updated by our `onInput`. Use capture phase

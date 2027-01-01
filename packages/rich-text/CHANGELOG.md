@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Keep the Android paste menu open after a long press in an empty field ([#89200](https://github.com/WordPress/gutenberg/issues/89200)).
+
 ## 9.1.0 (2026-12-16)
 
 ### Bug Fixes
