@@ -70,7 +70,7 @@ These scripts can then be run using the command `npm run {script name}`.
 
 The two scripts you will use most often are `start` and `build` since they handle the build step. See the [package documentation](https://developer.wordpress.org/block-editor/packages/packages-scripts/) for all options.
 
-When working on your project, use the `npm run start` command. This will start a development server and automatically rebuild the project whenever any change is detected. Note that the compiled code in `build/index.js` will not be optimized.
+During development, run `npm run start` to build the project in watch mode. It rebuilds when you change your source files. The development build in `build/index.js` is not optimized for production.
 
 When you are ready to deploy your project, use the `npm run build` command. This optimizes your code and makes it production-ready.
 
