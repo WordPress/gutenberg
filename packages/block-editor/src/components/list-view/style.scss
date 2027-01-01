@@ -116,6 +116,11 @@
 			color: HighlightText;
 		}
 
+		// Keep the row's Highlight background behind the icon on hover.
+		&.is-selected .components-button.has-icon {
+			background-color: transparent;
+		}
+
 		&.is-selected svg,
 		&.is-selected .block-editor-block-icon.has-colors svg {
 			fill: HighlightText;

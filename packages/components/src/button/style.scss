@@ -422,6 +422,15 @@
 		}
 	}
 
+	// Forced colors discard the hover foreground, and Firefox then uses its own
+	// button hover text color, which is meant for its hover fill. Restore that
+	// fill too, so the text doesn't end up on the page background.
+	@media ( forced-colors: active ) {
+		&:hover:not(:disabled) {
+			background-color: revert;
+		}
+	}
+
 	svg {
 		fill: currentColor;
 		outline: none;
