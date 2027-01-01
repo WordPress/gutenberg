@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Post-type locking', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -71,7 +71,11 @@ test.describe( 'Post-type locking', () => {
 
 			const textToType = 'Paragraph';
 			await page.keyboard.type( textToType );
-			await pageUtils.pressKeys( 'Backspace', textToType.length + 1 );
+			await pageUtils.pressKeys(
+				'Backspace',
+				// @ts-expect-error Bug: `pressKeys()` takes `{ times }`, so `Backspace` is pressed only once.
+				textToType.length + 1
+			);
 
 			await expect( firstParagraph ).toHaveText( '' );
 		} );

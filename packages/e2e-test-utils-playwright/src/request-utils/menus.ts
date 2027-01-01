@@ -4,6 +4,7 @@ export interface MenuData {
 	title: string;
 	content: string;
 	slug?: string;
+	status?: NavigationMenu[ 'status' ];
 }
 export interface NavigationMenu {
 	id: number;

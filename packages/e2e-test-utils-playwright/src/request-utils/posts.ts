@@ -12,7 +12,8 @@ export interface CreatePostPayload {
 	content?: string;
 	status: 'publish' | 'future' | 'draft' | 'pending' | 'private';
 	date?: string;
-	date_gmt: string;
+	date_gmt?: string;
+	meta?: unknown;
 }
 
 /**

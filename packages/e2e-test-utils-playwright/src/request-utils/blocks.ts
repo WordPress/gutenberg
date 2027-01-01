@@ -51,5 +51,7 @@ export async function createBlock(
 	this: RequestUtils,
 	payload: CreateBlockPayload
 ) {
-	return this.createRecord( 'blocks', { ...payload } );
+	return this.createRecord< { id: number } >( 'blocks', {
+		...payload,
+	} );
 }

@@ -1,7 +1,7 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const {
-	setCollaboration,
-} = require( '../../editor/collaboration/fixtures/collaboration-utils' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { setCollaboration } from '../../editor/collaboration/fixtures/collaboration-utils';
+
+type Entity = { id: number };
 
 const dummyBlocksContent = `<!-- wp:heading -->
 <h2 class="wp-block-heading">This is a dummy heading</h2>
@@ -12,13 +12,19 @@ const dummyBlocksContent = `<!-- wp:heading -->
 const dummyClassicContent =
 	'<h2 class="dummy-classic-heading">This is a dummy heading</h2><p class="dummy-classic-paragraph">This is a dummy paragraph.</p>';
 
-const getHookedBlockClassName = ( relativePosition, anchorBlock ) =>
+const getHookedBlockClassName = (
+	relativePosition: string,
+	anchorBlock: string
+) =>
 	`hooked-block-${ relativePosition }-${ anchorBlock.replace(
 		'core/',
 		''
 	) }`;
 
-const getHookedBlockContent = ( relativePosition, anchorBlock ) =>
+const getHookedBlockContent = (
+	relativePosition: string,
+	anchorBlock: string
+) =>
 	`This block was inserted by the Block Hooks API in the ${ relativePosition } position next to the ${ anchorBlock } anchor block.`;
 
 test.describe( 'Block Hooks API', () => {
@@ -27,17 +33,17 @@ test.describe( 'Block Hooks API', () => {
 			name: 'Post Content',
 			postType: 'post',
 			blockType: 'core/post-content',
-			createMethod: 'createPost',
+			createMethod: 'createPost' as const,
 		},
 		{
 			name: 'Synced Pattern',
 			postType: 'wp_block',
 			blockType: 'core/block',
-			createMethod: 'createBlock',
+			createMethod: 'createBlock' as const,
 		},
 	].forEach( ( { name, postType, blockType, createMethod } ) => {
 		test.describe( `Hooked blocks in ${ name } (blocks)`, () => {
-			let postObject, containerPost;
+			let postObject: Entity, containerPost: Entity;
 
 			test.beforeAll( async ( { requestUtils } ) => {
 				postObject = await requestUtils[ createMethod ]( {
@@ -178,7 +184,7 @@ test.describe( 'Block Hooks API', () => {
 		} );
 
 		test.describe( `Hooked blocks in ${ name } (classic)`, () => {
-			let postObject, containerPost;
+			let postObject: Entity, containerPost: Entity;
 
 			test.beforeAll( async ( { requestUtils } ) => {
 				postObject = await requestUtils[ createMethod ]( {
@@ -302,7 +308,7 @@ test.describe( 'Block Hooks API', () => {
 	} );
 
 	test.describe( 'Hooked blocks in Navigation Menu', () => {
-		let postObject, containerPost;
+		let postObject: Entity, containerPost: Entity;
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			postObject = await requestUtils.createNavigationMenu( {
@@ -369,7 +375,7 @@ test.describe( 'Block Hooks API', () => {
 			await expect
 				.poll( () =>
 					editor.getBlocks( {
-						clientId: navigationClientId,
+						clientId: navigationClientId!,
 					} )
 				)
 				.toMatchObject( [
@@ -406,7 +412,7 @@ test.describe( 'Block Hooks API', () => {
 			await expect
 				.poll( () =>
 					editor.getBlocks( {
-						clientId: navigationClientId,
+						clientId: navigationClientId!,
 					} )
 				)
 				.toMatchObject( [

@@ -1,5 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { openPostSummary } = require( '../various/post-summary/utils' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { openPostSummary } from '../various/post-summary/utils';
 
 test.describe( 'Test Custom Post Types', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
