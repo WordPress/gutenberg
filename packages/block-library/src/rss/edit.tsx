@@ -15,6 +15,7 @@ import {
 	TextControl,
 	ExternalLink,
 	__experimentalInputControl as WCInputControl,
+	__experimentalNumberControl as NumberControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
@@ -31,6 +32,8 @@ import type { RSSAttributes } from './types';
 
 const DEFAULT_MIN_ITEMS = 1;
 const DEFAULT_MAX_ITEMS = 20;
+const DEFAULT_MIN_EXCERPT_LENGTH = 10;
+const DEFAULT_MAX_EXCERPT_LENGTH = 100;
 
 export default function RSSEdit( {
 	attributes,
@@ -192,12 +195,20 @@ export default function RSSEdit( {
 						onDeselect={ () => setAttributes( { itemsToShow: 5 } ) }
 						isShownByDefault
 					>
-						<RangeControl
+						<NumberControl
 							label={ __( 'Number of items' ) }
 							value={ itemsToShow }
-							onChange={ ( value ) =>
-								setAttributes( { itemsToShow: value } )
-							}
+							onChange={ ( value ) => {
+								const parsed = parseInt( String( value ), 10 );
+								if (
+									Number.isNaN( parsed ) ||
+									parsed < DEFAULT_MIN_ITEMS ||
+									parsed > DEFAULT_MAX_ITEMS
+								) {
+									return;
+								}
+								setAttributes( { itemsToShow: parsed } );
+							} }
 							min={ DEFAULT_MIN_ITEMS }
 							max={ DEFAULT_MAX_ITEMS }
 							required
@@ -258,14 +269,25 @@ export default function RSSEdit( {
 							}
 							isShownByDefault
 						>
-							<RangeControl
+							<NumberControl
 								label={ __( 'Max number of words in excerpt' ) }
 								value={ excerptLength }
-								onChange={ ( value ) =>
-									setAttributes( { excerptLength: value } )
-								}
-								min={ 10 }
-								max={ 100 }
+								onChange={ ( value ) => {
+									const parsed = parseInt(
+										String( value ),
+										10
+									);
+									if (
+										Number.isNaN( parsed ) ||
+										parsed < DEFAULT_MIN_EXCERPT_LENGTH ||
+										parsed > DEFAULT_MAX_EXCERPT_LENGTH
+									) {
+										return;
+									}
+									setAttributes( { excerptLength: parsed } );
+								} }
+								min={ DEFAULT_MIN_EXCERPT_LENGTH }
+								max={ DEFAULT_MAX_EXCERPT_LENGTH }
 								required
 							/>
 						</ToolsPanelItem>

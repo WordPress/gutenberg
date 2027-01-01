@@ -1,22 +1,36 @@
 import { __ } from '@wordpress/i18n';
-import { RangeControl } from '@wordpress/components';
+import { __experimentalNumberControl as NumberControl } from '@wordpress/components';
 import type { MaxTermsControlProps } from '../../types';
 
+const MIN_TERMS = 0;
+const MAX_TERMS = 100;
+
 export default function MaxTermsControl( {
+	label,
 	value,
 	onChange,
-	...props
 }: MaxTermsControlProps ) {
 	return (
-		<RangeControl
+		<NumberControl
+			label={ label }
 			value={ value }
-			min={ 0 }
-			max={ 100 }
-			onChange={ onChange }
+			min={ MIN_TERMS }
+			max={ MAX_TERMS }
+			onChange={ ( newValue ) => {
+				const parsed = parseInt( String( newValue ), 10 );
+				if (
+					Number.isNaN( parsed ) ||
+					parsed < MIN_TERMS ||
+					parsed > MAX_TERMS
+				) {
+					return;
+				}
+				onChange( parsed );
+			} }
 			help={ __(
 				'Limit the number of terms you want to show. To show all terms, use 0 (zero).'
 			) }
-			{ ...props }
+			required
 		/>
 	);
 }
