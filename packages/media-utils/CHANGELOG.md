@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `MediaEdit`: Refresh the Site Logo preview after editing and reselecting the same image in the media library ([#89219](https://github.com/WordPress/gutenberg/pull/89219)).
+
 ## 6.4.0 (2026-12-16)
 
 ### Bug Fixes
