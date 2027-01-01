@@ -10,6 +10,7 @@ import { SelectControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import useDeprecatedOpacity from './use-deprecated-opacity';
+import { getGradientLineStyles } from './utils';
 import type { HtmlElementControlProps, SeparatorAttributes } from './types';
 
 const HTML_ELEMENT_ITEMS = [
@@ -52,17 +53,22 @@ export default function SeparatorEdit( {
 	attributes,
 	setAttributes,
 }: BlockEditProps< SeparatorAttributes > ) {
-	const { backgroundColor, opacity, style, tagName } = attributes;
+	const { backgroundColor, gradient, opacity, style, tagName } =
+		attributes as SeparatorAttributes & { gradient?: string };
 	const colorProps = useColorProps(
 		attributes as Parameters< typeof useColorProps >[ 0 ]
 	);
 	const currentColor = colorProps?.style?.backgroundColor as
 		string | undefined;
-	const hasCustomColor = !! (
-		style as { color?: { background?: string } } | undefined
-	 )?.color?.background;
+	const { background: customColor, gradient: customGradient } =
+		( style as { color?: { background?: string; gradient?: string } } )
+			?.color ?? {};
 
-	useDeprecatedOpacity( opacity, currentColor, setAttributes );
+	useDeprecatedOpacity(
+		opacity,
+		currentColor || gradient || customGradient,
+		setAttributes
+	);
 
 	// The dots styles uses text for the dots, to change those dots color is
 	// using color, not backgroundColor.
@@ -98,7 +104,9 @@ export default function SeparatorEdit( {
 			<Wrapper
 				{ ...useBlockProps( {
 					className,
-					style: hasCustomColor ? styles : undefined,
+					style: customGradient
+						? getGradientLineStyles( customGradient )
+						: ( customColor && styles ) || undefined,
 				} ) }
 			/>
 		</>

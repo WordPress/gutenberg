@@ -6,14 +6,15 @@ import {
 } from '@wordpress/block-editor';
 import type { BlockSaveProps } from '@wordpress/blocks';
 import type { SeparatorAttributes } from './types';
+import { getGradientLineStyles } from './utils';
 
 export default function separatorSave( {
 	attributes,
 }: BlockSaveProps< SeparatorAttributes > ) {
 	const { backgroundColor, style, opacity, tagName: Tag } = attributes;
-	const customColor = (
-		style as { color?: { background?: string } } | undefined
-	 )?.color?.background;
+	const { background: customColor, gradient: customGradient } =
+		( style as { color?: { background?: string; gradient?: string } } )
+			?.color ?? {};
 	const colorProps = getColorClassesAndStyles(
 		attributes as Parameters< typeof getColorClassesAndStyles >[ 0 ]
 	);
@@ -40,6 +41,7 @@ export default function separatorSave( {
 	const styles = {
 		backgroundColor: colorProps?.style?.backgroundColor,
 		color: colorClass ? undefined : customColor,
+		...( customGradient && getGradientLineStyles( customGradient ) ),
 	};
 	return (
 		<Tag

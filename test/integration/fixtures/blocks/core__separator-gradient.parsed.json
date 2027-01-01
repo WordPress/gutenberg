@@ -1,0 +1,13 @@
+[
+	{
+		"blockName": "core/separator",
+		"attrs": {
+			"gradient": "vivid-cyan-blue-to-vivid-purple"
+		},
+		"innerBlocks": [],
+		"innerHTML": "\n<hr class=\"wp-block-separator has-alpha-channel-opacity has-vivid-cyan-blue-to-vivid-purple-gradient-background has-background\"/>\n",
+		"innerContent": [
+			"\n<hr class=\"wp-block-separator has-alpha-channel-opacity has-vivid-cyan-blue-to-vivid-purple-gradient-background has-background\"/>\n"
+		]
+	}
+]

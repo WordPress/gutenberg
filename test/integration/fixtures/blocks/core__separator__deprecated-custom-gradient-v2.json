@@ -1,0 +1,16 @@
+[
+	{
+		"name": "core/separator",
+		"isValid": true,
+		"attributes": {
+			"opacity": "alpha-channel",
+			"tagName": "hr",
+			"style": {
+				"color": {
+					"gradient": "linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,255) 100%)"
+				}
+			}
+		},
+		"innerBlocks": []
+	}
+]

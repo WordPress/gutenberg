@@ -129,3 +129,137 @@ test.describe( 'Separator', () => {
 		await expect( separators.nth( 1 ) ).toHaveCSS( 'width', '100px' );
 	} );
 } );
+
+test.describe( 'Separator gradients', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'shows preset and custom gradients as the line', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		const gradients = [
+			'linear-gradient(135deg, rgb(6, 147, 227) 0%, rgb(155, 81, 224) 100%)',
+			'linear-gradient(90deg, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)',
+		];
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: { gradient: 'vivid-cyan-blue-to-vivid-purple' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: {
+				style: {
+					color: {
+						gradient:
+							'linear-gradient(90deg,rgb(255,0,0) 0%,rgb(0,0,255) 100%)',
+					},
+				},
+			},
+		} );
+
+		// A class name that merely contains the gradient class suffix.
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: { className: 'brand-gradient-background' },
+		} );
+
+		// A preset the theme has no CSS for, as after switching themes.
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: { gradient: 'missing-theme-preset' },
+		} );
+
+		// A theme preset that is almost transparent.
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: { gradient: 'translucent-theme-preset' },
+		} );
+
+		// The dots style draws no line.
+		await editor.insertBlock( {
+			name: 'core/separator',
+			attributes: {
+				className: 'is-style-dots',
+				gradient: 'vivid-cyan-blue-to-vivid-purple',
+			},
+		} );
+
+		const expectGradientLines = async ( separators ) => {
+			for ( const [ index, gradient ] of gradients.entries() ) {
+				const separator = separators.nth( index );
+				await expect( separator ).toHaveCSS(
+					'background-image',
+					gradient
+				);
+				await expect( separator ).toHaveCSS(
+					'background-origin',
+					'border-box'
+				);
+				await expect( separator ).toHaveCSS(
+					'border-top-color',
+					'rgba(0, 0, 0, 0)'
+				);
+			}
+		};
+
+		const separators = editor.canvas.locator(
+			'[data-type="core/separator"]'
+		);
+		await expectGradientLines( separators );
+
+		// Changing the custom gradient keeps it on the line.
+		await page.evaluate( () => {
+			const [ , clientId ] = window.wp.data
+				.select( 'core/block-editor' )
+				.getBlockOrder();
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.updateBlockAttributes( clientId, {
+					style: {
+						color: {
+							gradient:
+								'linear-gradient(90deg,rgb(0,255,0) 0%,rgb(0,0,255) 100%)',
+						},
+					},
+				} );
+		} );
+		gradients[ 1 ] =
+			'linear-gradient(90deg, rgb(0, 255, 0) 0%, rgb(0, 0, 255) 100%)';
+		await expectGradientLines( separators );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+		const frontEndSeparators = page.locator( 'hr.wp-block-separator' );
+		await expectGradientLines( frontEndSeparators );
+		await expect( frontEndSeparators.nth( 2 ) ).not.toHaveCSS(
+			'border-top-color',
+			'rgba(0, 0, 0, 0)'
+		);
+		// Missing and translucent presets fall back to a line in the text color.
+		await page.addStyleTag( {
+			content:
+				'.has-translucent-theme-preset-gradient-background { background: linear-gradient(rgba(0, 0, 0, 0.03), rgba(0, 0, 0, 0.03)) !important; }',
+		} );
+		for ( const index of [ 3, 4 ] ) {
+			const separator = frontEndSeparators.nth( index );
+			await expect( separator ).toHaveCSS(
+				'background-color',
+				await separator.evaluate(
+					( el ) => window.getComputedStyle( el ).color
+				)
+			);
+		}
+		await expect( frontEndSeparators.nth( 5 ) ).toHaveCSS(
+			'background-color',
+			'rgba(0, 0, 0, 0)'
+		);
+	} );
+} );
