@@ -22,6 +22,10 @@
 -   `Tabs`: Draw the selection indicator with a border in both orientations, using the `--wpds-border-width-sm` token for its width, so it is now 2px thick at every screen resolution. It no longer shows as a dot in forced colors mode when no tab is selected, and no longer gets thicker in forced colors mode ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
 -   `TabPanel`: Use the `--wpds-border-width-sm` token for the selection indicator width instead of the focus ring width, so it is now 2px thick at every screen resolution ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
 
+### Bug Fixes
+
+-   `InputControl`: Fix dragging allowed while disabled ([#87171](https://github.com/WordPress/gutenberg/pull/87171)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
@@ -58,6 +62,7 @@
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
 -   `AnglePickerControl`: Improve the indicator contrast on colored backgrounds and in forced colors mode ([#88045](https://github.com/WordPress/gutenberg/pull/88045)).
 -   `CircularOptionPicker`, `ColorPalette`, `GradientPicker`, `DuotonePicker`: Show the swatch colors in forced colors mode instead of empty circles ([#88043](https://github.com/WordPress/gutenberg/pull/88043)).
+-   `InputControl`: Fix dragging allowed while disabled ([#87171](https://github.com/WordPress/gutenberg/pull/87171)).
 
 ### Internal
 
