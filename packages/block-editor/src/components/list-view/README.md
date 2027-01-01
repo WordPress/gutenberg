@@ -18,7 +18,7 @@ In addition to presenting the structure of the blocks in the editor, the ListVie
 Renders a list view with default styles.
 
 ```jsx
-import { ListView } from '@wordpress/block-editor';
+import { __experimentalListView as ListView } from '@wordpress/block-editor';
 
 const MyNavigation = () => <ListView />;
 ```

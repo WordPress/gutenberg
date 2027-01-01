@@ -19,7 +19,7 @@ This package provides a shared instance of TanStack Router to ensure consistent 
 The following hooks and components are available for use in routes:
 
 ```js
-import { Link, useNavigate, useParams, useRouter, useSearch } from '@wordpress/route';
+import { Link, useNavigate, useParams, useSearch } from '@wordpress/route';
 
 function MyRoute() {
 	const params = useParams();

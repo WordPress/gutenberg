@@ -11,7 +11,7 @@ The `TextTransformControl` component is responsible for rendering a control elem
 Renders the Text Transform Component with `none`, `uppercase`, `lowercase`, `capitalize` options.
 
 ```jsx
-import { TextTransformControl } from '@wordpress/block-editor';
+import { __experimentalTextTransformControl as TextTransformControl } from '@wordpress/block-editor';
 
 const MyTextTransformControlComponent = () => (
 	<TextTransformControl
