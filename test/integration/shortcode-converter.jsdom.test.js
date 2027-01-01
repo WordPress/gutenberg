@@ -1,6 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerCoreBlocks } from '@wordpress/block-library';
-import { createBlock, registerBlockType } from '@wordpress/blocks';
+import {
+	createBlock,
+	pasteHandler,
+	registerBlockType,
+	serialize,
+} from '@wordpress/blocks';
 import segmentHTMLToShortcodeBlock from '../../packages/blocks/src/api/raw-handling/shortcode-converter';
 
 describe( 'segmentHTMLToShortcodeBlock', () => {
@@ -94,6 +99,53 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 			save: () => null,
 		} );
 	} );
+
+	it.each( [
+		[ 'audio', 'mp3' ],
+		[ 'video', 'mp4' ],
+	] )(
+		'preserves boolean playback settings when converting a %s shortcode',
+		( tag, extension ) => {
+			const url = `https://example.com/media.${ extension }`;
+			const cases = [
+				[ undefined, undefined ],
+				[ '', false ],
+				[ '0', false ],
+				[ 'false', false ],
+				[ 'FaLsE', false ],
+				[ '1', true ],
+				[ 'true', true ],
+				[ 'on', true ],
+				// Core wp_validate_boolean() treats other nonempty strings as true.
+				[ 'off', true ],
+			];
+
+			for ( const [ value, expected ] of cases ) {
+				const settings =
+					value === undefined
+						? ''
+						: ` loop="${ value }" autoplay="${ value }"`;
+				const [ result ] = pasteHandler( {
+					HTML: `<p>[${ tag } src="${ url }"${ settings }]</p>`,
+					mode: 'BLOCKS',
+				} );
+				expect( console ).toHaveLogged();
+
+				expect( result.name ).toBe( `core/${ tag }` );
+				expect( result.attributes.src ).toBe( url );
+				expect( result.attributes.loop ).toBe( expected );
+				expect( result.attributes.autoplay ).toBe( expected );
+
+				const doc = new DOMParser().parseFromString(
+					serialize( result ),
+					'text/html'
+				);
+				const media = doc.querySelector( tag );
+				expect( media.hasAttribute( 'loop' ) ).toBe( !! expected );
+				expect( media.hasAttribute( 'autoplay' ) ).toBe( !! expected );
+			}
+		}
+	);
 
 	it( 'should convert a standalone shortcode between two paragraphs', () => {
 		const original = `<p>Foo</p>
