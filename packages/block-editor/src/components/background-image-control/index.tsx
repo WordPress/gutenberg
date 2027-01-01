@@ -89,7 +89,7 @@ function backgroundSizeHelpText( value: StyleValue ) {
 	if ( value === 'contain' ) {
 		return __( 'Image is contained without distortion.' );
 	}
-	return __( 'Image has a fixed width.' );
+	return __( 'Image has a fixed size.' );
 }
 
 /**
@@ -506,6 +506,12 @@ function BackgroundSizeControls( {
 		inheritedValue?.background?.backgroundAttachment;
 
 	const sizeValue = localSizeValue || inheritedSizeValue;
+	/*
+	 * Split a `width height` pair. Any other value, including CSS functions,
+	 * is treated as the width only.
+	 */
+	const [ , widthValue = sizeValue as string | undefined, heightValue ] =
+		String( sizeValue ).match( /^([^\s(),]+)\s+([^\s(),]+)$/ ) ?? [];
 	const repeatValue = localRepeatValue || inheritedRepeatValue;
 	// A theme.json string has no media properties.
 	const imageValue =
@@ -586,14 +592,6 @@ function BackgroundSizeControls( {
 			}
 		}
 
-		/*
-		 * Next will be null when the input is cleared,
-		 * in which case the value should be 'auto'.
-		 */
-		if ( ! next && currentValueForToggle === 'auto' ) {
-			next = 'auto';
-		}
-
 		onChange(
 			setImmutably( style, [ 'background' ], {
 				...style?.background,
@@ -601,6 +599,19 @@ function BackgroundSizeControls( {
 				backgroundRepeat: nextRepeat,
 				backgroundSize: next,
 			} )
+		);
+	};
+
+	const updateBackgroundDimensions = (
+		nextWidth?: string,
+		nextHeight?: string
+	) => {
+		// A cleared input, or a unit without a number, should be 'auto'.
+		const [ width, height ] = [ nextWidth, nextHeight ].map( ( value ) =>
+			value && ! isNaN( parseFloat( value ) ) ? value : 'auto'
+		);
+		updateBackgroundSize(
+			height === 'auto' ? width : `${ width } ${ height }`
 		);
 	};
 
@@ -692,27 +703,36 @@ function BackgroundSizeControls( {
 					) }
 				/>
 			</ToggleGroupControl>
-			<HStack justify="flex-start" spacing={ 2 } as="span">
+			<HStack spacing={ 4 }>
 				<UnitControl
+					label={ __( 'Width' ) }
 					aria-label={ __( 'Background image width' ) }
-					onChange={ updateBackgroundSize }
-					// Size values are keywords or lengths.
-					value={ sizeValue as string | undefined }
-					__unstableInputWidth="100px"
+					onChange={ ( next ) =>
+						updateBackgroundDimensions( next, heightValue )
+					}
+					value={ widthValue }
 					min={ 0 }
 					placeholder={ __( 'Auto' ) }
-					disabled={
-						currentValueForToggle !== 'auto' ||
-						currentValueForToggle === undefined
-					}
+					disabled={ currentValueForToggle !== 'auto' }
 				/>
-				<ToggleControl
-					label={ __( 'Repeat' ) }
-					checked={ repeatCheckedValue }
-					onChange={ toggleIsRepeated }
-					disabled={ currentValueForToggle === 'cover' }
+				<UnitControl
+					label={ __( 'Height' ) }
+					aria-label={ __( 'Background image height' ) }
+					onChange={ ( next ) =>
+						updateBackgroundDimensions( widthValue, next )
+					}
+					value={ heightValue }
+					min={ 0 }
+					placeholder={ __( 'Auto' ) }
+					disabled={ currentValueForToggle !== 'auto' }
 				/>
 			</HStack>
+			<ToggleControl
+				label={ __( 'Repeat' ) }
+				checked={ repeatCheckedValue }
+				onChange={ toggleIsRepeated }
+				disabled={ currentValueForToggle === 'cover' }
+			/>
 		</VStack>
 	);
 }

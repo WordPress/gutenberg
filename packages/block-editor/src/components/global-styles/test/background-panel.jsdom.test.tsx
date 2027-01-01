@@ -352,6 +352,90 @@ describe( 'BackgroundPanel inherited Global Styles values', () => {
 		} );
 	} );
 
+	describe( 'Background image size', () => {
+		it.each( [
+			[ 'sets only a height', 'auto', 'height', '5', 'auto 5px' ],
+			[ 'sets only a width', 'auto', 'width', '5', '5px' ],
+			[ 'adds a height', '200px', 'height', '5', '200px 5px' ],
+			[ 'keeps the height', '200px 10em', 'width', '5', '5px 10em' ],
+			[ 'clears the height', '200px 1em', 'height', '', '200px' ],
+			[ 'clears the width', '1px 10em', 'width', '', 'auto 10em' ],
+			[ 'clears the only value', '1px', 'width', '', 'auto' ],
+			[ 'replaces a function', 'min(10px, 50%)', 'width', '5', '5px' ],
+		] )( '%s', async ( _, backgroundSize, field, text, expected ) => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+
+			render(
+				<BackgroundPanel
+					value={ {
+						background: {
+							backgroundImage: {
+								url: 'http://example.com/a.jpg',
+							},
+							backgroundSize,
+						},
+					} }
+					settings={ baseSettings }
+					onChange={ onChange }
+					panelId="test-panel"
+				/>
+			);
+			await user.click(
+				screen.getByRole( 'button', {
+					name: /background size, position and repeat options/i,
+				} )
+			);
+
+			const input = screen.getByRole( 'spinbutton', {
+				name: `Background image ${ field }`,
+			} );
+			await user.clear( input );
+			if ( text ) {
+				await user.type( input, text );
+			}
+
+			expect(
+				onChange.mock.lastCall?.[ 0 ].background.backgroundSize
+			).toBe( expected );
+		} );
+
+		it( 'keeps the width when changing the unit of an empty height', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+
+			render(
+				<BackgroundPanel
+					value={ {
+						background: {
+							backgroundImage: {
+								url: 'http://example.com/a.jpg',
+							},
+							backgroundSize: '200px',
+						},
+					} }
+					settings={ baseSettings }
+					onChange={ onChange }
+					panelId="test-panel"
+				/>
+			);
+			await user.click(
+				screen.getByRole( 'button', {
+					name: /background size, position and repeat options/i,
+				} )
+			);
+
+			const unitSelects = screen.getAllByRole( 'combobox', {
+				name: 'Select unit',
+			} );
+			await user.selectOptions( unitSelects.at( -1 )!, 'em' );
+
+			expect(
+				onChange.mock.lastCall?.[ 0 ].background.backgroundSize
+			).toBe( '200px' );
+		} );
+	} );
+
 	describe( 'shape regression', () => {
 		it( 'returns null when no controls are enabled', () => {
 			const { container } = render(
