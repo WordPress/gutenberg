@@ -26,7 +26,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 // The repository's own skill-catalog generator, so this cannot drift from it.
-import { setupSkills } from '../../../tools/agents/setup-skills.mjs';
+import { setupSkills } from '../../../tools/agents/setup-skills.mts';
 import {
 	git,
 	restoreTrustedGitMetadata,

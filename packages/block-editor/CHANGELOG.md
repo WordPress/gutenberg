@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Add a `showBlockBoundaries` setting that displays outlines around blocks in the editor canvas ([#69388](https://github.com/WordPress/gutenberg/pull/69388)).
 -   Use design system tokens for the block warning and the "Edit as HTML" textarea instead of a dark gray border, to match the block toolbar and `Placeholder` ([#89088](https://github.com/WordPress/gutenberg/pull/89088)).
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
 -   Block List: Make Select All more responsive in long posts by deferring the rendering of off-screen selected blocks ([#88947](https://github.com/WordPress/gutenberg/pull/88947)).
