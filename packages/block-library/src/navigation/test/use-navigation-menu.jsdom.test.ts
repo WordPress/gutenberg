@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { createRegistry, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import useNavigationMenu from '../use-navigation-menu';
+import { getNavigationMenusBySlugArgs } from '../constants';
 
 vi.mock( import( '@wordpress/api-fetch' ) );
 
@@ -98,6 +99,37 @@ function resolvePermissionWithoutValue( registry: Registry, ref: number ) {
 	const dispatch = registry.dispatch( coreStore );
 	dispatch.startResolution( 'canUser', [ { ...BASE_ENTITY, id: ref } ] );
 	dispatch.finishResolution( 'canUser', [ { ...BASE_ENTITY, id: ref } ] );
+}
+
+function startRecordsBySlugResolution(
+	registry: Registry,
+	slug: string,
+	canEditMenus = true
+) {
+	registry
+		.dispatch( coreStore )
+		.startResolution(
+			'getEntityRecords',
+			getNavigationMenusBySlugArgs( slug, canEditMenus )
+		);
+}
+
+function resolveRecordsBySlug(
+	registry: Registry,
+	slug: string,
+	menus: unknown[],
+	canEditMenus = true
+) {
+	const dispatch = registry.dispatch( coreStore );
+	const args = getNavigationMenusBySlugArgs( slug, canEditMenus );
+	dispatch.startResolution( 'getEntityRecords', args );
+	dispatch.finishResolution( 'getEntityRecords', args );
+	dispatch.receiveEntityRecords(
+		'postType',
+		'wp_navigation',
+		menus,
+		args[ 2 ]
+	);
 }
 
 describe( 'useNavigationMenus', () => {
@@ -382,5 +414,265 @@ describe( 'useNavigationMenus', () => {
 				isNavigationMenuReadOnly: false,
 			} )
 		);
+	} );
+
+	describe( 'slug references', () => {
+		const headerMenu = {
+			id: 10,
+			title: { rendered: 'Header', raw: 'Header' },
+			content: { rendered: '', raw: '' },
+			slug: 'header',
+			status: 'publish',
+		};
+		const footerMenu = {
+			id: 11,
+			title: { rendered: 'Footer', raw: 'Footer' },
+			content: { rendered: '', raw: '' },
+			slug: 'footer',
+			status: 'publish',
+		};
+		const encodedMenu = {
+			id: 12,
+			title: { rendered: '\u4f60\u597d', raw: '\u4f60\u597d' },
+			content: { rendered: '', raw: '' },
+			slug: '%e4%bd%a0%e5%a5%bd',
+			status: 'publish',
+		};
+		const slugMenus = [ headerMenu, footerMenu ];
+
+		function getMenuBySlug( slug: string, ref?: number ) {
+			return renderHook( () => useNavigationMenu( ref, slug ) ).result
+				.current;
+		}
+
+		// Most cases are the same for any user, so they run as one who can
+		// create menus.
+		function resolveEditableMenus( menus: unknown[] = slugMenus ) {
+			resolveRecords( registry, menus, EDIT_QUERY );
+			resolvePermission( registry, 'create', true );
+		}
+
+		it( 'resolves the menu matching the slug', () => {
+			resolveEditableMenus();
+
+			const result = getMenuBySlug( 'footer' );
+
+			expect( result.resolvedMenuId ).toBe( footerMenu.id );
+			expect( result.navigationMenu ).toEqual(
+				expect.objectContaining( { id: footerMenu.id } )
+			);
+			expect( result.isNavigationMenuMissing ).toBe( false );
+		} );
+
+		it( 'prefers the slug over the ref when both are given', () => {
+			resolveEditableMenus();
+
+			expect(
+				getMenuBySlug( 'header', footerMenu.id ).resolvedMenuId
+			).toBe( headerMenu.id );
+		} );
+
+		it( 'resolves a slug that is not yet normalized', () => {
+			resolveEditableMenus();
+
+			expect( getMenuBySlug( 'Header' ).resolvedMenuId ).toBe(
+				headerMenu.id
+			);
+		} );
+
+		it( 'does not report a slug as missing before the menus resolve', () => {
+			resolvePermission( registry, 'create', true );
+
+			const result = getMenuBySlug( 'header' );
+
+			expect( result.resolvedMenuId ).toBeUndefined();
+			expect( result.isNavigationMenuMissing ).toBe( false );
+			expect( result.isNavigationMenuResolved ).toBe( false );
+		} );
+
+		it( 'resolves a slug the loaded menus do not match by asking the server', () => {
+			// `cleanForSlug()` cannot produce the percent encoded slug the
+			// server stored, so the loaded menus cannot match it.
+			resolveEditableMenus();
+			resolveRecordsBySlug( registry, '\u4f60\u597d', [ encodedMenu ] );
+
+			const result = getMenuBySlug( '\u4f60\u597d' );
+
+			expect( result.resolvedMenuId ).toBe( encodedMenu.id );
+			expect( result.isNavigationMenuMissing ).toBe( false );
+		} );
+
+		it( 'does not report a slug as missing while the server is asked for it', () => {
+			resolveEditableMenus();
+			startRecordsBySlugResolution( registry, 'sidebar' );
+
+			const result = getMenuBySlug( 'sidebar' );
+
+			expect( result.resolvedMenuId ).toBeUndefined();
+			expect( result.isNavigationMenuMissing ).toBe( false );
+			expect( result.isNavigationMenuResolved ).toBe( false );
+		} );
+
+		it( 'reports a slug as missing once the server matched nothing', () => {
+			resolveEditableMenus();
+			resolveRecordsBySlug( registry, 'sidebar', [] );
+
+			const result = getMenuBySlug( 'sidebar' );
+
+			expect( result.resolvedMenuId ).toBeUndefined();
+			expect( result.isNavigationMenuMissing ).toBe( true );
+			expect( result.isNavigationMenuResolved ).toBe( true );
+		} );
+
+		it( 'does not fall back to the ref when the slug matches no menu', () => {
+			// A slug is a portability contract, so resolving the post ID
+			// beside it would render a different menu than the front of the
+			// website does.
+			resolveEditableMenus();
+			resolveRecordsBySlug( registry, 'sidebar', [] );
+
+			const result = getMenuBySlug( 'sidebar', footerMenu.id );
+
+			expect( result.resolvedMenuId ).toBeUndefined();
+			expect( result.isNavigationMenuMissing ).toBe( true );
+		} );
+
+		it( 'keeps a menu the server resolved while the loaded menus refetch', () => {
+			resolveEditableMenus();
+			resolveRecordsBySlug( registry, '\u4f60\u597d', [ encodedMenu ] );
+
+			const { result, rerender } = renderHook( () =>
+				useNavigationMenu( undefined, '\u4f60\u597d' )
+			);
+			expect( result.current.resolvedMenuId ).toBe( encodedMenu.id );
+
+			// Saving any menu invalidates every menu query, the query for the
+			// slug included, and refetches the loaded menus.
+			const dispatch = registry.dispatch( coreStore );
+			dispatch.invalidateResolutionForStoreSelector( 'getEntityRecords' );
+			dispatch.startResolution( 'getEntityRecords', [
+				'postType',
+				'wp_navigation',
+				EDIT_QUERY,
+			] );
+			rerender();
+
+			expect( result.current.resolvedMenuId ).toBe( encodedMenu.id );
+		} );
+
+		describe( 'when the loaded menus match a draft', () => {
+			const draftHeaderMenu = {
+				...headerMenu,
+				id: 20,
+				status: 'draft',
+			};
+
+			// Published menus that do not hold the slug.
+			function getOtherMenus( count: number ) {
+				return Array.from( { length: count }, ( _, index ) => ( {
+					...footerMenu,
+					id: 100 + index,
+					slug: `other-${ index }`,
+				} ) );
+			}
+
+			it( 'resolves the draft without asking the server when every menu was loaded', () => {
+				resolveEditableMenus( [ draftHeaderMenu, footerMenu ] );
+
+				expect( getMenuBySlug( 'header' ).resolvedMenuId ).toBe(
+					draftHeaderMenu.id
+				);
+				expect(
+					registry
+						.select( coreStore )
+						.hasStartedResolution(
+							'getEntityRecords',
+							getNavigationMenusBySlugArgs( 'header' )
+						)
+				).toBe( false );
+			} );
+
+			it( 'prefers a published menu the server matched when the loaded menus were capped', () => {
+				// The published menu is older than the 100 loaded menus.
+				resolveEditableMenus( [
+					draftHeaderMenu,
+					...getOtherMenus( 99 ),
+				] );
+				resolveRecordsBySlug( registry, 'header', [
+					draftHeaderMenu,
+					headerMenu,
+				] );
+
+				expect( getMenuBySlug( 'header' ).resolvedMenuId ).toBe(
+					headerMenu.id
+				);
+			} );
+
+			it( 'keeps the draft when the server matched no published menu', () => {
+				resolveEditableMenus( [
+					draftHeaderMenu,
+					...getOtherMenus( 99 ),
+				] );
+				resolveRecordsBySlug( registry, 'header', [ draftHeaderMenu ] );
+
+				expect( getMenuBySlug( 'header' ).resolvedMenuId ).toBe(
+					draftHeaderMenu.id
+				);
+			} );
+		} );
+
+		describe( 'for a user who cannot create menus', () => {
+			it( 'resolves the slug among the published menus in view context', () => {
+				resolveRecords( registry, slugMenus );
+				resolvePermission( registry, 'create', false );
+
+				expect( getMenuBySlug( 'footer' ).resolvedMenuId ).toBe(
+					footerMenu.id
+				);
+				expect( hasRequestedMenus( EDIT_QUERY ) ).toBe( false );
+			} );
+
+			it( 'asks the server for published menus only', () => {
+				// Asking for drafts is a 400 for a user who cannot edit
+				// menus, which would report a menu the front of the website
+				// renders as missing.
+				resolveRecords( registry, slugMenus );
+				resolvePermission( registry, 'create', false );
+				resolveRecordsBySlug(
+					registry,
+					'\u4f60\u597d',
+					[ encodedMenu ],
+					false
+				);
+
+				expect( getMenuBySlug( '\u4f60\u597d' ).resolvedMenuId ).toBe(
+					encodedMenu.id
+				);
+				expect(
+					registry
+						.select( coreStore )
+						.hasStartedResolution(
+							'getEntityRecords',
+							getNavigationMenusBySlugArgs( '\u4f60\u597d', true )
+						)
+				).toBe( false );
+			} );
+
+			it( 'marks the menu a slug resolves to as read-only', () => {
+				resolveRecords( registry, slugMenus );
+				resolveRecord( registry, footerMenu.id );
+				resolvePermissions( footerMenu.id );
+
+				const result = getMenuBySlug( 'footer' );
+
+				expect( result.navigationMenu ).toEqual(
+					expect.objectContaining( {
+						id: footerMenu.id,
+						title: 'Footer',
+					} )
+				);
+				expect( result.isNavigationMenuReadOnly ).toBe( true );
+			} );
+		} );
 	} );
 } );

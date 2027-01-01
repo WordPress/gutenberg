@@ -4,7 +4,14 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
 import { useState, useCallback } from '@wordpress/element';
 import useGenerateDefaultNavigationTitle from './use-generate-default-navigation-title';
-import type { NavigationMenuRecord } from '../types';
+import {
+	getNavigationMenusBySlugArgs,
+	SELECT_NAVIGATION_MENUS_ARGS,
+} from '../constants';
+import type {
+	CreateNavigationMenuOptions,
+	NavigationMenuRecord,
+} from '../types';
 
 export const CREATE_NAVIGATION_MENU_SUCCESS = 'success';
 export const CREATE_NAVIGATION_MENU_ERROR = 'error';
@@ -16,7 +23,8 @@ export default function useCreateNavigationMenu( clientId?: string ) {
 	const [ value, setValue ] = useState< NavigationMenuRecord | null >( null );
 	const [ error, setError ] = useState< string | null >( null );
 
-	const { saveEntityRecord, editEntityRecord } = useDispatch( coreStore );
+	const { saveEntityRecord, editEntityRecord, invalidateResolution } =
+		useDispatch( coreStore );
 	const generateDefaultTitle = useGenerateDefaultNavigationTitle( clientId );
 
 	// This callback uses data from the two placeholder steps and only creates
@@ -25,7 +33,8 @@ export default function useCreateNavigationMenu( clientId?: string ) {
 		async (
 			title: string | null = null,
 			blocks: Block[] = [],
-			postStatus?: string
+			postStatus?: string,
+			options: CreateNavigationMenuOptions = {}
 		) => {
 			// Guard against creating Navigations without a title.
 			// Note you can pass no title, but if one is passed it must be
@@ -56,11 +65,22 @@ export default function useCreateNavigationMenu( clientId?: string ) {
 					);
 				} );
 			}
-			const record = {
+			const record: {
+				title: string | null;
+				content: string;
+				status?: string;
+				slug?: string;
+			} = {
 				title,
 				content: serialize( blocks ),
 				status: postStatus,
 			};
+
+			// A block referencing its menu by slug needs the created menu to
+			// adopt that slug, so that the reference resolves to it.
+			if ( options.slug ) {
+				record.slug = options.slug;
+			}
 
 			// Return affords ability to await on this function directly
 			return (
@@ -73,6 +93,21 @@ export default function useCreateNavigationMenu( clientId?: string ) {
 				.then( ( response ) => {
 					setValue( response );
 					setStatus( CREATE_NAVIGATION_MENU_SUCCESS );
+
+					// Slug references resolve against the Navigation Menus
+					// collection, and against a query for the slug when that
+					// collection does not match. Both have to be refetched
+					// for a newly created menu to be resolvable.
+					if ( options.slug ) {
+						invalidateResolution(
+							'getEntityRecords',
+							SELECT_NAVIGATION_MENUS_ARGS
+						);
+						invalidateResolution(
+							'getEntityRecords',
+							getNavigationMenusBySlugArgs( options.slug )
+						);
+					}
 
 					// Set the status to publish so that the Navigation block
 					// shows up in the multi entity save flow.
@@ -95,7 +130,12 @@ export default function useCreateNavigationMenu( clientId?: string ) {
 					} );
 				} );
 		},
-		[ saveEntityRecord, editEntityRecord, generateDefaultTitle ]
+		[
+			saveEntityRecord,
+			editEntityRecord,
+			invalidateResolution,
+			generateDefaultTitle,
+		]
 	);
 
 	return {

@@ -1,11 +1,15 @@
 import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { useMemo } from '@wordpress/element';
+import { useMemo, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
+	getNavigationMenusBySlugArgs,
 	PRELOADED_NAVIGATION_MENUS_QUERY,
 	VIEW_NAVIGATION_MENUS_QUERY,
 } from './constants';
+import getNavigationMenuBySlug, {
+	getQueriedNavigationMenu,
+} from './get-navigation-menu-by-slug';
 import type {
 	NavigationCoreSelect,
 	NavigationMenuRecord,
@@ -14,7 +18,18 @@ import type {
 
 const NAVIGATION_RESOURCE = { kind: 'postType', name: 'wp_navigation' };
 
-export default function useNavigationMenu( ref?: number ) {
+/**
+ * Resolves the Navigation Menu referenced by a Navigation block.
+ *
+ * A block may reference a menu either by post ID (`ref`) or by slug (`slug`).
+ * A slug reference is portable across sites, so it wins when both are present.
+ *
+ * @param ref  The referenced Navigation Menu post ID.
+ * @param slug The referenced Navigation Menu slug.
+ *
+ * @return The resolved Navigation Menu and its resolution state.
+ */
+export default function useNavigationMenu( ref?: number, slug?: string ) {
 	// Whether the user can create menus decides how menus are loaded, so it is
 	// checked up front. It is a collection-level check, which the Site Editor
 	// preloads.
@@ -29,54 +44,62 @@ export default function useNavigationMenu( ref?: number ) {
 	// menu, and a deleted menu can be replaced.
 	const canCreateMenusResolved = canCreateNavigationMenus === true;
 
-	// Whether the user can update the selected menu. `undefined` until known.
-	const { canUpdateNavigationMenu, hasResolvedCanUpdateNavigationMenu } =
-		useSelect(
-			( select ) => {
-				const { canUser, hasFinishedResolution } = select( coreStore );
+	// A slug is resolved by finding its menu among the loaded menus, so how
+	// they are loaded cannot wait for a check on that menu. For a slug they
+	// are loaded as for a block with no menu, and the menu the slug resolves
+	// to is checked below.
+	const collectionRef = slug ? undefined : ref;
 
-				// For users who can create menus, wait for the editable menus:
-				// they arrive with each menu's permissions, so no separate
-				// request is needed unless the menu isn't among them.
-				if (
-					! ref ||
-					canCreateNavigationMenus === undefined ||
-					( canCreateMenusResolved &&
-						! hasFinishedResolution( 'getEntityRecords', [
-							'postType',
-							'wp_navigation',
-							PRELOADED_NAVIGATION_MENUS_QUERY,
-						] ) )
-				) {
-					return {
-						canUpdateNavigationMenu: undefined,
-						hasResolvedCanUpdateNavigationMenu: false,
-					};
-				}
+	// Whether the user can update the `ref` menu. `undefined` until known.
+	const {
+		canUpdateNavigationMenu: canUpdateRefMenu,
+		hasResolvedCanUpdateNavigationMenu: hasResolvedCanUpdateRefMenu,
+	} = useSelect(
+		( select ) => {
+			const { canUser, hasFinishedResolution } = select( coreStore );
 
-				const resource = { ...NAVIGATION_RESOURCE, id: ref };
+			// For users who can create menus, wait for the editable menus:
+			// they arrive with each menu's permissions, so no separate
+			// request is needed unless the menu isn't among them.
+			if (
+				! collectionRef ||
+				canCreateNavigationMenus === undefined ||
+				( canCreateMenusResolved &&
+					! hasFinishedResolution( 'getEntityRecords', [
+						'postType',
+						'wp_navigation',
+						PRELOADED_NAVIGATION_MENUS_QUERY,
+					] ) )
+			) {
 				return {
-					canUpdateNavigationMenu: canUser( 'update', resource ),
-					// The permission stays `undefined` when the check fails,
-					// for example because the menu was deleted.
-					hasResolvedCanUpdateNavigationMenu: hasFinishedResolution(
-						'canUser',
-						[ 'update', resource ]
-					),
+					canUpdateNavigationMenu: undefined,
+					hasResolvedCanUpdateNavigationMenu: false,
 				};
-			},
-			[ ref, canCreateNavigationMenus, canCreateMenusResolved ]
-		);
+			}
+
+			const resource = { ...NAVIGATION_RESOURCE, id: collectionRef };
+			return {
+				canUpdateNavigationMenu: canUser( 'update', resource ),
+				// The permission stays `undefined` when the check fails,
+				// for example because the menu was deleted.
+				hasResolvedCanUpdateNavigationMenu: hasFinishedResolution(
+					'canUser',
+					[ 'update', resource ]
+				),
+			};
+		},
+		[ collectionRef, canCreateNavigationMenus, canCreateMenusResolved ]
+	);
 
 	// Users who cannot create menus wait for the check on the selected menu,
 	// when there is one, before the way to load menus is chosen.
 	const hasResolvedDataSource =
 		canCreateMenusResolved ||
 		( canCreateNavigationMenus === false &&
-			( ! ref || hasResolvedCanUpdateNavigationMenu ) );
+			( ! collectionRef || hasResolvedCanUpdateRefMenu ) );
 	const canUseEditContext =
 		canCreateMenusResolved ||
-		( hasResolvedDataSource && canUpdateNavigationMenu === true );
+		( hasResolvedDataSource && canUpdateRefMenu === true );
 
 	// Users who cannot edit the menu only get published menus in view context.
 	// Wait for permissions so that users who can edit menus don't make an
@@ -113,13 +136,121 @@ export default function useNavigationMenu( ref?: number ) {
 		? hasResolvedEditableNavigationMenus
 		: hasResolvedPublishedNavigationMenus;
 
+	// Matching normalizes every loaded menu's slug, so only redo it when the
+	// menus or the slug change.
+	const navigationMenuFromCollection = useMemo(
+		() => getNavigationMenuBySlug( navigationMenus, slug ),
+		[ navigationMenus, slug ]
+	);
+
+	// The loaded menus are capped at 100, and are matched against with
+	// `cleanForSlug()`, which only approximates `sanitize_title()`. So a slug
+	// they do not match may still match a menu the front of the website
+	// renders. Ask the server for that slug before treating the reference as
+	// missing, since it sanitizes the `slug` parameter the way it sanitized the
+	// stored one.
+	//
+	// A draft they match is only provisional when they were capped, as the
+	// published menu holding the slug, which the front of the website renders,
+	// may be among the menus that were left out. Ask the server then too.
+	const isNavigationMenuFromCollectionProvisional =
+		!! navigationMenuFromCollection &&
+		navigationMenuFromCollection.status !== 'publish' &&
+		( navigationMenus?.length ?? 0 ) >=
+			PRELOADED_NAVIGATION_MENUS_QUERY.per_page;
+	const needsSlugQuery =
+		!! slug &&
+		( ! navigationMenuFromCollection ||
+			isNavigationMenuFromCollectionProvisional );
+
+	// Once asked, the query stays on. Saving any menu invalidates every menu
+	// query, which refetches the loaded menus and clears the record of the
+	// slug query having been made. Waiting for the loaded menus again would
+	// turn the query off and hide the menu until they resolve, so whether it
+	// was asked is kept here instead.
+	const slugQueryKey = slug ? `${ canUseEditContext }:${ slug }` : undefined;
+	const [ queriedSlugQueryKey, setQueriedSlugQueryKey ] = useState<
+		string | undefined
+	>();
+	const shouldQueryBySlug =
+		needsSlugQuery &&
+		( hasResolvedNavigationMenus || queriedSlugQueryKey === slugQueryKey );
+	if ( shouldQueryBySlug && queriedSlugQueryKey !== slugQueryKey ) {
+		setQueriedSlugQueryKey( slugQueryKey );
+	}
+
 	const {
-		navigationMenu: selectedNavigationMenu,
-		isNavigationMenuResolved,
-		isNavigationMenuMissing,
+		records: navigationMenusMatchingSlug,
+		hasResolved: hasResolvedNavigationMenusMatchingSlug,
+	} = useEntityRecords< NavigationMenuRecord >(
+		...getNavigationMenusBySlugArgs( slug, canUseEditContext ),
+		{ enabled: shouldQueryBySlug }
+	);
+
+	// A published menu the server matched wins over a provisional draft.
+	const resolvedMenuId = slug
+		? getQueriedNavigationMenu(
+				navigationMenuFromCollection
+					? [
+							navigationMenuFromCollection,
+							...( navigationMenusMatchingSlug ?? [] ),
+						]
+					: navigationMenusMatchingSlug
+			)?.id
+		: ref;
+
+	// Whether the user can update the menu a slug resolves to. `undefined`
+	// until known. Checked once the slug resolves, as the `ref` menu is above.
+	const {
+		canUpdateNavigationMenu: canUpdateSlugMenu,
+		hasResolvedCanUpdateNavigationMenu: hasResolvedCanUpdateSlugMenu,
 	} = useSelect(
 		( select ) => {
-			if ( ! hasResolvedDataSource ) {
+			if ( ! slug || ! resolvedMenuId ) {
+				return {
+					canUpdateNavigationMenu: undefined,
+					hasResolvedCanUpdateNavigationMenu: false,
+				};
+			}
+
+			const { canUser, hasFinishedResolution } = select( coreStore );
+			const resource = { ...NAVIGATION_RESOURCE, id: resolvedMenuId };
+			return {
+				canUpdateNavigationMenu: canUser( 'update', resource ),
+				hasResolvedCanUpdateNavigationMenu: hasFinishedResolution(
+					'canUser',
+					[ 'update', resource ]
+				),
+			};
+		},
+		[ slug, resolvedMenuId ]
+	);
+
+	const canUpdateNavigationMenu = slug ? canUpdateSlugMenu : canUpdateRefMenu;
+	const hasResolvedCanUpdateNavigationMenu = slug
+		? hasResolvedCanUpdateSlugMenu
+		: hasResolvedCanUpdateRefMenu;
+
+	// How the selected menu is loaded. As for `ref`, users who can create
+	// menus get the editable record, and other users get it only when they
+	// can update the menu, so they wait for that check.
+	const canUseMenuEditContext = slug
+		? canCreateMenusResolved || canUpdateSlugMenu === true
+		: canUseEditContext;
+	const hasResolvedMenuSource = slug
+		? hasResolvedDataSource &&
+			( ! resolvedMenuId ||
+				canCreateMenusResolved ||
+				hasResolvedCanUpdateSlugMenu )
+		: hasResolvedDataSource;
+
+	const {
+		navigationMenu: selectedNavigationMenu,
+		isNavigationMenuResolved: isSelectedNavigationMenuResolved,
+		isNavigationMenuMissing: isSelectedNavigationMenuMissing,
+	} = useSelect(
+		( select ) => {
+			if ( ! hasResolvedMenuSource ) {
 				return {
 					navigationMenu: undefined,
 					isNavigationMenuResolved: false,
@@ -127,11 +258,11 @@ export default function useNavigationMenu( ref?: number ) {
 				};
 			}
 
-			return canUseEditContext
-				? selectEditableMenu( select, ref )
-				: selectViewableMenu( select, ref );
+			return canUseMenuEditContext
+				? selectEditableMenu( select, resolvedMenuId )
+				: selectViewableMenu( select, resolvedMenuId );
 		},
-		[ ref, hasResolvedDataSource, canUseEditContext ]
+		[ resolvedMenuId, hasResolvedMenuSource, canUseMenuEditContext ]
 	);
 
 	// View-context records are normalized outside the selector, so that the
@@ -139,31 +270,46 @@ export default function useNavigationMenu( ref?: number ) {
 	// every store update.
 	const navigationMenu = useMemo(
 		() =>
-			canUseEditContext
+			canUseMenuEditContext
 				? ( selectedNavigationMenu as
 						SelectedNavigationMenu | null | undefined )
 				: normalizeViewableMenu(
 						selectedNavigationMenu as
 							NavigationMenuRecord | null | undefined
 					),
-		[ canUseEditContext, selectedNavigationMenu ]
+		[ canUseMenuEditContext, selectedNavigationMenu ]
 	);
+
+	// A slug that matches no menu is only "missing" once both the loaded menus
+	// and the query for the slug have resolved, otherwise the block would
+	// flash a deleted menu warning while they load.
+	const hasUnmatchedSlug = !! slug && ! resolvedMenuId;
+	const hasResolvedSlug =
+		hasResolvedNavigationMenus &&
+		( ! shouldQueryBySlug || hasResolvedNavigationMenusMatchingSlug );
+	const isNavigationMenuResolved = hasUnmatchedSlug
+		? hasResolvedSlug
+		: isSelectedNavigationMenuResolved;
+	const isNavigationMenuMissing = hasUnmatchedSlug
+		? hasResolvedSlug
+		: isSelectedNavigationMenuMissing;
 
 	// The user can see the menu but not edit it. A menu that is missing, for
 	// example because it was deleted, isn't read-only.
 	const isNavigationMenuReadOnly =
-		!! ref &&
+		!! resolvedMenuId &&
 		hasResolvedCanUpdateNavigationMenu &&
 		! canUpdateNavigationMenu &&
 		isNavigationMenuResolved &&
 		! isNavigationMenuMissing;
 
-	const canSwitchNavigationMenu = ref
+	const canSwitchNavigationMenu = resolvedMenuId
 		? navigationMenus?.length! > 1
 		: navigationMenus?.length! > 0;
 
 	return {
 		navigationMenu,
+		resolvedMenuId,
 		isNavigationMenuResolved,
 		isNavigationMenuMissing,
 		isNavigationMenuReadOnly,

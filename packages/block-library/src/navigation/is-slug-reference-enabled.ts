@@ -5,9 +5,11 @@
  * while they are proven in the plugin. `lib/experimental/editor-settings.php`
  * sets the global this reads.
  *
- * The `slug` attribute is registered either way, so a block saved under the
- * experiment keeps its slug when the experiment is switched off. Only whether
- * the editor acts on it is gated.
+ * The `slug` attribute is registered either way, because `block.json` is
+ * static. Without the experiment the editor ignores a slug, as it did before
+ * slugs existed, so the block is treated as having no reference and is given
+ * the fallback menu like any other. Switching the experiment off after using
+ * it is not supported.
  *
  * @return Whether a slug reference should be resolved.
  */
