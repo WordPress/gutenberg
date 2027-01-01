@@ -54,7 +54,10 @@ const meta: Meta< typeof Popover > = {
 
 export default meta;
 
-const PopoverWithAnchor = ( args: PopoverProps ) => {
+const PopoverWithAnchor = ( {
+	anchorStyle,
+	...args
+}: PopoverProps & { anchorStyle?: React.CSSProperties } ) => {
 	const [ popoverAnchor, setPopoverAnchor ] = useState< Element | null >(
 		null
 	);
@@ -69,7 +72,11 @@ const PopoverWithAnchor = ( args: PopoverProps ) => {
 			} }
 		>
 			<p
-				style={ { padding: '8px', background: 'salmon' } }
+				style={ {
+					padding: '8px',
+					background: 'salmon',
+					...anchorStyle,
+				} }
 				ref={ setPopoverAnchor }
 			>
 				Popover&apos;s anchor
@@ -160,7 +167,17 @@ export const AllPlacements: StoryObj< typeof Popover > = {
 						key={ p }
 						placement={ p }
 						{ ...args }
-						resize={ p === 'overlay' ? true : args.resize }
+						// The overlay placement matches the size of its anchor,
+						// so the anchor needs to be large enough for the content.
+						anchorStyle={
+							p === 'overlay'
+								? {
+										boxSizing: 'border-box',
+										width: '300px',
+										height: '140px',
+									}
+								: undefined
+						}
 					>
 						{ children }
 						<div>
@@ -174,9 +191,6 @@ export const AllPlacements: StoryObj< typeof Popover > = {
 	// Excluding placement and position since they all possible values
 	// are passed directly in code.
 	parameters: {
-		// FIXME: All Placements: scrollable demo region is not keyboard-accessible (scrollable-region-focusable).
-		// See: https://github.com/WordPress/gutenberg/issues/81596
-		a11y: { test: 'todo' },
 		controls: {
 			exclude: [ 'placement', 'position' ],
 		},
