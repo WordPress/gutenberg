@@ -1,3 +1,4 @@
+import { __experimentalItemGroup as ItemGroup } from '@wordpress/components';
 import { useState, useMemo, useRef } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { STORE_NAME } from '../../store';
@@ -65,7 +66,7 @@ function Navigation() {
 			navigationKey={ navigationKey }
 			onNavigate={ handleNavigate }
 			content={
-				<div role="list">
+				<ItemGroup>
 					{ items.map( ( item: MenuItem ) => {
 						if ( item.parent_type === 'dropdown' ) {
 							return (
@@ -109,7 +110,7 @@ function Navigation() {
 							</NavigationItem>
 						);
 					} ) }
-				</div>
+				</ItemGroup>
 			}
 		/>
 	);

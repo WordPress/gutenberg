@@ -855,11 +855,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/post-terms/edit.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 2
-		}
-	},
 	"packages/block-library/src/post-time-to-read/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -2520,11 +2515,6 @@
 		}
 	},
 	"test/e2e/bin/browse.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/bin/gen-ultrahdr-fixture.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -4190,16 +4180,6 @@
 			"count": 1
 		}
 	},
-	"tools/monorepo/wpds/generate-admin-scheme-tokens.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/release/cherry-pick.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/release/cli.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -4245,16 +4225,6 @@
 			"count": 1
 		}
 	},
-	"tools/release/find-reusable-plugin-artifacts.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/release/generate-php-sync-issue.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/release/lib/logger.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -4295,17 +4265,7 @@
 			"count": 1
 		}
 	},
-	"tools/release/test/cherry-pick.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/release/test/cli.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/release/test/find-reusable-plugin-artifacts.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}

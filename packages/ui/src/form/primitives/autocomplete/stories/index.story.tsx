@@ -349,24 +349,27 @@ export const Inline: Story = {
 	},
 };
 
-export const WithSearchIconAndClearButton: Story = {
+/**
+ * Wrap `Autocomplete.Input` in `Autocomplete.InputGroup` when it has a prefix or
+ * suffix, so that the popup aligns with the whole field.
+ *
+ * Avoid adding a clear button in most cases. See the
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-autocomplete--usage-guidelines)
+ * for the reasons and exceptions.
+ */
+export const WithSearchIcon: Story = {
 	args: {
-		items: URLS,
+		items: COMMANDS,
 		children: [
 			<Autocomplete.InputGroup key="inputGroup">
 				<Autocomplete.Input
-					aria-label="Search URLs"
-					placeholder="Search URLs"
+					aria-label="Search commands"
+					placeholder="Search commands"
 					render={
 						<Input
 							prefix={
 								<InputLayout.Slot padding="minimal">
 									<Icon icon={ search } />
-								</InputLayout.Slot>
-							}
-							suffix={
-								<InputLayout.Slot padding="minimal">
-									<Autocomplete.Clear />
 								</InputLayout.Slot>
 							}
 						/>

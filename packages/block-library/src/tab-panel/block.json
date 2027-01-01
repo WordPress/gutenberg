@@ -10,6 +10,10 @@
 		"label": {
 			"type": "string",
 			"default": ""
+		},
+		"isDefault": {
+			"type": "boolean",
+			"default": false
 		}
 	},
 	"parent": [ "core/tab-panels" ],

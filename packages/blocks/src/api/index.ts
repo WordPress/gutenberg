@@ -1,5 +1,6 @@
 import { lock } from '../lock-unlock';
 import { isContentBlock } from './utils';
+import { getInsertableBlocks } from './get-insertable-blocks';
 import { parseRawBlock as _parseRawBlock } from './parser';
 import { applyBuiltInValidationFixes } from './parser/apply-built-in-validation-fixes';
 // The blocktype is the most important concept within the block API. It defines
@@ -189,4 +190,5 @@ lock( privateApis, {
 	editableRootKey,
 	parseRawBlock: _parseRawBlock,
 	applyBuiltInValidationFixes,
+	getInsertableBlocks,
 } );
