@@ -44,6 +44,7 @@ import {
 	headingLevel5,
 	headingLevel6,
 	link,
+	typography,
 } from '@wordpress/icons';
 import { useBlockVariations } from './variations/variations-panel';
 import { ScreenHeader } from './screen-header';
@@ -87,7 +88,7 @@ const ELEMENT_GROUPS: { title: string; elements: ListedElementName[] }[] = [
 	},
 	{
 		title: __( 'Form controls' ),
-		elements: [ 'textInput', 'select', 'button' ],
+		elements: [ 'label', 'textInput', 'select', 'button' ],
 	},
 ];
 
@@ -104,6 +105,7 @@ const ELEMENT_ICONS: Record< ListedElementName, React.ReactElement > = {
 	h4: headingLevel4,
 	h5: headingLevel5,
 	h6: headingLevel6,
+	label: typography,
 	textInput: formInput,
 	select: formSelect,
 	button,

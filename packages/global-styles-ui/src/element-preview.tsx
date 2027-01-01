@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { useMemo } from '@wordpress/element';
+import { useId, useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { getBlockType } from '@wordpress/blocks';
 import {
@@ -102,6 +102,8 @@ export default function ElementPreview( {
 		).join( '' );
 	}, [ stateStyles, element ] );
 
+	const labelInputId = useId();
+
 	const editorStyles = useMemo(
 		() => [ ...( styles ?? [] ), { css: PREVIEW_CSS }, { css: stateCSS } ],
 		[ styles, stateCSS ]
@@ -130,6 +132,15 @@ export default function ElementPreview( {
 						{ __( 'Call to action' ) }
 					</button>
 				);
+			break;
+		case 'label':
+			// A label is shown with the input it names, as it appears in forms.
+			sample = (
+				<>
+					<label htmlFor={ labelInputId }>{ __( 'Label' ) }</label>
+					<input id={ labelInputId } type="text" readOnly />
+				</>
+			);
 			break;
 		case 'textInput':
 			sample = (

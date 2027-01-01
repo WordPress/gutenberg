@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for the dates in the revisions list ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Blocks & Elements: Add Form label to the Form controls, so labels can be styled ([#81786](https://github.com/WordPress/gutenberg/pull/81786)).
 
 ### Bug Fixes
 
