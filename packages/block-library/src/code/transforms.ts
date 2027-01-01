@@ -2,6 +2,7 @@ import { createBlock, getBlockContent } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
 import { create, toHTMLString } from '@wordpress/rich-text';
 import { getTransformedAttributes } from '../utils/get-transformed-attributes';
+import { normalizeSourceNewlines } from '../utils/normalize-source-newlines';
 import type { CodeAttributes } from './types';
 
 const transforms = {
@@ -19,7 +20,7 @@ const transforms = {
 				return createBlock( 'core/code', {
 					...attributes,
 					...getTransformedAttributes( attributes, 'core/code' ),
-					content,
+					content: normalizeSourceNewlines( content ),
 				} );
 			},
 		},

@@ -1,12 +1,13 @@
 import { createBlock } from '@wordpress/blocks';
 import type { BlockType } from '@wordpress/blocks';
+import { normalizeSourceNewlines } from '../utils/normalize-source-newlines';
 import type { PreformattedAttributes } from './types';
 
 const transforms = {
 	from: [
 		{
 			type: 'block',
-			blocks: [ 'core/code', 'core/paragraph', 'core/verse' ],
+			blocks: [ 'core/code', 'core/verse' ],
 			transform: ( {
 				content,
 				anchor,
@@ -16,6 +17,21 @@ const transforms = {
 			} ) =>
 				createBlock( 'core/preformatted', {
 					content,
+					anchor,
+				} ),
+		},
+		{
+			type: 'block',
+			blocks: [ 'core/paragraph' ],
+			transform: ( {
+				content,
+				anchor,
+			}: {
+				content?: string;
+				anchor?: string;
+			} ) =>
+				createBlock( 'core/preformatted', {
+					content: normalizeSourceNewlines( content ),
 					anchor,
 				} ),
 		},

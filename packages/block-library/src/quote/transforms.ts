@@ -5,6 +5,7 @@ import {
 	switchToBlockType,
 } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
+import { normalizeSourceNewlines } from '../utils/normalize-source-newlines';
 import type { QuoteAttributes } from './types';
 
 const transforms = {
@@ -156,18 +157,21 @@ const transforms = {
 				_attributes: QuoteAttributes,
 				innerBlocks: Block[]
 			) => {
-				const paragraphs = innerBlocks.flatMap( ( innerBlock ) => {
-					// If already a paragraph, use it directly
+				const contents = innerBlocks.flatMap( ( innerBlock ) => {
+					// If already a paragraph, use its content, without the
+					// newlines from its HTML source.
 					if ( innerBlock.name === 'core/paragraph' ) {
-						return innerBlock;
+						return normalizeSourceNewlines(
+							innerBlock.attributes.content
+						);
 					}
 					// Otherwise convert to paragraph
 					return (
 						switchToBlockType( innerBlock, 'core/paragraph' ) || []
-					);
+					).map( ( { attributes } ) => attributes.content );
 				} );
-				const content = paragraphs
-					.map( ( { attributes } ) => attributes.content || '' )
+				const content = contents
+					.map( ( value ) => value || '' )
 					.filter( Boolean )
 					.join( '<br>' );
 				return createBlock( 'core/verse', { content } );
