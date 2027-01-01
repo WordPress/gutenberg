@@ -47,7 +47,7 @@ The `create-block` assumes you will use modern JavaScript (ESNext and JSX) to bu
 
 These scripts can then be run using the command `npm run {script name}`. The two scripts you will use most often are `start` and `build` since they handle the build step.
 
-When working on your block, use the `npm run start` command. This will start a development server and automatically rebuild the block whenever any code change is detected.
+While working on your block, run `npm run start` to build it in watch mode. The command rebuilds the block when you change its source files.
 
 When you are ready to deploy your block, use the `npm run build` command. This optimizes your code and makes it production-ready.
 

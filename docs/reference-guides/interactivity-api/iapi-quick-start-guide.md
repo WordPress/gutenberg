@@ -30,7 +30,7 @@ cd my-first-interactive-block && npm start
 
 When `create-block` scaffolds the block, it installs `wp-scripts` and adds the most common scripts to the block’s `package.json` file. Refer to the [Get started with wp-scripts](https://developer.wordpress.org/block-editor/getting-started/devenv/get-started-with-wp-scripts/) article for an introduction to this package.
 
-The `npm start` command will start a development server and watch for changes in the block’s code, rebuilding the block whenever modifications are made.
+The `npm start` command builds the block in watch mode and rebuilds it when you change its source files. It does not start WordPress. If you run Playground in the next section, leave the watcher running and open a second terminal in the same plugin directory.
 
 When you are finished making changes, run the `npm run build` command. This optimizes the block code and makes it production-ready.
 
