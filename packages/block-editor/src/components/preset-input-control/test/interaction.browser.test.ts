@@ -76,4 +76,54 @@ describe( 'PresetInputControl browser interactions', () => {
 		await user.tab();
 		expect( onMouseOut ).toHaveBeenCalled();
 	} );
+
+	describe( 'with a "Default" entry before "None"', () => {
+		// Mirrors the list `useSpacingSizes()` and `useBorderRadiusSizes()`
+		// build when there are more sizes than `RANGE_CONTROL_MAX_SIZE`:
+		// "Default" is prepended, so "None" moves from index 0 to index 1.
+		const presetsWithDefault = [
+			{ name: 'Default', slug: 'default', size: undefined },
+			{ name: 'None', slug: '0', size: '0' },
+			...Array.from( { length: 8 }, ( _, index ) => ( {
+				name: `Preset ${ index + 1 }`,
+				slug: `preset-${ index + 1 }`,
+				size: `${ ( index + 1 ) * 5 }px`,
+			} ) ),
+		];
+
+		it( 'stores "None" as 0, not as a reference to a preset that does not exist', async () => {
+			const user = userEvent.setup();
+			await render(
+				createElement( PresetInputControl, {
+					...defaultProps,
+					presets: presetsWithDefault,
+				} )
+			);
+
+			await user.click( screen.getByRole( 'combobox' ) );
+			await user.click( screen.getByRole( 'option', { name: 'None' } ) );
+
+			expect( defaultProps.onChange ).toHaveBeenLastCalledWith( '0' );
+		} );
+
+		it( 'clears the value when "Default" is selected', async () => {
+			const user = userEvent.setup();
+			await render(
+				createElement( PresetInputControl, {
+					...defaultProps,
+					presets: presetsWithDefault,
+					value: 'var:preset|spacing|preset-1',
+				} )
+			);
+
+			await user.click( screen.getByRole( 'combobox' ) );
+			await user.click(
+				screen.getByRole( 'option', { name: 'Default' } )
+			);
+
+			expect( defaultProps.onChange ).toHaveBeenLastCalledWith(
+				undefined
+			);
+		} );
+	} );
 } );
