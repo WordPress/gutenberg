@@ -937,14 +937,14 @@ test.describe( 'Style Revisions', () => {
 			page.frameLocator( '[name="revisions-current"]' ).locator( 'body' )
 		).toHaveCSS( 'padding-top', '3000px' );
 
-		const selected = await ( await page
+		const selected = ( await ( await page
 			.locator( 'iframe[name="revisions"]' )
-			.elementHandle() )!.contentFrame();
-		const current = await ( await page
+			.elementHandle() )!.contentFrame() )!;
+		const current = ( await ( await page
 			.locator( 'iframe[name="revisions-current"]' )
-			.elementHandle() )!.contentFrame();
-		const scrollTo = ( frame: Frame | null, fraction: number ) =>
-			frame!.evaluate( ( _fraction ) => {
+			.elementHandle() )!.contentFrame() )!;
+		const scrollTo = ( frame: Frame, fraction: number ) =>
+			frame.evaluate( ( _fraction ) => {
 				const scroller = document.scrollingElement!;
 				scroller.scrollTo( {
 					top:
