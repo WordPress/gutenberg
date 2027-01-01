@@ -1,5 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { openPostSummary } = require( './post-summary/utils' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { openPostSummary } from './post-summary/utils';
 
 // This tests are not together with the remaining sidebar tests,
 // because we need to publish/save a post, to correctly test the permalink row.

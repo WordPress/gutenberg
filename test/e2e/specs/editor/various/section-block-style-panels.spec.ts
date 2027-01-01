@@ -1,4 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+interface BlockStyle {
+	color?: { text?: string };
+}
 
 // A top-level `contentOnly` locked Group is treated as a section block when
 // selected, so it exercises the curated section-block inspector without
@@ -117,7 +121,8 @@ test.describe( 'Section block style panels', () => {
 				const [ block ] = await editor.getBlocks();
 				return (
 					block.attributes.textColor ||
-					block.attributes.style?.color?.text
+					( block.attributes.style as BlockStyle | undefined )?.color
+						?.text
 				);
 			} )
 			.toBeTruthy();
