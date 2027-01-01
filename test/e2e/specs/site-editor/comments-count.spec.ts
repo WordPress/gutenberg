@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Request } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Comments Count in the page preview', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -51,7 +52,7 @@ test.describe( 'Comments Count in the page preview', () => {
 		} );
 
 		// Hold the request for Page A's comments until Page B is shown.
-		const isPageACountRequest = ( request ) => {
+		const isPageACountRequest = ( request: Request ) => {
 			const url = decodeURIComponent( request.url() );
 			return (
 				url.includes( '/wp/v2/comments' ) &&
@@ -59,7 +60,7 @@ test.describe( 'Comments Count in the page preview', () => {
 				! url.includes( 'type=note' )
 			);
 		};
-		let releasePageA;
+		let releasePageA!: ( value?: unknown ) => void;
 		const pageAReleased = new Promise( ( resolve ) => {
 			releasePageA = resolve;
 		} );

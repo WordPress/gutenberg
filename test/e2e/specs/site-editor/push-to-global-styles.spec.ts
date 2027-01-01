@@ -1,4 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Push to Global Styles button', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -21,12 +23,12 @@ test.describe( 'Push to Global Styles button', () => {
 	 * Returns the modal row (a listbox option) for a style label. Clicking the
 	 * row toggles its selection, shown by `aria-selected`.
 	 *
-	 * @param {Object} modal Playwright locator for the review modal.
-	 * @param {string} label Style label, e.g. 'Letter case'.
+	 * @param modal Playwright locator for the review modal.
+	 * @param label Style label, e.g. 'Letter case'.
 	 *
-	 * @return {Object} Playwright locator for the matching row.
+	 * @return Playwright locator for the matching row.
 	 */
-	function styleRow( modal, label ) {
+	function styleRow( modal: Locator, label: string ) {
 		return modal.getByRole( 'option' ).filter( { hasText: label } );
 	}
 
@@ -34,11 +36,17 @@ test.describe( 'Push to Global Styles button', () => {
 	 * Adds a Heading block, opens its Advanced panel and turns on Letter case
 	 * so there's a change to push.
 	 *
-	 * @param {Object} options        Playwright fixtures.
-	 * @param {Object} options.page   Playwright page.
-	 * @param {Object} options.editor Editor utilities.
+	 * @param options        Playwright fixtures.
+	 * @param options.page   Playwright page.
+	 * @param options.editor Editor utilities.
 	 */
-	async function setupHeadingWithUppercase( { page, editor } ) {
+	async function setupHeadingWithUppercase( {
+		page,
+		editor,
+	}: {
+		page: Page;
+		editor: Editor;
+	} ) {
 		// Add a Heading block.
 		await editor.insertBlock( { name: 'core/heading' } );
 		await page.keyboard.type( 'A heading' );
@@ -110,6 +118,7 @@ test.describe( 'Push to Global Styles button', () => {
 		await expect(
 			page.getByRole( 'button', {
 				name: 'Dismiss this notice',
+				// @ts-expect-error Bug: `getByRole()` has no `text` option, so the text is not checked.
 				text: 'Heading styles applied.',
 			} )
 		).toBeVisible();
@@ -174,6 +183,7 @@ test.describe( 'Push to Global Styles button', () => {
 		await expect(
 			page.getByRole( 'button', {
 				name: 'Dismiss this notice',
+				// @ts-expect-error Bug: `getByRole()` has no `text` option, so the text is not checked.
 				text: 'Heading styles applied.',
 			} )
 		).toBeVisible();
@@ -215,6 +225,7 @@ test.describe( 'Push to Global Styles button', () => {
 		await expect(
 			page.getByRole( 'button', {
 				name: 'Dismiss this notice',
+				// @ts-expect-error Bug: `getByRole()` has no `text` option, so the text is not checked.
 				text: 'Heading styles applied.',
 			} )
 		).toBeHidden();
@@ -245,6 +256,7 @@ test.describe( 'Push to Global Styles button', () => {
 		await expect(
 			page.getByRole( 'button', {
 				name: 'Dismiss this notice',
+				// @ts-expect-error Bug: `getByRole()` has no `text` option, so the text is not checked.
 				text: 'Heading styles applied.',
 			} )
 		).toBeHidden();

@@ -1,5 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { openPostSummary } = require( '../editor/various/post-summary/utils' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import { openPostSummary } from '../editor/various/post-summary/utils';
 
 /**
  * Activates a theme, retrying on the transient "socket hang up"
@@ -7,10 +8,13 @@ const { openPostSummary } = require( '../editor/various/post-summary/utils' );
  *
  * See https://github.com/WordPress/gutenberg/issues/74483.
  *
- * @param {Object} requestUtils Playwright request utils.
- * @param {string} themeSlug    Theme slug to activate.
+ * @param requestUtils Playwright request utils.
+ * @param themeSlug    Theme slug to activate.
  */
-async function activateThemeWithRetry( requestUtils, themeSlug ) {
+async function activateThemeWithRetry(
+	requestUtils: RequestUtils,
+	themeSlug: string
+) {
 	const maxAttempts = 3;
 	for ( let attempt = 1; attempt <= maxAttempts; attempt++ ) {
 		try {
@@ -18,7 +22,7 @@ async function activateThemeWithRetry( requestUtils, themeSlug ) {
 			return;
 		} catch ( error ) {
 			const isTransient = /socket hang up|ECONNRESET/i.test(
-				error?.message ?? ''
+				error instanceof Error ? error.message : ''
 			);
 			if ( ! isTransient || attempt === maxAttempts ) {
 				throw error;
@@ -31,7 +35,7 @@ async function activateThemeWithRetry( requestUtils, themeSlug ) {
 // extensible site editor (a naming dialog vs. a full "Add Page" editor
 // screen), and is not what these tests cover, so create it via REST and open
 // it in the editor directly.
-async function draftNewPage( admin, requestUtils ) {
+async function draftNewPage( admin: Admin, requestUtils: RequestUtils ) {
 	const testPage = await requestUtils.createPage( {
 		title: 'Test Page',
 		status: 'draft',

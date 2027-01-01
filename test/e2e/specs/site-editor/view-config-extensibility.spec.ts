@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Whether the run targets the extensible site editor (v2). Its Pages screen
 // renders the view list as tabs, the classic editor's as sidebar buttons.
@@ -6,7 +7,7 @@ const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
 // Views trail the label with their item count, as in "Drafts 3", so the
 // count is optional in the name. Views without a count have none.
-const getViewItem = ( page, name ) =>
+const getViewItem = ( page: Page, name: string ) =>
 	page.getByRole( isSiteEditorV2 ? 'tab' : 'button', {
 		name: new RegExp( `^${ name } ?[\\d,]*$` ),
 	} );

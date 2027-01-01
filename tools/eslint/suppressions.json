@@ -3449,57 +3449,12 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/site-editor/comments-count.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/dataviews-list-layout-keyboard.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/dataviews-pagination.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/entity-actions-api.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/site-editor/entity-fields-api.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
-	"test/e2e/specs/site-editor/font-library.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/site-editor/global-styles-element-states.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/homepage-settings.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/hybrid-theme.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/navigation-editor.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/navigation-overlay-template-part.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3519,17 +3474,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/site-editor/pages.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/site-editor/patterns.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/push-to-global-styles.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3539,17 +3484,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/site-editor/style-book.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/site-editor/style-variations.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/template-part.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3564,22 +3499,12 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/site-editor/templates.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/site-editor/undo.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
 	"test/e2e/specs/site-editor/user-global-styles-revisions.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/view-config-extensibility.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}

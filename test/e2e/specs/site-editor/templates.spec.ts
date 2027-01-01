@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Templates', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -72,14 +72,16 @@ test.describe( 'Templates', () => {
 			} )
 		).toBeVisible();
 
-		const templates = await requestUtils.rest( {
+		const templates = await requestUtils.rest<
+			{ slug: string; title: { raw: string } }[]
+		>( {
 			path: '/wp/v2/templates',
 			params: { context: 'edit' },
 		} );
 		const template = templates.find(
 			( { title } ) => title.raw === templateName
 		);
-		expect( template.slug ).toBe( 'vyhladavanie-v-portfoliu' );
+		expect( template?.slug ).toBe( 'vyhladavanie-v-portfoliu' );
 	} );
 
 	test( 'Persists filter/search when switching layout', async ( {

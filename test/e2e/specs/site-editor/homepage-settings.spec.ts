@@ -1,14 +1,15 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Both site editors default the pages screen to the list layout, a grid
 // whose items are buttons labelled by the page title.
-const getPageRow = ( page, title ) =>
+const getPageRow = ( page: Page, title: string ) =>
 	page.getByRole( 'row' ).filter( {
 		has: page.getByRole( 'gridcell' ).getByLabel( title ),
 	} );
 
 test.describe( 'Homepage Settings via Editor', () => {
-	let aboutId;
+	let aboutId: number;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await Promise.all( [ requestUtils.activateTheme( 'emptytheme' ) ] );

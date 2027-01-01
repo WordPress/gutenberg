@@ -1,15 +1,20 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
 const PLUGIN_SLUG = 'gutenberg-test-entity-actions-api';
 
 /**
  * Creates a published page.
  *
- * @param {Object} requestUtils The request utils.
- * @param {Object} data         The data of the page.
- * @return {Promise<Object>} The page.
+ * @param requestUtils The request utils.
+ * @param data         The data of the page.
+ * @return The page.
  */
-function createPage( requestUtils, data ) {
+function createPage(
+	requestUtils: RequestUtils,
+	data: Record< string, unknown >
+) {
 	return requestUtils.rest( {
 		method: 'POST',
 		path: '/wp/v2/pages',
@@ -21,10 +26,10 @@ function createPage( requestUtils, data ) {
  * Switches the Pages list to the table layout and opens the actions menu of
  * the row of a page.
  *
- * @param {import('@playwright/test').Page} page  The page.
- * @param {string}                          title The title of the page.
+ * @param page  The page.
+ * @param title The title of the page.
  */
-async function openRowActions( page, title ) {
+async function openRowActions( page: Page, title: string ) {
 	await page.getByRole( 'button', { name: 'Layout', exact: true } ).click();
 	await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
 	await page
