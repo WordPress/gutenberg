@@ -81,15 +81,18 @@ export function getAspectRatioAttributes( aspectRatio?: string ) {
 /**
  * Returns the attributes that apply the gallery settings to an added image.
  *
- * @param gallery    The gallery attributes, with the resolved `linkTo`.
- * @param attributes The image block attributes.
- * @param media      The image attachment.
+ * @param gallery                 The gallery attributes, with the resolved `linkTo`.
+ * @param attributes              The image block attributes.
+ * @param media                   The image attachment.
+ * @param lightboxSetting         The global lightbox setting.
+ * @param lightboxSetting.enabled Whether the lightbox is enabled.
  * @return The attributes to set on the image block.
  */
 export function getImageAttributes(
 	gallery: GalleryAttributes,
 	attributes: GalleryImageBlockAttributes,
-	media?: GalleryMedia
+	media?: GalleryMedia,
+	lightboxSetting?: { enabled?: boolean }
 ) {
 	// An image transformed from an image block keeps its own link target.
 	const linkTargetAttributes =
@@ -105,7 +108,9 @@ export function getImageAttributes(
 		...getHrefAndDestination(
 			media,
 			gallery.linkTo,
-			attributes.linkDestination
+			attributes.linkDestination,
+			attributes,
+			lightboxSetting
 		),
 		...linkTargetAttributes,
 		className: attributes.className || undefined,

@@ -71,4 +71,15 @@ describe( 'getImageAttributes', () => {
 			alt: 'Own alt',
 		} );
 	} );
+
+	it( 'turns off a globally enabled lightbox when the gallery links to media files', () => {
+		expect(
+			getImageAttributes( GALLERY, { id: 1, caption: '' }, MEDIA, {
+				enabled: true,
+			} )
+		).toMatchObject( {
+			linkDestination: 'media',
+			lightbox: { enabled: false },
+		} );
+	} );
 } );

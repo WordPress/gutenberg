@@ -280,8 +280,13 @@ export function ImageEdit( {
 			};
 		}
 
+		// The gallery applies its own link setting to an added image, so don't
+		// set the site default, which would take precedence over it.
+		const isInGallery =
+			getBlockName( getBlockRootClientId( clientId ) ) === 'core/gallery';
 		const linkDestination =
-			attributes.linkDestination || getDefaultLinkDestination();
+			attributes.linkDestination ||
+			( isInGallery ? undefined : getDefaultLinkDestination() );
 
 		switch ( linkDestination ) {
 			case LINK_DESTINATION_MEDIA:
