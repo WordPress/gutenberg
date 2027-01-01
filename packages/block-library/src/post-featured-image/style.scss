@@ -45,4 +45,19 @@
 	&:where(.alignleft, .alignright) {
 		width: 100%;
 	}
+
+	// Align the image when it's narrower than its container, e.g. with a custom width.
+	&.aligncenter {
+		text-align: center;
+	}
+
+	&.alignleft {
+		/*rtl:ignore*/
+		text-align: left; /* stylelint-disable-line logical-css/require-logical-keywords -- Physical side is intentional and matches core alignment in RTL. */
+	}
+
+	&.alignright {
+		/*rtl:ignore*/
+		text-align: right; /* stylelint-disable-line logical-css/require-logical-keywords -- Physical side is intentional and matches core alignment in RTL. */
+	}
 }
