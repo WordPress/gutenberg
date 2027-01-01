@@ -245,14 +245,14 @@ test.describe( 'Navigation block', () => {
 			).toBeHidden();
 		} );
 
-		test( 'leaves a menu referenced by post ID referenced that way', async ( {
+		test( 'keeps a post ID reference until a menu is picked', async ( {
 			admin,
 			editor,
 			page,
 			requestUtils,
 		} ) => {
 			// Every Navigation block saved before slugs existed references its
-			// menu by post ID, and nothing here should rewrite that.
+			// menu by post ID, and loading it must not rewrite that.
 			const menu = await requestUtils.createNavigationMenu( {
 				title: 'Header Menu',
 				slug: 'header',
@@ -290,6 +290,80 @@ test.describe( 'Navigation block', () => {
 					`role=navigation >> role=link[name="Header link"i]`
 				)
 			).toBeVisible();
+
+			// Picking a menu references it by slug, including picking the
+			// original menu again after another one.
+			await requestUtils.createNavigationMenu( {
+				title: 'Footer Menu',
+				slug: 'footer',
+				content:
+					'<!-- wp:navigation-link {"label":"Footer link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+			await admin.editPost( postId );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Navigation',
+				} )
+			);
+			await editor.openDocumentSettingsSidebar();
+			await page
+				.getByRole( 'tabpanel' )
+				.getByRole( 'button', { name: 'Header Menu' } )
+				.click();
+			await page
+				.getByRole( 'menuitemradio', { name: 'Footer Menu' } )
+				.click();
+			await expect
+				.poll(
+					async () => ( await editor.getBlocks() )[ 0 ].attributes
+				)
+				.toMatchObject( { slug: 'footer' } );
+
+			await page
+				.getByRole( 'tabpanel' )
+				.getByRole( 'button', { name: 'Footer Menu' } )
+				.click();
+			await page
+				.getByRole( 'menuitemradio', { name: 'Header Menu' } )
+				.click();
+			await expect
+				.poll(
+					async () => ( await editor.getBlocks() )[ 0 ].attributes
+				)
+				.toMatchObject( { slug: 'header' } );
+			expect(
+				( await editor.getBlocks() )[ 0 ].attributes.ref
+			).toBeUndefined();
+		} );
+
+		test( 'references the fallback menu by slug', async ( {
+			admin,
+			editor,
+			requestUtils,
+		} ) => {
+			await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				slug: 'header',
+				content:
+					'<!-- wp:navigation-link {"label":"Header link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+
+			await admin.createNewPost();
+			await editor.insertBlock( { name: 'core/navigation' } );
+
+			await expect(
+				editor.canvas.locator(
+					`role=textbox[name="Navigation link text"i] >> text="Header link"`
+				)
+			).toBeVisible();
+			await expect
+				.poll(
+					async () => ( await editor.getBlocks() )[ 0 ].attributes
+				)
+				.toMatchObject( { slug: 'header' } );
+			expect(
+				( await editor.getBlocks() )[ 0 ].attributes.ref
+			).toBeUndefined();
 		} );
 
 		test( 'follows its menu when the slug is renamed from the block', async ( {
@@ -423,15 +497,30 @@ test.describe( 'Navigation block', () => {
 				} )
 			).toBeVisible();
 
-			const createdMenuId = ( await editor.getBlocks() )[ 0 ].attributes
-				.ref;
-			expect( [ headerMenu.id, footerMenu.id ] ).not.toContain(
-				createdMenuId
+			// The new menu is given a slug of its own, which the block
+			// references.
+			await expect
+				.poll(
+					async () =>
+						( await editor.getBlocks() )[ 0 ].attributes.slug
+				)
+				.toBeTruthy();
+			const { slug: createdMenuSlug, ref: createdMenuRef } = (
+				await editor.getBlocks()
+			)[ 0 ].attributes;
+			expect( createdMenuRef ).toBeUndefined();
+			expect( [ headerMenu.slug, footerMenu.slug ] ).not.toContain(
+				createdMenuSlug
 			);
-			const createdMenu = await requestUtils.rest( {
-				path: `/wp/v2/navigation/${ createdMenuId }`,
-				data: { context: 'edit' },
+			const [ createdMenu ] = await requestUtils.rest( {
+				path: '/wp/v2/navigation',
+				data: {
+					slug: createdMenuSlug,
+					status: [ 'publish', 'draft' ],
+					context: 'edit',
+				},
 			} );
+			expect( createdMenu ).toBeDefined();
 
 			// Picking another menu must stick, rather than the block being
 			// put back on the menu it just created.
@@ -447,7 +536,7 @@ test.describe( 'Navigation block', () => {
 				.poll(
 					async () => ( await editor.getBlocks() )[ 0 ].attributes
 				)
-				.toMatchObject( { ref: footerMenu.id } );
+				.toMatchObject( { slug: 'footer' } );
 		} );
 
 		test( 'does not give a new menu the slug the block already resolves to', async ( {
@@ -497,6 +586,14 @@ test.describe( 'Navigation block', () => {
 			expect(
 				menus.filter( ( menu ) => menu.slug === 'header' )
 			).toHaveLength( 1 );
+
+			// The block references the new menu by its own slug.
+			const { slug: createdMenuSlug } = ( await editor.getBlocks() )[ 0 ]
+				.attributes;
+			expect( createdMenuSlug ).not.toBe( 'header' );
+			expect( menus.map( ( menu ) => menu.slug ) ).toContain(
+				createdMenuSlug
+			);
 		} );
 
 		test( 'imports a classic menu under a slug that matches no menu', async ( {

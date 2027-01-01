@@ -86,6 +86,7 @@ import type {
 	NavigationEditProps,
 	NavigationLayoutSupportConfig,
 	NavigationMenuBlockAttributes,
+	NavigationMenuRecord,
 	TemplatePartRecord,
 	UseLayoutCustomPropertiesOptions,
 } from '../types';
@@ -300,7 +301,8 @@ function Navigation( {
 	const ref = attributes.ref;
 	// Without the Navigation Menu slugs experiment a `slug` is ignored, as it
 	// was before slugs existed, so the block behaves exactly as it did then.
-	const slug = isSlugReferenceEnabled() ? attributes.slug : undefined;
+	const hasSlugReferences = isSlugReferenceEnabled();
+	const slug = hasSlugReferences ? attributes.slug : undefined;
 	const hasNavigationMenuReference = !! ( ref || slug );
 	useLayoutCustomProperties( {
 		clientId,
@@ -333,6 +335,7 @@ function Navigation( {
 				ref,
 				slug,
 				resolvedMenuId,
+				preferSlug: hasSlugReferences,
 			} );
 
 			if ( referenceAttributes ) {
@@ -409,12 +412,14 @@ function Navigation( {
 	// A block whose slug matches no menu creates the missing menu under that
 	// slug, however the menu is created, so the existing reference resolves
 	// without being edited. A slug that already resolves is left to its menu,
-	// since WordPress would suffix a second menu holding it on publish.
+	// since WordPress would suffix a second menu holding it on publish. Any
+	// other new menu gets a slug of its own for the block to reference.
 	const slugForNewMenu = slug && isNavigationMenuMissing ? slug : undefined;
 	const createNavigationMenuForBlock: CreateNavigationMenuFn = useEvent(
 		( title, blocks, postStatus, options = {} ) =>
 			createNavigationMenu( title, blocks, postStatus, {
 				slug: slugForNewMenu,
+				assignUniqueSlug: hasSlugReferences && ! slugForNewMenu,
 				...options,
 			} )
 	);
@@ -618,6 +623,56 @@ function Navigation( {
 		]
 	);
 
+	// With slug references the fallback is referenced by slug like any other
+	// menu, so its slug is looked up before the reference is set. `undefined`
+	// while that is loading, and `null` when it is known there is none, which
+	// leaves the fallback referenced by post ID.
+	const navigationFallbackSlug = useSelect(
+		( select ): string | null | undefined => {
+			if ( ! hasSlugReferences || ! navigationFallbackId ) {
+				return null;
+			}
+
+			const listedMenu = navigationMenus?.find(
+				( menu ) => menu.id === navigationFallbackId
+			);
+
+			if ( listedMenu ) {
+				return listedMenu.slug || null;
+			}
+
+			// Only a user who can create menus gets a fallback from the
+			// fallback endpoint, which stores the menu it returns.
+			if ( ! canUserCreateNavigationMenus ) {
+				return null;
+			}
+
+			const { getEntityRecord, hasFinishedResolution } =
+				select( coreStore );
+			const recordArgs = [
+				'postType',
+				'wp_navigation',
+				navigationFallbackId,
+			] as const;
+			const fallbackMenu = getEntityRecord( ...recordArgs ) as
+				NavigationMenuRecord | undefined;
+
+			if ( fallbackMenu ) {
+				return fallbackMenu.slug || null;
+			}
+
+			return hasFinishedResolution( 'getEntityRecord', [ ...recordArgs ] )
+				? null
+				: undefined;
+		},
+		[
+			hasSlugReferences,
+			navigationFallbackId,
+			navigationMenus,
+			canUserCreateNavigationMenus,
+		]
+	);
+
 	useEffect( () => {
 		// If:
 		// - the block already references a menu, by ref or by slug, OR
@@ -626,7 +681,8 @@ function Navigation( {
 		if (
 			hasNavigationMenuReference ||
 			hasUnsavedBlocks ||
-			! navigationFallbackId
+			! navigationFallbackId ||
+			navigationFallbackSlug === undefined
 		) {
 			return;
 		}
@@ -638,12 +694,16 @@ function Navigation( {
 		 */
 
 		__unstableMarkNextChangeAsNotPersistent();
-		setNavigationMenuReference( { id: navigationFallbackId } );
+		setNavigationMenuReference( {
+			id: navigationFallbackId,
+			slug: navigationFallbackSlug ?? undefined,
+		} );
 	}, [
 		hasNavigationMenuReference,
 		setNavigationMenuReference,
 		hasUnsavedBlocks,
 		navigationFallbackId,
+		navigationFallbackSlug,
 		__unstableMarkNextChangeAsNotPersistent,
 	] );
 

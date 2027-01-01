@@ -72,6 +72,12 @@ export interface CreateNavigationMenuOptions {
 	 * referencing its menu by slug resolves to it.
 	 */
 	slug?: string;
+	/**
+	 * Whether to give the created Navigation Menu a slug no other menu holds,
+	 * so that a block can reference it by slug before it is published. Ignored
+	 * when `slug` is set.
+	 */
+	assignUniqueSlug?: boolean;
 }
 
 export type CreateNavigationMenuFn = (
