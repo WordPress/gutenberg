@@ -6,7 +6,7 @@ import {
 	privateApis as blockEditorPrivateApis,
 	store as blockEditorStore,
 	useSettings,
-	BlockEditorProvider,
+	type BlockEditorProvider,
 	__unstableEditorStyles as EditorStyles,
 	__unstableIframe as Iframe,
 	__experimentalUseMultipleOriginColorsAndGradients as useMultipleOriginColorsAndGradients,
@@ -76,7 +76,9 @@ interface StyleBookProps {
 	path?: string;
 }
 
-const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
+const { ExperimentalBlockEditorProvider, globalStylesDataKey } = unlock(
+	blockEditorPrivateApis
+);
 
 function isObjectEmpty( object?: object ) {
 	return ! object || Object.keys( object ).length === 0;
@@ -570,7 +572,7 @@ export const StyleBookPreview = ( {
 		filteredExamples,
 	] );
 
-	const { base: baseConfig } = useGlobalStyles();
+	const { base: baseConfig, merged: currentConfig } = useGlobalStyles();
 	const goTo = getStyleBookNavigationFromPath( section );
 
 	const mergedConfig = useMemo( () => {
@@ -591,14 +593,25 @@ export const StyleBookPreview = ( {
 				: editorSettings.styles ) as NonNullable<
 				ComponentProps< typeof BlockEditorProvider >[ 'settings' ]
 			>[ 'styles' ],
+			// Block style variations read their styles from here, not from `styles`.
+			[ globalStylesDataKey ]: ( isObjectEmpty( userConfig )
+				? currentConfig
+				: mergedConfig
+			).styles,
 			isPreviewMode: true,
 		} ),
-		[ globalStyles, editorSettings, userConfig ]
+		[
+			globalStyles,
+			editorSettings,
+			userConfig,
+			currentConfig,
+			mergedConfig,
+		]
 	);
 
 	return (
 		<div className="editor-style-book">
-			<BlockEditorProvider settings={ settings }>
+			<ExperimentalBlockEditorProvider settings={ settings }>
 				<GlobalStylesRenderer disableRootPadding />
 				<StyleBookBody
 					examples={ displayedExamples }
@@ -607,7 +620,7 @@ export const StyleBookPreview = ( {
 					isSelected={ ! isStatic ? isSelected : undefined }
 					onSelect={ ! isStatic ? onSelect : undefined }
 				/>
-			</BlockEditorProvider>
+			</ExperimentalBlockEditorProvider>
 		</div>
 	);
 };

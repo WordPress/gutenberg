@@ -1,5 +1,7 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
+const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
+
 test.use( {
 	styleBook: async ( { page }, use ) => {
 		await use( new StyleBook( { page } ) );
@@ -274,6 +276,51 @@ test.describe( 'Style Book in Styles', () => {
 			'true'
 		);
 		await expect( blockExamples ).toBeVisible();
+	} );
+
+	test( 'should reflect unsaved edits to a block style variation', async ( {
+		admin,
+		page,
+	} ) => {
+		const query = new URLSearchParams( {
+			preview: 'stylebook',
+			section: '/blocks/core%2Fimage/variations/rounded',
+		} );
+		if ( isSiteEditorV2 ) {
+			await admin.visitAdminPage(
+				'admin.php',
+				`page=site-editor-v2&p=${ encodeURIComponent( `/styles?${ query }` ) }`
+			);
+		} else {
+			await admin.visitAdminPage(
+				'site-editor.php',
+				`p=/styles&${ query }`
+			);
+		}
+		const image = page
+			.frameLocator( '[name="style-book-canvas"]' )
+			.locator( '.is-style-rounded img' );
+		await expect( image ).toBeVisible();
+
+		await page.evaluate( async () => {
+			const globalStylesId = await window.wp.data
+				.resolveSelect( 'core' )
+				.__experimentalGetCurrentGlobalStylesId();
+			const border = { color: '#ff0000', style: 'solid', width: '5px' };
+			window.wp.data
+				.dispatch( 'core' )
+				.editEntityRecord( 'root', 'globalStyles', globalStylesId, {
+					styles: {
+						blocks: {
+							'core/image': {
+								variations: { rounded: { border } },
+							},
+						},
+					},
+				} );
+		} );
+
+		await expect( image ).toHaveCSS( 'border-top-width', '5px' );
 	} );
 
 	test( 'should keep its state when going to Styles from Styles @site-editor-v1-only', async ( {
