@@ -245,6 +245,7 @@ export default function PostFeaturedImageEdit( {
 						// Width alone doesn't set a height, so it keeps the default min-height.
 						'has-custom-size':
 							hasDimensionValue( height ) || !! aspectRatioStyle,
+						'has-relative-width': dimensionWidth?.includes( '%' ),
 					},
 					borderProps.className
 				) }
