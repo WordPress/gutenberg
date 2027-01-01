@@ -15,15 +15,15 @@ test.describe( 'Hybrid theme', () => {
 		await expect(
 			page.getByRole( 'heading', {
 				level: 1,
-				// @ts-expect-error Bug: `getByRole()` has no `text` option, it is `name`.
-				text: 'Patterns',
+				name: 'Patterns',
+				exact: true,
 			} )
 		).toBeVisible();
 		await expect(
 			page.getByRole( 'heading', {
 				level: 2,
-				// @ts-expect-error Bug: `getByRole()` has no `text` option, it is `name`.
-				text: 'All patterns',
+				name: 'All patterns',
+				exact: true,
 			} )
 		).toBeVisible();
 	} );
@@ -44,15 +44,15 @@ test.describe( 'Hybrid theme', () => {
 		await expect(
 			page.getByRole( 'heading', {
 				level: 1,
-				// @ts-expect-error Bug: `getByRole()` has no `text` option, it is `name`.
-				text: 'Patterns',
+				name: 'Patterns',
+				exact: true,
 			} )
 		).toBeVisible();
 		await expect(
 			page.getByRole( 'heading', {
 				level: 2,
-				// @ts-expect-error Bug: `getByRole()` has no `text` option, it is `name`.
-				text: 'All patterns',
+				name: 'All template parts',
+				exact: true,
 			} )
 		).toBeVisible();
 	} );
