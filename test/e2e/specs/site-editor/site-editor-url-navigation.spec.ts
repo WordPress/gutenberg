@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Whether the run targets the extensible site editor (v2), which lives at
 // `admin.php?page=site-editor-v2` and routes via the `p` query param.
