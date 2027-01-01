@@ -1185,7 +1185,11 @@ function gutenberg_render_layout_support_flag( $block_content, $block ) {
 	 * not intended to provide an extended set of classes to match all block layout attributes
 	 * here.
 	 */
-	$orientation = $block['attrs']['layout']['orientation'] ?? null;
+	$orientation = $used_layout['orientation'] ?? null;
+	// Flex layouts are horizontal by default.
+	if ( null === $orientation && 'flex' === ( $used_layout['type'] ?? null ) ) {
+		$orientation = 'horizontal';
+	}
 	if ( ! empty( $orientation ) && is_string( $orientation ) ) {
 		$class_names[] = 'is-' . sanitize_title( $orientation );
 	}

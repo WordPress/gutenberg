@@ -230,8 +230,12 @@ export function useLayoutClasses(
 		layoutClassnames.push( 'has-global-padding' );
 	}
 
-	if ( usedLayout?.orientation ) {
-		layoutClassnames.push( `is-${ kebabCase( usedLayout.orientation ) }` );
+	// Flex layouts are horizontal by default.
+	const orientation =
+		usedLayout?.orientation ??
+		( usedLayout?.type === 'flex' ? 'horizontal' : undefined );
+	if ( orientation ) {
+		layoutClassnames.push( `is-${ kebabCase( orientation ) }` );
 	}
 
 	if ( usedLayout?.justifyContent ) {
