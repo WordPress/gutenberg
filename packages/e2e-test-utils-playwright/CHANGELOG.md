@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   `Editor.setPreferences()`: Accept the `core` scope, so preferences stored there can be set ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
+-   `RequestUtils`: `createPost()` accepts `meta` and no longer requires `date_gmt`, `createNavigationMenu()` accepts a `status`, and `createBlock()` returns a typed record ([#89247](https://github.com/WordPress/gutenberg/pull/89247)).
 
 ## 3.5.0 (2026-12-16)
 
