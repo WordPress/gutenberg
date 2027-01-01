@@ -444,6 +444,112 @@ describe( 'attachment targets', () => {
 		} );
 	}
 
+	/**
+	 * Builds a region attached to body.
+	 *
+	 * @param id Id of the region, also used as its content.
+	 * @return Interactive region markup.
+	 */
+	const sharedRegionHtml = ( id: string ) =>
+		regionHtml(
+			id,
+			`<p data-shared data-wp-test-callback-scope data-callback-owner="${ id }">${ id }</p>`,
+			'body'
+		);
+
+	/**
+	 * Navigates to a page printing the common region followed by the markup.
+	 *
+	 * @param letter Destination name.
+	 * @param markup Markup after the common region.
+	 */
+	const navigateTo = async ( letter: string, markup: string ) => {
+		await actions.navigate( pageUrl( letter ), {
+			...quiet,
+			html: pageHtml(
+				regionHtml( 's', `<p>${ letter }</p>` ) + markup
+			).replace( '<title>t</title>', `<title>${ letter }</title>` ),
+		} );
+		await nextFrames();
+		expectPage( letter );
+	};
+
+	/**
+	 * Navigates to a page printing only the given regions, attached to body.
+	 *
+	 * @param letter Destination name.
+	 * @param ids    Ids of the regions the page prints.
+	 */
+	const navigateWith = ( letter: string, ids: string[] ) =>
+		navigateTo( letter, ids.map( sharedRegionHtml ).join( '' ) );
+
+	/**
+	 * Reads the attached regions.
+	 *
+	 * @return The content of each, in document order.
+	 */
+	const shared = () =>
+		[ ...document.querySelectorAll( '[data-shared]' ) ].map(
+			( element ) => element.textContent
+		);
+
+	test( 'renders regions sharing a parent whichever of them each page includes', async () => {
+		await navigateWith( 'B', [ 'a' ] );
+		expect( shared() ).toEqual( [ 'a' ] );
+
+		// A region the destination lacks must not shift the others.
+		await navigateWith( 'C', [ 'b' ] );
+		expect( shared() ).toEqual( [ 'b' ] );
+
+		await navigateWith( 'D', [ 'a', 'b' ] );
+		expect( shared() ).toEqual( [ 'a', 'b' ] );
+
+		await navigateWith( 'E', [ 'b' ] );
+		expect( shared() ).toEqual( [ 'b' ] );
+
+		await navigateWith( 'F', [ 'a', 'b' ] );
+		expect( shared() ).toEqual( [ 'a', 'b' ] );
+	} );
+
+	test( 'keeps the order of regions sharing a parent after one disappears and returns', async () => {
+		await navigateWith( 'B', [ 'a', 'b' ] );
+		expect( shared() ).toEqual( [ 'a', 'b' ] );
+
+		await navigateWith( 'C', [ 'b' ] );
+		expect( shared() ).toEqual( [ 'b' ] );
+
+		await navigateWith( 'D', [ 'a', 'b' ] );
+		expect( shared() ).toEqual( [ 'a', 'b' ] );
+	} );
+
+	test( 'commits regions attached together before running their layout effects', async () => {
+		/** Attached regions in the document at each layout effect. */
+		const committed: Array< [ string, Array< string | null > ] > = [];
+		observeRawCallback = ( owner, callback ) => {
+			if ( callback === 'layout-effect' ) {
+				committed.push( [ owner, shared() ] );
+			}
+		};
+
+		await navigateWith( 'B', [ 'a', 'b' ] );
+
+		expect( committed ).toEqual( [
+			[ 'a', [ 'a', 'b' ] ],
+			[ 'b', [ 'a', 'b' ] ],
+		] );
+	} );
+
+	test( 'attaches a nested region once a later page prints it on its own', async () => {
+		await navigateTo(
+			'B',
+			regionHtml( 'outer', sharedRegionHtml( 'nested' ) )
+		);
+		expect( shared() ).toEqual( [] );
+
+		await navigateWith( 'C', [ 'nested' ] );
+		expect( shared() ).toEqual( [ 'nested' ] );
+	} );
+
 	for ( const selector of [ '#missing', '.target' ] ) {
 		test( `resolves cached ${ selector } attachments again when the live target becomes usable`, async () => {
 			await navigate( 'B', selector );
