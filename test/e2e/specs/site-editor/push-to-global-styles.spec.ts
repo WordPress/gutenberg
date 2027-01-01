@@ -116,11 +116,9 @@ test.describe( 'Push to Global Styles button', () => {
 
 		// Snackbar notification should appear.
 		await expect(
-			page.getByRole( 'button', {
-				name: 'Dismiss this notice',
-				// @ts-expect-error Bug: `getByRole()` has no `text` option, so the text is not checked.
-				text: 'Heading styles applied.',
-			} )
+			page
+				.getByRole( 'button', { name: 'Dismiss this notice' } )
+				.filter( { hasText: /^Heading styles applied\./ } )
 		).toBeVisible();
 
 		// Push button should be disabled again.
@@ -181,11 +179,9 @@ test.describe( 'Push to Global Styles button', () => {
 
 		// Snackbar notification should appear for the pushed subset.
 		await expect(
-			page.getByRole( 'button', {
-				name: 'Dismiss this notice',
-				// @ts-expect-error Bug: `getByRole()` has no `text` option, so the text is not checked.
-				text: 'Heading styles applied.',
-			} )
+			page
+				.getByRole( 'button', { name: 'Dismiss this notice' } )
+				.filter( { hasText: /^Heading styles applied\./ } )
 		).toBeVisible();
 
 		// Letter case is still only set on the block, so there's a change to push.
@@ -223,11 +219,7 @@ test.describe( 'Push to Global Styles button', () => {
 		await modal.getByRole( 'button', { name: 'Close' } ).click();
 		await expect( modal ).toBeHidden();
 		await expect(
-			page.getByRole( 'button', {
-				name: 'Dismiss this notice',
-				// @ts-expect-error Bug: `getByRole()` has no `text` option, so the text is not checked.
-				text: 'Heading styles applied.',
-			} )
+			page.getByRole( 'button', { name: 'Dismiss this notice' } )
 		).toBeHidden();
 
 		// The change is still pending because nothing was pushed.
@@ -254,11 +246,7 @@ test.describe( 'Push to Global Styles button', () => {
 
 		// No snackbar, and the change remains pending.
 		await expect(
-			page.getByRole( 'button', {
-				name: 'Dismiss this notice',
-				// @ts-expect-error Bug: `getByRole()` has no `text` option, so the text is not checked.
-				text: 'Heading styles applied.',
-			} )
+			page.getByRole( 'button', { name: 'Dismiss this notice' } )
 		).toBeHidden();
 		await expect(
 			page.getByRole( 'button', { name: 'Apply globally' } )
