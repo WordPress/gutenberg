@@ -6,6 +6,7 @@ import {
 	AlignmentMatrixControl,
 } from '@wordpress/components';
 import type { KeyboardEvent } from 'react';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { BlockAlignmentMatrixControlProps } from './types';
 
 const noop = () => {};
@@ -51,6 +52,7 @@ function BlockAlignmentMatrixControl(
 		isDisabled,
 	} = props;
 
+	const showIconLabels = useShowIconLabels();
 	const icon = <AlignmentMatrixControl.Icon value={ value } />;
 
 	return (
@@ -72,7 +74,7 @@ function BlockAlignmentMatrixControl(
 						onKeyDown={ openOnArrowDown }
 						label={ label }
 						icon={ icon }
-						showTooltip
+						showTooltip={ ! showIconLabels }
 						disabled={ isDisabled }
 					/>
 				);

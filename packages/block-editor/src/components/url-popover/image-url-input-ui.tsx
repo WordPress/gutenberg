@@ -27,6 +27,7 @@ import {
 import { prependHTTPS } from '@wordpress/url';
 import type { FormEvent, ReactNode, RefObject, SyntheticEvent } from 'react';
 import URLPopover from './index';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { ImageLinkDestination, ImageURLInputUIProps } from './types';
 
 const LINK_DESTINATION_NONE = 'none';
@@ -50,6 +51,7 @@ const ImageURLInputUI = ( {
 	onSetLightbox,
 	resetLightbox,
 }: ImageURLInputUIProps ) => {
+	const showIconLabels = useShowIconLabels();
 	const [ isOpen, setIsOpen ] = useState( false );
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
@@ -323,6 +325,7 @@ const ImageURLInputUI = ( {
 				icon={ linkIcon }
 				className="components-toolbar__control"
 				label={ __( 'Link' ) }
+				showTooltip={ ! showIconLabels }
 				aria-expanded={ isOpen }
 				onClick={ openLinkUI }
 				ref={ setPopoverAnchor }

@@ -4,7 +4,7 @@ import { useReducer, useState } from '@wordpress/element';
 import { lock, unlock } from '@wordpress/icons';
 import BlockLockModal from './modal';
 import useBlockLock from './use-block-lock';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { BlockLockControlProps } from './types';
 
 export default function BlockLockToolbar( {

@@ -6,7 +6,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useSettings } from '../use-settings';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { BlockVisibilityClientIdsProps } from './types';
 
 export default function BlockVisibilityViewportToolbar( {

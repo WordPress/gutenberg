@@ -4,7 +4,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useState, useRef } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
-import { useShowIconLabels } from './utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type {
 	PatternOverridesDropdownProps,
 	PatternOverridesPopoverContentProps,

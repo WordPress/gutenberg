@@ -55,8 +55,7 @@ vi.mock( import( '../../block-switcher' ), () => ( {
 		<div data-testid="block-switcher">{ children }</div>
 	) ) as typeof BlockSwitcher,
 } ) );
-vi.mock( import( '../utils' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
+vi.mock( import( '../../use-show-icon-labels' ), () => ( {
 	useShowIconLabels: () => false,
 } ) );
 vi.mock( import( '../pattern-overrides-dropdown' ), () => ( {

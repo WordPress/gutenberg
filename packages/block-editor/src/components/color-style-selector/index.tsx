@@ -9,6 +9,7 @@ import type {
 	ColorSelectorIconProps,
 	ColorSelectorWrappers,
 } from './types';
+import { useShowIconLabels } from '../use-show-icon-labels';
 
 /**
  * Color Selector Icon component.
@@ -52,6 +53,7 @@ const renderToggleComponent = ( {
 		onToggle: () => void;
 		isOpen: boolean;
 	} ) {
+		const showIconLabels = useShowIconLabels();
 		const openOnArrowDown = ( event: KeyboardEvent ) => {
 			if ( ! isOpen && event.keyCode === DOWN ) {
 				event.preventDefault();
@@ -64,6 +66,7 @@ const renderToggleComponent = ( {
 				<ToolbarButton
 					className="components-toolbar__control block-library-colors-selector__toggle"
 					label={ __( 'Open Colors Selector' ) }
+					showTooltip={ ! showIconLabels }
 					onClick={ onToggle }
 					onKeyDown={ openOnArrowDown }
 					icon={

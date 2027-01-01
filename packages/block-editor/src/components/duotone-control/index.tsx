@@ -11,6 +11,7 @@ import { DOWN } from '@wordpress/keycodes';
 import { Icon, filter } from '@wordpress/icons';
 import { useInstanceId } from '@wordpress/compose';
 import type { KeyboardEvent } from 'react';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { DuotoneControlProps } from './types';
 
 function DuotoneControl( {
@@ -35,6 +36,7 @@ function DuotoneControl( {
 	}
 
 	const actionLabel = __( 'Apply duotone filter' );
+	const showIconLabels = useShowIconLabels();
 	const id = useInstanceId( DuotoneControl, 'duotone-control', idProp );
 	const descriptionId = `${ id }__description`;
 
@@ -53,7 +55,7 @@ function DuotoneControl( {
 				};
 				return (
 					<ToolbarButton
-						showTooltip
+						showTooltip={ ! showIconLabels }
 						onClick={ onToggle }
 						aria-haspopup="true"
 						aria-expanded={ isOpen }

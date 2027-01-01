@@ -5,6 +5,7 @@ import { chevronDown } from '@wordpress/icons';
 import type { ComponentProps } from 'react';
 import { orderBy } from '../../../utils/sorting';
 import { DROPDOWN_FORMATS, TOOLBAR_FORMATS } from './formats';
+import { useShowIconLabels } from '../../use-show-icon-labels';
 import type { ToolbarControlFill } from '../types';
 
 type DropdownMenuControls = ComponentProps< typeof DropdownMenu >[ 'controls' ];
@@ -14,6 +15,7 @@ const POPOVER_PROPS: { placement: 'bottom-start' } = {
 };
 
 const FormatToolbar = () => {
+	const showIconLabels = useShowIconLabels();
 	return (
 		<>
 			{ TOOLBAR_FORMATS.map( ( format ) => (
@@ -54,6 +56,7 @@ const FormatToolbar = () => {
 									/* translators: button label text should, if possible, be under 16 characters. */
 									label={ __( 'More' ) }
 									toggleProps={ {
+										showTooltip: ! showIconLabels,
 										...toggleProps,
 										className: clsx(
 											toggleProps.className,

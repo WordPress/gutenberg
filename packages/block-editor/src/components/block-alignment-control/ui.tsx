@@ -10,6 +10,7 @@ import {
 import BlockIcon from '../block-icon';
 import { useAlignmentMenu } from './use-available-alignments';
 import { BLOCK_ALIGNMENTS_CONTROLS, DEFAULT_CONTROL } from './constants';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { BlockAlignmentUIProps } from './types';
 import type { LayoutAlignment } from '../../layouts/types';
 
@@ -31,6 +32,7 @@ function BlockAlignmentUI( {
 	 */
 	const { enabled: enabledControls, unavailable: unavailableControls } =
 		useAlignmentMenu( controls );
+	const showIconLabels = useShowIconLabels();
 
 	// A menu of nothing but unavailable options could never change anything.
 	if ( ! enabledControls.length ) {
@@ -78,6 +80,10 @@ function BlockAlignmentUI( {
 	const extraProps = isToolbar
 		? {
 				isCollapsed,
+				// Only a collapsed group renders a toggle.
+				...( isCollapsed && {
+					toggleProps: { showTooltip: ! showIconLabels },
+				} ),
 				controls: enabledControls.map( ( { name: controlName } ) => {
 					return {
 						...BLOCK_ALIGNMENTS_CONTROLS[ controlName ],
@@ -85,12 +91,16 @@ function BlockAlignmentUI( {
 							value === controlName ||
 							( ! value && controlName === 'none' ),
 						role: isCollapsed ? 'menuitemradio' : undefined,
+						showTooltip: ! showIconLabels,
 						onClick: () => onChangeAlignment( controlName ),
 					};
 				} ),
 			}
 		: {
-				toggleProps: description ? { description } : {},
+				toggleProps: {
+					...( description && { description } ),
+					showTooltip: ! showIconLabels,
+				},
 				children: ( { onClose }: { onClose: () => void } ) => {
 					return (
 						<>

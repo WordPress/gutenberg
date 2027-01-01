@@ -12,7 +12,7 @@ import BlockSwitcher from '../block-switcher';
 import BlockIcon from '../block-icon';
 import BlockStylesDropdown from './block-styles-dropdown';
 import PatternOverridesDropdown from './pattern-overrides-dropdown';
-import { useShowIconLabels } from './utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import useBlockDisplayTitle from '../block-title/use-block-display-title';
 import { store as blockEditorStore } from '../../store';
 import { hasPatternOverridesDefaultBinding } from '../../utils/block-bindings';

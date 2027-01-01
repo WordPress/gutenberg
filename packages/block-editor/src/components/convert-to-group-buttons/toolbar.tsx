@@ -6,7 +6,7 @@ import { _x } from '@wordpress/i18n';
 import { useConvertToGroupButtonProps } from '../convert-to-group-buttons';
 import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { Layout } from '../../layouts/types';
 
 const layouts: Record< string, Layout > = {

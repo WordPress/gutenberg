@@ -2,6 +2,7 @@ import { __, isRTL } from '@wordpress/i18n';
 import { ToolbarDropdownMenu, ToolbarGroup } from '@wordpress/components';
 import { alignLeft, alignRight, alignCenter } from '@wordpress/icons';
 import type { ComponentProps, ComponentType } from 'react';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { AlignmentControlOption, AlignmentUIProps } from './types';
 
 const DEFAULT_ALIGNMENT_CONTROLS: AlignmentControlOption[] = [
@@ -35,6 +36,7 @@ function AlignmentUI( {
 	isCollapsed = true,
 	isToolbar,
 }: AlignmentUIProps ) {
+	const showIconLabels = useShowIconLabels();
 	function applyOrUnset( align: string ) {
 		return () => onChange( value === align ? undefined : align );
 	}
@@ -55,9 +57,18 @@ function AlignmentUI( {
 		isToolbar ? ToolbarGroup : ToolbarDropdownMenu
 	) as ComponentType< ComponentProps< typeof ToolbarDropdownMenu > >;
 	const extraProps = isToolbar
-		? { isCollapsed }
+		? {
+				isCollapsed,
+				// Only a collapsed group renders a toggle.
+				...( isCollapsed && {
+					toggleProps: { showTooltip: ! showIconLabels },
+				} ),
+			}
 		: {
-				toggleProps: description ? { description } : {},
+				toggleProps: {
+					...( description && { description } ),
+					showTooltip: ! showIconLabels,
+				},
 				popoverProps: POPOVER_PROPS,
 			};
 
@@ -73,6 +84,7 @@ function AlignmentUI( {
 					...control,
 					isActive,
 					role: isCollapsed ? 'menuitemradio' : undefined,
+					showTooltip: ! showIconLabels,
 					onClick: applyOrUnset( align ),
 				};
 			} ) }

@@ -15,7 +15,7 @@ import {
 	getLayoutBlockSupport,
 	normalizeLegacyLayout,
 } from '../../layouts/utils';
-import { useShowIconLabels } from '../block-toolbar/utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { Layout } from '../../layouts/types';
 import type { BlockMoverProps } from './types';
 

@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { DropdownMenu, ToolbarGroup, ToolbarItem } from '@wordpress/components';
 import BlockStylesMenu from '../block-switcher/block-styles-menu';
-import { useShowIconLabels } from './utils';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { BlockStylesDropdownProps } from './types';
 
 export default function BlockStylesDropdown( {

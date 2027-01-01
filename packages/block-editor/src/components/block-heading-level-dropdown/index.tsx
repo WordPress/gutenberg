@@ -2,6 +2,7 @@ import { ToolbarDropdownMenu } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import type { ReactElement } from 'react';
 import HeadingLevelIcon from './heading-level-icon';
+import { useShowIconLabels } from '../use-show-icon-labels';
 import type { HeadingLevelDropdownProps } from './types';
 
 const HEADING_LEVELS = [ 1, 2, 3, 4, 5, 6 ];
@@ -22,6 +23,7 @@ export default function HeadingLevelDropdown( {
 	value,
 	onChange,
 }: HeadingLevelDropdownProps ) {
+	const showIconLabels = useShowIconLabels();
 	const validOptions = options
 		.filter(
 			( option ) => option === 0 || HEADING_LEVELS.includes( option )
@@ -33,6 +35,7 @@ export default function HeadingLevelDropdown( {
 			popoverProps={ POPOVER_PROPS }
 			icon={ <HeadingLevelIcon level={ value } /> }
 			label={ __( 'Change level' ) }
+			toggleProps={ { showTooltip: ! showIconLabels } }
 			controls={ validOptions.map( ( targetLevel ) => {
 				const isActive = targetLevel === value;
 				return {

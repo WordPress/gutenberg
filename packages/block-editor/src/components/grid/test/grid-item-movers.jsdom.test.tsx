@@ -8,6 +8,7 @@ import {
 } from '@wordpress/blocks';
 import { SlotFillProvider } from '@wordpress/components';
 import { createRegistry, RegistryProvider, useSelect } from '@wordpress/data';
+import { store as preferencesStore } from '@wordpress/preferences';
 import BlockControls from '../../block-controls';
 import {
 	BlockEditContextProvider,
@@ -40,6 +41,7 @@ describe( 'manual grid item movers', () => {
 		const registry = createRegistry();
 		registry.register( blocksStore );
 		registry.register( blockEditorStore );
+		registry.register( preferencesStore );
 		const item = createBlock( 'test/grid-mover', {
 			style: {
 				layout: { columnStart: 2, rowStart: 1 },
