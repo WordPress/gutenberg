@@ -1,4 +1,12 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		tinyMCE?: {
+			get: ( id: string ) => { initialized?: boolean } | null;
+		};
+	}
+}
 
 test.describe( 'WP Editor Meta Boxes', () => {
 	test.beforeAll( async ( { requestUtils } ) => {

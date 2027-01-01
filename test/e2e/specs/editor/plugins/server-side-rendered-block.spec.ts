@@ -1,8 +1,4 @@
-const {
-	test,
-	expect,
-	Editor,
-} = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect, Editor } from '@wordpress/e2e-test-utils-playwright';
 
 const BASE_URL = process.env.WP_BASE_URL || 'http://localhost:8889';
 
@@ -12,10 +8,10 @@ const ENDPOINT = [
 ];
 
 function defer() {
-	let resolve;
+	let resolve!: ( value?: unknown ) => void;
 	const deferred = new Promise( ( res ) => {
 		resolve = res;
-	} );
+	} ) as Promise< unknown > & { resolve: typeof resolve };
 	deferred.resolve = resolve;
 	return deferred;
 }
@@ -104,7 +100,7 @@ test.describe( 'Server-side rendered block', () => {
 
 		await expect( block.locator( '.components-spinner' ) ).toBeVisible();
 		await expect( block ).toHaveText( 'Coffee count: 0' );
-		await deferred.resolve();
+		deferred.resolve();
 		await expect( block ).toHaveText( 'Coffee count: 3' );
 	} );
 } );
@@ -243,7 +239,7 @@ test.describe( 'PHP-only auto-register blocks', () => {
 
 		// Verify the selected color appears in the block content
 		const colorText = editor.canvas.getByText(
-			`Background: ${ colorName.toLowerCase().replace( /\s+/g, '-' ) }`
+			`Background: ${ colorName!.toLowerCase().replace( /\s+/g, '-' ) }`
 		);
 		await expect( colorText ).toBeVisible();
 	} );
@@ -342,7 +338,7 @@ test.describe( 'Server-side render post_id permission handling', () => {
 		username: 'ssrpermissionauthor',
 		password: 'ssrpermissionauthorpassword',
 	};
-	let adminPostId;
+	let adminPostId: number;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activatePlugin(

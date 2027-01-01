@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const BLOCK1_NAME = 'block-directory-test-block/main-block';
 
@@ -94,7 +94,7 @@ const block = `( function() {
 	} );
 } )();`;
 
-function matchUrl( requestUrl, urls ) {
+function matchUrl( requestUrl: URL, urls: string[] ) {
 	return urls.some( ( url ) => requestUrl.href.includes( url ) );
 }
 

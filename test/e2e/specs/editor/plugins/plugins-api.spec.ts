@@ -1,12 +1,13 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 /**
  * Opens the "Panels" submenu of the editor's Options menu, which lists the
  * sidebars plugins register.
  *
- * @param {import('@playwright/test').Page} page
+ * @param page
  */
-async function openPanelsMenu( page ) {
+async function openPanelsMenu( page: Page ) {
 	await page
 		.getByRole( 'region', { name: 'Editor top bar' } )
 		.getByRole( 'button', { name: 'Options' } )

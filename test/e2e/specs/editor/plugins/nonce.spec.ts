@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Nonce', () => {
 	test.afterEach( async ( { requestUtils } ) => {
@@ -41,7 +41,7 @@ test.describe( 'Nonce', () => {
 				// Intercept every REST API endpoint.
 				( url ) =>
 					url.href.startsWith(
-						requestUtils.storageState.rootURL.slice( 0, -1 )
+						requestUtils.storageState!.rootURL.slice( 0, -1 )
 					),
 				async ( route ) => {
 					if ( refreshed ) {
@@ -61,7 +61,7 @@ test.describe( 'Nonce', () => {
 			);
 		}
 
-		const saveDraftResponses = [];
+		const saveDraftResponses: number[] = [];
 		page.on( 'response', ( response ) => {
 			const request = response.request();
 			if (

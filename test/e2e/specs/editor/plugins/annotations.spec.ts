@@ -1,8 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
-/** @typedef {import('@playwright/test').Page} Page */
-
-test.use( {
+const test = base.extend< { annotations: AnnotationsUtils } >( {
 	annotations: async ( { page, editor }, use ) => {
 		await use( new AnnotationsUtils( { page, editor } ) );
 	},
@@ -221,8 +221,10 @@ test.describe( 'Annotations', () => {
 } );
 
 class AnnotationsUtils {
-	constructor( { page, editor } ) {
-		/** @type {Page} */
+	page: Page;
+	editor: Editor;
+
+	constructor( { page, editor }: { page: Page; editor: Editor } ) {
 		this.page = page;
 		this.editor = editor;
 	}
@@ -234,7 +236,7 @@ class AnnotationsUtils {
 			.click();
 	}
 
-	async annotateFirstBlock( start, end ) {
+	async annotateFirstBlock( start: number, end: number ) {
 		const editorSettings = this.page.getByRole( 'region', {
 			name: 'Editor settings',
 		} );
