@@ -1,15 +1,12 @@
-const {
-	test: base,
-	expect,
-} = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Whether the run targets the extensible site editor (v2). Its Patterns page
 // is a single region with view tabs instead of the classic editor's
 // navigation-and-content split with a category sidebar.
 const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
-/** @type {ReturnType<typeof base.extend<{patterns: Patterns}>>} */
-const test = base.extend( {
+const test = base.extend< { patterns: Patterns } >( {
 	patterns: async ( { page }, use ) => {
 		await use( new Patterns( { page } ) );
 	},
@@ -328,10 +325,14 @@ test.describe( 'Patterns', () => {
 } );
 
 class Patterns {
-	/** @type {import('@playwright/test').Page} */
-	#page;
+	#page: Page;
+	content: Locator;
+	navigation: Locator;
+	itemsList: Locator;
+	item: Locator;
+	itemTitle: Locator;
 
-	constructor( { page } ) {
+	constructor( { page }: { page: Page } ) {
 		this.#page = page;
 
 		this.content = this.#page.getByRole( 'region', {

@@ -1,4 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		scrollContainer: HTMLElement;
+	}
+}
 
 const EDITOR_ZOOM_OUT_CONTENT = `
 <!-- wp:group {"tagName":"main","layout":{"type":"constrained"}} -->
@@ -109,15 +115,15 @@ test.describe( 'Zoom Out', () => {
 		const htmlRect = await html.boundingBox();
 
 		// Check that the iframe is larger than the html.
-		expect( iframeRect.width ).toBeGreaterThan( htmlRect.width );
+		expect( iframeRect?.width ).toBeGreaterThan( htmlRect!.width );
 
 		// Check that the zoomed out content has a frame around it.
 		const paddingTop = await html.evaluate( ( element ) => {
 			const paddingValue = window.getComputedStyle( element ).paddingTop;
 			return parseFloat( paddingValue );
 		} );
-		expect( htmlRect.y + paddingTop ).toBeGreaterThan( iframeRect.y );
-		expect( htmlRect.x ).toBeGreaterThan( iframeRect.x );
+		expect( htmlRect!.y + paddingTop ).toBeGreaterThan( iframeRect!.y );
+		expect( htmlRect?.x ).toBeGreaterThan( iframeRect!.x );
 	} );
 
 	test( 'Toggling zoom state should keep content centered', async ( {
@@ -129,7 +135,8 @@ test.describe( 'Zoom Out', () => {
 		// Find the scroll container element
 		await page.evaluate( () => {
 			const { activeElement } =
-				document.activeElement?.contentDocument ?? document;
+				( document.activeElement as HTMLIFrameElement | null )
+					?.contentDocument ?? document;
 			window.scrollContainer =
 				window.wp.dom.getScrollContainer( activeElement );
 			return window.scrollContainer;

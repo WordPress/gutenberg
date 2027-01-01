@@ -1,6 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { PageUtils } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< { editorNavigationUtils: EditorNavigationUtils } >( {
 	editorNavigationUtils: async ( { page, pageUtils }, use ) => {
 		await use( new EditorNavigationUtils( { page, pageUtils } ) );
 	},
@@ -128,18 +130,21 @@ test.describe( 'Site editor navigation', () => {
 } );
 
 class EditorNavigationUtils {
-	constructor( { page, pageUtils } ) {
+	page: Page;
+	pageUtils: PageUtils;
+
+	constructor( { page, pageUtils }: { page: Page; pageUtils: PageUtils } ) {
 		this.page = page;
 		this.pageUtils = pageUtils;
 	}
 
-	async tabToLabel( label, times = 20 ) {
+	async tabToLabel( label: string, times = 20 ) {
 		for ( let i = 0; i < times; i++ ) {
 			await this.pageUtils.pressKeys( 'Tab' );
 			const activeLabel = await this.page.evaluate( () => {
 				return (
-					document.activeElement.getAttribute( 'aria-label' ) ||
-					document.activeElement.textContent
+					document.activeElement!.getAttribute( 'aria-label' ) ||
+					document.activeElement!.textContent
 				);
 			} );
 			if ( activeLabel === label ) {

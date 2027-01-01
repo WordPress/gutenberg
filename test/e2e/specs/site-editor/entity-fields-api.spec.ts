@@ -1,9 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const PLUGIN_SLUG = 'gutenberg-test-entity-fields-api';
 
 // 200 words per minute, see packages/e2e-tests/plugins/entity-fields-api/reading-time.js.
-const words = ( count ) => Array( count ).fill( 'word' ).join( ' ' );
+const words = ( count: number ) => Array( count ).fill( 'word' ).join( ' ' );
 const PAGES = [
 	{
 		title: 'Empty Page',
@@ -32,10 +33,10 @@ const PAGES = [
  * Switches the Pages list to the table layout and shows the given fields,
  * which the default view does not display.
  *
- * @param {import('@playwright/test').Page} page   The page.
- * @param {string[]}                        labels The labels of the fields.
+ * @param page   The page.
+ * @param labels The labels of the fields.
  */
-async function showFieldsInTable( page, labels ) {
+async function showFieldsInTable( page: Page, labels: string[] ) {
 	await page.getByRole( 'button', { name: 'Layout', exact: true } ).click();
 	await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
 
@@ -56,11 +57,11 @@ async function showFieldsInTable( page, labels ) {
 /**
  * The cell of the given column in a table row.
  *
- * @param {import('@playwright/test').Locator} table  The table.
- * @param {import('@playwright/test').Locator} row    The row.
- * @param {string}                             column The column header.
+ * @param table  The table.
+ * @param row    The row.
+ * @param column The column header.
  */
-async function getCell( table, row, column ) {
+async function getCell( table: Locator, row: Locator, column: string ) {
 	// Text content rather than inner text: the header is styled uppercase
 	// and the sorted column appends an arrow.
 	const headers = await table.getByRole( 'columnheader' ).allTextContents();
@@ -70,7 +71,7 @@ async function getCell( table, row, column ) {
 }
 
 test.describe( 'Entity fields API', () => {
-	let authorId;
+	let authorId: number;
 
 	// Switching the theme writes the `template` and the `stylesheet` options
 	// one after the other, so a request that lands between the two reads a
@@ -125,7 +126,7 @@ test.describe( 'Entity fields API', () => {
 
 		// The field backed by the script module computes its value and
 		// renders it, styled by the stylesheet the plugin enqueues.
-		const readingTime = ( row ) =>
+		const readingTime = ( row: Locator ) =>
 			row.locator( '.gutenberg-test-reading-time' );
 		await expect( readingTime( shortPage ) ).toHaveText( '2 min' );
 		await expect( readingTime( shortPage ) ).toHaveCSS(
@@ -156,7 +157,7 @@ test.describe( 'Entity fields API', () => {
 
 		// The field keeps its label and elements, and renders with
 		// the plugin's render.
-		const commentStatus = ( row ) =>
+		const commentStatus = ( row: Locator ) =>
 			row.locator( '.gutenberg-test-comment-status' );
 		const shortPage = table.getByRole( 'row', { name: /Short Page/ } );
 		await expect( commentStatus( shortPage ) ).toHaveText( 'Open' );
