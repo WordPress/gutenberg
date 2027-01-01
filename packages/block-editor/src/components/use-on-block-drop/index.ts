@@ -315,12 +315,19 @@ export default function useOnBlockDrop(
 					targetRootClientId
 				);
 
+				// Use the widest alignment of the blocks, like grouping a
+				// selection does, so that the wrapper doesn't narrow them.
+				const widestAlignment = [ 'full', 'wide' ].find( ( align ) =>
+					blocks.some( ( block ) => block.attributes.align === align )
+				);
+
 				const wrappedBlocks = createBlock(
 					areAllImages && galleryBlock
 						? 'core/gallery'
 						: // A grouping block type is registered.
 							getGroupingBlockName()!,
 					{
+						align: widestAlignment,
 						layout: {
 							type: 'flex',
 							flexWrap:
