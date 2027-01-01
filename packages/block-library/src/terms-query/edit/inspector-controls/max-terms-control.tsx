@@ -6,12 +6,13 @@ const MIN_TERMS = 0;
 const MAX_TERMS = 100;
 
 export default function MaxTermsControl( {
+	label,
 	value,
 	onChange,
-	...props
 }: MaxTermsControlProps ) {
 	return (
 		<NumberControl
+			label={ label }
 			value={ value }
 			min={ MIN_TERMS }
 			max={ MAX_TERMS }
@@ -30,7 +31,6 @@ export default function MaxTermsControl( {
 				'Limit the number of terms you want to show. To show all terms, use 0 (zero).'
 			) }
 			required
-			{ ...props }
 		/>
 	);
 }
