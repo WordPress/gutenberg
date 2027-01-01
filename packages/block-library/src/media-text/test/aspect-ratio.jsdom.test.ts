@@ -15,6 +15,18 @@ describe( 'getMediaAspectRatioProps()', () => {
 		} );
 	} );
 
+	it( 'returns a numeric ratio as a string', () => {
+		// A number would be saved with a `px` unit, which is not a valid ratio.
+		expect(
+			getMediaAspectRatioProps( {
+				style: { dimensions: { aspectRatio: 1.5 } },
+			} )
+		).toEqual( {
+			className: 'has-aspect-ratio',
+			style: { aspectRatio: '1.5' },
+		} );
+	} );
+
 	it( 'adds no inline style for the "Original" ratio', () => {
 		expect( getMediaAspectRatioProps( { style: original } ) ).toEqual( {
 			className: undefined,

@@ -49,10 +49,11 @@ export function getMediaAspectRatioProps( {
 			dimensions: {
 				// An inline `aspect-ratio: auto` would discard the ratio the
 				// browser takes from the image's `width` and `height`, which
-				// lazy loaded images rely on for their size.
-				aspectRatio: isOriginalAspectRatio( style )
-					? undefined
-					: style?.dimensions?.aspectRatio,
+				// lazy loaded images rely on for their size. A number would be
+				// saved with a `px` unit, so the ratio is always a string.
+				aspectRatio: hasExplicitAspectRatio( style )
+					? String( style?.dimensions?.aspectRatio )
+					: undefined,
 			},
 		},
 	} );

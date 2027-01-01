@@ -306,6 +306,32 @@ test.describe( 'Media & Text aspect ratio', () => {
 			expect( legacy.aspectRatio ).toBe( 'auto' );
 		} );
 
+		test( 'crops media when the ratio is a number', async ( {
+			admin,
+			editor,
+			page,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/media-text',
+				attributes: {
+					mediaType: 'image',
+					mediaUrl: IMAGE_SRC,
+					mediaAlt: 'numeric',
+					style: { dimensions: { aspectRatio: 1.5 } },
+				},
+			} );
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const { objectFit, boxRatio } = await computedStyles(
+				page,
+				'numeric'
+			);
+			expect( objectFit ).toBe( 'cover' );
+			expect( boxRatio ).toBeCloseTo( 1.5, 1 );
+		} );
+
 		test( 'crops media when the ratio comes from Global Styles', async ( {
 			page,
 			requestUtils,

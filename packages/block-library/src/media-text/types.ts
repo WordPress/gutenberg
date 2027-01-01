@@ -40,7 +40,7 @@ export interface MediaTextAttributes extends Record< string, unknown > {
 			text?: string;
 		};
 		dimensions?: {
-			aspectRatio?: string;
+			aspectRatio?: string | number;
 			minHeight?: string;
 			minWidth?: string;
 		};
