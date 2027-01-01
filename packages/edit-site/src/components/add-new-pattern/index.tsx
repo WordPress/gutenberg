@@ -1,6 +1,6 @@
 import { DropdownMenu } from '@wordpress/components';
-import { useState, useRef } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { useEffect, useState, useRef } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
 import { symbol, symbolFilled, upload } from '@wordpress/icons';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
@@ -34,9 +34,16 @@ export default function AddNewPattern() {
 	const [ showTemplatePartModal, setShowTemplatePartModal ] =
 		useState( false );
 	// eslint-disable-next-line @wordpress/no-unused-vars-before-return
-	const { createPatternFromFile } = unlock( useDispatch( patternsStore ) );
-	const { createSuccessNotice, createErrorNotice } =
-		useDispatch( noticesStore );
+	const { importPatternFiles } = unlock( useDispatch( patternsStore ) );
+	const { createErrorNotice } = useDispatch( noticesStore );
+	const [ isImporting, setIsImporting ] = useState( false );
+	const currentPathRef = useRef< string >( undefined );
+	useEffect( () => {
+		currentPathRef.current = location.path;
+		return () => {
+			currentPathRef.current = undefined;
+		};
+	}, [ location.path ] );
 	const patternUploadInputRef = useRef< HTMLInputElement >( undefined );
 	const {
 		isBlockBasedTheme,
@@ -106,7 +113,8 @@ export default function AddNewPattern() {
 			onClick: () => {
 				patternUploadInputRef.current!.click();
 			},
-			title: __( 'Import pattern from JSON' ),
+			title: __( 'Import patterns' ),
+			isDisabled: isImporting,
 		} );
 	}
 
@@ -148,14 +156,18 @@ export default function AddNewPattern() {
 
 			<input
 				type="file"
-				accept=".json"
+				accept=".json,.zip"
+				multiple
 				hidden
 				ref={ patternUploadInputRef as RefObject< HTMLInputElement > }
 				onChange={ async ( event ) => {
-					const file = event.target.files?.[ 0 ];
-					if ( ! file ) {
+					const files = Array.from( event.target.files ?? [] );
+					// Allow the same files to be picked again.
+					event.target.value = '';
+					if ( ! files.length ) {
 						return;
 					}
+					setIsImporting( true );
 					try {
 						let currentCategoryId;
 						// When we're not handling template parts, we should
@@ -183,43 +195,35 @@ export default function AddNewPattern() {
 									) );
 							}
 						}
-						const pattern = await createPatternFromFile(
-							file,
+						const patterns = await importPatternFiles(
+							files,
 							currentCategoryId
 								? [ currentCategoryId ]
 								: undefined
 						);
 
-						// Navigate to the All patterns category for the newly created pattern
+						// Navigate to the All patterns category for the newly created patterns
 						// if we're not on that page already and if we're not in the `my-patterns`
 						// category.
 						if (
+							patterns.length &&
 							! currentCategoryId &&
+							// Don't pull the user away from where they went
+							// during the import.
+							currentPathRef.current === location.path &&
 							location.query.categoryId !== 'my-patterns'
 						) {
 							history.navigate(
 								`/pattern?categoryId=${ PATTERN_DEFAULT_CATEGORY }`
 							);
 						}
-
-						createSuccessNotice(
-							sprintf(
-								// translators: %s: The imported pattern's title.
-								__( 'Imported "%s" from JSON.' ),
-								pattern.title.raw
-							),
-							{
-								type: 'snackbar',
-								id: 'import-pattern-success',
-							}
-						);
 					} catch ( err ) {
 						createErrorNotice( ( err as Error ).message, {
 							type: 'snackbar',
 							id: 'import-pattern-error',
 						} );
 					} finally {
-						event.target.value = '';
+						setIsImporting( false );
 					}
 				} }
 			/>

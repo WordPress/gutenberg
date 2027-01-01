@@ -247,7 +247,7 @@ Private exports:
 Private actions:
 - `convertSyncedPatternToStatic`
 - `createPattern`
-- `createPatternFromFile`
+- `importPatternFiles`
 - `setEditingPattern`
 
 Private selectors:

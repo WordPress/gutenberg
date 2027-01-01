@@ -1,11 +1,14 @@
 import { getBlockType, cloneBlock } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { store as noticesStore } from '@wordpress/notices';
 import type { Block } from '@wordpress/blocks';
 import {
 	PATTERN_OVERRIDES_BINDING_SOURCE,
 	PATTERN_SYNC_TYPES,
 } from '../constants';
+import { readZipEntries } from '../utils/read-zip';
 import type { Binding, BlockMetadata } from '../types';
 import type {
 	PatternJSON,
@@ -55,40 +58,304 @@ export const createPattern =
 	};
 
 /**
- * Create a pattern from a JSON file.
- * @param file       The JSON file instance of the pattern.
- * @param categories Ids of any selected categories.
+ * Reads the pattern in a JSON file. Rejects if the file isn't a pattern's.
+ *
+ * @param file The JSON file instance of the pattern.
  */
-export const createPatternFromFile =
-	( file: File, categories?: Array< number > ) =>
-	async ( { dispatch }: PatternsThunkArgs ) => {
-		const fileContent = await file.text();
-		let parsedContent: PatternJSON;
-		try {
-			parsedContent = JSON.parse( fileContent );
-		} catch {
-			throw new Error( 'Invalid JSON file' );
-		}
-		if (
-			parsedContent.__file !== 'wp_block' ||
-			! parsedContent.title ||
-			! parsedContent.content ||
-			typeof parsedContent.title !== 'string' ||
-			typeof parsedContent.content !== 'string' ||
-			( parsedContent.syncStatus &&
-				typeof parsedContent.syncStatus !== 'string' )
-		) {
-			throw new Error( 'Invalid pattern JSON file' );
-		}
+async function readPatternFile( file: File ): Promise< PatternJSON > {
+	const fileContent = await file.text();
+	let parsedContent: PatternJSON;
+	try {
+		parsedContent = JSON.parse( fileContent );
+	} catch {
+		throw new Error( __( 'Invalid JSON file' ) );
+	}
+	if (
+		// `null` is valid JSON.
+		parsedContent?.__file !== 'wp_block' ||
+		! parsedContent.title ||
+		typeof parsedContent.title !== 'string' ||
+		typeof parsedContent.content !== 'string' ||
+		( parsedContent.syncStatus &&
+			typeof parsedContent.syncStatus !== 'string' )
+	) {
+		throw new Error( __( 'Invalid pattern JSON file' ) );
+	}
+	return parsedContent;
+}
 
-		const pattern = await dispatch.createPattern(
-			parsedContent.title,
-			parsedContent.syncStatus,
-			parsedContent.content,
-			categories
+/**
+ * The number of files to name when importing them fails. A notice has no room
+ * for more.
+ */
+const MAX_NAMED_FAILURES = 5;
+
+interface PatternFile {
+	name: string;
+	getFile: () => File | Promise< File >;
+}
+
+interface ImportedPattern {
+	id: number;
+	title: { raw: string };
+}
+
+interface ImportFailure {
+	name: string;
+	message: string;
+}
+
+/**
+ * Returns the message of a failure. A failed REST request rejects with a plain
+ * object instead of an `Error`.
+ *
+ * @param error What was thrown.
+ */
+function getErrorMessage( error: unknown ) {
+	const message = ( error as { message?: unknown } | undefined )?.message;
+	return typeof message === 'string' && message
+		? message
+		: __( 'An unknown error occurred.' );
+}
+
+/**
+ * Whether saving a pattern failed for a reason that the other patterns share:
+ * the server can't be reached, or it doesn't let the user create patterns.
+ *
+ * @param error What was thrown.
+ */
+function isSharedFailure( error: unknown ) {
+	const { code, data } = ( error ?? {} ) as {
+		code?: unknown;
+		data?: { status?: unknown } | null;
+	};
+	return (
+		code === 'offline_error' ||
+		code === 'fetch_error' ||
+		data?.status === 401 ||
+		data?.status === 403
+	);
+}
+
+/**
+ * Returns the pattern files in a zip archive, skipping the ones that an
+ * operating system adds.
+ *
+ * @param archive The zip archive.
+ */
+async function getPatternFilesFromZip(
+	archive: File
+): Promise< Array< PatternFile > > {
+	const patternFiles = ( await readZipEntries( archive ) )
+		.filter( ( { path } ) => {
+			const name = path.split( '/' ).pop()!;
+			return (
+				/\.json$/i.test( name ) &&
+				! name.startsWith( '.' ) &&
+				! path.startsWith( '__MACOSX/' )
+			);
+		} )
+		// Files in different folders can have the same name.
+		.map( ( { path, getFile } ) => ( { name: path, getFile } ) );
+	if ( ! patternFiles.length ) {
+		throw new Error( __( 'No pattern JSON files found' ) );
+	}
+	return patternFiles;
+}
+
+/**
+ * Returns a sentence that names the files that weren't imported, and why.
+ *
+ * @param failures The failures. There has to be at least one.
+ */
+function getFailuresMessage( failures: Array< ImportFailure > ) {
+	const named = failures
+		.slice( 0, MAX_NAMED_FAILURES )
+		.map( ( { name, message } ) =>
+			sprintf(
+				/* translators: 1: File name. 2: The reason the file wasn't imported. */
+				__( '%1$s (%2$s)' ),
+				name,
+				message
+			)
+		)
+		/* translators: Used between list items, there is a space after the comma. */
+		.join( __( ', ' ) ); // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+	const unnamedCount = failures.length - MAX_NAMED_FAILURES;
+
+	return unnamedCount > 0
+		? sprintf(
+				/* translators: 1: List of file names and reasons. 2: Number of other files. */
+				_n(
+					"Couldn't import %1$s, and %2$d more file.",
+					"Couldn't import %1$s, and %2$d more files.",
+					unnamedCount
+				),
+				named,
+				unnamedCount
+			)
+		: sprintf(
+				/* translators: %s: List of file names and reasons. */
+				__( "Couldn't import %s." ),
+				named
+			);
+}
+
+/**
+ * Creates patterns from JSON files, or from zip archives of them such as the one
+ * that exporting several patterns creates. A file that can't be imported doesn't
+ * stop the others, unless they would fail for the same reason. Shows a notice
+ * with the result.
+ *
+ * @param files      The JSON files and zip archives.
+ * @param categories Ids of any selected categories.
+ *
+ * @return The created patterns.
+ */
+export const importPatternFiles =
+	( files: Array< File >, categories?: Array< number > ) =>
+	async ( { dispatch, registry }: PatternsThunkArgs ) => {
+		const {
+			createInfoNotice,
+			createSuccessNotice,
+			createErrorNotice,
+			removeNotice,
+		} = registry.dispatch( noticesStore );
+		const { __unstableAcquireStoreLock, __unstableReleaseStoreLock } =
+			registry.dispatch( coreStore );
+
+		const patterns: Array< ImportedPattern > = [];
+		const failures: Array< ImportFailure > = [];
+		let untriedCount = 0;
+
+		// Saving a pattern makes the editor request the list of patterns again.
+		// That request waits for this lock, so there is one for the whole import
+		// instead of one for each pattern.
+		const lock = await __unstableAcquireStoreLock(
+			coreStore.name,
+			[ 'entities', 'records', 'postType', 'wp_block', 'import' ],
+			{ exclusive: true }
 		);
+		try {
+			// The error stays until it's dismissed, so clear the last import's.
+			removeNotice( 'import-pattern-error' );
+			createInfoNotice( __( 'Importing patterns…' ), {
+				type: 'snackbar',
+				id: 'import-pattern-progress',
+				explicitDismiss: true,
+			} );
 
-		return pattern;
+			const patternFiles: Array< PatternFile > = [];
+			for ( const file of files ) {
+				if ( ! /\.zip$/i.test( file.name ) ) {
+					patternFiles.push( {
+						name: file.name,
+						getFile: () => file,
+					} );
+					continue;
+				}
+				try {
+					for ( const patternFile of await getPatternFilesFromZip(
+						file
+					) ) {
+						patternFiles.push( patternFile );
+					}
+				} catch ( error ) {
+					// Fails in its turn, to report failures in order.
+					patternFiles.push( {
+						name: file.name,
+						getFile: () => {
+							throw error;
+						},
+					} );
+				}
+			}
+
+			// One at a time, to not flood the server with requests.
+			for ( const [
+				index,
+				{ name, getFile },
+			] of patternFiles.entries() ) {
+				try {
+					const { title, syncStatus, content } =
+						await readPatternFile( await getFile() );
+					const pattern = await dispatch.createPattern(
+						title,
+						syncStatus,
+						content,
+						categories
+					);
+					// It rejects instead of returning nothing when saving fails.
+					patterns.push( pattern as unknown as ImportedPattern );
+				} catch ( error ) {
+					failures.push( {
+						name,
+						message: getErrorMessage( error ),
+					} );
+					if ( isSharedFailure( error ) ) {
+						untriedCount = patternFiles.length - index - 1;
+						break;
+					}
+				}
+			}
+		} finally {
+			__unstableReleaseStoreLock( lock );
+			removeNotice( 'import-pattern-progress' );
+		}
+
+		const messages: Array< string > = [];
+		if ( patterns.length === 1 ) {
+			messages.push(
+				sprintf(
+					// translators: %s: The imported pattern's title.
+					__( 'Imported "%s" from JSON.' ),
+					patterns[ 0 ].title.raw
+				)
+			);
+		} else if ( patterns.length > 1 ) {
+			messages.push(
+				sprintf(
+					/* translators: %d: Number of patterns. */
+					_n(
+						'%d pattern imported.',
+						'%d patterns imported.',
+						patterns.length
+					),
+					patterns.length
+				)
+			);
+		}
+
+		if ( failures.length ) {
+			// A single notice, because announcing a second one to screen readers
+			// would interrupt the first.
+			messages.push( getFailuresMessage( failures ) );
+			if ( untriedCount ) {
+				messages.push(
+					sprintf(
+						/* translators: %d: Number of files. */
+						_n(
+							"%d more file wasn't tried.",
+							"%d more files weren't tried.",
+							untriedCount
+						),
+						untriedCount
+					)
+				);
+			}
+			createErrorNotice( messages.join( ' ' ), {
+				type: 'snackbar',
+				id: 'import-pattern-error',
+				explicitDismiss: true,
+			} );
+		} else if ( messages.length ) {
+			createSuccessNotice( messages[ 0 ], {
+				type: 'snackbar',
+				id: 'import-pattern-success',
+			} );
+		}
+
+		return patterns;
 	};
 
 /**

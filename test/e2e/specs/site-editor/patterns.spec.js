@@ -325,6 +325,75 @@ test.describe( 'Patterns', () => {
 			'Starter',
 		] );
 	} );
+
+	test( 'export several patterns and import the zip file', async ( {
+		admin,
+		requestUtils,
+		patterns,
+		page,
+	}, testInfo ) => {
+		const getPatterns = async () => {
+			const blocks = await requestUtils.rest( {
+				path: '/wp/v2/blocks',
+				params: { context: 'edit', orderby: 'title', order: 'asc' },
+			} );
+			return blocks.map( ( block ) => ( {
+				title: block.title.raw,
+				content: block.content.raw,
+				syncStatus: block.wp_pattern_sync_status,
+			} ) );
+		};
+
+		await requestUtils.createBlock( {
+			title: 'Blank',
+			status: 'publish',
+			content: '',
+		} );
+		await requestUtils.createBlock( {
+			title: 'Ünsynced & 日本語',
+			meta: { wp_pattern_sync_status: 'unsynced' },
+			status: 'publish',
+			content: `<!-- wp:paragraph -->\n<p>Zażółć 日本語</p>\n<!-- /wp:paragraph -->`,
+		} );
+		const exportedPatterns = await getPatterns();
+
+		await admin.visitSiteEditor( { postType: 'wp_block' } );
+		await expect( patterns.item ).toHaveCount( 2 );
+		await patterns.content
+			.getByRole( 'checkbox', { name: 'Select all' } )
+			.click();
+		const downloadPromise = page.waitForEvent( 'download' );
+		await patterns.content
+			.getByRole( 'button', { name: 'Export as JSON' } )
+			.click();
+		const zipPath = testInfo.outputPath( 'patterns-export.zip' );
+		await ( await downloadPromise ).saveAs( zipPath );
+
+		await requestUtils.deleteAllBlocks();
+		await admin.visitSiteEditor( { postType: 'wp_block' } );
+		await expect( patterns.content ).toContainText( 'No results' );
+
+		const fileChooserPromise = page.waitForEvent( 'filechooser' );
+		if ( isSiteEditorV2 ) {
+			await patterns.content
+				.getByRole( 'button', { name: 'Import patterns' } )
+				.click();
+		} else {
+			await patterns.content
+				.getByRole( 'button', { name: 'add pattern' } )
+				.click();
+			await page
+				.getByRole( 'menuitem', { name: 'Import patterns' } )
+				.click();
+		}
+		await ( await fileChooserPromise ).setFiles( zipPath );
+
+		await expect(
+			page.getByRole( 'button', { name: 'Dismiss this notice' } )
+		).toContainText( '2 patterns imported.' );
+		await expect( patterns.item ).toHaveCount( 2 );
+		expect( await getPatterns() ).toEqual( exportedPatterns );
+	} );
 } );
 
 class Patterns {

@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Patterns: Import several patterns at once, from JSON files or from the zip file that exporting several patterns creates ([#89174](https://github.com/WordPress/gutenberg/pull/89174)).
 -   Sidebar: Use the `--wpds-color-foreground-content-neutral-strong` token for headings ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
 ### Bug Fixes
