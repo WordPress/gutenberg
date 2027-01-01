@@ -19,6 +19,7 @@
 
 ### Bug Fixes
 
+-   Social Link: Stop adding `nofollow` to links that open in a new tab. The `rel` attribute now has only the value set in the block's "Link relation" field ([#88952](https://github.com/WordPress/gutenberg/pull/88952)).
 -   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
 -   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
