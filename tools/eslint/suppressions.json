@@ -3574,37 +3574,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/site-editor/block-style-variations.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/global-styles-element-states.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/page-list.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/site-editor/site-editor-inserter.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/template-registration.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/template-revert.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/undo.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}

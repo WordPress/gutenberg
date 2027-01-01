@@ -1,7 +1,15 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { setPublishDate } = require( '../editor/various/post-summary/utils' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import { setPublishDate } from '../editor/various/post-summary/utils';
 
-const createPages = async ( requestUtils ) => {
+interface QuickEditField {
+	performEdit: ( page: Page ) => Promise< void >;
+	assertInitialState: ( page: Page ) => Promise< void >;
+	assertEditedState: ( page: Page ) => Promise< void >;
+}
+
+const createPages = async ( requestUtils: RequestUtils ) => {
 	await requestUtils.createPage( {
 		title: 'Privacy Policy',
 		status: 'publish',
@@ -331,7 +339,7 @@ test.describe( 'Page List', () => {
 					await expect( discussion ).toContainText( 'Comments only' );
 				},
 			},
-		};
+		} satisfies Record< string, QuickEditField >;
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			// Create a test user for `author` field testing.
@@ -476,7 +484,7 @@ test.describe( 'Page List', () => {
 		// } );
 
 		test.describe( 'Field trigger', () => {
-			const getStatusField = async ( page ) => {
+			const getStatusField = async ( page: Page ) => {
 				const editButton = page.getByRole( 'button', {
 					name: 'Edit Status',
 				} );
@@ -492,7 +500,7 @@ test.describe( 'Page List', () => {
 				page,
 			} ) => {
 				const { editButton, row } = await getStatusField( page );
-				const box = await row.boundingBox();
+				const box = ( await row.boundingBox() )!;
 
 				// Click the value area, away from the edit button.
 				await page.mouse.click(
@@ -513,7 +521,7 @@ test.describe( 'Page List', () => {
 				page,
 			} ) => {
 				const { editButton, row } = await getStatusField( page );
-				const box = await row.boundingBox();
+				const box = ( await row.boundingBox() )!;
 				await page.mouse.click(
 					box.x + box.width * 0.5,
 					box.y + box.height / 2
@@ -541,7 +549,7 @@ test.describe( 'Page List', () => {
 				page,
 			} ) => {
 				const { row } = await getStatusField( page );
-				const box = await row.boundingBox();
+				const box = ( await row.boundingBox() )!;
 				const x = box.x + box.width * 0.5;
 				const y = box.y + box.height / 2;
 
