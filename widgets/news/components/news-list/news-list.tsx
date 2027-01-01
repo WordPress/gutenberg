@@ -58,7 +58,7 @@ const INITIAL_VIEW: View = {
 	descriptionField: 'meta',
 	mediaField: 'feedIcon',
 	showMedia: true,
-	layout: { density: 'compact' },
+	density: 'compact',
 };
 
 function FeedIcon( { item }: { item: NewsItem } ) {

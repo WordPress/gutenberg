@@ -5,6 +5,7 @@ import { useViewportMatch } from '@wordpress/compose';
 import { Stack, VisuallyHidden } from '@wordpress/ui';
 import ItemActions, { PrimaryActions } from '../../dataviews-item-actions';
 import DataViewsContext from '../../dataviews-context';
+import { useViewDensity } from '../../../hooks/use-view-density';
 import { ItemClickWrapper } from '../utils/item-click-wrapper';
 import type { NormalizedField, ViewActivityProps } from '../../../types';
 
@@ -56,7 +57,7 @@ function ActivityItem< Item >(
 	}, [ actions, item ] );
 
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
-	const density = view.layout?.density ?? 'balanced';
+	const density = useViewDensity();
 	const mediaContent =
 		showMedia && density !== 'compact' && mediaField?.render ? (
 			<mediaField.render

@@ -37,7 +37,14 @@ import useContainerWidth from '../hooks/use-container-width';
 import useData from '../hooks/use-data';
 import { useInfiniteScroll } from '../hooks/use-infinite-scroll';
 import usePageClamp from '../hooks/use-page-clamp';
-import type { ActionButton, Field, View, SupportedLayouts } from '../types';
+import { normalizeViewDensity } from '../utils/normalize-view-density';
+import type {
+	ActionButton,
+	Field,
+	View,
+	SupportedLayouts,
+	NormalizedSupportedLayouts,
+} from '../types';
 import type { SelectionOrUpdater } from '../types/private';
 type ItemWithId = { id: string };
 
@@ -230,7 +237,7 @@ function DefaultUI( {
 }
 
 function DataViewsPicker< Item >( {
-	view,
+	view: viewProperty,
 	onChangeView,
 	fields,
 	search = true,
@@ -250,6 +257,10 @@ function DataViewsPicker< Item >( {
 	onReset,
 }: DataViewsPickerProps< Item > ) {
 	useEnableWpCompatOverlaySlot();
+	const view = useMemo(
+		() => normalizeViewDensity( viewProperty ),
+		[ viewProperty ]
+	);
 	// useData ensures data loading is correct whether infinite scroll is enabled or pagination is used.
 	const { data: displayData, setVisibleEntries } = useData( {
 		view,
@@ -308,7 +319,7 @@ function DataViewsPicker< Item >( {
 	}, [ hasPrimaryOrLockedFilters, isShowingFilter ] );
 
 	// Filter out non-picker layouts and normalize `true` to `{}`.
-	const defaultLayouts = useMemo(
+	const defaultLayouts = useMemo< NormalizedSupportedLayouts >(
 		() =>
 			Object.fromEntries(
 				Object.entries( defaultLayoutsProperty )
@@ -319,7 +330,7 @@ function DataViewsPicker< Item >( {
 					} )
 					.map( ( [ key, value ] ) => [
 						key,
-						value === true ? {} : value,
+						value === true ? {} : normalizeViewDensity( value ),
 					] )
 			),
 		[ defaultLayoutsProperty ]

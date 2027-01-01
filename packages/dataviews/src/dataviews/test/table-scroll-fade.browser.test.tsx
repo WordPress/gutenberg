@@ -66,7 +66,8 @@ function PostsTable( {
 		fields: [ 'author', 'status', 'categories', 'tags' ],
 		page: 1,
 		perPage: 10,
-		layout: { density, styles },
+		density,
+		layout: { styles },
 	};
 	return (
 		<div dir={ dir } style={ { width, height: 400 } }>

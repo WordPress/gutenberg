@@ -158,6 +158,21 @@ function Picker( {
 	return <DataViewsPicker { ...dataViewProps } />;
 }
 describe( 'DataViews Picker', () => {
+	it( 'prefers the view density over a legacy layout density', async () => {
+		await render(
+			<Picker
+				view={ {
+					type: 'pickerGrid',
+					density: 'comfortable',
+					layout: { density: 'compact' },
+				} }
+			/>
+		);
+		expect( screen.getByRole( 'listbox' ) ).toHaveClass(
+			'has-comfortable-density'
+		);
+	} );
+
 	describe( 'Grid layout', () => {
 		it( 'renders the grid as a `listbox` role, with items as `option` roles', async () => {
 			await render( <Picker /> );

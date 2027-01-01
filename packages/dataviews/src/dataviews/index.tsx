@@ -29,7 +29,13 @@ import useContainerWidth from '../hooks/use-container-width';
 import useData from '../hooks/use-data';
 import { useInfiniteScroll } from '../hooks/use-infinite-scroll';
 import usePageClamp from '../hooks/use-page-clamp';
-import type { SupportedLayouts, DataViewsProps, ItemWithId } from '../types';
+import { normalizeViewDensity } from '../utils/normalize-view-density';
+import type {
+	SupportedLayouts,
+	DataViewsProps,
+	ItemWithId,
+	NormalizedSupportedLayouts,
+} from '../types';
 import type { SelectionOrUpdater } from '../types/private';
 
 const defaultGetItemId = ( item: ItemWithId ) => item.id;
@@ -87,7 +93,7 @@ function DefaultUI( {
 }
 
 function DataViews< Item >( {
-	view,
+	view: viewProperty,
 	onChangeView,
 	fields,
 	search = true,
@@ -111,6 +117,10 @@ function DataViews< Item >( {
 	onReset,
 }: DataViewsProps< Item > ) {
 	useEnableWpCompatOverlaySlot();
+	const view = useMemo(
+		() => normalizeViewDensity( viewProperty ),
+		[ viewProperty ]
+	);
 	const [ selectionState, setSelectionState ] = useState< string[] >( [] );
 	const isUncontrolled =
 		selectionProperty === undefined || onChangeSelection === undefined;
@@ -196,7 +206,7 @@ function DataViews< Item >( {
 	}, [ hasPrimaryOrLockedFilters, isShowingFilter ] );
 
 	// Filter out DataViewsPicker layouts and normalize `true` to `{}`.
-	const defaultLayouts = useMemo(
+	const defaultLayouts = useMemo< NormalizedSupportedLayouts >(
 		() =>
 			Object.fromEntries(
 				Object.entries( defaultLayoutsProperty )
@@ -207,7 +217,7 @@ function DataViews< Item >( {
 					} )
 					.map( ( [ key, value ] ) => [
 						key,
-						value === true ? {} : value,
+						value === true ? {} : normalizeViewDensity( value ),
 					] )
 			),
 		[ defaultLayoutsProperty ]

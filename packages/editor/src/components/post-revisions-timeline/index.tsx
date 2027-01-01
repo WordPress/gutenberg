@@ -29,7 +29,7 @@ const baseView: View = {
 	titleField: 'date',
 	descriptionField: 'details',
 	fields: [ 'author' ],
-	layout: { density: 'compact' },
+	density: 'compact',
 	page: 1,
 	perPage: PAGE_SIZE,
 };

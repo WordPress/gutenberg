@@ -17,6 +17,7 @@ import {
 import { isAppleOS } from '@wordpress/keycodes';
 import { inertValue } from '@wordpress/react-inert-value';
 import DataViewsContext from '../../dataviews-context';
+import { useDensityClassName } from '../../../hooks/use-view-density';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
 import { TruncateValuesContext } from '../../dataviews-truncated-value';
 import ItemActions from '../../dataviews-item-actions';
@@ -286,6 +287,7 @@ function ViewTable< Item >( {
 	empty,
 }: ViewTableProps< Item > ) {
 	const { containerRef } = useContext( DataViewsContext );
+	const densityClassName = useDensityClassName();
 	const isDelayedLoading = useDelayedLoading( isLoading );
 	const groupField = view.groupBy?.field
 		? fields.find( ( f ) => f.id === view.groupBy?.field )
@@ -496,19 +498,19 @@ function ViewTable< Item >( {
 				</div>
 			) }
 			<table
-				className={ clsx( 'dataviews-view-table', className, {
-					[ `has-${ view.layout?.density }-density` ]:
-						view.layout?.density &&
-						[ 'compact', 'comfortable' ].includes(
-							view.layout.density
-						),
-					'has-bulk-actions': hasBulkActions,
-					'has-actions': !! actions?.length,
-					'has-columns-before': hasHorizontalScrollStart,
-					'has-columns-after': hasHorizontalScrollEnd,
-					'is-refreshing': ! isInfiniteScroll && isDelayedLoading,
-					'has-media-aspect-ratio': !! mediaAspectRatio,
-				} ) }
+				className={ clsx(
+					'dataviews-view-table',
+					className,
+					densityClassName,
+					{
+						'has-bulk-actions': hasBulkActions,
+						'has-actions': !! actions?.length,
+						'has-columns-before': hasHorizontalScrollStart,
+						'has-columns-after': hasHorizontalScrollEnd,
+						'is-refreshing': ! isInfiniteScroll && isDelayedLoading,
+						'has-media-aspect-ratio': !! mediaAspectRatio,
+					}
+				) }
 				style={ tableStyle }
 				aria-busy={ isLoading }
 				aria-describedby={ tableNoticeId }

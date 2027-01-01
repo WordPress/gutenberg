@@ -51,6 +51,7 @@ describe( 'locked filters', () => {
 		} );
 		const modifications = getUserModifications(
 			{ ...view, filters: [ LOCKED, STATUS ] } as View,
+			view,
 			{ defaultView, activeViewOverrides }
 		);
 		expect( modifications ).toEqual( { filters: [ STATUS ] } );
@@ -62,7 +63,10 @@ describe( 'locked filters', () => {
 			activeViewOverrides,
 		} );
 		expect(
-			getUserModifications( view, { defaultView, activeViewOverrides } )
+			getUserModifications( view, view, {
+				defaultView,
+				activeViewOverrides,
+			} )
 		).toBeUndefined();
 	} );
 } );
@@ -128,9 +132,13 @@ describe( 'persisted type the layouts do not offer', () => {
 			persistedView: { type: 'list' as const },
 		};
 		const view = resolveView( layers );
-		expect( getUserModifications( view, layers ) ).toBeUndefined();
+		expect( getUserModifications( view, view, layers ) ).toBeUndefined();
 		expect(
-			getUserModifications( { ...view, perPage: 10 } as View, layers )
+			getUserModifications(
+				{ ...view, perPage: 10 } as View,
+				view,
+				layers
+			)
 		).toEqual( { perPage: 10 } );
 	} );
 

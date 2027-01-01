@@ -219,8 +219,8 @@ it.each( [ 'balanced', 'compact', 'comfortable' ] as const )(
 						type: 'table',
 						titleField: 'title',
 						fields: [ 'author' ],
+						density,
 						layout: {
-							density,
 							styles: { author: { minWidth: '1400.625px' } },
 						},
 					} }
@@ -330,7 +330,7 @@ it.each( [ 'balanced', 'compact', 'comfortable' ] as const )(
 						type: 'table',
 						titleField: 'title',
 						fields: [ 'author' ],
-						layout: { density },
+						density,
 					} }
 					onChangeView={ () => {} }
 					actions={ actions }

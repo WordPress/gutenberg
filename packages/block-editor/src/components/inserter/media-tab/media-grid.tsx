@@ -74,7 +74,6 @@ type MediaGridProps = {
 // its column count from the container width and this size).
 const GRID_LAYOUT = {
 	previewSize: 120,
-	density: 'compact',
 	mediaFit: 'contain',
 } as const;
 const DEFAULT_LAYOUTS = { grid: { layout: GRID_LAYOUT } };
@@ -214,6 +213,7 @@ export default function MediaGrid( {
 			mediaField: 'preview',
 			showTitle: false,
 			showMedia: true,
+			density: 'compact',
 			layout: GRID_LAYOUT,
 		} ),
 		[ page, perPage, search ]
