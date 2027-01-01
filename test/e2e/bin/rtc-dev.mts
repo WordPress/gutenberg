@@ -18,7 +18,7 @@
  * entries the user already has are preserved.
  */
 
-import { spawn } from 'node:child_process';
+import { spawn, type StdioOptions } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -47,6 +47,11 @@ const WS_PORT = Number.parseInt(
 const WS_URL =
 	process.env.GUTENBERG_RTC_TEST_WS_URL || `ws://127.0.0.1:${ WS_PORT }`;
 
+interface WpEnvOverride {
+	mappings?: Record< string, string >;
+	[ key: string ]: unknown;
+}
+
 function parseMode() {
 	const arg = process.argv.find( ( a ) => a.startsWith( '--mode=' ) );
 	const mode = arg ? arg.slice( '--mode='.length ) : 'websockets';
@@ -58,7 +63,7 @@ function parseMode() {
 	return mode;
 }
 
-async function readOverride() {
+async function readOverride(): Promise< WpEnvOverride | null > {
 	try {
 		const raw = await fs.readFile( OVERRIDE_FILE, 'utf8' );
 		const parsed = JSON.parse( raw );
@@ -73,14 +78,18 @@ async function readOverride() {
 			`${ OVERRIDE_FILE } is not a JSON object; refusing to edit.`
 		);
 	} catch ( error ) {
-		if ( error.code === 'ENOENT' ) {
+		if (
+			error instanceof Error &&
+			'code' in error &&
+			error.code === 'ENOENT'
+		) {
 			return null;
 		}
 		throw error;
 	}
 }
 
-async function writeOverride( data ) {
+async function writeOverride( data: WpEnvOverride ) {
 	const isEmpty =
 		! data ||
 		( Object.keys( data ).length === 0 && data.constructor === Object );
@@ -89,7 +98,10 @@ async function writeOverride( data ) {
 		try {
 			await fs.unlink( OVERRIDE_FILE );
 		} catch ( error ) {
-			if ( error.code !== 'ENOENT' ) {
+			if (
+				! ( error instanceof Error && 'code' in error ) ||
+				error.code !== 'ENOENT'
+			) {
 				throw error;
 			}
 		}
@@ -132,8 +144,12 @@ async function ensureMountRemoved() {
 	return true;
 }
 
-function runCommand( command, args, options = {} ) {
-	return new Promise( ( resolve, reject ) => {
+function runCommand(
+	command: string,
+	args: string[],
+	options: { stdio?: StdioOptions } = {}
+) {
+	return new Promise< void >( ( resolve, reject ) => {
 		const child = spawn( command, args, {
 			cwd: REPO_ROOT,
 			stdio: options.stdio || [ 'ignore', 'pipe', 'pipe' ],
@@ -166,11 +182,11 @@ function runCommand( command, args, options = {} ) {
  * The root `wp-env` script resolves the installed binary through PATH. A bare
  * `npx` would instead fetch whatever the registry serves under that name.
  */
-function runWpEnv( args ) {
+function runWpEnv( args: string[] ) {
 	return runCommand( 'npm', [ 'run', 'wp-env', '--', ...args ] );
 }
 
-function runWpCli( wpArgs, { allowFailure = false } = {} ) {
+function runWpCli( wpArgs: string[], { allowFailure = false } = {} ) {
 	const promise = runWpEnv( [ 'run', 'cli', 'wp', ...wpArgs ] );
 	if ( ! allowFailure ) {
 		return promise;
