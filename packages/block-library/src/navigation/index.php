@@ -442,6 +442,10 @@ class WP_Navigation_Block_Renderer {
 	 * A `slug` reference is portable across sites, so it takes precedence over
 	 * the site specific `ref` post ID when both are present.
 	 *
+	 * The slug is read as it arrives in the attributes, so a plugin can swap
+	 * it with the `render_block_data` filter before the block renders, for
+	 * example to serve a translated menu, without changing the saved markup.
+	 *
 	 * @since 7.3.0
 	 *
 	 * @param array $attributes The block attributes.
