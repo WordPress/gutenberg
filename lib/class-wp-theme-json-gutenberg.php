@@ -1582,9 +1582,12 @@ class WP_Theme_JSON_Gutenberg {
 			if ( null === $duotone_selector ) {
 				$duotone_support = $block_type->supports['color']['__experimentalDuotone'] ?? null;
 
+				// Mirrors WP_Duotone_Gutenberg::get_selector(), where `true` means the root selector.
 				if ( $duotone_support ) {
 					$root_selector    = wp_get_block_css_selector( $block_type );
-					$duotone_selector = static::scope_selector( $root_selector, $duotone_support );
+					$duotone_selector = is_string( $duotone_support )
+						? static::scope_selector( $root_selector, $duotone_support )
+						: $root_selector;
 				}
 			}
 
@@ -3017,6 +3020,12 @@ class WP_Theme_JSON_Gutenberg {
 				// Each translate axis and the `translate` declaration come from the whole value.
 				$transform_value = 'translate' === $value_path[1] ? ( $styles['transform']['translate'] ?? null ) : $value;
 				$value           = gutenberg_style_engine_get_styles( array( 'transform' => array( $value_path[1] => $transform_value ) ) )['declarations'][ $css_property ] ?? null;
+			}
+
+			// A custom duotone is a list of colors, rendered as an SVG filter by WP_Duotone_Gutenberg.
+			if ( 'filter' === $css_property && is_array( $value ) ) {
+				$filter_id = WP_Duotone_Gutenberg::get_custom_filter_id( $value );
+				$value     = $filter_id ? "url(#$filter_id)" : null;
 			}
 
 			// Skip if empty and not "0" or value represents array of longhand values.
@@ -4710,6 +4719,34 @@ class WP_Theme_JSON_Gutenberg {
 				_wp_array_set( $this->theme_json, $background_image_path, $content );
 			}
 		}
+
+		if ( isset( $incoming_data['styles'] ) && is_array( $incoming_data['styles'] ) ) {
+			self::replace_duotone_values( $this->theme_json['styles'], $incoming_data['styles'] );
+		}
+	}
+
+	/**
+	 * Replaces each duotone value with the incoming one, wherever it is in the styles.
+	 *
+	 * A list of custom colors must not be merged by index with a lower
+	 * layer's list or `ref` object, so the incoming value replaces it whole.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $styles          Merged styles, updated in place.
+	 * @param array $incoming_styles Incoming styles.
+	 */
+	private static function replace_duotone_values( &$styles, $incoming_styles ) {
+		foreach ( $incoming_styles as $key => $value ) {
+			if ( ! is_array( $value ) || ! isset( $styles[ $key ] ) || ! is_array( $styles[ $key ] ) ) {
+				continue;
+			}
+			if ( 'filter' === $key && isset( $value['duotone'] ) ) {
+				$styles['filter']['duotone'] = $value['duotone'];
+				continue;
+			}
+			self::replace_duotone_values( $styles[ $key ], $value );
+		}
 	}
 
 	/**
@@ -5294,6 +5331,12 @@ class WP_Theme_JSON_Gutenberg {
 
 		// Ensure indirect properties not handled by `compute_style_properties` are allowed.
 		self::remove_indirect_properties( $input, $output );
+
+		// The loop above skips arrays, so keep a custom duotone only when every color is valid.
+		$duotone = $input['filter']['duotone'] ?? null;
+		if ( is_array( $duotone ) && null !== WP_Duotone_Gutenberg::get_custom_filter_id( $duotone ) ) {
+			_wp_array_set( $output, array( 'filter', 'duotone' ), $duotone );
+		}
 
 		return $output;
 	}

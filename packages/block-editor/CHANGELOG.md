@@ -12,6 +12,7 @@
 -   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. When there isn't enough room before the block, the parent selector stays at the block's start ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
 -   Show a notice when cutting with the keyboard does nothing because the selection includes a block that can't be removed ([#89027](https://github.com/WordPress/gutenberg/pull/89027)).
 -   Position: Add a "Stick to" top or bottom choice for Sticky blocks, and an optional Position offset control for them, on each viewport ([#79879](https://github.com/WordPress/gutenberg/pull/79879)).
+-   Filters panel: Offer custom duotone colors in the block inspector and in Global Styles, when `color.customDuotone` and `color.custom` or a color palette allow it ([#84670](https://github.com/WordPress/gutenberg/pull/84670)).
 
 ### Bug Fixes
 
@@ -32,6 +33,8 @@
 -   Block switcher, block inspector: In right-to-left languages, align the block names in the Content panel with their icons, and point the arrows of that panel and of the Patterns menu item to the left ([#89071](https://github.com/WordPress/gutenberg/pull/89071)).
 -   Background image control: Fix an error when another block is selected while a background image is uploading ([#89121](https://github.com/WordPress/gutenberg/pull/89121)).
 -   Background: Don't add `has-background` to the wrapper of a block that skips background gradient serialization when migrating a legacy gradient ([#87225](https://github.com/WordPress/gutenberg/pull/87225)).
+-   Filters panel: Show a theme's duotone presets when `color.customDuotone` and `color.defaultDuotone` are both off ([#84670](https://github.com/WordPress/gutenberg/pull/84670)).
+-   Duotone: Let a block style variation's duotone win over the block type's. A block type's Global Styles duotone no longer adds the `wp-duotone-<slug>` class or block CSS on the front end, so theme CSS that sets `filter` on the image can win, and dequeuing `global-styles` removes it ([#84670](https://github.com/WordPress/gutenberg/pull/84670)).
 
 ### Internal
 

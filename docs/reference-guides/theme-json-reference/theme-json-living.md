@@ -331,7 +331,7 @@ CSS and SVG filter styles.
 
 | Property | Description | Type |
 | -------- | ----------- | ---- |
-| duotone | Sets the duotone filter. | `string`, `{ ref }` |
+| duotone | Sets the duotone filter: a preset reference, a CSS value such as `unset`, or a list of custom colors from dark to light. Custom colors must be hex, `rgb()` or `hsl()` values. | `string`, `{ ref }`, `[ string ]` |
 
 ---
 
