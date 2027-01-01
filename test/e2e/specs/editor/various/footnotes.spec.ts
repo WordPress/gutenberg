@@ -1,6 +1,7 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
-async function getFootnotes( page, withoutSave = false ) {
+async function getFootnotes( page: Page, withoutSave = false ) {
 	// Save post so we can check meta.
 	if ( ! withoutSave ) {
 		await page.getByRole( 'button', { name: 'Save draft' } ).click();
@@ -38,7 +39,7 @@ test.describe( 'Footnotes', () => {
 		await page.keyboard.type( 'first footnote' );
 
 		const id1 = await editor.canvas.locator( ':root' ).evaluate( () => {
-			return document.activeElement.id;
+			return document.activeElement!.id;
 		} );
 
 		// The ID is also the anchor target of the footnote link. A CSS
@@ -74,7 +75,7 @@ test.describe( 'Footnotes', () => {
 		await page.keyboard.type( 'second footnote' );
 
 		const id2 = await editor.canvas.locator( ':root' ).evaluate( () => {
-			return document.activeElement.id;
+			return document.activeElement!.id;
 		} );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
@@ -203,7 +204,7 @@ test.describe( 'Footnotes', () => {
 		await page.keyboard.type( 'a' );
 
 		const id1 = await editor.canvas.locator( ':root' ).evaluate( () => {
-			return document.activeElement.id;
+			return document.activeElement!.id;
 		} );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
@@ -244,7 +245,7 @@ test.describe( 'Footnotes', () => {
 		await page.keyboard.type( 'a' );
 
 		const id1 = await editor.canvas.locator( ':root' ).evaluate( () => {
-			return document.activeElement.id;
+			return document.activeElement!.id;
 		} );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
@@ -308,7 +309,7 @@ test.describe( 'Footnotes', () => {
 		await page.keyboard.type( 'first footnote"' );
 
 		const id1 = await editor.canvas.locator( ':root' ).evaluate( () => {
-			return document.activeElement.id;
+			return document.activeElement!.id;
 		} );
 
 		await editor.canvas.locator( 'p:text("first paragraph")' ).click();
@@ -320,7 +321,7 @@ test.describe( 'Footnotes', () => {
 		await page.keyboard.type( 'second footnote' );
 
 		const id2 = await editor.canvas.locator( ':root' ).evaluate( () => {
-			return document.activeElement.id;
+			return document.activeElement!.id;
 		} );
 
 		// This also saves the post!

@@ -1,4 +1,11 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		__enterEvents: string[];
+		__enterCancelled: boolean;
+	}
+}
 
 test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 	test.beforeEach( async ( { admin, editor } ) => {
@@ -989,7 +996,7 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 		// handler leaves its auto-capitalization stale. Handled on
 		// beforeinput, the next word is capitalized.
 		await editor.canvas.locator( ':root' ).evaluate( () => {
-			const events = [];
+			const events: string[] = [];
 			window.__enterEvents = events;
 			// Capture phase on the window: before every handler.
 			window.addEventListener(
@@ -1042,14 +1049,18 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 		// padding character and not in the placeholder, which the keyboard
 		// would read as a character before the caret.
 		const caret = await editor.canvas.locator( ':root' ).evaluate( () => {
-			const { anchorNode, anchorOffset } = window.getSelection();
-			const element =
+			const { anchorNode, anchorOffset } = window.getSelection() as {
+				anchorNode: Node;
+				anchorOffset: number;
+			};
+			const element = (
 				anchorNode.nodeType === anchorNode.ELEMENT_NODE
 					? anchorNode
-					: anchorNode.parentElement;
+					: anchorNode.parentElement
+			) as Element;
 			const field = element.closest(
 				'.block-editor-rich-text__editable'
-			);
+			)!;
 			// A range only to read what precedes the caret; the selection
 			// is left as Enter placed it.
 			const beforeCaret = document.createRange();

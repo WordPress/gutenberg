@@ -1,8 +1,8 @@
-const path = require( 'path' );
-const fs = require( 'fs/promises' );
-const os = require( 'os' );
-const { randomUUID } = require( 'crypto' );
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import path from 'path';
+import fs from 'fs/promises';
+import os from 'os';
+import { randomUUID } from 'crypto';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const TEST_IMAGE_FILE_PATH = path.join(
 	__dirname,
@@ -18,13 +18,13 @@ const MEDIA_URLS = [
 	`rest_route=${ encodeURIComponent( '/wp/v2/media' ) }`,
 ];
 
-const isMediaURL = ( url ) =>
+const isMediaURL = ( url: URL ) =>
 	MEDIA_URLS.some( ( u ) => url.href.includes( u ) );
 
 /**
  * Creates a temporary copy of the test image with a unique name.
  *
- * @return {Promise<string>} Path to the temporary image file.
+ * @return Path to the temporary image file.
  */
 async function createTempImage() {
 	const tmpDirectory = await fs.mkdtemp(
@@ -64,10 +64,8 @@ test.describe( 'Upload save lock', () => {
 		await expect( saveDraftButton ).toBeEnabled();
 
 		// Hold the upload request so we can verify the lock state.
-		let resolveUpload;
-		const uploadPromise = new Promise( ( resolve ) => {
-			resolveUpload = resolve;
-		} );
+		const { promise: uploadPromise, resolve: resolveUpload } =
+			Promise.withResolvers< void >();
 		await page.route( isMediaURL, async ( route ) => {
 			if ( route.request().method() !== 'POST' ) {
 				return route.fallback();
@@ -127,10 +125,8 @@ test.describe( 'Upload save lock', () => {
 
 		await expect( saveDraftButton ).toBeEnabled();
 
-		let resolveAllUploads;
-		const allUploadsPromise = new Promise( ( resolve ) => {
-			resolveAllUploads = resolve;
-		} );
+		const { promise: allUploadsPromise, resolve: resolveAllUploads } =
+			Promise.withResolvers< void >();
 
 		await page.route( isMediaURL, async ( route ) => {
 			if ( route.request().method() !== 'POST' ) {
@@ -200,10 +196,8 @@ test.describe( 'Upload save lock', () => {
 		await expect( publishButton ).toBeEnabled();
 
 		// Hold the upload request so we can verify the lock state.
-		let resolveUpload;
-		const uploadPromise = new Promise( ( resolve ) => {
-			resolveUpload = resolve;
-		} );
+		const { promise: uploadPromise, resolve: resolveUpload } =
+			Promise.withResolvers< void >();
 		await page.route( isMediaURL, async ( route ) => {
 			if ( route.request().method() !== 'POST' ) {
 				return route.fallback();
@@ -274,10 +268,8 @@ test.describe( 'Upload save lock', () => {
 			.getByRole( 'textbox', { name: 'Add title' } )
 			.fill( 'Upload Lock Shortcut Test' );
 
-		let resolveUpload;
-		const uploadPromise = new Promise( ( resolve ) => {
-			resolveUpload = resolve;
-		} );
+		const { promise: uploadPromise, resolve: resolveUpload } =
+			Promise.withResolvers< void >();
 		await page.route( isMediaURL, async ( route ) => {
 			if ( route.request().method() !== 'POST' ) {
 				return route.fallback();

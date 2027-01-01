@@ -1,4 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		parentClicks: string[];
+	}
+}
 
 test.describe( 'popovers', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -52,7 +58,7 @@ test.describe( 'popovers', () => {
 		await page.evaluate( () => {
 			window.parentClicks = [];
 			document.addEventListener( 'click', ( event ) =>
-				window.parentClicks.push( event.target.tagName )
+				window.parentClicks.push( ( event.target as Element ).tagName )
 			);
 		} );
 

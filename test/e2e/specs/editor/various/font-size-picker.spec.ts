@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // The picker renders a toggle group for a short list of sizes and a select for
 // a longer one, so each suite declares the presets it needs rather than relying
@@ -22,17 +23,30 @@ const MORE_FONT_SIZES = [
  * The presets are set as the theme's, which is the origin the picker shows: a
  * theme that defines its own sizes opts out of the default ones.
  *
- * @param {Object}   page      Playwright page.
- * @param {Object[]} fontSizes Presets the picker should offer.
+ * @param page      Playwright page.
+ * @param fontSizes Presets the picker should offer.
  */
-async function setFontSizePresets( page, fontSizes ) {
+async function setFontSizePresets(
+	page: Page,
+	fontSizes: typeof FEW_FONT_SIZES
+) {
 	await page.evaluate( ( presets ) => {
 		// set a deep `path[]` property in object `obj` to `value`, immutably
-		function setDeep( obj, path, value ) {
-			function doSet( o, i ) {
+		function setDeep(
+			obj: Record< string, unknown >,
+			path: string[],
+			value: unknown
+		) {
+			function doSet( o: Record< string, unknown >, i: number ): unknown {
 				if ( i < path.length ) {
 					const key = path[ i ];
-					return { ...o, [ key ]: doSet( o[ key ], i + 1 ) };
+					return {
+						...o,
+						[ key ]: doSet(
+							o[ key ] as Record< string, unknown >,
+							i + 1
+						),
+					};
 				}
 				return value;
 			}
@@ -123,7 +137,7 @@ test.describe( 'Font Size Picker', () => {
 	test.describe( 'More font sizes', () => {
 		// The popup moves focus to the selected option a frame after opening,
 		// and arrow keys pressed before that don't move the highlight.
-		async function openFontSizeSelect( page ) {
+		async function openFontSizeSelect( page: Page ) {
 			await page
 				.getByRole( 'group', { name: 'Font size' } )
 				.getByRole( 'combobox', { name: 'Font size' } )

@@ -2929,11 +2929,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/autosave.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/big-image-size-threshold.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3014,22 +3009,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/font-size-picker.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/footnotes.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/gif-to-video.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/heic-wrong-extension.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3044,11 +3024,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/list-view-spotlight-mode.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/list-view.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3059,27 +3034,12 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/multi-entity-saving.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/navigable-toolbar.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/pattern-overrides.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/patterns.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/popovers.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3124,11 +3084,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/splitting-merging.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/switch-to-draft.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3155,11 +3110,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/upload-progress-snackbar.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/upload-save-lock.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
