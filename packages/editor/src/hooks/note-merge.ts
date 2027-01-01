@@ -56,6 +56,28 @@ export function addMergeCallback( settings: BlockType ): BlockType {
 }
 
 /**
+ * Collects the note IDs of the given blocks and all their inner blocks.
+ *
+ * @param blocks Blocks to read the note IDs from.
+ * @param ids    Set to add the note IDs to.
+ * @return The set of note IDs.
+ */
+function getNoteIdsInBlocks(
+	blocks: Block[],
+	ids: Set< number > = new Set()
+): Set< number > {
+	for ( const block of blocks ) {
+		for ( const id of getNoteIdsFromMetadata(
+			block.attributes.metadata as NoteMetadata | undefined
+		) ) {
+			ids.add( id );
+		}
+		getNoteIdsInBlocks( block.innerBlocks, ids );
+	}
+	return ids;
+}
+
+/**
  * Keeps the notes of the source blocks when blocks are switched to another
  * block type.
  *
@@ -72,16 +94,30 @@ export function addTransforms(
 	results: Block[]
 ): Block {
 	const sources = Array.isArray( source ) ? source : [ source ];
-	const isWrapping =
-		results.length === 1 && result.innerBlocks.length === sources.length;
-	if ( isWrapping || results.length !== sources.length ) {
+	let resultSources: Block[];
+	if ( results.length === sources.length ) {
+		resultSources = [ sources[ index ] ];
+	} else if ( results.length === 1 ) {
+		resultSources = sources;
+	} else {
 		return result;
 	}
 
-	const metadata = mergeNoteIds(
-		result.attributes.metadata,
-		sources[ index ].attributes.metadata
-	);
+	// A transform that wraps the source blocks, like Group, keeps their notes
+	// on the inner blocks. Only add the notes that no inner block kept, for
+	// example when Paragraph is switched to a List with new List items.
+	const keptNoteIds = getNoteIdsInBlocks( result.innerBlocks );
+	const noteIds = resultSources
+		.flatMap( ( block ) =>
+			getNoteIdsFromMetadata(
+				block.attributes.metadata as NoteMetadata | undefined
+			)
+		)
+		.filter( ( id ) => ! keptNoteIds.has( id ) );
+
+	const metadata = mergeNoteIds( result.attributes.metadata, {
+		noteId: noteIds,
+	} );
 	return metadata
 		? { ...result, attributes: { ...result.attributes, metadata } }
 		: result;
