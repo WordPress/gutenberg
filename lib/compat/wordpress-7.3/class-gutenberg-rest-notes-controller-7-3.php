@@ -581,7 +581,7 @@ class Gutenberg_REST_Notes_Controller_7_3 extends Gutenberg_REST_Comment_Control
 			foreach ( $notes as $note ) {
 				$note_ids[] = (int) $note->comment_ID;
 			}
-			$this->prefetch_reaction_summaries( $note_ids );
+			$this->reaction_summaries = Gutenberg_Note_Reactions_7_3::get_summaries( $note_ids );
 		}
 
 		foreach ( $notes as $reply ) {
