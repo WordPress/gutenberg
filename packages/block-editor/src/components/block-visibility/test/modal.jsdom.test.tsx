@@ -18,6 +18,7 @@ import {
 } from '@wordpress/blocks';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as shortcutsStore } from '@wordpress/keyboard-shortcuts';
+import { store as preferencesStore } from '@wordpress/preferences';
 import { store } from '../../../store';
 import { unlock } from '../../../lock-unlock';
 import BlockVisibilityModal from '../modal';
@@ -47,6 +48,7 @@ describe( 'visibility editing permissions', () => {
 			blocksStore,
 			noticesStore,
 			shortcutsStore,
+			preferencesStore,
 		] ) {
 			registry.register( descriptor );
 		}

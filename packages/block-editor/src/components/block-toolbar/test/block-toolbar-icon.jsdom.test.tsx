@@ -55,6 +55,10 @@ vi.mock( import( '../../block-switcher' ), () => ( {
 		<div data-testid="block-switcher">{ children }</div>
 	) ) as typeof BlockSwitcher,
 } ) );
+vi.mock( import( '../utils' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	useShowIconLabels: () => false,
+} ) );
 vi.mock( import( '../pattern-overrides-dropdown' ), () => ( {
 	default: ( { clientIds }: { clientIds: string[] } ) => (
 		<div data-testid="pattern-overrides-dropdown">
@@ -116,7 +120,6 @@ describe( 'BlockToolbarIcon', () => {
 		it( 'should render BlockSwitcher with icon', () => {
 			mockedUseSelect.mockImplementation( () => ( {
 				icon: paragraph,
-				showIconLabels: false,
 				variant: 'switcher',
 			} ) );
 
@@ -135,7 +138,6 @@ describe( 'BlockToolbarIcon', () => {
 		it( 'should render PatternOverridesDropdown for single block', () => {
 			mockedUseSelect.mockImplementation( () => ( {
 				icon: paragraph,
-				showIconLabels: false,
 				variant: 'pattern-overrides',
 			} ) );
 
@@ -152,7 +154,6 @@ describe( 'BlockToolbarIcon', () => {
 		it( 'should render PatternOverridesDropdown for multiple blocks', () => {
 			mockedUseSelect.mockImplementation( () => ( {
 				icon: paragraph,
-				showIconLabels: false,
 				variant: 'pattern-overrides',
 			} ) );
 
@@ -173,7 +174,6 @@ describe( 'BlockToolbarIcon', () => {
 		it( 'should render disabled ToolbarButton for single block', () => {
 			mockedUseSelect.mockImplementation( () => ( {
 				icon: paragraph,
-				showIconLabels: false,
 				variant: 'default',
 			} ) );
 
@@ -193,7 +193,6 @@ describe( 'BlockToolbarIcon', () => {
 		it( 'should render disabled ToolbarButton for multiple blocks', () => {
 			mockedUseSelect.mockImplementation( () => ( {
 				icon: paragraph,
-				showIconLabels: false,
 				variant: 'default',
 			} ) );
 
@@ -292,7 +291,6 @@ describe( 'BlockToolbarIcon', () => {
 		it( 'should use block title for single block', () => {
 			mockedUseSelect.mockImplementation( () => ( {
 				icon: paragraph,
-				showIconLabels: false,
 				variant: 'default',
 			} ) );
 
@@ -305,7 +303,6 @@ describe( 'BlockToolbarIcon', () => {
 		it( 'should use "Multiple blocks selected" for multiple blocks', () => {
 			mockedUseSelect.mockImplementation( () => ( {
 				icon: paragraph,
-				showIconLabels: false,
 				variant: 'default',
 			} ) );
 
@@ -328,7 +325,6 @@ describe( 'BlockToolbarIcon', () => {
 		it( 'should keep a discernible label when no default block type is registered', () => {
 			mockedUseSelect.mockImplementation( () => ( {
 				icon: undefined,
-				showIconLabels: false,
 				variant: 'default',
 			} ) );
 

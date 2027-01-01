@@ -15,10 +15,12 @@ import {
 	getLayoutBlockSupport,
 	normalizeLegacyLayout,
 } from '../../layouts/utils';
+import { useShowIconLabels } from '../block-toolbar/utils';
 import type { Layout } from '../../layouts/types';
 import type { BlockMoverProps } from './types';
 
 function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
+	const showIconLabels = useShowIconLabels();
 	const {
 		canMove,
 		rootClientId,
@@ -104,6 +106,7 @@ function BlockMover( { clientIds, hideDragHandle }: BlockMoverProps ) {
 							icon={ dragHandle }
 							className="block-editor-block-mover__drag-handle"
 							label={ __( 'Drag' ) }
+							showTooltip={ ! showIconLabels }
 							// Should not be able to tab to drag handle as this
 							// button can only be used with a pointer device.
 							// React renders the string attribute as is.

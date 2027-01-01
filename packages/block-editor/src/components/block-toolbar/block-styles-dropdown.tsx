@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { DropdownMenu, ToolbarGroup, ToolbarItem } from '@wordpress/components';
 import BlockStylesMenu from '../block-switcher/block-styles-menu';
+import { useShowIconLabels } from './utils';
 import type { BlockStylesDropdownProps } from './types';
 
 export default function BlockStylesDropdown( {
@@ -9,6 +10,7 @@ export default function BlockStylesDropdown( {
 	label,
 	text,
 }: BlockStylesDropdownProps ) {
+	const showIconLabels = useShowIconLabels();
 	return (
 		<ToolbarGroup>
 			<ToolbarItem>
@@ -24,6 +26,7 @@ export default function BlockStylesDropdown( {
 						text={ text }
 						toggleProps={ {
 							description: __( 'Change block style' ),
+							showTooltip: ! showIconLabels,
 							...toggleProps,
 						} }
 						menuProps={ { orientation: 'both' } }
