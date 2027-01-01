@@ -48,6 +48,8 @@ function MetaBoxesArea( { location }: MetaBoxesProps ) {
 		if ( formRef.current ) {
 			move( container.current!, formRef.current );
 		}
+		// The order buttons depend on which meta box areas are visible.
+		window.postboxes?.updateOrderButtonsProperties?.();
 
 		return () => {
 			if ( formRef.current ) {
@@ -56,6 +58,7 @@ function MetaBoxesArea( { location }: MetaBoxesProps ) {
 					formRef.current
 				);
 			}
+			window.postboxes?.updateOrderButtonsProperties?.();
 		};
 	}, [ location ] );
 
