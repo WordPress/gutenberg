@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Preventing Pattern Recursion (client)', () => {
 	test.beforeEach( async ( { admin, editor, page } ) => {

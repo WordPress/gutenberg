@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // This block deliberately exercises legacy React 18 patterns (a bundled React
 // 18 development JSX runtime that produces `Symbol.for( 'react.element' )`
