@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
-import { useEffect, useMemo, useState } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import {
 	dateI18n,
 	humanTimeDiff,
@@ -45,8 +45,9 @@ export default function PostDateEdit(
 		name,
 	} = props;
 	useDeprecatedTextAlign( props );
-	const { datetime, format, isLink } = attributes;
-	const blockProps = useBlockProps();
+	const { datetime, format, isLink, metadata } = attributes;
+	const blockRef = useRef< HTMLDivElement >( null );
+	const blockProps = useBlockProps( { ref: blockRef } );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	// Use internal state instead of a ref to make sure that the component
@@ -63,17 +64,41 @@ export default function PostDateEdit(
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 
-	// We need to set the datetime to a default value upon first loading
-	// to discern the block from its legacy version (which would default
-	// to the containing post's publish date).
-	useEffect( () => {
-		if ( datetime === undefined ) {
-			__unstableMarkNextChangeAsNotPersistent();
-			setAttributes( { datetime: new Date() } );
-		}
-	}, [ datetime ] );
-
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
+
+	useEffect( () => {
+		const initialAttributes = getInitialAttributes(
+			{ datetime, metadata },
+			isDescendentOfQueryLoop
+		);
+		if ( initialAttributes ) {
+			__unstableMarkNextChangeAsNotPersistent();
+			setAttributes( initialAttributes );
+		}
+	}, [
+		datetime,
+		metadata,
+		isDescendentOfQueryLoop,
+		setAttributes,
+		__unstableMarkNextChangeAsNotPersistent,
+	] );
+
+	const onChangeDatetime = ( newDatetime: string | null ) => {
+		const resetAttributes =
+			newDatetime === null && isDescendentOfQueryLoop
+				? getInitialAttributes( { datetime: null, metadata }, true )
+				: null;
+		if ( ! resetAttributes ) {
+			setAttributes( { datetime: newDatetime } );
+			return;
+		}
+		// Resetting the date inside a Query Loop binds the block to the post
+		// date, which removes the "Change Date" toolbar button. Move focus to
+		// the block first, so that it isn't lost.
+		blockRef.current?.focus();
+		setAttributes( resetAttributes );
+	};
+
 	const dateSettings = getDateSettings();
 
 	const {
@@ -147,11 +172,7 @@ export default function PostDateEdit(
 												: __( 'Date' )
 										}
 										currentDate={ datetime }
-										onChange={ ( newDatetime ) =>
-											setAttributes( {
-												datetime: newDatetime,
-											} )
-										}
+										onChange={ onChangeDatetime }
 										is12Hour={ is12HourFormat(
 											siteTimeFormat
 										) }
@@ -254,6 +275,54 @@ export default function PostDateEdit(
 			<div { ...blockProps }>{ postDate }</div>
 		</>
 	);
+}
+
+/**
+ * Returns the attributes to set on a Date block that has neither a `datetime`
+ * attribute nor a binding for it, which is the case right after insertion and
+ * after the date is reset.
+ *
+ * Setting one of them discerns the block from its legacy version, which
+ * displayed the containing post's publish date. Outside a Query Loop, the
+ * block gets the current date. Inside a Query Loop, a fixed date would show
+ * the same date for every post, so the block is bound to each post's publish
+ * date instead, like the "Post Date" variation.
+ *
+ * @param {Object}  attributes              Block attributes.
+ * @param {string}  [attributes.datetime]   The block's date.
+ * @param {Object}  [attributes.metadata]   The block's metadata.
+ * @param {boolean} isDescendentOfQueryLoop Whether the block is inside a Query Loop.
+ * @return {Object|null} The attributes to set, or `null` if there is nothing to set.
+ */
+export function getInitialAttributes(
+	{ datetime, metadata }: Pick< PostDateAttributes, 'datetime' | 'metadata' >,
+	isDescendentOfQueryLoop: boolean
+): Partial< PostDateAttributes > | null {
+	// The date picker's "Reset" button sets `datetime` to `null`, which is
+	// treated the same as a missing date.
+	const hasDatetime = datetime !== undefined && datetime !== null;
+	if ( hasDatetime || metadata?.bindings?.datetime ) {
+		return null;
+	}
+
+	if ( isDescendentOfQueryLoop ) {
+		return {
+			// Clear a `null` date so it isn't saved next to the binding.
+			datetime: undefined,
+			metadata: {
+				...metadata,
+				bindings: {
+					...metadata?.bindings,
+					datetime: {
+						source: 'core/post-data',
+						args: { field: 'date' },
+					},
+				},
+			},
+		};
+	}
+
+	return { datetime: new Date() };
 }
 
 /**
