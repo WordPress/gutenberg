@@ -62,22 +62,38 @@ test.describe( 'Post-type locking', () => {
 			page,
 			pageUtils,
 		} ) => {
-			const firstParagraph = editor.canvas
+			const pageErrors: Error[] = [];
+			page.on( 'pageerror', ( error ) => pageErrors.push( error ) );
+
+			const expectLockedParagraph = async ( content: string ) => {
+				await expect
+					.poll( editor.getBlocks )
+					.toMatchObject( [
+						{ name: 'core/image' },
+						{ name: 'core/paragraph', attributes: { content } },
+						{ name: 'core/quote' },
+						{ name: 'core/columns' },
+					] );
+			};
+
+			await editor.canvas
 				.getByRole( 'document', {
 					name: 'Empty block',
 				} )
-				.first();
-			await firstParagraph.click();
+				.first()
+				.click();
 
 			const textToType = 'Paragraph';
 			await page.keyboard.type( textToType );
-			await pageUtils.pressKeys(
-				'Backspace',
-				// @ts-expect-error Bug: `pressKeys()` takes `{ times }`, so `Backspace` is pressed only once.
-				textToType.length + 1
-			);
+			await expectLockedParagraph( textToType );
 
-			await expect( firstParagraph ).toHaveText( '' );
+			// Press Backspace once more after clearing the locked paragraph.
+			await pageUtils.pressKeys( 'Backspace', {
+				times: textToType.length + 1,
+			} );
+
+			await expectLockedParagraph( '' );
+			expect( pageErrors ).toEqual( [] );
 		} );
 
 		test( 'should insert line breaks when using enter and shift-enter', async ( {
