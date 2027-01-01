@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Fix `date()` and `dateI18n()` interpreting timezoneless ISO strings in the browser timezone instead of the site timezone. ([#85540](https://github.com/WordPress/gutenberg/pull/85540)).
+
 ## 6.4.0 (2026-12-16)
 
 ## 6.3.0 (2026-12-02)
