@@ -98,7 +98,7 @@ export default function save( {
 				return style;
 			} )() }
 			title={ title }
-			role={ isDecorative ? 'none' : undefined }
+			aria-hidden={ isDecorative ? true : undefined }
 		/>
 	);
 
