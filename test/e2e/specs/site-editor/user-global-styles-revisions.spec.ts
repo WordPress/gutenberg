@@ -953,8 +953,8 @@ test.describe( 'Style Revisions', () => {
 					behavior: 'instant',
 				} );
 			}, fraction );
-		const getScrollFraction = ( frame: Frame | null ) =>
-			frame!.evaluate( () => {
+		const getScrollFraction = ( frame: Frame ) =>
+			frame.evaluate( () => {
 				const scroller = document.scrollingElement!;
 				return (
 					scroller.scrollTop /
