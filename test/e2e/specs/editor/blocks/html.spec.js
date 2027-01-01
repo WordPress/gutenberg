@@ -64,6 +64,24 @@ test.describe( 'HTML block', () => {
 		).toContainText( '1 < 2' );
 	} );
 
+	test( 'shows no permission warning to a user who can use unfiltered HTML', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/html' } );
+		await editor.canvas
+			.getByRole( 'button', { name: 'Edit HTML' } )
+			.click();
+
+		const dialog = page.getByRole( 'dialog' );
+		await expect(
+			dialog.getByRole( 'tab', { name: 'CSS' } )
+		).toBeVisible();
+		await expect( dialog ).not.toContainText(
+			'permission to use unfiltered HTML'
+		);
+	} );
+
 	test( 'shows a selectable marker when the markup renders nothing', async ( {
 		editor,
 	} ) => {
@@ -187,5 +205,50 @@ test.describe( 'HTML block', () => {
 				'role=toolbar[name="Block tools"i] >> role=button[name="Move up"i]'
 			)
 		).toBeHidden();
+	} );
+} );
+
+test.describe( 'HTML block for a user who cannot use unfiltered HTML', () => {
+	const USERNAME = 'html-block-author';
+	const PASSWORD = 'password';
+	const NOTICE =
+		'Some elements shown in the preview, such as iframes, may be removed when you save.';
+
+	test.use( { storageState: { cookies: [], origins: [] } } );
+
+	test.beforeEach( async ( { requestUtils } ) => {
+		await requestUtils.createUser( {
+			username: USERNAME,
+			email: `${ USERNAME }@example.com`,
+			password: PASSWORD,
+			roles: [ 'author' ],
+		} );
+	} );
+
+	test.afterEach( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllPosts();
+		await requestUtils.deleteAllUsers();
+	} );
+
+	test( 'warns that elements in the preview may be removed on save', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await page.goto( '/wp-login.php' );
+		await page.getByLabel( 'Username or Email Address' ).fill( USERNAME );
+		await page
+			.getByRole( 'textbox', { name: 'Password' } )
+			.fill( PASSWORD );
+		await page.getByRole( 'button', { name: 'Log In' } ).click();
+		await page.waitForURL( /wp-admin/ );
+
+		await admin.createNewPost();
+		await editor.insertBlock( { name: 'core/html' } );
+		await editor.canvas
+			.getByRole( 'button', { name: 'Edit HTML' } )
+			.click();
+
+		await expect( page.getByRole( 'dialog' ) ).toContainText( NOTICE );
 	} );
 } );

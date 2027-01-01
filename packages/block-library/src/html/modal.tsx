@@ -122,6 +122,17 @@ export default function HTMLEditModal( {
 								</div>
 							) }
 						</HStack>
+						{ ! canUserUseUnfilteredHTML && (
+							<WCNotice
+								status="warning"
+								isDismissible={ false }
+								className="block-library-html__modal-notice"
+							>
+								{ __(
+									'Your account does not have permission to use unfiltered HTML. Some elements shown in the preview, such as iframes, may be removed when you save.'
+								) }
+							</WCNotice>
+						) }
 						{ hasRestrictedContent && (
 							<WCNotice
 								status="warning"
