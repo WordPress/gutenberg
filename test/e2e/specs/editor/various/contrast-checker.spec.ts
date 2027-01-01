@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Per-context warning messages rendered inside the color popover's notice.
 const TEXT_CONTRAST_WARNING =

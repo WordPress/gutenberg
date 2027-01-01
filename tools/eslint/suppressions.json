@@ -2924,11 +2924,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/adding-patterns.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/allowed-blocks.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2964,37 +2959,12 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/block-bindings/post-data.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/block-bindings/post-meta.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/block-deletion.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/block-editor-keyboard-shortcuts.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
 	"test/e2e/specs/editor/various/block-grouping.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/block-hierarchy-navigation.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/block-locking.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3020,11 +2990,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/block-style-state-colors.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/block-switcher.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3055,21 +3020,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/client-side-media-utils.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/color-support.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/content-only-lock.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/contrast-checker.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3109,11 +3059,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/editor-modes.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/embedding.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3149,11 +3094,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/keep-styles-on-block-transforms.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/keyboard-navigable-blocks.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3180,16 +3120,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/navigable-toolbar.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/parent-selector-inserter.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/parsing-patterns.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3259,11 +3189,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/revision-fields-diff.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/revisions.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3299,22 +3224,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/shortcut-help.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/should-iframe.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/sidebar-permalink.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/sidebar.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3325,11 +3235,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/splitting-merging.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/style-variation.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
