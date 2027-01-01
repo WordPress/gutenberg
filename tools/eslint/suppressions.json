@@ -3444,16 +3444,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/site-editor/site-editor-inserter.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/site-editor/user-global-styles-revisions.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/widgets/customizing-widgets.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1

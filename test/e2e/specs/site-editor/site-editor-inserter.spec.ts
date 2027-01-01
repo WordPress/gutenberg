@@ -1,4 +1,18 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
+
+const test = base.extend< {
+	InserterUtils: InserterUtils;
+	ZoomUtils: ZoomUtils;
+} >( {
+	InserterUtils: async ( { editor, page }, use ) => {
+		await use( new InserterUtils( { editor, page } ) );
+	},
+	ZoomUtils: async ( { editor, page }, use ) => {
+		await use( new ZoomUtils( { editor, page } ) );
+	},
+} );
 
 test.describe( 'Site Editor Inserter', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -20,12 +34,6 @@ test.describe( 'Site Editor Inserter', () => {
 
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
-	} );
-
-	test.use( {
-		InserterUtils: async ( { editor, page }, use ) => {
-			await use( new InserterUtils( { editor, page } ) );
-		},
 	} );
 
 	test( 'inserter toggle button should toggle global inserter', async ( {
@@ -76,12 +84,6 @@ test.describe( 'Site Editor Inserter', () => {
 	} );
 
 	test.describe( 'Inserter Zoom Level UX', () => {
-		test.use( {
-			ZoomUtils: async ( { editor, page }, use ) => {
-				await use( new ZoomUtils( { editor, page } ) );
-			},
-		} );
-
 		test( 'should initialize correct active tab based on zoom level', async ( {
 			InserterUtils,
 			ZoomUtils,
@@ -292,7 +294,12 @@ test.describe( 'Site Editor Inserter', () => {
 } );
 
 class InserterUtils {
-	constructor( { editor, page } ) {
+	editor: Editor;
+	page: Page;
+	blockLibrary: Locator;
+	inserterButton: Locator;
+
+	constructor( { editor, page }: { editor: Editor; page: Page } ) {
 		this.editor = editor;
 		this.page = page;
 		this.blockLibrary = this.page.getByRole( 'region', {
@@ -316,21 +323,21 @@ class InserterUtils {
 		await expect( this.blockLibrary ).toBeHidden();
 	}
 
-	getBlockLibraryTab( name ) {
+	getBlockLibraryTab( name: string ) {
 		// `exact` needed so 'Patterns' cannot also match the 'Site patterns'
 		// tab, which renders whenever the site has user patterns (for
 		// example ones left behind by an earlier spec in the same run).
 		return this.page.getByRole( 'tab', { name, exact: true } );
 	}
 
-	async expectActiveTab( name ) {
+	async expectActiveTab( name: string ) {
 		await expect( this.getBlockLibraryTab( name ) ).toHaveAttribute(
 			'aria-selected',
 			'true'
 		);
 	}
 
-	async activateTab( name ) {
+	async activateTab( name: string ) {
 		await this.getBlockLibraryTab( name ).click();
 		// For brevity, adding this check here. It should always be done after the tab is clicked
 		await this.expectActiveTab( name );
@@ -338,7 +345,12 @@ class InserterUtils {
 }
 
 class ZoomUtils {
-	constructor( { editor, page } ) {
+	editor: Editor;
+	page: Page;
+	zoomCanvas: Locator;
+	zoomButton: Locator;
+
+	constructor( { editor, page }: { editor: Editor; page: Page } ) {
 		this.editor = editor;
 		this.page = page;
 		this.zoomCanvas = this.page.locator( '.is-zoomed-out' );
