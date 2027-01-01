@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 -   Clear the command palette search when the palette closes, so it no longer shows the previous search after running a command ([#88417](https://github.com/WordPress/gutenberg/pull/88417)).
+-   Command Palette: Prevent editor shortcuts from moving focus outside the open palette ([#89122](https://github.com/WordPress/gutenberg/pull/89122)).
 
 ## 2.4.0 (2026-12-16)
 

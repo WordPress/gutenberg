@@ -35,6 +35,11 @@ test.describe( 'keyboard shortcut help modal', () => {
 		const dialog = page.locator( 'role=dialog[name="Keyboard shortcuts"]' );
 		await expect( dialog ).toBeVisible();
 
+		await pageUtils.pressKeys( 'alt+F10' );
+		await expect( dialog ).toBeFocused();
+		await pageUtils.pressKeys( 'access+o' );
+		await expect( dialog ).toBeFocused();
+
 		await pageUtils.pressKeys( 'access+h' );
 		await expect( dialog ).toBeHidden();
 	} );
