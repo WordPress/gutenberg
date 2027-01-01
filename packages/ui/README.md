@@ -241,7 +241,7 @@ For guidance on implementing this pattern in new components, see [Controlled and
 
 ## Agent skills
 
-This package ships the `wp-package-ui` [agent skill](https://agentskills.io/) in its `skills` directory. It guides AI coding agents in projects that use the package to build interfaces by choosing, composing and styling `@wordpress/ui` components.
+This package ships the `wp-package-ui` [agent skill](https://agentskills.io/) in its `skills` directory. It guides AI coding agents in projects that use the package to build interfaces by choosing, composing and styling `@wordpress/ui` components, and to replace `@wordpress/components` components with their `@wordpress/ui` counterparts.
 
 Agents read skills only from their own skills directory, so your package manager or a helper tool has to link it there.
 
