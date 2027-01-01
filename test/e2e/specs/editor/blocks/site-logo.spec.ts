@@ -1,6 +1,8 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Site Logo', () => {
+	let mediaId: number;
+
 	test.beforeEach( async ( { admin, requestUtils } ) => {
 		const media = await requestUtils.uploadMedia(
 			'./assets/10x10_e2e_test_image_z9T8jK.png'
@@ -10,6 +12,7 @@ test.describe( 'Site Logo', () => {
 			method: 'POST',
 			data: { site_logo: media.id },
 		} );
+		mediaId = media.id;
 		await admin.createNewPost();
 	} );
 
@@ -19,7 +22,7 @@ test.describe( 'Site Logo', () => {
 			method: 'POST',
 			data: { site_logo: 0 },
 		} );
-		await requestUtils.deleteAllMedia();
+		await requestUtils.deleteMedia( mediaId );
 	} );
 
 	test( 'removes the logo when the Logo item is reset from the Media panel menu', async ( {
