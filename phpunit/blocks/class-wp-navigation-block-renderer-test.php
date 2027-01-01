@@ -516,13 +516,15 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 		$view_module = '@wordpress/block-library/navigation/view';
 		wp_dequeue_script_module( $view_module );
 
-		// A navigation with a submenu that is not interactive by itself.
+		// A navigation with a submenu opened by hover, which needs the view
+		// module so that Escape can dismiss the submenu.
 		do_blocks(
 			'<!-- wp:navigation {"showSubmenuIcon":false,"openSubmenusOnClick":false,"overlayMenu":"never"} -->' .
 			'<!-- wp:navigation-submenu {"label":"More","url":"/more"} --><!-- wp:navigation-link {"label":"Deep","url":"/deep"} /--><!-- /wp:navigation-submenu -->' .
 			'<!-- /wp:navigation -->'
 		);
-		$this->assertNotContains( $view_module, wp_script_modules()->get_queue(), 'A non-interactive navigation with a submenu should not enqueue the view module.' );
+		$this->assertContains( $view_module, wp_script_modules()->get_queue(), 'A navigation with a submenu opened by hover should enqueue the view module.' );
+		wp_dequeue_script_module( $view_module );
 
 		// A navigation without submenus rendered afterwards in the same request.
 		do_blocks(

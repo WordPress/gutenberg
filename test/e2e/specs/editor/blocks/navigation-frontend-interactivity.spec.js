@@ -626,6 +626,44 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 			await expect( firstLevelElement ).toBeHidden();
 			await expect( secondLevelElement ).toBeHidden();
 		} );
+
+		test( 'submenu opened by hover closes on Escape', async ( {
+			page,
+			pageUtils,
+		} ) => {
+			await page.goto( '/' );
+			const parentLink = page.getByRole( 'link', {
+				name: 'Submenu',
+				exact: true,
+			} );
+			const arrowButton = page.getByRole( 'button', {
+				name: 'Submenu submenu',
+			} );
+			const firstLevelElement = page.getByRole( 'link', {
+				name: 'Submenu Link',
+			} );
+
+			// Open the submenu by hovering it. Focus stays on the page.
+			await parentLink.hover();
+			await expect( firstLevelElement ).toBeVisible();
+			await expect( arrowButton ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+
+			// Escape closes it without moving the pointer.
+			await pageUtils.pressKeys( 'Escape' );
+			await expect( firstLevelElement ).toBeHidden();
+			await expect( arrowButton ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
+
+			// Hovering it again after the pointer leaves opens it again.
+			await page.mouse.move( 400, 400 );
+			await parentLink.hover();
+			await expect( firstLevelElement ).toBeVisible();
+		} );
 	} );
 
 	test.describe( 'Page list block (@firefox, @webkit)', () => {
