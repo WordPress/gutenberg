@@ -13,6 +13,11 @@
 	@supports (position: sticky) {
 		[poster] {
 			object-fit: cover;
+
+			// Fit the whole video on the screen, as browsers do by default.
+			&:fullscreen {
+				object-fit: contain;
+			}
 		}
 	}
 
