@@ -228,6 +228,33 @@ describe( 'token-list', () => {
 			expect( list ).toHaveLength( 2 );
 			expect( returnValue ).toBe( true );
 		} );
+
+		it( 'keeps the replaced token in its position', () => {
+			const list = new TokenList( 'abc def ghi' );
+			const returnValue = list.replace( 'abc', 'xyz' );
+
+			expect( list.value ).toBe( 'xyz def ghi' );
+			expect( list ).toHaveLength( 3 );
+			expect( returnValue ).toBe( true );
+		} );
+
+		it( 'does not move a token replaced with itself', () => {
+			const list = new TokenList( 'abc def' );
+			const returnValue = list.replace( 'abc', 'abc' );
+
+			expect( list.value ).toBe( 'abc def' );
+			expect( list ).toHaveLength( 2 );
+			expect( returnValue ).toBe( true );
+		} );
+
+		it( 'places the new token at the first instance of either token', () => {
+			const list = new TokenList( 'abc def ghi' );
+			const returnValue = list.replace( 'abc', 'ghi' );
+
+			expect( list.value ).toBe( 'ghi def' );
+			expect( list ).toHaveLength( 2 );
+			expect( returnValue ).toBe( true );
+		} );
 	} );
 
 	describe( 'supports', () => {
