@@ -6,6 +6,7 @@ import { useSelect } from '@wordpress/data';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as editorStore } from '../../store';
 import usePostViewTarget from '../../utils/use-post-view-target';
+import AdminBarItem from './admin-bar-item';
 
 export default function PostViewLink() {
 	const { hasLoaded, permalink, isPublished, label, postId, showIconLabels } =
@@ -31,14 +32,19 @@ export default function PostViewLink() {
 		return null;
 	}
 
+	const viewLabel = label || __( 'View post' );
+
 	return (
-		<WCButton
-			icon={ external }
-			label={ label || __( 'View post' ) }
-			href={ permalink }
-			target={ viewTarget }
-			showTooltip={ ! showIconLabels }
-			size="compact"
-		/>
+		<>
+			<AdminBarItem href={ permalink } label={ viewLabel } />
+			<WCButton
+				icon={ external }
+				label={ viewLabel }
+				href={ permalink }
+				target={ viewTarget }
+				showTooltip={ ! showIconLabels }
+				size="compact"
+			/>
+		</>
 	);
 }

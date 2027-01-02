@@ -71,6 +71,34 @@ describe( 'PostViewLink', () => {
 		);
 	} );
 
+	it( 'adds the view item to the admin bar when it has none', () => {
+		setupUseSelectMock();
+		render(
+			<>
+				<ul id="wp-admin-bar-root-default" role="menu" />
+				<PostViewLink />
+			</>
+		);
+		expect(
+			screen.getByRole( 'menuitem', { name: 'View Post' } )
+		).toHaveAttribute( 'href', DEFAULTS.permalink );
+	} );
+
+	it( 'keeps the view item the server added to the admin bar', () => {
+		setupUseSelectMock();
+		render(
+			<>
+				<ul id="wp-admin-bar-root-default" role="menu">
+					<li role="menuitem" id="wp-admin-bar-view">
+						View Post
+					</li>
+				</ul>
+				<PostViewLink />
+			</>
+		);
+		expect( screen.getAllByRole( 'menuitem' ) ).toHaveLength( 1 );
+	} );
+
 	it( 'renders nothing if the post is not published', () => {
 		setupUseSelectMock( { isPublished: false } );
 		const { container } = render( <PostViewLink /> );
