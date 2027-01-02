@@ -1269,7 +1269,29 @@ function transformWithGainmap(
 }
 
 /**
+ * Background colour for the canvas an arbitrary-angle rotation exposes.
+ *
+ * Transparent where the image has an alpha channel, white otherwise, which
+ * is what WordPress core's GD editor produces for the same rotation. White
+ * in CMYK is no ink, so zero in every band.
+ *
+ * @param image Decoded vips image.
+ * @return Background pixel value, one entry per band.
+ */
+function getRotationBackground( image: Vips.Image ): number[] {
+	if ( image.hasAlpha() || image.interpretation === 'cmyk' ) {
+		return new Array( image.bands ).fill( 0 );
+	}
+	const max = image.format === 'ushort' ? 65535 : 255;
+	return new Array( image.bands ).fill( max );
+}
+
+/**
  * Builds the vips operation for a single edit modifier.
+ *
+ * Rotation is clockwise-positive, matching the REST `/edit` endpoint. Right
+ * angles use the exact `rot*` operations; anything else goes through the
+ * interpolating `rotate`, whose output is the rotated image's bounding box.
  *
  * @param modifier Edit modifier.
  * @return Operation to apply, or null for an identity modifier.
@@ -1294,6 +1316,25 @@ function getModifierOperation(
 				return output;
 			};
 		}
+		case 'rotate': {
+			const angle = ( ( modifier.args.angle % 360 ) + 360 ) % 360;
+			if ( angle === 0 ) {
+				return null;
+			}
+			if ( angle === 90 ) {
+				return ( input ) => input.rot90();
+			}
+			if ( angle === 180 ) {
+				return ( input ) => input.rot180();
+			}
+			if ( angle === 270 ) {
+				return ( input ) => input.rot270();
+			}
+			return ( input ) =>
+				input.rotate( angle, {
+					background: getRotationBackground( input ),
+				} );
+		}
 		default:
 			// Saving without the edit would lose it, so let the caller fall back.
 			throw new Error(
@@ -1306,7 +1347,7 @@ function getModifierOperation(
 
 /**
  * Applies a list of edits to an image. Throws on an edit it does not support,
- * which for now is anything but a flip.
+ * which for now is a crop.
  *
  * Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on
  * the server: any pending EXIF orientation is applied first, so the edits

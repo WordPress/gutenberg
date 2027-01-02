@@ -26,7 +26,10 @@ const COPIED_FIELDS = [
  * Edits the browser can apply. A save with any other edit goes to the
  * `/edit` endpoint as a whole.
  */
-const CLIENT_SIDE_MODIFIERS: ImageEditModifier[ 'type' ][] = [ 'flip' ];
+const CLIENT_SIDE_MODIFIERS: ImageEditModifier[ 'type' ][] = [
+	'flip',
+	'rotate',
+];
 
 type PendingEdits = Record< string, unknown > | undefined;
 
