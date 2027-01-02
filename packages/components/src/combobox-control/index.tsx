@@ -195,9 +195,17 @@ function ComboboxControl< T extends string | number = string >(
 
 			switch ( event.code ) {
 				case 'Enter':
-					if ( selectedSuggestion ) {
-						onSuggestionSelected( selectedSuggestion );
+					if ( isExpanded ) {
+						// Do not submit a parent form while the list is open.
 						preventDefault = true;
+						// Only select an option that the list shows.
+						if (
+							! isLoading &&
+							selectedSuggestion &&
+							matchingSuggestions.includes( selectedSuggestion )
+						) {
+							onSuggestionSelected( selectedSuggestion );
+						}
 					}
 					break;
 				case 'ArrowUp':
@@ -269,9 +277,9 @@ function ComboboxControl< T extends string | number = string >(
 		inputContainer.current?.focus();
 	};
 
-	// Stop propagation of the keydown event when pressing Enter on the Reset
-	// button to prevent calling the onKeydown callback on the container div
-	// element which actually sets the selected suggestion. Let Escape
+	// Stop keydown events on the Reset button from reaching the `onKeyDown`
+	// callback on the container div element. There, an arrow key opens the
+	// list, which removes the Reset button while it has focus. Let Escape
 	// propagate, so that a parent dialog (e.g. `Modal`) can close.
 	const handleResetStopPropagation: React.KeyboardEventHandler<
 		HTMLButtonElement

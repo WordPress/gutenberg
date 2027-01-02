@@ -22,6 +22,10 @@
 -   `Tabs`: Draw the selection indicator with a border in both orientations, using the `--wpds-border-width-sm` token for its width, so it is now 2px thick at every screen resolution. It no longer shows as a dot in forced colors mode when no tab is selected, and no longer gets thicker in forced colors mode ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
 -   `TabPanel`: Use the `--wpds-border-width-sm` token for the selection indicator width instead of the focus ring width, so it is now 2px thick at every screen resolution ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
 
+### Bug Fixes
+
+-   `ComboboxControl`: Enter selects an option only while the suggestions list shows it. Before, Enter could select an option the user could not see: one highlighted for earlier input when no option matched, or one picked while the list was closed or loading. Inside a form, Enter now submits the form while the list is closed, as it does in a plain text input ([#88059](https://github.com/WordPress/gutenberg/pull/88059)).
+
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
