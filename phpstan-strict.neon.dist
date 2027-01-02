@@ -72,6 +72,10 @@ parameters:
 	# not only of the native type. https://phpstan.org/config-reference#reportwrongphpdoctypeinvartag
 	reportWrongPhpDocTypeInVarTag: true
 
+	# Report a property whose PHPDoc type is not the same as that of the property it overrides, rather than only one that
+	# is certainly incompatible. https://phpstan.org/config-reference#reportmaybesinpropertyphpdoctypes
+	reportMaybesInPropertyPhpDocTypes: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
