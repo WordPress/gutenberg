@@ -115,6 +115,11 @@ parameters:
 	# https://phpstan.org/config-reference#reportpossiblynonexistentgeneralarrayoffset
 	reportPossiblyNonexistentGeneralArrayOffset: true
 
+	# Account for PHP casting a string array key that looks like a decimal integer, such as `'123'`, to an int. With
+	# `detect`, a key read from an `array<string, …>` is typed `int|non-decimal-int-string`. With `prevent`, such an
+	# array accepts only keys that are not cast. https://phpstan.org/config-reference#reportunsafearraystringkeycasting
+	reportUnsafeArrayStringKeyCasting: detect
+
 	exceptions:
 		# `implicitThrows: false` is intentionally not set, as in WordPress core. It treats a function or method without a
 		# `@throws` tag as throwing nothing, but a hook or callback can throw any exception, and most code does not document

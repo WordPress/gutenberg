@@ -31,6 +31,12 @@ parameters:
 			path: ../../lib/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php
 
 		-
+			message: '#^Function gutenberg_add_excerpt_length_to_posts_collection_params\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/rest-api.php
+
+		-
 			message: '#^Function register_core_entity_actions\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
