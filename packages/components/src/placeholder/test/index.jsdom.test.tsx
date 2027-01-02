@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useResizeObserver } from '@wordpress/compose';
+import { createRef } from '@wordpress/element';
 import { SVG, Path } from '@wordpress/primitives';
 import { speak } from '@wordpress/a11y';
 import BasePlaceholder from '../';
@@ -131,17 +133,6 @@ describe( 'Placeholder', () => {
 			expect( instructionsContainer ).toBeInTheDocument();
 		} );
 
-		it( 'should announce instructions to screen readers', () => {
-			const instructions = 'Awesome block placeholder instructions.';
-			render(
-				<Placeholder instructions={ instructions }>
-					<div>Placeholder content</div>
-				</Placeholder>
-			);
-
-			expect( speak ).toHaveBeenCalledWith( instructions );
-		} );
-
 		it( 'should add an additional className to the top container', () => {
 			render( <Placeholder className="wp-placeholder" /> );
 			const placeholder = getPlaceholder();
@@ -155,6 +146,82 @@ describe( 'Placeholder', () => {
 			const placeholder = getPlaceholder();
 
 			expect( placeholder ).toHaveAttribute( 'data-test', 'test' );
+		} );
+
+		it( 'should pass the ref to the top level container', () => {
+			const ref = createRef< HTMLDivElement >();
+			render( <BasePlaceholder ref={ ref } data-testid="placeholder" /> );
+
+			expect( ref.current ).toBe( getPlaceholder() );
+		} );
+	} );
+
+	describe( 'instructions announcement', () => {
+		const instructions = 'Awesome block placeholder instructions.';
+
+		it( 'should not announce instructions when focus is elsewhere', () => {
+			render( <Placeholder instructions={ instructions } /> );
+
+			expect( speak ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should announce instructions only the first time focus moves inside', async () => {
+			const user = userEvent.setup();
+			render(
+				<>
+					<Placeholder instructions={ instructions }>
+						<button>Inside</button>
+					</Placeholder>
+					<button>Outside</button>
+				</>
+			);
+			expect( speak ).not.toHaveBeenCalled();
+
+			await user.click(
+				screen.getByRole( 'button', { name: 'Inside' } )
+			);
+			await user.click(
+				screen.getByRole( 'button', { name: 'Outside' } )
+			);
+			await user.click(
+				screen.getByRole( 'button', { name: 'Inside' } )
+			);
+
+			expect( speak ).toHaveBeenCalledTimes( 1 );
+			expect( speak ).toHaveBeenCalledWith( instructions );
+		} );
+
+		it( 'should announce instructions when its focusable container receives focus', async () => {
+			const user = userEvent.setup();
+			render(
+				<div role="document" tabIndex={ 0 }>
+					<Placeholder instructions={ instructions } />
+				</div>
+			);
+			expect( speak ).not.toHaveBeenCalled();
+
+			await user.tab();
+
+			expect( screen.getByRole( 'document' ) ).toHaveFocus();
+			expect( speak ).toHaveBeenCalledTimes( 1 );
+			expect( speak ).toHaveBeenCalledWith( instructions );
+		} );
+
+		it( 'should announce instructions when it appears in a container that already has focus', async () => {
+			const user = userEvent.setup();
+			const { rerender } = render(
+				<div role="document" tabIndex={ 0 } />
+			);
+			await user.tab();
+
+			rerender(
+				<div role="document" tabIndex={ 0 }>
+					<Placeholder instructions={ instructions } />
+				</div>
+			);
+
+			expect( speak ).toHaveBeenCalledTimes( 1 );
+			expect( speak ).toHaveBeenCalledWith( instructions );
 		} );
 	} );
 

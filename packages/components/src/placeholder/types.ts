@@ -15,7 +15,7 @@ export type PlaceholderProps = {
 	 */
 	icon?: IconType;
 	/**
-	 * Instructions of the placeholder.
+	 * Instructions of the placeholder. Announced to screen readers the first time focus reaches the placeholder.
 	 */
 	instructions?: string;
 	/**
