@@ -2659,11 +2659,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/blocks/columns.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/blocks/comments.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2699,11 +2694,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/blocks/navigation-list-view.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/blocks/navigation.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2714,22 +2704,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/blocks/playlist.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/query.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/blocks/search.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/table-of-contents.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}

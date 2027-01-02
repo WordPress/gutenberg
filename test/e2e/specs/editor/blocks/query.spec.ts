@@ -1,4 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Query block', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -325,14 +327,17 @@ test.describe( 'Query block', () => {
 	} );
 
 	test.describe( 'Taxonomy filters', () => {
-		let categoryIds = [];
-		let parentCategoryIds = [];
-		let nestedCategoryIds = [];
-		let deepCategoryIds = [];
-		let tagIds = [];
+		let categoryIds: number[] = [];
+		let parentCategoryIds: number[] = [];
+		let nestedCategoryIds: number[] = [];
+		let deepCategoryIds: number[] = [];
+		let tagIds: number[] = [];
 
 		test.beforeAll( async ( { requestUtils } ) => {
-			const createCategory = ( data ) =>
+			const createCategory = ( data: {
+				name: string;
+				parent?: number;
+			} ) =>
 				requestUtils.rest( {
 					path: '/wp/v2/categories',
 					method: 'POST',
@@ -419,13 +424,19 @@ test.describe( 'Query block', () => {
 		 * Inserts a Query Loop block, shows the taxonomy filters and returns
 		 * the Categories control.
 		 *
-		 * @param {Object} utils
-		 * @param {Object} utils.page
-		 * @param {Object} utils.editor
+		 * @param utils
+		 * @param utils.page
+		 * @param utils.editor
 		 *
-		 * @return {Promise<Object>} The Categories combobox locator.
+		 * @return The Categories combobox locator.
 		 */
-		async function addQueryWithTaxonomyFilters( { page, editor } ) {
+		async function addQueryWithTaxonomyFilters( {
+			page,
+			editor,
+		}: {
+			page: Page;
+			editor: Editor;
+		} ) {
 			await editor.insertBlock( {
 				name: 'core/query',
 				attributes: { query: { perPage: 3, postType: 'post' } },
@@ -559,7 +570,7 @@ test.describe( 'Query block', () => {
 				editor,
 			} );
 			await categoriesControl.click();
-			const getNestedOption = ( name, path ) =>
+			const getNestedOption = ( name: string, path: string ) =>
 				page
 					.getByRole( 'option', { name, exact: true } )
 					.filter( { has: page.getByText( path, { exact: true } ) } );
@@ -836,7 +847,7 @@ test.describe( 'Query block', () => {
 		} );
 
 		test.describe( 'With more tags than a search returns', () => {
-			let manyTagIds = [];
+			let manyTagIds: number[] = [];
 
 			test.beforeAll( async ( { requestUtils } ) => {
 				// 25 tags match "Zebra", more than the 20 a search returns.

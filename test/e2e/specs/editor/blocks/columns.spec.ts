@@ -1,4 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Columns', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -436,13 +438,16 @@ test.describe( 'Columns', () => {
 	test.describe( 'reordering with drag and drop', () => {
 		// Playwright requires two moves before all browsers dispatch `dragover`.
 		// See: https://playwright.dev/docs/input#dragging-manually
-		async function dragTo( page, x, y ) {
+		async function dragTo( page: Page, x: number, y: number ) {
 			for ( let i = 0; i < 2; i += 1 ) {
 				await page.mouse.move( x, y );
 			}
 		}
 
-		async function startDragging( { editor, page }, block ) {
+		async function startDragging(
+			{ editor, page }: { editor: Editor; page: Page },
+			block: Locator
+		) {
 			await editor.selectBlocks( block );
 			await editor.showBlockToolbar();
 			await page
@@ -452,7 +457,7 @@ test.describe( 'Columns', () => {
 			await page.mouse.down();
 		}
 
-		async function insertColumns( editor ) {
+		async function insertColumns( editor: Editor ) {
 			await editor.insertBlock( {
 				name: 'core/columns',
 				innerBlocks: [ '1', '2', '3' ].map( ( content ) => ( {
@@ -478,7 +483,7 @@ test.describe( 'Columns', () => {
 			await startDragging( { editor, page }, columns.last() );
 
 			// Hover over the leading edge of the first column.
-			const firstColumn = await columns.first().boundingBox();
+			const firstColumn = ( await columns.first().boundingBox() )!;
 			await dragTo(
 				page,
 				firstColumn.x + 5,
@@ -490,7 +495,7 @@ test.describe( 'Columns', () => {
 			);
 			await expect( indicator ).toBeVisible();
 			await expect
-				.poll( () => indicator.boundingBox().then( ( { x } ) => x ) )
+				.poll( () => indicator.boundingBox().then( ( box ) => box?.x ) )
 				.toBeLessThan( firstColumn.x + firstColumn.width / 2 );
 
 			await page.mouse.up();
@@ -512,7 +517,7 @@ test.describe( 'Columns', () => {
 			await startDragging( { editor, page }, columns.first() );
 
 			// Hover over the trailing edge of the last column.
-			const lastColumn = await columns.last().boundingBox();
+			const lastColumn = ( await columns.last().boundingBox() )!;
 			await dragTo(
 				page,
 				lastColumn.x + lastColumn.width - 5,
@@ -524,7 +529,7 @@ test.describe( 'Columns', () => {
 			);
 			await expect( indicator ).toBeVisible();
 			await expect
-				.poll( () => indicator.boundingBox().then( ( { x } ) => x ) )
+				.poll( () => indicator.boundingBox().then( ( box ) => box?.x ) )
 				.toBeGreaterThan( lastColumn.x + lastColumn.width / 2 );
 
 			await page.mouse.up();
@@ -552,10 +557,10 @@ test.describe( 'Columns', () => {
 
 			// Only columns are allowed before the first column, so the
 			// paragraph has to land inside it.
-			const firstColumn = await editor.canvas
+			const firstColumn = ( await editor.canvas
 				.getByRole( 'document', { name: /^Block: Column \(/ } )
 				.first()
-				.boundingBox();
+				.boundingBox() )!;
 			await dragTo(
 				page,
 				firstColumn.x + 5,

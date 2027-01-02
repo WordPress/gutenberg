@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
 const audioPath = './assets/playlist-e2e-test.wav';
 const imagePath = './assets/10x10_e2e_test_image_green.png';
@@ -6,10 +7,18 @@ const imagePath = './assets/10x10_e2e_test_image_green.png';
 // fails after the track block has optimistically been created.
 const rejectedAudioPath = './assets/e2e-test-audio.aiff';
 
+type Media = Awaited< ReturnType< RequestUtils[ 'uploadMedia' ] > >;
+
+declare global {
+	interface Window {
+		__playlistLastAudioCurrentTime: number;
+	}
+}
+
 test.describe( 'Playlist block', () => {
-	let uploadedAudio;
-	let uploadedSecondAudio;
-	let uploadedImage;
+	let uploadedAudio: Media;
+	let uploadedSecondAudio: Media;
+	let uploadedImage: Media;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllMedia();
@@ -176,16 +185,16 @@ test.describe( 'Playlist block', () => {
 			const descriptor = Object.getOwnPropertyDescriptor(
 				HTMLMediaElement.prototype,
 				'currentTime'
-			);
+			)!;
 
 			Object.defineProperty( HTMLMediaElement.prototype, 'currentTime', {
 				configurable: true,
 				get() {
-					return descriptor.get.call( this );
+					return descriptor.get!.call( this );
 				},
 				set( value ) {
 					window.__playlistLastAudioCurrentTime = value;
-					descriptor.set.call( this, value );
+					descriptor.set!.call( this, value );
 				},
 			} );
 		} );
