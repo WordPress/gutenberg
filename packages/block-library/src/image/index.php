@@ -68,10 +68,10 @@ function block_core_image_render_caption_position( $attributes, $content, $can_s
 	if ( is_array( $mobile_style ) || is_array( $tablet_style ) ) {
 		$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
 		$media_queries     = array();
-		if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
-			$media_queries = wp_get_viewport_media_queries( $viewport_settings );
-		} elseif ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+		if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
 			$media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+		} elseif ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+			$media_queries = wp_get_viewport_media_queries( $viewport_settings );
 		}
 
 		$defaults = array(

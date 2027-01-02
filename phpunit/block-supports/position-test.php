@@ -155,8 +155,8 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 		$fixed_top_0   = preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:fixed;z-index:10;}' );
 		$sticky_bottom = preg_quote( '{top:auto;bottom:10px;position:sticky;z-index:10;}' );
 		$mobile_query  = preg_quote( '@media (width <= 480px){' );
-		$tablet_query  = preg_quote( '@media (480px < width <= 782px){' );
-		$desktop_query = preg_quote( '@media (width > 782px){' );
+		$tablet_query  = preg_quote( '@media (480px < width <= 781px){' );
+		$desktop_query = preg_quote( '@media (width > 781px){' );
 		$end_media     = preg_quote( '}' );
 
 		return array(

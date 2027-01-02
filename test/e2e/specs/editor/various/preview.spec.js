@@ -27,13 +27,13 @@ test.describe( 'Preview', () => {
 		await page.getByRole( 'menuitemradio', { name: 'Tablet' } ).click();
 		await page.keyboard.press( 'Escape' );
 		const footer = page.getByRole( 'region', { name: 'Editor footer' } );
-		await expect( footer ).toContainText( /Tablet \(781 × \d+\)/ );
+		await expect( footer ).toContainText( /Tablet \(780 × \d+\)/ );
 		const canvas = page.locator( 'iframe[name="editor-canvas"]' );
 		await expect
 			.poll( async () =>
 				Math.round( ( await canvas.boundingBox() ).width )
 			)
-			.toBe( 781 );
+			.toBe( 780 );
 
 		await page.setViewportSize( { width: 900, height: 900 } );
 		// Keep the footer present while the settings sidebar reduces the
@@ -42,18 +42,18 @@ test.describe( 'Preview', () => {
 		await expect(
 			footer.getByText( 'Tablet', { exact: true } )
 		).toBeVisible();
-		await expect( footer ).not.toContainText( /Tablet \(781 × \d+\)/ );
+		await expect( footer ).not.toContainText( /Tablet \(780 × \d+\)/ );
 		await expect
 			.poll( async () => ( await canvas.boundingBox() ).width )
 			.toBeLessThan( 780 );
 
 		await page.setViewportSize( { width: 1600, height: 900 } );
-		await expect( footer ).toContainText( /Tablet \(781 × \d+\)/ );
+		await expect( footer ).toContainText( /Tablet \(780 × \d+\)/ );
 		await expect
 			.poll( async () =>
 				Math.round( ( await canvas.boundingBox() ).width )
 			)
-			.toBe( 781 );
+			.toBe( 780 );
 	} );
 
 	test( 'preserves responsive editing when switching through the default viewport', async ( {

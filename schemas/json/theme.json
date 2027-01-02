@@ -1115,7 +1115,7 @@
 						"tablet": {
 							"description": "Maximum viewport width for tablet styles. Tablet styles apply above the mobile width and up to this width when both breakpoints are configured, or up to this width when tablet is the only valid breakpoint.",
 							"type": "string",
-							"default": "782px",
+							"default": "781px",
 							"pattern": "^(?:\\d+|\\d*\\.\\d+)(?:px|em|rem)$"
 						}
 					},

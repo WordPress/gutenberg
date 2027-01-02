@@ -262,7 +262,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 				'CSS should not use the default mobile viewport media query.'
 			);
 			$this->assertStringNotContainsString(
-				'@media (480px < width <= 782px)',
+				'@media (480px < width <= 781px)',
 				$actual_stylesheet,
 				'CSS should not use the default tablet viewport media query.'
 			);
@@ -329,7 +329,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 			$actual_stylesheet = is_array( $inline_styles ) ? implode( '', $inline_styles ) : '';
 
 			$this->assertStringContainsString(
-				'@media (480px < width <= 782px)',
+				'@media (480px < width <= 781px)',
 				$actual_stylesheet,
 				'CSS should contain the tablet viewport media query.'
 			);
