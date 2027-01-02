@@ -9,6 +9,10 @@ const attributeMap: Record< string, string > = {
 	marginwidth: 'marginWidth',
 };
 
+// The limits WordPress core's `wp-embed.js` applies on the front end.
+const MIN_HEIGHT = 200;
+const MAX_HEIGHT = 1000;
+
 export default function WpEmbedPreview( { html }: WpEmbedPreviewProps ) {
 	const ref = useRef< HTMLIFrameElement >( undefined );
 	const props = useMemo( () => {
@@ -52,18 +56,29 @@ export default function WpEmbedPreview( { html }: WpEmbedPreviewProps ) {
 		 * WordPress core embed-template on resize:
 		 * https://github.com/WordPress/WordPress/blob/HEAD/wp-includes/js/wp-embed-template.js#L187
 		 *
-		 * @param event      Message event.
-		 * @param event.data Message data, which any window can post.
+		 * @param event        Message event.
+		 * @param event.data   Message data, which any window can post.
+		 * @param event.source The window that posted the message.
 		 */
-		function resizeWPembeds( { data }: MessageEvent< unknown > ) {
-			// Messages from other sources may carry `null` or a primitive.
+		function resizeWPembeds( { data, source }: MessageEvent< unknown > ) {
+			// The listener is removed before the iframe unmounts.
+			const iframe = ref.current!;
+
+			// Only the embedded page can resize its own iframe.
+			if ( source !== iframe.contentWindow ) {
+				return;
+			}
+
+			// The embedded page may post `null` or a primitive.
 			const { secret, message, value } = ( data ?? {} ) as WpEmbedMessage;
 			if ( message !== 'height' || secret !== props[ 'data-secret' ] ) {
 				return;
 			}
 
-			// The listener is removed before the iframe unmounts.
-			ref.current!.height = String( value );
+			const height = parseInt( String( value ), 10 ) || 0;
+			iframe.height = String(
+				Math.min( Math.max( height, MIN_HEIGHT ), MAX_HEIGHT )
+			);
 		}
 
 		// A mounted element's document always has a window.
