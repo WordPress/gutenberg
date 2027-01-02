@@ -8,11 +8,17 @@ import { parseErrorMessage } from './errors';
 export function rendererPath(
 	block: string,
 	attributes: Record< string, unknown > | null = null,
-	urlQueryArgs: Record< string, unknown > = {}
+	urlQueryArgs: Record< string, unknown > = {},
+	blockContext: Record< string, unknown > | null = null
 ): string {
 	return addQueryArgs( `/wp/v2/block-renderer/${ block }`, {
 		context: 'edit',
 		...( null !== attributes ? { attributes } : {} ),
+		// Sent as JSON, as the query string would turn `false` into `'false'`,
+		// and context has no schema to restore its types from.
+		...( null !== blockContext
+			? { block_context: JSON.stringify( blockContext ) }
+			: {} ),
 		...urlQueryArgs,
 	} );
 }
@@ -75,6 +81,12 @@ export interface UseServerSideRenderArgs {
 	httpMethod?: 'GET' | 'POST';
 	/** Additional query arguments to append to the request URL. */
 	urlQueryArgs?: Record< string, unknown >;
+	/**
+	 * The block context to render the block with, such as the `context` prop
+	 * of the block's `edit` component. The server only uses the context the
+	 * block declares in `usesContext`.
+	 */
+	context?: Record< string, unknown >;
 }
 
 /**
@@ -127,7 +139,11 @@ export function useServerSideRender(
 		skipBlockSupportAttributes = false,
 		httpMethod = 'GET',
 		urlQueryArgs,
+		context,
 	} = args;
+
+	const blockContext =
+		context && Object.keys( context ).length ? context : null;
 
 	let sanitizedAttributes: Record< string, unknown > | null =
 		attributes && sanitizeBlockAttributes( block, attributes );
@@ -141,9 +157,17 @@ export function useServerSideRender(
 	// This allows sending a larger attributes object than in a GET request, where the attributes are in the URL.
 	const isPostRequest = 'POST' === httpMethod;
 	const urlAttributes = isPostRequest ? null : sanitizedAttributes;
-	const path = rendererPath( block, urlAttributes, urlQueryArgs );
+	const path = rendererPath(
+		block,
+		urlAttributes,
+		urlQueryArgs,
+		isPostRequest ? null : blockContext
+	);
 	const body = isPostRequest
-		? JSON.stringify( { attributes: sanitizedAttributes ?? null } )
+		? JSON.stringify( {
+				attributes: sanitizedAttributes ?? null,
+				...( blockContext ? { block_context: blockContext } : {} ),
+			} )
 		: undefined;
 
 	useEffect( () => {

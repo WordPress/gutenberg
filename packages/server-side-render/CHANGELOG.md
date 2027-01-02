@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   `ServerSideRender`, `useServerSideRender`: Add the `context` prop, to render the block with its block context, such as the post of the Query Loop it is in ([#88129](https://github.com/WordPress/gutenberg/pull/88129)).
+
 ## 7.4.0 (2026-12-16)
 
 ## 7.3.0 (2026-12-02)

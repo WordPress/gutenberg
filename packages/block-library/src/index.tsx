@@ -346,6 +346,7 @@ export const registerCoreBlocks = (
 					const { content, status, error } = useServerSideRender( {
 						block: blockName,
 						attributes,
+						context,
 						urlQueryArgs: {
 							// The block-renderer endpoint requires `edit_post`
 							// permissions for the post referenced by
