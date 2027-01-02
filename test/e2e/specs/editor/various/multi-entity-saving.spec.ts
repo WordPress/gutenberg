@@ -1,7 +1,7 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Editor - Multi-entity save flow', () => {
-	let originalSiteTitle, originalBlogDescription;
+	let originalSiteTitle: string, originalBlogDescription: string;
 
 	test.beforeEach( async ( { requestUtils } ) => {
 		const siteSettings = await requestUtils.getSiteSettings();

@@ -1,4 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor, PageUtils } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'List View Spotlight Mode', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -16,10 +18,10 @@ test.describe( 'List View Spotlight Mode', () => {
 	/**
 	 * Helper function to create a Group block with two paragraphs and convert it to an unsynced pattern.
 	 *
-	 * @param {Object} editor Editor utilities
-	 * @param {Object} page   Page object
+	 * @param editor Editor utilities
+	 * @param page   Page object
 	 */
-	async function createPatternWithContent( editor, page ) {
+	async function createPatternWithContent( editor: Editor, page: Page ) {
 		// Create a Group block with two paragraphs inside
 		await editor.insertBlock( { name: 'core/group' } );
 		await editor.canvas
@@ -71,14 +73,14 @@ test.describe( 'List View Spotlight Mode', () => {
 	/**
 	 * Helper function to enter spotlight mode and open list view.
 	 *
-	 * @param {Object} editor    Editor utilities
-	 * @param {Object} page      Page object
-	 * @param {Object} pageUtils Page utilities
+	 * @param editor    Editor utilities
+	 * @param page      Page object
+	 * @param pageUtils Page utilities
 	 */
 	async function enterSpotlightModeAndOpenListView(
-		editor,
-		page,
-		pageUtils
+		editor: Editor,
+		page: Page,
+		pageUtils: PageUtils
 	) {
 		// Enter spotlight mode by selecting the Group block and clicking "Edit pattern" in the toolbar.
 		await editor.selectBlocks(

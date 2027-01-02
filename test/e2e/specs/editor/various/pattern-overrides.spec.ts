@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Pattern Overrides', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -26,7 +26,7 @@ test.describe( 'Pattern Overrides', () => {
 		admin,
 		editor,
 	} ) => {
-		let patternId;
+		let patternId: number;
 		const editableParagraphName = 'Editable Paragraph';
 
 		await test.step( 'Create a synced pattern and assign blocks to allow overrides', async () => {
@@ -938,7 +938,7 @@ test.describe( 'Pattern Overrides', () => {
 		await nonEditableButton.click();
 		const initialText = await nonEditableButton.textContent();
 		await page.keyboard.type( 'Edited' );
-		await expect( nonEditableButton ).toHaveText( initialText );
+		await expect( nonEditableButton ).toHaveText( initialText! );
 
 		await nonEditableButton.click();
 		await editor.showBlockToolbar();
@@ -1226,7 +1226,7 @@ test.describe( 'Pattern Overrides', () => {
 		} );
 		const patternClientId = await patternBlock.getAttribute( 'data-block' );
 		const patternInnerBlocks = await editor.getBlocks( {
-			clientId: patternClientId,
+			clientId: patternClientId!,
 		} );
 
 		// Link is an unsupported attribute, so should be undefined, even though
@@ -1361,7 +1361,7 @@ test.describe( 'Pattern Overrides', () => {
 		requestUtils,
 		editor,
 	} ) => {
-		let patternId;
+		let patternId: number;
 		const sharedName = 'Shared Name';
 
 		await test.step( 'create a pattern with synced blocks with the same name', async () => {

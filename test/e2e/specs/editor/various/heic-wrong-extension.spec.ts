@@ -1,8 +1,10 @@
-const path = require( 'path' );
-const fs = require( 'fs/promises' );
-const os = require( 'os' );
-const { randomUUID } = require( 'crypto' );
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import path from 'path';
+import fs from 'fs/promises';
+import os from 'os';
+import { randomUUID } from 'crypto';
+import type { Locator } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
 const ASSETS_DIR = path.join( __dirname, '..', '..', '..', 'assets' );
 
@@ -17,10 +19,10 @@ const HEIC_FILE_NAMED_JPG = '450x600_e2e_test_image_heic_wrong_extension.jpg';
  * Uploads an asset through a file input under a unique name, so repeat uploads
  * never collide on the server's de-duplicating suffixes.
  *
- * @param {import('@playwright/test').Locator} inputElement File input locator.
- * @param {string}                             fileName     File name in the assets directory.
+ * @param inputElement File input locator.
+ * @param fileName     File name in the assets directory.
  */
-async function upload( inputElement, fileName ) {
+async function upload( inputElement: Locator, fileName: string ) {
 	const tmpDirectory = await fs.mkdtemp(
 		path.join( os.tmpdir(), 'gutenberg-test-media-' )
 	);
@@ -35,10 +37,10 @@ async function upload( inputElement, fileName ) {
 /**
  * Inserts an image block and returns its locator.
  *
- * @param {Object} editor The editor fixture.
- * @return {Promise<import('@playwright/test').Locator>} The image block.
+ * @param editor The editor fixture.
+ * @return The image block.
  */
-async function insertImageBlock( editor ) {
+async function insertImageBlock( editor: Editor ) {
 	await editor.insertBlock( { name: 'core/image' } );
 	const imageBlock = editor.canvas.locator(
 		'role=document[name="Block: Image"i]'
@@ -68,7 +70,7 @@ test.describe( 'Uploading a HEIC file with a mismatched extension', () => {
 		editor,
 		page,
 	} ) => {
-		const mediaRequests = [];
+		const mediaRequests: string[] = [];
 		page.on( 'request', ( request ) => {
 			if (
 				request.method() === 'POST' &&

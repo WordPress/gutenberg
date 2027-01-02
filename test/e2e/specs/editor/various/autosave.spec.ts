@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const BACKUP_NOTICE =
 	/The backup of this post in your browser from .+ is different from the version below\./;
@@ -45,7 +45,7 @@ test.describe( 'Autosave', () => {
 			);
 		} );
 
-		const { content } = JSON.parse( autosave );
+		const { content } = JSON.parse( autosave! );
 		expect( content ).toBe( `<!-- wp:paragraph -->
 <p>before save after save</p>
 <!-- /wp:paragraph -->` );
@@ -165,7 +165,7 @@ test.describe( 'Autosave', () => {
 		// The older backup is left behind, as by another tab.
 		await page.evaluate(
 			( [ key, value ] ) => window.sessionStorage.setItem( key, value ),
-			[ backupKey, backup ]
+			[ backupKey, backup! ]
 		);
 		await page.reload();
 		await expect.poll( editor.getBlocks ).toEqual( [
@@ -237,7 +237,7 @@ test.describe( 'Autosave', () => {
 		);
 		await page.evaluate(
 			( [ key, value ] ) => window.sessionStorage.setItem( key, value ),
-			[ backupKey, backup ]
+			[ backupKey, backup! ]
 		);
 		await page.reload();
 
@@ -247,10 +247,8 @@ test.describe( 'Autosave', () => {
 			.click();
 		await page.keyboard.press( 'End' );
 		await page.keyboard.type( ' newest' );
-		let releaseAutosave;
-		const autosaveReleased = new Promise( ( resolve ) => {
-			releaseAutosave = resolve;
-		} );
+		const { promise: autosaveReleased, resolve: releaseAutosave } =
+			Promise.withResolvers< void >();
 		await page.route(
 			( url ) => decodeURIComponent( url.href ).includes( '/autosaves' ),
 			async ( route ) => {
