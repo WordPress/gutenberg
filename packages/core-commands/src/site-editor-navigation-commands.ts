@@ -304,10 +304,16 @@ const getNavigationCommandLoaderPerTemplate = (
 							} else {
 								document.location = addQueryArgs(
 									getSiteEditorPage(),
-									{
-										p: `/${ templateType }/${ record.id }`,
-										canvas: 'edit',
-									}
+									window.__experimentalExtensibleSiteEditor
+										? {
+												p: `/types/${ templateType }/edit/${ encodeURIComponent(
+													record.id
+												) }`,
+											}
+										: {
+												p: `/${ templateType }/${ record.id }`,
+												canvas: 'edit',
+											}
 								);
 							}
 							close();
