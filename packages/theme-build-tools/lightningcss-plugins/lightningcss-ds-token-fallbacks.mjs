@@ -8,11 +8,10 @@ const parsedFallbacks = new Map();
 // Raw replacements discard CSS Modules reference metadata. Parse the generated
 // fallbacks once so the visitor can combine them with each original reference.
 if ( tokenFallbacks ) {
-	const fallbacks = tokenFallbacks;
 	transform( {
 		filename: 'design-token-fallbacks.css',
 		code: Buffer.from(
-			`:root {\n${ Object.entries( fallbacks )
+			`:root {\n${ Object.entries( tokenFallbacks )
 				.map(
 					( [ tokenName, fallback ] ) =>
 						`\t${ tokenName }: var(${ tokenName }, ${ fallback });`
@@ -20,22 +19,26 @@ if ( tokenFallbacks ) {
 				.join( '\n' ) }\n}`
 		),
 		visitor: {
-			Variable( variable ) {
-				if (
-					variable.fallback &&
-					Object.hasOwn( fallbacks, variable.name.ident )
-				) {
+			Declaration: {
+				// Read each token's own declaration. A fallback can reference
+				// another token, whose nested `var()` is not its fallback.
+				custom( { name, value: [ reference ] } ) {
+					if ( reference?.type !== 'var' ) {
+						return;
+					}
 					// Generated fallbacks reference global custom properties.
 					// Keep CSS Modules from scoping them to the consumer's file.
 					const fallback = JSON.parse(
-						JSON.stringify( variable.fallback, ( key, value ) =>
-							key === 'from' && value === null
-								? { type: 'global' }
-								: value
+						JSON.stringify(
+							reference.value.fallback,
+							( key, value ) =>
+								key === 'from' && value === null
+									? { type: 'global' }
+									: value
 						)
 					);
-					parsedFallbacks.set( variable.name.ident, fallback );
-				}
+					parsedFallbacks.set( name, fallback );
+				},
 			},
 		},
 	} );

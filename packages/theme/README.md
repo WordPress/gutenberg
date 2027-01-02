@@ -343,6 +343,8 @@ The public token surface is the semantic `--wpds-*` custom properties documented
 
 ### Building
 
+For the color algorithm's goals, configuration, and build stages, see [Building color ramps](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/src/color-ramps/README.md). For token source files and aliases, see the [Design Tokens Maintainer's Guide](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/tokens/README.md).
+
 Run `npm run build --workspace @wordpress/theme` from the repository root to regenerate:
 
 1. Default color ramps.
