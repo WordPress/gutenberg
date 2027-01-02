@@ -77,4 +77,22 @@ class WP_Block_Supports_Utils_Test extends WP_UnitTestCase {
 			),
 		);
 	}
+
+	/**
+	 * Tests that a block is numbered among identical blocks only, so its class
+	 * name doesn't change when other blocks render before it.
+	 *
+	 * @covers ::gutenberg_get_block_instance_class_name
+	 */
+	public function test_get_block_instance_class_name() {
+		$block = array( 'blockName' => 'core/group' );
+		$other = array( 'blockName' => 'core/columns' );
+		// A prefix only this test uses, so the counts start at 1.
+		$prefix = 'instance-test--';
+		$hash   = wp_unique_id_from_values( $block, $prefix );
+
+		$this->assertSame( "$hash-1", gutenberg_get_block_instance_class_name( $block, $prefix ) );
+		$this->assertSame( "$hash-2", gutenberg_get_block_instance_class_name( $block, $prefix ), 'An identical block should be numbered 2.' );
+		$this->assertSame( wp_unique_id_from_values( $other, $prefix ) . '-1', gutenberg_get_block_instance_class_name( $other, $prefix ), 'A different block should be numbered 1.' );
+	}
 }

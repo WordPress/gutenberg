@@ -675,6 +675,57 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that the variation instance class is added to the block markup, and
+	 * that a class without a hash is not.
+	 *
+	 * @covers ::gutenberg_render_block_style_variation_class_name
+	 */
+	public function test_block_style_variation_class_name_adds_instance_class() {
+		$block_content = '<div class="wp-block-group">Test</div>';
+		$block         = array(
+			'blockName' => 'core/group',
+			'attrs'     => array( 'className' => 'is-style-dark is-style-dark--1a2b3c4d-1' ),
+		);
+
+		$this->assertSame(
+			'<div class="wp-block-group is-style-dark--1a2b3c4d-1">Test</div>',
+			gutenberg_render_block_style_variation_class_name( $block_content, $block )
+		);
+
+		$block['attrs']['className'] = 'is-style-dark is-style-dark--3';
+		$this->assertSame( $block_content, gutenberg_render_block_style_variation_class_name( $block_content, $block ) );
+	}
+
+	/**
+	 * Tests that the variation class is named from the block as parsed, so the
+	 * class element styles add in the same filter does not change it.
+	 *
+	 * @covers ::gutenberg_render_block_style_variation_support_styles
+	 */
+	public function test_block_style_variation_class_name_ignores_element_styles_class() {
+		switch_theme( 'block-theme' );
+
+		$block = array(
+			'blockName' => 'core/group',
+			'attrs'     => array(
+				'className' => 'is-style-block-style-variation-a',
+				'style'     => array( 'elements' => array( 'link' => array( 'color' => array( 'text' => '#ff0000' ) ) ) ),
+			),
+		);
+
+		// Element styles run first and add a counter-based class.
+		$actual = apply_filters( 'render_block_data', $block, $block, null );
+		wp_deregister_style( 'block-style-variation-styles' );
+		WP_Style_Engine_CSS_Rules_Store_Gutenberg::remove_all_stores();
+
+		$this->assertStringContainsString( 'wp-elements-', $actual['attrs']['className'] );
+		$this->assertStringContainsString(
+			'is-style-' . wp_unique_id_from_values( $block, 'block-style-variation-a--' ) . '-1',
+			$actual['attrs']['className']
+		);
+	}
+
+	/**
 	 * Renders a block's style variation and returns the instance stylesheet,
 	 * with the given block type styles in the theme origin.
 	 *
@@ -763,7 +814,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertMatchesRegularExpression(
-			'/:root :where\(p\.is-style-clip-text-color--\d+\)\{color: #00aa00;-webkit-text-fill-color: currentColor;\}/',
+			'/:root :where\(p\.is-style-clip-text-color--[0-9a-f]+-\d+\)\{color: #00aa00;-webkit-text-fill-color: currentColor;\}/',
 			$actual
 		);
 	}
@@ -803,7 +854,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertMatchesRegularExpression(
-			'/:root :where\(\.is-style-clip-section--\d+ p\)\{color: #aa00aa;-webkit-text-fill-color: currentColor;\}/',
+			'/:root :where\(\.is-style-clip-section--[0-9a-f]+-\d+ p\)\{color: #aa00aa;-webkit-text-fill-color: currentColor;\}/',
 			$actual
 		);
 	}
@@ -840,7 +891,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertMatchesRegularExpression(
-			'/@media \(width <= 480px\)\{:root :where\(p\.is-style-clip-mobile--\d+\)\{color: #0000aa;-webkit-text-fill-color: currentColor;\}\}/',
+			'/@media \(width <= 480px\)\{:root :where\(p\.is-style-clip-mobile--[0-9a-f]+-\d+\)\{color: #0000aa;-webkit-text-fill-color: currentColor;\}\}/',
 			$actual
 		);
 	}
@@ -878,7 +929,7 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 		}
 
 		$this->assertMatchesRegularExpression(
-			'/:root :where\(\.wp-block-button\.is-style-clip-hover--\d+ \.wp-block-button__link:hover\)\{color: #aa0000;-webkit-text-fill-color: currentColor;\}/',
+			'/:root :where\(\.wp-block-button\.is-style-clip-hover--[0-9a-f]+-\d+ \.wp-block-button__link:hover\)\{color: #aa0000;-webkit-text-fill-color: currentColor;\}/',
 			$actual
 		);
 	}
@@ -918,6 +969,6 @@ class WP_Block_Supports_Block_Style_Variations_Test extends WP_UnitTestCase {
 			unregister_block_style( 'core/paragraph', 'no-clip' );
 		}
 
-		$this->assertMatchesRegularExpression( '/:root :where\(p\.is-style-no-clip--\d+\)\{color: #00aa00;\}/', $actual );
+		$this->assertMatchesRegularExpression( '/:root :where\(p\.is-style-no-clip--[0-9a-f]+-\d+\)\{color: #00aa00;\}/', $actual );
 	}
 }
