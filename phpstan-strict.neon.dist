@@ -76,6 +76,10 @@ parameters:
 	# is certainly incompatible. https://phpstan.org/config-reference#reportmaybesinpropertyphpdoctypes
 	reportMaybesInPropertyPhpDocTypes: true
 
+	# Report an array key that is neither an int nor a string, such as a bool, float, or null, which PHP casts implicitly.
+	# https://phpstan.org/config-reference#reportnonintstringarraykey
+	reportNonIntStringArrayKey: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
