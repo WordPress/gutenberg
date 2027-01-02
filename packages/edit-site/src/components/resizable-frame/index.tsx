@@ -103,6 +103,9 @@ function ResizableFrame( {
 		'edit-site-resizable-frame-handle-help'
 	);
 	const defaultAspectRatio = defaultSize.width / defaultSize.height;
+	// On narrow viewports the available space can be smaller than the minimum
+	// width. Don't let the frame overflow and cover the content next to it.
+	const minWidth = Math.min( FRAME_MIN_WIDTH, defaultSize.width );
 	const isBlockTheme = useSelect( ( select ) => {
 		const { getCurrentTheme } = select( coreStore );
 		return getCurrentTheme()?.is_block_theme;
@@ -205,7 +208,7 @@ function ResizableFrame( {
 			( isRTL() ? -1 : 1 );
 		const newWidth = Math.min(
 			Math.max(
-				FRAME_MIN_WIDTH,
+				minWidth,
 				frameRef.current!.resizable!.offsetWidth + delta
 			),
 			defaultSize.width
@@ -296,7 +299,7 @@ function ResizableFrame( {
 				left: HANDLE_STYLES_OVERRIDE,
 				right: HANDLE_STYLES_OVERRIDE,
 			} }
-			minWidth={ FRAME_MIN_WIDTH }
+			minWidth={ minWidth }
 			maxWidth={ isFullWidth ? '100%' : '150%' }
 			maxHeight="100%"
 			onFocus={ () => setShouldShowHandle( true ) }
@@ -327,7 +330,7 @@ function ResizableFrame( {
 											frameRef.current?.resizable
 												?.offsetWidth || undefined
 										}
-										aria-valuemin={ FRAME_MIN_WIDTH }
+										aria-valuemin={ minWidth }
 										aria-valuemax={ defaultSize.width }
 										onKeyDown={
 											handleResizableHandleKeyDown

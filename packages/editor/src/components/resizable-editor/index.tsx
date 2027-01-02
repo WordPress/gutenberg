@@ -131,7 +131,9 @@ function ResizableEditor( {
 				updateCanvasWidth( element, true );
 				setIsResizing( false );
 			} }
-			minWidth={ 300 }
+			// Only limits resizing. Otherwise the editor fills its container, which
+			// can be narrower, e.g. the site editor preview on a tablet.
+			minWidth={ enableResizing ? 300 : undefined }
 			maxWidth="100%"
 			maxHeight="100%"
 			enable={ {
