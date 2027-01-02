@@ -17,6 +17,11 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 		outline-color: CanvasText;
 	}
 
+	&.is-idle .components-custom-gradient-picker__inserter:not(:focus-within) {
+		opacity: 0;
+		pointer-events: none;
+	}
+
 	&.has-gradient {
 		@include checkerboard-background( 12px );
 	}
