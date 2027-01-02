@@ -1,7 +1,8 @@
 # PHPStan configuration holding selected parts of Gutenberg to a stricter rule level.
 #
 # phpstan.neon.dist analyzes all of Gutenberg at a lower rule level. This analyzes only the paths listed under `paths!`
-# below, at the `level` set below, so that code which already meets that stricter level keeps meeting it.
+# below, at the `level` set below, so that code which already meets that stricter level keeps meeting it. It also enables
+# checks that no rule level includes, the same ones as phpstan-strict.neon.dist in WordPress core, so keep them in sync.
 # `composer phpstan` runs both analyses, and `composer phpstan:strict` runs only this one.
 #
 # The rest of Gutenberg is scanned rather than analyzed, so that what the strict paths use is known.
