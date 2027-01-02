@@ -36,17 +36,17 @@ export function getPositionTypeLabel(
 
 /**
  * Hook used to try to find a matching block variation and return
- * the appropriate information for display reasons. In order to
- * to try to find a match we need to things:
- * 1. Block's client id to extract it's current attributes.
+ * the appropriate information for display reasons. In order
+ * to try to find a match we need two things:
+ * 1. Block's client id to extract its current attributes.
  * 2. A block variation should have set `isActive` prop to a proper function.
  *
  * If for any reason a block variation match cannot be found,
- * the returned information come from the Block Type.
+ * the returned information comes from the Block Type.
  * If no blockType is found with the provided clientId, returns null.
  *
  * @param {string} clientId Block's client id.
- * @return {?BlockDisplayInformation} Block's display information, or `null` when the block or its type not found.
+ * @return {?BlockDisplayInformation} Block's display information, or `null` when the block or its type is not found.
  */
 
 export default function useBlockDisplayInformation(
