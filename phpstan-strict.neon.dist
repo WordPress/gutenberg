@@ -102,6 +102,10 @@ parameters:
 	# value. https://phpstan.org/config-reference#rememberpossiblyimpurefunctionvalues
 	rememberPossiblyImpureFunctionValues: false
 
+	# Report a `callable` or `Closure` type that does not give its signature, such as `callable(string): bool`.
+	# https://phpstan.org/config-reference#vague-typehints
+	checkMissingCallableSignature: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
