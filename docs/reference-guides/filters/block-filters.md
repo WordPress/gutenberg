@@ -290,6 +290,13 @@ wp.hooks.addFilter(
 
 Used to filter an individual transform result from block transformation. All of the original blocks are passed since transformations are many-to-many, not one-to-one.
 
+The callback function for this filter accepts 4 parameters:
+
+- `transformedBlock` (`Object`): The transformed block.
+- `blocks` (`Array`): The original blocks. This is always an array, also when `switchToBlockType()` gets a single block object.
+- `index` (`number`): The index of the transformed block in the results.
+- `results` (`Array`): All the blocks that resulted from the transformation.
+
 ### `blocks.getBlockAttributes`
 
 Called immediately after the default parsing of a block's attributes and before validation to allow a plugin to manipulate attribute values in time for validation and/or the initial values rendering of the block in the editor.

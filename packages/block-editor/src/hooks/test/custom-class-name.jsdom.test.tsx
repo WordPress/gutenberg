@@ -1,4 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+	createBlock,
+	getBlockTypes,
+	registerBlockType,
+	switchToBlockType,
+	unregisterBlockType,
+} from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { applyFilters } from '@wordpress/hooks';
 import customClassName from '../custom-class-name';
 
@@ -67,5 +75,58 @@ describe( 'custom className', () => {
 
 			expect( extraProps.className ).toBe( 'foo bar' );
 		} );
+	} );
+
+	describe( 'addTransforms', () => {
+		afterEach( () => {
+			getBlockTypes().forEach( ( block ) => {
+				unregisterBlockType( block.name );
+			} );
+		} );
+
+		const sourceFactories: Array<
+			[ string, ( block: Block ) => Block | Block[] ]
+		> = [
+			[ 'a block', ( block ) => block ],
+			[ 'an array of one block', ( block ) => [ block ] ],
+		];
+
+		it.each( sourceFactories )(
+			'keeps the custom class when %s is switched to another block type',
+			( _, getSource ) => {
+				registerBlockType( 'core/test-from', {
+					apiVersion: 3,
+					title: 'From',
+					category: 'common',
+					transforms: {
+						to: [
+							{
+								type: 'block',
+								blocks: [ 'core/test-to' ],
+								transform: () => createBlock( 'core/test-to' ),
+							},
+						],
+					},
+					save: () => null,
+				} );
+				registerBlockType( 'core/test-to', {
+					apiVersion: 3,
+					title: 'To',
+					category: 'common',
+					save: () => null,
+				} );
+
+				const transformed = switchToBlockType(
+					getSource(
+						createBlock( 'core/test-from', { className: 'extra' } )
+					),
+					'core/test-to'
+				);
+
+				expect( transformed?.[ 0 ].attributes.className ).toBe(
+					'extra'
+				);
+			}
+		);
 	} );
 } );
