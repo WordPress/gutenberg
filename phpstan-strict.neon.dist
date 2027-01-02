@@ -80,6 +80,10 @@ parameters:
 	# https://phpstan.org/config-reference#reportnonintstringarraykey
 	reportNonIntStringArrayKey: true
 
+	# Report a static method whose parameter or return types are incompatible with the method it overrides, which the
+	# level only checks for instance methods. https://phpstan.org/config-reference#reportstaticmethodsignatures
+	reportStaticMethodSignatures: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
