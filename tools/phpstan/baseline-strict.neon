@@ -1,6 +1,18 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Call to internal function _wp_array_get\(\)\.$#'
+			identifier: function.internal
+			count: 2
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Function gutenberg_block_bindings_forget_rendered_inner_blocks\(\) has an unused parameter \$parsed_block\.$#'
+			identifier: function.unusedParameter
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
 			message: '#^Offset ''attrs'' might not exist on array\<mixed, mixed\>\.$#'
 			identifier: offsetAccess.notFound
 			count: 1
@@ -17,6 +29,12 @@ parameters:
 			identifier: offsetAccess.notFound
 			count: 1
 			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Call to internal function _wp_array_get\(\)\.$#'
+			identifier: function.internal
+			count: 2
+			path: ../../lib/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php
 
 		-
 			message: '#^Offset ''blockName'' might not exist on array\<mixed\>\.$#'

@@ -18,10 +18,19 @@ includes:
 	# Regenerate with `composer phpstan:baselines`, or remove the entries for fixed errors with `composer phpstan:fix:strict`.
 	- tools/phpstan/baseline-strict.neon
 
+	# The checks and behavior changes planned as defaults in the next major version of PHPStan. An update of PHPStan can
+	# add to them, but its version is pinned in composer.json. https://phpstan.org/blog/what-is-bleeding-edge
+	- vendor/phpstan/phpstan/conf/bleedingEdge.neon
+
 parameters:
 	# The level is set explicitly rather than as `max`, so that a PHPStan update that adds a level does not raise it.
 	# https://phpstan.org/user-guide/rule-levels
 	level: 10
+
+	featureToggles:
+		# Keep the format of the baseline the same as for phpstan.neon.dist. With bleedingEdge, PHPStan writes each entry
+		# with a `rawMessage` instead of a `message` pattern.
+		rawMessageInBaseline: false
 
 	# Report reading an offset of an array shape with a key that may not be one of its keys, which the level does not
 	# cover. https://phpstan.org/config-reference#reportpossiblynonexistentconstantarrayoffset
