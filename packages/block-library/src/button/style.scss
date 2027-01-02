@@ -41,6 +41,31 @@ $blocks-block__margin: 0.5em;
 	text-decoration: inherit;
 }
 
+.wp-block-button[style*="font-weight"] .wp-block-button__link {
+	font-weight: inherit;
+}
+
+.wp-block-button[style*="font-family"] .wp-block-button__link,
+.wp-block-button[class*="-font-family"] .wp-block-button__link {
+	font-family: inherit;
+}
+
+.wp-block-button[style*="line-height"] .wp-block-button__link {
+	line-height: inherit;
+}
+
+.wp-block-button[style*="text-transform"] .wp-block-button__link {
+	text-transform: inherit;
+}
+
+.wp-block-button[style*="letter-spacing"] .wp-block-button__link {
+	letter-spacing: inherit;
+}
+
+.wp-block-button[style*="font-style"] .wp-block-button__link {
+	font-style: inherit;
+}
+
 // Increased specificity needed to override margins.
 .wp-block-buttons > .wp-block-button {
 	&.has-custom-width {
