@@ -96,6 +96,7 @@ export type RichTextField = {
 	props: RefObject< EventListenerProps >;
 	isComposing?: boolean;
 	isPointerDown?: boolean;
+	keepTouchHandle?: boolean;
 	selectionSnapshot?: {
 		anchorNode: Node | null;
 		anchorOffset: number;
