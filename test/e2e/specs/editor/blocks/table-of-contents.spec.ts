@@ -1,10 +1,21 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type {
+	Editor,
+	RequestUtils,
+} from '@wordpress/e2e-test-utils-playwright';
 
 const CUSTOM_HEADING_SOURCE_PLUGIN =
 	'gutenberg-test-table-of-contents-heading-source';
 
-function headingBlock( { content, level = 2, anchor } ) {
-	const attributes = { level };
+interface Heading {
+	content: string;
+	level?: number;
+	anchor?: string;
+}
+
+function headingBlock( { content, level = 2, anchor }: Heading ) {
+	const attributes: { level: number; anchor?: string } = { level };
 	if ( anchor ) {
 		attributes.anchor = anchor;
 	}
@@ -15,7 +26,7 @@ function headingBlock( { content, level = 2, anchor } ) {
 <!-- /wp:heading -->`;
 }
 
-function htmlBlock( content ) {
+function htmlBlock( content: string ) {
 	return `<!-- wp:html -->
 ${ content }
 <!-- /wp:html -->`;
@@ -25,7 +36,10 @@ function tableOfContentsBlock() {
 	return '<!-- wp:table-of-contents /-->';
 }
 
-function postContentWithTocAndHeadings( headings, extraBlocks = '' ) {
+function postContentWithTocAndHeadings(
+	headings: Heading[],
+	extraBlocks = ''
+) {
 	return [
 		'<!-- wp:table-of-contents /-->',
 		...headings.map( headingBlock ),
@@ -35,13 +49,17 @@ function postContentWithTocAndHeadings( headings, extraBlocks = '' ) {
 		.join( '\n\n' );
 }
 
-function getTableOfContentsEditorBlock( editor ) {
+function getTableOfContentsEditorBlock( editor: Editor ) {
 	return editor.canvas.getByRole( 'document', {
 		name: 'Block: Table of Contents',
 	} );
 }
 
-async function createPostWithContent( requestUtils, title, content ) {
+async function createPostWithContent(
+	requestUtils: RequestUtils,
+	title: string,
+	content: string
+) {
 	return requestUtils.createPost( {
 		title,
 		content,
@@ -49,7 +67,10 @@ async function createPostWithContent( requestUtils, title, content ) {
 	} );
 }
 
-async function getSavedPostContent( requestUtils, postId ) {
+async function getSavedPostContent(
+	requestUtils: RequestUtils,
+	postId: number
+) {
 	const savedPost = await requestUtils.rest( {
 		path: `/wp/v2/posts/${ postId }`,
 		params: {
@@ -60,7 +81,11 @@ async function getSavedPostContent( requestUtils, postId ) {
 	return savedPost.content.raw;
 }
 
-async function updatePostContent( requestUtils, postId, content ) {
+async function updatePostContent(
+	requestUtils: RequestUtils,
+	postId: number,
+	content: string
+) {
 	return requestUtils.rest( {
 		method: 'POST',
 		path: `/wp/v2/posts/${ postId }`,
@@ -68,7 +93,11 @@ async function updatePostContent( requestUtils, postId, content ) {
 	} );
 }
 
-async function openPostOnFrontend( page, postId, pageNumber = 1 ) {
+async function openPostOnFrontend(
+	page: Page,
+	postId: number,
+	pageNumber = 1
+) {
 	const query = new URLSearchParams( { p: String( postId ) } );
 	if ( pageNumber > 1 ) {
 		query.set( 'page', String( pageNumber ) );
@@ -199,7 +228,7 @@ test.describe( 'Table of Contents', () => {
 					.getByRole( 'link', { name: 'Preview subsection' } )
 			).toBeVisible();
 
-			const postId = await editor.publishPost();
+			const postId = ( await editor.publishPost() )!;
 			const savedContent = await getSavedPostContent(
 				requestUtils,
 				postId
@@ -290,7 +319,7 @@ test.describe( 'Table of Contents', () => {
 				},
 			] );
 
-			const postId = await editor.publishPost();
+			const postId = ( await editor.publishPost() )!;
 			await openPostOnFrontend( page, postId );
 
 			const link = page
@@ -352,7 +381,7 @@ test.describe( 'Table of Contents', () => {
 				} )
 			).toHaveCount( 0 );
 
-			const postId = await editor.publishPost();
+			const postId = ( await editor.publishPost() )!;
 			await openPostOnFrontend( page, postId );
 
 			const frontendToc = page.getByRole( 'navigation', {
@@ -392,7 +421,7 @@ test.describe( 'Table of Contents', () => {
 			// Use a non-default style for the published assertion below.
 			await expect( list ).toHaveCSS( 'list-style-type', 'disc' );
 
-			const postId = await editor.publishPost();
+			const postId = ( await editor.publishPost() )!;
 			await openPostOnFrontend( page, postId );
 
 			await expect(
@@ -414,7 +443,7 @@ test.describe( 'Table of Contents', () => {
 				'Start adding Heading blocks to create a table of contents automatically.'
 			);
 
-			const postId = await editor.publishPost();
+			const postId = ( await editor.publishPost() )!;
 			await openPostOnFrontend( page, postId );
 			await expect(
 				page.getByRole( 'navigation', { name: 'Table of Contents' } )
@@ -439,7 +468,7 @@ test.describe( 'Table of Contents', () => {
 				] )
 			);
 
-			const postId = await editor.publishPost();
+			const postId = ( await editor.publishPost() )!;
 			await openPostOnFrontend( page, postId );
 
 			await expect(
@@ -1107,7 +1136,7 @@ test.describe( 'Table of Contents', () => {
 				getTableOfContentsEditorBlock( editor )
 			).toContainText( 'Custom HTML heading' );
 
-			const postId = await editor.publishPost();
+			const postId = ( await editor.publishPost() )!;
 			await openPostOnFrontend( page, postId );
 			await expect(
 				page
@@ -1147,7 +1176,7 @@ test.describe( 'Table of Contents', () => {
 				)
 			).toHaveCount( 0 );
 
-			const postId = await editor.publishPost();
+			const postId = ( await editor.publishPost() )!;
 			await openPostOnFrontend( page, postId );
 			const tableOfContents = page.getByRole( 'navigation', {
 				name: 'Table of Contents',

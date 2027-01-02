@@ -1,4 +1,12 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
+
+const test = base.extend< { linkControl: LinkControl } >( {
+	linkControl: async ( { page }, use ) => {
+		await use( new LinkControl( { page } ) );
+	},
+} );
 
 test.describe( 'Navigation block - List view editing', () => {
 	// WordPress always has this category, so nothing needs creating or removing.
@@ -42,12 +50,6 @@ test.describe( 'Navigation block - List view editing', () => {
 			requestUtils.deleteAllPosts(),
 			requestUtils.deleteAllMenus(),
 		] );
-	} );
-
-	test.use( {
-		linkControl: async ( { page }, use ) => {
-			await use( new LinkControl( { page } ) );
-		},
 	} );
 
 	test( 'show a list view in the inspector controls', async ( {
@@ -995,7 +997,7 @@ test.describe( 'Navigation block - List view editing', () => {
 			name: 'Block navigation structure',
 			description: 'Structure for navigation menu: Test Menu',
 		} );
-		const item = ( name ) =>
+		const item = ( name: string ) =>
 			listView.getByRole( 'gridcell', { name, exact: true } );
 
 		await expect( item( 'Item 3' ) ).toBeVisible();
@@ -1084,7 +1086,7 @@ test.describe( 'Navigation block - List view editing', () => {
 			name: 'Block navigation structure',
 			description: 'Structure for navigation menu: Test Menu',
 		} );
-		const item = ( name ) =>
+		const item = ( name: string ) =>
 			listView.getByRole( 'gridcell', { name, exact: true } );
 
 		await expect( item( 'Item 2' ) ).toBeVisible();
@@ -1323,19 +1325,29 @@ test.describe( 'Navigation block - List view editing', () => {
  * Drags a List View row onto the bottom half of another row, with the cursor
  * over the given indentation level, and drops it there.
  *
- * @param {Object}  editor              Editor utils.
- * @param {Object}  options
- * @param {Object}  options.from        Locator of the dragged row's cell.
- * @param {Object}  options.to          Locator of the target row's cell.
- * @param {number}  options.indentation Nesting level to hold the cursor over. `1` is the
- *                                      target's own level, `2` nests inside it.
- * @param {boolean} [options.overshoot] Pass over the top half of the target first, then come
- *                                      back down to the drop position, the way a hand-driven
- *                                      drag settles after passing its target.
+ * @param editor              Editor utils.
+ * @param options
+ * @param options.from        Locator of the dragged row's cell.
+ * @param options.to          Locator of the target row's cell.
+ * @param options.indentation Nesting level to hold the cursor over. `1` is the
+ *                            target's own level, `2` nests inside it.
+ * @param options.overshoot   Pass over the top half of the target first, then come
+ *                            back down to the drop position, the way a hand-driven
+ *                            drag settles after passing its target.
  */
 async function dragListViewBlockTo(
-	editor,
-	{ from, to, indentation, overshoot = false }
+	editor: Editor,
+	{
+		from,
+		to,
+		indentation,
+		overshoot = false,
+	}: {
+		from: Locator;
+		to: Locator;
+		indentation: number;
+		overshoot?: boolean;
+	}
 ) {
 	const { page } = editor;
 	// The drop zone measures the cursor against positions 24px apart from the
@@ -1345,8 +1357,8 @@ async function dragListViewBlockTo(
 	const NESTING_LEVEL_INDENTATION = 24;
 	const fromRow = from.locator( 'xpath=ancestor::*[@role="row"][1]' );
 	const toRow = to.locator( 'xpath=ancestor::*[@role="row"][1]' );
-	const fromRect = await fromRow.boundingBox();
-	const toRect = await toRow.boundingBox();
+	const fromRect = ( await fromRow.boundingBox() )!;
+	const toRect = ( await toRow.boundingBox() )!;
 	const x =
 		toRect.x +
 		NESTING_LEVEL_INDENTATION * indentation +
@@ -1380,7 +1392,9 @@ async function dragListViewBlockTo(
 }
 
 class LinkControl {
-	constructor( { page } ) {
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 	}
 
@@ -1419,7 +1433,7 @@ class LinkControl {
 		return input;
 	}
 
-	async getSearchResultText( result ) {
+	async getSearchResultText( result: Locator ) {
 		await expect( result ).toBeVisible();
 
 		return result
@@ -1428,7 +1442,7 @@ class LinkControl {
 			.innerText();
 	}
 
-	async getSearchResultType( result ) {
+	async getSearchResultType( result: Locator ) {
 		await expect( result ).toBeVisible();
 
 		// The entity type renders as a sibling of the label, so it is not part
