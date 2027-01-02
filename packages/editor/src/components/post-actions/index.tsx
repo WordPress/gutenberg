@@ -13,10 +13,21 @@ import { unlock } from '../../lock-unlock';
 import { usePostActions } from './actions';
 import type { OnActionPerformed } from './types';
 
-type ActionItem = ReturnType< typeof usePostActions >[ number ];
-type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
+export type ActionItem = ReturnType< typeof usePostActions >[ number ];
+export type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
 
-export default function PostActions< Item = any >( {
+/**
+ * Returns the current post with its permissions, and the actions of its post
+ * type that apply to it: the actions its menu in the inspector shows.
+ *
+ * @param options                   Options.
+ * @param options.postType          Post type.
+ * @param options.postId            Post id.
+ * @param options.onActionPerformed Called when an action is performed.
+ *
+ * @return The post and its actions.
+ */
+export function useEligiblePostActions< Item = any >( {
 	postType,
 	postId,
 	onActionPerformed,
@@ -25,9 +36,6 @@ export default function PostActions< Item = any >( {
 	postId?: string | number;
 	onActionPerformed?: OnActionPerformed< Item >;
 } ) {
-	const [ activeModalAction, setActiveModalAction ] =
-		useState< ModalActionItem | null >( null );
-
 	const { item, permissions } = useSelect(
 		( select ) => {
 			const { getEditedEntityRecord, getEntityRecordPermissions } =
@@ -61,6 +69,49 @@ export default function PostActions< Item = any >( {
 			);
 		} );
 	}, [ allActions, itemWithPermissions ] );
+
+	return { item: itemWithPermissions, actions };
+}
+
+/**
+ * Returns an action's label as a menu shows it: with an ellipsis when the
+ * action asks for further input in a dialog.
+ *
+ * @param action Action.
+ * @param items  Items the action applies to.
+ *
+ * @return The label.
+ */
+export function getActionMenuLabel( action: ActionItem, items: unknown[] ) {
+	const label =
+		typeof action.label === 'string' ? action.label : action.label( items );
+	return 'RenderModal' in action &&
+		! /(?:\s*(?:[…⋯]|[.。．]{3,}(?![.。．])))+\s*$/u.test( label )
+		? sprintf(
+				/* translators: %s: Action label. Use the ellipsis and spacing appropriate for your language. */
+				_x( '%s…', 'menu item requiring further input' ),
+				label
+			)
+		: label;
+}
+
+export default function PostActions< Item = any >( {
+	postType,
+	postId,
+	onActionPerformed,
+}: {
+	postType?: string;
+	postId?: string | number;
+	onActionPerformed?: OnActionPerformed< Item >;
+} ) {
+	const [ activeModalAction, setActiveModalAction ] =
+		useState< ModalActionItem | null >( null );
+
+	const { item: itemWithPermissions, actions } = useEligiblePostActions( {
+		postType,
+		postId,
+		onActionPerformed,
+	} );
 
 	return (
 		<>
@@ -113,17 +164,7 @@ function DropdownMenuItemTrigger( {
 	onClick: () => void;
 	items: unknown[];
 } ) {
-	const label =
-		typeof action.label === 'string' ? action.label : action.label( items );
-	const menuLabel =
-		'RenderModal' in action &&
-		! /(?:\s*(?:[…⋯]|[.。．]{3,}(?![.。．])))+\s*$/u.test( label )
-			? sprintf(
-					/* translators: %s: Action label. Use the ellipsis and spacing appropriate for your language. */
-					_x( '%s…', 'menu item requiring further input' ),
-					label
-				)
-			: label;
+	const menuLabel = getActionMenuLabel( action, items );
 	return (
 		<Menu.Item
 			onClick={ onClick }

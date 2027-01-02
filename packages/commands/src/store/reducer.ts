@@ -105,6 +105,26 @@ function context( state: string = 'root', action: Action ): string {
 	return state;
 }
 
+/**
+ * Reducer returning the context the command palette was opened with, which
+ * overrides the active context until the palette closes.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ *
+ * @return Updated state.
+ */
+function openContext( state: string | null = null, action: Action ) {
+	switch ( action.type ) {
+		case 'OPEN':
+			return action.context ?? null;
+		case 'CLOSE':
+			return null;
+	}
+
+	return state;
+}
+
 function loaderStates(
 	state: State[ 'loaderStates' ] = {},
 	action: Action
@@ -130,6 +150,7 @@ const reducer = combineReducers( {
 	commandLoaders,
 	isOpen,
 	context,
+	openContext,
 	loaderStates,
 } );
 

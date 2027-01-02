@@ -1,4 +1,5 @@
 import { createSelector } from '@wordpress/data';
+import { getEffectiveContext } from './utils';
 import type { State } from './types';
 
 /**
@@ -13,10 +14,11 @@ export const getCommands = createSelector(
 	( state: State, contextual: boolean = false ) =>
 		Object.values( state.commands ).filter( ( command ) => {
 			const isContextual =
-				command.context && command.context === state.context;
+				command.context &&
+				command.context === getEffectiveContext( state );
 			return contextual ? isContextual : ! isContextual;
 		} ),
-	( state: State ) => [ state.commands, state.context ]
+	( state: State ) => [ state.commands, getEffectiveContext( state ) ]
 );
 
 /**
@@ -31,10 +33,11 @@ export const getCommandLoaders = createSelector(
 	( state: State, contextual: boolean = false ) =>
 		Object.values( state.commandLoaders ).filter( ( loader ) => {
 			const isContextual =
-				loader.context && loader.context === state.context;
+				loader.context &&
+				loader.context === getEffectiveContext( state );
 			return contextual ? isContextual : ! isContextual;
 		} ),
-	( state: State ) => [ state.commandLoaders, state.context ]
+	( state: State ) => [ state.commandLoaders, getEffectiveContext( state ) ]
 );
 
 /**

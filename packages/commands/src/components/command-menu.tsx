@@ -330,9 +330,14 @@ function CommandInput( { search, setSearch }: CommandInputProps ) {
 export function CommandMenu() {
 	const { registerShortcut } = useDispatch( keyboardShortcutsStore );
 	const [ search, setSearch ] = useState( '' );
-	const { isOpen: paletteIsOpen, loadersLoading } = useSelect(
+	const {
+		isOpen: paletteIsOpen,
+		isScoped,
+		loadersLoading,
+	} = useSelect(
 		( select ) => ( {
 			isOpen: select( commandsStore ).isOpen(),
+			isScoped: unlock( select( commandsStore ) ).isScoped(),
 			loadersLoading: unlock( select( commandsStore ) ).isLoading(),
 		} ),
 		[]
@@ -408,7 +413,7 @@ export function CommandMenu() {
 								{ __( 'No results found.' ) }
 							</Command.Empty>
 						) }
-						{ ! search && <RecentGroup /> }
+						{ ! search && ! isScoped && <RecentGroup /> }
 						{ ! search && <SuggestionsGroup /> }
 						{ search && <ResultsGroup search={ search } /> }
 					</Command.List>
