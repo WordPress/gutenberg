@@ -88,11 +88,20 @@ export async function emulateNetworkConditions(
 	}
 
 	const session = await this.page.context().newCDPSession( this.page );
-	await session.send(
-		'Network.emulateNetworkConditions',
-		'string' === typeof condition
-			? PredefinedNetworkConditions[ condition ]
-			: condition
-	);
+	try {
+		await session.send(
+			'Network.emulateNetworkConditions',
+			'string' === typeof condition
+				? PredefinedNetworkConditions[ condition ]
+				: condition
+		);
+	} catch ( error ) {
+		try {
+			await session.detach();
+		} catch {
+			// Preserve the original command error if cleanup also fails.
+		}
+		throw error;
+	}
 	await session.detach();
 }
