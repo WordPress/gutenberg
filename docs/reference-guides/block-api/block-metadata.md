@@ -13,7 +13,7 @@ Starting with the WordPress 5.8 release, we recommend using the `block.json` met
 	"category": "text",
 	"parent": [ "core/group" ],
 	"icon": "star",
-	"description": "Shows warning, error or success notices...",
+	"description": "Show warning, error or success notices...",
 	"keywords": [ "alert", "message" ],
 	"version": "1.0.3",
 	"textdomain": "my-plugin",

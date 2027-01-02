@@ -8,7 +8,7 @@ const variations: BlockVariation< PostNavigationLinkAttributes >[] = [
 		name: 'post-previous',
 		title: __( 'Previous Post' ),
 		description: __(
-			'Displays the post link that precedes the current post.'
+			'Display the post link that precedes the current post.'
 		),
 		icon: previous,
 		attributes: { type: 'previous' },
@@ -25,7 +25,7 @@ const variations: BlockVariation< PostNavigationLinkAttributes >[] = [
 		name: 'post-next',
 		title: __( 'Next Post' ),
 		description: __(
-			'Displays the post link that follows the current post.'
+			'Display the post link that follows the current post.'
 		),
 		icon: next,
 		attributes: { type: 'next' },

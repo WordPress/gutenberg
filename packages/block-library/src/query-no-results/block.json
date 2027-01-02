@@ -4,7 +4,7 @@
 	"name": "core/query-no-results",
 	"title": "No Results",
 	"category": "theme",
-	"description": "Contain the block elements used to render content when no query results are found.",
+	"description": "Add content to display when the query returns no results.",
 	"ancestor": [ "core/query" ],
 	"textdomain": "default",
 	"usesContext": [ "queryId", "query" ],
