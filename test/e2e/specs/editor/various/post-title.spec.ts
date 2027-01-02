@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Post title', () => {
 	test.describe( 'Focus handling', () => {
@@ -325,7 +325,6 @@ test.describe( 'Post title', () => {
 				'textbox',
 				{
 					name: 'Add title',
-					editable: 'richtext',
 				}
 			);
 

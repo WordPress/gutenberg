@@ -9,7 +9,7 @@ test.describe( 'Template Lock', () => {
 		await requestUtils.deleteAllPosts();
 	} );
 
-	const createColumnsBlockWithLock = ( templateLock ) => ( {
+	const createColumnsBlockWithLock = ( templateLock: string ) => ( {
 		name: 'core/columns',
 		attributes: { templateLock },
 		innerBlocks: [

@@ -1,6 +1,14 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
-async function addTestParagraphBlocks( { editor, page } ) {
+async function addTestParagraphBlocks( {
+	editor,
+	page,
+}: {
+	editor: Editor;
+	page: Page;
+} ) {
 	await test.step( 'add test paragraph blocks', async () => {
 		await editor.canvas
 			.getByRole( 'document', { name: 'Add default block' } )
