@@ -24,7 +24,8 @@ function render_block_core_social_link( $attributes, $content, $block ) {
 	$service_attr = $attributes['service'] ?? null;
 	$service      = is_string( $service_attr ) ? $service_attr : 'Icon';
 	$url          = $attributes['url'] ?? false;
-	$text         = $text ? $text : block_core_social_link_get_name( $service );
+	// Preserve nonblank labels, including '0', and fall back for Unicode whitespace.
+	$text         = 1 === preg_match( '/[^\x{0009}-\x{000D}\p{Z}\x{FEFF}]/u', $text ) ? $text : block_core_social_link_get_name( $service );
 	$rel_attr     = $attributes['rel'] ?? null;
 	$rel          = is_string( $rel_attr ) ? $rel_attr : '';
 	$show_labels  = array_key_exists( 'showLabels', $block->context ) ? $block->context['showLabels'] : false;
