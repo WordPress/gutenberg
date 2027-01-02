@@ -1464,7 +1464,20 @@ export default function Image( {
 		! isUploading &&
 		! SIZED_LAYOUTS.includes( parentLayoutType! )
 	) {
-		const numericRatio = aspectRatio && evalAspectRatio( aspectRatio );
+		// Style attributes are not validated against a schema.
+		const stateAspectRatio =
+			typeof activeAspectRatio === 'string'
+				? activeAspectRatio
+				: undefined;
+
+		// A viewport without its own aspect ratio keeps the default one, unless
+		// it sets a height, which unsets the default aspect ratio.
+		const resizeAspectRatio =
+			activeAspectRatio === undefined && ! activeHeight
+				? aspectRatio
+				: stateAspectRatio;
+		const numericRatio =
+			resizeAspectRatio && evalAspectRatio( resizeAspectRatio );
 		const customRatio = pixelSize.width! / pixelSize.height!;
 		const naturalRatio = naturalWidth! / naturalHeight!;
 		const ratio = numericRatio || customRatio || naturalRatio || 1;
@@ -1513,6 +1526,18 @@ export default function Image( {
 			}
 		}
 		/* eslint-enable no-lonely-if */
+
+		// Since the aspect ratio is locked when resizing, we can use the width
+		// of the resized element to calculate the height in CSS to prevent
+		// stretching when the max-width is reached.
+		const saveResizedWidth = ( resizedWidth: number ) =>
+			setDimensionAttributes( {
+				width: `${ resizedWidth }px`,
+				height: 'auto',
+				aspectRatio:
+					ratio === naturalRatio ? undefined : String( ratio ),
+			} );
+
 		resizableBox = (
 			<ResizableBox
 				ref={ effectResizeableBoxPlacement }
@@ -1543,6 +1568,12 @@ export default function Image( {
 						width: pixelSize.width! + delta.width,
 						height: pixelSize.height! + delta.height,
 					} );
+
+					// The styles of a viewport override the inline size, so
+					// save while resizing to keep the image under the handle.
+					if ( hasSelectedStyleState ) {
+						saveResizedWidth( elt.offsetWidth );
+					}
 				} }
 				onResizeStop={ ( event, direction, elt, delta ) => {
 					toggleSelection( true );
@@ -1553,7 +1584,10 @@ export default function Image( {
 					} ) );
 
 					// Clear hardcoded width if the resized width is close to the max-content width.
+					// A viewport keeps the resized width, as clearing it would
+					// fall back to the default width.
 					if (
+						! hasSelectedStyleState &&
 						maxContentWidth &&
 						// Only do this if the image is bigger than the container to prevent it from being squished.
 						// TODO: Remove this check if the image support setting 100% width.
@@ -1567,18 +1601,7 @@ export default function Image( {
 						return;
 					}
 
-					// Since the aspect ratio is locked when resizing, we can
-					// use the width of the resized element to calculate the
-					// height in CSS to prevent stretching when the max-width
-					// is reached.
-					setAttributes( {
-						width: `${ elt.offsetWidth }px`,
-						height: 'auto',
-						aspectRatio:
-							ratio === naturalRatio
-								? undefined
-								: String( ratio ),
-					} );
+					saveResizedWidth( elt.offsetWidth );
 				} }
 				resizeRatio={ align === 'center' ? 2 : 1 }
 			/>
