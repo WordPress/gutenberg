@@ -6,7 +6,7 @@ The RichText component is extremely powerful because it provides built-in functi
 
 -   **Consistent Styling in the Admin and Frontend:** The editable container can be set to any block-level element, such as a `div`, `h2` or `p` tag. This allows the styles you apply in style.css to more easily apply on the frontend and admin, without having to rewrite them in editor.css.
 -   **Cohesive Placeholder Text:** Before the user writes their content, it's easy to include placeholder text that's already styled to match the rest of the block editor.
--   **Control Over Formatting Options:** It's possible to dictate exactly which formatting options you want to allow for the RichText field. For example, you can dictate whether to allow the user to make text bold, italics or both.
+-   **Control Over Formatting Options:** Choose the format controls and shortcuts available in the RichText field, such as bold and italic.
 
 Unlike other components that exist in the [Component Reference](/packages/components/README.md) section, RichText lives separately because it only makes sense within the block editor, and not within other areas of WordPress.
 
@@ -77,15 +77,15 @@ If the HTML tags from text formatting such as `<strong>` or `<em>` are being esc
 
 Before moving forward, consider if using the RichText component makes sense at all. Would it be better to use a basic `input` or `textarea` element? If you don't think any formatting should be possible, these HTML tags may make more sense.
 
-If you'd still like to use RichText, you can eliminate all of the formatting options by specifying the `withoutInteractiveFormatting` property.
+Use `withoutInteractiveFormatting` to hide controls for interactive formats such as links, while keeping controls for formats such as bold and italic.
 
-If you want to limit the formats allowed, you can specify using `allowedFormats` property in your code, see the example above or [the component documentation](https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/rich-text/README.md#allowedformats-array) for details.
+Use [`allowedFormats`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/rich-text/README.md#allowedformats-array) to choose specific format controls and shortcuts, or pass `[]` to disable them. Pasted content can still retain formatting tags.
 
 ### Disable specific format types in Editor
 
 The RichText component uses formats to display inline elements, for example images within the paragraph block. If you just want to disable a format from the editor, you can use the `unregisterFormatType` function. For example to disable inline images, use:
 
-```
+```js
 wp.richText.unregisterFormatType( 'core/image' );
 ```
 
