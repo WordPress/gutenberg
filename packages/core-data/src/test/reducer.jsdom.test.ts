@@ -12,9 +12,12 @@ import {
 	entityActionsConfigs,
 } from '../reducer';
 import type * as ET from '../entity-types';
-import type { EntityActionsConfig, FieldsConfig } from '../private-selectors';
 import type { Action, EntitiesState } from '../private-types';
-import type { EntityConfig } from '../types';
+import type {
+	EntityActionsConfig,
+	EntityConfig,
+	EntityFieldsConfig,
+} from '../types';
 
 type DeepPartial< T > = T extends ( ...args: Array< never > ) => unknown
 	? T
@@ -605,18 +608,18 @@ describe( 'fieldsConfigs', () => {
 	} );
 
 	it( 'keys the received configs by kind, then name', () => {
-		const pageConfig = partial< FieldsConfig >( {
+		const pageConfig = partial< EntityFieldsConfig >( {
 			kind: 'postType',
 			name: 'page',
 			fields: [],
 		} );
-		const postConfig = partial< FieldsConfig >( {
+		const postConfig = partial< EntityFieldsConfig >( {
 			kind: 'postType',
 			name: 'post',
 			fields: [],
 		} );
 		const state = frozen<
-			Record< string, Record< string, FieldsConfig > >
+			Record< string, Record< string, EntityFieldsConfig > >
 		>( {
 			postType: { page: pageConfig },
 		} );
@@ -639,7 +642,7 @@ describe( 'fieldsConfigs', () => {
 				type: 'RECEIVE_FIELDS_CONFIG',
 				kind: 'a/b',
 				name: 'c',
-				config: partial< FieldsConfig >( {
+				config: partial< EntityFieldsConfig >( {
 					fields: [ { id: 'first' } ],
 				} ),
 			} ),
@@ -647,7 +650,7 @@ describe( 'fieldsConfigs', () => {
 				type: 'RECEIVE_FIELDS_CONFIG',
 				kind: 'a',
 				name: 'b/c',
-				config: partial< FieldsConfig >( {
+				config: partial< EntityFieldsConfig >( {
 					fields: [ { id: 'second' } ],
 				} ),
 			}

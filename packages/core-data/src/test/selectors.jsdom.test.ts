@@ -20,6 +20,8 @@ import {
 	hasRevision,
 	hasUndo,
 	hasRedo,
+	getEntityFieldsConfig,
+	getEntityActionsConfig,
 	getViewConfig,
 } from '../selectors';
 import { getEntitySyncManager } from '../entity-sync';
@@ -1624,5 +1626,53 @@ describe( 'getViewConfig', () => {
 			form: undefined,
 		} );
 		expect( getViewConfig( state, 'postType', 'page' ) ).toBe( config );
+	} );
+} );
+
+describe( 'getEntityFieldsConfig', () => {
+	it( 'returns undefined until the fields of the entity are received', () => {
+		const state = frozenState( { fieldsConfigs: {} } );
+
+		expect(
+			getEntityFieldsConfig( state, 'postType', 'page' )
+		).toBeUndefined();
+	} );
+
+	it( 'returns the received fields of the entity', () => {
+		const config = { kind: 'postType', name: 'page', fields: [] };
+		const state = frozenState( {
+			fieldsConfigs: { postType: { page: config } },
+		} );
+
+		expect( getEntityFieldsConfig( state, 'postType', 'page' ) ).toBe(
+			config
+		);
+		expect(
+			getEntityFieldsConfig( state, 'postType', 'post' )
+		).toBeUndefined();
+	} );
+} );
+
+describe( 'getEntityActionsConfig', () => {
+	it( 'returns undefined until the actions of the entity are received', () => {
+		const state = partialState( { entityActionsConfigs: {} } );
+
+		expect(
+			getEntityActionsConfig( state, 'postType', 'page' )
+		).toBeUndefined();
+	} );
+
+	it( 'returns the received actions of the entity', () => {
+		const config = { kind: 'postType', name: 'page', actions: [] };
+		const state = partialState( {
+			entityActionsConfigs: { postType: { page: config } },
+		} );
+
+		expect( getEntityActionsConfig( state, 'postType', 'page' ) ).toBe(
+			config
+		);
+		expect(
+			getEntityActionsConfig( state, 'postType', 'post' )
+		).toBeUndefined();
 	} );
 } );

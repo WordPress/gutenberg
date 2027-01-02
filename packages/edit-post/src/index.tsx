@@ -202,8 +202,8 @@ async function preloadResolutions( postType: string, postId: number ) {
 						// summary reads with `useFields`. The summary reports a
 						// failure of its own, so this must not cut the rest of
 						// the kickoff short.
-						unlock( core )
-							.getFieldsConfig( 'postType', postType )
+						core
+							.getEntityFieldsConfig( 'postType', postType )
 							.catch( () => {} ),
 					]
 				: [] ),
@@ -212,7 +212,7 @@ async function preloadResolutions( postType: string, postId: number ) {
 			// of its own, so this must not cut the rest of the kickoff short.
 			...( postType
 				? [
-						unlock( core )
+						core
 							.getEntityActionsConfig( 'postType', postType )
 							.catch( () => {} ),
 					]

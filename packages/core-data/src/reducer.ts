@@ -12,7 +12,6 @@ import { reducer as queriedDataReducer } from './queried-data';
 import { rootEntitiesConfig, DEFAULT_ENTITY_KEY } from './entities';
 import { ConnectionErrorCode } from './sync';
 import type * as ET from './entity-types';
-import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
 import type { ItemId } from './queried-data/types';
 import type {
 	Action,
@@ -21,7 +20,11 @@ import type {
 	KeyedEntityAction,
 	UsersState,
 } from './private-types';
-import type { EntityConfig } from './types';
+import type {
+	EntityActionsConfig,
+	EntityConfig,
+	EntityFieldsConfig,
+} from './types';
 
 /**
  * Reducer managing authors state. Keyed by id.
@@ -884,7 +887,7 @@ export function viewConfigs(
  * @return Updated state.
  */
 export function fieldsConfigs(
-	state: Record< string, Record< string, FieldsConfig > > = {},
+	state: Record< string, Record< string, EntityFieldsConfig > > = {},
 	action: Action
 ) {
 	switch ( action.type ) {

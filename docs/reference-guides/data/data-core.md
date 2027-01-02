@@ -336,6 +336,20 @@ _Returns_
 
 - `any`: Entity config
 
+### getEntityActionsConfig
+
+Returns the actions registered on the server for the given entity, as the `/wp/v2/entity-actions` REST API route returns them: the serializable part of each action, and the script modules providing their JavaScript parts.
+
+_Parameters_
+
+- _state_ `State`: Data state.
+- _kind_ `string`: Entity kind.
+- _name_ `string`: Entity name.
+
+_Returns_
+
+- `EntityActionsConfig | undefined`: The actions config, or undefined if not loaded.
+
 ### getEntityConfig
 
 Returns the entity config given its kind and name.
@@ -349,6 +363,20 @@ _Parameters_
 _Returns_
 
 - `any`: Entity config
+
+### getEntityFieldsConfig
+
+Returns the fields registered on the server for the given entity, as the `/wp/v2/entity-fields` REST API route returns them: the serializable part of each field, and the script modules providing their JavaScript parts.
+
+_Parameters_
+
+- _state_ `State`: Data state.
+- _kind_ `string`: Entity kind.
+- _name_ `string`: Entity name.
+
+_Returns_
+
+- `EntityFieldsConfig | undefined`: The fields config, or undefined if not loaded.
 
 ### getEntityRecord
 

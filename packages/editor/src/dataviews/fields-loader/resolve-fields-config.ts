@@ -2,7 +2,7 @@ import type { Field } from '@wordpress/dataviews';
 
 /**
  * The fields registered on the server for an entity, as the
- * `/wp/v2/entity-fields` route returns them and the private `getFieldsConfig`
+ * `/wp/v2/entity-fields` route returns them and the `getEntityFieldsConfig`
  * selector of the core data store holds them.
  */
 export type FieldsConfig = {
