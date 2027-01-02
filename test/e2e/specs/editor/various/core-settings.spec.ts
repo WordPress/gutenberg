@@ -1,10 +1,14 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Admin } from '@wordpress/e2e-test-utils-playwright';
 
-async function getOptionsValues( selector, admin, page ) {
+async function getOptionsValues( selector: string, admin: Admin, page: Page ) {
 	await admin.visitAdminPage( 'options.php' );
 	return page.evaluate( ( theSelector ) => {
-		const inputs = Array.from( document.querySelectorAll( theSelector ) );
-		return inputs.reduce( ( memo, input ) => {
+		const inputs = Array.from(
+			document.querySelectorAll< HTMLInputElement >( theSelector )
+		);
+		return inputs.reduce( ( memo: Record< string, string >, input ) => {
 			memo[ input.id ] = input.value;
 			return memo;
 		}, {} );

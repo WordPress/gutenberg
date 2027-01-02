@@ -1,11 +1,14 @@
-const {
-	test,
-	expect,
-	Editor,
-} = require( '@wordpress/e2e-test-utils-playwright' );
-const { openPostSummary } = require( './post-summary/utils' );
+import { test, expect, Editor } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import { openPostSummary } from './post-summary/utils';
 
-async function updateSiteSettings( { pageId, requestUtils } ) {
+async function updateSiteSettings( {
+	pageId,
+	requestUtils,
+}: {
+	pageId: number;
+	requestUtils: RequestUtils;
+} ) {
 	return requestUtils.updateSiteSettings( {
 		show_on_front: 'page',
 		page_on_front: 0,
@@ -50,7 +53,7 @@ test.describe( 'Template resolution', () => {
 	} );
 
 	test.describe( 'without template capabilities', () => {
-		let postId;
+		let postId: number;
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			const editorUser = await requestUtils.createUser( {

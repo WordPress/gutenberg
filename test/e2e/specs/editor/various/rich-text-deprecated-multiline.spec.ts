@@ -1,4 +1,9 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+interface BlockProps {
+	attributes: { value: string };
+	setAttributes: ( attributes: { value: string } ) => void;
+}
 
 test.describe( 'RichText deprecated multiline', () => {
 	test.beforeEach( async ( { admin, page, editor } ) => {
@@ -17,18 +22,21 @@ test.describe( 'RichText deprecated multiline', () => {
 						selector: 'blockquote',
 					},
 				},
-				edit: function Edit( { attributes, setAttributes } ) {
+				edit: function Edit( {
+					attributes,
+					setAttributes,
+				}: BlockProps ) {
 					return el( RichText, {
 						...useBlockProps(),
 						tagName: 'blockquote',
 						multiline: 'p',
 						value: attributes.value,
-						onChange( value ) {
+						onChange( value: string ) {
 							setAttributes( { value } );
 						},
 					} );
 				},
-				save( { attributes } ) {
+				save( { attributes }: BlockProps ) {
 					return el( RichText.Content, {
 						tagName: 'blockquote',
 						multiline: 'p',

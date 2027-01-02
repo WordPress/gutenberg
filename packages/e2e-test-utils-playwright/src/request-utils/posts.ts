@@ -2,6 +2,7 @@ import type { RequestUtils } from './index';
 
 export interface Post {
 	id: number;
+	slug: string;
 	content: string;
 	status: 'publish' | 'future' | 'draft' | 'pending' | 'private';
 	link: string;
@@ -13,6 +14,8 @@ export interface CreatePostPayload {
 	status: 'publish' | 'future' | 'draft' | 'pending' | 'private';
 	date?: string;
 	date_gmt?: string;
+	author?: number;
+	template?: string;
 	meta?: unknown;
 }
 

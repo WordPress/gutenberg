@@ -1,6 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { PageUtils } from '@wordpress/e2e-test-utils-playwright';
 
-async function enableFullscreenMode( page ) {
+async function enableFullscreenMode( page: Page ) {
 	// Open Options Menu
 	await page
 		.locator( 'role=region[name="Editor top bar"i]' )
@@ -17,21 +19,21 @@ async function enableFullscreenMode( page ) {
 		.click();
 }
 
-async function enableDistractionFreeMode( pageUtils ) {
+async function enableDistractionFreeMode( pageUtils: PageUtils ) {
 	await pageUtils.pressKeys( 'primaryShift+\\' );
 }
 
-function getEditorTopBar( page ) {
+function getEditorTopBar( page: Page ) {
 	return page.getByRole( 'region', { name: 'Editor top bar' } );
 }
 
-function getPostEditorBackLink( page ) {
+function getPostEditorBackLink( page: Page ) {
 	return getEditorTopBar( page ).getByRole( 'link', {
 		name: 'View Posts',
 	} );
 }
 
-function getSiteEditorOpenNavigationButton( page ) {
+function getSiteEditorOpenNavigationButton( page: Page ) {
 	return getEditorTopBar( page ).getByRole( 'button', {
 		name: 'Open Navigation',
 	} );

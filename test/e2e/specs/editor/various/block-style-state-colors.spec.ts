@@ -1,4 +1,14 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+interface StateStyle {
+	color?: { text?: string; background?: string };
+	elements?: { link?: { color?: { text?: string } } };
+}
+
+interface BlockStyle extends StateStyle {
+	'@mobile'?: StateStyle;
+}
 
 test.describe( 'Relocated color controls with block style states', () => {
 	// The presets picked below are the active theme's, and not every spec that
@@ -50,17 +60,18 @@ test.describe( 'Relocated color controls with block style states', () => {
 		await page.getByRole( 'option', { name: 'Blue' } ).click();
 
 		const [ block ] = await editor.getBlocks();
+		const style = block.attributes.style as BlockStyle | undefined;
 
 		// Values are stored inline under the selected state slice...
-		expect( block.attributes.style?.[ '@mobile' ]?.color?.text ).toBe(
+		expect( style?.[ '@mobile' ]?.color?.text ).toBe(
 			'var:preset|color|red'
 		);
-		expect( block.attributes.style?.[ '@mobile' ]?.color?.background ).toBe(
+		expect( style?.[ '@mobile' ]?.color?.background ).toBe(
 			'var:preset|color|blue'
 		);
 
 		// ...and the default state is untouched (no bleed across contexts).
-		expect( block.attributes.style?.color ).toBeUndefined();
+		expect( style?.color ).toBeUndefined();
 
 		// State values stay in `style`; they are not hoisted to the
 		// textColor/backgroundColor attributes the way the default state is.
@@ -112,14 +123,15 @@ test.describe( 'Relocated color controls with block style states', () => {
 		await page.getByRole( 'option', { name: 'Red' } ).click();
 
 		const [ block ] = await editor.getBlocks();
+		const style = block.attributes.style as BlockStyle | undefined;
 
 		// The element color is stored under the selected state slice...
-		expect(
-			block.attributes.style?.[ '@mobile' ]?.elements?.link?.color?.text
-		).toBe( 'var:preset|color|red' );
+		expect( style?.[ '@mobile' ]?.elements?.link?.color?.text ).toBe(
+			'var:preset|color|red'
+		);
 
 		// ...and the default state's elements are untouched.
-		expect( block.attributes.style?.elements ).toBeUndefined();
+		expect( style?.elements ).toBeUndefined();
 	} );
 
 	test( 'applies a viewport state color to a block whose selector targets a child element', async ( {
@@ -156,7 +168,7 @@ test.describe( 'Relocated color controls with block style states', () => {
 		const paragraph = canvas
 			.locator( 'p[data-type="core/paragraph"]' )
 			.first();
-		const backgroundOf = ( locator ) =>
+		const backgroundOf = ( locator: Locator ) =>
 			locator.evaluate(
 				( element ) =>
 					window.getComputedStyle( element ).backgroundColor
@@ -222,18 +234,15 @@ test.describe( 'Relocated color controls with block style states', () => {
 		await page.getByRole( 'menuitem', { name: 'Reset all' } ).click();
 
 		const [ block ] = await editor.getBlocks();
+		const style = block.attributes.style as BlockStyle | undefined;
 
 		// Only the Mobile background color is cleared.
-		expect(
-			block.attributes.style?.[ '@mobile' ]?.color?.background
-		).toBeUndefined();
+		expect( style?.[ '@mobile' ]?.color?.background ).toBeUndefined();
 		// The Mobile text color (owned by a different panel) is preserved.
-		expect( block.attributes.style?.[ '@mobile' ]?.color?.text ).toBe(
+		expect( style?.[ '@mobile' ]?.color?.text ).toBe(
 			'var:preset|color|blue'
 		);
 		// The default-state text color is preserved.
-		expect( block.attributes.style?.color?.text ).toBe(
-			'var:preset|color|red'
-		);
+		expect( style?.color?.text ).toBe( 'var:preset|color|red' );
 	} );
 } );

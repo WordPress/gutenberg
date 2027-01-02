@@ -1,4 +1,9 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+interface BlockStyle {
+	color?: { gradient?: string };
+	background?: { gradient?: string };
+}
 
 test.describe( 'Background gradient block support', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -108,12 +113,13 @@ test.describe( 'Background gradient block support', () => {
 				.click();
 
 			const [ block ] = await editor.getBlocks();
+			const style = block.attributes.style as BlockStyle | undefined;
 
 			// color.gradient must be cleared.
-			expect( block.attributes.style?.color?.gradient ).toBeUndefined();
+			expect( style?.color?.gradient ).toBeUndefined();
 
 			// Gradient value must now live in background.gradient.
-			expect( block.attributes.style?.background?.gradient ).toBeTruthy();
+			expect( style?.background?.gradient ).toBeTruthy();
 
 			// has-background must be added to className to preserve theme
 			// styles that were relying on it from the old color.gradient support.
@@ -148,12 +154,11 @@ test.describe( 'Background gradient block support', () => {
 			await page.getByRole( 'button', { name: 'Clear' } ).click();
 
 			const [ block ] = await editor.getBlocks();
+			const style = block.attributes.style as BlockStyle | undefined;
 
 			// Both gradient paths must be cleared.
-			expect( block.attributes.style?.color?.gradient ).toBeUndefined();
-			expect(
-				block.attributes.style?.background?.gradient
-			).toBeUndefined();
+			expect( style?.color?.gradient ).toBeUndefined();
+			expect( style?.background?.gradient ).toBeUndefined();
 
 			// has-background must NOT be added — no gradient is set, so the
 			// class would add padding with no visual justification.
@@ -207,10 +212,9 @@ test.describe( 'Background gradient block support', () => {
 			await page.getByRole( 'button', { name: 'Clear' } ).click();
 
 			const [ block ] = await editor.getBlocks();
+			const style = block.attributes.style as BlockStyle | undefined;
 
-			expect(
-				block.attributes.style?.background?.gradient
-			).toBeUndefined();
+			expect( style?.background?.gradient ).toBeUndefined();
 			expect( block.attributes.className ?? '' ).not.toContain(
 				'has-background'
 			);

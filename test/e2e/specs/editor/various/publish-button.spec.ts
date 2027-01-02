@@ -1,12 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 function defer() {
-	let resolve;
-	const deferred = new Promise( ( res ) => {
-		resolve = res;
-	} );
-	deferred.resolve = resolve;
-	return deferred;
+	const { promise, resolve } = Promise.withResolvers< void >();
+	return Object.assign( promise, { resolve } );
 }
 
 test.describe( 'Post publish button', () => {
@@ -83,7 +79,7 @@ test.describe( 'Post publish button', () => {
 		const deferred = defer();
 
 		await page.route(
-			( url ) => url.searchParams.has( 'meta-box-loader', 1 ),
+			( url ) => url.searchParams.has( 'meta-box-loader', '1' ),
 			async ( route ) => {
 				await deferred;
 				await route.continue();

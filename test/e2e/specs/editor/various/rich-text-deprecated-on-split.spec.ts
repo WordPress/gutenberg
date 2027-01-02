@@ -1,4 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+interface BlockProps {
+	attributes: { value: string };
+	setAttributes: ( attributes: { value: string } ) => void;
+	onReplace: ( blocks: unknown[] ) => void;
+}
 
 test.describe( 'RichText deprecated onSplit', () => {
 	test.beforeEach( async ( { admin, page, editor } ) => {
@@ -22,15 +28,15 @@ test.describe( 'RichText deprecated onSplit', () => {
 					attributes,
 					setAttributes,
 					onReplace,
-				} ) {
+				}: BlockProps ) {
 					return el( RichText, {
 						...useBlockProps(),
 						value: attributes.value,
-						onChange( value ) {
+						onChange( value: string ) {
 							setAttributes( { value } );
 						},
 						onReplace,
-						onSplit( value ) {
+						onSplit( value: string ) {
 							return createBlock(
 								'core/rich-text-deprecated-on-split',
 								{ value }
@@ -38,7 +44,7 @@ test.describe( 'RichText deprecated onSplit', () => {
 						},
 					} );
 				},
-				save( { attributes } ) {
+				save( { attributes }: BlockProps ) {
 					return el( RichText.Content, { value: attributes.value } );
 				},
 			} );

@@ -5,9 +5,9 @@
  * into the vips package output as a compact UTF-8 binary string that is
  * decoded back to a `Uint8Array` at runtime (rather than a base64 data URL).
  */
-const fs = require( 'fs' );
-const path = require( 'path' );
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import fs from 'fs';
+import path from 'path';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const buildModulePath = path.resolve(
 	__dirname,
@@ -15,7 +15,7 @@ const buildModulePath = path.resolve(
 );
 
 test.describe( 'WASM Inlining (build verification)', () => {
-	let buildContent;
+	let buildContent: string;
 
 	test.beforeAll( () => {
 		// This test requires the build to have run.

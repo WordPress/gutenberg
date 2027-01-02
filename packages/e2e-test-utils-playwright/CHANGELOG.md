@@ -8,6 +8,7 @@
 -   `RequestUtils`: `createPost()` accepts `meta` and no longer requires `date_gmt`, `createNavigationMenu()` accepts a `status`, and `createBlock()` returns a typed record ([#89247](https://github.com/WordPress/gutenberg/pull/89247)).
 -   `RequestUtils`: `createPage()` accepts `comment_status` ([#89250](https://github.com/WordPress/gutenberg/pull/89250)).
 -   `RequestUtils`: `createBlock()` accepts `author` ([#89251](https://github.com/WordPress/gutenberg/pull/89251)).
+-   `RequestUtils`: `createPost()` accepts `author` and `template`, and its returned record has a `slug` ([#89261](https://github.com/WordPress/gutenberg/pull/89261)).
 
 ## 3.5.0 (2026-12-16)
 

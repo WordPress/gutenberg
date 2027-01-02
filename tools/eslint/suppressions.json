@@ -2934,11 +2934,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/background-gradient.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/big-image-size-threshold.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2969,11 +2964,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/block-style-state-colors.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/block-visibility.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2995,11 +2985,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/copy-cut-paste.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/core-settings.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3035,11 +3020,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/footnotes.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/fullscreen-mode.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3129,22 +3109,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/publish-button.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/revisions.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/rich-text-deprecated-multiline.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/rich-text-deprecated-on-split.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3154,17 +3119,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/section-block-style-panels.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/shortcut-focus-toolbar.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/sidebar-permalink.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3180,11 +3135,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/taxonomies.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/template-resolution.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3210,11 +3160,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/upload-save-lock.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/wasm-inlining.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
