@@ -58,7 +58,9 @@
 function wp_register_core_post_type_supports_fields() {
 	$definitions = wp_get_entity_field_collection_fields( __DIR__ . '/post_type_supports' );
 
-	foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $post_type => $post_type_object ) {
+	foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $post_type_object ) {
+		$post_type = $post_type_object->name;
+
 		// WordPress stores the arguments of a support as a list of argument
 		// arrays, and a support without arguments as `true`.
 		$editor = get_all_post_type_supports( $post_type )['editor'] ?? null;
