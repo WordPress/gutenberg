@@ -57,14 +57,38 @@ export class UploadError extends Error {
 }
 
 /**
+ * Tells whether an error carries a particular error code.
+ *
+ * @param error The error to check.
+ * @param code  The error code to look for.
+ * @return Whether the error has the given code.
+ */
+export function hasErrorCode(
+	error: unknown,
+	code: ErrorCode | string
+): boolean {
+	return ( error as { code?: unknown } | null | undefined )?.code === code;
+}
+
+/**
  * Tells whether an error is the site's storage limit rejecting a file.
  *
  * @param error The error to check.
  * @return Whether the storage limit caused the error.
  */
 export function isStorageLimitError( error: unknown ): boolean {
-	return (
-		( error as { code?: unknown } | null | undefined )?.code ===
-		ErrorCode.STORAGE_LIMIT_REACHED
-	);
+	return hasErrorCode( error, ErrorCode.STORAGE_LIMIT_REACHED );
+}
+
+/**
+ * Tells whether an error is the site's upload limit rejecting a file.
+ *
+ * The limit covers the sizes a file may be uploaded at: `upload_max_filesize`,
+ * `post_max_size`, and the multisite `fileupload_maxk` setting.
+ *
+ * @param error The error to check.
+ * @return Whether the site's upload limit caused the error.
+ */
+export function isSizeAboveLimitError( error: unknown ): boolean {
+	return hasErrorCode( error, ErrorCode.SIZE_ABOVE_LIMIT );
 }
