@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { FrameLocator, Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // `aligned` right-aligns the cells before `&` and left-aligns the ones
 // after it. `cases` left-aligns both columns, and temml writes no alignment
@@ -10,7 +11,7 @@ const ALIGNED_AND_CASES =
 // Returns, for every aligned cell, how far its content is from the edge
 // its `columnalign` names; nothing is misaligned when all are within a
 // pixel.
-async function getMisalignedCells( container ) {
+async function getMisalignedCells( container: Page | FrameLocator ) {
 	const cells = container.locator(
 		'math mtd[columnalign="right"], math mtd[columnalign="left"]'
 	);

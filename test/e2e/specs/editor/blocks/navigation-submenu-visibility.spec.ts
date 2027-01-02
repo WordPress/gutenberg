@@ -1,6 +1,7 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
-async function setNavigationOrientationToVertical( page ) {
+async function setNavigationOrientationToVertical( page: Page ) {
 	const editorSettings = page.getByRole( 'region', {
 		name: 'Editor settings',
 	} );
@@ -17,7 +18,7 @@ async function setNavigationOrientationToVertical( page ) {
 		.click();
 }
 
-async function getSettingsPanel( page ) {
+async function getSettingsPanel( page: Page ) {
 	const editorSettings = page.getByRole( 'region', {
 		name: 'Editor settings',
 	} );

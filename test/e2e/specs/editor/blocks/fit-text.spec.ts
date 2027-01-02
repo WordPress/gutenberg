@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Fit Text', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -319,7 +319,7 @@ test.describe( 'Fit Text', () => {
 
 			const postId = await editor.publishPost();
 
-			await admin.editPost( postId );
+			await admin.editPost( postId! );
 
 			const headingBlock = editor.canvas.locator(
 				'[data-type="core/heading"]'
@@ -340,7 +340,9 @@ test.describe( 'Fit Text', () => {
 			// Check that the frontend script module is NOT loaded in the editor
 			const frontendScriptLoaded = await page.evaluate( () => {
 				const scripts = Array.from(
-					document.querySelectorAll( 'script[type="module"]' )
+					document.querySelectorAll< HTMLScriptElement >(
+						'script[type="module"]'
+					)
 				);
 				return scripts.some( ( script ) =>
 					script.src.includes( 'fit-text-frontend' )
@@ -421,7 +423,10 @@ test.describe( 'Fit Text', () => {
 			// Wait for inline style to be applied
 			await page.waitForFunction(
 				() => {
-					const el = document.querySelector( 'h2.has-fit-text' );
+					const el =
+						document.querySelector< HTMLElement >(
+							'h2.has-fit-text'
+						);
 					return el && el.style.fontSize && el.style.fontSize !== '';
 				},
 				undefined,
@@ -439,7 +444,10 @@ test.describe( 'Fit Text', () => {
 			// Wait for inline font-size style to change after resize
 			await page.waitForFunction(
 				( previousStyle ) => {
-					const el = document.querySelector( 'h2.has-fit-text' );
+					const el =
+						document.querySelector< HTMLElement >(
+							'h2.has-fit-text'
+						);
 					return (
 						el &&
 						el.style.fontSize &&
@@ -498,7 +506,10 @@ test.describe( 'Fit Text', () => {
 			// Wait for inline style to be applied
 			await page.waitForFunction(
 				() => {
-					const el = document.querySelector( 'p.has-fit-text' );
+					const el =
+						document.querySelector< HTMLElement >(
+							'p.has-fit-text'
+						);
 					return el && el.style.fontSize && el.style.fontSize !== '';
 				},
 				undefined,

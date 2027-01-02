@@ -1,4 +1,12 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+interface TextAlignStyle {
+	typography: { textAlign: string };
+}
+
+interface BoundMetadata {
+	bindings: unknown;
+}
 
 test.describe( 'Heading', () => {
 	// The presets picked below are the active theme's, and not every spec that
@@ -530,7 +538,8 @@ test.describe( 'Heading', () => {
 				const headingBlock = ( await editor.getBlocks() )[ 0 ];
 				expect( headingBlock.name ).toBe( 'core/heading' );
 				expect(
-					headingBlock.attributes.style.typography.textAlign
+					( headingBlock.attributes.style as TextAlignStyle )
+						.typography.textAlign
 				).toBe( 'right' );
 			} );
 
@@ -579,7 +588,8 @@ test.describe( 'Heading', () => {
 				const headingBlock = ( await editor.getBlocks() )[ 0 ];
 				expect( headingBlock.name ).toBe( 'core/heading' );
 				expect(
-					headingBlock.attributes.metadata.bindings
+					( headingBlock.attributes.metadata as BoundMetadata )
+						.bindings
 				).toMatchObject( {
 					content: {
 						source: 'core/post-meta',
@@ -621,7 +631,8 @@ test.describe( 'Heading', () => {
 				const paragraphBlock = ( await editor.getBlocks() )[ 0 ];
 				expect( paragraphBlock.name ).toBe( 'core/paragraph' );
 				expect(
-					paragraphBlock.attributes.style.typography.textAlign
+					( paragraphBlock.attributes.style as TextAlignStyle )
+						.typography.textAlign
 				).toBe( 'right' );
 			} );
 
@@ -670,7 +681,8 @@ test.describe( 'Heading', () => {
 				const paragraphBlock = ( await editor.getBlocks() )[ 0 ];
 				expect( paragraphBlock.name ).toBe( 'core/paragraph' );
 				expect(
-					paragraphBlock.attributes.metadata.bindings
+					( paragraphBlock.attributes.metadata as BoundMetadata )
+						.bindings
 				).toMatchObject( {
 					content: {
 						source: 'core/post-meta',

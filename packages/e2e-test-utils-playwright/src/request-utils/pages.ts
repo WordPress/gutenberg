@@ -21,6 +21,7 @@ export type CreatePagePayload = {
 	date?: string;
 	date_gmt?: string;
 	comment_status?: 'open' | 'closed';
+	parent?: number;
 };
 
 export async function deletePage( this: RequestUtils, id: number ) {

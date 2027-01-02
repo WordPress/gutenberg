@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Post Featured Image', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -22,7 +22,7 @@ test.describe( 'Post Featured Image', () => {
 
 	test.describe( 'first image fallback', () => {
 		const FIRST_IMAGE = 'https://example.org/first-image-in-content.jpg';
-		const loop = ( innerBlocks ) =>
+		const loop = ( innerBlocks: string ) =>
 			`<!-- wp:query {"query":{"perPage":1,"postType":"post","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template -->${ innerBlocks }<!-- /wp:post-template --></div><!-- /wp:query -->`;
 
 		test.beforeAll( async ( { requestUtils } ) => {

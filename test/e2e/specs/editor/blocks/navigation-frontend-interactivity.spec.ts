@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Navigation block - Frontend interactivity', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -708,7 +708,7 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 			editor,
 			requestUtils,
 		} ) => {
-			let postId;
+			let postId: number;
 
 			await test.step( 'Insert post directly to database with legacy markup', async () => {
 				// Insert directly to database to avoid editor migration
