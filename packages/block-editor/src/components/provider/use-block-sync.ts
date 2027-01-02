@@ -3,6 +3,7 @@ import { useRegistry } from '@wordpress/data';
 import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { SelectionContext } from './selection-context';
 import type { BlockSelection } from '../../store/types';
 import type {
@@ -204,7 +205,8 @@ export default function useBlockSync( {
 		setHasControlledInnerBlocks,
 		updateBlockAttributes,
 		__unstableMarkNextChangeAsNotPersistent,
-	} = registry.dispatch( blockEditorStore );
+		validateTemplate,
+	} = unlock( registry.dispatch( blockEditorStore ) );
 	const {
 		getBlockName,
 		getBlocks,
@@ -416,9 +418,10 @@ export default function useBlockSync( {
 			// through another container. Update the clones in place: the
 			// mapping, the mounted components and the selection all stay
 			// valid, and nothing is torn down between two keystrokes.
+			const wasControlled = areInnerBlocksControlled( clientId );
 			const clones = getBlocks( clientId );
 			if (
-				areInnerBlocksControlled( clientId ) &&
+				wasControlled &&
 				hasSameStructure( controlledBlocks, clones )
 			) {
 				const changes = collectAttributeChanges(
@@ -467,6 +470,9 @@ export default function useBlockSync( {
 					history: 'ignore',
 				} );
 				replaceInnerBlocks( clientId, storeBlocks );
+				if ( ! wasControlled ) {
+					validateTemplate();
+				}
 
 				// Invalidate the applied-selection ref so that
 				// restoreSelection() at the end of the
@@ -489,6 +495,7 @@ export default function useBlockSync( {
 	// containing useBlockSync() unmounts.
 	const unsetControlledBlocks = () => {
 		if ( clientId ) {
+			const wasControlled = areInnerBlocksControlled( clientId );
 			__unstableMarkNextChangeAsNotPersistent( {
 				history: 'ignore',
 			} );
@@ -497,6 +504,9 @@ export default function useBlockSync( {
 				history: 'ignore',
 			} );
 			replaceInnerBlocks( clientId, [] );
+			if ( wasControlled ) {
+				validateTemplate();
+			}
 		} else {
 			__unstableMarkNextChangeAsNotPersistent( {
 				history: 'ignore',
