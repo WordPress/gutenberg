@@ -23,6 +23,17 @@ parameters:
 	# https://phpstan.org/user-guide/rule-levels
 	level: 10
 
+	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
+	# rule level. The baseline records errors still to be fixed instead.
+	ignoreErrors:
+		# Level 7:
+		# The blocks come from the parser that the block_parser_class filter names, which can be any class, so the types of
+		# their attributes and inner blocks are not known. Validating every nested block would only serve PHPStan.
+		-
+			message: '#^Parameter \#1 \$block of class WP_Block constructor expects .+ given\.$#'
+			identifier: argument.type
+			path: lib/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php
+
 	# The two analyses share the cache of what PHPStan reads from each file, but each needs its own result cache. Its
 	# metadata includes the rule level and the paths analyzed, so a shared one would be discarded by every run of the
 	# other analysis.
