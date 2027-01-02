@@ -1,6 +1,8 @@
 import type { Editor } from './index';
 
 type Block = {
+	/** Only present when the full block data is requested. */
+	clientId?: string;
 	name: string;
 	attributes: Record< string, unknown >;
 	innerBlocks: Block[];

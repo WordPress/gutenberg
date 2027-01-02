@@ -16,6 +16,7 @@ export interface CreatePostPayload {
 	date_gmt?: string;
 	author?: number;
 	template?: string;
+	password?: string;
 	meta?: unknown;
 }
 

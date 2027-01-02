@@ -9,6 +9,8 @@
 -   `RequestUtils`: `createPage()` accepts `comment_status` ([#89250](https://github.com/WordPress/gutenberg/pull/89250)).
 -   `RequestUtils`: `createBlock()` accepts `author` ([#89251](https://github.com/WordPress/gutenberg/pull/89251)).
 -   `RequestUtils`: `createPost()` accepts `author` and `template`, and its returned record has a `slug` ([#89261](https://github.com/WordPress/gutenberg/pull/89261)).
+-   `RequestUtils`: `createPost()` accepts `password`, and `createBlock()` accepts `excerpt` ([#89273](https://github.com/WordPress/gutenberg/pull/89273)).
+-   `Editor.getBlocks()`: The returned blocks have an optional `clientId` ([#89273](https://github.com/WordPress/gutenberg/pull/89273)).
 
 ## 3.5.0 (2026-12-16)
 

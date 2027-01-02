@@ -1,6 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor, PageUtils } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< {
+	ToolbarRovingTabindexUtils: ToolbarRovingTabindexUtils;
+} >( {
 	ToolbarRovingTabindexUtils: async ( { editor, page, pageUtils }, use ) => {
 		await use(
 			new ToolbarRovingTabindexUtils( { editor, page, pageUtils } )
@@ -170,7 +174,11 @@ test.describe( 'Document tools roving tabindex', () => {
 			await page.keyboard.press( 'ArrowRight' );
 			await expect
 				.poll( () =>
-					page.evaluate( () => document.activeElement?.tabIndex )
+					page.evaluate(
+						() =>
+							( document.activeElement as HTMLElement | null )
+								?.tabIndex
+					)
 				)
 				.toBe( 0 );
 		}
@@ -202,7 +210,19 @@ test.describe( 'Document tools roving tabindex', () => {
 } );
 
 class ToolbarRovingTabindexUtils {
-	constructor( { editor, page, pageUtils } ) {
+	editor: Editor;
+	page: Page;
+	pageUtils: PageUtils;
+
+	constructor( {
+		editor,
+		page,
+		pageUtils,
+	}: {
+		editor: Editor;
+		page: Page;
+		pageUtils: PageUtils;
+	} ) {
 		this.editor = editor;
 		this.page = page;
 		this.pageUtils = pageUtils;
@@ -213,8 +233,8 @@ class ToolbarRovingTabindexUtils {
 	}
 
 	async testBlockToolbarKeyboardNavigation(
-		currentBlockLabel,
-		currentBlockTitle
+		currentBlockLabel: string,
+		currentBlockTitle: string
 	) {
 		await this.focusBlockToolbar();
 		await this.expectLabelToHaveFocus( currentBlockTitle );
@@ -226,7 +246,7 @@ class ToolbarRovingTabindexUtils {
 		await this.expectLabelToHaveFocus( 'Move up' );
 	}
 
-	async expectLabelToHaveFocus( label ) {
+	async expectLabelToHaveFocus( label: string ) {
 		if ( label.startsWith( 'Block: ' ) ) {
 			await this.expectBlockToOwnFocus( label );
 			return;
@@ -243,7 +263,7 @@ class ToolbarRovingTabindexUtils {
 	// The selected block is the labelled one, and it owns focus: it is
 	// focused itself, or the focused editing host contains it and the
 	// selection.
-	async expectBlockToOwnFocus( label ) {
+	async expectBlockToOwnFocus( label: string ) {
 		const block = this.editor.canvas.locator(
 			`[data-block="${ await this.getSelectedBlockClientId() }"]`
 		);
@@ -266,7 +286,7 @@ class ToolbarRovingTabindexUtils {
 		);
 	}
 
-	async wrapCurrentBlockWithGroup( currentBlockTitle ) {
+	async wrapCurrentBlockWithGroup( currentBlockTitle: string ) {
 		await this.page
 			.getByRole( 'button', { name: currentBlockTitle, exact: true } )
 			.click();
@@ -276,8 +296,8 @@ class ToolbarRovingTabindexUtils {
 	}
 
 	async testGroupKeyboardNavigation(
-		currentBlockLabel,
-		currentBlockTitle,
+		currentBlockLabel: string,
+		currentBlockTitle: string,
 		{ hasInnerBlocks = false } = {}
 	) {
 		await this.expectLabelToHaveFocus( 'Block: Group' );

@@ -1,4 +1,11 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		errors: string[];
+		unsubscribes: ( () => void )[];
+	}
+}
 
 test.describe( 'RichText (@firefox, @webkit)', () => {
 	// The presets picked below are the active theme's, and not every spec that
@@ -244,7 +251,14 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 			.click();
 		await page.keyboard.type( '`a`' );
 		// Wait until the backtick transformation is recorded as an automatic change.
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise(
+					window.requestIdleCallback as (
+						callback: IdleRequestCallback
+					) => void
+				)
+		);
 		await page.keyboard.press( 'Backspace' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
@@ -307,7 +321,14 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 			.locator( 'role=document[name="Add default block"i]' )
 			.click();
 		await page.keyboard.type( '`a`' );
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise(
+					window.requestIdleCallback as (
+						callback: IdleRequestCallback
+					) => void
+				)
+		);
 		// Move inside format boundary.
 		await page.keyboard.press( 'ArrowLeft' );
 		await page.keyboard.press( 'ArrowLeft' );
@@ -409,7 +430,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await page.keyboard.type( '3' );
 
 		await editor.canvas.locator( ':root' ).evaluate( () => {
-			let called;
+			let called: boolean | undefined;
 			// Errors thrown here only reach the console, so collect them.
 			window.errors = [];
 			const { body } = document;
@@ -592,7 +613,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		// Simulate moving focus to a different app, then moving focus back,
 		// without selection being changed.
 		await editor.canvas.locator( ':root' ).evaluate( () => {
-			const activeElement = document.activeElement;
+			const activeElement = document.activeElement as HTMLElement;
 			activeElement.blur();
 			activeElement.focus();
 		} );
@@ -781,7 +802,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		page,
 		pageUtils,
 	} ) => {
-		const mark = ( color, text ) =>
+		const mark = ( color: string, text: string ) =>
 			`<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-${ color }-color">${ text }</mark>`;
 		await editor.insertBlock( {
 			name: 'core/paragraph',
@@ -1038,13 +1059,13 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await editor.canvas.locator( ':root' ).evaluate( async () => {
 			// Composition happens at the caret, which may be inside an
 			// editable element while a wrapper editing host holds focus.
-			const selection = window.getSelection();
-			const { anchorNode } = selection;
+			const selection = window.getSelection()!;
+			const { anchorNode } = selection as { anchorNode: Node };
 			const editable = (
-				anchorNode.nodeType === anchorNode.ELEMENT_NODE
+				( anchorNode.nodeType === anchorNode.ELEMENT_NODE
 					? anchorNode
-					: anchorNode.parentElement
-			).closest( '[contenteditable="true"]' );
+					: anchorNode.parentElement ) as Element
+			 ).closest( '[contenteditable="true"]' )!;
 			editable.textContent = '`a`';
 			// The `selectionchange` and `compositionend` events should run in separate event
 			// loop ticks to process all data store updates in time. Native events would be
@@ -1135,7 +1156,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await editor.canvas.getByText( 'Outside' ).click();
 
 		const group = editor.canvas.locator( '[data-type="core/group"]' );
-		const box = await group.boundingBox();
+		const box = ( await group.boundingBox() )!;
 		// Click inside the group's top padding, above the paragraph.
 		await page.mouse.click( box.x + box.width / 2, box.y + 20 );
 

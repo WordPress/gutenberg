@@ -7,6 +7,7 @@ type CreateBlockPayload = {
 	title: string;
 	status: 'publish' | 'future' | 'draft' | 'pending' | 'private';
 	content?: string;
+	excerpt?: string;
 	meta?: unknown;
 	author?: number;
 	wp_pattern_category?: number[];

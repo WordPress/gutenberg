@@ -1,4 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		e2eTestPasteOnce: { clientId: string; name: string }[][];
+	}
+}
 
 test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -256,10 +262,18 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 					.getBlocks();
 				if ( blocks !== oldBlocks ) {
 					window.e2eTestPasteOnce.push(
-						blocks.map( ( { clientId, name } ) => ( {
-							clientId,
-							name,
-						} ) )
+						blocks.map(
+							( {
+								clientId,
+								name,
+							}: {
+								clientId: string;
+								name: string;
+							} ) => ( {
+								clientId,
+								name,
+							} )
+						)
 					);
 				}
 				oldBlocks = blocks;
@@ -321,10 +335,18 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 					.getBlocks();
 				if ( blocks !== oldBlocks ) {
 					window.e2eTestPasteOnce.push(
-						blocks.map( ( { clientId, name } ) => ( {
-							clientId,
-							name,
-						} ) )
+						blocks.map(
+							( {
+								clientId,
+								name,
+							}: {
+								clientId: string;
+								name: string;
+							} ) => ( {
+								clientId,
+								name,
+							} )
+						)
 					);
 				}
 				oldBlocks = blocks;
@@ -385,7 +407,7 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 			.poll( async () =>
 				editor.canvas
 					.locator( ':root' )
-					.evaluate( () => window.getSelection().type )
+					.evaluate( () => window.getSelection()!.type )
 			)
 			.toBe( 'Caret' );
 		// Create a new block at the top of the document to paste there.
@@ -451,7 +473,7 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 			.poll( async () =>
 				editor.canvas
 					.locator( ':root' )
-					.evaluate( () => window.getSelection().type )
+					.evaluate( () => window.getSelection()!.type )
 			)
 			.toBe( 'Caret' );
 		// Create a new block at the top of the document to paste there.
@@ -518,7 +540,7 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 			.poll( async () =>
 				editor.canvas
 					.locator( ':root' )
-					.evaluate( () => window.getSelection().type )
+					.evaluate( () => window.getSelection()!.type )
 			)
 			.toBe( 'Caret' );
 		// Create a new block at the top of the document to paste there.
@@ -578,7 +600,7 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 			.poll( async () =>
 				editor.canvas
 					.locator( ':root' )
-					.evaluate( () => window.getSelection().type )
+					.evaluate( () => window.getSelection()!.type )
 			)
 			.toBe( 'Caret' );
 		// Create a new block at the top of the document to paste there.
@@ -686,7 +708,7 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 			.poll( async () =>
 				editor.canvas
 					.locator( ':root' )
-					.evaluate( () => window.getSelection().type )
+					.evaluate( () => window.getSelection()!.type )
 			)
 			.toBe( 'Caret' );
 		// Create a new block at the top of the document to paste there.
@@ -739,7 +761,7 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 			.poll( async () =>
 				editor.canvas
 					.locator( ':root' )
-					.evaluate( () => window.getSelection().type )
+					.evaluate( () => window.getSelection()!.type )
 			)
 			.toBe( 'Caret' );
 		// Create a new code block to paste there.
@@ -784,7 +806,7 @@ Paragra‸</code></pre>
 		expect(
 			await editor.canvas
 				.locator( ':root' )
-				.evaluate( () => document.activeElement.innerHTML )
+				.evaluate( () => document.activeElement!.innerHTML )
 		).toBe( 'Hello World‸' );
 	} );
 
@@ -804,7 +826,7 @@ Paragra‸</code></pre>
 		expect(
 			await editor.canvas
 				.locator( ':root' )
-				.evaluate( () => document.activeElement.innerHTML )
+				.evaluate( () => document.activeElement!.innerHTML )
 		).toBe( 'ax‸b' );
 	} );
 

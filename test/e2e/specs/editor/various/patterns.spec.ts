@@ -1,8 +1,6 @@
-const {
-	test,
-	expect,
-	Editor,
-} = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Browser } from '@playwright/test';
+import { test, expect, Editor } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Unsynced pattern', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -489,7 +487,7 @@ test.describe( 'Unsynced pattern', () => {
 				return [
 					clientIds[ 0 ],
 					clientIds.find(
-						( id ) => getBlockName( id ) === 'core/heading'
+						( id: string ) => getBlockName( id ) === 'core/heading'
 					),
 				];
 			}
@@ -759,10 +757,10 @@ test.describe( 'Unsynced pattern', () => {
 		expect( blocks ).toHaveLength( 1 );
 		expect( blocks[ 0 ].name ).toBe( 'core/paragraph' );
 		expect( blocks[ 0 ].attributes.content ).toBe( 'Pattern content' );
-		expect( blocks[ 0 ].attributes.metadata?.patternName ).toBeUndefined();
-		expect( blocks[ 0 ].attributes.metadata?.name ).toBe(
-			'My unsynced pattern'
-		);
+		const metadata = blocks[ 0 ].attributes.metadata as
+			{ name?: string; patternName?: string } | undefined;
+		expect( metadata?.patternName ).toBeUndefined();
+		expect( metadata?.name ).toBe( 'My unsynced pattern' );
 	} );
 
 	test( 'supports editing pattern via Edit pattern toolbar button', async ( {
@@ -1624,17 +1622,21 @@ test.describe( 'Synced pattern - entity navigation', () => {
 } );
 
 test.describe( 'Synced pattern - read-only access', () => {
-	let postId;
+	let postId: number;
 
 	/**
 	 * Opens an editor page in a new browser context, logged in as the author.
 	 *
-	 * @param {Object} browser      Playwright browser.
-	 * @param {Object} requestUtils Request utils.
-	 * @param {string} path         Admin path to open.
-	 * @return {Promise<Object>} The page and its context.
+	 * @param browser      Playwright browser.
+	 * @param requestUtils Request utils.
+	 * @param path         Admin path to open.
+	 * @return The page and its context.
 	 */
-	async function openAsAuthor( browser, requestUtils, path ) {
+	async function openAsAuthor(
+		browser: Browser,
+		requestUtils: RequestUtils,
+		path: string
+	) {
 		const context = await browser.newContext( {
 			baseURL: requestUtils.baseURL,
 			storageState: { cookies: [], origins: [] },
@@ -1703,7 +1705,7 @@ test.describe( 'Synced pattern - read-only access', () => {
 		);
 
 		// The pattern loads without a request the server refuses.
-		const refusedRequests = [];
+		const refusedRequests: string[] = [];
 		page.on( 'response', ( response ) => {
 			if (
 				response.url().includes( '/wp/v2/blocks' ) &&
