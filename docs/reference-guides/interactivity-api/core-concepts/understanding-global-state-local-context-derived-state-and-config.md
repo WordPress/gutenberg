@@ -751,13 +751,13 @@ Interactivity API offers a region-based navigation feature that dynamically repl
 
 _Please, visit the [Client-Side Navigation](/docs/reference-guides/interactivity-api/core-concepts/client-side-navigation.md) guide to learn more about how to use the Interactivity Router and implement client-side navigation in your blocks._
 
-When using region-based navigation, it's crucial to ensure that your interactive blocks stay in sync with the server-provided global state and local context. By default, the Interactivity API will never overwrite the global state or local context with the server-provided values. The Interactivity API provides two functions to help manage this synchronization: [`getServerState()`](/docs/reference-guides/interactivity-api/directives-and-store.md#getserverstate) and [`getServerContext()`](/docs/reference-guides/interactivity-api/directives-and-store.md#getservercontext).
+When using region-based navigation, it's crucial to ensure that your interactive blocks stay in sync with the server-provided global state and local context. By default, the Interactivity API will never overwrite the global state or local context with the server-provided values. The Interactivity API provides two functions to help manage this synchronization: [`getServerState()`](/docs/reference-guides/interactivity-api/client-api.md#getserverstate) and [`getServerContext()`](/docs/reference-guides/interactivity-api/client-api.md#getservercontext).
 
 ### `getServerState()`
 
 `getServerState()` allows you to subscribe to changes in the **global state** that occur during client-side navigation. This function is analogous to `getServerContext()`, but it works with the global state instead of the local context.
 
-The `getServerState()` function returns a snapshot (deep clone) of the server-provided global state. This means that any [callbacks](/docs/reference-guides/interactivity-api/directives-and-store.md#accessing-data-in-callbacks) you have defined that watch the returned object will trigger on every client-side navigation event, regardless of whether the values have actually changed. Mutating the returned object has no effect on the actual server state, since it is a clone.
+The `getServerState()` function returns a snapshot (deep clone) of the server-provided global state. This means that any [callbacks](/docs/reference-guides/interactivity-api/store.md#accessing-data-in-callbacks) you have defined that watch the returned object will trigger on every client-side navigation event, regardless of whether the values have actually changed. Mutating the returned object has no effect on the actual server state, since it is a clone.
 
 Let's consider a quiz that has multiple questions. Each question is a separate page. When the user navigates to a new question, the server provides the new question and the time left to answer all the questions.
 
@@ -800,13 +800,13 @@ const { state } = store( 'myPlugin', {
 } );
 ```
 
-_Note: Actions that need to call synchronous event methods like `event.preventDefault()` must wrap the handler with `withSyncEvent()`. See the [withSyncEvent() documentation](/docs/reference-guides/interactivity-api/directives-and-store.md#withsyncevent) for details._
+_Note: Actions that need to call synchronous event methods like `event.preventDefault()` must wrap the handler with `withSyncEvent()`. See the [withSyncEvent() documentation](/docs/reference-guides/interactivity-api/client-api.md#withsyncevent) for details._
 
 ### `getServerContext()`
 
 `getServerContext()` allows you to subscribe to changes in the **local context** that occur during client-side navigation. This function is analogous to `getServerState()`, but it works with the local context instead of the global state.
 
-The `getServerContext()` function returns a snapshot (deep clone) of the server-provided local context. This means that any [callbacks](/docs/reference-guides/interactivity-api/directives-and-store.md#accessing-data-in-callbacks) you have defined that watch the returned object will trigger on every client-side navigation event, regardless of whether the values have actually changed. Mutating the returned object has no effect on the actual server context, since it is a clone.
+The `getServerContext()` function returns a snapshot (deep clone) of the server-provided local context. This means that any [callbacks](/docs/reference-guides/interactivity-api/store.md#accessing-data-in-callbacks) you have defined that watch the returned object will trigger on every client-side navigation event, regardless of whether the values have actually changed. Mutating the returned object has no effect on the actual server context, since it is a clone.
 
 Consider a quiz that has multiple questions. Each question is a separate page. When the user navigates to a new question, the server provides the new question and the time left to answer all the questions.
 
@@ -857,7 +857,7 @@ Whenever you have interactive blocks that rely on global state or local context 
 ### Best Practices for using `getServerState()` and `getServerContext()`
 
 -   **Snapshot References:** Both `getServerState()` and `getServerContext()` return snapshot (deep clone) objects. Mutating them has no effect on the actual server state or context. You can read those objects to update the global state or local context.
--   **Callback Integration:** Incorporate these functions within your store [callbacks](/docs/reference-guides/interactivity-api/directives-and-store.md#accessing-data-in-callbacks) to react to state and context changes. Note that callbacks watching `getServerState()` and `getServerContext()` will trigger on every client-side navigation event, regardless of whether the values have changed.
+-   **Callback Integration:** Incorporate these functions within your store [callbacks](/docs/reference-guides/interactivity-api/store.md#accessing-data-in-callbacks) to react to state and context changes. Note that callbacks watching `getServerState()` and `getServerContext()` will trigger on every client-side navigation event, regardless of whether the values have changed.
 
 ## Config
 
