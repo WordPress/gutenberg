@@ -63,6 +63,11 @@ parameters:
 	# error. https://phpstan.org/config-reference#checkuninitializedproperties
 	checkUninitializedProperties: true
 
+	# Report an inline `@var` tag that widens the type of its expression in any way, such as from a list to an array,
+	# rather than only in ways the level considers unsafe.
+	# https://phpstan.org/config-reference#reportanytypewideninginvartag
+	reportAnyTypeWideningInVarTag: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
