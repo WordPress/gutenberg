@@ -68,6 +68,10 @@ parameters:
 	# https://phpstan.org/config-reference#reportanytypewideninginvartag
 	reportAnyTypeWideningInVarTag: true
 
+	# Report an inline `@var` tag whose type is not a subtype of the type PHPStan infers from PHPDoc for its expression,
+	# not only of the native type. https://phpstan.org/config-reference#reportwrongphpdoctypeinvartag
+	reportWrongPhpDocTypeInVarTag: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
