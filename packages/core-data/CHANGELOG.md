@@ -10,6 +10,10 @@
 
 -   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
+### Bug Fixes
+
+-   Save records one request at a time when the server blocks the `/batch/v1` route, so widgets can still be saved ([#88873](https://github.com/WordPress/gutenberg/pull/88873)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements
