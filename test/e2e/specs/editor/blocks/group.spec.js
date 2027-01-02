@@ -254,7 +254,7 @@ test.describe( 'Group', () => {
 						type: 'grid',
 						isManualPlacement: true,
 						columnCount: 4,
-						rowCount: 3,
+						rowCount: 16,
 						minimumColumnWidth: '10rem',
 					},
 				},

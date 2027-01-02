@@ -532,6 +532,147 @@ describe( 'useGridAutoSpan', () => {
 		} );
 	} );
 
+	describe( 'drawn grid areas', () => {
+		const setContentSize = async ( width: number, height: number ) => {
+			item.content.width = width;
+			item.content.height = height;
+			await act( async () => {
+				await dispatch( blockEditorStore ).updateBlockAttributes(
+					childClientId,
+					{ content: `Content size: ${ width } x ${ height }` }
+				);
+			} );
+			flushFrame();
+			flushFrame();
+		};
+
+		beforeEach( async () => {
+			await dispatch( blockEditorStore ).updateBlockAttributes(
+				childClientId,
+				{
+					style: {
+						layout: {
+							columnStart: 1,
+							rowStart: 2,
+							columnSpan: 2,
+							rowSpan: 2,
+						},
+					},
+				}
+			);
+		} );
+
+		it( 'grows a drawn area to fit overflowing content', async () => {
+			await renderHook( () =>
+				useGridAutoSpan( { clientId: gridClientId } )
+			);
+			flushFrame();
+			expect( getItemLayout( childClientId ) ).toMatchObject( {
+				columnSpan: 2,
+				rowSpan: 2,
+			} );
+
+			await setContentSize( 150, 150 );
+			expect( getItemLayout( childClientId ) ).toMatchObject( {
+				columnSpan: 2,
+				rowSpan: 2,
+			} );
+
+			await setContentSize( 250, 250 );
+			expect( getItemLayout( childClientId ) ).toMatchObject( {
+				columnSpan: 3,
+				rowSpan: 3,
+			} );
+		} );
+
+		it( 'adds rows when a drawn area grows beyond the grid', async () => {
+			await renderHook( () =>
+				useGridAutoSpan( { clientId: gridClientId } )
+			);
+			flushFrame();
+
+			await setContentSize( 50, 350 );
+			expect( getItemLayout( childClientId ) ).toMatchObject( {
+				columnSpan: 2,
+				rowStart: 2,
+				rowSpan: 4,
+			} );
+			expect( getGridLayout( gridClientId )?.rowCount ).toBe( 5 );
+		} );
+
+		it( 'expands a newly drawn area to fit its placeholder, including adding rows when necessary', async () => {
+			await renderHook( () =>
+				useGridAutoSpan( { clientId: gridClientId } )
+			);
+			flushFrame();
+
+			const newChild = createBlock( BLOCK_NAME, {
+				style: {
+					layout: {
+						columnStart: 3,
+						rowStart: 2,
+						columnSpan: 1,
+						rowSpan: 2,
+					},
+				},
+			} );
+			const newItem = createItemElement( newChild.clientId, gridElement );
+			// The placeholder needs more space before any content is entered.
+			newItem.content.width = 250;
+			newItem.content.height = 350;
+			await act( async () => {
+				await dispatch( blockEditorStore ).insertBlock(
+					newChild,
+					1,
+					gridClientId
+				);
+			} );
+			flushFrame();
+			flushFrame();
+
+			expect( getItemLayout( newChild.clientId ) ).toMatchObject( {
+				columnStart: 1,
+				rowStart: 2,
+				columnSpan: 3,
+				rowSpan: 4,
+			} );
+			expect( getGridLayout( gridClientId )?.rowCount ).toBe( 5 );
+		} );
+
+		it( 'shrinks automatically grown spans when content gets smaller', async () => {
+			const { unmount } = await renderHook( () =>
+				useGridAutoSpan( { clientId: gridClientId } )
+			);
+			flushFrame();
+
+			await setContentSize( 250, 350 );
+			expect( getItemLayout( childClientId ) ).toMatchObject( {
+				columnSpan: 3,
+				rowSpan: 4,
+			} );
+			await setContentSize( 50, 50 );
+			expect( getItemLayout( childClientId ) ).toMatchObject( {
+				columnSpan: 2,
+				rowSpan: 2,
+			} );
+			expect( getGridLayout( gridClientId )?.rowCount ).toBe( 3 );
+
+			await setContentSize( 250, 350 );
+			await reloadGrid( unmount );
+			flushFrame();
+			flushFrame();
+			expect( getItemLayout( childClientId ) ).toMatchObject( {
+				columnSpan: 3,
+				rowSpan: 4,
+			} );
+			await setContentSize( 50, 50 );
+			expect( getItemLayout( childClientId ) ).toMatchObject( {
+				columnSpan: 1,
+				rowSpan: 1,
+			} );
+		} );
+	} );
+
 	it( 'keeps observing blocks as content and grid children change', async () => {
 		const observeMutations = vi.spyOn(
 			MutationObserver.prototype,

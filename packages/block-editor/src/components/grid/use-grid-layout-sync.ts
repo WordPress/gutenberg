@@ -38,8 +38,11 @@ export function useGridLayoutSync( {
 		[ gridClientId ]
 	);
 
-	const { getBlockAttributes, getBlockRootClientId } =
-		useSelect( blockEditorStore );
+	const {
+		getBlockAttributes,
+		getBlockRootClientId,
+		__unstableGetLastBlockChangeHistoryMode,
+	} = useSelect( blockEditorStore );
 	const { updateBlockAttributes, __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 
@@ -60,8 +63,8 @@ export function useGridLayoutSync( {
 
 		if ( gridLayout.isManualPlacement ) {
 			// Manual grids need explicit counts; variations may not define them.
-			const columnCount = gridLayout.columnCount ?? 3;
-			const rowCount = gridLayout.rowCount ?? 3;
+			const columnCount = gridLayout.columnCount ?? 16;
+			const rowCount = gridLayout.rowCount ?? 16;
 			const occupiedRects: GridRect[] = [];
 
 			// Respect the position of blocks that already have a columnStart and rowStart value.
@@ -217,7 +220,12 @@ export function useGridLayoutSync( {
 		}
 
 		if ( Object.keys( updates ).length ) {
-			__unstableMarkNextChangeAsNotPersistent();
+			__unstableMarkNextChangeAsNotPersistent( {
+				history:
+					__unstableGetLastBlockChangeHistoryMode() === 'ignore'
+						? 'ignore'
+						: 'merge',
+			} );
 			updateBlockAttributes(
 				Object.keys( updates ),
 				updates,
@@ -236,6 +244,7 @@ export function useGridLayoutSync( {
 		__unstableMarkNextChangeAsNotPersistent,
 		getBlockAttributes,
 		getBlockRootClientId,
+		__unstableGetLastBlockChangeHistoryMode,
 		updateBlockAttributes,
 	] );
 }

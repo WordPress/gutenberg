@@ -39,7 +39,7 @@ const canvasTransform = {
 		innerBlocks: Block[]
 	) => {
 		const layout = getLayout( attributes );
-		const columnCount = getColumnCount( layout ) ?? 3;
+		const columnCount = getColumnCount( layout ) ?? 16;
 		const minimumColumnWidth = getMinimumColumnWidth( layout );
 
 		return createBlock(
@@ -50,7 +50,7 @@ const canvasTransform = {
 					type: 'grid',
 					isManualPlacement: true,
 					columnCount,
-					rowCount: 3,
+					rowCount: 16,
 					...( minimumColumnWidth && { minimumColumnWidth } ),
 				},
 			},
