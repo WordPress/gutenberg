@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import { createRef, useState } from '@wordpress/element';
 import warning from '@wordpress/warning';
+import '@wordpress/theme/design-tokens.css';
 import type { Item, ItemGroup } from '../types';
 import { SearchableChipSelect } from '../index';
 import { GROUPED_ITEMS, ITEMS } from './__fixtures__';
@@ -309,6 +310,65 @@ describe( 'SearchableChipSelect', () => {
 		await expect.element( status ).toBeVisible();
 		expect( status ).toHaveAttribute( 'role', 'status' );
 	} );
+
+	it.each( [
+		{ edge: 'bottom', side: 'top' },
+		{ edge: 'top', side: 'bottom' },
+	] )(
+		'opens on the $side side when the field is near the $edge of the viewport, and stays there when results arrive',
+		async ( { edge, side } ) => {
+			const results = Array.from( { length: 30 }, ( _, index ) => ( {
+				value: `item-${ index }`,
+				label: `Item ${ index }`,
+			} ) );
+			// The side of the popup is only exposed as a data attribute.
+			const getPopupSide = ( element: HTMLElement ) =>
+				// eslint-disable-next-line testing-library/no-node-access
+				element.closest( '[data-side]' )?.getAttribute( 'data-side' );
+			// Results that are loaded after the popup opens, such as from an API.
+			const getExample = ( items: typeof results ) => (
+				// `left` keeps the field off the side edges, so that only the
+				// height decides where the popup fits.
+				<div
+					style={ {
+						position: 'fixed',
+						[ edge ]: 100,
+						left: 50,
+						width: 300,
+					} }
+				>
+					<SearchableChipSelect
+						aria-label="Fruit"
+						items={ items }
+						filter={ null }
+						statusContent={
+							items.length ? undefined : 'Searching…'
+						}
+						emptyContent={ null }
+					/>
+				</div>
+			);
+
+			const { rerender } = await render( getExample( [] ) );
+			await userEvent.click(
+				screen.getByRole( 'combobox', { name: 'Fruit' } )
+			);
+
+			const status = await screen.findByText( 'Searching…' );
+			await waitFor( () =>
+				expect( getPopupSide( status ) ).toBe( side )
+			);
+
+			await rerender( getExample( results ) );
+
+			const option = await screen.findByRole( 'option', {
+				name: 'Item 0',
+			} );
+			await waitFor( () =>
+				expect( getPopupSide( option ) ).toBe( side )
+			);
+		}
+	);
 
 	describe( 'creatable item', () => {
 		const creatableItem = {
