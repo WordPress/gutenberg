@@ -54,6 +54,11 @@ parameters:
 	# https://phpstan.org/config-reference#checktoowideparameteroutinprotectedandpublicmethods
 	checkTooWideParameterOutInProtectedAndPublicMethods: true
 
+	# Report an exception in the `@throws` of a method that the method never throws, also for a public or protected
+	# method that can be overridden, which the level only checks for private and final methods.
+	# https://phpstan.org/config-reference#checktoowidethrowtypesinprotectedandpublicmethods
+	checkTooWideThrowTypesInProtectedAndPublicMethods: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
