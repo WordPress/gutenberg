@@ -11,6 +11,7 @@
 	"textdomain": "default",
 	"supports": {
 		"anchor": true,
+		"align": [ "wide", "full" ],
 		"html": false,
 		"__experimentalBorder": {
 			"color": true,
@@ -38,6 +39,10 @@
 				"background": true,
 				"text": true
 			}
+		},
+		"dimensions": {
+			"minHeight": true,
+			"minWidth": true
 		},
 		"spacing": {
 			"margin": true,

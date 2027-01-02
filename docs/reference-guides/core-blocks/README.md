@@ -325,7 +325,7 @@ Create a list of terms and descriptions.
 -	**Experimental:** true
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
 -	**Allowed Blocks:** core/description-term, core/description-detail
--	**Supports:** anchor, color (background, gradients, link, text), contentRole, interactivity (clientNavigation), listView, spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
+-	**Supports:** align (full, wide), anchor, color (background, gradients, link, text), contentRole, dimensions (minHeight, minWidth), interactivity (clientNavigation), listView, spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
 
 ## Description Term
 
