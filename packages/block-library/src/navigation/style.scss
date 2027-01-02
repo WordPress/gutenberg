@@ -220,13 +220,17 @@ $navigation-icon-size: 24px;
 			> .wp-block-navigation-item__content {
 				display: flex;
 				flex-grow: 1;
-				padding: 0.5em 1em;
 
 				// Right-align the chevron in submenus.
 				.wp-block-navigation__submenu-icon {
 					margin-right: 0;
 					margin-left: auto;
 				}
+			}
+
+			// Overrides the open-on-click toggle padding. Link padding is set below.
+			> :where(button).wp-block-navigation-item__content {
+				padding: 0.5em 1em;
 			}
 		}
 
@@ -329,8 +333,8 @@ $navigation-icon-size: 24px;
 			padding-right: var(--wp--style--block-gap, 2em);
 			z-index: auto;
 
-			// Padding reset
-			.wp-block-navigation-item__content {
+			// Undo the padding for nested buttons above, such as the Page List submenu icons in the editor.
+			:where(button).wp-block-navigation-item__content {
 				padding: 0;
 			}
 		}
@@ -465,6 +469,24 @@ $navigation-icon-size: 24px;
 :where(.wp-block-navigation .wp-block-navigation__submenu-container .wp-block-navigation-submenu button.wp-block-navigation-item__content),
 :where(.wp-block-navigation .wp-block-navigation__submenu-container .wp-block-pages-list__item button.wp-block-navigation-item__content) {
 	padding: 0.5em 1em;
+}
+
+// The link paddings below have (0, 0, 2) specificity. That beats theme resets such as `a { padding: 0 }` (0, 0, 1), but loses to Global Styles (0, 1, 0).
+// They share that specificity, so their order matters.
+
+// The default overlay has no item backgrounds, so its links don't need padding.
+div:where(.wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay)) a:where(.wp-block-navigation-item__content) {
+	padding: 0;
+}
+
+// Submenu links keep the default padding above, both in the overlay and in themes that reset it.
+:is(nav, div):where(.wp-block-navigation) :where(.wp-block-navigation__submenu-container > .wp-block-navigation-item) > a:where(.wp-block-navigation-item__content) {
+	padding: 0.5em 1em;
+}
+
+// Always-open submenus rely on the block gap for spacing instead.
+:is(nav, div):where(.wp-block-navigation) :where(.open-always > .wp-block-navigation__submenu-container) a:where(.wp-block-navigation-item__content) {
+	padding: 0;
 }
 
 
@@ -725,12 +747,14 @@ $navigation-icon-size: 24px;
 					text-align: inherit;
 				}
 
-				// A default padding is added to submenu items. It's not appropriate inside the modal.
+				// See the note on submenu toggles above.
 				.wp-block-navigation-item__content {
-					padding: 0;
-
-					// See the note on submenu toggles above.
 					text-align: inherit;
+				}
+
+				// The overlay hides the submenu icon, so toggles don't need space for it.
+				:where(button).wp-block-navigation-item__content {
+					padding: 0;
 				}
 
 				// Default column display for overlay menu contents.
