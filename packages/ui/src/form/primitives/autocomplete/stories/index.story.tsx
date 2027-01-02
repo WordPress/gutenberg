@@ -18,6 +18,7 @@ import {
 	type FixtureItem,
 } from './fixtures';
 import {
+	HiddenGroupedResultCount,
 	longLabelPopupItems,
 	narrowContainerDecorator,
 } from '../../../stories/shared';
@@ -588,9 +589,21 @@ export const WithCustomZIndex: Story = {
 	},
 };
 
+function GroupedResultCount() {
+	return (
+		<HiddenGroupedResultCount
+			groups={ Autocomplete.useFilteredItems< FixtureGroup >() }
+		/>
+	);
+}
+
 /**
  * Suggestions can be organized into labeled groups with `Autocomplete.Group`
  * and `Autocomplete.GroupLabel`.
+ *
+ * Announce the number of results, because the position announced with each item
+ * doesn't tell users the total. See the
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-autocomplete--usage-guidelines).
  */
 export const Grouped: Story = {
 	args: {
@@ -602,6 +615,9 @@ export const Grouped: Story = {
 				key="input"
 			/>,
 			<Autocomplete.Popup key="popup">
+				<Autocomplete.Status>
+					<GroupedResultCount />
+				</Autocomplete.Status>
 				<Autocomplete.Empty>No matching items.</Autocomplete.Empty>
 				<Autocomplete.List>
 					<Autocomplete.ListBody>
@@ -710,6 +726,10 @@ function chunkItems< T >( items: T[], size: number ): T[][] {
 /**
  * `Autocomplete.Row` groups multiple `Autocomplete.Item` cells into grid rows.
  * Enable `grid` on `Autocomplete.Root` so the listbox uses grid navigation.
+ *
+ * Announce the number of results, because the position announced with each item
+ * doesn't tell users the total. See the
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-autocomplete--usage-guidelines).
  */
 export const Grid: Story = {
 	parameters: {
@@ -744,6 +764,9 @@ export const Grid: Story = {
 						marginTop: 'var(--wpds-dimension-gap-sm)',
 					} }
 				>
+					<Autocomplete.Status>
+						<GroupedResultCount />
+					</Autocomplete.Status>
 					<Autocomplete.Empty>No matching emojis.</Autocomplete.Empty>
 					<Autocomplete.List aria-label="Emojis">
 						<Autocomplete.ListBody style={ { maxHeight: 240 } }>
@@ -830,7 +853,6 @@ export const InlineInPopover: Story = {
 		inline: true,
 		open: true,
 		grid: true,
-		autoHighlight: true,
 	},
 	render: function Template( args ) {
 		const [ isPopoverOpen, setIsPopoverOpen ] = useState( false );
@@ -857,6 +879,9 @@ export const InlineInPopover: Story = {
 									marginTop: 'var(--wpds-dimension-gap-sm)',
 								} }
 							>
+								<Autocomplete.Status>
+									<GroupedResultCount />
+								</Autocomplete.Status>
 								<Autocomplete.Empty>
 									No matching emojis.
 								</Autocomplete.Empty>

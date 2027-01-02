@@ -10,6 +10,7 @@ import {
 	type FixtureItem,
 } from './fixtures';
 import {
+	HiddenGroupedResultCount,
 	longLabelPopupItems,
 	narrowContainerDecorator,
 } from '../../../stories/shared';
@@ -430,9 +431,21 @@ export const WithCustomTriggerAndItem: Story = {
 	},
 };
 
+function GroupedResultCount() {
+	return (
+		<HiddenGroupedResultCount
+			groups={ Combobox.useFilteredItems< FixtureGroup >() }
+		/>
+	);
+}
+
 /**
  * Options can be organized into labeled groups with `Combobox.Group`
  * and `Combobox.GroupLabel`.
+ *
+ * Announce the number of results, because the position announced with each item
+ * doesn't tell users the total. See the
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-combobox--usage-guidelines).
  */
 export const Grouped: Story = {
 	args: {
@@ -443,6 +456,9 @@ export const Grouped: Story = {
 				<div style={ inputWrapperStyle }>
 					<Combobox.Input aria-label="Search" placeholder="Search" />
 				</div>
+				<Combobox.Status>
+					<GroupedResultCount />
+				</Combobox.Status>
 				<Combobox.Empty>No results found.</Combobox.Empty>
 				<Combobox.List>
 					<Combobox.ListBody>

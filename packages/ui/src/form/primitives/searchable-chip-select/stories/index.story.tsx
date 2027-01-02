@@ -10,6 +10,7 @@ import {
 } from '../../combobox/stories/fixtures';
 import { ITEMS } from './fixtures';
 import {
+	HiddenGroupedResultCount,
 	longLabelPopupItems,
 	narrowContainerDecorator,
 } from '../../../stories/shared';
@@ -113,17 +114,30 @@ export const WithCustomEmptyContent: Story = {
 	},
 };
 
+function GroupedResultCount() {
+	return (
+		<HiddenGroupedResultCount
+			groups={ SearchableChipSelect.useFilteredItems< FixtureGroup >() }
+		/>
+	);
+}
+
 /**
  * To render grouped items, pass an array of groups to `items` (each with
  * `label` and `items` properties) and provide `children` that renders each
  * group using `SearchableChipSelect.Group`, `SearchableChipSelect.GroupLabel`,
  * and `SearchableChipSelect.Collection`. Grouped items have no default
  * renderer, so `children` is required.
+ *
+ * Pass the number of results as `statusContent`, because the position announced
+ * with each item doesn't tell users the total. See the `Combobox`
+ * [Usage Guidelines](?path=/docs/design-system-components-form-primitives-combobox--usage-guidelines).
  */
 export const Grouped: Story = {
 	args: {
 		'aria-label': 'Fruit',
 		items: GROUPED_ITEMS,
+		statusContent: <GroupedResultCount />,
 		children: ( group: FixtureGroup ) => (
 			<SearchableChipSelect.Group
 				key={ group.label }
