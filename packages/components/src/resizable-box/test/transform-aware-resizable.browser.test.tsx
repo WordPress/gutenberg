@@ -102,6 +102,24 @@ describe( 'TransformAwareResizable', () => {
 		expect( onResizeStop.mock.calls[ 0 ][ 3 ].height ).toBe( 100 );
 	} );
 
+	it( 'reports no change when a handle is clicked after a drag', async () => {
+		const { container, onResizeStop } = await renderBox();
+		await dragBottomHandle( container, 0, 100 );
+		await nextFrame();
+		const handle = getBottomHandle( container );
+		handle.dispatchEvent(
+			new MouseEvent( 'mousedown', { bubbles: true } )
+		);
+		await nextFrame();
+		window.dispatchEvent( new MouseEvent( 'mouseup' ) );
+		expect( onResizeStop ).toHaveBeenCalledTimes( 2 );
+		expect( onResizeStop.mock.calls[ 0 ][ 3 ].height ).toBe( 100 );
+		expect( onResizeStop.mock.calls[ 1 ][ 3 ] ).toEqual( {
+			width: 0,
+			height: 0,
+		} );
+	} );
+
 	it( 'keeps the handle under the pointer inside a rotated parent', async () => {
 		const { container, onResizeStop } = await renderBox( {
 			rotate: '90deg',

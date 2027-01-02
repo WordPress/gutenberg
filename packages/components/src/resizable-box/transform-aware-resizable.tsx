@@ -76,6 +76,9 @@ export class TransformAwareResizable extends Resizable {
 		event: MouseEvent< HTMLElement > | TouchEvent< HTMLElement >,
 		direction: HandleDirection
 	) {
+		// `re-resizable` only updates the delta when the pointer moves, so a
+		// click on a handle would report the movement of the previous drag.
+		this.delta = { width: 0, height: 0 };
 		super.onResizeStart( event, direction );
 		this.stopTransformedDrag();
 		// An explicit `scale` prop already corrects the movement.
