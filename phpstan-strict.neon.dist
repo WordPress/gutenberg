@@ -89,6 +89,11 @@ parameters:
 	# https://phpstan.org/config-reference#pollutescopewithloopinitialassignments
 	polluteScopeWithLoopInitialAssignments: false
 
+	# Treat a variable assigned in a foreach loop, including its key and value variables, as possibly undefined after the
+	# loop even when the array is known not to be empty.
+	# https://phpstan.org/config-reference#pollutescopewithalwaysiterableforeach
+	polluteScopeWithAlwaysIterableForeach: false
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
