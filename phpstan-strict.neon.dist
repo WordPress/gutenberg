@@ -59,6 +59,10 @@ parameters:
 	# https://phpstan.org/config-reference#checktoowidethrowtypesinprotectedandpublicmethods
 	checkTooWideThrowTypesInProtectedAndPublicMethods: true
 
+	# Report a property with a native type that is not initialized by the constructor, so that reading it could throw an
+	# error. https://phpstan.org/config-reference#checkuninitializedproperties
+	checkUninitializedProperties: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
