@@ -72,7 +72,7 @@ add_filter( 'block_type_metadata_settings', array( 'WP_Duotone_Gutenberg', 'migr
 function gutenberg_tinycolor_bound01( $n, $max ) {
 	_deprecated_function( __FUNCTION__, '6.3.0' );
 
-	// @phpstan-ignore identical.alwaysFalse, booleanAnd.alwaysFalse (An int is never identical to a float, so '1.0' is not treated as 100% as in TinyColor. Not fixed since the function is deprecated.)
+	// @phpstan-ignore identical.alwaysFalse (An int is never identical to a float, so '1.0' is not treated as 100% as in TinyColor. Not fixed since the function is deprecated.), booleanAnd.alwaysFalse (The whole condition is never true, for the same reason.)
 	if ( 'string' === gettype( $n ) && str_contains( $n, '.' ) && 1 === (float) $n ) {
 		$n = '100%';
 	}

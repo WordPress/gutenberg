@@ -165,6 +165,11 @@ parameters:
 	level: 5
 	reportUnmatchedIgnoredErrors: true
 
+	# Require each inline @phpstan-ignore to say why the error is ignored, in parentheses after its identifier, so that it
+	# is not mistaken for work left to do.
+	# https://phpstan.org/user-guide/ignoring-errors#ignoring-in-code-using-phpdocs
+	reportIgnoresWithoutComments: true
+
 	phpstanWP:
 		# Return values from action callbacks are discarded by do_action(), but returning one is harmless and lets
 		# callers and tests know whether the callback did anything. Core has many such callbacks, like _wp_cron() and

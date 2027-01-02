@@ -1,6 +1,72 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Call to internal function _wp_array_get\(\)\.$#'
+			identifier: function.internal
+			count: 2
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Function gutenberg_block_bindings_forget_rendered_inner_blocks\(\) has an unused parameter \$parsed_block\.$#'
+			identifier: function.unusedParameter
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Offset ''attrs'' might not exist on array\<mixed, mixed\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Offset ''innerBlocks'' might not exist on array\<mixed\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Offset 0 might not exist on list\<array\{bound_block\: WP_Block, source_name\: string, source_args\: array\<mixed\>, source_call\: array\<mixed\>, start_count\: int, nested_renders\: int, fiber\: mixed, own_inner_blocks\: array\{parsed_block\: array\<mixed\>, inner_blocks\: array\{\}\|WP_Block_List, inner_content\: array\<mixed\>, inner_html\: string\}\|null\}\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Only numeric types are allowed in \+, \(int\|string\) given on the left side\.$#'
+			identifier: plus.leftNonNumeric
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Parameter \#2 \$offset of function array_splice expects int, \(float\|int\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Call to internal function _wp_array_get\(\)\.$#'
+			identifier: function.internal
+			count: 2
+			path: ../../lib/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php
+
+		-
+			message: '#^Offset ''blockName'' might not exist on array\<mixed\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php
+
+		-
+			message: '#^Offset ''source'' might not exist on array\<mixed, mixed\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/class-gutenberg-block-bindings-excerpt-parser.php
+
+		-
+			message: '#^Function gutenberg_add_excerpt_length_to_posts_collection_params\(\) should return array\<string, mixed\> but returns array\<int\|string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/rest-api.php
+
+		-
 			message: '#^Function register_core_entity_actions\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -13,6 +79,12 @@ parameters:
 			path: ../../packages/core-actions/src/index.php
 
 		-
+			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
+			identifier: arrayFilter.strict
+			count: 1
+			path: ../../packages/core-fields/src/index.php
+
+		-
 			message: '#^Function wp_register_core_field_collections\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -23,6 +95,12 @@ parameters:
 			identifier: missingType.return
 			count: 1
 			path: ../../packages/core-fields/src/index.php
+
+		-
+			message: '#^Offset mixed might not exist on array\<string\>\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../packages/core-fields/src/post_type_supports/format/field.php
 
 		-
 			message: '#^Parameter \#1 \$arr1 of function array_intersect expects an array of values castable to string, array\<mixed\> given\.$#'

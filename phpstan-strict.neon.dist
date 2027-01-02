@@ -1,7 +1,8 @@
 # PHPStan configuration holding selected parts of Gutenberg to a stricter rule level.
 #
 # phpstan.neon.dist analyzes all of Gutenberg at a lower rule level. This analyzes only the paths listed under `paths!`
-# below, at the `level` set below, so that code which already meets that stricter level keeps meeting it.
+# below, at the `level` set below, so that code which already meets that stricter level keeps meeting it. It also enables
+# checks that no rule level includes, the same ones as phpstan-strict.neon.dist in WordPress core, so keep them in sync.
 # `composer phpstan` runs both analyses, and `composer phpstan:strict` runs only this one.
 #
 # The rest of Gutenberg is scanned rather than analyzed, so that what the strict paths use is known.
@@ -18,10 +19,221 @@ includes:
 	# Regenerate with `composer phpstan:baselines`, or remove the entries for fixed errors with `composer phpstan:fix:strict`.
 	- tools/phpstan/baseline-strict.neon
 
+	# The checks and behavior changes planned as defaults in the next major version of PHPStan. An update of PHPStan can
+	# add to them, but its version is pinned in composer.json. https://phpstan.org/blog/what-is-bleeding-edge
+	- vendor/phpstan/phpstan/conf/bleedingEdge.neon
+
+	# The rules of phpstan-strict-rules, which `strictRules` below selects from. Unlike phpstan.neon.dist, this can include
+	# the file, since every parameter that it makes stricter is enabled here anyway.
+	- vendor/phpstan/phpstan-strict-rules/rules.neon
+
 parameters:
 	# The level is set explicitly rather than as `max`, so that a PHPStan update that adds a level does not raise it.
 	# https://phpstan.org/user-guide/rule-levels
 	level: 10
+
+	featureToggles:
+		# Keep the format of the baseline the same as for phpstan.neon.dist. With bleedingEdge, PHPStan writes each entry
+		# with a `rawMessage` instead of a `message` pattern.
+		rawMessageInBaseline: false
+
+	# Report reading an offset of an array shape with a key that may not be one of its keys, which the level does not
+	# cover. https://phpstan.org/config-reference#reportpossiblynonexistentconstantarrayoffset
+	reportPossiblyNonexistentConstantArrayOffset: true
+
+	# Report a condition that is always true even when it is the last one in an if/elseif chain or a match, which is
+	# otherwise exempt, since it could be replaced with an else or a default arm.
+	# https://phpstan.org/config-reference#reportalwaystrueinlastcondition
+	reportAlwaysTrueInLastCondition: true
+
+	# Report reading or writing a property that the class does not declare, even where PHP allows it as a dynamic
+	# property, which is deprecated as of PHP 8.2. https://phpstan.org/config-reference#checkdynamicproperties
+	checkDynamicProperties: true
+
+	# Report a code path that ends without a return in a function or method declared to return `mixed`.
+	# https://phpstan.org/config-reference#checkexplicitmixedmissingreturn
+	checkExplicitMixedMissingReturn: true
+
+	# Report a reference to a built-in PHP class whose name is not written in its declared case.
+	# https://phpstan.org/config-reference#checkinternalclasscasesensitivity
+	checkInternalClassCaseSensitivity: true
+
+	# Report a type in the return type of a method that the method never returns, also for a public or protected method
+	# that can be overridden, which the level only checks for private and final methods.
+	# https://phpstan.org/config-reference#checktoowidereturntypesinprotectedandpublicmethods
+	checkTooWideReturnTypesInProtectedAndPublicMethods: true
+
+	# Report a type in the `@param-out` of a method that the method never assigns to the parameter, also for a public or
+	# protected method that can be overridden, which the level only checks for private and final methods.
+	# https://phpstan.org/config-reference#checktoowideparameteroutinprotectedandpublicmethods
+	checkTooWideParameterOutInProtectedAndPublicMethods: true
+
+	# Report an exception in the `@throws` of a method that the method never throws, also for a public or protected
+	# method that can be overridden, which the level only checks for private and final methods.
+	# https://phpstan.org/config-reference#checktoowidethrowtypesinprotectedandpublicmethods
+	checkTooWideThrowTypesInProtectedAndPublicMethods: true
+
+	# Report a property with a native type that is not initialized by the constructor, so that reading it could throw an
+	# error. https://phpstan.org/config-reference#checkuninitializedproperties
+	checkUninitializedProperties: true
+
+	# Report an inline `@var` tag that widens the type of its expression in any way, such as from a list to an array,
+	# rather than only in ways the level considers unsafe.
+	# https://phpstan.org/config-reference#reportanytypewideninginvartag
+	reportAnyTypeWideningInVarTag: true
+
+	# Report an inline `@var` tag whose type is not a subtype of the type PHPStan infers from PHPDoc for its expression,
+	# not only of the native type. https://phpstan.org/config-reference#reportwrongphpdoctypeinvartag
+	reportWrongPhpDocTypeInVarTag: true
+
+	# Report a property whose PHPDoc type is not the same as that of the property it overrides, rather than only one that
+	# is certainly incompatible. https://phpstan.org/config-reference#reportmaybesinpropertyphpdoctypes
+	reportMaybesInPropertyPhpDocTypes: true
+
+	# Report an array key that is neither an int nor a string, such as a bool, float, or null, which PHP casts implicitly.
+	# https://phpstan.org/config-reference#reportnonintstringarraykey
+	reportNonIntStringArrayKey: true
+
+	# Report a static method whose parameter or return types are incompatible with the method it overrides, which the
+	# level only checks for instance methods. https://phpstan.org/config-reference#reportstaticmethodsignatures
+	reportStaticMethodSignatures: true
+
+	# Treat a variable assigned in the initial statement of a for loop, or in the condition of a while loop, as undefined
+	# after the loop, since its value there depends on how the loop ended.
+	# https://phpstan.org/config-reference#pollutescopewithloopinitialassignments
+	polluteScopeWithLoopInitialAssignments: false
+
+	# Treat a variable assigned in a foreach loop, including its key and value variables, as possibly undefined after the
+	# loop even when the array is known not to be empty.
+	# https://phpstan.org/config-reference#pollutescopewithalwaysiterableforeach
+	polluteScopeWithAlwaysIterableForeach: false
+
+	# Treat a variable assigned in a separate `{ ... }` block as undefined after the block.
+	# https://phpstan.org/config-reference#pollutescopewithblock
+	polluteScopeWithBlock: false
+
+	# Do not assume that calling a function or method which may be impure twice with the same arguments returns the same
+	# value. https://phpstan.org/config-reference#rememberpossiblyimpurefunctionvalues
+	rememberPossiblyImpureFunctionValues: false
+
+	# Report a `callable` or `Closure` type that does not give its signature, such as `callable(string): bool`.
+	# https://phpstan.org/config-reference#vague-typehints
+	checkMissingCallableSignature: true
+
+	# Report a method whose parameter or return types are only possibly compatible with those of the method it
+	# overrides, rather than only one that is certainly incompatible.
+	# https://phpstan.org/config-reference#reportmaybesinmethodsignatures
+	reportMaybesInMethodSignatures: true
+
+	# Report reading an offset of a general array, such as `array<string, int>`, that may not be one of its keys.
+	# https://phpstan.org/config-reference#reportpossiblynonexistentgeneralarrayoffset
+	reportPossiblyNonexistentGeneralArrayOffset: true
+
+	# Account for PHP casting a string array key that looks like a decimal integer, such as `'123'`, to an int. With
+	# `detect`, a key read from an `array<string, …>` is typed `int|non-decimal-int-string`. With `prevent`, such an
+	# array accepts only keys that are not cast. https://phpstan.org/config-reference#reportunsafearraystringkeycasting
+	reportUnsafeArrayStringKeyCasting: detect
+
+	# Restrict the types each printf placeholder accepts, such as only an int for `%d`. Until PHPStan 3.0, it depends on
+	# bleedingEdge, included above. https://phpstan.org/config-reference#checkstrictprintfplaceholdertypes
+	checkStrictPrintfPlaceholderTypes: true
+
+	# Check a benevolent union, such as the `string|false` returned by many PHP functions, as strictly as any other
+	# union. https://phpstan.org/config-reference#checkbenevolentuniontypes
+	checkBenevolentUnionTypes: true
+
+	exceptions:
+		# `implicitThrows: false` is intentionally not set, as in WordPress core. It treats a function or method without a
+		# `@throws` tag as throwing nothing, but a hook or callback can throw any exception, and most code does not document
+		# what it throws. So it would report a needed `catch` as dead code.
+		# https://phpstan.org/config-reference#exceptions.implicitthrows
+
+		check:
+			# Report a checked exception that can be thrown but is missing from `@throws`.
+			# https://phpstan.org/config-reference#exceptions.check.missingcheckedexceptioninthrows
+			missingCheckedExceptionInThrows: true
+
+			# Report a type in `@throws` that is never thrown also when the tag is inherited or inferred, rather than
+			# only when it is written. https://phpstan.org/config-reference#exceptions.check.toowideimplicitthrowtype
+			tooWideImplicitThrowType: true
+
+			# Report a `@throws` type of an overriding method that is not covariant with that of the method it
+			# overrides. https://phpstan.org/config-reference#exceptions.check.throwtypecovariance
+			throwTypeCovariance: true
+
+	phpunit:
+		# Report a PHPUnit data provider that does not document its return type, which phpstan-phpunit otherwise exempts
+		# with bleedingEdge. It matters only to a local configuration analyzing phpunit/.
+		# https://github.com/phpstan/phpstan-phpunit
+		reportMissingDataProviderReturnType: true
+
+	# The rules from phpstan-strict-rules, each enabled on its own. https://github.com/phpstan/phpstan-strict-rules
+	strictRules:
+		allRules: false
+
+		# Already registered by phpstan.neon.dist. Enabling them here as well would report each error twice.
+		closureUsesThis: false
+		disallowedBacktick: false
+		disallowedImplicitArrayCreation: false
+		disallowedLooseComparison: false
+		disallowedShortTernary: false
+		dynamicCallOnStaticMethod: false
+		illegalConstructorMethodCall: false
+		matchingInheritedMethodNames: false
+		numericOperandsInArithmeticOperators: false
+		strictFunctionCalls: false
+		switchConditionsMatchingType: false
+
+		# Not enabled, since using `empty()`, and values other than booleans in conditions, is common in Gutenberg and
+		# allowed by the WordPress Coding Standards. The conditions of loops are covered separately.
+		#booleansInConditions: true
+		#disallowedEmpty: true
+
+		# Not enabled, as in WordPress core, where reading properties and calling methods by a name in a variable is done
+		# on purpose.
+		#noVariableVariables: true
+
+		# Report a condition of a while or do-while loop that is not a boolean.
+		booleansInLoopConditions: true
+
+		# Report a for or foreach loop that assigns to a variable which already exists.
+		overwriteVariablesWithLoop: true
+
+		# Report a constructor that does not call the constructor of its parent class.
+		requireParentConstructorCall: true
+
+		# Report calling `array_filter()` without a callback, or with one that does not return a boolean, since what it
+		# removes then depends on a loose comparison.
+		strictArrayFilter: true
+
+		# Report casting a value to the type it already has.
+		uselessCast: true
+
+	# The other settings that would make this analysis stricter, and why each is not enabled. Besides these, there are
+	# `exceptions.implicitThrows` and some of the `strictRules`, covered above.
+
+	# Not enabled, since PHPDoc types are not enforced at runtime. Plugins can pass any value to a function or return any
+	# value from a filter, so the code has to check types that PHPDoc says are certain, and this would report those checks
+	# as unnecessary. It is set to `false` in tools/phpstan/base.neon.
+	# https://phpstan.org/config-reference#treatphpdoctypesascertain
+	#treatPhpDocTypesAsCertain: true
+
+	# Not enabled yet, since the error baselined for `detect` above comes first, and WordPress core uses `detect` as well.
+	# This stricter mode also requires each array key that could be cast to be documented as such.
+	# https://phpstan.org/config-reference#reportunsafearraystringkeycasting
+	#reportUnsafeArrayStringKeyCasting: prevent
+
+	# Not enabled, since Gutenberg does not use the `#[\Override]` attribute. Requiring it would add it to every overriding
+	# method, property, and constant. PHP itself only checks it as of PHP 8.3 for methods, and PHP 8.5 for properties.
+	# https://phpstan.org/config-reference#checkmissingoverridemethodattribute
+	#checkMissingOverrideMethodAttribute: true
+	#checkMissingOverridePropertyAttribute: true
+	#checkMissingOverrideConstantAttribute: true
+
+	# Not enabled, since PHPStan leaves it off even in bleedingEdge, where it is marked as temporary. It reports a type
+	# nested inside a return type, such as in an array shape, that is never returned.
+	#featureToggles:
+	#	reportNestedTooWideType: true
 
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
