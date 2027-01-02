@@ -416,6 +416,60 @@ test.describe( 'block context menu', () => {
 		await expect.poll( () => editor.getBlocks() ).toMatchObject( [] );
 	} );
 
+	test( 'returns the focus to the block when it closes', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/separator' } );
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
+
+		const separator = editor.canvas.locator(
+			'[data-type="core/separator"]'
+		);
+		const menu = page.getByRole( 'menu', { name: 'Options' } );
+
+		await separator.click( { button: 'right' } );
+		await expect( menu ).toBeVisible();
+		await page.keyboard.press( 'Escape' );
+		await expect( menu ).toBeHidden();
+		await expect( separator ).toBeFocused();
+
+		await separator.click( { button: 'right' } );
+		await menu.getByRole( 'menuitem', { name: 'Rename' } ).click();
+		const dialog = page.getByRole( 'dialog', { name: 'Rename' } );
+		await expect( dialog ).toBeVisible();
+		await page.keyboard.press( 'Escape' );
+		await expect( dialog ).toBeHidden();
+		await expect( separator ).toBeFocused();
+	} );
+
+	test( 'leaves the new block selected after adding one', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/separator' } );
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
+
+		await editor.canvas
+			.locator( '[data-type="core/separator"]' )
+			.click( { button: 'right' } );
+		const menu = page.getByRole( 'menu', { name: 'Options' } );
+		await menu.getByRole( 'menuitem', { name: 'Add after' } ).click();
+		await expect( menu ).toBeHidden();
+		await page.keyboard.type( 'New' );
+
+		await expect
+			.poll( () => editor.getBlocks() )
+			.toMatchObject( [
+				{ name: 'core/separator' },
+				{ name: 'core/paragraph', attributes: { content: 'New' } },
+			] );
+	} );
+
 	test( 'is off when right-click overrides are disabled', async ( {
 		editor,
 		page,

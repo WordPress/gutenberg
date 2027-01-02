@@ -35,10 +35,3 @@ export interface ConvertToGroupButtonProps {
 		  ) => Block[] )
 		| false;
 }
-
-/**
- * Props of `ConvertToGroupButton`.
- */
-export interface ConvertToGroupButtonComponentProps extends ConvertToGroupButtonProps {
-	onClose?: () => void;
-}

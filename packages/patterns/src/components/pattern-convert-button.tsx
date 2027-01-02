@@ -6,9 +6,11 @@ import {
 	serialize,
 	getBlockType,
 } from '@wordpress/blocks';
-import { store as blockEditorStore } from '@wordpress/block-editor';
-import { useState, useCallback } from '@wordpress/element';
-import { MenuItem } from '@wordpress/components';
+import {
+	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
+import { useCallback } from '@wordpress/element';
 import { symbol } from '@wordpress/icons';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -18,26 +20,24 @@ import { store as patternsStore } from '../store';
 import CreatePatternModal from './create-pattern-modal';
 import { unlock } from '../lock-unlock';
 import { PATTERN_SYNC_TYPES } from '../constants';
-import type { CreatePatternResult, PatternConvertButtonProps } from './types';
+import type {
+	CreatePatternResult,
+	PatternConvertMenuItemProps,
+	PatternConvertModalProps,
+} from './types';
+
+const { BlockSettingsMenuItem } = unlock( blockEditorPrivateApis );
 
 /**
- * Menu control to convert block(s) to a pattern block.
+ * Menu item that opens the modal to convert block(s) to a pattern block.
  *
- * @return The menu control or null.
+ * @return The menu item or null.
  */
-export default function PatternConvertButton( {
+export function PatternConvertMenuItem( {
 	clientIds,
 	rootClientId,
-	closeBlockSettingsMenu,
-}: PatternConvertButtonProps ) {
-	const { createSuccessNotice } = useDispatch( noticesStore );
-	const { replaceBlocks, updateBlockAttributes } =
-		useDispatch( blockEditorStore );
-	// Ignore reason: false positive of the lint rule.
-	// eslint-disable-next-line @wordpress/no-unused-vars-before-return
-	const { setEditingPattern } = unlock( useDispatch( patternsStore ) );
-	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	const { getBlockAttributes } = useSelect( blockEditorStore );
+	onClick,
+}: PatternConvertMenuItemProps ) {
 	const canConvert = useSelect(
 		( select ) => {
 			const { canUser } = select( coreStore );
@@ -105,16 +105,42 @@ export default function PatternConvertButton( {
 		},
 		[ clientIds, rootClientId ]
 	);
-	const { getBlocksByClientId } = useSelect( blockEditorStore );
-	const getContent = useCallback(
-		// Only reachable once `canConvert` found every block.
-		() => serialize( getBlocksByClientId( clientIds ) as Array< Block > ),
-		[ getBlocksByClientId, clientIds ]
-	);
 
 	if ( ! canConvert ) {
 		return null;
 	}
+
+	return (
+		<BlockSettingsMenuItem
+			icon={ symbol }
+			onClick={ onClick }
+			aria-haspopup="dialog"
+		>
+			{ __( 'Create pattern' ) }
+		</BlockSettingsMenuItem>
+	);
+}
+
+/**
+ * The modal that creates a pattern from the blocks, and converts them to it.
+ *
+ * @return The modal.
+ */
+export default function PatternConvertModal( {
+	clientIds,
+	onClose,
+}: PatternConvertModalProps ) {
+	const { createSuccessNotice } = useDispatch( noticesStore );
+	const { replaceBlocks, updateBlockAttributes } =
+		useDispatch( blockEditorStore );
+	const { setEditingPattern } = unlock( useDispatch( patternsStore ) );
+	const { getBlockAttributes, getBlocksByClientId } =
+		useSelect( blockEditorStore );
+	const getContent = useCallback(
+		// Only reachable once `PatternConvertMenuItem` found every block.
+		() => serialize( getBlocksByClientId( clientIds ) as Array< Block > ),
+		[ getBlocksByClientId, clientIds ]
+	);
 
 	const handleSuccess = ( { pattern }: CreatePatternResult ) => {
 		if ( pattern.wp_pattern_sync_status === PATTERN_SYNC_TYPES.unsynced ) {
@@ -156,33 +182,15 @@ export default function PatternConvertButton( {
 				id: 'convert-to-pattern-success',
 			}
 		);
-		setIsModalOpen( false );
-		closeBlockSettingsMenu();
+		onClose();
 	};
+
 	return (
-		<>
-			<MenuItem
-				icon={ symbol }
-				onClick={ () => setIsModalOpen( true ) }
-				aria-expanded={ isModalOpen }
-				aria-haspopup="dialog"
-			>
-				{ __( 'Create pattern' ) }
-			</MenuItem>
-			{ isModalOpen && (
-				<CreatePatternModal
-					content={ getContent }
-					onSuccess={ ( pattern ) => {
-						handleSuccess( pattern );
-					} }
-					onError={ () => {
-						setIsModalOpen( false );
-					} }
-					onClose={ () => {
-						setIsModalOpen( false );
-					} }
-				/>
-			) }
-		</>
+		<CreatePatternModal
+			content={ getContent }
+			onSuccess={ handleSuccess }
+			onError={ onClose }
+			onClose={ onClose }
+		/>
 	);
 }

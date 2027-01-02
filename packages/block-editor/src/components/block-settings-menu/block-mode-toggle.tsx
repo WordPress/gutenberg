@@ -1,16 +1,14 @@
 import { __ } from '@wordpress/i18n';
-import { MenuItem } from '@wordpress/components';
 import { getBlockType, hasBlockSupport } from '@wordpress/blocks';
 import { useDispatch, useSelect } from '@wordpress/data';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import { store as blockEditorStore } from '../../store';
 import type { BlockModeToggleProps } from './types';
 
-const noop = () => {};
-
-export default function BlockModeToggle( {
-	clientId,
-	onToggle = noop,
-}: BlockModeToggleProps ) {
+export default function BlockModeToggle( { clientId }: BlockModeToggleProps ) {
 	const { blockType, mode, enabled } = useSelect(
 		( select ) => {
 			const { getBlock, getBlockMode, getSettings } =
@@ -39,13 +37,8 @@ export default function BlockModeToggle( {
 		mode === 'visual' ? __( 'Edit as HTML' ) : __( 'Edit visually' );
 
 	return (
-		<MenuItem
-			onClick={ () => {
-				toggleBlockMode( clientId );
-				onToggle();
-			} }
-		>
-			{ label }
-		</MenuItem>
+		<Menu.Item onClick={ () => toggleBlockMode( clientId ) }>
+			<Menu.ItemLabel>{ label }</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }

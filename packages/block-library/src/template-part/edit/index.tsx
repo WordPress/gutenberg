@@ -4,6 +4,7 @@ import type { Block, BlockEditProps } from '@wordpress/blocks';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
 	BlockSettingsMenuControls,
+	privateApis as blockEditorPrivateApis,
 	useBlockProps,
 	Warning,
 	store as blockEditorStore,
@@ -17,7 +18,6 @@ import {
 	PanelBody,
 	Spinner as WCSpinner,
 	Modal,
-	MenuItem,
 	ToolbarButton,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
@@ -37,6 +37,9 @@ import {
 	useTemplatePartArea,
 } from './utils/hooks';
 import type { TemplatePartAttributes } from '../types';
+import { unlock } from '../../lock-unlock';
+
+const { BlockSettingsMenuItem } = unlock( blockEditorPrivateApis );
 
 const SUPPORTED_AREAS = [ 'header', 'footer', 'navigation-overlay' ];
 
@@ -44,16 +47,14 @@ interface ReplaceButtonProps {
 	isEntityAvailable: boolean;
 	area?: string;
 	templatePartId: string | null;
-	isTemplatePartSelectionOpen: boolean;
-	setIsTemplatePartSelectionOpen: ( isOpen: boolean ) => void;
+	onClick: () => void;
 }
 
 function ReplaceButton( {
 	isEntityAvailable,
 	area,
 	templatePartId,
-	isTemplatePartSelectionOpen,
-	setIsTemplatePartSelectionOpen,
+	onClick,
 }: ReplaceButtonProps ) {
 	// This hook fetches patterns, so don't run it unconditionally in the main
 	// edit function!
@@ -72,15 +73,9 @@ function ReplaceButton( {
 	}
 
 	return (
-		<MenuItem
-			onClick={ () => {
-				setIsTemplatePartSelectionOpen( true );
-			} }
-			aria-expanded={ isTemplatePartSelectionOpen }
-			aria-haspopup="dialog"
-		>
+		<BlockSettingsMenuItem onClick={ onClick } aria-haspopup="dialog">
 			{ __( 'Replace' ) }
-		</MenuItem>
+		</BlockSettingsMenuItem>
 	);
 }
 
@@ -307,7 +302,7 @@ export default function TemplatePartEdit( {
 					</TagName>
 				) }
 				<BlockSettingsMenuControls>
-					{ ( { selectedClientIds } ) => {
+					{ ( { selectedClientIds, onClose } ) => {
 						// Only enable for single selection that matches the current block.
 						// Ensures menu item doesn't render multiple times.
 						if (
@@ -322,13 +317,12 @@ export default function TemplatePartEdit( {
 
 						return (
 							<ReplaceButton
-								{ ...{
-									isEntityAvailable,
-									area,
-									clientId,
-									templatePartId,
-									isTemplatePartSelectionOpen,
-									setIsTemplatePartSelectionOpen,
+								isEntityAvailable={ isEntityAvailable }
+								area={ area }
+								templatePartId={ templatePartId }
+								onClick={ () => {
+									onClose?.();
+									setIsTemplatePartSelectionOpen( true );
 								} }
 							/>
 						);

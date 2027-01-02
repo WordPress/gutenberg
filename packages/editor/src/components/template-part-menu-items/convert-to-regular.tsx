@@ -1,29 +1,67 @@
 import { useSelect, useDispatch } from '@wordpress/data';
-import { store as blockEditorStore } from '@wordpress/block-editor';
-import { store as coreStore } from '@wordpress/core-data';
 import {
-	MenuItem,
-	__experimentalConfirmDialog as ConfirmDialog,
-} from '@wordpress/components';
+	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
+import { store as coreStore } from '@wordpress/core-data';
+import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
-import { useState } from '@wordpress/element';
+import { unlock } from '../../lock-unlock';
 
-export default function ConvertToRegularBlocks( {
+const { BlockSettingsMenuItem } = unlock( blockEditorPrivateApis );
+
+/**
+ * The menu item that opens the dialog to detach a template part.
+ *
+ * @param props
+ * @param props.clientId Client ID of the template part block.
+ * @param props.onClick  Opens the dialog.
+ */
+export function ConvertToRegularBlocksMenuItem( {
+	clientId,
+	onClick,
+}: {
+	clientId: string;
+	onClick: () => void;
+} ) {
+	const canRemove = useSelect(
+		( select ) => select( blockEditorStore ).canRemoveBlock( clientId ),
+		[ clientId ]
+	);
+
+	if ( ! canRemove ) {
+		return null;
+	}
+
+	return (
+		<BlockSettingsMenuItem onClick={ onClick } aria-haspopup="dialog">
+			{ __( 'Detach' ) }
+		</BlockSettingsMenuItem>
+	);
+}
+
+/**
+ * The dialog that confirms detaching a template part, and replaces it with its
+ * blocks.
+ *
+ * @param props
+ * @param props.clientId Client ID of the template part block.
+ * @param props.onClose  Closes the dialog.
+ */
+export default function ConvertToRegularBlocksDialog( {
 	clientId,
 	onClose,
 }: {
 	clientId: string;
-	onClose?: () => void;
+	onClose: () => void;
 } ) {
-	const [ showConfirmDialog, setShowConfirmDialog ] = useState( false );
-
 	const { getBlocks } = useSelect( blockEditorStore );
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 
-	const { canRemove, templatePartTitle } = useSelect(
+	const templatePartTitle = useSelect(
 		( select ) => {
-			const { canRemoveBlock, getBlock } = select( blockEditorStore );
+			const { getBlock } = select( blockEditorStore );
 			const { getEntityRecord, getCurrentTheme } = select( coreStore );
 
 			const block = getBlock( clientId );
@@ -42,19 +80,12 @@ export default function ConvertToRegularBlocks( {
 					) as { title?: { rendered?: string } } | undefined )
 				: null;
 
-			return {
-				canRemove: canRemoveBlock( clientId ),
-				templatePartTitle: entity?.title?.rendered
-					? decodeEntities( entity.title.rendered )
-					: null,
-			};
+			return entity?.title?.rendered
+				? decodeEntities( entity.title.rendered )
+				: null;
 		},
 		[ clientId ]
 	);
-
-	if ( ! canRemove ) {
-		return null;
-	}
 
 	const title = templatePartTitle
 		? sprintf(
@@ -77,24 +108,19 @@ export default function ConvertToRegularBlocks( {
 			);
 
 	return (
-		<>
-			<MenuItem onClick={ () => setShowConfirmDialog( true ) }>
-				{ __( 'Detach' ) }
-			</MenuItem>
-			<ConfirmDialog
-				isOpen={ showConfirmDialog }
-				onConfirm={ () => {
-					replaceBlocks( clientId, getBlocks( clientId ) );
-					onClose!();
-				} }
-				onCancel={ () => setShowConfirmDialog( false ) }
-				confirmButtonText={ __( 'Detach' ) }
-				size="medium"
-				title={ title }
-				__experimentalHideHeader={ false }
-			>
-				{ message }
-			</ConfirmDialog>
-		</>
+		<ConfirmDialog
+			isOpen
+			onConfirm={ () => {
+				replaceBlocks( clientId, getBlocks( clientId ) );
+				onClose();
+			} }
+			onCancel={ onClose }
+			confirmButtonText={ __( 'Detach' ) }
+			size="medium"
+			title={ title }
+			__experimentalHideHeader={ false }
+		>
+			{ message }
+		</ConfirmDialog>
 	);
 }

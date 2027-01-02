@@ -1,7 +1,10 @@
 import { __ } from '@wordpress/i18n';
-import { MenuItem } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useSettings } from '../use-settings';
@@ -21,9 +24,7 @@ export default function BlockVisibilityViewportMenuItem( {
 				areBlocksHiddenAnywhere: clientIds?.every( ( clientId ) =>
 					isBlockHiddenAnywhere( clientId )
 				),
-				shortcut: select(
-					keyboardShortcutsStore
-				).getShortcutRepresentation(
+				shortcut: select( keyboardShortcutsStore ).getKeyboardShortcut(
 					'core/block-editor/toggle-block-visibility'
 				),
 			};
@@ -39,12 +40,14 @@ export default function BlockVisibilityViewportMenuItem( {
 	const { showViewportModal } = unlock( dispatch );
 
 	return (
-		<MenuItem
+		<Menu.Item
 			onClick={ () => showViewportModal( clientIds ) }
-			// `MenuItem` shows no shortcut for `null`.
-			shortcut={ shortcut as string | undefined }
+			aria-haspopup="dialog"
+			shortcut={ shortcut ?? undefined }
 		>
-			{ areBlocksHiddenAnywhere ? __( 'Show' ) : __( 'Hide' ) }
-		</MenuItem>
+			<Menu.ItemLabel>
+				{ areBlocksHiddenAnywhere ? __( 'Show' ) : __( 'Hide' ) }
+			</Menu.ItemLabel>
+		</Menu.Item>
 	);
 }

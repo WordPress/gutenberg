@@ -131,9 +131,9 @@ export interface PatternsMenuItemsProps {
 	rootClientId?: string;
 }
 
-export interface PatternConvertButtonProps {
+export interface PatternConvertMenuItemProps {
 	/**
-	 * Client ids of selected blocks.
+	 * Client ids of the blocks to convert.
 	 */
 	clientIds: Array< string >;
 	/**
@@ -141,14 +141,30 @@ export interface PatternConvertButtonProps {
 	 */
 	rootClientId?: string;
 	/**
-	 * Callback to close the block settings menu dropdown.
+	 * Opens the modal.
 	 */
-	closeBlockSettingsMenu: () => void;
+	onClick: () => void;
 }
 
-export interface PatternsManageButtonProps {
+export interface PatternManageMenuItemsProps {
 	clientId: string;
-	onClose?: () => void;
+	/**
+	 * Opens the dialog that confirms detaching the pattern.
+	 */
+	onDetach: () => void;
+}
+
+export interface PatternConvertModalProps {
+	/**
+	 * Client ids of the blocks to convert.
+	 */
+	clientIds: Array< string >;
+	onClose: () => void;
+}
+
+export interface PatternDetachDialogProps {
+	clientId: string;
+	onClose: () => void;
 }
 
 export interface PatternOverridesControlsProps {
