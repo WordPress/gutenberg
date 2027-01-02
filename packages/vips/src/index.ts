@@ -1291,7 +1291,10 @@ function getRotationBackground( image: Vips.Image ): number[] {
  *
  * Rotation is clockwise-positive, matching the REST `/edit` endpoint. Right
  * angles use the exact `rot*` operations; anything else goes through the
- * interpolating `rotate`, whose output is the rotated image's bounding box.
+ * interpolating `rotate`, whose output is the rotated image's bounding box,
+ * the frame a following `crop` modifier is expressed in. Crop percentages
+ * are rounded to whole pixels the way `edit_media_item()` does and clamped
+ * so the rectangle never leaves the image.
  *
  * @param modifier Edit modifier.
  * @return Operation to apply, or null for an identity modifier.
@@ -1335,6 +1338,38 @@ function getModifierOperation(
 					background: getRotationBackground( input ),
 				} );
 		}
+		case 'crop': {
+			const { left, top, width, height } = modifier.args;
+			return ( input ) => {
+				const inputWidth = input.width;
+				const inputHeight = input.pageHeight;
+				const cropLeft = Math.min(
+					Math.max( 0, Math.round( ( inputWidth * left ) / 100 ) ),
+					inputWidth - 1
+				);
+				const cropTop = Math.min(
+					Math.max( 0, Math.round( ( inputHeight * top ) / 100 ) ),
+					inputHeight - 1
+				);
+				const cropWidth = Math.min(
+					Math.max( 1, Math.round( ( inputWidth * width ) / 100 ) ),
+					inputWidth - cropLeft
+				);
+				const cropHeight = Math.min(
+					Math.max( 1, Math.round( ( inputHeight * height ) / 100 ) ),
+					inputHeight - cropTop
+				);
+				if (
+					cropLeft === 0 &&
+					cropTop === 0 &&
+					cropWidth === inputWidth &&
+					cropHeight === inputHeight
+				) {
+					return input;
+				}
+				return input.crop( cropLeft, cropTop, cropWidth, cropHeight );
+			};
+		}
 		default:
 			// Saving without the edit would lose it, so let the caller fall back.
 			throw new Error(
@@ -1346,8 +1381,7 @@ function getModifierOperation(
 }
 
 /**
- * Applies a list of edits to an image. Throws on an edit it does not support,
- * which for now is a crop.
+ * Applies a list of edits to an image. Throws on an edit it does not support.
  *
  * Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on
  * the server: any pending EXIF orientation is applied first, so the edits

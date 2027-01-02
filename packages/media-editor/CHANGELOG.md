@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Apply flips and rotations in the browser with client-side media processing when it is available, uploading the result through the upload queue so an UltraHDR gain map survives the edit, and fall back to the REST `media/<id>/edit` endpoint otherwise ([#82362](https://github.com/WordPress/gutenberg/pull/82362), [#89045](https://github.com/WordPress/gutenberg/pull/89045)).
+-   Apply flips, rotations and crops in the browser with client-side media processing when it is available, uploading the result through the upload queue so an UltraHDR gain map survives the edit, and fall back to the REST `media/<id>/edit` endpoint otherwise ([#82362](https://github.com/WordPress/gutenberg/pull/82362), [#89045](https://github.com/WordPress/gutenberg/pull/89045), [#89046](https://github.com/WordPress/gutenberg/pull/89046)).
 
 ## 0.25.0 (2026-12-16)
 

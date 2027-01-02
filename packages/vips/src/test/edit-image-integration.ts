@@ -130,6 +130,26 @@ describe( 'editImage with real images', () => {
 		image.delete();
 	} );
 
+	it( 'crops by percentages of the frame the crop is applied to', async () => {
+		// Rotate first, then keep the top half: the crop percentages refer
+		// to the rotated 32x64 frame, so this keeps the (red) top 32 rows.
+		const result = await editImage( 'item', redBlue, 'image/jpeg', [
+			{ type: 'rotate', args: { angle: 90 } },
+			{
+				type: 'crop',
+				args: { left: 0, top: 0, width: 100, height: 50 },
+			},
+		] );
+
+		expect( result.width ).toBe( 32 );
+		expect( result.height ).toBe( 32 );
+
+		const image = decode( result );
+		expect( isRed( image.getpoint( 8, 8 ) ) ).toBe( true );
+		expect( isRed( image.getpoint( 24, 24 ) ) ).toBe( true );
+		image.delete();
+	} );
+
 	it( 'applies a pending EXIF orientation before editing, then drops the tag', async () => {
 		// The fixture stores 64x32 pixels with the red half on the left and
 		// an orientation tag of 6, so it displays as a 32x64 portrait with
@@ -158,6 +178,28 @@ describe( 'editImage with real images', () => {
 		).toBe( 1 );
 		expect( isBlue( image.getpoint( 16, 16 ) ) ).toBe( true );
 		expect( isRed( image.getpoint( 16, 48 ) ) ).toBe( true );
+		image.delete();
+	} );
+
+	it( 'crops in the upright frame of an image with an EXIF orientation', async () => {
+		// Displays as a 32x64 portrait with red on top, as above.
+		const result = await editImage(
+			'item',
+			loadFixture( 'exif-rotated-90cw.jpg' ),
+			'image/jpeg',
+			[
+				{
+					type: 'crop',
+					args: { left: 0, top: 0, width: 100, height: 50 },
+				},
+			]
+		);
+
+		expect( result.width ).toBe( 32 );
+		expect( result.height ).toBe( 32 );
+
+		const image = decode( result );
+		expect( isRed( image.getpoint( 16, 16 ) ) ).toBe( true );
 		image.delete();
 	} );
 
@@ -210,6 +252,39 @@ describe( 'editImage with real images', () => {
 
 		const image = decode( result );
 		expect( image.gainmap ).toBeTruthy();
+		image.delete();
+	} );
+
+	it( 'rotates and crops an UltraHDR gain map in step with the base image', async () => {
+		const source = vips.Image.newFromBuffer(
+			loadFixture( 'ultrahdr.jpg' )
+		);
+		expect( source.width ).toBe( 1024 );
+		expect( source.height ).toBe( 768 );
+		expect( source.gainmap ).toBeTruthy();
+		const gainmapScale = source.width / source.gainmap!.width;
+		source.delete();
+
+		const result = await editImage(
+			'item',
+			loadFixture( 'ultrahdr.jpg' ),
+			'image/jpeg',
+			[
+				{ type: 'rotate', args: { angle: 90 } },
+				{
+					type: 'crop',
+					args: { left: 0, top: 0, width: 100, height: 50 },
+				},
+			]
+		);
+
+		expect( result.width ).toBe( 768 );
+		expect( result.height ).toBe( 512 );
+
+		const image = decode( result );
+		expect( image.gainmap ).toBeTruthy();
+		expect( image.gainmap!.width ).toBe( 768 / gainmapScale );
+		expect( image.gainmap!.height ).toBe( 512 / gainmapScale );
 		image.delete();
 	} );
 } );

@@ -8,7 +8,8 @@ import type { ImageEditModifier } from '../types';
  *
  * Each transform appends its own name (and arguments) to the shared `calls`
  * array and returns the same instance, so chained calls are captured in
- * order. The mock image reports the dimensions in `state.size`.
+ * order. The mock image reports the dimensions in `state.size`, which a crop
+ * updates so a following operation sees the cropped frame.
  */
 const { MockVipsImage, mockState, mockWriteToBuffer } = vi.hoisted( () => {
 	const state = {
@@ -81,6 +82,16 @@ const { MockVipsImage, mockState, mockWriteToBuffer } = vi.hoisted( () => {
 			);
 			return this;
 		} );
+		crop = vi.fn(
+			( left: number, top: number, width: number, height: number ) => {
+				this.calls.push(
+					`crop(${ left },${ top },${ width },${ height })`
+				);
+				this.width = width;
+				this.height = height;
+				return this;
+			}
+		);
 		copy = vi.fn( () => this );
 		setImage = vi.fn( ( name: string, value: unknown ) => {
 			state.setImageCalls.push( [ name, value ] );
@@ -156,6 +167,15 @@ const rotate = ( angle: number ): ImageEditModifier => ( {
 	type: 'rotate',
 	args: { angle },
 } );
+const crop = (
+	left: number,
+	top: number,
+	width: number,
+	height: number
+): ImageEditModifier => ( {
+	type: 'crop',
+	args: { left, top, width, height },
+} );
 
 describe( 'editImage', () => {
 	beforeEach( () => {
@@ -174,16 +194,22 @@ describe( 'editImage', () => {
 		vi.clearAllMocks();
 	} );
 
-	it( 'applies modifiers in order: flip, then rotate', async () => {
+	it( 'applies modifiers in order: flip, then rotate, then crop', async () => {
 		const result = await editImage( 'item', buffer, 'image/jpeg', [
 			flip( true, false ),
 			rotate( 90 ),
+			crop( 0, 0, 50, 100 ),
 		] );
 
-		expect( mockState.calls ).toEqual( [ 'flipHor', 'rot90' ] );
+		// The crop percentages apply to the rotated (50x100) frame.
+		expect( mockState.calls ).toEqual( [
+			'flipHor',
+			'rot90',
+			'crop(0,0,25,100)',
+		] );
 		expect( result ).toEqual( {
 			buffer: expect.any( ArrayBuffer ),
-			width: 50,
+			width: 25,
 			height: 100,
 		} );
 	} );
@@ -234,10 +260,29 @@ describe( 'editImage', () => {
 		] );
 	} );
 
+	it( 'rounds crop percentages to whole pixels', async () => {
+		await editImage( 'item', buffer, 'image/jpeg', [
+			crop( 10.4, 10.6, 33.3, 33.3 ),
+		] );
+
+		// 100x50 source: left 10.4 -> 10, top 5.3 -> 5, width 33.3 -> 33,
+		// height 16.65 -> 17.
+		expect( mockState.calls ).toEqual( [ 'crop(10,5,33,17)' ] );
+	} );
+
+	it( 'keeps a crop within the image bounds', async () => {
+		await editImage( 'item', buffer, 'image/jpeg', [
+			crop( 90, 90, 50, 50 ),
+		] );
+
+		expect( mockState.calls ).toEqual( [ 'crop(90,45,10,5)' ] );
+	} );
+
 	it( 'skips identity modifiers', async () => {
 		const result = await editImage( 'item', buffer, 'image/jpeg', [
 			flip( false, false ),
 			rotate( 360 ),
+			crop( 0, 0, 100, 100 ),
 		] );
 
 		expect( mockState.calls ).toEqual( [] );
@@ -272,6 +317,19 @@ describe( 'editImage', () => {
 		] );
 	} );
 
+	it( 'crops in the upright frame of an image with an EXIF orientation', async () => {
+		// Orientation 6: the stored pixels need a 90° CW turn to be upright,
+		// which is the frame the user previewed and cropped in.
+		mockState.orientation = 6;
+
+		await editImage( 'item', buffer, 'image/jpeg', [
+			crop( 0, 0, 100, 50 ),
+		] );
+
+		// Upright frame is 50x100, so a 50% height crop is 50 pixels.
+		expect( mockState.calls ).toEqual( [ 'rot90', 'crop(0,0,50,50)' ] );
+	} );
+
 	it( 'transforms the gain map of an UltraHDR image in step with the base image', async () => {
 		mockState.gainmap = { calls: [] };
 
@@ -283,6 +341,34 @@ describe( 'editImage', () => {
 		expect( mockState.setImageCalls ).toEqual( [
 			[ 'gainmap', expect.anything() ],
 		] );
+	} );
+
+	it( 'crops the gain map by its own dimensions', async () => {
+		mockState.gainmap = { calls: [] };
+
+		await editImage( 'item', buffer, 'image/jpeg', [
+			flip( true, false ),
+			rotate( 90 ),
+			crop( 0, 0, 50, 100 ),
+		] );
+
+		expect( mockState.calls ).toEqual( [
+			'flipHor',
+			'rot90',
+			'crop(0,0,25,100)',
+		] );
+		// The gain map is half the resolution, so the same percentages map
+		// to half the pixels.
+		expect( mockState.gainmap.calls ).toEqual( [
+			'flipHor',
+			'rot90',
+			'crop(0,0,13,50)',
+		] );
+		// Each step re-attaches the transformed gain map.
+		expect( mockState.setImageCalls ).toHaveLength( 3 );
+		expect(
+			mockState.setImageCalls.every( ( [ name ] ) => name === 'gainmap' )
+		).toBe( true );
 	} );
 
 	it( 'keeps all metadata on the full-size result and applies the quality', async () => {
