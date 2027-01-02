@@ -126,6 +126,10 @@ parameters:
 			# only when it is written. https://phpstan.org/config-reference#exceptions.check.toowideimplicitthrowtype
 			tooWideImplicitThrowType: true
 
+			# Report a `@throws` type of an overriding method that is not covariant with that of the method it
+			# overrides. https://phpstan.org/config-reference#exceptions.check.throwtypecovariance
+			throwTypeCovariance: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
