@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, renderHook, screen } from '@testing-library/react';
 import {
 	createBlock,
 	registerBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
-import { useDispatch } from '@wordpress/data';
+import { useDispatch, useRegistry } from '@wordpress/data';
 import { createElement } from '@wordpress/element';
 import { BlockEditorProvider, BlockInspector, BlockList } from '../../';
 import { useSettings } from '../../components/use-settings';
@@ -91,12 +91,53 @@ describe( 'layout', () => {
 	describe( 'Layout inspector', () => {
 		const blockName = 'test/layout-inspector';
 
+		async function renderViewportGridInspector(
+			...grids: ReturnType< typeof createBlock >[]
+		) {
+			const { result } = renderHook(
+				() => {
+					const registry = useRegistry();
+					return {
+						actions: unlock( useDispatch( blockEditorStore ) ),
+						getBlockAttributes:
+							registry.select( blockEditorStore )
+								.getBlockAttributes,
+					};
+				},
+				{
+					wrapper: ( { children } ) =>
+						createElement(
+							BlockEditorProvider,
+							{ value: grids },
+							createElement( BlockInspector ),
+							createElement( BlockList ),
+							children
+						),
+				}
+			);
+			await act( async () => {
+				if ( grids.length > 1 ) {
+					await result.current.actions.multiSelect(
+						grids[ 0 ].clientId,
+						grids[ grids.length - 1 ].clientId
+					);
+				} else {
+					await result.current.actions.selectBlock(
+						grids[ 0 ].clientId
+					);
+				}
+				await result.current.actions.setResponsiveEditing( true );
+				await result.current.actions.setStyleStateViewport( '@mobile' );
+			} );
+			return result.current;
+		}
+
 		beforeAll( () => {
 			registerBlockType( blockName, {
 				apiVersion: 3,
 				title: 'Layout test block',
 				category: 'design',
-				attributes: {},
+				attributes: { style: { type: 'object' } },
 				supports: { layout: { default: { type: 'constrained' } } },
 				edit: () => null,
 				save: () => null,
@@ -139,6 +180,165 @@ describe( 'layout', () => {
 			expect(
 				screen.queryByRole( 'checkbox', toggle )
 			).not.toBeInTheDocument();
+		} );
+
+		it( 'fits grid children into fewer columns in the selected viewport', async () => {
+			const wide = createBlock( blockName, {
+				style: {
+					layout: { columnSpan: 5, rowSpan: 2 },
+					'@tablet': { layout: { columnSpan: 3 } },
+				},
+			} );
+			const pinned = createBlock( blockName, {
+				style: {
+					layout: { columnStart: 4, rowStart: 2 },
+					'@mobile': {
+						layout: { columnStart: 3, columnSpan: 2 },
+						spacing: { padding: { top: '1rem' } },
+					},
+				},
+			} );
+			const fitting = createBlock( blockName, {
+				style: { layout: { columnStart: 2, rowStart: 1 } },
+			} );
+			const rowLocked = createBlock( blockName, {
+				style: { layout: { rowStart: 1, columnSpan: 2 } },
+			} );
+			const grid = createBlock(
+				blockName,
+				{ layout: { type: 'grid', columnCount: 6 } },
+				[ wide, pinned, fitting, rowLocked ]
+			);
+			const { getBlockAttributes } =
+				await renderViewportGridInspector( grid );
+
+			fireEvent.change(
+				await screen.findByRole( 'spinbutton', { name: 'Columns' } ),
+				{ target: { value: '2' } }
+			);
+
+			expect( getBlockAttributes( grid.clientId ) ).toMatchObject( {
+				layout: { type: 'grid', columnCount: 6 },
+				style: { '@mobile': { layout: { columnCount: 2 } } },
+			} );
+			expect( getBlockAttributes( wide.clientId )?.style ).toEqual( {
+				...( wide.attributes.style as object ),
+				'@mobile': { layout: { columnSpan: 2 } },
+			} );
+			expect( getBlockAttributes( pinned.clientId )?.style ).toEqual( {
+				layout: { columnStart: 4, rowStart: 2 },
+				'@mobile': {
+					layout: {
+						columnStart: null,
+						rowStart: null,
+						columnSpan: 2,
+					},
+					spacing: { padding: { top: '1rem' } },
+				},
+			} );
+			expect( getBlockAttributes( fitting.clientId )?.style ).toEqual(
+				fitting.attributes.style
+			);
+			expect( getBlockAttributes( rowLocked.clientId )?.style ).toEqual( {
+				layout: { rowStart: 1, columnSpan: 2 },
+				'@mobile': { layout: { rowStart: null } },
+			} );
+		} );
+
+		it( 'moves manual-grid children into available cells when reducing viewport columns', async () => {
+			const fitting = createBlock( blockName, {
+				style: {
+					layout: { columnStart: 1, rowStart: 1, columnSpan: 2 },
+				},
+			} );
+			const pinned = createBlock( blockName, {
+				style: {
+					layout: { columnStart: 3, rowStart: 1, columnSpan: 3 },
+				},
+			} );
+			const grid = createBlock(
+				blockName,
+				{
+					layout: {
+						type: 'grid',
+						columnCount: 6,
+						rowCount: 1,
+						isManualPlacement: true,
+					},
+				},
+				[ fitting, pinned ]
+			);
+			const { getBlockAttributes } =
+				await renderViewportGridInspector( grid );
+
+			fireEvent.change(
+				await screen.findByRole( 'spinbutton', { name: 'Columns' } ),
+				{ target: { value: '2' } }
+			);
+
+			expect( getBlockAttributes( grid.clientId ) ).toMatchObject( {
+				layout: { columnCount: 6, rowCount: 1 },
+				style: {
+					'@mobile': { layout: { columnCount: 2, rowCount: 2 } },
+				},
+			} );
+			expect( getBlockAttributes( fitting.clientId )?.style ).toEqual(
+				fitting.attributes.style
+			);
+			expect( getBlockAttributes( pinned.clientId )?.style ).toEqual( {
+				layout: { columnStart: 3, rowStart: 1, columnSpan: 3 },
+				'@mobile': {
+					layout: { columnStart: 1, rowStart: 2, columnSpan: 2 },
+				},
+			} );
+		} );
+
+		it( 'fits the children of every selected grid whose column count decreases', async () => {
+			const firstChild = createBlock( blockName, {
+				style: { layout: { columnSpan: 4 } },
+			} );
+			const secondChild = createBlock( blockName, {
+				style: { layout: { columnStart: 3, rowStart: 1 } },
+			} );
+			const firstGrid = createBlock(
+				blockName,
+				{ layout: { type: 'grid', columnCount: 6 } },
+				[ firstChild ]
+			);
+			const secondGrid = createBlock(
+				blockName,
+				{ layout: { type: 'grid', columnCount: 4 } },
+				[ secondChild ]
+			);
+			const { getBlockAttributes } = await renderViewportGridInspector(
+				firstGrid,
+				secondGrid
+			);
+			fireEvent.change(
+				await screen.findByRole( 'spinbutton', { name: 'Columns' } ),
+				{ target: { value: '2' } }
+			);
+			for ( const grid of [ firstGrid, secondGrid ] ) {
+				expect(
+					getBlockAttributes( grid.clientId )?.style
+				).toMatchObject( {
+					'@mobile': { layout: { columnCount: 2 } },
+				} );
+			}
+			expect( getBlockAttributes( firstChild.clientId )?.style ).toEqual(
+				{
+					layout: { columnSpan: 4 },
+					'@mobile': { layout: { columnSpan: 2 } },
+				}
+			);
+			expect( getBlockAttributes( secondChild.clientId )?.style ).toEqual(
+				{
+					layout: { columnStart: 3, rowStart: 1 },
+					'@mobile': {
+						layout: { columnStart: null, rowStart: null },
+					},
+				}
+			);
 		} );
 	} );
 

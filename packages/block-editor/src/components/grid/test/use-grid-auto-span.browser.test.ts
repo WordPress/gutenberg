@@ -19,6 +19,7 @@ import {
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../../store';
+import { unlock } from '../../../lock-unlock';
 import { useBlockElement } from '../../block-list/use-block-props/use-block-refs';
 import { useGridAutoSpan } from '../use-grid-auto-span';
 import type { Layout } from '../../../layouts/types';
@@ -229,6 +230,9 @@ describe( 'useGridAutoSpan', () => {
 	afterEach( async () => {
 		gridElement.remove();
 		await act( async () => {
+			await unlock( dispatch( blockEditorStore ) ).setStyleStateViewport(
+				'default'
+			);
 			await dispatch( blockEditorStore ).resetBlocks( [] );
 		} );
 		vi.restoreAllMocks();
@@ -258,6 +262,67 @@ describe( 'useGridAutoSpan', () => {
 		expect( gridElement ).toHaveStyle( {
 			gridTemplateRows: '100px 100px 100px',
 			gridAutoRows: 'auto',
+		} );
+	} );
+
+	it( 'preserves the default spans while editing a viewport state', async () => {
+		item.content.width = 150;
+		item.content.height = 150;
+		const defaultLayout = {
+			columnStart: 1,
+			rowStart: 1,
+			columnSpan: 1,
+			rowSpan: 1,
+		};
+		await act( async () => {
+			await dispatch( blockEditorStore ).updateBlockAttributes(
+				childClientId,
+				{
+					style: { layout: defaultLayout },
+				}
+			);
+		} );
+		await renderHook( () => useGridAutoSpan( { clientId: gridClientId } ) );
+		flushFrame();
+		expect( getItemLayout( childClientId ) ).toEqual( defaultLayout );
+
+		await act( async () => {
+			await unlock( dispatch( blockEditorStore ) ).setStyleStateViewport(
+				'@mobile'
+			);
+			await dispatch( blockEditorStore ).updateBlockAttributes(
+				childClientId,
+				{
+					style: {
+						layout: defaultLayout,
+						'@mobile': { layout: { columnSpan: 2 } },
+					},
+				}
+			);
+		} );
+		flushFrame();
+		expect( getItemLayout( childClientId ) ).toEqual( defaultLayout );
+
+		await act( async () => {
+			await unlock( dispatch( blockEditorStore ) ).setStyleStateViewport(
+				'default'
+			);
+		} );
+		flushFrame();
+		expect( getItemLayout( childClientId ) ).toEqual( defaultLayout );
+
+		await act( async () => {
+			await dispatch( blockEditorStore ).updateBlockAttributes(
+				childClientId,
+				{
+					content: 'Updated overflowing content',
+				}
+			);
+		} );
+		flushFrame();
+		expect( getItemLayout( childClientId ) ).toMatchObject( {
+			columnSpan: 2,
+			rowSpan: 2,
 		} );
 	} );
 

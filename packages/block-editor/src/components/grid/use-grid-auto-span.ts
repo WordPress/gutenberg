@@ -3,6 +3,8 @@ import { useEffect, useRef } from '@wordpress/element';
 import { getBlockAttributesNamesByRole } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
+import { hasViewportBlockStyleState } from '../../hooks/block-style-state';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
 import {
 	getGridItemPlacement,
@@ -52,7 +54,6 @@ interface AutoSpanState {
 // switching previews. Client IDs are unique within an editor session.
 const autoSpanStates = new Map< string, AutoSpanState >();
 
-const LAYOUT_STYLE_KEY = new Set( [ 'layout' ] );
 const GRID_PLACEMENT_KEYS = new Set( [
 	'columnStart',
 	'rowStart',
@@ -127,13 +128,20 @@ function areUserControlledAttributesEqual(
 	second: GridItemAttributes,
 	contentAttributeKeys: readonly string[]
 ): boolean {
+	// Viewport style edits do not change the default layout's content or sizing.
+	const ignoredStyleKeys = new Set( [
+		'layout',
+		...Object.keys( { ...first.style, ...second.style } ).filter( ( key ) =>
+			key.startsWith( '@' )
+		),
+	] );
 	return (
 		areObjectsEqualExcept(
 			first,
 			second,
 			new Set( [ 'style', ...contentAttributeKeys ] )
 		) &&
-		areObjectsEqualExcept( first.style, second.style, LAYOUT_STYLE_KEY ) &&
+		areObjectsEqualExcept( first.style, second.style, ignoredStyleKeys ) &&
 		areObjectsEqualExcept(
 			first.style?.layout,
 			second.style?.layout,
@@ -264,13 +272,25 @@ function getExpandedColumnRect(
  * @param options.clientId The grid block's client ID.
  */
 export function useGridAutoSpan( { clientId }: { clientId: string } ) {
-	const isManualPlacement = useSelect(
-		( select ) =>
-			!! (
-				select( blockEditorStore ).getBlockAttributes( clientId ) as {
+	const { isManualPlacement, isViewportState } = useSelect(
+		( select ) => {
+			const { getBlockAttributes, getSelectedBlockStyleState } = unlock(
+				select( blockEditorStore )
+			);
+			const manual = !! (
+				getBlockAttributes( clientId ) as {
 					layout?: Layout;
 				} | null
-			 )?.layout?.isManualPlacement,
+			 )?.layout?.isManualPlacement;
+			return {
+				isManualPlacement: manual,
+				isViewportState:
+					manual &&
+					hasViewportBlockStyleState(
+						getSelectedBlockStyleState( clientId )
+					),
+			};
+		},
 		[ clientId ]
 	);
 	const gridElement = useBlockElement( clientId );
@@ -290,7 +310,9 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			autoSpanState = { items: new Map() };
 			autoSpanStates.set( clientId, autoSpanState );
 		}
-		if ( ! isManualPlacement || ! gridElement ) {
+		// Automatic sizing writes the default layout. Responsive placements
+		// must not be measured against the default layout's coordinates.
+		if ( ! isManualPlacement || ! gridElement || isViewportState ) {
 			if ( ! isManualPlacement ) {
 				autoSpanStates.delete( clientId );
 			}
@@ -850,6 +872,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 		clientId,
 		gridElement,
 		isManualPlacement,
+		isViewportState,
 		getBlockAttributes,
 		getBlockName,
 		getBlockOrder,
