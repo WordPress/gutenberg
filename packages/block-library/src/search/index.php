@@ -183,7 +183,10 @@ function render_block_core_search( $attributes ) {
 		$input . $query_params_markup . $button
 	);
 	$wrapper_attributes = get_block_wrapper_attributes(
-		array( 'class' => $classnames )
+		array(
+			'class' => trim( $classnames . ' ' . $inline_styles['class'] ),
+			'style' => $inline_styles['block'],
+		)
 	);
 	$form_directives    = '';
 
@@ -419,6 +422,51 @@ function block_core_search_get_width( $attributes ) {
 }
 
 /**
+ * Resolves a dimension preset reference to the preset's size.
+ *
+ * The block's own presets are only defined as CSS variables on the inner
+ * wrapper, the element the block's `dimensions` selector names, so the block
+ * itself can't read them. Other values, and presets the block doesn't define,
+ * are returned as CSS.
+ *
+ * @since 7.3.0
+ *
+ * @param string $value A dimension value, possibly a preset reference.
+ *
+ * @return string The CSS value.
+ */
+function block_core_search_resolve_dimension_preset( $value ) {
+	$prefix = 'var:preset|dimension|';
+
+	if ( ! str_starts_with( $value, $prefix ) ) {
+		return $value;
+	}
+
+	$slug  = substr( $value, strlen( $prefix ) );
+	$sizes = wp_get_global_settings( array( 'dimensions', 'dimensionSizes' ), array( 'block_name' => 'core/search' ) );
+
+	if ( is_array( $sizes ) ) {
+		// The setting is a list for each origin, where a later origin overrides
+		// an earlier one with the same slug.
+		$lists = wp_is_numeric_array( $sizes )
+			? array( $sizes )
+			: array( $sizes['custom'] ?? null, $sizes['theme'] ?? null, $sizes['default'] ?? null );
+		foreach ( $lists as $list ) {
+			if ( ! is_array( $list ) ) {
+				continue;
+			}
+			foreach ( $list as $preset ) {
+				if ( isset( $preset['slug'], $preset['size'] ) && $slug === $preset['slug'] && is_string( $preset['size'] ) ) {
+					return $preset['size'];
+				}
+			}
+		}
+	}
+
+	return 'var(--wp--preset--dimension--' . _wp_to_kebab_case( $slug ) . ')';
+}
+
+/**
  * Builds an array of inline styles for the search block.
  *
  * The result will contain one entry for shared styles such as those for the
@@ -432,6 +480,7 @@ function block_core_search_get_width( $attributes ) {
  * @return array Style HTML attribute.
  */
 function styles_for_block_core_search( $attributes ) {
+	$block_style      = '';
 	$wrapper_styles   = array();
 	$button_styles    = array();
 	$input_styles     = array();
@@ -440,16 +489,40 @@ function styles_for_block_core_search( $attributes ) {
 		'button-inside' === $attributes['buttonPosition'];
 	$show_label       = ( isset( $attributes['showLabel'] ) ) && false !== $attributes['showLabel'];
 
+	$self_stretch       = $attributes['style']['layout']['selfStretch'] ?? null;
+	$is_sized_by_parent = in_array( $self_stretch, array( 'fill', 'fixed', 'fixedNoShrink' ), true );
+	$width              = block_core_search_get_width( $attributes );
+
+	/*
+	 * A floated block or a flex item, such as a Row item, shrinks to fit its
+	 * content, so the percentage width the inner wrapper gets can't be
+	 * resolved. The block is sized from its parent instead; see style.scss.
+	 * Only the block's own percentage width needs this, so every other width,
+	 * and a width from Global Styles or a section style, renders as before. A
+	 * Row child set to Fill or Fixed gets its size from the Row.
+	 */
+	$block_width   = null === $width || $is_sized_by_parent ? null : block_core_search_resolve_dimension_preset( $width );
+	$is_percentage = null !== $block_width && str_contains( $block_width, '%' );
+
 	// Add width and minimum width and height styles.
 	$dimensions_styles = wp_style_engine_get_styles(
 		array(
 			'dimensions' => array(
-				'width'     => block_core_search_get_width( $attributes ),
+				'width'     => $is_percentage ? null : $width,
 				'minWidth'  => $attributes['style']['dimensions']['minWidth'] ?? null,
 				'minHeight' => $attributes['style']['dimensions']['minHeight'] ?? null,
 			),
 		)
 	);
+
+	if ( $is_percentage ) {
+		$block_style = sprintf( '--wp--block-search--width: %s;', $block_width );
+
+		// The width stays on the inner wrapper unless the block is floated or a
+		// flex item, where style.scss sets the custom property to 100%.
+		$wrapper_width    = wp_style_engine_get_styles( array( 'dimensions' => array( 'width' => $width ) ) );
+		$wrapper_styles[] = sprintf( 'width: var(--wp--block-search--inner-width, %s);', esc_attr( $wrapper_width['declarations']['width'] ?? $block_width ) );
+	}
 
 	if ( ! empty( $dimensions_styles['css'] ) ) {
 		$wrapper_styles[] = $dimensions_styles['css'];
@@ -609,6 +682,10 @@ function styles_for_block_core_search( $attributes ) {
 	}
 
 	return array(
+		// Not escaped, because get_block_wrapper_attributes() escapes it.
+		'block'   => safecss_filter_attr( $block_style ),
+		// Matched by style.scss to size a floated block or a flex item from its parent.
+		'class'   => $is_percentage ? 'wp-block-search__percentage-width' : '',
 		'input'   => ! empty( $input_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $input_styles ) ) ) ) : '',
 		'button'  => ! empty( $button_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $button_styles ) ) ) ) : '',
 		'wrapper' => ! empty( $wrapper_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $wrapper_styles ) ) ) ) : '',

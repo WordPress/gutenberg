@@ -109,7 +109,13 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 	private function get_wrapper_width( $attributes ) {
 		$styles = gutenberg_styles_for_block_core_search( $attributes );
 		if ( preg_match( '/[";]\s*width:\s*([^;"]+)/', $styles['wrapper'], $matches ) ) {
-			return trim( $matches[1] );
+			$width = trim( $matches[1] );
+			// A percentage width the stylesheet can override, for blocks it
+			// sizes from their parent.
+			if ( preg_match( '/^var\(--wp--block-search--inner-width,\s*(.+)\)$/', $width, $inner ) ) {
+				return trim( $inner[1] );
+			}
+			return $width;
 		}
 		return null;
 	}
@@ -307,6 +313,211 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 		$this->assertDoesNotMatchRegularExpression(
 			'/<(?:form|search)[^>]*style="[^"]*width/',
 			$html
+		);
+	}
+
+	/**
+	 * A floated block or a flex item can't resolve a percentage width set on
+	 * the inner wrapper, so the block's own percentage width is passed to the
+	 * block as a custom property and a class, which the stylesheet reads.
+	 * Every other width renders as before, and Row children set to Fill or
+	 * Fixed keep the width on the inner wrapper only.
+	 *
+	 * @dataProvider data_width_styles
+	 *
+	 * @covers ::gutenberg_render_block_core_search
+	 *
+	 * @param array       $attributes     Width-related block attributes.
+	 * @param string|null $block_style    Expected style on the block.
+	 * @param string|null $wrapper_style  Expected style on the inner wrapper.
+	 * @param bool        $has_percentage Whether the block gets the percentage class.
+	 */
+	public function test_width_styles( $attributes, $block_style, $wrapper_style, $has_percentage ) {
+		$output = gutenberg_render_block_core_search(
+			array_merge(
+				array(
+					'label'          => 'Search',
+					'buttonText'     => 'Search',
+					'buttonPosition' => 'button-outside',
+					'placeholder'    => '',
+				),
+				$attributes
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'form' ) );
+		$this->assertSame( self::normalize_style( $block_style ), self::normalize_style( $processor->get_attribute( 'style' ) ) );
+		$this->assertSame( $has_percentage, (bool) $processor->has_class( 'wp-block-search__percentage-width' ) );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
+		$this->assertSame( self::normalize_style( $wrapper_style ), self::normalize_style( $processor->get_attribute( 'style' ) ) );
+	}
+
+	/**
+	 * A width from Global Styles reaches the inner wrapper through the global
+	 * stylesheet, as before, so a section style or a block style variation
+	 * that sets its own width still wins. The block gets no custom property.
+	 *
+	 * @covers ::gutenberg_render_block_core_search
+	 */
+	public function test_global_styles_width_is_left_to_the_stylesheet() {
+		$filter = static function ( $theme_json ) {
+			return $theme_json->update_with(
+				array(
+					'version' => 3,
+					'styles'  => array(
+						'blocks' => array(
+							'core/search' => array(
+								'dimensions' => array( 'width' => '60%' ),
+							),
+						),
+					),
+				)
+			);
+		};
+		add_filter( 'wp_theme_json_data_user', $filter );
+		wp_clean_theme_json_cache();
+
+		$output = gutenberg_render_block_core_search(
+			array(
+				'label'          => 'Search',
+				'buttonText'     => 'Search',
+				'buttonPosition' => 'button-outside',
+				'placeholder'    => '',
+				'align'          => 'left',
+			)
+		);
+
+		remove_filter( 'wp_theme_json_data_user', $filter );
+		wp_clean_theme_json_cache();
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'form' ) );
+		$this->assertNull( $processor->get_attribute( 'style' ) );
+		$this->assertFalse( (bool) $processor->has_class( 'wp-block-search__percentage-width' ) );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
+		$this->assertNull( $processor->get_attribute( 'style' ) );
+	}
+
+	/**
+	 * Removes the spaces and trailing semicolon that WordPress versions format
+	 * differently, so style attributes can be compared.
+	 *
+	 * @param string|null $style Style attribute value.
+	 * @return string|null Normalized value.
+	 */
+	private static function normalize_style( $style ) {
+		return null === $style ? null : rtrim( preg_replace( '/\s+/', '', $style ), ';' );
+	}
+
+	public function data_width_styles() {
+		return array(
+			'no width'                         => array( array(), null, null, false ),
+			'pixels'                           => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => '300px' ) ) ),
+				null,
+				'width: 300px',
+				false,
+			),
+			'pixels with a minimum width'      => array(
+				array(
+					'style' => array(
+						'dimensions' => array(
+							'width'    => '300px',
+							'minWidth' => '200px',
+						),
+					),
+				),
+				null,
+				'min-width: 200px; width: 300px',
+				false,
+			),
+			'percentage'                       => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => '25%' ) ) ),
+				'--wp--block-search--width: 25%',
+				'width: var(--wp--block-search--inner-width, 25%)',
+				true,
+			),
+			'preset'                           => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => 'var:preset|dimension|50' ) ) ),
+				'--wp--block-search--width: 50%',
+				'width: var(--wp--block-search--inner-width, var(--wp--preset--dimension--50))',
+				true,
+			),
+			'preset the block does not define' => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => 'var:preset|dimension|unknown' ) ) ),
+				null,
+				'width: var(--wp--preset--dimension--unknown)',
+				false,
+			),
+			'calc()'                           => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => 'calc(40% - 20px)' ) ) ),
+				'--wp--block-search--width: calc(40% - 20px)',
+				'width: var(--wp--block-search--inner-width, calc(40% - 20px))',
+				true,
+			),
+			'clamp()'                          => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => 'clamp(200px, 50%, 600px)' ) ) ),
+				'--wp--block-search--width: clamp(200px, 50%, 600px)',
+				'width: var(--wp--block-search--inner-width, clamp(200px, 50%, 600px))',
+				true,
+			),
+			'percentage with a minimum width'  => array(
+				array(
+					'style' => array(
+						'dimensions' => array(
+							'width'    => '25%',
+							'minWidth' => '300px',
+						),
+					),
+				),
+				'--wp--block-search--width: 25%',
+				'width: var(--wp--block-search--inner-width, 25%); min-width: 300px',
+				true,
+			),
+			'legacy percentage attributes'     => array(
+				array(
+					'width'     => 25,
+					'widthUnit' => '%',
+				),
+				'--wp--block-search--width: 25%',
+				'width: var(--wp--block-search--inner-width, 25%)',
+				true,
+			),
+			'legacy pixel attributes'          => array(
+				array(
+					'width'     => 300,
+					'widthUnit' => 'px',
+				),
+				null,
+				'width: 300px',
+				false,
+			),
+			'percentage, Fill'                 => array(
+				array(
+					'style' => array(
+						'dimensions' => array( 'width' => '50%' ),
+						'layout'     => array( 'selfStretch' => 'fill' ),
+					),
+				),
+				null,
+				'width: 50%',
+				false,
+			),
+			'percentage, Fixed'                => array(
+				array(
+					'style' => array(
+						'dimensions' => array( 'width' => '50%' ),
+						'layout'     => array(
+							'selfStretch' => 'fixedNoShrink',
+							'flexSize'    => '300px',
+						),
+					),
+				),
+				null,
+				'width: 50%',
+				false,
+			),
 		);
 	}
 }

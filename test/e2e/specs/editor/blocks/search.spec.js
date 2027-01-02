@@ -34,6 +34,134 @@ test.describe( 'Search', () => {
 		await expect( wrapper ).toHaveAttribute( 'style', /width:\s*20em/ );
 	} );
 
+	test( 'sizes a floated block with a percentage width from its parent', async ( {
+		editor,
+	} ) => {
+		// A floated block shrinks to fit its content, so a percentage on the
+		// inner wrapper can't be resolved. The block takes the width instead.
+		await editor.insertBlock( {
+			name: 'core/search',
+			attributes: {
+				align: 'left',
+				style: { dimensions: { width: '40%' } },
+			},
+		} );
+
+		const block = editor.canvas.getByRole( 'document', {
+			name: 'Block: Search',
+		} );
+		await expect( block ).toHaveClass(
+			/wp-block-search__percentage-width/
+		);
+		// A box floated beside it at the same percentage shows what 40% of
+		// the block's container is, whatever the theme's layout.
+		const [ blockWidth, expectedWidth ] = await block.evaluate(
+			( element ) => {
+				const probe = element.ownerDocument.createElement( 'div' );
+				probe.style.cssText =
+					'float: left; width: 40%; height: 1px; box-sizing: border-box;';
+				element.parentElement.appendChild( probe );
+				const width = probe.getBoundingClientRect().width;
+				probe.remove();
+				return [ element.getBoundingClientRect().width, width ];
+			}
+		);
+		expect( Math.abs( blockWidth - expectedWidth ) ).toBeLessThan( 1 );
+	} );
+
+	test( 'leaves a floated block with a pixel width as it is', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/search',
+			attributes: {
+				align: 'left',
+				style: { dimensions: { width: '300px' } },
+			},
+		} );
+
+		const block = editor.canvas.getByRole( 'document', {
+			name: 'Block: Search',
+		} );
+		await expect( block ).not.toHaveClass(
+			/wp-block-search__percentage-width/
+		);
+		await expect( block ).not.toHaveAttribute(
+			'style',
+			/--wp--block-search--width/
+		);
+	} );
+
+	test( 'keeps the field inside a floated percentage-width block with a minimum width and padding', async ( {
+		editor,
+	} ) => {
+		// The block's padding counts toward its width, so the inner wrapper's
+		// minimum width has to raise the block's minimum.
+		await editor.insertBlock( {
+			name: 'core/search',
+			attributes: {
+				align: 'left',
+				style: {
+					dimensions: { width: '10%', minWidth: '300px' },
+					spacing: { padding: { left: '20px', right: '20px' } },
+				},
+			},
+		} );
+
+		const block = editor.canvas.getByRole( 'document', {
+			name: 'Block: Search',
+		} );
+		const [ blockBox, wrapperBox ] = await block.evaluate( ( element ) =>
+			[
+				element,
+				element.querySelector( '.wp-block-search__inside-wrapper' ),
+			].map( ( node ) => {
+				const { left, right, width } = node.getBoundingClientRect();
+				return { left, right, width };
+			} )
+		);
+		expect( Math.round( wrapperBox.width ) ).toBe( 300 );
+		expect( wrapperBox.left ).toBeGreaterThanOrEqual( blockBox.left );
+		expect( wrapperBox.right ).toBeLessThanOrEqual( blockBox.right );
+	} );
+
+	test( 'sizes a percentage-width block in a Navigation block the same in the editor and on the front end', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { overlayMenu: 'mobile' },
+			innerBlocks: [
+				{
+					name: 'core/search',
+					attributes: {
+						showLabel: false,
+						style: { dimensions: { width: '50%' } },
+					},
+				},
+			],
+		} );
+
+		// The share of its parent the block takes. The parent differs between
+		// the editor and the front end, but both are the Navigation's items.
+		const getShare = ( element ) =>
+			element.getBoundingClientRect().width /
+			element.parentElement.getBoundingClientRect().width;
+
+		const editorShare = await editor.canvas
+			.getByRole( 'document', { name: 'Block: Search' } )
+			.evaluate( getShare );
+		expect( editorShare ).toBeCloseTo( 0.5, 2 );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+		const frontShare = await page
+			.locator( '.wp-block-navigation .wp-block-search' )
+			.evaluate( getShare );
+		expect( frontShare ).toBeCloseTo( 0.5, 2 );
+	} );
+
 	test( 'leaves the width alone when the block has none set', async ( {
 		editor,
 	} ) => {
@@ -590,5 +718,53 @@ test.describe( 'Search', () => {
 			buttonUseIcon: true,
 			buttonPosition: 'button-inside',
 		} );
+	} );
+} );
+
+test.describe( 'Search in a theme that caps aligned blocks', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwenty' );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await Promise.all( [
+			requestUtils.deleteAllPosts(),
+			requestUtils.activateTheme( 'twentytwentyone' ),
+		] );
+	} );
+
+	test( "keeps a floated percentage-width block within the theme's maximum width", async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		// Twenty Twenty caps aligned blocks at wide viewports. The field must
+		// not raise the block's minimum past that cap.
+		await page.setViewportSize( { width: 1280, height: 900 } );
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/search',
+			attributes: {
+				align: 'right',
+				style: { dimensions: { width: '40%' } },
+			},
+		} );
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const [ width, maxWidth, right, viewport ] = await page
+			.locator( '.wp-block-search.alignright' )
+			.evaluate( ( element ) => [
+				element.getBoundingClientRect().width,
+				parseFloat(
+					element.ownerDocument.defaultView.getComputedStyle(
+						element
+					).maxWidth
+				),
+				element.getBoundingClientRect().right,
+				element.ownerDocument.documentElement.clientWidth,
+			] );
+		expect( width ).toBeLessThanOrEqual( maxWidth + 1 );
+		expect( right ).toBeLessThanOrEqual( viewport );
 	} );
 } );

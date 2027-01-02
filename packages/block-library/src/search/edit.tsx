@@ -52,6 +52,55 @@ const TAG_NAME_ITEMS: Array< { label: string; value: SearchTagName } > = [
 	{ label: '<form>', value: 'form' },
 ];
 
+const DIMENSION_PRESET_PREFIX = 'var:preset|dimension|';
+
+type DimensionSize = { slug?: string; size?: string };
+
+// The block's own presets are only defined as CSS variables on the inner
+// wrapper, the element the block's `dimensions` selector names, so the block
+// itself needs the preset's size. Mirrors
+// `block_core_search_resolve_dimension_preset()`.
+const resolveDimensionPreset = (
+	value: string | undefined,
+	presets: unknown
+) => {
+	if ( ! value?.startsWith( DIMENSION_PRESET_PREFIX ) ) {
+		return value;
+	}
+	const slug = value.slice( DIMENSION_PRESET_PREFIX.length );
+	// The setting is a list, or a list for each origin, where a later origin
+	// overrides an earlier one with the same slug.
+	const lists: unknown[] = Array.isArray( presets )
+		? [ presets ]
+		: [ 'custom', 'theme', 'default' ].map(
+				( origin ) =>
+					( presets as Record< string, unknown > | undefined )?.[
+						origin
+					]
+			);
+	for ( const list of lists ) {
+		const preset = Array.isArray( list )
+			? ( list as DimensionSize[] ).find(
+					( candidate ) =>
+						candidate?.slug === slug &&
+						typeof candidate.size === 'string'
+				)
+			: undefined;
+		if ( preset ) {
+			return preset.size;
+		}
+	}
+	return `var(--wp--preset--dimension--${ slug
+		.replace( /([a-z])([A-Z0-9])/g, '$1-$2' )
+		.toLowerCase() })`;
+};
+
+// A Row child set to Fill or Fixed gets its width from the Row.
+const isSizedByParentLayout = ( selfStretch?: string ) =>
+	selfStretch === 'fill' ||
+	selfStretch === 'fixed' ||
+	selfStretch === 'fixedNoShrink';
+
 // Used to calculate border radius adjustment to avoid "fat" corners when
 // button is placed inside wrapper.
 const DEFAULT_INNER_PADDING = '4px';
@@ -216,10 +265,11 @@ export default function SearchEdit( {
 	// editor and the front end agree: a non-string, and the '0' the Width
 	// control's "None" step writes.
 	const rawWidth = style?.dimensions?.width;
-	const widthStyle =
-		typeof rawWidth === 'string' && rawWidth && '0' !== rawWidth
-			? ( dimensionsProps.style?.width as string | undefined )
-			: undefined;
+	const hasWidth =
+		typeof rawWidth === 'string' && rawWidth && '0' !== rawWidth;
+	const widthStyle = hasWidth
+		? ( dimensionsProps.style?.width as string | undefined )
+		: undefined;
 
 	// The handles sit in an overlay rather than on the wrapper. re-resizable
 	// always writes a width to its own element, so anything it renders in the
@@ -267,9 +317,10 @@ export default function SearchEdit( {
 			},
 		} );
 	};
-	const [ fluidTypographySettings, layout ] = useSettings(
+	const [ fluidTypographySettings, layout, dimensionSizes ] = useSettings(
 		'typography.fluid',
-		'layout'
+		'layout',
+		'dimensions.dimensionSizes'
 	);
 	const typographyProps = useTypographyProps( attributes, {
 		typography: {
@@ -633,13 +684,32 @@ export default function SearchEdit( {
 		return styles;
 	};
 
+	const width = temporaryWidth ?? widthStyle;
+	// A floated block or a flex item, such as a Row item, can't resolve a
+	// percentage set on the inner wrapper, so for the block's own percentage
+	// width it is sized from its parent instead; see style.scss. Every other
+	// width, and a width from Global Styles or a section style, renders as
+	// before. A Row child set to Fill or Fixed gets its size from the Row.
+	// Mirrors `styles_for_block_core_search()`.
+	const blockWidth = isSizedByParentLayout( style?.layout?.selfStretch )
+		? undefined
+		: resolveDimensionPreset(
+				temporaryWidth ?? ( hasWidth ? rawWidth : undefined ),
+				dimensionSizes
+			);
+	const isPercentage = !! blockWidth?.includes( '%' );
+
 	const blockProps = useBlockProps( {
-		className: getBlockClassNames(),
+		className: clsx(
+			getBlockClassNames(),
+			isPercentage && 'wp-block-search__percentage-width'
+		),
 		style: {
 			...typographyProps.style,
 			// Input opts out of text decoration.
 			textDecoration: undefined,
-		},
+			'--wp--block-search--width': isPercentage ? blockWidth : undefined,
+		} as React.CSSProperties,
 	} );
 
 	const labelClassnames = clsx(
@@ -682,7 +752,9 @@ export default function SearchEdit( {
 					style={ {
 						...getWrapperStyles(),
 						...dimensionsProps.style,
-						width: temporaryWidth ?? widthStyle,
+						width: isPercentage
+							? `var(--wp--block-search--inner-width, ${ width })`
+							: width,
 					} }
 				>
 					{ isSelected && wrapperBox && (
