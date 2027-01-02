@@ -724,6 +724,7 @@ function RichTextWrapper(
 						onSplit,
 						__unstableEmbedURLOnPaste,
 						pastePlainText,
+						preserveWhiteSpace,
 						onMerge,
 						onRemove,
 						disableLineBreaks,

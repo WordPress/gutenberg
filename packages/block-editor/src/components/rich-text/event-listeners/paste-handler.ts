@@ -23,6 +23,60 @@ const { subscribeDelegatedListener } = unlock( composePrivateApis );
 const { ownsSelection } = unlock( richTextPrivateApis );
 
 /**
+ * Keep the clipboard's spacing even when filtering the HTML collapses
+ * indentation or turns paragraph boundaries into single line breaks.
+ *
+ * @param text Plain text from the clipboard.
+ * @param html Clipboard HTML, before filtering.
+ * @return Rich text with the original spacing.
+ */
+function createPreformattedValue( text: string, html: string ) {
+	const plain = create( { text } );
+	if ( ! html ) {
+		return plain;
+	}
+
+	const content = pasteHandler( {
+		HTML: html,
+		mode: 'INLINE',
+		tagName: 'pre',
+	} );
+	if ( typeof content !== 'string' ) {
+		return plain;
+	}
+	const rich = create( { html: content } );
+	if ( rich.text === text ) {
+		return rich;
+	}
+
+	// Only transfer formats if the two clipboard representations agree
+	// on every non-whitespace character.
+	if ( rich.text.replace( /\s/g, '' ) !== text.replace( /\s/g, '' ) ) {
+		return plain;
+	}
+
+	let offset = 0;
+	for ( let i = 0; i < text.length; i++ ) {
+		const isSpace = /\s/.test( text[ i ] );
+		if ( ! isSpace ) {
+			while ( /\s/.test( rich.text[ offset ] ) ) {
+				offset++;
+			}
+		}
+		if (
+			rich.formats[ offset ] &&
+			( ! isSpace || /\s/.test( rich.text[ offset ] ) )
+		) {
+			plain.formats[ i ] = rich.formats[ offset ];
+		}
+		if ( ! isSpace ) {
+			offset++;
+		}
+	}
+	return plain;
+}
+
+/**
  * Creates the paste listener of a field, which also inserts text dropped on
  * it.
  *
@@ -59,6 +113,7 @@ export function createPasteListener(
 			onReplace,
 			__unstableEmbedURLOnPaste,
 			pastePlainText,
+			preserveWhiteSpace,
 			registry,
 		} = pasteProps;
 
@@ -152,8 +207,13 @@ export function createPasteListener(
 			return;
 		}
 
-		if ( pastePlainText ) {
-			const valueToInsert = create( { text: plainText } );
+		if (
+			pastePlainText ||
+			( tagName === 'pre' && preserveWhiteSpace && plainText )
+		) {
+			const valueToInsert = pastePlainText
+				? create( { text: plainText } )
+				: createPreformattedValue( plainText, html );
 			addActiveFormats( valueToInsert, getActiveFormats( value ) );
 			onChange( insert( value, valueToInsert ) );
 			return;

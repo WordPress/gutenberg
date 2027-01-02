@@ -33,7 +33,6 @@ export default function VerseEdit( props: VerseEditProps ) {
 			onRemove={ onRemove }
 			onMerge={ mergeBlocks }
 			{ ...blockProps }
-			__unstablePastePlainText
 			__unstableOnSplitAtDoubleLineEnd={
 				insertBlocksAfter
 					? () =>
