@@ -82,6 +82,11 @@
 			"via": "packages/media-editor/src/lock-unlock.ts"
 		},
 		{
+			"comment": "Depends on @wordpress/upload-media, whose store registers its private actions and selectors through its lock-unlock. Remove when upload-media no longer needs private APIs.",
+			"package": "media-editor",
+			"via": "packages/upload-media/src/lock-unlock.ts"
+		},
+		{
 			"comment": "Depends on @wordpress/core-data, whose internals unlock private APIs across api-fetch, blocks, block-editor, and global-styles-engine. Remove when the core-data dependency is dropped or those internals stop using private APIs.",
 			"package": "media-fields",
 			"via": "packages/core-data/src/index.ts"

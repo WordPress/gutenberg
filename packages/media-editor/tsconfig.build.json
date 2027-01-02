@@ -24,6 +24,7 @@
 		{ "path": "../private-apis/tsconfig.build.json" },
 		{ "path": "../react-inert-value/tsconfig.build.json" },
 		{ "path": "../ui/tsconfig.build.json" },
+		{ "path": "../upload-media/tsconfig.build.json" },
 		{ "path": "../warning/tsconfig.build.json" }
 	]
 }
