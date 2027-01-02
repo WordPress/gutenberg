@@ -1,6 +1,8 @@
 @use "@wordpress/base-styles/variables" as *;
 
 .components-panel__header.edit-widgets-sidebar__panel-tabs {
+	// Let the tabs set the height, including any space a horizontal scrollbar takes up.
+	height: auto;
 	padding-left: 0;
 }
 

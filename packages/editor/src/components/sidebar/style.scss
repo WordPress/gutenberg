@@ -3,6 +3,8 @@
 @use "@wordpress/base-styles/variables" as *;
 
 .components-panel__header.editor-sidebar__panel-tabs {
+	// Let the tabs set the height, including any space a horizontal scrollbar takes up.
+	height: auto;
 	padding-left: 0;
 	padding-right: $grid-unit-10;
 
