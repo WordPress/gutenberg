@@ -7,7 +7,7 @@ import {
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import type { Field, Form } from '@wordpress/dataviews';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
@@ -149,7 +149,7 @@ export default function GuidelineAccordionForm( {
 						onClick={ handleClearClick }
 						__next40pxDefaultSize
 					>
-						{ __( 'Clear' ) }
+						{ _x( 'Clear', 'verb' ) }
 					</WCButton>
 					<WCButton
 						variant="primary"
@@ -173,7 +173,7 @@ export default function GuidelineAccordionForm( {
 				__experimentalHideHeader={ false }
 				onConfirm={ handleClearConfirm }
 				onCancel={ () => setShowClearConfirmation( false ) }
-				confirmButtonText={ __( 'Clear' ) }
+				confirmButtonText={ _x( 'Clear', 'verb' ) }
 				isBusy={ loading }
 				size="small"
 			>

@@ -25,6 +25,7 @@
 ### Internal
 
 -   Remove unused internal re-exports, types, props and refs ([#88772](https://github.com/WordPress/gutenberg/pull/88772)).
+-   `GradientPicker`, `DuotonePicker`, `ColorPalette`: Add the `verb` context to the "Clear" button label ([#89225](https://github.com/WordPress/gutenberg/pull/89225)).
 
 ## 45.2.0 (2026-12-16)
 

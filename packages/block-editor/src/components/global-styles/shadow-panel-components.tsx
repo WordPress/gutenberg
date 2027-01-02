@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import {
 	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
@@ -68,7 +68,7 @@ export function ShadowPopoverContainer( {
 						disabled={ ! shadow }
 						accessibleWhenDisabled
 					>
-						{ __( 'Clear' ) }
+						{ _x( 'Clear', 'verb' ) }
 					</WCButton>
 				</div>
 			</VStack>

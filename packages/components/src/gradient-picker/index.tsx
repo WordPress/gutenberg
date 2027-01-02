@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { useInstanceId } from '@wordpress/compose';
 import { useCallback, useMemo } from '@wordpress/element';
 import CircularOptionPicker, {
@@ -271,7 +271,7 @@ export function GradientPicker( {
 								accessibleWhenDisabled
 								disabled={ ! value }
 							>
-								{ __( 'Clear' ) }
+								{ _x( 'Clear', 'verb' ) }
 							</CircularOptionPicker.ButtonAction>
 						)
 					}

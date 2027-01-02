@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import { Button as WCButton, Composite, Dropdown } from '@wordpress/components';
 import { SelectControl, Stack, Text } from '@wordpress/ui';
 import { useRef, useMemo } from '@wordpress/element';
@@ -205,7 +205,7 @@ function TextShadowControl( { textShadow, onChange }: TextShadowProps ) {
 					disabled={ ! textShadow }
 					accessibleWhenDisabled
 				>
-					{ __( 'Clear' ) }
+					{ _x( 'Clear', 'verb' ) }
 				</WCButton>
 			</Stack>
 		</Stack>
