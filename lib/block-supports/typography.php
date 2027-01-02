@@ -360,13 +360,6 @@ function gutenberg_get_typography_value_and_unit( $raw_value, $options = array()
 		'acceptable_units' => array( 'rem', 'px', 'em' ),
 	);
 
-	/**
-	 * @var array{
-	 *     coerce_to: string,
-	 *     root_size_value: positive-int,
-	 *     acceptable_units: non-empty-array<non-empty-string>,
-	 * } $options
-	 */
 	$options = wp_parse_args( $options, $defaults );
 
 	// Bails out if the raw value can't be parsed.
