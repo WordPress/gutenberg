@@ -1,7 +1,6 @@
-import { useSelect } from '@wordpress/data';
 import { _x } from '@wordpress/i18n';
 import { count as wordCount } from '@wordpress/wordcount';
-import { store as editorStore } from '../../store';
+import usePostContentForStats from '../../hooks/use-post-content-for-stats';
 
 /**
  * Renders the word count of the post content.
@@ -9,11 +8,7 @@ import { store as editorStore } from '../../store';
  * @return The rendered WordCount component.
  */
 export default function WordCount() {
-	const content = useSelect(
-		( select ) =>
-			select( editorStore ).getEditedPostAttribute( 'content' ) as string,
-		[]
-	);
+	const content = usePostContentForStats();
 
 	/*
 	 * translators: If your word count is based on single characters (e.g. East Asian characters),
