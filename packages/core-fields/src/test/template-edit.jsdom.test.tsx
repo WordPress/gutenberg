@@ -44,6 +44,15 @@ function createTestRegistry( { isBlockTheme }: { isBlockTheme: boolean } ) {
 	return registry;
 }
 
+// The select opens and picks on pointer events, as a user's click fires them.
+function click( element: HTMLElement ) {
+	fireEvent.pointerDown( element, { pointerType: 'mouse' } );
+	fireEvent.mouseDown( element );
+	fireEvent.pointerUp( element, { pointerType: 'mouse' } );
+	fireEvent.mouseUp( element );
+	fireEvent.click( element );
+}
+
 describe( 'TemplateEdit', () => {
 	it( 'shows the default template of a block theme as the selected one', () => {
 		render(
@@ -94,6 +103,42 @@ describe( 'TemplateEdit', () => {
 		expect( select ).not.toHaveAttribute( 'data-placeholder' );
 	} );
 
+	it( 'lists the templates added with the theme_templates filters in a block theme', async () => {
+		render(
+			<RegistryProvider
+				value={ createTestRegistry( { isBlockTheme: true } ) }
+			>
+				<TemplateEdit
+					data={ {
+						id: 1,
+						type: 'post',
+						slug: 'hello',
+						template: 'filtered',
+						available_templates: {
+							'': 'Default template',
+							custom: 'Custom',
+							filtered: 'Filtered',
+						},
+					} }
+					field={ field }
+					onChange={ () => {} }
+				/>
+			</RegistryProvider>
+		);
+
+		const select = screen.getByRole( 'combobox', { name: 'Template' } );
+		expect( select ).toHaveTextContent( 'Filtered' );
+
+		click( select );
+		const options = await screen.findAllByRole( 'option' );
+		// The default template and the block templates are listed once.
+		expect( options.map( ( option ) => option.textContent ) ).toEqual( [
+			'Single Posts',
+			'Custom',
+			'Filtered',
+		] );
+	} );
+
 	it( "passes the edits of the field's setValue to onChange", async () => {
 		const setValue = vi.fn( field.setValue );
 		const onChange = vi.fn();
@@ -110,15 +155,6 @@ describe( 'TemplateEdit', () => {
 			</RegistryProvider>
 		);
 
-		// The select opens and picks on pointer events, as a user's click
-		// fires them.
-		const click = ( element: HTMLElement ) => {
-			fireEvent.pointerDown( element, { pointerType: 'mouse' } );
-			fireEvent.mouseDown( element );
-			fireEvent.pointerUp( element, { pointerType: 'mouse' } );
-			fireEvent.mouseUp( element );
-			fireEvent.click( element );
-		};
 		click( screen.getByRole( 'combobox', { name: 'Template' } ) );
 		click( await screen.findByRole( 'option', { name: 'Custom' } ) );
 		await waitFor( () =>

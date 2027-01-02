@@ -205,11 +205,10 @@ export default function DataFormPostSummary( {
 				isEditorPanelRemoved,
 				getEditorSettings,
 			} = select( editorStore );
-			const _availableTemplates = select(
-				coreDataStore
-			).getCurrentTheme()?.is_block_theme
-				? null
-				: ( getEditorSettings().availableTemplates ?? null );
+			// Block themes need them too, for the templates added with the
+			// `theme_templates` filters, which have no block template.
+			const _availableTemplates =
+				getEditorSettings().availableTemplates ?? null;
 			return {
 				postType: getCurrentPostType(),
 				postId: getCurrentPostId(),

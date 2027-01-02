@@ -61,7 +61,15 @@ function BlockThemeTemplateView( { item, field }: TemplateViewProps ) {
 		[ postType, templateSlug ]
 	);
 
-	return <>{ templateLabel ?? defaultTemplateLabel }</>;
+	// Templates added with the `theme_templates` filters have no block
+	// template, so their title is only in the available templates.
+	const filteredTemplateLabel = templateSlug
+		? item?.available_templates?.[ templateSlug ]
+		: undefined;
+
+	return (
+		<>{ templateLabel ?? filteredTemplateLabel ?? defaultTemplateLabel }</>
+	);
 }
 
 export default function TemplateView( { item, field }: TemplateViewProps ) {

@@ -107,16 +107,33 @@ function BlockThemeTemplateEdit( {
 		slug
 	);
 	const value = field.getValue( { item: data } );
-	const items = useMemo(
-		() => [
+	const availableTemplates = data?.available_templates;
+	const items = useMemo( () => {
+		const templateSlugs = new Set(
+			templates.map( ( template ) => template.slug )
+		);
+		// Templates added with the `theme_templates` filters have no block
+		// template, so they are only in the available templates. Skip the
+		// default template, which has its own item, and the block templates,
+		// which are listed already.
+		const filteredTemplateItems = Object.entries( availableTemplates ?? {} )
+			.filter(
+				( [ templateSlug ] ) =>
+					!! templateSlug && ! templateSlugs.has( templateSlug )
+			)
+			.map( ( [ templateSlug, title ] ) => ( {
+				label: title,
+				value: templateSlug,
+			} ) );
+		return [
 			{ label: defaultTemplateLabel, value: DEFAULT_TEMPLATE_VALUE },
 			...templates.map( ( template ) => ( {
 				label: getItemTitle( template ),
 				value: template.slug,
 			} ) ),
-		],
-		[ templates, defaultTemplateLabel ]
-	);
+			...filteredTemplateItems,
+		];
+	}, [ templates, availableTemplates, defaultTemplateLabel ] );
 	return (
 		<SelectControl
 			label={ __( 'Template' ) }
