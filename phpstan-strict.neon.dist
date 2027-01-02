@@ -27,6 +27,11 @@ parameters:
 	# cover. https://phpstan.org/config-reference#reportpossiblynonexistentconstantarrayoffset
 	reportPossiblyNonexistentConstantArrayOffset: true
 
+	# Report a condition that is always true even when it is the last one in an if/elseif chain or a match, which is
+	# otherwise exempt, since it could be replaced with an else or a default arm.
+	# https://phpstan.org/config-reference#reportalwaystrueinlastcondition
+	reportAlwaysTrueInLastCondition: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
