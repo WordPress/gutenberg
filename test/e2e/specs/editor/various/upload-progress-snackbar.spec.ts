@@ -1,4 +1,13 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		__uploadNotices: { id: string; content: string }[];
+		__clientSideMediaProcessing?: boolean;
+	}
+}
 
 /**
  * Selects an OpenEXR file with no mime type on a file input.
@@ -20,10 +29,10 @@ const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
  * The bytes are the OpenEXR magic number, so anything that sniffs content sees
  * a plausible file rather than a truncated one.
  *
- * @param {Object} fileInput Locator for the file input.
+ * @param fileInput Locator for the file input.
  */
-async function selectUnsupportedFile( fileInput ) {
-	await fileInput.evaluate( ( input ) => {
+async function selectUnsupportedFile( fileInput: Locator ) {
+	await fileInput.evaluate( ( input: HTMLInputElement ) => {
 		const file = new File(
 			[ new Uint8Array( [ 0x76, 0x2f, 0x31, 0x01 ] ) ],
 			'openEXR.exr',
@@ -40,10 +49,13 @@ async function selectUnsupportedFile( fileInput ) {
  * Uploads a file the server rejects and asserts the editor never claims the
  * upload completed (regression: gutenberg#81708, gutenberg#81132).
  *
- * @param {Object} editor Editor utils.
- * @param {Object} page   Playwright page.
+ * @param editor Editor utils.
+ * @param page   Playwright page.
  */
-async function expectNoCompletionForRejectedUpload( editor, page ) {
+async function expectNoCompletionForRejectedUpload(
+	editor: Editor,
+	page: Page
+) {
 	await editor.insertBlock( { name: 'core/image' } );
 
 	/*
@@ -92,7 +104,10 @@ async function expectNoCompletionForRejectedUpload( editor, page ) {
 			! window.wp.data
 				.select( 'core/notices' )
 				.getNotices()
-				.some( ( notice ) => notice.id === 'upload-progress' ),
+				.some(
+					( notice: { id: string } ) =>
+						notice.id === 'upload-progress'
+				),
 		undefined,
 		{ timeout: 30_000 }
 	);

@@ -1,7 +1,5 @@
-const {
-	test: base,
-	expect,
-} = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Request } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const AUTOSAVE_FAILED = 'Auto-save failed. You can also save manually.';
 
@@ -17,19 +15,32 @@ const UPDATING_FAILED_OFFLINE =
 const SAVING_FAILED =
 	'Saving failed. Keep this page open and try saving again.';
 
-const withDetails = ( details ) => ( { content: AUTOSAVE_FAILED, details } );
+const withDetails = ( details: unknown ) => ( {
+	content: AUTOSAVE_FAILED,
+	details,
+} );
 
-const isAutosaveRequest = ( request ) =>
+const isAutosaveRequest = ( request: Request ) =>
 	request.method() === 'POST' &&
 	decodeURIComponent( request.url() ).includes( '/autosaves' );
 
-const isPostRequest = ( url ) =>
+const isPostRequest = ( url: URL ) =>
 	/\/wp\/v2\/posts\/\d+/.test( decodeURIComponent( url.href ) );
 
-const isNonceRefresh = ( url ) =>
+const isNonceRefresh = ( url: URL ) =>
 	url.searchParams.get( 'action' ) === 'rest-nonce';
 
-const test = base.extend( {
+interface AutosaveFailure {
+	fail: ( failure: string ) => Promise< void >;
+	stopFailing: () => Promise< void >;
+	edit: () => Promise< string >;
+	autosave: () => Promise< string >;
+	getNotices: () => Promise<
+		( string | { content: string; details: string } )[]
+	>;
+}
+
+const test = base.extend< { autosaveFailure: AutosaveFailure } >( {
 	autosaveFailure: async ( { page, context, editor }, use ) => {
 		await use( {
 			async fail( failure ) {
@@ -65,8 +76,14 @@ const test = base.extend( {
 					window.wp.data
 						.select( 'core/notices' )
 						.getNotices()
-						.map( ( { content, details } ) =>
-							details ? { content, details } : content
+						.map(
+							( {
+								content,
+								details,
+							}: {
+								content: string;
+								details?: string;
+							} ) => ( details ? { content, details } : content )
 						)
 				);
 			},
@@ -197,7 +214,7 @@ test.describe( 'Autosave failure notice', () => {
 		],
 		// TODO: Report the failure; the autosave fails without a notice.
 		[ 'response body of 0', 'zero', null ],
-	] ) {
+	] as const ) {
 		test( title, async ( { autosaveFailure } ) => {
 			await autosaveFailure.fail( failure );
 			await autosaveFailure.autosave();
@@ -224,7 +241,7 @@ test.describe( 'Autosave failure notice', () => {
 		],
 		// TODO: Show the thrown string.
 		[ 'plugin hook throwing a string', false, AUTOSAVE_FAILED ],
-	] ) {
+	] as const ) {
 		test( title, async ( { autosaveFailure, page } ) => {
 			await page.evaluate( ( error ) => {
 				window.wp.hooks.addAction(
@@ -311,7 +328,7 @@ test.describe( 'Autosave failure notice', () => {
 		],
 		[ 'manual save', {}, SAVING_FAILED, 'POST', isPostRequest ],
 		[ 'nonce refresh', {}, SAVING_FAILED, 'GET', isNonceRefresh ],
-	] ) {
+	] as const ) {
 		test( `${ title } without a response times out, and the post can be saved again`, async ( {
 			autosaveFailure,
 			page,
@@ -362,7 +379,7 @@ test.describe( 'Autosave failure notice', () => {
 		autosaveFailure,
 		page,
 	} ) => {
-		const statuses = [];
+		const statuses: number[] = [];
 		page.on( 'response', ( response ) => {
 			if ( isAutosaveRequest( response.request() ) ) {
 				statuses.push( response.status() );
@@ -524,7 +541,7 @@ test.describe( 'Autosave failure notice', () => {
 				[ UPDATING_FAILED_OFFLINE ],
 				[ 'Post updated.' ],
 			],
-		] ) {
+		] as const ) {
 			test( `failed manual save notice is cleared once nothing is left to save (${ status })`, async ( {
 				admin,
 				autosaveFailure,

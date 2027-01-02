@@ -1,8 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Registered sources', () => {
-	let imagePlaceholderSrc;
-	let testingImgSrc;
+	let imagePlaceholderSrc: string;
+	let testingImgSrc: string;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activatePlugin( 'gutenberg-test-block-bindings' );
@@ -325,6 +327,10 @@ test.describe( 'Registered sources', () => {
 			source,
 			editor,
 			page,
+		}: {
+			source: string;
+			editor: Editor;
+			page: Page;
 		} ) {
 			await editor.insertBlock( {
 				name: 'core/paragraph',

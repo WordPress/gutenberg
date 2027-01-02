@@ -2919,21 +2919,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/autosave-failure-notice.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/big-image-size-threshold.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/block-bindings/custom-sources.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/block-notes-floating.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2964,11 +2949,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/cross-origin-isolation.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/draggable-blocks.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2984,11 +2964,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/gif-to-video.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/inserting-blocks.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3000,11 +2975,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/multi-block-selection.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/navigable-toolbar.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3049,17 +3019,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/taxonomies.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/toolbar-roving-tabindex.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/upload-progress-snackbar.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}

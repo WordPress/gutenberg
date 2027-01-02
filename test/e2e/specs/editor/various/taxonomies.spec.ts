@@ -1,19 +1,16 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page, Route } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 function generateRandomNumber() {
 	return Math.round( 1 + Math.random() * ( Number.MAX_SAFE_INTEGER - 1 ) );
 }
 
 function defer() {
-	let resolve;
-	const deferred = new Promise( ( res ) => {
-		resolve = res;
-	} );
-	deferred.resolve = resolve;
-	return deferred;
+	const { promise, resolve } = Promise.withResolvers< void >();
+	return Object.assign( promise, { resolve } );
 }
 
-async function openTaxonomyPanel( page, name ) {
+async function openTaxonomyPanel( page: Page, name: string ) {
 	await test.step( `open the ${ name } panel`, async () => {
 		const panelToggle = page.getByRole( 'button', { name } );
 
@@ -27,7 +24,7 @@ async function openTaxonomyPanel( page, name ) {
 
 // Selected tags are chips. The remove button is named Remove and described by
 // the tag.
-function getTagChip( page, name ) {
+function getTagChip( page: Page, name: string ) {
 	return page.getByRole( 'button', {
 		name: 'Remove',
 		description: name,
@@ -35,19 +32,22 @@ function getTagChip( page, name ) {
 	} );
 }
 
-async function createTag( page, name ) {
+async function createTag( page: Page, name: string ) {
 	await page.getByRole( 'combobox', { name: 'Add tag' } ).fill( name );
 	await page.getByRole( 'option', { name: `Create: ${ name }` } ).click();
 }
 
-function getAssignedTags( page ) {
+function getAssignedTags( page: Page ) {
 	return page.evaluate( () =>
 		window.wp.data.select( 'core/editor' ).getEditedPostAttribute( 'tags' )
 	);
 }
 
 // Lets other tag requests through, so the handler only deals with creates.
-async function routeTagCreateRequests( page, handler ) {
+async function routeTagCreateRequests(
+	page: Page,
+	handler: ( route: Route ) => Promise< void >
+) {
 	await page.route( '**/wp/v2/tags**', async ( route ) => {
 		if ( route.request().method() !== 'POST' ) {
 			await route.continue();
@@ -58,7 +58,7 @@ async function routeTagCreateRequests( page, handler ) {
 	} );
 }
 
-async function failRequest( route ) {
+async function failRequest( route: Route ) {
 	await route.fulfill( {
 		status: 500,
 		contentType: 'application/json',

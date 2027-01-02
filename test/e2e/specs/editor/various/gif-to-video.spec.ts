@@ -1,12 +1,9 @@
-const path = require( 'path' );
-const fs = require( 'fs/promises' );
-const os = require( 'os' );
-const { randomUUID } = require( 'crypto' );
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-
-/**
- * @typedef {import('@playwright/test').Page} Page
- */
+import path from 'path';
+import fs from 'fs/promises';
+import os from 'os';
+import { randomUUID } from 'crypto';
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
 const ASSETS_DIR = path.join( __dirname, '..', '..', '..', 'assets' );
 
@@ -33,7 +30,29 @@ const ANIMATED_GIF_FIXTURE = '599x441_e2e_test_image_animated.gif';
  */
 const LONG_ANIMATED_GIF_FIXTURE = '100x100_e2e_test_image_animated_long.gif';
 
-test.use( {
+interface Block {
+	name: string;
+	attributes: Record< string, unknown >;
+}
+
+interface AnimatedGifMedia {
+	mime_type: string;
+	source_url: string;
+	media_details: {
+		width: number;
+		height: number;
+		animated_video?: string;
+		animated_video_poster?: string;
+	};
+}
+
+declare global {
+	interface Window {
+		__clientSideMediaProcessing?: boolean;
+	}
+}
+
+const test = base.extend< { gifToVideoUtils: GifToVideoUtils } >( {
 	gifToVideoUtils: async ( { page }, use ) => {
 		await use( new GifToVideoUtils( { page } ) );
 	},
@@ -43,8 +62,9 @@ test.use( {
  * Shared utilities for the GIF-to-video e2e tests.
  */
 class GifToVideoUtils {
-	constructor( { page } ) {
-		/** @type {Page} */
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 	}
 
@@ -52,11 +72,11 @@ class GifToVideoUtils {
 	 * Upload a file to the given input element.
 	 * Copies the asset to a unique temp file to avoid cross-test collisions.
 	 *
-	 * @param {import('@playwright/test').Locator} inputElement File input locator.
-	 * @param {string}                             fileName     File name in the assets directory.
-	 * @return {Promise<string>} Unique file name (without extension).
+	 * @param inputElement File input locator.
+	 * @param fileName     File name in the assets directory.
+	 * @return Unique file name (without extension).
 	 */
-	async upload( inputElement, fileName ) {
+	async upload( inputElement: Locator, fileName: string ) {
 		const tmpDirectory = await fs.mkdtemp(
 			path.join( os.tmpdir(), 'gutenberg-test-gif-' )
 		);
@@ -71,7 +91,7 @@ class GifToVideoUtils {
 	/**
 	 * Wait for the upload-media store queue to drain.
 	 *
-	 * @param {number} timeout Timeout in milliseconds.
+	 * @param timeout Timeout in milliseconds.
 	 */
 	async waitForUploadQueueEmpty( timeout = 120000 ) {
 		await this.page.waitForFunction(
@@ -92,10 +112,10 @@ class GifToVideoUtils {
 	 * matches synchronously against this record, so the "Video" entry only
 	 * appears in the block switcher once it has resolved.
 	 *
-	 * @param {number} attachmentId Attachment ID.
-	 * @param {number} timeout      Timeout in milliseconds.
+	 * @param attachmentId Attachment ID.
+	 * @param timeout      Timeout in milliseconds.
 	 */
-	async waitForCompanionRecord( attachmentId, timeout = 30000 ) {
+	async waitForCompanionRecord( attachmentId: number, timeout = 30000 ) {
 		await this.page.waitForFunction(
 			( id ) =>
 				!! window.wp.data
@@ -116,9 +136,11 @@ class GifToVideoUtils {
 	 *   - ImageDecoder (for GIF frame extraction), and
 	 *   - VideoEncoder (WebCodecs encode).
 	 *
-	 * @param {import('@playwright/test').TestInfo} testInstance The test object.
+	 * @param testInstance The test object.
 	 */
-	async skipIfGifConversionInactive( testInstance ) {
+	async skipIfGifConversionInactive(
+		testInstance: Pick< typeof base, 'skip' >
+	) {
 		// This guard is intentionally conservative: it skips the test when any
 		// required capability is absent. The crossOriginIsolated check is not a
 		// runtime capability differentiator - client-side media already requires
@@ -196,17 +218,19 @@ test.describe( 'Video conversion: animated GIF to video', () => {
 			window.wp.data
 				.select( 'core/block-editor' )
 				.getBlocks()
-				.map( ( block ) => ( {
+				.map( ( block: Block ) => ( {
 					name: block.name,
 					attributes: block.attributes,
 				} ) )
 		);
 		expect(
-			blocksAfterUpload.some( ( block ) => block.name === 'core/video' )
+			blocksAfterUpload.some(
+				( block: Block ) => block.name === 'core/video'
+			)
 		).toBe( false );
 
 		const uploadedImage = blocksAfterUpload.find(
-			( block ) => block.name === 'core/image'
+			( block: Block ) => block.name === 'core/image'
 		);
 		expect( uploadedImage.attributes.url ).toMatch( /\.gif(\?.*)?$/i );
 
@@ -217,7 +241,7 @@ test.describe( 'Video conversion: animated GIF to video', () => {
 
 		// The companion is recorded in the attachment metadata slightly after
 		// the upload queue drains, so poll for it rather than asserting once.
-		let media;
+		let media!: AnimatedGifMedia;
 		await expect
 			.poll(
 				async () => {
@@ -255,14 +279,14 @@ test.describe( 'Video conversion: animated GIF to video', () => {
 			window.wp.data
 				.select( 'core/block-editor' )
 				.getBlocks()
-				.some( ( block ) => block.name === 'core/video' )
+				.some( ( block: Block ) => block.name === 'core/video' )
 		);
 
 		const videoBlock = await page.evaluate( () =>
 			window.wp.data
 				.select( 'core/block-editor' )
 				.getBlocks()
-				.find( ( block ) => block.name === 'core/video' )
+				.find( ( block: Block ) => block.name === 'core/video' )
 		);
 
 		// It is the GIF variation: a muted, looping, autoplaying, inline
@@ -314,14 +338,14 @@ test.describe( 'Video conversion: animated GIF to video', () => {
 			window.wp.data
 				.select( 'core/block-editor' )
 				.getBlocks()
-				.every( ( block ) => block.name !== 'core/video' )
+				.every( ( block: Block ) => block.name !== 'core/video' )
 		);
 
 		const restoredImage = await page.evaluate( () =>
 			window.wp.data
 				.select( 'core/block-editor' )
 				.getBlocks()
-				.find( ( block ) => block.name === 'core/image' )
+				.find( ( block: Block ) => block.name === 'core/image' )
 		);
 		expect( restoredImage.attributes.id ).toBe( attachmentId );
 		expect( restoredImage.attributes.url ).toMatch( /\.gif(\?.*)?$/i );
@@ -368,7 +392,7 @@ test.describe( 'Video conversion: animated GIF to video', () => {
 			window.wp.data
 				.select( 'core/block-editor' )
 				.getBlocks()
-				.find( ( block ) => block.name === 'core/image' )
+				.find( ( block: Block ) => block.name === 'core/image' )
 		);
 		expect( uploadedImage.attributes.url ).toMatch( /\.gif(\?.*)?$/i );
 
@@ -377,7 +401,7 @@ test.describe( 'Video conversion: animated GIF to video', () => {
 
 		// Both companions are recorded in the attachment metadata: the
 		// converted video and its static poster.
-		let media;
+		let media!: AnimatedGifMedia;
 		await expect
 			.poll(
 				async () => {
@@ -400,7 +424,7 @@ test.describe( 'Video conversion: animated GIF to video', () => {
 		const posterUrl = new URL( media.source_url );
 		posterUrl.pathname = posterUrl.pathname.replace(
 			/[^/]+$/,
-			media.media_details.animated_video_poster
+			media.media_details.animated_video_poster!
 		);
 		const posterDimensions = await page.evaluate( async ( url ) => {
 			const blob = await ( await fetch( url ) ).blob();
