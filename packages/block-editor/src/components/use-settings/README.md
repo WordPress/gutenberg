@@ -21,7 +21,7 @@ import { useSettings } from '@wordpress/block-editor';
 const [ defaultColorPalette ] = useSettings( 'color.palette.default' );
 ```
 
-Refer [here](https://github.com/WordPress/gutenberg/blob/HEAD/docs/how-to-guides/curating-the-editor-experience.md?plain=1#L330) in order to understand how the filter mentioned above `blockEditor.useSetting.before` can be used.
+Refer [here](https://github.com/WordPress/gutenberg/blob/HEAD/docs/how-to-guides/curating-the-editor-experience/filters-and-hooks.md#client-side-editor-filters) in order to understand how the filter mentioned above `blockEditor.useSetting.before` can be used.
 
 ### Props
 

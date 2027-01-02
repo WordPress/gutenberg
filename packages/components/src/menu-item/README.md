@@ -39,7 +39,7 @@ Element to render as child of button.
 -   Type: `boolean`
 -   Required: No
 
-Refer to documentation for [Button's `disabled` prop](/packages/components/src/button/README.md#disabled-boolean).
+Refer to documentation for [Button's `disabled` prop](/packages/components/src/button/README.md#disabled).
 
 ### `info`
 
@@ -53,7 +53,7 @@ Text to use as description for button text.
 -   Type: `string`
 -   Required: No
 
-Refer to documentation for [Button's `icon` prop](/packages/components/src/icon-button/README.md#icon).
+Refer to documentation for [Button's `icon` prop](/packages/components/src/button/README.md#icon).
 
 ### `iconPosition`
 

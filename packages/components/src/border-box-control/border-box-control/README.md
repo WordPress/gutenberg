@@ -57,7 +57,7 @@ const MyBorderBoxControl = () => {
 ```
 
 If you're using this component outside the editor, you can
-[ensure `Tooltip` positioning](/packages/components/README.md#popovers-and-tooltips)
+[ensure `Tooltip` positioning](/packages/components/README.md#popovers)
 for the `BorderBoxControl`'s color and style options, by rendering your
 `BorderBoxControl` with a `Popover.Slot` further up the element tree and within
 a `SlotFillProvider` overall.

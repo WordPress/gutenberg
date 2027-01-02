@@ -63,7 +63,7 @@ Renders with a light gray background color.
 
 ### `justify`: `CSSProperties[ 'justifyContent' ]`
 
-See the documentation for the `justify` prop for the [`Flex` component](/packages/components/src/flex/flex/README.md#justify)
+See the documentation for the `justify` prop for the [`Flex` component](/packages/components/src/flex/flex/README.md#justify-csspropertiesjustifycontent)
 
 ### `size`: `string | object`
 

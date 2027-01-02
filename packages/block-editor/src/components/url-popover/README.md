@@ -181,7 +181,7 @@ The component accepts the following props. Any other props are passed through to
 ### value
 
 This property should be set to the attribute (or component state) property used to store the URL.
-This property is directly passed to `URLInput` component ([refer to its documentation](/packages/components/src/url-input/README.md)) to read additional details.
+This property is directly passed to `URLInput` component ([refer to its documentation](/packages/block-editor/src/components/url-input/README.md)) to read additional details.
 
 -   Type: `String`
 -   Required: Yes
@@ -190,14 +190,14 @@ This property is directly passed to `URLInput` component ([refer to its document
 
 Called when the value changes. The second parameter is `null` unless the user selects a post from the suggestions dropdown.
 More
-This property is directly passed to component `URLInput` ([refer to its documentation](/packages/components/src/url-input/README.md)) to read additional details.
+This property is directly passed to component `URLInput` ([refer to its documentation](/packages/block-editor/src/components/url-input/README.md)) to read additional details.
 
 -   Type: `function`
 -   Required: Yes
 
 ### autocompleteRef
 
-Reference passed to the auto complete element of the ([URLInput component](/packages/components/src/url-input/README.md)).
+Reference passed to the auto complete element of the ([URLInput component](/packages/block-editor/src/components/url-input/README.md)).
 
 -   Type: `Object`
 -   Required: no

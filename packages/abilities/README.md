@@ -7,7 +7,7 @@ Client library for the WordPress Abilities API, providing a standardized way to 
 - [Installation](#installation)
 - [Usage](#usage)
 - [API Reference](#api-reference)
-- [Development and Testing](#development-and-testing)
+- [Contributing to this package](#contributing-to-this-package)
 
 ## Installation
 
