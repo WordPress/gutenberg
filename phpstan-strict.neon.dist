@@ -40,6 +40,10 @@ parameters:
 	# https://phpstan.org/config-reference#checkexplicitmixedmissingreturn
 	checkExplicitMixedMissingReturn: true
 
+	# Report a reference to a built-in PHP class whose name is not written in its declared case.
+	# https://phpstan.org/config-reference#checkinternalclasscasesensitivity
+	checkInternalClassCaseSensitivity: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
