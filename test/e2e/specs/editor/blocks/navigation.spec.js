@@ -3185,7 +3185,7 @@ test.describe( 'Navigation block submenu toggle styles', () => {
 			status: 'publish',
 			content:
 				'<!-- wp:navigation {"submenuVisibility":"click","overlayMenu":"never"} -->' +
-				'<!-- wp:navigation-submenu {"label":"About","url":"#"} -->' +
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
 				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
 				'<!-- /wp:navigation-submenu -->' +
 				'<!-- /wp:navigation -->',
