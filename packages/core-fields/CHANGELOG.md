@@ -28,3 +28,4 @@
 - Slug field: Link the permalink to the post URL, so the link no longer 404s for drafts ([#88472](https://github.com/WordPress/gutenberg/pull/88472)).
 - Discussion field: Save "Closed" as `closed`, so the setting stays closed on WordPress versions that register `open` as its default ([#88759](https://github.com/WordPress/gutenberg/pull/88759)).
 - Publish date label: Show the full date instead of "Today" or "Tomorrow" when the user's and site's UTC offsets differ on the scheduled date, and show the site's timezone abbreviation for that date ([#88780](https://github.com/WordPress/gutenberg/pull/88780)).
+- Featured image field: Give the thumbnail the alternative text of the image, or "Featured image for" and the title of the post when it has none, so screen readers can tell what the image is ([#89169](https://github.com/WordPress/gutenberg/pull/89169)).

@@ -1,7 +1,10 @@
+import type { ItemWithTitle } from '../../shared/title/get-item-title';
+
 /**
  * The media the REST API embeds for the featured image of a post.
  */
 interface FeaturedMedia {
+	alt_text?: string;
 	source_url?: string;
 	media_details?: {
 		sizes?: Record< string, { width?: number; source_url?: string } >;
@@ -11,7 +14,7 @@ interface FeaturedMedia {
 /**
  * The properties of a post the featured image field reads.
  */
-export interface PostWithFeaturedMedia {
+export interface PostWithFeaturedMedia extends ItemWithTitle {
 	id: number | string;
 	type: string;
 	featured_media?: number;
