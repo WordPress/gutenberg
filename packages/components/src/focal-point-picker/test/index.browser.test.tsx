@@ -22,6 +22,20 @@ const props: FocalPointPickerProps = {
 };
 
 describe( 'FocalPointPicker', () => {
+	describe( 'accessible name', () => {
+		it.each( [
+			[ 'no media', '' ],
+			[ 'an image', 'test-url' ],
+			[ 'a video', 'test-url.mp4' ],
+		] )( 'should name the draggable area with %s', async ( _, url ) => {
+			await render( <Picker { ...props } url={ url } /> );
+
+			expect( screen.getByRole( 'button' ) ).toHaveAccessibleName(
+				'Focal point'
+			);
+		} );
+	} );
+
 	describe( 'focus and blur', () => {
 		it( 'clicking the draggable area should focus it', async () => {
 			const user = userEvent;
