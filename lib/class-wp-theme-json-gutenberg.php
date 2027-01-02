@@ -1131,6 +1131,22 @@ class WP_Theme_JSON_Gutenberg {
 				}
 				$merged_data = array_replace_recursive( $top_level_data, $block_level_data );
 				if ( ! empty( $merged_data ) ) {
+					if ( WP_Theme_JSON_Sanitizer_Gutenberg::is_collecting() ) {
+						// The merge replaces a null variation, and _wp_array_set() replaces any parent that is not an array, so sanitize() never sees the bad value.
+						$node      = $new_theme_json['styles'];
+						$node_path = array( 'styles' );
+						foreach ( array( 'blocks', $block_type, 'variations', $variation_name ) as $key ) {
+							if ( ! array_key_exists( $key, $node ) ) {
+								break;
+							}
+							$node        = $node[ $key ];
+							$node_path[] = $key;
+							if ( ! is_array( $node ) ) {
+								WP_Theme_JSON_Sanitizer_Gutenberg::add_diagnostic( 'theme_json_expected_object', $node_path );
+								break;
+							}
+						}
+					}
 					_wp_array_set( $new_theme_json, array( 'styles', 'blocks', $block_type, 'variations', $variation_name ), $merged_data );
 				}
 			}
