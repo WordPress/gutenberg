@@ -198,6 +198,9 @@ parameters:
 		# Report a for or foreach loop that assigns to a variable which already exists.
 		overwriteVariablesWithLoop: true
 
+		# Report a constructor that does not call the constructor of its parent class.
+		requireParentConstructorCall: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
