@@ -62,6 +62,12 @@ test.describe( 'Widgets screen', () => {
 			name: 'Block Library',
 		} );
 
+		await expect( blockLibrary.getByRole( 'tablist' ) ).toHaveCount( 0 );
+		await expect( blockLibrary.getByRole( 'tabpanel' ) ).toHaveCount( 0 );
+		await expect(
+			blockLibrary.getByRole( 'searchbox', { name: 'Search' } )
+		).toBeFocused();
+
 		await expect(
 			blockLibrary.getByRole( 'heading', { level: 2 } ).nth( 0 ),
 			'Check that there are categorizations in the inserter (#26329)'

@@ -365,10 +365,10 @@ function InserterMenu(
 		setSelectedTab( value );
 	};
 
-	// With only the Blocks tab, the tab list is hidden.
+	// With only the Blocks panel, there is no tab list.
 	const hasSingleTab = ! hasPatternSource && ! hasMediaCategories;
 
-	// Focus first active tab, if any, or the search when the tabs are hidden.
+	// Focus the active tab, if any, or the search in a single panel.
 	const tabsRef = useRef< HTMLDivElement >( null );
 	useLayoutEffect( () => {
 		if ( ! tabsRef.current ) {

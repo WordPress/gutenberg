@@ -45,7 +45,7 @@ const { Tabs: WCTabs } = unlock( componentsPrivateApis );
  * @param props.tabs             Array of tab objects. Each tab should have: name (string), title (string),
  *                               panel (React.Node), and optionally panelRef (React.Ref).
  * @param props.closeButtonLabel Accessibility label for the close button.
- * @param ref                    Forward ref to the tabs list element.
+ * @param ref                    Forward ref to the tab list or the single-panel sidebar.
  * @return The tabbed sidebar component.
  */
 function TabbedSidebar(
@@ -59,6 +59,36 @@ function TabbedSidebar(
 	}: TabbedSidebarProps,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
+	const closeButton = (
+		<WCButton
+			className="block-editor-tabbed-sidebar__close-button"
+			icon={ closeSmall }
+			label={ closeButtonLabel }
+			onClick={ () => onClose() }
+			size="compact"
+		/>
+	);
+
+	// A single panel does not need tab navigation or tab semantics.
+	if ( tabs.length === 1 ) {
+		return (
+			<div className="block-editor-tabbed-sidebar" ref={ ref }>
+				<div className="block-editor-tabbed-sidebar__tablist-and-close-button">
+					{ closeButton }
+				</div>
+				{ tabs.map( ( tab ) => (
+					<div
+						key={ tab.name }
+						className="block-editor-tabbed-sidebar__tabpanel"
+						ref={ tab.panelRef }
+					>
+						{ tab.panel }
+					</div>
+				) ) }
+			</div>
+		);
+	}
+
 	return (
 		<div className="block-editor-tabbed-sidebar">
 			<WCTabs
@@ -68,13 +98,7 @@ function TabbedSidebar(
 				selectedTabId={ selectedTab }
 			>
 				<div className="block-editor-tabbed-sidebar__tablist-and-close-button">
-					<WCButton
-						className="block-editor-tabbed-sidebar__close-button"
-						icon={ closeSmall }
-						label={ closeButtonLabel }
-						onClick={ () => onClose() }
-						size="compact"
-					/>
+					{ closeButton }
 
 					<WCTabs.TabList
 						className="block-editor-tabbed-sidebar__tablist"
