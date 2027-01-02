@@ -23,6 +23,10 @@ parameters:
 	# https://phpstan.org/user-guide/rule-levels
 	level: 10
 
+	# Report reading an offset of an array shape with a key that may not be one of its keys, which the level does not
+	# cover. https://phpstan.org/config-reference#reportpossiblynonexistentconstantarrayoffset
+	reportPossiblyNonexistentConstantArrayOffset: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
