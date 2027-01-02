@@ -3,6 +3,7 @@ import { forwardRef } from '@wordpress/element';
 import { Input as InputPrimitive } from '../input';
 import type { AutocompleteInputProps } from './types';
 import { useAutocompletePopupContext } from './context';
+import { useFocusOutsideProps } from '../../../utils/use-close-on-focus-outside';
 
 const DEFAULT_RENDER = ( props: AutocompleteInputProps ) => (
 	<InputPrimitive { ...props } />
@@ -24,7 +25,7 @@ export const Input = forwardRef< HTMLInputElement, AutocompleteInputProps >(
 			<_Autocomplete.Input
 				ref={ ref }
 				render={ render }
-				{ ...restProps }
+				{ ...useFocusOutsideProps( restProps ) }
 			/>
 		);
 	}

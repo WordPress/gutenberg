@@ -8,6 +8,7 @@ import { AutocompletePopupContext } from './context';
 import { Portal } from './portal';
 import { Positioner } from './positioner';
 import type { AutocompletePopupProps } from './types';
+import { useFocusOutsideProps } from '../../../utils/use-close-on-focus-outside';
 
 /**
  * The suggestion list for an `Autocomplete.Input` rendered outside it.
@@ -32,7 +33,7 @@ export const Popup = forwardRef< HTMLDivElement, AutocompletePopupProps >(
 						getItemPopupWidthClassName( width ),
 						className
 					) }
-					{ ...restProps }
+					{ ...useFocusOutsideProps( restProps ) }
 				/>
 			</AutocompletePopupContext.Provider>
 		);

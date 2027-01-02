@@ -9,6 +9,7 @@ import { Portal } from './portal';
 import { Positioner } from './positioner';
 import styles from './style.module.scss';
 import type { PopupProps } from './types';
+import { useFocusOutsideProps } from '../utils/use-close-on-focus-outside';
 
 const CLOSE_ATTR = 'data-wp-ui-popover-close';
 
@@ -65,7 +66,7 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >( function PopoverPopup(
 			initialFocus={ resolvedInitialFocus }
 			finalFocus={ finalFocus }
 			className={ clsx( useDefaultSurface && styles.popup, className ) }
-			{ ...props }
+			{ ...useFocusOutsideProps( props ) }
 		>
 			{ popupChildren }
 		</_Popover.Popup>
