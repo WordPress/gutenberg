@@ -2649,11 +2649,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/bin/browse.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/admin/connectors.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
