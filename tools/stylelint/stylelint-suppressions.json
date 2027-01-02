@@ -1334,11 +1334,6 @@
 			"count": 2
 		}
 	},
-	"packages/fields/src/components/media-edit/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 5
-		}
-	},
 	"packages/interface/src/components/complementary-area/style.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 2
@@ -1370,11 +1365,6 @@
 	"packages/list-reusable-blocks/src/components/import-form/style.scss": {
 		"logical-css/require-logical-keywords": {
 			"count": 1
-		}
-	},
-	"packages/media-utils/src/components/media-edit/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 5
 		}
 	},
 	"packages/media-utils/src/components/media-upload-modal/style.scss": {

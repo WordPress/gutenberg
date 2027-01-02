@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   `MediaEdit`: Use logical CSS properties ([#89197](https://github.com/WordPress/gutenberg/pull/89197)).
+
 ## 6.4.0 (2026-12-16)
 
 ### Bug Fixes
