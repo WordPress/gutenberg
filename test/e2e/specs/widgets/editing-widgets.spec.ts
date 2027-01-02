@@ -1,13 +1,8 @@
-const {
-	test: base,
-	expect,
-} = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
-/** @typedef {import('@wordpress/e2e-test-utils-playwright').Editor} Editor */
-/** @typedef {import('@playwright/test').Locator} Locator */
-
-/** @type {ReturnType<typeof base.extend<{widgetsScreen: WidgetsScreen}>>} */
-const test = base.extend( {
+const test = base.extend< { widgetsScreen: WidgetsScreen } >( {
 	widgetsScreen: async ( { page, editor }, use ) => {
 		await use( new WidgetsScreen( { page, editor } ) );
 	},
@@ -199,13 +194,13 @@ test.describe( 'Widgets screen', () => {
 			.filter( { hasText: 'Second Paragraph' } );
 
 		const secondParagraphBlockBoundingBox =
-			await secondParagraphBlock.boundingBox();
+			( await secondParagraphBlock.boundingBox() )!;
 
 		// Click outside the block to move the focus back to the widget area.
 		await firstWidgetArea.click( {
 			position: {
 				x: 0,
-				y: ( await firstWidgetArea.boundingBox() ).height - 1,
+				y: ( await firstWidgetArea.boundingBox() )!.height - 1,
 			},
 		} );
 
@@ -431,7 +426,11 @@ test.describe( 'Widgets screen', () => {
 		expect( firstWidgetAreaBlocks[ 0 ].name ).toBe(
 			firstWidgetAreaBlocks[ 1 ].name
 		);
-		expect( firstWidgetAreaBlocks[ 0 ].content ).toBe(
+		expect(
+			// @ts-expect-error Bug: a block has no `content`, it is `attributes.content`, so this compares `undefined` with itself.
+			firstWidgetAreaBlocks[ 0 ].content
+		).toBe(
+			// @ts-expect-error Bug: a block has no `content`, it is `attributes.content`, so this compares `undefined` with itself.
 			firstWidgetAreaBlocks[ 1 ].content
 		);
 		expect( firstWidgetAreaBlocks[ 0 ].clientId ).not.toBe(
@@ -753,20 +752,18 @@ test.describe( 'Widgets screen', () => {
 } );
 
 class WidgetsScreen {
-	/** @type {import('@playwright/test').Page} */
-	#page;
-	/** @type {Editor} */
-	#editor;
+	#page: Page;
+	#editor: Editor;
+	widgetAreas: Locator;
+	updateButton: Locator;
 
-	constructor( { page, editor } ) {
+	constructor( { page, editor }: { page: Page; editor: Editor } ) {
 		this.#page = page;
 		this.#editor = editor;
 
-		/** @type {Locator} */
 		this.widgetAreas = this.#page.getByRole( 'document', {
 			name: 'Block: Widget Area',
 		} );
-		/** @type {Locator} */
 		this.updateButton = this.#page.getByRole( 'button', {
 			name: 'Update',
 		} );
@@ -774,10 +771,12 @@ class WidgetsScreen {
 
 	getWidgetAreaBlocks = async () => {
 		const widgetAreas = await this.#editor.getBlocks( { full: true } );
-		/** @type {Record<string, Awaited<ReturnType<Editor['getBlocks']>>>} */
-		const widgetAreaBlocks = {};
+		const widgetAreaBlocks: Record<
+			string,
+			Awaited< ReturnType< Editor[ 'getBlocks' ] > >
+		> = {};
 		for ( const widgetArea of widgetAreas ) {
-			const widgetAreaId = widgetArea.attributes.id;
+			const widgetAreaId = widgetArea.attributes.id as string;
 			widgetAreaBlocks[ widgetAreaId ] = await this.#editor.getBlocks( {
 				clientId: widgetArea.clientId,
 			} );
@@ -785,10 +784,7 @@ class WidgetsScreen {
 		return widgetAreaBlocks;
 	};
 
-	/**
-	 * @param {string} blockName
-	 */
-	getBlockInGlobalInserter = async ( blockName ) => {
+	getBlockInGlobalInserter = async ( blockName: string ) => {
 		const blockLibrary = this.#page.getByRole( 'region', {
 			name: 'Block Library',
 		} );
@@ -825,9 +821,9 @@ class WidgetsScreen {
 	/**
 	 * Let the requested writes finish so a reload doesn't interrupt them.
 	 *
-	 * @param {string[]} sidebarIds Sidebar writes to wait for.
+	 * @param sidebarIds Sidebar writes to wait for.
 	 */
-	saveWidgetsAndWaitForSidebars = async ( sidebarIds ) => {
+	saveWidgetsAndWaitForSidebars = async ( sidebarIds: string[] ) => {
 		await Promise.all( [
 			...sidebarIds.map( ( id ) =>
 				this.#page.waitForResponse(

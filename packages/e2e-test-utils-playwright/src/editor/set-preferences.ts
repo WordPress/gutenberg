@@ -1,7 +1,11 @@
 import type { Editor } from './index';
 
 type PreferencesContext =
-	'core' | 'core/edit-post' | 'core/edit-site' | 'core/customize-widgets';
+	| 'core'
+	| 'core/edit-post'
+	| 'core/edit-site'
+	| 'core/edit-widgets'
+	| 'core/customize-widgets';
 
 /**
  * Set the preferences of the editor.

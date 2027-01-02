@@ -1,18 +1,15 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
-/**
- * @typedef {import('@playwright/test').Page} Page
- * @typedef {import('@wordpress/e2e-test-utils-playwright').RequestUtils} RequestUtils
- */
-
-test.use( {
+const test = base.extend< { commentsBlockUtils: CommentsBlockUtils } >( {
 	commentsBlockUtils: async ( { page, admin, requestUtils }, use ) => {
 		await use( new CommentsBlockUtils( { page, admin, requestUtils } ) );
 	},
 } );
 
 test.describe( 'Comments', () => {
-	let previousOptions;
+	let previousOptions: Record< string, string >;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
@@ -62,7 +59,7 @@ test.describe( 'Comments', () => {
 	} ) => {
 		await admin.createNewPost();
 		await editor.insertBlock( { name: 'core/comments' } );
-		const postId = await editor.publishPost();
+		const postId = ( await editor.publishPost() )!;
 
 		// Create three comments for that post.
 		for ( let i = 0; i < 3; i++ ) {
@@ -114,7 +111,7 @@ test.describe( 'Comments', () => {
 		await commentsBlockUtils.setOption( 'page_comments', '0' );
 		await admin.createNewPost();
 		await editor.insertBlock( { name: 'core/comments' } );
-		const postId = await editor.publishPost();
+		const postId = ( await editor.publishPost() )!;
 
 		// Create three comments for that post.
 		for ( let i = 0; i < 3; i++ ) {
@@ -145,7 +142,7 @@ test.describe( 'Comments', () => {
 		await editor.insertBlock( { name: 'core/post-comments-count' } );
 		await editor.insertBlock( { name: 'core/post-comments-link' } );
 		await editor.insertBlock( { name: 'core/comments' } );
-		const postId = await editor.publishPost();
+		const postId = ( await editor.publishPost() )!;
 		for ( let i = 0; i < 3; i++ ) {
 			await requestUtils.createComment( {
 				content: `Comment number ${ i }`,
@@ -218,7 +215,7 @@ test.describe( 'Comments', () => {
 			attributes: { content: 'Noted' },
 		} );
 		await editor.insertBlock( { name: 'core/comments' } );
-		const postId = await editor.publishPost();
+		const postId = ( await editor.publishPost() )!;
 		for ( let i = 0; i < 3; i++ ) {
 			await requestUtils.createComment( {
 				content: `Comment number ${ i }`,
@@ -234,10 +231,8 @@ test.describe( 'Comments', () => {
 
 		// Hold the request for the number of comment pages, which saving a
 		// note makes again.
-		let releasePageCount;
-		const pageCountReleased = new Promise( ( resolve ) => {
-			releasePageCount = resolve;
-		} );
+		const { promise: pageCountReleased, resolve: releasePageCount } =
+			Promise.withResolvers< void >();
 		let heldRequests = 0;
 		await page.route( '**/wp/v2/comments**', async ( route ) => {
 			const url = decodeURIComponent( route.request().url() );
@@ -311,7 +306,7 @@ test.describe( 'Comments', () => {
 	} ) => {
 		await admin.createNewPost();
 		await editor.insertBlock( { name: 'core/comments' } );
-		const postId = await editor.publishPost();
+		const postId = ( await editor.publishPost() )!;
 
 		// Create a comments for that post.
 		await requestUtils.createComment( {
@@ -340,7 +335,7 @@ test.describe( 'Comments', () => {
 			name: 'core/comments',
 			attributes: { legacy: true },
 		} );
-		const postId = await editor.publishPost();
+		const postId = ( await editor.publishPost() )!;
 
 		// Create a comments for that post.
 		await requestUtils.createComment( {
@@ -448,7 +443,19 @@ test.describe( 'Post Comments', () => {
 } );
 
 class CommentsBlockUtils {
-	constructor( { page, admin, requestUtils } ) {
+	page: Page;
+	admin: Admin;
+	requestUtils: RequestUtils;
+
+	constructor( {
+		page,
+		admin,
+		requestUtils,
+	}: {
+		page: Page;
+		admin: Admin;
+		requestUtils: RequestUtils;
+	} ) {
 		this.page = page;
 		this.admin = admin;
 		this.requestUtils = requestUtils;
@@ -460,11 +467,11 @@ class CommentsBlockUtils {
 	 * This is a temporary solution until we can handle options through the REST
 	 * API.
 	 *
-	 * @param {Record<string, string>} options Options in key-value format.
-	 * @return {Record<string, string>} Previous options.
+	 * @param options Options in key-value format.
+	 * @return Previous options.
 	 */
-	async setOptions( options ) {
-		const previousValues = {};
+	async setOptions( options: Record< string, string > ) {
+		const previousValues: Record< string, string > = {};
 		for ( const [ key, value ] of Object.entries( options ) ) {
 			previousValues[ key ] = await this.setOption( key, value );
 		}
@@ -477,13 +484,13 @@ class CommentsBlockUtils {
 	 * This is a temporary solution until we can handle options through the REST
 	 * API.
 	 *
-	 * @param {string} setting The option, used to get the option by id.
-	 * @param {string} value   The value to set the option to.
+	 * @param setting The option, used to get the option by id.
+	 * @param value   The value to set the option to.
 	 *
-	 * @return {Promise<string>} A Promise that resolves to the option's
+	 * @return A Promise that resolves to the option's
 	 * previous value.
 	 */
-	async setOption( setting, value ) {
+	async setOption( setting: string, value: string ) {
 		await this.admin.visitAdminPage( 'options.php', '' );
 		const previousValue = await this.page
 			.locator( `#${ setting }` )

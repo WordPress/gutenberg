@@ -1,4 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+type RequestIdleCallback = ( callback: IdleRequestCallback ) => void;
 
 test.describe( 'List (@firefox)', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -181,7 +183,9 @@ test.describe( 'List (@firefox)', () => {
 		await editor.canvas
 			.locator( 'role=document[name="Add default block"i]' )
 			.click();
-		await page.evaluate( () => delete window.requestIdleCallback );
+		await page.evaluate(
+			() => delete ( window as Partial< Window > ).requestIdleCallback
+		);
 		await page.keyboard.type( '* ' );
 		await expect(
 			editor.canvas.locator( '[data-type="core/list"]' )
@@ -243,7 +247,10 @@ test.describe( 'List (@firefox)', () => {
 		).toBeVisible();
 		// Wait until the automatic change is marked as "final", which is done
 		// with an idle callback, see __unstableMarkAutomaticChange.
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 		await page.keyboard.press( 'ArrowUp' );
 		await page.keyboard.press( 'ArrowDown' );
 		await page.keyboard.press( 'Backspace' );
@@ -2157,7 +2164,10 @@ test.describe( 'List (@firefox)', () => {
 				// multi-block selection can catch up before deleting.
 				await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 3 } );
 				await page.evaluate(
-					() => new Promise( window.requestIdleCallback )
+					() =>
+						new Promise(
+							window.requestIdleCallback as RequestIdleCallback
+						)
 				);
 
 				await page.keyboard.press( key );
@@ -2243,7 +2253,10 @@ test.describe( 'List (@firefox)', () => {
 				// can catch up before deleting.
 				await pageUtils.pressKeys( 'shift+ArrowDown', { times: 2 } );
 				await page.evaluate(
-					() => new Promise( window.requestIdleCallback )
+					() =>
+						new Promise(
+							window.requestIdleCallback as RequestIdleCallback
+						)
 				);
 
 				await page.keyboard.press( key );
@@ -2307,7 +2320,10 @@ test.describe( 'List (@firefox)', () => {
 		// nesting boundary, then over "b". Yield so the selection
 		// observer can process it.
 		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 3 } );
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 
 		// The outer "ab" item is presented as fully selected, like a
 		// block multi-selection.
@@ -2323,8 +2339,8 @@ test.describe( 'List (@firefox)', () => {
 		expect(
 			await page
 				.frame( { name: 'editor-canvas' } )
-				.evaluate( () =>
-					document.getSelection().toString().replace( /\s/g, '' )
+				?.evaluate( () =>
+					document.getSelection()?.toString().replace( /\s/g, '' )
 				)
 		).toBe( 'bc' );
 
@@ -2398,7 +2414,10 @@ test.describe( 'List (@firefox)', () => {
 		// Extend the selection forward past the nesting boundary into
 		// "cd", then yield so the selection observer can process it.
 		await pageUtils.pressKeys( 'shift+ArrowRight', { times: 2 } );
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 
 		// The outer "ab" item is presented as fully selected, like a
 		// block multi-selection.
@@ -2445,12 +2464,12 @@ test.describe( 'List (@firefox)', () => {
 		await page.keyboard.type( 'zz' );
 
 		// Drag from the middle of "ab" to the middle of "cd".
-		const outer = await editor.canvas
+		const outer = ( await editor.canvas
 			.getByText( 'ab', { exact: true } )
-			.boundingBox();
-		const nested = await editor.canvas
+			.boundingBox() )!;
+		const nested = ( await editor.canvas
 			.getByText( 'cd', { exact: true } )
-			.boundingBox();
+			.boundingBox() )!;
 		await page.mouse.move(
 			outer.x + outer.width / 2,
 			outer.y + outer.height / 2
@@ -2463,7 +2482,10 @@ test.describe( 'List (@firefox)', () => {
 		);
 
 		await page.mouse.up();
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 
 		// The outer "ab" item is presented as fully selected, like a
 		// block multi-selection.
@@ -2543,7 +2565,10 @@ test.describe( 'List (@firefox)', () => {
 		// Extend the selection down into the nested "cd" line, then
 		// yield so the selection observer can process it.
 		await page.keyboard.press( 'Shift+ArrowDown' );
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 
 		// The outer "ab" item is presented as fully selected, like a
 		// block multi-selection.
@@ -2560,12 +2585,12 @@ test.describe( 'List (@firefox)', () => {
 		// text is not asserted because the line navigation lands at the
 		// start of the indented nested line, right before "cd".
 		expect(
-			await page.frame( { name: 'editor-canvas' } ).evaluate( () => {
-				const selection = document.getSelection();
+			await page.frame( { name: 'editor-canvas' } )?.evaluate( () => {
+				const selection = document.getSelection()!;
 				return {
-					anchor: selection.anchorNode.textContent,
+					anchor: selection.anchorNode?.textContent,
 					anchorOffset: selection.anchorOffset,
-					focus: selection.focusNode.textContent,
+					focus: selection.focusNode?.textContent,
 					focusOffset: selection.focusOffset,
 				};
 			} )
@@ -2642,9 +2667,15 @@ test.describe( 'List (@firefox)', () => {
 
 		// Extend the selection down across "two" into "nested".
 		await page.keyboard.press( 'Shift+ArrowDown' );
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 		await page.keyboard.press( 'Shift+ArrowDown' );
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 
 		// The endpoints are promoted to the top level items, which are
 		// multi-selected as blocks.
@@ -2705,9 +2736,15 @@ test.describe( 'List (@firefox)', () => {
 
 		// Extend the selection up across "two" to "one".
 		await page.keyboard.press( 'Shift+ArrowUp' );
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 		await page.keyboard.press( 'Shift+ArrowUp' );
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise( window.requestIdleCallback as RequestIdleCallback )
+		);
 
 		// The endpoints are promoted to the top level items, which are
 		// multi-selected as blocks. The announcement discloses the list

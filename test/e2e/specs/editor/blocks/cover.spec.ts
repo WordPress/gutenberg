@@ -1,17 +1,17 @@
-const path = require( 'path' );
-const fs = require( 'fs/promises' );
-const os = require( 'os' );
-const { randomUUID } = require( 'crypto' );
-/** @typedef {import('@playwright/test').Page} Page */
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import path from 'path';
+import fs from 'fs/promises';
+import os from 'os';
+import { randomUUID } from 'crypto';
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< { coverBlockUtils: CoverBlockUtils } >( {
 	coverBlockUtils: async ( { page }, use ) => {
 		await use( new CoverBlockUtils( { page } ) );
 	},
 } );
 
-async function openStylesTabIfAvailable( editorSettings ) {
+async function openStylesTabIfAvailable( editorSettings: Locator ) {
 	const stylesTab = editorSettings.getByRole( 'tab', { name: 'Styles' } );
 	if ( await stylesTab.count() ) {
 		await stylesTab.click();
@@ -56,7 +56,7 @@ test.describe( 'Cover', () => {
 		page,
 		coverBlockUtils,
 	} ) => {
-		let coverBlock;
+		let coverBlock: Locator;
 
 		await test.step( 'can set background image using image upload on block placeholder', async () => {
 			await editor.insertBlock( { name: 'core/cover' } );
@@ -76,7 +76,7 @@ test.describe( 'Cover', () => {
 				const src = await coverBlock
 					.locator( 'img' )
 					.getAttribute( 'src' );
-				expect( src.includes( fileBasename ) ).toBe( true );
+				expect( src?.includes( fileBasename ) ).toBe( true );
 			} ).toPass();
 		} );
 
@@ -261,9 +261,9 @@ test.describe( 'Cover', () => {
 
 		// Establish the existing bounding boxes for the Cover block
 		// and the Cover block's resizing handle.
-		const coverBlockBox = await coverBlock.boundingBox();
+		const coverBlockBox = ( await coverBlock.boundingBox() )!;
 		const coverBlockResizeHandleBox =
-			await coverBlockResizeHandle.boundingBox();
+			( await coverBlockResizeHandle.boundingBox() )!;
 		expect( coverBlockBox.height ).toBeTruthy();
 		expect( coverBlockResizeHandleBox.height ).toBeTruthy();
 
@@ -281,7 +281,7 @@ test.describe( 'Cover', () => {
 		await page.mouse.up();
 
 		const newCoverBlockBox = await coverBlock.boundingBox();
-		expect( newCoverBlockBox.height ).toBe( coverBlockBox.height + 100 );
+		expect( newCoverBlockBox?.height ).toBe( coverBlockBox.height + 100 );
 	} );
 
 	test( 'dims the background image down by 50% black when transformed from the Image block', async ( {
@@ -660,8 +660,11 @@ test.describe( 'Cover duotone', () => {
 } );
 
 class CoverBlockUtils {
-	constructor( { page } ) {
-		/** @type {Page} */
+	page: Page;
+	TEST_IMAGE_FILE_PATH: string;
+	GREEN_IMAGE_FILE_PATH: string;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 
 		this.TEST_IMAGE_FILE_PATH = './assets/10x10_e2e_test_image_z9T8jK.png';
@@ -669,7 +672,7 @@ class CoverBlockUtils {
 		this.GREEN_IMAGE_FILE_PATH = './assets/10x10_e2e_test_image_green.png';
 	}
 
-	async upload( locator, imagePath ) {
+	async upload( locator: Locator, imagePath?: string ) {
 		const srcPath = imagePath || this.TEST_IMAGE_FILE_PATH;
 		const tmpDirectory = await fs.mkdtemp(
 			path.join( os.tmpdir(), 'gutenberg-test-image-' )
