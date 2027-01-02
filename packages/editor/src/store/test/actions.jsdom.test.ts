@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { speak } from '@wordpress/a11y';
 import apiFetch from '@wordpress/api-fetch';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
+import {
+	createBlock,
+	getDefaultBlockName,
+	registerBlockType,
+	setDefaultBlockName,
+	unregisterBlockType,
+} from '@wordpress/blocks';
 import { store as coreStore, type User } from '@wordpress/core-data';
 import { createRegistry } from '@wordpress/data';
 import { addFilter, removeFilter } from '@wordpress/hooks';
@@ -13,6 +19,7 @@ import { store as editorStore } from '..';
 import * as actions from '../actions';
 import { EDITOR_INTENT_SUGGEST } from '../constants';
 import { installSuggestPostEditGuard } from '../suggest-post-edit-guard';
+import { getDeferredInsertions } from '../utils/suggestion-deferred-insertions';
 import { unlock } from '../../lock-unlock';
 import type { EditorThunkArgs, PostRecord } from '../types';
 
@@ -618,6 +625,72 @@ describe( 'Post actions', () => {
 					content: 'Draft saved.',
 				},
 			] );
+		} );
+
+		it( 'leaves out an empty block added while suggesting, even when nothing else is left', async () => {
+			const post = {
+				id: postId,
+				type: 'post',
+				title: 'bar',
+				content: '',
+				excerpt: 'crackers',
+				status: 'draft',
+			};
+			let savedContent: unknown;
+			apiFetch.setFetchHandler( async ( options ) => {
+				const method = getMethod( options );
+				const { path, data } = options;
+				if (
+					method === 'PUT' &&
+					path!.startsWith( `/wp/v2/posts/${ postId }` )
+				) {
+					savedContent = data.content;
+					return { ...post, ...data };
+				}
+				if (
+					method === 'GET' &&
+					path!.startsWith( '/wp/v2/types/post' )
+				) {
+					return { json: () => Promise.resolve( {} ) };
+				}
+				return unknownPath( method, path );
+			} );
+			const previousDefault = getDefaultBlockName();
+			registerBlockType( 'test/default', {
+				apiVersion: 3,
+				title: 'Default',
+				category: 'text',
+				attributes: { content: { type: 'string', default: '' } },
+				save: ( { attributes }: any ) => attributes.content,
+			} );
+			setDefaultBlockName( 'test/default' );
+
+			try {
+				const registry = createRegistryWithStores();
+				registry
+					.dispatch( coreStore )
+					.receiveEntityRecords( 'postType', 'post', post );
+				registry.dispatch( editorStore ).setupEditor( post, {} );
+				unlock( registry.dispatch( editorStore ) ).setEditorIntent(
+					EDITOR_INTENT_SUGGEST
+				);
+
+				// The post's own empty block, and one added while suggesting.
+				const own = createBlock( 'test/default' );
+				const added = createBlock( 'test/default' );
+				registry
+					.dispatch( editorStore )
+					.resetEditorBlocks( [ own, added ] );
+				getDeferredInsertions( registry ).add( added.clientId );
+
+				await registry.dispatch( editorStore ).savePost();
+
+				// What is left is one unmodified default block: no content.
+				expect( savedContent ).toBe( '' );
+			} finally {
+				setDefaultBlockName( previousDefault! );
+				unregisterBlockType( 'test/default' );
+			}
 		} );
 
 		it( 'passes a plain-text server message as the notice details', async () => {

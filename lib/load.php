@@ -108,6 +108,14 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	require __DIR__ . '/experimental/collaboration/rest-api.php';
 	require __DIR__ . '/experimental/collaboration/collaboration.php';
 
+	// Suggestion mode.
+	// The suggestion meta registration and REST controller are always loaded:
+	// both are inert without suggestion data, which only the experiment-gated
+	// editor UI creates. The user-facing feature is gated in JS.
+	require __DIR__ . '/experimental/suggestion-mode/block-suggestions.php';
+	// Extends the 7.2 comment controller, so it loads after it.
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-rest-suggestion-comment-controller.php';
+
 	// Plugin specific code.
 	require_once __DIR__ . '/class-wp-rest-global-styles-controller-gutenberg.php';
 	require_once __DIR__ . '/class-wp-rest-edit-site-export-controller-gutenberg.php';
