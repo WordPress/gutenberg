@@ -693,6 +693,7 @@ export default function LogoEdit( {
 					<ToolsPanelItem
 						hasValue={ () => !! logoUrl }
 						label={ __( 'Logo' ) }
+						onDeselect={ onRemoveLogo }
 						isShownByDefault
 					>
 						<MediaControl
