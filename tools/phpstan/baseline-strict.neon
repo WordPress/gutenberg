@@ -31,6 +31,18 @@ parameters:
 			path: ../../lib/compat/wordpress-7.3/block-bindings.php
 
 		-
+			message: '#^Only numeric types are allowed in \+, \(int\|string\) given on the left side\.$#'
+			identifier: plus.leftNonNumeric
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
+			message: '#^Parameter \#2 \$offset of function array_splice expects int, \(float\|int\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/block-bindings.php
+
+		-
 			message: '#^Call to internal function _wp_array_get\(\)\.$#'
 			identifier: function.internal
 			count: 2

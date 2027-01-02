@@ -133,6 +133,10 @@ parameters:
 	# bleedingEdge, included above. https://phpstan.org/config-reference#checkstrictprintfplaceholdertypes
 	checkStrictPrintfPlaceholderTypes: true
 
+	# Check a benevolent union, such as the `string|false` returned by many PHP functions, as strictly as any other
+	# union. https://phpstan.org/config-reference#checkbenevolentuniontypes
+	checkBenevolentUnionTypes: true
+
 	exceptions:
 		# `implicitThrows: false` is intentionally not set, as in WordPress core. It treats a function or method without a
 		# `@throws` tag as throwing nothing, but a hook or callback can throw any exception, and most code does not document
