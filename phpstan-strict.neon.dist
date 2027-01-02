@@ -195,6 +195,9 @@ parameters:
 		# Report a condition of a while or do-while loop that is not a boolean.
 		booleansInLoopConditions: true
 
+		# Report a for or foreach loop that assigns to a variable which already exists.
+		overwriteVariablesWithLoop: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
