@@ -1,10 +1,11 @@
-const path = require( 'path' );
-const fs = require( 'fs/promises' );
-const os = require( 'os' );
-const { randomUUID } = require( 'crypto' );
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import path from 'path';
+import fs from 'fs/promises';
+import os from 'os';
+import { randomUUID } from 'crypto';
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< { mediaUtils: MediaUtils } >( {
 	mediaUtils: async ( { page }, use ) => {
 		await use( new MediaUtils( { page } ) );
 	},
@@ -125,7 +126,7 @@ test.describe( 'Classic', () => {
 		await page.reload();
 		await page.unroute( '**' );
 
-		const errors = [];
+		const errors: Error[] = [];
 		page.on( 'pageerror', ( exception ) => {
 			errors.push( exception );
 		} );
@@ -175,13 +176,16 @@ test.describe( 'Classic with disabled blocks', () => {
 } );
 
 class MediaUtils {
-	constructor( { page } ) {
+	page: Page;
+	TEST_IMAGE_FILE_PATH: string;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 
 		this.TEST_IMAGE_FILE_PATH = './assets/10x10_e2e_test_image_z9T8jK.png';
 	}
 
-	async upload( inputElement ) {
+	async upload( inputElement: Locator ) {
 		const tmpDirectory = await fs.mkdtemp(
 			path.join( os.tmpdir(), 'gutenberg-test-image-' )
 		);

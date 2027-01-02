@@ -1,4 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
 const SETTINGS_PAGE_PATH = 'options-general.php';
 const CONNECTORS_PAGE_QUERY = 'page=options-connectors-wp-admin';
@@ -24,7 +26,7 @@ const CONNECTORS = [
 const TEST_PROVIDER_NAME = 'Test Provider';
 const TEST_PROVIDER_DESCRIPTION = 'A test AI provider for E2E testing.';
 
-const getConnectorCardByName = ( page, name ) =>
+const getConnectorCardByName = ( page: Page, name: string ) =>
 	page
 		.locator( '.components-item' )
 		.filter( {
@@ -80,7 +82,7 @@ test.describe( 'Connectors', () => {
 			const headingId = await heading.getAttribute( 'id' );
 			await expect( group ).toHaveAttribute(
 				'aria-labelledby',
-				headingId
+				headingId!
 			);
 
 			const button = card.getByRole( 'button', { name: 'Install' } );
@@ -466,7 +468,9 @@ test.describe( 'Connectors', () => {
 			action: 'Activate',
 			pluginSlug: 'hello',
 		};
-		const clearCapabilityRestriction = async ( requestUtils ) => {
+		const clearCapabilityRestriction = async (
+			requestUtils: RequestUtils
+		) => {
 			await requestUtils.rest( {
 				path: '/wp/v2/settings',
 				method: 'POST',

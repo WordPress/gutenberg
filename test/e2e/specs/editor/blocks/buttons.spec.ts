@@ -1,4 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Buttons', () => {
 	// The presets picked below are the active theme's, and not every spec that
@@ -717,9 +719,14 @@ test.describe( 'Buttons', () => {
 		} );
 
 		const buttons = editor.canvas.locator( '[data-type="core/button"]' );
-		const boxes = [];
+		const boxes: {
+			x: number;
+			y: number;
+			width: number;
+			height: number;
+		}[] = [];
 		for ( let index = 0; index < ( await buttons.count() ); index++ ) {
-			boxes.push( await buttons.nth( index ).boundingBox() );
+			boxes.push( ( await buttons.nth( index ).boundingBox() )! );
 		}
 
 		// The buttons have to wrap for this test to mean anything.
@@ -899,7 +906,8 @@ test.describe( 'Buttons', () => {
 					.innerBlocks[ 0 ];
 				expect( buttonBlock.name ).toBe( 'core/button' );
 				expect(
-					buttonBlock.attributes.metadata.bindings
+					( buttonBlock.attributes.metadata as { bindings: unknown } )
+						.bindings
 				).toMatchObject( {
 					text: {
 						source: 'core/post-meta',
@@ -913,7 +921,7 @@ test.describe( 'Buttons', () => {
 	} );
 
 	test.describe( 'List View appender in locked sections', () => {
-		const buttonsInGroup = ( attributes ) =>
+		const buttonsInGroup = ( attributes: Record< string, unknown > ) =>
 			`<!-- wp:group ${ JSON.stringify( {
 				...attributes,
 				layout: { type: 'constrained' },
@@ -923,7 +931,13 @@ test.describe( 'Buttons', () => {
 			'</div><!-- /wp:buttons -->' +
 			'</div><!-- /wp:group -->';
 
-		const openListView = async ( { editor, page } ) => {
+		const openListView = async ( {
+			editor,
+			page,
+		}: {
+			editor: Editor;
+			page: Page;
+		} ) => {
 			await editor.canvas
 				.getByRole( 'document', { name: 'Block: Buttons' } )
 				.click();

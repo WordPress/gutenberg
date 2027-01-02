@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Workflow palette', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -15,7 +15,7 @@ test.describe( 'Workflow palette', () => {
 		page,
 		admin,
 	} ) => {
-		const abilityRequests = [];
+		const abilityRequests: string[] = [];
 		page.on( 'request', ( request ) => {
 			const url = new URL( request.url() );
 			const restRoute =
