@@ -1,5 +1,12 @@
 import { __ } from '@wordpress/i18n';
-import { useMemo, useState, useContext } from '@wordpress/element';
+import {
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
+import { speak } from '@wordpress/a11y';
 import { useRegistry } from '@wordpress/data';
 import { closeSmall, chevronDown } from '@wordpress/icons';
 import { useViewportMatch } from '@wordpress/compose';
@@ -334,6 +341,61 @@ function renderBulkActionsContent< Item >(
 	);
 }
 
+/**
+ * The bulk actions only show once an item is selected, so screen reader users
+ * can't find them beforehand. Says when selecting makes them available and
+ * when deselecting removes them.
+ *
+ * Only a change of the selection is announced, not a change of the items
+ * shown: not when the toolbar first shows, e.g. on load with a selection, not
+ * when the selected items go to another page and come back, and not when they
+ * are removed, e.g. moved to the trash, as the notice of that action says what
+ * happened and announcing would cut it off.
+ *
+ * This runs after any focus move of the layout (`useBulkActionsFocus`), as
+ * layout effects run first, so the focus move doesn't interrupt it.
+ *
+ * @param selectedItems The selected items that bulk actions can act on.
+ * @param data          The items shown.
+ * @param getItemId     Returns the ID of an item.
+ */
+function useBulkActionsAnnouncement< Item >(
+	selectedItems: Item[],
+	data: Item[],
+	getItemId: ( item: Item ) => string
+) {
+	const previousRef = useRef( { selectedItems, data } );
+	// Compares with the previous render, so it has no dependencies.
+	useEffect( () => {
+		const previous = previousRef.current;
+		previousRef.current = { selectedItems, data };
+		const hadSelectedItems = previous.selectedItems.length > 0;
+		const hasSelectedItems = selectedItems.length > 0;
+		if ( hadSelectedItems === hasSelectedItems ) {
+			return;
+		}
+		// The items that came or went were shown before and after, so the
+		// selection changed rather than the items shown.
+		const changedItems = hasSelectedItems
+			? selectedItems
+			: previous.selectedItems;
+		const shownBefore = previous.data.map( getItemId );
+		const shownNow = data.map( getItemId );
+		const wereShownThroughout = changedItems.every( ( item ) => {
+			const id = getItemId( item );
+			return shownBefore.includes( id ) && shownNow.includes( id );
+		} );
+		if ( ! wereShownThroughout ) {
+			return;
+		}
+		speak(
+			hasSelectedItems
+				? __( 'Bulk actions available.' )
+				: __( 'Bulk actions no longer available.' )
+		);
+	} );
+}
+
 function BulkActionsContent< Item >( {
 	selection,
 	actions,
@@ -388,6 +450,8 @@ function BulkActionsContent< Item >( {
 				selectableItems.includes( item )
 		);
 	}, [ selection, data, getItemId, selectableItems ] );
+
+	useBulkActionsAnnouncement( selectedItems, data, getItemId );
 
 	const actionsToShow = useMemo(
 		() =>

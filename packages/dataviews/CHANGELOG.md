@@ -6,6 +6,7 @@
 
 -   DataViews: Use the `--wpds-color-foreground-content-neutral-strong` token for group headings and item titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 -   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll ([#88729](https://github.com/WordPress/gutenberg/pull/88729)).
+-   Announce to screen readers when selecting items makes the bulk actions available, and when clearing the selection removes them ([#87247](https://github.com/WordPress/gutenberg/pull/87247)).
 
 ### Bug Fixes
 
