@@ -4,6 +4,7 @@
 
 ### Internal
 
+-   Read the mobile viewport with `useViewportMatch` from `@wordpress/compose` instead of the `@wordpress/viewport` store, and drop the `@wordpress/viewport` dependency ([#87083](https://github.com/WordPress/gutenberg/pull/87083)).
 -   Remove unused internal re-exports, and the `open` value that the widget settings toggle hook returned but nothing read ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
 
 ## 0.14.0 (2026-12-16)

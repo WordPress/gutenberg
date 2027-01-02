@@ -72,6 +72,10 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 				// A script module can't depend on classic scripts, so the page loads them instead.
 				foreach ( $content_asset['dependencies'] ?? array() as $dependency ) {
 					wp_enqueue_script( $dependency );
+					// Load the script's stylesheet too, as the page does for boot's dependencies.
+					if ( wp_style_is( $dependency, 'registered' ) ) {
+						wp_enqueue_style( $dependency );
+					}
 				}
 			}
 		}
@@ -97,6 +101,9 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 				);
 				foreach ( $route_asset['dependencies'] ?? array() as $dependency ) {
 					wp_enqueue_script( $dependency );
+					if ( wp_style_is( $dependency, 'registered' ) ) {
+						wp_enqueue_style( $dependency );
+					}
 				}
 			}
 		}

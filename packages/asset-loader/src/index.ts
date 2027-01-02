@@ -286,7 +286,10 @@ async function loadAssets(
 			);
 		}
 
-		scriptElements.push( loadScript( handle, scriptsData[ handle ] ) );
+		// The page may already have printed this classic script; don't run it twice.
+		if ( ! document.getElementById( handle + '-js' ) ) {
+			scriptElements.push( loadScript( handle, scriptsData[ handle ] ) );
+		}
 
 		const afterInline = inlineScripts.after?.[ handle ];
 		if ( afterInline ) {
