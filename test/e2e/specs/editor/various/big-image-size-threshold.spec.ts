@@ -1,25 +1,28 @@
-const path = require( 'path' );
-const fs = require( 'fs/promises' );
-const { readFileSync } = require( 'fs' );
-const os = require( 'os' );
-const { createHash, randomUUID } = require( 'crypto' );
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-
-/**
- * @typedef {import('@playwright/test').Page} Page
- */
+import path from 'path';
+import fs from 'fs/promises';
+import { readFileSync } from 'fs';
+import os from 'os';
+import { createHash, randomUUID } from 'crypto';
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
 /**
  * Returns the file name of an upload-relative path such as `2026/08/image.jpeg`.
  *
- * @param {string} file Upload-relative file path.
- * @return {string} File name.
+ * @param file Upload-relative file path.
+ * @return File name.
  */
-function wpBasename( file ) {
+function wpBasename( file: string ) {
 	return file.split( '/' ).pop();
 }
 
-test.use( {
+interface ImageSize {
+	file: string;
+	width: number;
+	height: number;
+}
+
+const test = base.extend< { imageBlockUtils: ImageBlockUtils } >( {
 	imageBlockUtils: async ( { page }, use ) => {
 		await use( new ImageBlockUtils( { page } ) );
 	},
@@ -134,9 +137,9 @@ test.describe( 'Big image size threshold', () => {
 
 		// Sub-sizes are named after the original, with no collision suffix.
 		// The `full` entry is the attached file itself, so it is skipped.
-		const sizes = Object.entries( media.media_details.sizes ).filter(
-			( [ name ] ) => name !== 'full'
-		);
+		const sizes = Object.entries< ImageSize >(
+			media.media_details.sizes
+		).filter( ( [ name ] ) => name !== 'full' );
 		expect( sizes.length ).toBeGreaterThan( 0 );
 
 		for ( const [ name, size ] of sizes ) {
@@ -286,7 +289,7 @@ test.describe( 'Big image size threshold', () => {
  * photo followed by 20 KB of deterministic noise, with its frame size raised
  * above the big image threshold.
  *
- * @return {Buffer} Damaged JPEG data.
+ * @return Damaged JPEG data.
  */
 function createDamagedJpeg() {
 	const source = readFileSync(
@@ -310,15 +313,18 @@ function createDamagedJpeg() {
 }
 
 class ImageBlockUtils {
-	constructor( { page } ) {
-		/** @type {Page} */
+	page: Page;
+	basePath: string;
+	TEST_IMAGE_FILE_PATH: string;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 		this.basePath = './assets';
 
 		this.TEST_IMAGE_FILE_PATH = `${ this.basePath }/10x10_e2e_test_image_z9T8jK.png`;
 	}
 
-	async upload( inputElement, customFile = null ) {
+	async upload( inputElement: Locator, customFile: string | null = null ) {
 		const tmpDirectory = await fs.mkdtemp(
 			path.join( os.tmpdir(), 'gutenberg-test-image-' )
 		);
@@ -335,7 +341,11 @@ class ImageBlockUtils {
 		return fileName;
 	}
 
-	async uploadBuffer( inputElement, buffer, extension ) {
+	async uploadBuffer(
+		inputElement: Locator,
+		buffer: Buffer,
+		extension: string
+	) {
 		const tmpDirectory = await fs.mkdtemp(
 			path.join( os.tmpdir(), 'gutenberg-test-image-' )
 		);

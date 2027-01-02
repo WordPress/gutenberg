@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Block Toolbar', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -36,21 +36,21 @@ test.describe( 'Block Toolbar', () => {
 			} );
 
 			// How far the toolbar's first button is from the block's start.
-			async function getToolbarStart( title ) {
+			async function getToolbarStart( title: string ) {
 				const block = await editor.canvas
 					.getByRole( 'document', { name: `Block: ${ title }` } )
 					.boundingBox();
 				const button = await blockToolbar
 					.getByRole( 'button', { name: title, exact: true } )
 					.boundingBox();
-				return button.x - block.x;
+				return button!.x - block!.x;
 			}
 
 			await paragraph.click();
 			await expect
 				.poll( async () => {
-					const selectorBox = await parentSelector.boundingBox();
-					const paragraphBox = await paragraph.boundingBox();
+					const selectorBox = ( await parentSelector.boundingBox() )!;
+					const paragraphBox = ( await paragraph.boundingBox() )!;
 					return selectorBox.x + selectorBox.width - paragraphBox.x;
 				} )
 				.toBeLessThanOrEqual( 0 );
@@ -93,8 +93,8 @@ test.describe( 'Block Toolbar', () => {
 			await paragraph.click();
 			await expect
 				.poll( async () => {
-					const selectorBox = await parentSelector.boundingBox();
-					const paragraphBox = await paragraph.boundingBox();
+					const selectorBox = ( await parentSelector.boundingBox() )!;
+					const paragraphBox = ( await paragraph.boundingBox() )!;
 					return selectorBox.x - paragraphBox.x;
 				} )
 				.toBeCloseTo( 0, 0 );
@@ -104,7 +104,8 @@ test.describe( 'Block Toolbar', () => {
 			while (
 				await page.evaluate( () => {
 					const { activeElement } =
-						document.activeElement?.contentDocument ?? document;
+						( document.activeElement as HTMLIFrameElement | null )
+							?.contentDocument ?? document;
 					const scrollable =
 						window.wp.dom.getScrollContainer( activeElement );
 					return ! scrollable || scrollable.scrollTop === 0;
@@ -117,7 +118,8 @@ test.describe( 'Block Toolbar', () => {
 
 			const scrollTopBefore = await page.evaluate( () => {
 				const { activeElement } =
-					document.activeElement?.contentDocument ?? document;
+					( document.activeElement as HTMLIFrameElement | null )
+						?.contentDocument ?? document;
 				window.scrollContainer =
 					window.wp.dom.getScrollContainer( activeElement );
 				return window.scrollContainer.scrollTop;
@@ -200,7 +202,7 @@ test.describe( 'Block Toolbar', () => {
 			expect(
 				await editor.canvas
 					.locator( ':root' )
-					.evaluate( () => window.getSelection().toString() )
+					.evaluate( () => window.getSelection()!.toString() )
 			).toBe( 'raph' );
 
 			// Go back to the toolbar and apply a formatting option
@@ -213,7 +215,7 @@ test.describe( 'Block Toolbar', () => {
 			expect(
 				await editor.canvas
 					.locator( ':root' )
-					.evaluate( () => window.getSelection().toString() )
+					.evaluate( () => window.getSelection()!.toString() )
 			).toBe( 'raph' );
 		} );
 
