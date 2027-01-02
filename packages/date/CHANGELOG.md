@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Fix localized Moment formats such as `LLL` showing literal PHP date tokens after `setSettings()` ([#89102](https://github.com/WordPress/gutenberg/pull/89102)).
+
 ## 6.4.0 (2026-12-16)
 
 ## 6.3.0 (2026-12-02)
