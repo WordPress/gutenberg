@@ -84,6 +84,11 @@ parameters:
 	# level only checks for instance methods. https://phpstan.org/config-reference#reportstaticmethodsignatures
 	reportStaticMethodSignatures: true
 
+	# Treat a variable assigned in the initial statement of a for loop, or in the condition of a while loop, as undefined
+	# after the loop, since its value there depends on how the loop ended.
+	# https://phpstan.org/config-reference#pollutescopewithloopinitialassignments
+	polluteScopeWithLoopInitialAssignments: false
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
