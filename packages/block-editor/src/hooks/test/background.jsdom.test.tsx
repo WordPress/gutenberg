@@ -349,6 +349,8 @@ describe( 'background', () => {
 		} );
 
 		afterAll( () => {
+			// Tests run in a random order, so don't leave a block for the others.
+			dispatch( blockEditorStore ).resetBlocks( [] );
 			Object.keys( blocks ).forEach( unregisterBlockType );
 		} );
 
