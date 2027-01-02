@@ -36,6 +36,10 @@ parameters:
 	# property, which is deprecated as of PHP 8.2. https://phpstan.org/config-reference#checkdynamicproperties
 	checkDynamicProperties: true
 
+	# Report a code path that ends without a return in a function or method declared to return `mixed`.
+	# https://phpstan.org/config-reference#checkexplicitmixedmissingreturn
+	checkExplicitMixedMissingReturn: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
