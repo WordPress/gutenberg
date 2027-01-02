@@ -1,4 +1,6 @@
 import { getUpdatedLinkTargetSettings } from '../image/utils';
+import { LINK_DESTINATION_NONE as IMAGE_LINK_DESTINATION_NONE } from '../image/constants';
+import { LINK_DESTINATION_LIGHTBOX } from './constants';
 import { getHrefAndDestination } from './utils';
 import type {
 	GalleryAttributes,
@@ -100,13 +102,19 @@ export function getImageAttributes(
 					gallery as { rel?: string }
 				);
 
+	// A gallery that links to the lightbox sets the `none` destination on its
+	// images, so it can't tell an image's own choice from the gallery's own
+	// setting. Leaving it out keeps the lightbox when an image gets its
+	// attachment, for example once an external image is uploaded.
+	const imageDestination =
+		gallery.linkTo === LINK_DESTINATION_LIGHTBOX &&
+		attributes.linkDestination === IMAGE_LINK_DESTINATION_NONE
+			? undefined
+			: attributes.linkDestination;
+
 	return {
 		...pickRelevantMediaFiles( media, gallery.sizeSlug ),
-		...getHrefAndDestination(
-			media,
-			gallery.linkTo,
-			attributes.linkDestination
-		),
+		...getHrefAndDestination( media, gallery.linkTo, imageDestination ),
 		...linkTargetAttributes,
 		className: attributes.className || undefined,
 		sizeSlug: gallery.sizeSlug,
