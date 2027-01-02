@@ -1,7 +1,11 @@
 /* eslint-disable playwright/expect-expect */
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor, PageUtils } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< {
+	KeyboardNavigableBlocks: KeyboardNavigableBlocks;
+} >( {
 	KeyboardNavigableBlocks: async ( { editor, page, pageUtils }, use ) => {
 		await use( new KeyboardNavigableBlocks( { editor, page, pageUtils } ) );
 	},
@@ -107,7 +111,7 @@ test.describe( 'Canvas as a single tab stop', () => {
 		await admin.createNewPost();
 	} );
 
-	async function hasTextSelection( page ) {
+	async function hasTextSelection( page: Page ) {
 		return page.evaluate( () => {
 			const { getSelectionStart } =
 				window.wp.data.select( 'core/block-editor' );
@@ -176,7 +180,7 @@ test.describe( 'Canvas as a single tab stop', () => {
 			.poll( () =>
 				page.evaluate( () =>
 					Boolean(
-						document.activeElement.closest(
+						document.activeElement!.closest(
 							'[aria-label="Editor settings"]'
 						)
 					)
@@ -203,7 +207,7 @@ test.describe( 'Canvas as a single tab stop', () => {
 			.poll( () =>
 				page.evaluate( () =>
 					Boolean(
-						document.activeElement.closest(
+						document.activeElement!.closest(
 							'[aria-label="Block tools"]'
 						)
 					)
@@ -253,13 +257,25 @@ test.describe( 'Canvas as a single tab stop', () => {
 } );
 
 class KeyboardNavigableBlocks {
-	constructor( { editor, page, pageUtils } ) {
+	editor: Editor;
+	page: Page;
+	pageUtils: PageUtils;
+
+	constructor( {
+		editor,
+		page,
+		pageUtils,
+	}: {
+		editor: Editor;
+		page: Page;
+		pageUtils: PageUtils;
+	} ) {
 		this.editor = editor;
 		this.page = page;
 		this.pageUtils = pageUtils;
 	}
 
-	async expectLabelToHaveFocus( label ) {
+	async expectLabelToHaveFocus( label: string ) {
 		if ( label.startsWith( 'Block: ' ) ) {
 			await this.expectBlockToOwnFocus( label );
 			return;
@@ -272,7 +288,7 @@ class KeyboardNavigableBlocks {
 	// The selected block is the labelled one, and it owns focus: it is
 	// focused itself, or the focused editing host contains it and the
 	// selection.
-	async expectBlockToOwnFocus( label ) {
+	async expectBlockToOwnFocus( label: string ) {
 		const clientId = await this.page.evaluate( () =>
 			window.wp.data
 				.select( 'core/block-editor' )

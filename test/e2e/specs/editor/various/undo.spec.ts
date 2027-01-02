@@ -1,6 +1,13 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+declare global {
+	interface Window {
+		__experimentalEnableRealTimeCollaboration?: boolean;
+	}
+}
+
+const test = base.extend< { undoUtils: UndoUtils } >( {
 	undoUtils: async ( { page }, use ) => {
 		await use( new UndoUtils( { page } ) );
 	},
@@ -628,7 +635,7 @@ test.describe( 'undo', () => {
 			.click();
 
 		const canvas = page.locator( 'iframe[name="editor-canvas"]' );
-		const canvasRect = await canvas.boundingBox();
+		const canvasRect = ( await canvas.boundingBox() )!;
 		await page.mouse.click(
 			canvasRect.x + canvasRect.width / 2,
 			canvasRect.y + canvasRect.height - 20
@@ -983,7 +990,7 @@ test.describe( 'Media Library modal undo', () => {
 			const { select, dispatch } = window.wp.data;
 			const blocks = select( 'core/block-editor' ).getBlocks();
 			const imageBlock = blocks.find(
-				( block ) => block.name === 'core/image'
+				( block: { name: string } ) => block.name === 'core/image'
 			);
 
 			if ( imageBlock ) {
@@ -999,7 +1006,9 @@ test.describe( 'Media Library modal undo', () => {
 } );
 
 class UndoUtils {
-	constructor( { page } ) {
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 
 		this.getSelection = this.getSelection.bind( this );
