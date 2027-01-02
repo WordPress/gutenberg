@@ -26,7 +26,7 @@ npm install @wordpress/video-conversion --save
 
 Cancels all ongoing operations for a given item ID.
 
-Cancellation takes effect at async boundaries (waiting for the lock, encoder-support check, decoder completion, between frames).
+Cancellation takes effect at async boundaries (waiting for the lock, encoder-support check, decoder completion, between frames). A running transcode is stopped right away.
 
 _Parameters_
 
@@ -62,11 +62,50 @@ Default budget for total decoded pixels (width × height × frame count) beyond 
 
 Conversion cost is roughly proportional to the total number of decoded pixels. 300 megapixels approximates what a mid-range machine converts within the \~30s the caller is willing to wait (e.g. a 1920x1080 GIF at \~145 frames); anything larger would likely be abandoned anyway, so it is cheaper to not start. Pass `0` to disable the check.
 
+### getVideoCodec
+
+Reads the codec of a video file's primary video track.
+
+Only the container headers are read, so this is cheap enough to run on every upload to decide whether the video is already web-safe.
+
+_Parameters_
+
+- _source_ `ArrayBuffer | Blob`: Video file as a Blob/File or ArrayBuffer.
+
+_Returns_
+
+- `Promise< string | null >`: The codec (e.g. 'avc', 'vp9'), or null if unknown.
+
+### MAX_TRANSCODE_PIXELS
+
+Budget for total encoded pixels (width × height × frame rate × duration) beyond which a video is not re-encoded.
+
+Equals about five minutes of 1080p at 30 frames per second. It keeps a long recording from occupying the encoder for many minutes. Copying a stream into another container costs very little, so the budget does not apply to it.
+
 ### SIZE_LIMIT_ERROR_PREFIX
 
 Message prefix for GIFs skipped because they exceed the total-pixel budget.
 
 Starts with UNSUPPORTED_ERROR_PREFIX so existing consumers treat the skip as a graceful fallback (keep the uploaded GIF, no companion video); the longer prefix lets consumers distinguish it, e.g. to log a warning. Like UNSUPPORTED_ERROR_PREFIX, the contract is the message prefix because only the message string survives the worker boundary.
+
+### transcodeVideo
+
+Converts a video to a web-safe format (MP4/H.264 or WebM/VP9).
+
+A stream that already uses the target codec is copied as is, without quality loss. Other streams, and videos larger than `maxDimensions`, are re-encoded. The MP4 output uses Fast Start (moov atom at the front) for progressive playback.
+
+Accepts the video as a Blob/File so the bytes are read here in the worker, instead of being materialized on the main thread and transferred.
+
+_Parameters_
+
+- _id_ `ItemId`: Item ID.
+- _source_ `ArrayBuffer | Blob`: Video file as a Blob/File or ArrayBuffer.
+- _outputMimeType_ `string`: Output MIME type ('video/mp4' or 'video/webm').
+- _maxDimensions_ `number`: Maximum longest edge in pixels; larger videos are downscaled.
+
+_Returns_
+
+- `Promise< ArrayBuffer >`: Encoded video buffer.
 
 ### UNSUPPORTED_ERROR_PREFIX
 

@@ -23,7 +23,14 @@ import {
 	exceedsClientProcessingMemory,
 } from '../feature-detection';
 import { getImageDimensions } from '../get-image-dimensions';
-import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
+import {
+	CLIENT_SIDE_SUPPORTED_MIME_TYPES,
+	HEIC_MIME_TYPES,
+	TRANSCODABLE_VIDEO_MIME_TYPES,
+	WEB_SAFE_VIDEO_MIME_TYPES,
+	WEB_SAFE_VIDEO_CODECS,
+	VIDEO_SIZE_THRESHOLD,
+} from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
 import { getIncompleteUploadMessage } from '../error-messages';
@@ -40,6 +47,8 @@ import {
 } from './utils';
 import {
 	convertGifToVideo,
+	transcodeVideo,
+	getVideoCodec,
 	isConversionTimeoutError,
 	isSizeLimitConversionError,
 	isUnsupportedConversionError,
@@ -107,6 +116,8 @@ type ActionCreators = {
 	rotateItem: typeof rotateItem;
 	transcodeImageItem: typeof transcodeImageItem;
 	transcodeGifItem: typeof transcodeGifItem;
+	transcodeVideoItem: typeof transcodeVideoItem;
+	generateVideoCompanion: typeof generateVideoCompanion;
 	generateThumbnails: typeof generateThumbnails;
 	finalizeItem: typeof finalizeItem;
 	updateItemProgress: typeof updateItemProgress;
@@ -366,10 +377,14 @@ export function processItem( id: QueueItemId ) {
 		}
 
 		/*
-		 * GIF-to-video conversion is memory-intensive (WebCodecs encode).
-		 * Limit to 1 concurrent transcoding operation.
+		 * Video encoding (GIF-to-video and video transcoding) is
+		 * memory-intensive (WebCodecs encode). Both share a single limit of
+		 * 1 concurrent transcoding operation.
 		 */
-		if ( operation === OperationType.TranscodeGif ) {
+		if (
+			operation === OperationType.TranscodeGif ||
+			operation === OperationType.TranscodeVideo
+		) {
 			const activeCount = select.getActiveVideoProcessingCount();
 			if ( activeCount >= 1 ) {
 				return;
@@ -498,6 +513,17 @@ export function processItem( id: QueueItemId ) {
 					item.id,
 					operationArgs as OperationArgs[ OperationType.TranscodeGif ]
 				);
+				break;
+
+			case OperationType.TranscodeVideo:
+				dispatch.transcodeVideoItem(
+					item.id,
+					operationArgs as OperationArgs[ OperationType.TranscodeVideo ]
+				);
+				break;
+
+			case OperationType.GenerateVideoCompanion:
+				dispatch.generateVideoCompanion( item.id );
 				break;
 
 			case OperationType.Upload:
@@ -664,7 +690,10 @@ export function finishOperation(
 		 * If a video processing operation just finished, there may be items
 		 * waiting due to the video processing concurrency limit.
 		 */
-		if ( previousOperation === OperationType.TranscodeGif ) {
+		if (
+			previousOperation === OperationType.TranscodeGif ||
+			previousOperation === OperationType.TranscodeVideo
+		) {
 			const pendingItems = select.getPendingVideoProcessing();
 			for ( const pendingItem of pendingItems ) {
 				dispatch.processItem( pendingItem.id );
@@ -755,6 +784,24 @@ export async function getTranscodeImageOperation(
 }
 
 /**
+ * Decides whether a video should be transcoded to a web-safe format.
+ *
+ * A video is left untouched, whatever its dimensions, when its container and
+ * codec play in all supported browsers.
+ *
+ * @param file  The uploaded video file.
+ * @param codec Codec of the primary video track, or null if unknown.
+ * @return Whether the video needs transcoding.
+ */
+function needsVideoTranscode( file: File, codec: string | null ): boolean {
+	return (
+		! WEB_SAFE_VIDEO_MIME_TYPES.includes( file.type ) ||
+		! codec ||
+		! WEB_SAFE_VIDEO_CODECS.includes( codec )
+	);
+}
+
+/**
  * Prepares an item for initial processing.
  *
  * Determines the list of operations to perform for a given image,
@@ -763,8 +810,9 @@ export async function getTranscodeImageOperation(
  * For example, HEIF images first need to be converted, resized,
  * compressed, and then uploaded.
  *
- * Or videos need to be compressed, and then need poster generation
- * before upload.
+ * Eligible videos are transcoded to a web-safe format: the original uploads
+ * normally and the transcoded version is sideloaded as a companion file
+ * (see generateVideoCompanion).
  *
  * UltraHDR JPEG images are detected and uploaded unmodified — they are
  * already backwards compatible (SDR displays use the embedded base image).
@@ -847,6 +895,65 @@ export function prepareItem( id: QueueItemId ) {
 					} );
 					return;
 				}
+			}
+		}
+
+		/*
+		 * Video → web-safe transcode. WebCodecs is required; client-side media
+		 * already runs only under cross-origin isolation, so this is a
+		 * capability check, not a browser-support fallback path.
+		 *
+		 * The original video uploads as a normal core/video attachment and the
+		 * transcoded, web-safe version is sideloaded as a companion file of
+		 * that attachment (recorded in attachment metadata as
+		 * `optimized_video`) once the upload completes (see
+		 * generateVideoCompanion). The editor then points the block's playback
+		 * src at that companion.
+		 */
+		if (
+			TRANSCODABLE_VIDEO_MIME_TYPES.includes( file.type ) &&
+			settings.videoConvert &&
+			typeof VideoEncoder !== 'undefined'
+		) {
+			let shouldTranscode = false;
+			try {
+				shouldTranscode = needsVideoTranscode(
+					file,
+					await getVideoCodec( file )
+				);
+			} catch {
+				/*
+				 * If the video codec can't be read, fall through to the
+				 * normal (server) upload path rather than failing the upload.
+				 */
+			}
+
+			if ( shouldTranscode ) {
+				/*
+				 * Upload the original, then transcode and sideload the
+				 * companion once the attachment exists.
+				 */
+				operations.push(
+					OperationType.Upload,
+					OperationType.GenerateVideoCompanion,
+					OperationType.Finalize
+				);
+
+				dispatch< AddOperationsAction >( {
+					type: Type.AddOperations,
+					id,
+					operations,
+				} );
+
+				dispatch.finishOperation( id, {
+					videoCompanionFile: item.file,
+					additionalData: {
+						...item.additionalData,
+						generate_sub_sizes: true,
+						convert_format: true,
+					},
+				} );
+				return;
 			}
 		}
 
@@ -1593,6 +1700,131 @@ export function transcodeGifItem(
 				true
 			);
 		}
+	};
+}
+
+type TranscodeVideoItemArgs = OperationArgs[ OperationType.TranscodeVideo ];
+
+/**
+ * Transcodes a video to a web-safe format (MP4/H.264 or WebM/VP9).
+ *
+ * Runs as a sideload child of the video attachment. The original is already
+ * uploaded, so on any failure the sideload is silently cancelled and the
+ * original stays as is.
+ *
+ * @param id     Item ID.
+ * @param [args] Transcode arguments including output format.
+ */
+export function transcodeVideoItem(
+	id: QueueItemId,
+	args?: TranscodeVideoItemArgs
+) {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const item = select.getItem( id );
+		if ( ! item ) {
+			return;
+		}
+
+		const outputMimeType = `video/${ args?.outputFormat ?? 'mp4' }`;
+
+		try {
+			const file = await transcodeVideo(
+				item.id,
+				item.file,
+				outputMimeType,
+				VIDEO_SIZE_THRESHOLD
+			);
+
+			// Hand the transcoded video to the next Upload op as the payload.
+			dispatch.finishOperation( id, { file } );
+		} catch ( error ) {
+			// Cancelling the item stops its transcode, which rejects here.
+			if ( ! select.getItem( id ) ) {
+				return;
+			}
+
+			// "Unsupported" is a graceful outcome, not a failure.
+			if ( isUnsupportedConversionError( error ) ) {
+				debug(
+					`Keeping the original video only: ${
+						error instanceof Error ? error.message : error
+					}`
+				);
+			} else {
+				// eslint-disable-next-line no-console
+				console.error(
+					'[video-conversion] Video transcoding failed:',
+					error
+				);
+			}
+
+			dispatch.cancelItem(
+				id,
+				new UploadError( {
+					code: ErrorCode.VIDEO_TRANSCODING_ERROR,
+					message: 'Video could not be transcoded',
+					file: item.file,
+					cause: error instanceof Error ? error : undefined,
+				} ),
+				true
+			);
+		}
+	};
+}
+
+/**
+ * Transcodes the original video to a web-safe format and sideloads it as a
+ * companion file of the video attachment.
+ *
+ * Runs after the original video has uploaded (operations
+ * `Upload → GenerateVideoCompanion → Finalize`). The transcoded video is
+ * sideloaded under the `optimized_video` image size and recorded in
+ * attachment metadata as `optimized_video`; the original stays the primary
+ * attachment and the editor points the block's playback src at the companion.
+ * Mirrors the animated-GIF companion flow.
+ *
+ * @param id Item ID.
+ */
+export function generateVideoCompanion( id: QueueItemId ) {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const item = select.getItem( id );
+		if ( ! item ) {
+			return;
+		}
+
+		const attachment = item.attachment;
+
+		/*
+		 * Only sideload a companion when we have both the original video and
+		 * an uploaded attachment to attach it to.
+		 */
+		if ( item.videoCompanionFile && attachment?.id ) {
+			const settings = select.getSettings();
+			const outputFormat =
+				settings.videoOutputFormat === 'video/webm' ? 'webm' : 'mp4';
+
+			dispatch.addSideloadItem( {
+				file: item.videoCompanionFile,
+				batchId: uuidv4(),
+				parentId: item.id,
+				additionalData: {
+					post: attachment.id,
+					image_size: 'optimized_video',
+					convert_format: false,
+				},
+				operations: [
+					[
+						OperationType.TranscodeVideo,
+						{
+							outputFormat,
+						} as OperationArgs[ OperationType.TranscodeVideo ],
+					],
+					OperationType.Upload,
+				],
+			} );
+		}
+
+		dispatch.finishOperation( id, {} );
 	};
 }
 

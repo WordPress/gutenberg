@@ -45,6 +45,11 @@ function gutenberg_initialize_experiments_settings() {
 					'label'       => __( 'Media Upload Modal', 'gutenberg' ),
 					'description' => __( 'Replaces the existing WordPress media modal with a new modal powered by Data Views, supporting browsing, selecting, and uploading media.', 'gutenberg' ),
 				),
+				array(
+					'id'          => 'gutenberg-video-transcoding',
+					'label'       => __( 'Video transcoding', 'gutenberg' ),
+					'description' => __( 'Converts uploaded videos that may not play in every browser to a web-safe format. The conversion runs in your browser, and the original video is kept. Requires client-side media processing.', 'gutenberg' ),
+				),
 			),
 		),
 		array(

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the experimental `videoConvert` setting (off by default). It converts uploaded videos that are not web-safe to MP4/H.264 or WebM/VP9 in the browser and stores the result next to the original ([#79375](https://github.com/WordPress/gutenberg/pull/79375)).
+
 ## 0.47.0 (2026-12-16)
 
 ### Bug Fixes

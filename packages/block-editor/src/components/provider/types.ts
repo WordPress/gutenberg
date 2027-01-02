@@ -15,6 +15,10 @@ declare global {
 		 * Whether the server enables client-side media processing.
 		 */
 		__clientSideMediaProcessing?: boolean;
+		/**
+		 * Whether the video transcoding experiment is enabled.
+		 */
+		__experimentalVideoTranscoding?: boolean;
 	}
 }
 
