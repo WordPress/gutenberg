@@ -111,6 +111,17 @@ parameters:
 	# https://phpstan.org/config-reference#reportmaybesinmethodsignatures
 	reportMaybesInMethodSignatures: true
 
+	exceptions:
+		# `implicitThrows: false` is intentionally not set, as in WordPress core. It treats a function or method without a
+		# `@throws` tag as throwing nothing, but a hook or callback can throw any exception, and most code does not document
+		# what it throws. So it would report a needed `catch` as dead code.
+		# https://phpstan.org/config-reference#exceptions.implicitthrows
+
+		check:
+			# Report a checked exception that can be thrown but is missing from `@throws`.
+			# https://phpstan.org/config-reference#exceptions.check.missingcheckedexceptioninthrows
+			missingCheckedExceptionInThrows: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
