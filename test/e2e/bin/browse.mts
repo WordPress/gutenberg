@@ -113,7 +113,7 @@ async function open() {
 // The e2e test utils worth calling by hand, by command name.
 const commands: Record<
 	string,
-	( helpers: Helpers, ...args: any[] ) => unknown
+	( helpers: Helpers, ...args: never[] ) => unknown
 > = {
 	// WordPress escapes block markup passed to createNewPost as `content`.
 	'new-post': async (
@@ -171,7 +171,7 @@ async function run( command: string, args: unknown[] ) {
 		return api( ...( args as Parameters< typeof api > ) );
 	}
 	return withHelpers( ( helpers ) =>
-		commands[ command ]( helpers, ...args )
+		commands[ command ]( helpers, ...( args as never[] ) )
 	);
 }
 
