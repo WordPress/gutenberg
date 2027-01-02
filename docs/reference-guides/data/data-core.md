@@ -810,6 +810,24 @@ _Returns_
 
 Returns an action object used in adding new entities.
 
+_Usage_
+
+```js
+import { dispatch } from '@wordpress/data';
+import { store as coreStore } from '@wordpress/core-data';
+
+dispatch( coreStore ).addEntities( [
+	{
+		name: 'book',
+		kind: 'postType',
+		baseURL: '/wp/v2/books',
+		plural: 'books',
+		label: 'Books',
+		supportsPagination: true,
+	},
+] );
+```
+
 _Parameters_
 
 - _entities_ `Array< EntityConfig >`: Entities received.
