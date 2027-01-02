@@ -14,7 +14,7 @@ import type {
 	CoreDataError,
 	ActionScriptParts,
 } from '../../shared/types';
-import { getItemTitle } from '../../shared/utils';
+import { getEditableItemTitle, getItemTitle } from '../../shared/utils';
 
 const duplicatePost: ActionScriptParts< BasePost > = {
 	isEligible( { status } ) {
@@ -26,7 +26,7 @@ const duplicatePost: ActionScriptParts< BasePost > = {
 			title: sprintf(
 				/* translators: %s: Existing post title */
 				_x( '%s (Copy)', 'post' ),
-				getItemTitle( items[ 0 ] )
+				getEditableItemTitle( items[ 0 ] )
 			),
 		} );
 

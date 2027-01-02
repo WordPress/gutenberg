@@ -34,6 +34,27 @@ export function getItemTitle(
 }
 
 /**
+ * Gets the title of an item for a field whose value is saved. It reads `raw`,
+ * because `rendered` is formatted for display, for example with curly quotes.
+ *
+ * @param item     The item.
+ * @param fallback The title of an item without one.
+ * @return The title.
+ */
+export function getEditableItemTitle(
+	item: Parameters< typeof getItemTitle >[ 0 ],
+	fallback?: string
+) {
+	const { title } = item;
+	return getItemTitle(
+		title && typeof title !== 'string' && 'raw' in title
+			? { title: title.raw }
+			: item,
+		fallback
+	);
+}
+
+/**
  * Check if a template is removable.
  *
  * @param template The template entity to check.
