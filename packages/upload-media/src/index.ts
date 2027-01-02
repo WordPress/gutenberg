@@ -11,6 +11,7 @@ export {
 } from './heic-support';
 export {
 	detectClientSideMediaSupport,
+	detectClientSideMediaSupportAsync,
 	isClientSideMediaSupported,
 	isHeicCanvasSupported,
 	clearFeatureDetectionCache,

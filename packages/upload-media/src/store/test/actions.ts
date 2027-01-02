@@ -60,6 +60,22 @@ vi.mock( import( '../utils/video-conversion' ), async ( importOriginal ) => {
 	};
 } );
 
+/*
+ * prepareItem probes client-side support itself (entry points other than
+ * the block editor queue items without detecting first). Default to
+ * supported so these tests exercise the client-side pipeline; the
+ * unsupported fallback is covered in private-actions tests.
+ */
+vi.mock( import( '../../feature-detection' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
+	return {
+		...actual,
+		detectClientSideMediaSupportAsync: vi.fn( async () => ( {
+			supported: true,
+		} ) ),
+	};
+} );
+
 // Import the mocked modules to access the mock functions.
 
 function createRegistryWithStores() {

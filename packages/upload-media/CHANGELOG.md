@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add `detectClientSideMediaSupportAsync()`, an asynchronous version of the client-side media support check that also probes whether the Content Security Policy allows fetching `blob:` URLs, so callers can detect a `connect-src` policy without `blob:` before starting an upload ([#88525](https://github.com/WordPress/gutenberg/pull/88525)).
+
+### Bug Fixes
+
+-   Detect a Content Security Policy that blocks fetching `blob:` URLs (`connect-src` without `blob:`) during feature detection, so uploads fall back to server-side processing instead of failing while loading the WASM binaries ([#88525](https://github.com/WordPress/gutenberg/pull/88525)).
+
 ## 0.47.0 (2026-12-16)
 
 ### Bug Fixes
