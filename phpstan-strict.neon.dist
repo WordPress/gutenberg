@@ -208,6 +208,32 @@ parameters:
 		# Report casting a value to the type it already has.
 		uselessCast: true
 
+	# The other settings that would make this analysis stricter, and why each is not enabled. Besides these, there are
+	# `exceptions.implicitThrows` and some of the `strictRules`, covered above.
+
+	# Not enabled, since PHPDoc types are not enforced at runtime. Plugins can pass any value to a function or return any
+	# value from a filter, so the code has to check types that PHPDoc says are certain, and this would report those checks
+	# as unnecessary. It is set to `false` in tools/phpstan/base.neon.
+	# https://phpstan.org/config-reference#treatphpdoctypesascertain
+	#treatPhpDocTypesAsCertain: true
+
+	# Not enabled yet, since the error baselined for `detect` above comes first, and WordPress core uses `detect` as well.
+	# This stricter mode also requires each array key that could be cast to be documented as such.
+	# https://phpstan.org/config-reference#reportunsafearraystringkeycasting
+	#reportUnsafeArrayStringKeyCasting: prevent
+
+	# Not enabled, since Gutenberg does not use the `#[\Override]` attribute. Requiring it would add it to every overriding
+	# method, property, and constant. PHP itself only checks it as of PHP 8.3 for methods, and PHP 8.5 for properties.
+	# https://phpstan.org/config-reference#checkmissingoverridemethodattribute
+	#checkMissingOverrideMethodAttribute: true
+	#checkMissingOverridePropertyAttribute: true
+	#checkMissingOverrideConstantAttribute: true
+
+	# Not enabled, since PHPStan leaves it off even in bleedingEdge, where it is marked as temporary. It reports a type
+	# nested inside a return type, such as in an array shape, that is never returned.
+	#featureToggles:
+	#	reportNestedTooWideType: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
