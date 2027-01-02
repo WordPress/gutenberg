@@ -98,6 +98,10 @@ parameters:
 	# https://phpstan.org/config-reference#pollutescopewithblock
 	polluteScopeWithBlock: false
 
+	# Do not assume that calling a function or method which may be impure twice with the same arguments returns the same
+	# value. https://phpstan.org/config-reference#rememberpossiblyimpurefunctionvalues
+	rememberPossiblyImpureFunctionValues: false
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
