@@ -10,7 +10,6 @@
 	"Autocomplete.Root>Autocomplete.Input",
 	"Autocomplete.Root>Autocomplete.InputGroup:children",
 	"Autocomplete.Root>Autocomplete.Item",
-	"Autocomplete.Root>Autocomplete.List",
 	"Autocomplete.Root>Autocomplete.List:children",
 	"Autocomplete.Root>Autocomplete.ListBody:children",
 	"Autocomplete.Root>Autocomplete.Popup:children",
