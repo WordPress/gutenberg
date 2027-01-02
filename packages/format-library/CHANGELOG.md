@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Warn when inline text and highlight colors have low contrast ([#86710](https://github.com/WordPress/gutenberg/pull/86710)).
+
 ## 6.4.0 (2026-12-16)
 
 ### Bug Fixes
