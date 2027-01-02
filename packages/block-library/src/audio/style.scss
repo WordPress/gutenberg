@@ -19,4 +19,23 @@
 	audio {
 		width: 100%;
 	}
+
+	// The cover sits beside the player and the caption.
+	&.has-cover {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: 1em;
+		align-items: start;
+
+		> :not(.wp-block-audio__cover) {
+			grid-column: 2;
+		}
+	}
+}
+
+.wp-block-audio__cover {
+	grid-row: 1 / span 2;
+	width: 4.5em;
+	aspect-ratio: 1;
+	object-fit: cover;
 }

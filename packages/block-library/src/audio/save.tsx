@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import {
 	RichText,
 	useBlockProps,
@@ -9,11 +10,28 @@ import type { AudioAttributes } from './types';
 export default function save( {
 	attributes,
 }: BlockSaveProps< AudioAttributes > ) {
-	const { autoplay, caption, loop, preload, src } = attributes;
+	const { autoplay, caption, cover, coverAspectRatio, loop, preload, src } =
+		attributes;
 
 	return (
 		src && (
-			<figure { ...useBlockProps.save() }>
+			<figure
+				{ ...useBlockProps.save( {
+					className: clsx( { 'has-cover': !! cover } ),
+				} ) }
+			>
+				{ cover && (
+					<img
+						className="wp-block-audio__cover"
+						src={ cover }
+						alt=""
+						style={
+							coverAspectRatio
+								? { aspectRatio: coverAspectRatio }
+								: undefined
+						}
+					/>
+				) }
 				<audio
 					// @ts-expect-error `controls` is typed boolean, but trunk passes `"controls"`.
 					controls="controls"
