@@ -20,6 +20,7 @@ function PostPublishButton( {
 		isPostSavingLocked,
 		isPublishable,
 		isPublished,
+		isScheduled,
 		isSaveable,
 		isSaving,
 		isAutoSaving,
@@ -41,6 +42,7 @@ function PostPublishButton( {
 			isPostSavingLocked: store.isPostSavingLocked(),
 			isPublishable: store.isEditedPostPublishable(),
 			isPublished: store.isCurrentPostPublished(),
+			isScheduled: store.isCurrentPostScheduled(),
 			hasPublishAction:
 				!! store.getCurrentPost()?._links?.[ 'wp:action-publish' ],
 			postType: store.getCurrentPostType(),
@@ -121,7 +123,10 @@ function PostPublishButton( {
 	if ( postStatusHasChanged ) {
 		publishStatus = postStatus as string;
 	} else if ( ! hasPublishAction ) {
-		publishStatus = 'pending';
+		// Editing a published or scheduled post doesn't require the publish
+		// action, so saving must not take the post back to review.
+		publishStatus =
+			isPublished || isScheduled ? ( postStatus as string ) : 'pending';
 	} else if ( visibility === 'private' ) {
 		publishStatus = 'private';
 	} else if ( isBeingScheduled ) {

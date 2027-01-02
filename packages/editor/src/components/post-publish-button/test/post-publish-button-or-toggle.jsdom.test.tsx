@@ -26,20 +26,17 @@ describe( 'PostPublishButtonOrToggle should render a', () => {
 			isPublished: true,
 		} ) );
 		render( <PostPublishButtonOrToggle /> );
-		expect(
-			screen.getByRole( 'button', { name: 'Submit for Review' } )
-		).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Save' } ) ).toBeVisible();
 	} );
 
 	it( 'button when the post is scheduled (2)', () => {
 		( useSelect as Mock ).mockImplementation( () => ( {
 			isScheduled: true,
 			isBeingScheduled: true,
+			postStatus: 'future',
 		} ) );
 		render( <PostPublishButtonOrToggle /> );
-		expect(
-			screen.getByRole( 'button', { name: 'Submit for Review' } )
-		).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Save' } ) ).toBeVisible();
 	} );
 
 	it( 'button when the post is pending and cannot be published but the viewport is >= medium (3)', () => {
