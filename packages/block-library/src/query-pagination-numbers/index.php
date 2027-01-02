@@ -41,6 +41,7 @@ function render_block_core_query_pagination_numbers( $attributes, $content, $blo
 		}
 		$content = paginate_links( $paginate_args );
 	} else {
+		$permalink   = wp_is_rest_endpoint() ? get_permalink() : false;
 		$block_query = new WP_Query( build_query_vars_from_query_block( $block, $page ) );
 		// `paginate_links` works with the global $wp_query, so we have to
 		// temporarily switch it with our custom query.
@@ -57,7 +58,7 @@ function render_block_core_query_pagination_numbers( $attributes, $content, $blo
 		if ( null !== $mid_size ) {
 			$paginate_args['mid_size'] = $mid_size;
 		}
-		if ( 1 !== $page ) {
+		if ( ! $permalink && 1 !== $page ) {
 			/**
 			 * `paginate_links` doesn't use the provided `format` when the page is `1`.
 			 * This is great for the main query as it removes the extra query params
@@ -82,10 +83,27 @@ function render_block_core_query_pagination_numbers( $attributes, $content, $blo
 		// We still need to preserve `paged` query param if exists, as is used
 		// for Queries that inherit from global context.
 		$paged = empty( $_GET['paged'] ) ? null : (int) $_GET['paged'];
-		if ( $paged ) {
+		if ( ! $permalink && $paged ) {
 			$paginate_args['add_args'] = array( 'paged' => $paged );
 		}
-		$content = paginate_links( $paginate_args );
+		if ( $permalink ) {
+			// Include the page number in the base so page one also links to the post.
+			$paginate_args['base'] = add_query_arg( $page_key, '%#%', $permalink );
+
+			// paginate_links() also merges query arguments from get_pagenum_link().
+			// Use the post URL there to keep REST parameters out of the links.
+			$filter_pagenum_link = static function () use ( $permalink ) {
+				return $permalink;
+			};
+			add_filter( 'get_pagenum_link', $filter_pagenum_link );
+			try {
+				$content = paginate_links( $paginate_args );
+			} finally {
+				remove_filter( 'get_pagenum_link', $filter_pagenum_link );
+			}
+		} else {
+			$content = paginate_links( $paginate_args );
+		}
 		wp_reset_postdata(); // Restore original Post Data.
 		$wp_query = $prev_wp_query;
 	}
