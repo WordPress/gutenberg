@@ -10,6 +10,10 @@
 
 -   `EntitiesSavedStates`: Use the `--wpds-color-foreground-content-neutral-strong` token for the panel title ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
 
+### Bug Fixes
+
+-   Save only modified post metadata keys, preserving unrelated server updates and values while retaining complete editor and autosave views. Keep resolved metadata references stable across unrelated edits ([#84673](https://github.com/WordPress/gutenberg/pull/84673)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements
