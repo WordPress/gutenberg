@@ -25,6 +25,13 @@ const UNSUPPORTED_ERROR_PREFIX = 'Unsupported';
 const SIZE_LIMIT_ERROR_PREFIX = `${ UNSUPPORTED_ERROR_PREFIX }: GIF exceeds maximum conversion size`;
 
 /**
+ * Message prefix used by `@wordpress/video-conversion` for videos that are too
+ * long to re-encode. This MUST mirror the package's exported
+ * `VIDEO_SIZE_LIMIT_ERROR_PREFIX`.
+ */
+const VIDEO_SIZE_LIMIT_ERROR_PREFIX = `${ UNSUPPORTED_ERROR_PREFIX }: video exceeds maximum conversion size`;
+
+/**
  * Message prefix for conversions abandoned by the timeout in
  * `convertGifToVideo` below. Thrown and detected on the main thread, but
  * kept as a message-prefix contract for consistency with the other
@@ -68,6 +75,20 @@ export function isSizeLimitConversionError( error: unknown ): boolean {
 	return (
 		error instanceof Error &&
 		error.message.startsWith( SIZE_LIMIT_ERROR_PREFIX )
+	);
+}
+
+/**
+ * Whether an error means that a video was not transcoded because it exceeds
+ * the size limit.
+ *
+ * @param error Error thrown by `transcodeVideo`.
+ * @return Whether the error is a size-limit skip.
+ */
+export function isVideoSizeLimitError( error: unknown ): boolean {
+	return (
+		error instanceof Error &&
+		error.message.startsWith( VIDEO_SIZE_LIMIT_ERROR_PREFIX )
 	);
 }
 
@@ -250,20 +271,29 @@ export async function getVideoCodec( file: File ): Promise< string | null > {
  * @param file           Video file object.
  * @param outputMimeType Output MIME type ('video/mp4' or 'video/webm').
  * @param maxDimensions  Maximum dimension (longest edge) in pixels.
+ * @param onProgress     Called with the progress (0-100) during the
+ *                       conversion.
  * @return Transcoded video file.
  */
 export async function transcodeVideo(
 	id: QueueItemId,
 	file: File,
 	outputMimeType: string,
-	maxDimensions?: number
+	maxDimensions?: number,
+	onProgress?: ( progress: number ) => void
 ) {
 	const { transcodeVideo: transcode } = await loadVideoConversionModule();
 	/*
 	 * Pass the File straight through: the worker reads its bytes once, off
 	 * the main thread, instead of materializing an ArrayBuffer here.
 	 */
-	const buffer = await transcode( id, file, outputMimeType, maxDimensions );
+	const buffer = await transcode(
+		id,
+		file,
+		outputMimeType,
+		maxDimensions,
+		onProgress
+	);
 
 	const ext = outputMimeType === 'video/webm' ? 'webm' : 'mp4';
 	const fileName = `${ getFileBasename( file.name ) }.${ ext }`;

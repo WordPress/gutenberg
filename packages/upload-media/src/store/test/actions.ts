@@ -13,7 +13,10 @@ import { ItemStatus, OperationType, type QueueItem } from '../types';
 import { unlock } from '../../lock-unlock';
 import { ErrorCode, UploadError } from '../../upload-error';
 import { vipsCancelOperations, vipsResizeImage } from '../utils';
-import { cancelGifToVideoOperations } from '../utils/video-conversion';
+import {
+	cancelGifToVideoOperations,
+	transcodeVideo,
+} from '../utils/video-conversion';
 type WPDataRegistry = ReturnType< typeof createRegistry >;
 
 vi.mock(
@@ -57,9 +60,11 @@ vi.mock( import( '../utils/video-conversion' ), async ( importOriginal ) => {
 		// Never settles: keeps an item parked in TranscodeVideo so the
 		// concurrency gate can be exercised.
 		transcodeVideo: vi.fn( () => new Promise< File >( () => {} ) ),
+		getVideoCodec: vi.fn( () => Promise.resolve( 'hevc' ) ),
 		cancelGifToVideoOperations: vi.fn( () => Promise.resolve( true ) ),
 		terminateVideoConversionWorker: vi.fn(),
 		isUnsupportedConversionError: actual.isUnsupportedConversionError,
+		isVideoSizeLimitError: actual.isVideoSizeLimitError,
 	};
 } );
 
@@ -1236,6 +1241,86 @@ describe( 'actions', () => {
 						parent.id
 					)
 				).toBeDefined();
+			} );
+		} );
+
+		describe( 'video that is too long to convert', () => {
+			const globals = globalThis as Record< string, unknown >;
+
+			beforeEach( () => {
+				globals.VideoEncoder = class {};
+				( transcodeVideo as Mock ).mockRejectedValueOnce(
+					new Error(
+						'Unsupported: video exceeds maximum conversion size'
+					)
+				);
+			} );
+
+			afterEach( () => {
+				delete globals.VideoEncoder;
+			} );
+
+			async function uploadLongVideo( mediaFinalize?: Mock ) {
+				const onError = vi.fn();
+				const { updateSettings, addItem, resumeQueue } = unlock(
+					registry.dispatch( uploadStore )
+				);
+				updateSettings( {
+					videoConvert: true,
+					mediaUpload: vi.fn( ( { onSuccess } ) =>
+						onSuccess( [
+							{ id: 42, url: 'https://example.com/clip.mov' },
+						] )
+					),
+					mediaFinalize,
+				} );
+				resumeQueue();
+				addItem( {
+					file: new File( [ 'foo' ], 'clip.mov', {
+						type: 'video/quicktime',
+					} ),
+					onError,
+				} );
+				await vi.waitFor( () =>
+					expect(
+						registry.select( uploadStore ).getItems()
+					).toHaveLength( 0 )
+				);
+				return {
+					onError,
+					warnings: unlock(
+						registry.select( uploadStore )
+					).getWarnings(),
+				};
+			}
+
+			it.each( [
+				[ 'the upload is finalized', () => Promise.resolve() ],
+				[ 'there is nothing to finalize', undefined ],
+			] )( 'warns once when %s', async ( _case, finalize ) => {
+				const { onError, warnings } = await uploadLongVideo(
+					finalize && vi.fn( finalize )
+				);
+
+				expect( onError ).not.toHaveBeenCalled();
+				expect( warnings ).toEqual( [
+					{
+						id: expect.any( String ),
+						code: ErrorCode.VIDEO_TRANSCODING_ERROR,
+						message:
+							'"clip.mov" was uploaded, but it is too long to convert. It may not play in every browser.',
+					},
+				] );
+			} );
+
+			it( 'does not warn when finalizing fails', async () => {
+				const { onError, warnings } = await uploadLongVideo(
+					vi.fn().mockRejectedValue( new Error( 'Server error' ) )
+				);
+
+				expect( onError ).toHaveBeenCalledTimes( 1 );
+				expect( warnings ).toEqual( [] );
+				expect( console ).toHaveWarned();
 			} );
 		} );
 

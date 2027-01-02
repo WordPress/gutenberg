@@ -42,6 +42,9 @@ let mockKeptAudioTracks: { isAudioTrack: () => boolean }[] = [];
 let mockKeepsVideo = true;
 
 const mockExecute = vi.fn().mockResolvedValue( undefined );
+
+// The last conversion, which carries the progress callback.
+let mockConversion: { onProgress?: ( fraction: number ) => void } | undefined;
 const mockCancel = vi.fn().mockResolvedValue( undefined );
 const mockCanEncodeVideo = vi.fn().mockResolvedValue( true );
 
@@ -89,7 +92,7 @@ vi.mock(
 					mockConversionVideoOptions = options.video;
 					mockConversionAudioOptions = options.audio;
 					mockConversionTrim = options.trim;
-					return {
+					mockConversion = {
 						execute: mockExecute,
 						cancel: mockCancel,
 						isValid: true,
@@ -100,7 +103,8 @@ vi.mock(
 								: [] ),
 							...mockKeptAudioTracks,
 						],
-					};
+					} as typeof mockConversion;
+					return mockConversion;
 				},
 			},
 			BlobSource: class {},
@@ -225,11 +229,43 @@ describe( 'transcodeVideo', () => {
 		expect( mockConversionTrim ).toEqual( {} );
 	} );
 
+	it( 'reports whole percentages at a limited rate', async () => {
+		const now = vi.spyOn( performance, 'now' );
+		const onProgress = vi.fn();
+		mockExecute.mockImplementationOnce( async () => {
+			for ( const [ time, fraction ] of [
+				[ 0, 0 ],
+				[ 10, 0.012 ],
+				[ 20, 0.2 ],
+				[ 300, 0.257 ],
+				[ 600, 0.2571 ],
+				[ 900, 0.9 ],
+			] ) {
+				now.mockReturnValue( time );
+				mockConversion?.onProgress?.( fraction );
+			}
+		} );
+
+		await transcodeVideo(
+			'item-progress',
+			VIDEO_BUFFER,
+			'video/mp4',
+			undefined,
+			onProgress
+		);
+		now.mockRestore();
+
+		expect( onProgress.mock.calls ).toEqual( [ [ 1 ], [ 25 ], [ 90 ] ] );
+	} );
+
 	it( 'does not re-encode a video over the budget', async () => {
 		mockTrack = { ...HEVC_TRACK, duration: 30 * 60 };
 		await expect(
 			transcodeVideo( 'item-long', VIDEO_BUFFER, 'video/mp4' )
-		).rejects.toThrow( new RegExp( `^${ UNSUPPORTED_ERROR_PREFIX }` ) );
+		).rejects.toThrow(
+			// Mirrored in `@wordpress/upload-media`, which matches on it.
+			/^Unsupported: video exceeds maximum conversion size/
+		);
 		expect( mockExecute ).not.toHaveBeenCalled();
 	} );
 

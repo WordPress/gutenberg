@@ -177,3 +177,19 @@ export function getIncompleteUploadMessage(
 		fileName
 	);
 }
+
+/**
+ * Gets the message for a video that uploaded but is too long to convert.
+ *
+ * @param fileName The name of the uploaded file.
+ * @return Message telling the user which video was not converted, and why.
+ */
+export function getVideoTooLongMessage( fileName: string ): string {
+	return sprintf(
+		/* translators: %s: file name */
+		__(
+			'"%s" was uploaded, but it is too long to convert. It may not play in every browser.'
+		),
+		fileName
+	);
+}

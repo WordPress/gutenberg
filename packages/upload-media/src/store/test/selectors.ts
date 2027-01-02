@@ -17,6 +17,7 @@ import {
 	getPendingUploads,
 	getPendingImageProcessing,
 	getPendingVideoProcessing,
+	getTranscodingVideo,
 	hasPendingItemsByParentId,
 } from '../private-selectors';
 import {
@@ -502,6 +503,21 @@ describe( 'selectors', () => {
 			} as never;
 			// Both GIF and video transcoding share the single concurrency gate.
 			expect( getActiveVideoProcessingCount( state ) ).toBe( 2 );
+		} );
+
+		it( 'getTranscodingVideo returns the video being transcoded, not a waiting one', () => {
+			const transcoding = {
+				currentOperation: OperationType.TranscodeVideo,
+			};
+			const waiting = { operations: [ OperationType.TranscodeVideo ] };
+			expect(
+				getTranscodingVideo( {
+					queue: [ waiting, transcoding ],
+				} as never )
+			).toBe( transcoding );
+			expect(
+				getTranscodingVideo( { queue: [ waiting ] } as never )
+			).toBeUndefined();
 		} );
 
 		it( 'getPendingVideoProcessing returns items whose next op is TranscodeGif', () => {

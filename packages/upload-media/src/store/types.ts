@@ -65,10 +65,13 @@ export interface QueueItem {
 	// First error that kept one of this item's sub-sizes from being saved,
 	// or the first storage limit error if there is one.
 	subSizeError?: Error;
+	// Whether this item's video was too long to convert.
+	isVideoTooLong?: boolean;
 }
 
 /**
- * An upload that succeeded, but not entirely.
+ * An upload that succeeded, but not entirely: an image without all of its
+ * sub-sizes, or a video that was too long to convert.
  */
 export interface UploadWarning {
 	// ID of the queue item the warning is about.
@@ -94,7 +97,7 @@ export interface State {
 	 */
 	failureCount: number;
 	/**
-	 * Uploads that succeeded without all of their sub-sizes.
+	 * Uploads that succeeded, but not entirely.
 	 *
 	 * Like `failureCount` this only ever grows, since the items themselves
 	 * leave the queue. Consumers keep track of how many they have handled.
@@ -122,6 +125,7 @@ export enum Type {
 	UpdateProgress = 'UPDATE_PROGRESS',
 	AccumulateSubSize = 'ACCUMULATE_SUB_SIZE',
 	RecordSubSizeError = 'RECORD_SUB_SIZE_ERROR',
+	MarkVideoTooLong = 'MARK_VIDEO_TOO_LONG',
 	AddWarning = 'ADD_WARNING',
 	UpdateSettings = 'UPDATE_SETTINGS',
 }
@@ -191,6 +195,10 @@ export type AccumulateSubSizeAction = Action<
 export type RecordSubSizeErrorAction = Action<
 	Type.RecordSubSizeError,
 	{ id: QueueItemId; error: Error }
+>;
+export type MarkVideoTooLongAction = Action<
+	Type.MarkVideoTooLong,
+	{ id: QueueItemId }
 >;
 export type AddWarningAction = Action<
 	Type.AddWarning,

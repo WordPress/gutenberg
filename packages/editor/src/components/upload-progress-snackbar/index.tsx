@@ -14,6 +14,7 @@ import { unlock } from '../../lock-unlock';
 
 const NOTICE_ID = 'upload-progress';
 const WARNING_NOTICE_ID = 'upload-warning';
+const VIDEO_WARNING_NOTICE_ID = 'upload-video-warning';
 
 // How long the completion checkmark is shown before the snackbar dismisses.
 const COMPLETION_DISPLAY_MS = 3000;
@@ -61,6 +62,117 @@ export const UPLOAD_DONE = (
 	</span>
 );
 
+interface UploadWarning {
+	id: string;
+	code: string;
+	message: string;
+}
+
+function isVideoWarning( { code }: UploadWarning ) {
+	return code === ErrorCode.VIDEO_TRANSCODING_ERROR;
+}
+
+/**
+ * Returns the message for several images that uploaded without all of their
+ * image sizes.
+ *
+ * @param count    Number of images.
+ * @param warnings Warnings about the images.
+ * @return The message.
+ */
+function getImageWarningMessage( count: number, warnings: UploadWarning[] ) {
+	const isOutOfStorage = warnings.every(
+		( { code } ) => code === ErrorCode.STORAGE_LIMIT_REACHED
+	);
+	return isOutOfStorage
+		? sprintf(
+				/* translators: %d: number of images */
+				_n(
+					'%d image was uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
+					'%d images were uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
+					count
+				),
+				count
+			)
+		: sprintf(
+				/* translators: %d: number of images */
+				_n(
+					'%d image was uploaded, but some of the image sizes could not be saved.',
+					'%d images were uploaded, but some of the image sizes could not be saved.',
+					count
+				),
+				count
+			);
+}
+
+/**
+ * Returns the message for several videos that were too long to convert.
+ *
+ * @param count Number of videos.
+ * @return The message.
+ */
+function getVideoWarningMessage( count: number ) {
+	return sprintf(
+		/* translators: %d: number of videos */
+		_n(
+			'%d video was uploaded, but it is too long to convert. It may not play in every browser.',
+			'%d videos were uploaded, but they are too long to convert. They may not play in every browser.',
+			count
+		),
+		count
+	);
+}
+
+/**
+ * Shows one warning snackbar for all warnings added since it was last
+ * dismissed, so a gallery on a full site does not stack one per image.
+ *
+ * @param noticeId   ID of the notice.
+ * @param warnings   Warnings to show. The list only ever grows.
+ * @param getMessage Returns the message for more than one upload.
+ */
+function useWarningNotice(
+	noticeId: string,
+	warnings: UploadWarning[],
+	getMessage: ( count: number, warnings: UploadWarning[] ) => string
+) {
+	const { createNotice, removeNotice } = useDispatch( noticesStore );
+
+	// Starting at the current length keeps a remount from bringing back
+	// warnings that were already shown.
+	const handledRef = useRef( warnings.length );
+	useEffect( () => {
+		const added = warnings.slice( handledRef.current );
+		if ( added.length === 0 ) {
+			return;
+		}
+
+		// Count uploads, not warnings, in case one upload ever has several.
+		const count = new Set( added.map( ( { id } ) => id ) ).size;
+
+		createNotice(
+			'warning',
+			count > 1 ? getMessage( count, added ) : added[ 0 ].message,
+			{
+				id: noticeId,
+				type: 'snackbar',
+				explicitDismiss: true,
+				// Later warnings start a new snackbar and a new count.
+				onDismiss: () => {
+					handledRef.current = warnings.length;
+				},
+			}
+		);
+	}, [ noticeId, warnings, getMessage, createNotice ] );
+
+	// A warning should not outlive the editor it belongs to.
+	useEffect( () => {
+		return () => {
+			removeNotice( noticeId );
+		};
+	}, [ noticeId, removeNotice ] );
+}
+
 /**
  * Manages a snackbar notice that shows media upload progress while uploads are
  * in progress. It creates/updates a notice via the notices store so that it
@@ -77,17 +189,20 @@ export const UPLOAD_DONE = (
  * @return {null} This component renders nothing — it only manages a notice.
  */
 export default function UploadProgressSnackbar() {
-	const { items, csmFailureCount, warnings } = useSelect( ( select ) => {
-		const { getItems } = select( uploadStore );
-		const { getFailureCount, getWarnings } = unlock(
-			select( uploadStore )
-		);
-		return {
-			items: getItems(),
-			csmFailureCount: getFailureCount(),
-			warnings: getWarnings(),
-		};
-	}, [] );
+	const { items, csmFailureCount, warnings, transcodingVideo } = useSelect(
+		( select ) => {
+			const { getItems } = select( uploadStore );
+			const { getFailureCount, getWarnings, getTranscodingVideo } =
+				unlock( select( uploadStore ) );
+			return {
+				items: getItems(),
+				csmFailureCount: getFailureCount(),
+				warnings: getWarnings() as UploadWarning[],
+				transcodingVideo: getTranscodingVideo(),
+			};
+		},
+		[]
+	);
 	const tracker = useTracker();
 
 	// CSM path: originals in the upload-media queue (subsizes excluded). Memoized
@@ -133,75 +248,39 @@ export default function UploadProgressSnackbar() {
 		typeof setTimeout
 	> | null >( null );
 
-	// Remove the notices on unmount. Nothing would update them after that, so
-	// an in-progress notice would be left showing the spinner, and a warning
-	// would outlive the editor it belongs to. Uploads keep running, and a
-	// remount picks them up again.
+	// Remove the notice on unmount. Nothing would update it after that, so it
+	// would be left showing the spinner. Uploads keep running, and a remount
+	// picks them up again.
 	useEffect( () => {
 		return () => {
 			if ( completionTimeoutRef.current ) {
 				clearTimeout( completionTimeoutRef.current );
 			}
 			removeNotice( NOTICE_ID );
-			removeNotice( WARNING_NOTICE_ID );
 		};
 	}, [ removeNotice ] );
 
-	// An image that uploaded without all of its image sizes counts as
-	// uploaded, so nothing above reports it. One snackbar covers every warning
-	// added since it was last dismissed, so a gallery on a full site does not
-	// stack one per image. Starting at the current length keeps a remount from
-	// bringing back warnings that were already shown.
-	const handledWarningsRef = useRef( warnings.length );
+	useWarningNotice(
+		WARNING_NOTICE_ID,
+		useMemo(
+			() => warnings.filter( ( warning ) => ! isVideoWarning( warning ) ),
+			[ warnings ]
+		),
+		getImageWarningMessage
+	);
+	useWarningNotice(
+		VIDEO_WARNING_NOTICE_ID,
+		useMemo( () => warnings.filter( isVideoWarning ), [ warnings ] ),
+		getVideoWarningMessage
+	);
+
+	// Announced once per video. The percentage stays silent.
+	const transcodingId = transcodingVideo?.id;
 	useEffect( () => {
-		const added = warnings.slice( handledWarningsRef.current ) as Array< {
-			id: string;
-			code: string;
-			message: string;
-		} >;
-		if ( added.length === 0 ) {
-			return;
+		if ( transcodingId ) {
+			speak( __( 'Converting video' ), 'polite' );
 		}
-
-		// Count uploads, not warnings, in case one upload ever has several.
-		const count = new Set( added.map( ( { id } ) => id ) ).size;
-
-		let message = added[ 0 ].message;
-		if ( count > 1 ) {
-			const isOutOfStorage = added.every(
-				( { code } ) => code === ErrorCode.STORAGE_LIMIT_REACHED
-			);
-			message = isOutOfStorage
-				? sprintf(
-						/* translators: %d: number of images */
-						_n(
-							'%d image was uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
-							'%d images were uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
-							count
-						),
-						count
-					)
-				: sprintf(
-						/* translators: %d: number of images */
-						_n(
-							'%d image was uploaded, but some of the image sizes could not be saved.',
-							'%d images were uploaded, but some of the image sizes could not be saved.',
-							count
-						),
-						count
-					);
-		}
-
-		createNotice( 'warning', message, {
-			id: WARNING_NOTICE_ID,
-			type: 'snackbar',
-			explicitDismiss: true,
-			// Later warnings start a new snackbar and a new count.
-			onDismiss: () => {
-				handledWarningsRef.current = warnings.length;
-			},
-		} );
-	}, [ warnings, createNotice ] );
+	}, [ transcodingId ] );
 
 	useEffect( () => {
 		const isUploading = remaining > 0;
@@ -300,20 +379,30 @@ export default function UploadProgressSnackbar() {
 				__( 'Uploading' )
 		);
 
-		const content =
-			total === 1
-				? sprintf(
-						/* translators: %s: filename. */
-						__( 'Uploading — %s' ),
-						filename
-					)
-				: sprintf(
-						/* translators: 1: current upload number, 2: total uploads, 3: filename. */
-						__( 'Uploading %1$d of %2$d — %3$s' ),
-						current,
-						total,
-						filename
-					);
+		let content;
+		if ( transcodingVideo ) {
+			// Takes over from other uploads, because it takes the longest.
+			content = sprintf(
+				/* translators: 1: filename, 2: progress as a percentage. */
+				__( 'Converting %1$s (%2$d%%)' ),
+				truncateFilename( transcodingVideo.sourceFile.name ),
+				transcodingVideo.progress ?? 0
+			);
+		} else if ( total === 1 ) {
+			content = sprintf(
+				/* translators: %s: filename. */
+				__( 'Uploading — %s' ),
+				filename
+			);
+		} else {
+			content = sprintf(
+				/* translators: 1: current upload number, 2: total uploads, 3: filename. */
+				__( 'Uploading %1$d of %2$d — %3$s' ),
+				current,
+				total,
+				filename
+			);
+		}
 
 		createNotice( 'info', content, {
 			id: NOTICE_ID,
@@ -332,6 +421,7 @@ export default function UploadProgressSnackbar() {
 		csmOriginals,
 		csmFailureCount,
 		tracker,
+		transcodingVideo,
 		createNotice,
 		removeNotice,
 	] );

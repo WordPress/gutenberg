@@ -33,7 +33,10 @@ import {
 } from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
-import { getIncompleteUploadMessage } from '../error-messages';
+import {
+	getIncompleteUploadMessage,
+	getVideoTooLongMessage,
+} from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
 	vipsResizeImage,
@@ -52,6 +55,7 @@ import {
 	isConversionTimeoutError,
 	isSizeLimitConversionError,
 	isUnsupportedConversionError,
+	isVideoSizeLimitError,
 	terminateVideoConversionWorker,
 } from './utils/video-conversion';
 import type {
@@ -64,6 +68,7 @@ import type {
 	BatchId,
 	CacheBlobUrlAction,
 	ImageFormat,
+	MarkVideoTooLongAction,
 	OnBatchSuccessHandler,
 	OnChangeHandler,
 	OnErrorHandler,
@@ -1710,7 +1715,8 @@ type TranscodeVideoItemArgs = OperationArgs[ OperationType.TranscodeVideo ];
  *
  * Runs as a sideload child of the video attachment. The original is already
  * uploaded, so on any failure the sideload is silently cancelled and the
- * original stays as is.
+ * original stays as is. A video over the size limit is marked on the parent,
+ * which warns about it (see finalizeItem).
  *
  * @param id     Item ID.
  * @param [args] Transcode arguments including output format.
@@ -1732,7 +1738,8 @@ export function transcodeVideoItem(
 				item.id,
 				item.file,
 				outputMimeType,
-				VIDEO_SIZE_THRESHOLD
+				VIDEO_SIZE_THRESHOLD,
+				( progress ) => dispatch.updateItemProgress( id, progress )
 			);
 
 			// Hand the transcoded video to the next Upload op as the payload.
@@ -1750,6 +1757,16 @@ export function transcodeVideoItem(
 						error instanceof Error ? error.message : error
 					}`
 				);
+				/*
+				 * The parent warns about this once it is finalized. Cancelling
+				 * the item below lets that start, so mark the parent first.
+				 */
+				if ( item.parentId && isVideoSizeLimitError( error ) ) {
+					dispatch< MarkVideoTooLongAction >( {
+						type: Type.MarkVideoTooLong,
+						id: item.parentId,
+					} );
+				}
 			} else {
 				// eslint-disable-next-line no-console
 				console.error(
@@ -2288,6 +2305,17 @@ export function finalizeItem( id: QueueItemId ) {
 						code,
 						( item.originalHeicFile ?? item.sourceFile ).name
 					),
+				},
+			} );
+		}
+
+		if ( item.isVideoTooLong ) {
+			dispatch< AddWarningAction >( {
+				type: Type.AddWarning,
+				warning: {
+					id,
+					code: ErrorCode.VIDEO_TRANSCODING_ERROR,
+					message: getVideoTooLongMessage( item.sourceFile.name ),
 				},
 			} );
 		}
