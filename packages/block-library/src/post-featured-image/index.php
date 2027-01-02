@@ -100,6 +100,22 @@ function render_block_core_post_featured_image( $attributes, $content, $block ) 
 			foreach ( $processor->get_attribute_names_with_prefix( '' ) as $name ) {
 				$tag_html->set_attribute( $name, $processor->get_attribute( $name ) );
 			}
+			// Apply the block's alt text and border classes, as for a featured image.
+			if ( isset( $attr['alt'] ) ) {
+				$tag_html->set_attribute( 'alt', $attr['alt'] );
+			}
+			if ( ! empty( $attr['class'] ) ) {
+				// Replace the content image's border color, whose preset class is `!important`.
+				$content_classes = iterator_to_array( $tag_html->class_list(), false );
+				foreach ( $content_classes as $class_name ) {
+					if ( preg_match( '/^has-(?:.+-)?border-color$/', $class_name ) ) {
+						$tag_html->remove_class( $class_name );
+					}
+				}
+				foreach ( explode( ' ', $attr['class'] ) as $class_name ) {
+					$tag_html->add_class( $class_name );
+				}
+			}
 			if ( ! empty( $attr['style'] ) ) {
 				$existing_style = $tag_html->get_attribute( 'style' );
 				$style          = is_string( $existing_style ) && '' !== $existing_style
