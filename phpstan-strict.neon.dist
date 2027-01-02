@@ -129,6 +129,10 @@ parameters:
 	# array accepts only keys that are not cast. https://phpstan.org/config-reference#reportunsafearraystringkeycasting
 	reportUnsafeArrayStringKeyCasting: detect
 
+	# Restrict the types each printf placeholder accepts, such as only an int for `%d`. Until PHPStan 3.0, it depends on
+	# bleedingEdge, included above. https://phpstan.org/config-reference#checkstrictprintfplaceholdertypes
+	checkStrictPrintfPlaceholderTypes: true
+
 	exceptions:
 		# `implicitThrows: false` is intentionally not set, as in WordPress core. It treats a function or method without a
 		# `@throws` tag as throwing nothing, but a hook or callback can throw any exception, and most code does not document
