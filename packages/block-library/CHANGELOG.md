@@ -8,6 +8,7 @@
 
 ### Enhancements
 
+-   Terms List, Tag Cloud, and Page List: Output the list inside a `<nav>` element by default, including for existing blocks. A new "HTML element" setting in the Advanced panel turns it off ([#89173](https://github.com/WordPress/gutenberg/pull/89173)).
 -   Navigation and Custom HTML: Match the lighter border and larger corner radius of the `Placeholder` component in the selected Navigation placeholder and the Custom HTML marker ([#88573](https://github.com/WordPress/gutenberg/pull/88573)).
 -   Image: Show a spinner in the lightbox while the next image loads after a swipe ([#88793](https://github.com/WordPress/gutenberg/pull/88793)).
 -   Search: Move the block's own Width setting to the `dimensions.width` block support, so width is set from the Dimensions panel and can be set in Global Styles. Existing `width` and `widthUnit` attributes keep rendering and migrate when a post is re-saved ([#82224](https://github.com/WordPress/gutenberg/pull/82224)).

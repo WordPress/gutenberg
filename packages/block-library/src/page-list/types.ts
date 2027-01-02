@@ -4,6 +4,7 @@ import type { NavigationColorContext } from '../navigation/types';
 
 export interface PageListAttributes extends Record< string, unknown > {
 	parentPageID: number;
+	tagName: string;
 }
 
 export interface PageListContext extends NavigationColorContext {

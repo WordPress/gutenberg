@@ -168,4 +168,49 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 			'A nested submenu item should not repeat the overlay color classes.'
 		);
 	}
+
+	/**
+	 * @covers ::gutenberg_render_block_core_page_list
+	 *
+	 * @dataProvider data_tag_name
+	 *
+	 * @param array  $context      Block context from parent blocks.
+	 * @param string $expected_tag The expected wrapper tag.
+	 */
+	public function test_should_render_nav_by_default_only_outside_the_navigation_block( $context, $expected_tag ) {
+		self::factory()->post->create( array( 'post_type' => 'page' ) );
+
+		$block = new WP_Block(
+			array(
+				'blockName' => 'core/page-list',
+				'attrs'     => array(),
+			),
+			$context
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $block->render() );
+
+		$this->assertTrue( $processor->next_tag() );
+		$this->assertSame( $expected_tag, $processor->get_tag() );
+		$this->assertSame( 'NAV' === $expected_tag ? 'Pages' : null, $processor->get_attribute( 'aria-label' ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_tag_name() {
+		return array(
+			'on its own'              => array( array(), 'NAV' ),
+			'in a Navigation block'   => array( array( 'showSubmenuIcon' => true ), 'UL' ),
+			'in a Navigation submenu' => array(
+				array(
+					'showSubmenuIcon'      => true,
+					'core/isInsideSubmenu' => true,
+				),
+				'LI',
+			),
+		);
+	}
 }

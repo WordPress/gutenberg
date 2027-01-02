@@ -19,6 +19,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `showTagCounts` | `boolean` | `false` | — |
 | `smallestFontSize` | `string` | `"8pt"` | — |
 | `largestFontSize` | `string` | `"22pt"` | — |
+| `tagName` | `string` | `"nav"` | — |
 
 ## Supports
 
@@ -43,6 +44,14 @@ _Defined via the [`supports`](https://developer.wordpress.org/block-editor/refer
   - [`lineHeight`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#typography-lineheight): `true`
 - [`interactivity`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#interactivity):
   - `clientNavigation`: `true`
+
+## Context
+
+_Defined via the [`usesContext` and `providesContext`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-context/) properties in block.json._
+
+**Uses context:**
+
+- `showSubmenuIcon`
 
 ## Block Styles
 

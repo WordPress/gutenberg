@@ -5,6 +5,8 @@
  * @package WordPress
  */
 
+require_once __DIR__ . '/categories/shared/wrap-in-nav.php';
+
 /**
  * Renders the `core/tag-cloud` block on server.
  *

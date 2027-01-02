@@ -12,6 +12,7 @@ import {
 	InspectorControls,
 	useBlockProps,
 	RichText,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
@@ -22,9 +23,12 @@ import { useDispatch } from '@wordpress/data';
 import { SelectControl, VisuallyHidden } from '@wordpress/ui';
 import { store as noticeStore } from '@wordpress/notices';
 import type { BlockEditProps } from '@wordpress/blocks';
+import { unlock } from '../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
 import type { CategoriesAttributes } from './types';
+
+const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
 export default function CategoriesEdit( {
 	attributes: {
@@ -36,6 +40,7 @@ export default function CategoriesEdit( {
 		label,
 		showLabel,
 		taxonomy: taxonomySlug,
+		tagName,
 	},
 	setAttributes,
 	className,
@@ -216,6 +221,7 @@ export default function CategoriesEdit( {
 		className: classes,
 	} );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const ownTagName = displayAsDropdown ? 'div' : 'ul';
 
 	return (
 		<TagName { ...blockProps }>
@@ -357,6 +363,18 @@ export default function CategoriesEdit( {
 						</ToolsPanelItem>
 					) }
 				</ToolsPanel>
+			</InspectorControls>
+			<InspectorControls group="advanced">
+				<HTMLElementControl
+					tagName={ tagName === 'nav' ? 'nav' : ownTagName }
+					onChange={ ( value: string ) =>
+						setAttributes( { tagName: value } )
+					}
+					options={ [
+						{ label: __( 'Default (<nav>)' ), value: 'nav' },
+						{ label: `<${ ownTagName }>`, value: ownTagName },
+					] }
+				/>
 			</InspectorControls>
 			{ isResolving && (
 				<Placeholder icon={ pin } label={ __( 'Terms' ) }>

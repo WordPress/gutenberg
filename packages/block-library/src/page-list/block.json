@@ -12,6 +12,10 @@
 		"parentPageID": {
 			"type": "integer",
 			"default": 0
+		},
+		"tagName": {
+			"type": "string",
+			"default": "nav"
 		}
 	},
 	"usesContext": [

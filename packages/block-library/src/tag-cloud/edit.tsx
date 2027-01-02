@@ -16,16 +16,20 @@ import {
 	InspectorControls,
 	useBlockProps,
 	useSettings,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { useServerSideRender } from '@wordpress/server-side-render';
 import { useDisabled } from '@wordpress/compose';
 import { SelectControl } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
+import { unlock } from '../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
 import type { TagCloudAttributes } from './types';
+
+const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
 /**
  * Minimum number of tags a user can show using this block.
@@ -51,6 +55,7 @@ function TagCloudEdit( {
 		numberOfTags,
 		smallestFontSize,
 		largestFontSize,
+		tagName,
 	} = attributes;
 
 	const [ availableUnits ] = useSettings( 'spacing.units' ) as [
@@ -127,6 +132,21 @@ function TagCloudEdit( {
 		} );
 		setAttributes( updateObj );
 	};
+
+	const htmlElementControl = (
+		<InspectorControls group="advanced">
+			<HTMLElementControl
+				tagName={ tagName === 'nav' ? 'nav' : 'p' }
+				onChange={ ( value: string ) =>
+					setAttributes( { tagName: value } )
+				}
+				options={ [
+					{ label: __( 'Default (<nav>)' ), value: 'nav' },
+					{ label: '<p>', value: 'p' },
+				] }
+			/>
+		</InspectorControls>
+	);
 
 	const inspectorControls = (
 		<InspectorControls>
@@ -252,7 +272,9 @@ function TagCloudEdit( {
 	);
 
 	const { content, status, error } = useServerSideRender( {
-		attributes,
+		// The preview leaves out the `<nav>` wrapper. Block props go on the
+		// outermost element, which would move the block's styles off its own.
+		attributes: { ...attributes, tagName: 'p' },
 		skipBlockSupportAttributes: true,
 		block: name,
 	} );
@@ -263,6 +285,7 @@ function TagCloudEdit( {
 	return (
 		<>
 			{ inspectorControls }
+			{ htmlElementControl }
 			{ status === 'loading' && (
 				<div { ...blockProps }>
 					<WCSpinner />

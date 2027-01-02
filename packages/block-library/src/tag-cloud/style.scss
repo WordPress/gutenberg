@@ -34,3 +34,21 @@
 	padding: 1ch 2ch;
 	text-decoration: none !important; // !important needed to override generic post content link decoration.
 }
+
+// The `<nav>` wrapper takes the block's place in its parent. The element
+// inside keeps its own look, without the margins the parent would have replaced.
+:where(.is-layout-flow, .is-layout-constrained) > nav:where(.wp-block-tag-cloud__nav) > * {
+	margin-block: 0;
+}
+
+// A Row, Stack or Grid resets its children's margins with a rule this strong.
+:where(.is-layout-flex, .is-layout-grid) > nav.wp-block-tag-cloud__nav > * {
+	margin: 0;
+}
+
+// There, or when floated, the element inside still fills the space given to it.
+// The class outranks the `nav { display: block }` of some themes.
+:where(.is-layout-flex, .is-layout-grid) > nav.wp-block-tag-cloud__nav,
+nav.wp-block-tag-cloud__nav:where(.alignleft, .alignright) {
+	display: grid;
+}

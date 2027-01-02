@@ -4,4 +4,5 @@ export interface TagCloudAttributes extends Record< string, unknown > {
 	showTagCounts: boolean;
 	smallestFontSize: string;
 	largestFontSize: string;
+	tagName: string;
 }

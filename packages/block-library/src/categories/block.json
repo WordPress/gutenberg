@@ -39,9 +39,13 @@
 		"showLabel": {
 			"type": "boolean",
 			"default": true
+		},
+		"tagName": {
+			"type": "string",
+			"default": "nav"
 		}
 	},
-	"usesContext": [ "enhancedPagination" ],
+	"usesContext": [ "enhancedPagination", "showSubmenuIcon" ],
 	"supports": {
 		"anchor": true,
 		"align": true,

@@ -5,6 +5,8 @@
  * @package WordPress
  */
 
+require_once __DIR__ . '/categories/shared/wrap-in-nav.php';
+
 /**
  * Returns the submenu visibility value with backward compatibility
  * for the deprecated openSubmenusOnClick attribute.

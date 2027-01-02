@@ -23,6 +23,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `showEmpty` | `boolean` | `false` | — |
 | `label` | `string` | — | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
 | `showLabel` | `boolean` | `true` | — |
+| `tagName` | `string` | `"nav"` | — |
 
 ## Supports
 
@@ -56,6 +57,7 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 **Uses context:**
 
 - `enhancedPagination`
+- `showSubmenuIcon`
 
 ## Block Markup
 

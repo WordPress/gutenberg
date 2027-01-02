@@ -9,6 +9,7 @@ import {
 	getColorClassName,
 	store as blockEditorStore,
 	Warning,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import {
 	ToolbarButton,
@@ -25,6 +26,7 @@ import { useMemo, useState, useEffect } from '@wordpress/element';
 import { useEntityRecords } from '@wordpress/core-data';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useConvertToNavigationLinks } from './use-convert-to-navigation-links';
+import { unlock } from '../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type {
 	BlockContentProps,
@@ -33,6 +35,8 @@ import type {
 	PageListRecord,
 	PageTreeOption,
 } from './types';
+
+const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
 // We only show the detach option when page count is <= MAX_PAGE_COUNT
 // Performance of Navigation Links is not good past this value.
@@ -143,7 +147,7 @@ export default function PageListEdit( {
 	attributes,
 	setAttributes,
 }: PageListEditProps ) {
-	const { parentPageID } = attributes;
+	const { parentPageID, tagName } = attributes;
 	const [ isConfirmingDetach, setIsConfirmingDetach ] = useState( false );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -324,6 +328,21 @@ export default function PageListEdit( {
 
 	return (
 		<>
+			{ /* The Navigation block already is a `<nav>`. */ }
+			{ ! isChildOfNavigation && (
+				<InspectorControls group="advanced">
+					<HTMLElementControl
+						tagName={ tagName === 'nav' ? 'nav' : 'ul' }
+						onChange={ ( value: string ) =>
+							setAttributes( { tagName: value } )
+						}
+						options={ [
+							{ label: __( 'Default (<nav>)' ), value: 'nav' },
+							{ label: '<ul>', value: 'ul' },
+						] }
+					/>
+				</InspectorControls>
+			) }
 			{ ( pagesTree.length > 0 || allowConvertToLinks ) && (
 				<InspectorControls>
 					<ToolsPanel

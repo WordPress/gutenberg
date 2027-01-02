@@ -28,8 +28,13 @@
 		"largestFontSize": {
 			"type": "string",
 			"default": "22pt"
+		},
+		"tagName": {
+			"type": "string",
+			"default": "nav"
 		}
 	},
+	"usesContext": [ "showSubmenuIcon" ],
 	"styles": [
 		{ "name": "default", "label": "Default", "isDefault": true },
 		{ "name": "outline", "label": "Outline" }
