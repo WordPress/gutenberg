@@ -40,6 +40,7 @@
 -   Tabs: Save the default tab as an `isDefault` attribute on its Tab Panel instead of the Tabs block's `activeTabIndex`, so it stays on the same tab panel when tab panels are moved, duplicated or deleted ([#87156](https://github.com/WordPress/gutenberg/pull/87156)).
 -   Image: Make lightbox arrow keys, navigation icons, and swipe direction work in RTL languages ([#89163](https://github.com/WordPress/gutenberg/pull/89163)).
 -   Navigation: Prevent a fatal error when a typography value in the block's `style` attribute, such as `fontStyle`, is not a string ([#89184](https://github.com/WordPress/gutenberg/pull/89184)).
+-   Remove list semantics from media selection previews ([#86868](https://github.com/WordPress/gutenberg/pull/86868)).
 
 ## 12.4.0 (2026-12-16)
 
