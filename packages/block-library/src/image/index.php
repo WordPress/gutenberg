@@ -377,9 +377,14 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 		)
 	);
 
+	$trigger_button_aria_label = __( 'Enlarge image' );
 	if ( $alt ) {
 		/* translators: %s: Image alt text. */
 		$custom_aria_label = sprintf( __( 'Enlarged image: %s' ), $alt );
+		// Escape first, as wp_trim_words() strips anything that looks like a tag.
+		$trimmed_alt = htmlspecialchars_decode( wp_trim_words( htmlspecialchars( $alt, ENT_NOQUOTES ), 15, '…' ), ENT_NOQUOTES );
+		/* translators: %s: Image alt text. */
+		$trigger_button_aria_label = sprintf( __( 'Enlarge image: %s' ), $trimmed_alt );
 	}
 
 	// Read the id from the block instance, which has the values from block bindings.
@@ -410,7 +415,12 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 	wp_interactivity_state(
 		'core/image',
 		array(
-			'metadata' => array(
+			'thisImage' => static function () {
+				$context = wp_interactivity_get_context();
+				$state   = wp_interactivity_state( 'core/image' );
+				return $state['metadata'][ $context['imageId'] ];
+			},
+			'metadata'  => array(
 				$unique_image_id => array(
 					'uploadedSrc'            => $img_uploaded_src,
 					'lightboxSrcset'         => $img_srcset,
@@ -426,7 +436,7 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 					'galleryId'              => $block_instance->context['galleryId'] ?? null,
 					'customAriaLabel'        => $custom_aria_label ?? null,
 					'navigationButtonType'   => $block_instance->context['navigationButtonType'] ?? 'icon',
-					'triggerButtonAriaLabel' => __( 'Enlarge' ),
+					'triggerButtonAriaLabel' => $trigger_button_aria_label,
 				),
 			),
 		)
@@ -471,6 +481,7 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 			class="lightbox-trigger"
 			type="button"
 			aria-haspopup="dialog"
+			aria-label="' . esc_attr( $trigger_button_aria_label ) . '"
 			data-wp-bind--aria-label="state.thisImage.triggerButtonAriaLabel"
 			data-wp-init="callbacks.initTriggerButton"
 			data-wp-on--click="actions.showLightbox"

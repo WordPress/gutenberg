@@ -19,6 +19,7 @@
 
 ### Bug Fixes
 
+-   Image, Gallery: Include shortened alt text in the lightbox trigger button's accessible name to distinguish multiple lightboxes on a page, and render the label server-side so it is available before JavaScript runs ([#85458](https://github.com/WordPress/gutenberg/pull/85458)).
 -   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
 -   Query Loop: Show the query settings when the block is the root of a pattern, without having to edit the pattern ([#88986](https://github.com/WordPress/gutenberg/pull/88986)).
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).

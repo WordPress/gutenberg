@@ -802,7 +802,19 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 				JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
 			)
 		);
-		while ( $processor->next_tag( 'figure' ) ) {
+		$trigger_button_aria_label = null;
+		while ( $processor->next_tag() ) {
+			if ( 'BUTTON' === $processor->get_tag() ) {
+				// Gives the trigger button its positional name before JavaScript runs.
+				if ( null !== $trigger_button_aria_label && $processor->has_class( 'lightbox-trigger' ) ) {
+					$processor->set_attribute( 'aria-label', $trigger_button_aria_label );
+					$trigger_button_aria_label = null;
+				}
+				continue;
+			}
+			if ( 'FIGURE' !== $processor->get_tag() ) {
+				continue;
+			}
 			$wp_key = $processor->get_attribute( 'data-wp-key' );
 			if ( $wp_key && isset( $state['metadata'][ $wp_key ] ) ) {
 				$alt = $state['metadata'][ $wp_key ]['alt'];
@@ -814,6 +826,12 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 						$lightbox_index + 1,
 						$total
 					);
+					$trigger_button_aria_label = sprintf(
+						/* translators: %1$s: current image index, %2$s: total number of images. */
+						__( 'Enlarge image %1$s of %2$s' ),
+						$lightbox_index + 1,
+						$total
+					);
 				} else {
 					$custom_aria_label = sprintf(
 						/* translators: %1$s: current image index, %2$s: total number of images, %3$s: Image alt text */
@@ -821,6 +839,15 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 						$lightbox_index + 1,
 						$total,
 						$alt
+					);
+					// Escape first, as wp_trim_words() strips anything that looks like a tag.
+					$trimmed_alt               = htmlspecialchars_decode( wp_trim_words( htmlspecialchars( $alt, ENT_NOQUOTES ), 15, '…' ), ENT_NOQUOTES );
+					$trigger_button_aria_label = sprintf(
+						/* translators: %1$s: current image index, %2$s: total number of images, %3$s: Image alt text. */
+						__( 'Enlarge image %1$s of %2$s: %3$s' ),
+						$lightbox_index + 1,
+						$total,
+						$trimmed_alt
 					);
 				}
 
@@ -830,12 +857,7 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 						'metadata' => array(
 							$wp_key => array(
 								'customAriaLabel'        => $custom_aria_label,
-								'triggerButtonAriaLabel' => sprintf(
-									/* translators: %1$s: current image index, %2$s: total number of images */
-									__( 'Enlarge %1$s of %2$s' ),
-									$lightbox_index + 1,
-									$total
-								),
+								'triggerButtonAriaLabel' => $trigger_button_aria_label,
 								'order'                  => $lightbox_index,
 							),
 						),

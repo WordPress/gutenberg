@@ -1384,7 +1384,7 @@ test.describe( 'Image - lightbox', () => {
 			await page.goto( `/?p=${ postId }` );
 
 			const enlargeButton = page.getByRole( 'button', {
-				name: 'Enlarge',
+				name: 'Enlarge image',
 				exact: true,
 			} );
 			const overlay = page.locator( '.wp-lightbox-overlay' );
