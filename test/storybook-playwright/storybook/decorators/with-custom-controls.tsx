@@ -1,8 +1,11 @@
+import type { Decorator } from '@storybook/react-vite';
 import { useId, useState } from '@wordpress/element';
 
-export const WithCustomControls = ( Story, context ) => {
+export const WithCustomControls: Decorator = ( Story, context ) => {
 	const textareaId = useId();
-	const [ partialProps, setPartialProps ] = useState( {} );
+	const [ partialProps, setPartialProps ] = useState<
+		Record< string, unknown >
+	>( {} );
 
 	if ( context.globals.customE2EControls === 'hide' ) {
 		return <Story { ...context } />;
@@ -34,9 +37,13 @@ export const WithCustomControls = ( Story, context ) => {
 				onSubmit={ ( event ) => {
 					event.preventDefault();
 
-					const propsRawText = event.target.elements.props.value;
+					const form = event.target as typeof event.target & {
+						elements: { props: HTMLTextAreaElement };
+					};
+					const propsRawText = form.elements.props.value;
 
-					const propsParsed = JSON.parse( propsRawText );
+					const propsParsed: Record< string, unknown > =
+						JSON.parse( propsRawText );
 
 					setPartialProps( ( oldProps ) => ( {
 						...oldProps,
