@@ -615,18 +615,18 @@ export function useSuggestionDecisions() {
 			// close it here or undo would take the suggestion back with the decision.
 			markLastChangeAsPersistent();
 			const partners = findGroupPartners( args );
-			const decided = await decideOne( {
+			let resolved = await decideOne( {
 				...args,
 				payload: args.payload ?? null,
 			} );
-			let resolved = decided;
 			for ( const partner of partners ) {
 				if ( ! resolved ) {
 					break;
 				}
 				resolved = await decideOne( partner );
 			}
-			if ( decided ) {
+			// A half that failed has raised its own error.
+			if ( resolved ) {
 				createNotice( 'success', message, {
 					type: 'snackbar',
 					isDismissible: true,

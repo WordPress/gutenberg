@@ -33,6 +33,7 @@ import {
 	usePickNote,
 	type ThreadRecord,
 } from './hooks';
+import { useIsSuggestionSettled } from './suggestion-actions';
 import type { NoteId } from './utils/types';
 import type { FloatingBoardProps, OnEditNote } from './types';
 import {
@@ -45,7 +46,7 @@ import { unlock } from '../../lock-unlock';
 
 const { useBlockElement } = unlock( blockEditorPrivateApis );
 
-function NoteReply( {
+export function NoteReply( {
 	note,
 	onEditNote,
 	onAddReply,
@@ -60,11 +61,14 @@ function NoteReply( {
 	onCancel: ( event: SyntheticEvent ) => void;
 } ) {
 	const { initialValue, setDraft } = useNoteDraft( note.id );
+	// A settled suggestion takes replies without being reopened.
+	const isSettled = useIsSuggestionSettled( note );
+	const willReopen = 'approved' === note.status && ! isSettled;
 	return (
 		<NoteCard>
 			<NoteForm
 				onSubmit={ ( inputComment ) => {
-					if ( 'approved' === note.status ) {
+					if ( willReopen ) {
 						// For reopening, include the content in the reopen action.
 						return onEditNote( note, {
 							status: 'hold',
@@ -84,10 +88,7 @@ function NoteReply( {
 				initialValue={ initialValue }
 				onChange={ setDraft }
 				labels={ {
-					submit:
-						'approved' === note.status
-							? __( 'Reopen & Reply' )
-							: __( 'Reply' ),
+					submit: willReopen ? __( 'Reopen & Reply' ) : __( 'Reply' ),
 					input: __( 'Reply or @ mention' ),
 					placeholder: __( 'Reply or @ mention' ),
 				} }
