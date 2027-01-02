@@ -10,6 +10,7 @@ import {
 	createPortal,
 } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { __, sprintf } from '@wordpress/i18n';
 import { __experimentalUseDropZone as useDropZone } from '@wordpress/compose';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
 import BlockPopoverCover from '../block-popover/cover';
@@ -24,7 +25,7 @@ import {
 import { store as blockEditorStore } from '../../store';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
 import { useManualGridDrop } from './use-manual-grid-drop';
-import ButtonBlockAppender from '../button-block-appender';
+import { PrivateButtonBlockAppender } from '../button-block-appender';
 import { unlock } from '../../lock-unlock';
 import { BlockRefs } from '../provider/block-refs-provider';
 import { blockDragOffsets } from '../block-draggable/drag-offset';
@@ -679,9 +680,15 @@ function GridVisualizerAppender( {
 	);
 
 	return (
-		<ButtonBlockAppender
+		<PrivateButtonBlockAppender
 			rootClientId={ gridClientId }
 			className="block-editor-grid-visualizer__appender"
+			label={ sprintf(
+				/* translators: 1: Row number. 2: Column number. */
+				__( 'Add block at row %1$d, column %2$d' ),
+				row,
+				column
+			) }
 			onSelect={ ( block ) => {
 				if ( ! block ) {
 					return;
