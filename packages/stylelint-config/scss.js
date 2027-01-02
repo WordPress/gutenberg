@@ -24,6 +24,8 @@ export default {
 		'scss/at-else-empty-line-before': 'never',
 		'scss/at-if-closing-brace-newline-after': 'always-last-in-chain',
 		'scss/at-if-closing-brace-space-after': 'always-intermediate',
+		// Replaces `declaration-property-value-no-unknown`, which stylelint-config-recommended-scss turns off because it doesn't support Sass syntax.
+		'scss/declaration-property-value-no-unknown': true,
 		'scss/selector-no-redundant-nesting-selector': true,
 		/* This value gets overwritten by stylelint-config-recommended-scss so we need to set it again. */
 		'declaration-block-no-duplicate-properties': [

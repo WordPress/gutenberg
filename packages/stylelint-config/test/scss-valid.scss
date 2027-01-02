@@ -58,3 +58,11 @@ b {
 		display: flex;
 	}
 }
+
+.known-value {
+	width: $width;
+	height: calc(100% - #{$height});
+	margin: -$margin;
+	padding: baz(4px) math.div($padding, 2);
+	color: var(--color);
+}

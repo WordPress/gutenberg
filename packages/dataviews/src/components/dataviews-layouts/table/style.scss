@@ -92,7 +92,6 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 			padding-inline-end: 0;
 
 			.dataviews-view-table__cell-content-wrapper {
-				max-width: auto;
 				min-width: auto;
 			}
 		}
@@ -267,8 +266,6 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		}
 
 		span {
-			speak: none;
-
 			&:empty {
 				display: none;
 			}

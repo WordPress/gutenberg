@@ -314,10 +314,12 @@ html :where(.is-position-sticky, .wp-block-template-part:has(> .is-position-stic
 	// Plain `text-align` does not move a cell's content in Chromium, the
 	// `-webkit-` values do.
 	mtd[columnalign="right"] {
+		// stylelint-disable-next-line scss/declaration-property-value-no-unknown -- Non-standard value, needed in Chromium.
 		text-align: -webkit-right;
 	}
 
 	mtd[columnalign="left"] {
+		// stylelint-disable-next-line scss/declaration-property-value-no-unknown -- Non-standard value, needed in Chromium.
 		text-align: -webkit-left;
 	}
 
