@@ -312,12 +312,14 @@ function gutenberg_output_block_nav_menu( $output, $args ) {
 	$block_attributes = $args->block_attributes ?? array();
 
 	$navigation_block = array(
-		'blockName'   => 'core/navigation',
-		'attrs'       => $block_attributes,
-		'innerBlocks' => gutenberg_convert_menu_items_to_blocks(
+		'blockName'    => 'core/navigation',
+		'attrs'        => $block_attributes,
+		'innerBlocks'  => gutenberg_convert_menu_items_to_blocks(
 			$menu_items_by_parent_id[0] ?? array(),
 			$menu_items_by_parent_id
 		),
+		'innerHTML'    => '',
+		'innerContent' => array(),
 	);
 
 	return render_block( $navigation_block );

@@ -12,9 +12,9 @@
  *
  * @since 5.8.0
  *
- * @param array  $attributes Block attributes.
- * @param array  $content    Block content.
- * @param object $block      Block instance.
+ * @param array    $attributes Block attributes.
+ * @param string   $content    Block content.
+ * @param WP_Block $block      Block instance.
  *
  * @return string Returns the query title based on the queried object.
  */

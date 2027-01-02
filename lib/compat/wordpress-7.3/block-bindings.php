@@ -136,7 +136,6 @@ function gutenberg_block_bindings_parse_bound_inner_blocks( $markup ) {
 		if ( null === $block['blockName'] && '' === trim( $block['innerHTML'] ) ) {
 			continue;
 		}
-		// @phpstan-ignore argument.type (Core's docblock says WP_Block_Parser_Block, but the function takes a parsed block array.)
 		$blocks[] = filter_block_kses( $block, 'post' );
 	}
 
