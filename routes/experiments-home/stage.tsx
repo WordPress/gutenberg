@@ -15,6 +15,31 @@ import { Card, Link, Stack, Text } from '@wordpress/ui';
 import './style.scss';
 import { fetchExperiments, type Experiment } from './api';
 
+/**
+ * Describes which release channels an experiment is on by default for.
+ *
+ * @param channel Release channel slug the experiment is ready for.
+ * @return Sentence to show under the experiment, or undefined for an unknown channel.
+ */
+function getReleaseChannelNote( channel?: string ): string | undefined {
+	switch ( channel ) {
+		case 'stable':
+			return __( 'On by default for every release channel.' );
+		case 'preview':
+			return __(
+				'On by default for the Preview, Dev and Canary release channels.'
+			);
+		case 'dev':
+			return __(
+				'On by default for the Dev and Canary release channels.'
+			);
+		case 'canary':
+			return __( 'On by default for the Canary release channel.' );
+		default:
+			return undefined;
+	}
+}
+
 function ExperimentsPage() {
 	const [ experiments, setExperiments ] = useState< Experiment[] | null >(
 		null
@@ -99,13 +124,20 @@ function ExperimentsPage() {
 		if ( ! experiments?.length ) {
 			return [];
 		}
-		return experiments.map( ( experiment ) => ( {
-			Edit: 'toggle' as const,
-			id: experiment.id,
-			label: experiment.label,
-			description: experiment.description,
-			type: 'boolean' as const,
-		} ) );
+		return experiments.map( ( experiment ) => {
+			const channelNote = getReleaseChannelNote(
+				experiment.releaseChannel
+			);
+			return {
+				Edit: 'toggle' as const,
+				id: experiment.id,
+				label: experiment.label,
+				description: channelNote
+					? `${ experiment.description } ${ channelNote }`
+					: experiment.description,
+				type: 'boolean' as const,
+			};
+		} );
 	}, [ experiments ] );
 
 	const formFields = useMemo( () => {
