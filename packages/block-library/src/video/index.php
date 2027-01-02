@@ -10,10 +10,9 @@
  *
  * @since 6.9.0
  *
- * @param array   $attributes The block attributes.
- * @param string  $content    The block content.
+ * @param array<string, mixed> $attributes The block attributes.
+ * @param string               $content    The block content.
  * @return string The block content with the dimensions added.
- * @phpstan-param array<string, mixed> $attributes
  */
 function render_block_core_video( array $attributes, string $content ): string {
 	// If the content lacks any video tag (either <video> or <VIDEO>), abort. Note that str_contains() is case-sensitive.
