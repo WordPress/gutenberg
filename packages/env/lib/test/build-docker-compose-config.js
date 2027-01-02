@@ -198,6 +198,61 @@ describe( 'buildDockerComposeConfig', () => {
 		).toBe( '1' );
 	} );
 
+	describe( 'host user', () => {
+		function buildServices() {
+			return buildDockerComposeConfig( {
+				workDirectoryPath: '/path',
+				env: { development: CONFIG, tests: CONFIG },
+			} ).services;
+		}
+
+		it( 'runs Apache as the host user and does not allow root in WP-CLI', () => {
+			getHostUser.mockReturnValueOnce( {
+				name: 'test',
+				uid: '1000',
+				gid: '1001',
+				fullUser: '1000:1001',
+			} );
+			const services = buildServices();
+
+			for ( const service of [ 'wordpress', 'tests-wordpress' ] ) {
+				expect( services[ service ].environment ).toMatchObject( {
+					APACHE_RUN_USER: '#1000',
+					APACHE_RUN_GROUP: '#1001',
+				} );
+			}
+			for ( const service of [ 'cli', 'tests-cli' ] ) {
+				expect( services[ service ].user ).toBe( '1000:1001' );
+				expect( services[ service ].environment ).not.toHaveProperty(
+					'WP_CLI_ALLOW_ROOT'
+				);
+			}
+		} );
+
+		it( 'runs Apache as www-data and allows root in WP-CLI when the host user is root', () => {
+			getHostUser.mockReturnValueOnce( {
+				name: 'root',
+				uid: '0',
+				gid: '0',
+				fullUser: '0:0',
+			} );
+			const services = buildServices();
+
+			for ( const service of [ 'wordpress', 'tests-wordpress' ] ) {
+				expect( services[ service ].environment ).toMatchObject( {
+					APACHE_RUN_USER: 'www-data',
+					APACHE_RUN_GROUP: 'www-data',
+				} );
+			}
+			for ( const service of [ 'cli', 'tests-cli' ] ) {
+				expect( services[ service ].user ).toBe( '0:0' );
+				expect( services[ service ].environment ).toMatchObject( {
+					WP_CLI_ALLOW_ROOT: '1',
+				} );
+			}
+		} );
+	} );
+
 	describe( 'mariadbVersion', () => {
 		function buildWithVersions( development, tests ) {
 			return buildDockerComposeConfig( {

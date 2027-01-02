@@ -124,6 +124,16 @@ module.exports = function buildDockerComposeConfig( config ) {
 	// and folders between the containers and the host.
 	const hostUser = getHostUser();
 
+	// Apache refuses to start when its user is root, and WP-CLI refuses to run
+	// as root unless told otherwise. When the host user is root, as in some CI
+	// runners, serve pages as the image's default user and let WP-CLI run.
+	const isRootUser = hostUser.uid === '0';
+	const apacheUserEnvironment = {
+		APACHE_RUN_USER: isRootUser ? 'www-data' : '#' + hostUser.uid,
+		APACHE_RUN_GROUP: isRootUser ? 'www-data' : '#' + hostUser.gid,
+	};
+	const cliUserEnvironment = isRootUser ? { WP_CLI_ALLOW_ROOT: '1' } : {};
+
 	const developmentMounts = getMounts(
 		config.workDirectoryPath,
 		config.env.development,
@@ -237,8 +247,7 @@ module.exports = function buildDockerComposeConfig( config ) {
 			},
 			ports: [ developmentPorts ],
 			environment: {
-				APACHE_RUN_USER: '#' + hostUser.uid,
-				APACHE_RUN_GROUP: '#' + hostUser.gid,
+				...apacheUserEnvironment,
 				...dbEnv.credentials,
 				...dbEnv.development,
 				WP_TESTS_DIR: '/wordpress-phpunit',
@@ -256,6 +265,7 @@ module.exports = function buildDockerComposeConfig( config ) {
 			volumes: developmentMounts,
 			user: hostUser.fullUser,
 			environment: {
+				...cliUserEnvironment,
 				...dbEnv.credentials,
 				...dbEnv.development,
 				WP_TESTS_DIR: '/wordpress-phpunit',
@@ -322,8 +332,7 @@ module.exports = function buildDockerComposeConfig( config ) {
 			},
 			ports: [ testsPorts ],
 			environment: {
-				APACHE_RUN_USER: '#' + hostUser.uid,
-				APACHE_RUN_GROUP: '#' + hostUser.gid,
+				...apacheUserEnvironment,
 				...dbEnv.credentials,
 				...dbEnv.tests,
 				WP_TESTS_DIR: '/wordpress-phpunit',
@@ -341,6 +350,7 @@ module.exports = function buildDockerComposeConfig( config ) {
 			volumes: testsMounts,
 			user: hostUser.fullUser,
 			environment: {
+				...cliUserEnvironment,
 				...dbEnv.credentials,
 				...dbEnv.tests,
 				WP_TESTS_DIR: '/wordpress-phpunit',

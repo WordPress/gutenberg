@@ -30,6 +30,8 @@ On macOS, you can use [Colima](https://github.com/abiosoft/colima). It's free an
 
 For setup steps, see [Set up Docker](https://github.com/WordPress/gutenberg/blob/trunk/docs/getting-started/devenv/get-started-with-wp-env.md#set-up-docker) in the Get started with wp-env guide.
 
+When you run `wp-env` as root, as some CI runners do, WP-CLI commands run as root and the web server runs as `www-data`. The web server can't write to mounted files that only root can write to.
+
 ## Experimental runtimes
 
 Besides Docker, `wp-env` has two experimental runtimes that don't need Docker. Once started with a runtime, wp-env will automatically detect and use the same runtime for subsequent commands (`stop`, `destroy`, etc.) until the environment is destroyed.
