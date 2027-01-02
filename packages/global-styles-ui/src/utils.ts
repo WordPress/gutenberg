@@ -8,6 +8,7 @@ import type {
 	StyleVariation,
 } from '@wordpress/global-styles-engine';
 import { __ } from '@wordpress/i18n';
+import { kebabCase } from '@wordpress/kebab-case';
 import { unlock } from './lock-unlock';
 
 const { getViewportBreakpoints, resolveStyle, PRESET_METADATA } = unlock(
@@ -347,7 +348,8 @@ export function getNewIndexFromPresets(
 	const nameRegex = new RegExp( `^${ slugPrefix }([\\d]+)$` );
 	const highestPresetValue = presets.reduce( ( currentHighest, preset ) => {
 		if ( typeof preset?.slug === 'string' ) {
-			const matches = preset?.slug.match( nameRegex );
+			// The CSS variables use the kebab-cased slug, so `color1` is `color-1`.
+			const matches = kebabCase( preset.slug ).match( nameRegex );
 			if ( matches ) {
 				const id = parseInt( matches[ 1 ], 10 );
 				if ( id > currentHighest ) {
@@ -358,6 +360,41 @@ export function getNewIndexFromPresets(
 		return currentHighest;
 	}, 0 );
 	return highestPresetValue + 1;
+}
+
+/**
+ * Renumbers the preset that `PaletteEdit` has just added. `PaletteEdit` only
+ * knows the custom presets, so its number can already be taken by the theme.
+ *
+ * @param newPresets    The presets passed to the `onChange` of `PaletteEdit`.
+ * @param customPresets The custom presets before the change.
+ * @param themePresets  The theme presets.
+ * @param slugPrefix    The slug prefix, up to the number.
+ * @param getName       Returns the name of the preset with the given number.
+ * @return The presets to save.
+ */
+export function renumberAddedPreset< T extends { name: string; slug: string } >(
+	newPresets: T[] | undefined,
+	customPresets: T[] = [],
+	themePresets: T[] = [],
+	slugPrefix: string,
+	getName: ( index: number ) => string
+): T[] | undefined {
+	if ( newPresets?.length !== customPresets.length + 1 ) {
+		return newPresets;
+	}
+	const index = getNewIndexFromPresets(
+		[ ...themePresets, ...customPresets ],
+		slugPrefix
+	);
+	return [
+		...customPresets,
+		{
+			...newPresets[ customPresets.length ],
+			name: getName( index ),
+			slug: `${ slugPrefix }${ index }`,
+		},
+	];
 }
 
 // Heading blocks render at any level, so every heading screen shares one list.

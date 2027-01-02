@@ -2,9 +2,10 @@ import { useViewportMatch } from '@wordpress/compose';
 import { useMemo } from '@wordpress/element';
 import { __experimentalPaletteEdit as PaletteEdit } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import type { Color, Duotone } from '@wordpress/global-styles-engine';
 import { useSetting } from './hooks';
+import { renumberAddedPreset } from './utils';
 
 const mobilePopoverProps = { placement: 'bottom-start' as const, offset: 8 };
 
@@ -78,6 +79,22 @@ export default function DuotonePalettePanel( {
 		[ customColors, themeColors, defaultColors, defaultPaletteEnabled ]
 	);
 
+	const onChangeCustomDuotone = ( newPresets?: Duotone[] ) =>
+		setCustomDuotone(
+			renumberAddedPreset(
+				newPresets,
+				asArray( customDuotone ),
+				asArray( themeDuotone ),
+				'custom-duotone-',
+				( index ) =>
+					sprintf(
+						/* translators: %d: is an id for a custom duotone */
+						__( 'Duotone %d' ),
+						index
+					)
+			)
+		);
+
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const popoverProps = isMobileViewport ? mobilePopoverProps : undefined;
 
@@ -115,7 +132,7 @@ export default function DuotonePalettePanel( {
 			<PaletteEdit
 				duotones={ asArray( customDuotone ) }
 				colorPalette={ colorPalette }
-				onChange={ setCustomDuotone }
+				onChange={ onChangeCustomDuotone }
 				paletteLabel={ __( 'Custom' ) }
 				paletteLabelHeadingLevel={ 3 }
 				slugPrefix="custom-"

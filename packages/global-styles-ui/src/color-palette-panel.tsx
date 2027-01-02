@@ -4,8 +4,9 @@ import {
 	__experimentalPaletteEdit as PaletteEdit,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useSetting } from './hooks';
+import { renumberAddedPreset } from './utils';
 import ColorVariations from './variations/variations-color';
 
 const mobilePopoverProps = { placement: 'bottom-start' as const, offset: 8 };
@@ -43,6 +44,22 @@ export default function ColorPalettePanel( { name }: ColorPalettePanelProps ) {
 		name
 	);
 
+	const onChangeCustomColors = ( newPresets?: Color[] ) =>
+		setCustomColors(
+			renumberAddedPreset(
+				newPresets,
+				customColors,
+				themeColors,
+				'custom-color-',
+				( index ) =>
+					sprintf(
+						/* translators: %d: is an id for a custom color */
+						__( 'Color %d' ),
+						index
+					)
+			)
+		);
+
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const popoverProps = isMobileViewport ? mobilePopoverProps : undefined;
 
@@ -74,7 +91,7 @@ export default function ColorPalettePanel( { name }: ColorPalettePanelProps ) {
 				) }
 			<PaletteEdit
 				colors={ customColors }
-				onChange={ setCustomColors }
+				onChange={ onChangeCustomColors }
 				paletteLabel={ __( 'Custom' ) }
 				paletteLabelHeadingLevel={ 3 }
 				slugPrefix="custom-"
