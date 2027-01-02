@@ -61,7 +61,7 @@ $revision-code-diff-marker-width: 3ch;
 	border: 0;
 	border-collapse: separate;
 	border-spacing: 0;
-	font-family: $editor-html-font;
+	font-family: var(--wpds-typography-font-family-mono);
 	font-size: $text-editor-font-size;
 	line-height: 1.6;
 }

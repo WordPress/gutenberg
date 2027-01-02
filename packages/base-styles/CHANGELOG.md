@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The `editor-input-reset` mixin now uses the `--wpds-typography-font-family-mono` design token for its font family, so reassigning `$editor-html-font` no longer changes it. To keep a custom font, declare `font-family` with `!important` after including the mixin ([#89148](https://github.com/WordPress/gutenberg/pull/89148)).
+
 ## 15.3.0 (2026-12-16)
 
 ### Enhancements

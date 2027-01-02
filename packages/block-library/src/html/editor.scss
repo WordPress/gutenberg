@@ -119,7 +119,7 @@ $no-output-run: $no-output-block;
 	border: 1px solid $gray-200;
 	border-radius: 2px;
 	padding: $grid-unit-20;
-	font-family: $editor-html-font;
+	font-family: var(--wpds-typography-font-family-mono);
 }
 
 .block-library-html__modal-editor {

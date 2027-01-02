@@ -343,7 +343,7 @@
 
 // The editor input reset with increased specificity to avoid theme styles bleeding in.
 @mixin editor-input-reset() {
-	font-family: variables.$editor-html-font !important;
+	font-family: wpds.var("--wpds-typography-font-family-mono") !important;
 	color: colors.$gray-900 !important;
 	background: colors.$white !important;
 	padding: variables.$grid-unit-15 !important;

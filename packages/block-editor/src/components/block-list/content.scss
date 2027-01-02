@@ -371,7 +371,7 @@
 	resize: none;
 	field-sizing: content;
 	overflow: auto;
-	font-family: $editor-html-font;
+	font-family: var(--wpds-typography-font-family-mono);
 	font-size: $text-editor-font-size;
 	line-height: 1.5;
 	// A text gradient on the block makes its text fill transparent, and the
