@@ -3449,19 +3449,6 @@
 			"count": 1
 		}
 	},
-	"test/storybook-playwright/storybook/decorators/with-custom-controls.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"test/storybook-playwright/storybook/preview.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/unit/__mocks__/@wordpress/block-library.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
