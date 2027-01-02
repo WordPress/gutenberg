@@ -35,16 +35,19 @@ const postDataFields = [
 
 const postData = {
 	name: 'core/post-data',
+	supportsCopy: true,
 	getValues( {
 		select,
 		context,
 		bindings,
+		isForCopy,
 		clientId,
 	}: {
 		select: BindingSelect;
 		context: PostDataContext;
 		bindings: Record< string, BindingEntry< { field: string } > >;
 		clientId: string;
+		isForCopy?: boolean;
 	} ) {
 		/*
 		 * BACKWARDS COMPATIBILITY: Hardcoded exception for navigation blocks.
@@ -79,6 +82,14 @@ const postData = {
 			const postDataField = postDataFields.find(
 				( field ) => field.args.field === binding.args.field
 			);
+
+			if (
+				isForCopy &&
+				( ! postDataField ||
+					entityDataValues?.[ binding.args.field ] === undefined )
+			) {
+				continue;
+			}
 
 			if ( ! postDataField ) {
 				// If the field is unknown, return the field name.

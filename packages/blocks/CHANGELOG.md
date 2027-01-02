@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Block Bindings: Add the optional `supportsCopy` capability and `isForCopy` argument to `getValues` so sources can opt in to resolving copied values without saving display placeholders ([#84428](https://github.com/WordPress/gutenberg/pull/84428)).
+
 ### Bug Fixes
 
 -   `pasteHandler`: Keep text that follows a paragraph in the pasted HTML in its own paragraph, instead of joining it onto that paragraph ([#88909](https://github.com/WordPress/gutenberg/pull/88909)).

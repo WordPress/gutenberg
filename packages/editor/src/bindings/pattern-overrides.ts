@@ -13,16 +13,19 @@ const CONTENT = 'content';
 
 export default {
 	name: 'core/pattern-overrides',
+	supportsCopy: true,
 	getValues( {
 		select,
 		clientId,
 		context,
 		bindings,
+		isForCopy,
 	}: {
 		select: BindingSelect;
 		clientId: string;
 		context: PatternOverridesContext;
 		bindings: Record< string, PatternOverrideBindingEntry >;
+		isForCopy?: boolean;
 	} ) {
 		const patternOverridesContent = context[ 'pattern/overrides' ];
 		const { getBlockAttributes } = select( blockEditorStore );
@@ -44,7 +47,9 @@ export default {
 				continue;
 			} else {
 				overridesValues[ attributeName ] =
-					overridableValue === '' ? undefined : overridableValue;
+					overridableValue === '' && ! isForCopy
+						? undefined
+						: overridableValue;
 			}
 		}
 		return overridesValues;
