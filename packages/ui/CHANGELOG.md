@@ -10,6 +10,7 @@
 
 ### Bug Fixes
 
+-   `Autocomplete`, `Combobox`: Align group labels and separators with the item content in inline lists, as in popups. In an inline `Autocomplete` grid, they still start at the first column ([#89139](https://github.com/WordPress/gutenberg/pull/89139)).
 -   `Tabs`: Use the `--wpds-border-width-sm` token for the selection indicator width instead of the focus ring width, so it is 2px at every screen resolution ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
 -   `Link`, `Menu.LinkItem`: Remove the new-tab indicator and notice when `target` is `"_self"`, `"_parent"`, or `"_top"`, even with `openInNewTab`. Keep the notice as the accessible description when the link has an `aria-label` or `aria-labelledby` ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
 -   `Item.LinkRow`: With `openInNewTab` and a named `target`, show the new-tab arrow and notice, as `Link` does. With an `aria-label` or `aria-labelledby`, keep the description from `aria-description` or `title` next to the notice ([#88374](https://github.com/WordPress/gutenberg/pull/88374)).
