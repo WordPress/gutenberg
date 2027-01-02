@@ -23,7 +23,8 @@ import {
 import { unlock } from '../../lock-unlock';
 import { buildSuggestionPayload } from './operations';
 import type { SuggestionOperation } from './operations';
-import { useSuggestionStore } from './suggestion-store';
+import { notifyNoteKept } from './kept-note-notice';
+import { REPLIED_ERROR_CODE, useSuggestionStore } from './suggestion-store';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
@@ -34,6 +35,13 @@ const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
  */
 export const SUGGESTION_SAVE_FAILED_NOTICE_ID =
 	'editor/suggestion-mode/save-failed';
+
+/**
+ * Fixed notice id for a suggestion that could not be removed, so a retry that
+ * fails again replaces the snackbar.
+ */
+const SUGGESTION_REMOVE_FAILED_NOTICE_ID =
+	'editor/suggestion-mode/remove-failed';
 
 /**
  * Create/update/delete callbacks for the current editor.
@@ -243,7 +251,8 @@ export function useSuggestionSubmission() {
 	/**
 	 * Delete a suggestion. The auto-saver calls this when the overlay is
 	 * fully reverted to baseline — the user retracted their edit, so the
-	 * note no longer carries a meaningful suggestion.
+	 * note no longer carries a meaningful suggestion. A note with replies is
+	 * kept, and only unlinked.
 	 *
 	 * @param args           Delete arguments.
 	 * @param args.commentId Comment id to trash.
@@ -264,7 +273,16 @@ export function useSuggestionSubmission() {
 			}
 			try {
 				await assertOwnNote( commentId );
-				await store.trashNote( commentId );
+				try {
+					await store.trashNote( commentId );
+				} catch ( error: any ) {
+					if ( error?.code !== REPLIED_ERROR_CODE ) {
+						throw error;
+					}
+					// The replies may be news to this session too.
+					store.invalidatePostSuggestions( postId as number );
+					notifyNoteKept( registry );
+				}
 
 				const metadata = clientId
 					? selectBlockAttributes( clientId )?.metadata
@@ -291,13 +309,19 @@ export function useSuggestionSubmission() {
 				createNotice(
 					'error',
 					error?.message || __( 'Unable to remove suggestion.' ),
-					{ type: 'snackbar', isDismissible: true }
+					{
+						id: SUGGESTION_REMOVE_FAILED_NOTICE_ID,
+						type: 'snackbar',
+						isDismissible: true,
+					}
 				);
 				throw error;
 			}
 		},
 		[
 			store,
+			registry,
+			postId,
 			createNotice,
 			selectBlockAttributes,
 			updateBlockAttributes,

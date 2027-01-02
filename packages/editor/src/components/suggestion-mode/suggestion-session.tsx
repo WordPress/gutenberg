@@ -69,14 +69,28 @@ export interface StructuralCapture {
  */
 type SuggestionRequestHandler = ( request: any ) => unknown;
 
+/**
+ * Handler offered a delete before it reaches the content, for text that was
+ * typed but is not in the content yet. Returns whether it took the delete.
+ */
+type UnwrittenTextHandler = ( event: any, inputType: string ) => boolean;
+
 export interface SuggestionSessionActions {
-	requestInterceptorBypass: ( clientId: string ) => void;
+	requestInterceptorBypass: (
+		clientId: string,
+		options?: { isCapture?: boolean }
+	) => void;
 	consumeInterceptorBypass: ( clientId: string ) => boolean;
 	hasInterceptorBypass: () => boolean;
+	clearInterceptorBypasses: () => void;
 	registerFormatHandler: ( handler: SuggestionRequestHandler ) => () => void;
 	requestFormatSuggestion: ( request: any ) => boolean;
 	registerContentHandler: ( handler: SuggestionRequestHandler ) => () => void;
 	requestContentSuggestion: ( request: any ) => boolean;
+	registerUnwrittenTextHandler: (
+		handler: UnwrittenTextHandler
+	) => () => void;
+	deleteUnwrittenText: UnwrittenTextHandler;
 	enqueueSuggestionWrite: (
 		clientId: string,
 		task: () => unknown
@@ -104,10 +118,13 @@ const DEFAULT_ACTIONS: SuggestionSessionActions = {
 	requestInterceptorBypass: () => {},
 	consumeInterceptorBypass: () => false,
 	hasInterceptorBypass: () => false,
+	clearInterceptorBypasses: () => {},
 	registerFormatHandler: () => () => {},
 	requestFormatSuggestion: () => false,
 	registerContentHandler: () => () => {},
 	requestContentSuggestion: () => false,
+	registerUnwrittenTextHandler: () => () => {},
+	deleteUnwrittenText: () => false,
 	// Standalone default (no provider mounted): run the task immediately.
 	enqueueSuggestionWrite: ( _clientId, task ) => Promise.resolve( task() ),
 	markDeferredInsertion: () => {},
@@ -201,19 +218,27 @@ export function SuggestionSessionProvider( {
 	// the dispatch is processed.
 	const bypassClientIdsRef = useRef( new Set< string >() );
 
-	const requestInterceptorBypass = useCallback( ( clientId: string ) => {
-		if ( clientId ) {
+	const requestInterceptorBypass = useCallback(
+		( clientId: string, { isCapture = true } = {} ) => {
+			if ( ! clientId ) {
+				return;
+			}
 			bypassClientIdsRef.current.add( clientId );
 			/*
 			 * Every inline marker write (addition/deletion/format keyboards,
 			 * content reconciler) requests a bypass first, so this doubles as
 			 * the "an inline capture happened" stamp for the undo guard.
 			 * Apply/reject flows bump it too, which is harmless; ordering
-			 * only matters relative to the structural captures above.
+			 * only matters relative to the structural captures above. A write
+			 * that no user action caused must not: the user's last structural
+			 * suggestion is still the one Ctrl+Z withdraws.
 			 */
-			lastContentCaptureSeqRef.current = nextCaptureSeq();
-		}
-	}, [] );
+			if ( isCapture ) {
+				lastContentCaptureSeqRef.current = nextCaptureSeq();
+			}
+		},
+		[]
+	);
 
 	const consumeInterceptorBypass = useCallback( ( clientId: string ) => {
 		const set = bypassClientIdsRef.current;
@@ -228,6 +253,10 @@ export function SuggestionSessionProvider( {
 		() => bypassClientIdsRef.current.size > 0,
 		[]
 	);
+
+	const clearInterceptorBypasses = useCallback( () => {
+		bypassClientIdsRef.current.clear();
+	}, [] );
 
 	// Single slot for the format-suggestion handler. The per-block HOC only
 	// *detects* a formatting-only edit (cheap, no store access); the actual
@@ -292,6 +321,30 @@ export function SuggestionSessionProvider( {
 		// Same synchronous-verdict contract as `requestFormatSuggestion`.
 		return handler( request ) !== false;
 	}, [] );
+
+	// Single slot for the text the addition keyboard holds while its note is
+	// being created. The deletion keyboard has to offer a delete here first.
+	const unwrittenTextHandlerRef = useRef< UnwrittenTextHandler | null >(
+		null
+	);
+
+	const registerUnwrittenTextHandler = useCallback(
+		( handler: UnwrittenTextHandler ) => {
+			unwrittenTextHandlerRef.current = handler;
+			return () => {
+				if ( unwrittenTextHandlerRef.current === handler ) {
+					unwrittenTextHandlerRef.current = null;
+				}
+			};
+		},
+		[]
+	);
+
+	const deleteUnwrittenText = useCallback< UnwrittenTextHandler >(
+		( event, inputType ) =>
+			unwrittenTextHandlerRef.current?.( event, inputType ) ?? false,
+		[]
+	);
 
 	/*
 	 * One write queue per editor, shared by the content reconciler and the
@@ -393,10 +446,13 @@ export function SuggestionSessionProvider( {
 			requestInterceptorBypass,
 			consumeInterceptorBypass,
 			hasInterceptorBypass,
+			clearInterceptorBypasses,
 			registerFormatHandler,
 			requestFormatSuggestion,
 			registerContentHandler,
 			requestContentSuggestion,
+			registerUnwrittenTextHandler,
+			deleteUnwrittenText,
 			enqueueSuggestionWrite,
 			markDeferredInsertion,
 			unmarkDeferredInsertion,
@@ -414,10 +470,13 @@ export function SuggestionSessionProvider( {
 			requestInterceptorBypass,
 			consumeInterceptorBypass,
 			hasInterceptorBypass,
+			clearInterceptorBypasses,
 			registerFormatHandler,
 			requestFormatSuggestion,
 			registerContentHandler,
 			requestContentSuggestion,
+			registerUnwrittenTextHandler,
+			deleteUnwrittenText,
 			enqueueSuggestionWrite,
 			markDeferredInsertion,
 			unmarkDeferredInsertion,

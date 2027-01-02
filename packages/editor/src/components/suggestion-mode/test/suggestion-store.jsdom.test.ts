@@ -86,6 +86,7 @@ describe( 'getSuggestionNote', () => {
 			awaitingDecision: true,
 			payload: { schemaVersion: 2, operations },
 			decidedBy: 9,
+			isMismatched: false,
 			extractionSkipped: true,
 		} );
 	} );

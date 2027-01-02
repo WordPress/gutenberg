@@ -24,6 +24,7 @@ import type { EditorSettings, PostRecord } from '../../store/types';
 import withRegistryProvider from './with-registry-provider';
 import { store as editorStore } from '../../store';
 import useAutosaveNotice from './use-autosave-notice';
+import useSuggestionReviewNotice from './use-suggestion-review-notice';
 import { useSuggestPostEditGuard } from '../suggestion-mode/use-suggest-post-edit-guard';
 import useBlockEditorSettings from './use-block-editor-settings';
 import { unlock } from '../../lock-unlock';
@@ -50,10 +51,23 @@ import {
 	SuggestionAutoSave,
 	SuggestionStoreInterceptor,
 	SuggestionUndoGuard,
+	SuggestionNoteGC,
+	SuggestionDecisionRefresh,
+	SuggestionMarkerGuard,
+	SuggestionAnnotations,
+	SuggestionAuthorColors,
+	RevealSelectedSuggestion,
+	SuggestionDeletionKeyboard,
+	SuggestionAdditionKeyboard,
+	SuggestionFormatKeyboard,
+	SuggestionMultiBlockFormatNotice,
+	SuggestionContentReconciler,
 	registerSuggestionOverlayFilter,
 	isSuggestionModeEnabled,
 	MoveGhostsProvider,
 } from '../suggestion-mode';
+import { registerSuggestionFormat } from '../inline-suggestions';
+import SuggestionFormatEdit from '../collab-sidebar/suggestion-format-edit';
 import { isRenderedOnItsOwn } from './template-around';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
@@ -70,6 +84,13 @@ const { PrivateEntityProvider } = unlock( coreDataPrivateApis );
 if ( isSuggestionModeEnabled() ) {
 	registerSuggestionOverlayFilter();
 }
+
+// Register the inline suggestion marker formats so rich-text round-trips
+// suggestion markers in block content and the annotations API can decorate
+// them. It has no toolbar entry: suggestions are created by editing in Suggest
+// mode, not from a control. Its `edit` selects the note of the marker under
+// the caret. Idempotent, so it's safe globally.
+registerSuggestionFormat( SuggestionFormatEdit );
 
 /*
  * With the experiment off the suggestion session (and its block-tree
@@ -472,6 +493,11 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			settings,
 		} );
 
+		// Explains suggestion markers to a user who does not have Suggest
+		// mode. Same ordering requirement as the autosave notice: it reads
+		// the current post, which `setupEditor` populates above.
+		useSuggestionReviewNotice();
+
 		// Refuses direct post-level entity writes while suggesting.
 		useSuggestPostEditGuard();
 
@@ -586,7 +612,18 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 												<>
 													<SuggestionStoreInterceptor />
 													<SuggestionUndoGuard />
+													<SuggestionNoteGC />
+													<SuggestionDecisionRefresh />
+													<SuggestionMarkerGuard />
 													<SuggestionAutoSave />
+													<SuggestionAnnotations />
+													<SuggestionAuthorColors />
+													<RevealSelectedSuggestion />
+													<SuggestionDeletionKeyboard />
+													<SuggestionAdditionKeyboard />
+													<SuggestionFormatKeyboard />
+													<SuggestionMultiBlockFormatNotice />
+													<SuggestionContentReconciler />
 												</>
 											) }
 											<MediaEditorModalMount />

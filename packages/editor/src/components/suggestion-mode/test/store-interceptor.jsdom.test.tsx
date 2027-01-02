@@ -749,6 +749,30 @@ describe( 'SuggestionStoreInterceptor (integration)', () => {
 		);
 	} );
 
+	it( 'captures the first edit after a bypass that was left over from Editing', async () => {
+		const { registry, clientId, getOverlay } = setup();
+		const { setEditorIntent } = unlock( registry.dispatch( editorStore ) );
+		await act( async () => setEditorIntent( 'edit' ) );
+		await act( async () => {
+			getOverlay().requestInterceptorBypass( clientId );
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( clientId, { content: 'Corrected' } );
+		} );
+		await act( async () => setEditorIntent( 'suggest' ) );
+
+		await act( async () => {
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( clientId, { content: 'Edited' } );
+		} );
+		await flushSubscribers();
+
+		expect( markerOf( registry, clientId ) ).toMatchObject( {
+			type: 'pending-attributes',
+		} );
+	} );
+
 	it( 'stamps a store-level proposal above earlier structural captures', async () => {
 		const { registry, clientId, getOverlay } = setup();
 		const before = getOverlay().getLastContentCaptureSeq();

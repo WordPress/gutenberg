@@ -61,6 +61,8 @@ export interface SuggestionNote {
 	payload: SuggestionPayload | null;
 	/** The user who decided it, or 0. */
 	decidedBy: number;
+	/** Whether the saved post holds the opposite of the decision. */
+	isMismatched: boolean;
 	/** Whether the last save left its proposals in the post content. */
 	extractionSkipped: boolean;
 }
@@ -70,6 +72,11 @@ export interface SuggestionServerState {
 	awaitingDecision: boolean;
 	replied: boolean;
 }
+
+/**
+ * REST error code for a note that was not trashed because it has replies.
+ */
+export const REPLIED_ERROR_CODE = 'rest_suggestion_has_replies';
 
 export interface SuggestionStore {
 	/**
@@ -96,7 +103,9 @@ export interface SuggestionStore {
 		payload: SuggestionPayload
 	) => Promise< any >;
 	/**
-	 * Trash a note.
+	 * Trash a note, unless somebody has replied to it: trashing takes the
+	 * replies along. The server decides, as a reply can arrive at any moment
+	 * before the request. Rejects with `REPLIED_ERROR_CODE` when it refuses.
 	 *
 	 * @param commentId Comment id.
 	 */
@@ -271,6 +280,7 @@ export function getSuggestionNote(
 			awaitingDecision: isOpen && isPendingStatus( status ),
 			payload: readPayload( record ),
 			decidedBy: Number( record.meta?._wp_suggestion_decided_by ) || 0,
+			isMismatched: record.meta?._wp_suggestion_mismatch === true,
 			extractionSkipped:
 				record.meta?._wp_suggestion_extraction_skipped === true,
 		};
@@ -339,7 +349,11 @@ export function createCommentMetaSuggestionStore(
 		},
 
 		async trashNote( commentId ) {
-			await save( { id: commentId, status: 'trash' } );
+			await save( {
+				id: commentId,
+				status: 'trash',
+				unless_replied: true,
+			} );
 		},
 
 		async setProvisionalDecision( commentId, decision, payload ) {

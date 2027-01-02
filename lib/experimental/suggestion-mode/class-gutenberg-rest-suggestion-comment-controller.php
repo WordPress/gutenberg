@@ -23,6 +23,8 @@
  *     `comment_content` when it carries only a proposed edit.
  *   - `create_item`: a new top-level suggestion note is stored as `hold`
  *     unless the request sets a status.
+ *   - `update_item`: with `unless_replied`, a suggestion somebody replied to
+ *     is not trashed.
  *
  * @package gutenberg
  */
@@ -123,6 +125,70 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 			} finally {
 				remove_filter( 'rest_pre_insert_comment', $hold_suggestion );
 			}
+		}
+
+		/**
+		 * Retrieves the endpoint arguments, `unless_replied` included for an
+		 * update.
+		 *
+		 * @param string $method Optional. HTTP method of the request.
+		 * @return array<mixed> Endpoint arguments.
+		 */
+		public function get_endpoint_args_for_item_schema( $method = WP_REST_Server::CREATABLE ) {
+			$args = parent::get_endpoint_args_for_item_schema( $method );
+			if ( WP_REST_Server::EDITABLE === $method ) {
+				$args['unless_replied'] = array(
+					'description' => __( 'Whether to refuse trashing a suggestion that has replies.', 'gutenberg' ),
+					'type'        => 'boolean',
+					'default'     => false,
+				);
+			}
+			return $args;
+		}
+
+		/**
+		 * Updates a comment, sparing a suggestion with replies when asked to.
+		 *
+		 * The editor trashes a note on its own when its suggestion is
+		 * withdrawn. A reply can arrive after the editor looked for one, so it
+		 * sends `unless_replied` to have that checked here. A person deleting
+		 * a thread sends no such parameter.
+		 *
+		 * @param WP_REST_Request $request Full details about the request.
+		 * @return WP_REST_Response|WP_Error Response object on success, or error object on failure.
+		 */
+		public function update_item( $request ) {
+			$note_id = is_numeric( $request['id'] ) ? (int) $request['id'] : 0;
+			if ( $request['unless_replied'] && 'trash' === $request['status'] && self::is_replied_suggestion( $note_id ) ) {
+				return new WP_Error(
+					'rest_suggestion_has_replies',
+					__( 'The suggestion has replies, so it was not moved to the Trash.', 'gutenberg' ),
+					array( 'status' => 409 )
+				);
+			}
+			return parent::update_item( $request );
+		}
+
+		/**
+		 * Whether a comment is a root suggestion note with replies that are
+		 * neither trashed nor spam.
+		 *
+		 * @param int $note_id Comment ID.
+		 * @return bool
+		 */
+		private static function is_replied_suggestion( int $note_id ): bool {
+			$note = get_comment( $note_id );
+			if ( ! $note || 'note' !== $note->comment_type || (int) $note->comment_parent > 0 || ! get_comment_meta( $note_id, '_wp_suggestion', true ) ) {
+				return false;
+			}
+			return (bool) get_comments(
+				array(
+					'parent' => $note_id,
+					'type'   => 'note',
+					'status' => 'all',
+					'count'  => true,
+				)
+			);
 		}
 
 		/**
