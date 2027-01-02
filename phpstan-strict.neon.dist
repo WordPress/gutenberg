@@ -192,6 +192,9 @@ parameters:
 		# on purpose.
 		#noVariableVariables: true
 
+		# Report a condition of a while or do-while loop that is not a boolean.
+		booleansInLoopConditions: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
