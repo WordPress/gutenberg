@@ -96,6 +96,41 @@ export const getMediaColor = memoize(
 );
 
 /**
+ * Samples a decoded video frame, including videos rendered in the editor iframe.
+ * The sample can be unavailable for cross-origin videos.
+ *
+ * @param video The video background.
+ */
+export function getVideoFrameColor(
+	video: HTMLVideoElement
+): string | undefined {
+	const canvas = document.createElement( 'canvas' );
+	canvas.width = 32;
+	canvas.height = 32;
+	const context = canvas.getContext( '2d' );
+	if ( ! context ) {
+		return undefined;
+	}
+
+	try {
+		context.drawImage( video, 0, 0, canvas.width, canvas.height );
+		const { data } = context.getImageData(
+			0,
+			0,
+			canvas.width,
+			canvas.height
+		);
+		const [ r, g, b, a ] =
+			retrieveFastAverageColor().getColorFromArray4( data );
+		// A frame that isn't drawable yet leaves the canvas transparent.
+		return a ? colord( { r, g, b } ).toHex() : undefined;
+	} catch {
+		// The video may not allow its pixels to be read.
+		return undefined;
+	}
+}
+
+/**
  * Computes if the color combination of the overlay and background color is dark.
  *
  * @param dimRatio        Opacity of the overlay between 0 and 100.
