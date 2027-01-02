@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `DashboardGrid`: Hold the grid's height while a tile is resized, so shrinking a tile in the last row of a scrolled page no longer keeps shrinking it ([#88761](https://github.com/WordPress/gutenberg/pull/88761)).
+
 ## 0.14.0 (2026-12-16)
 
 ### Enhancements

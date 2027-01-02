@@ -155,6 +155,11 @@ export const DashboardGrid = forwardRef< HTMLDivElement, DashboardGridProps >(
 			width: number;
 			height: number;
 		} | null >( null );
+		// Grid height held during a resize: shrinking the last row would shorten a page
+		// scrolled to the bottom, and the browser's scroll correction reads as pointer travel.
+		const [ resizeMinHeight, setResizeMinHeight ] = useState<
+			string | undefined
+		>();
 		const captureLayoutSnapshotRef = useRef< () => void >( () => {} );
 		const childrenCacheRef = useRef< Map< string, React.ReactElement > >(
 			new Map()
@@ -412,6 +417,7 @@ export const DashboardGrid = forwardRef< HTMLDivElement, DashboardGridProps >(
 			resizeBaselineRef.current = null;
 			setIsResizing( false );
 			setResizeSnapPreview( null );
+			setResizeMinHeight( undefined );
 			setTemporaryLayout( undefined );
 		} );
 
@@ -500,6 +506,7 @@ export const DashboardGrid = forwardRef< HTMLDivElement, DashboardGridProps >(
 			resizeBaselineRef.current = null;
 			setIsResizing( false );
 			setResizeSnapPreview( null );
+			setResizeMinHeight( undefined );
 			if ( ! onChangeLayout || ! latest ) {
 				setTemporaryLayout( undefined );
 				return;
@@ -552,6 +559,11 @@ export const DashboardGrid = forwardRef< HTMLDivElement, DashboardGridProps >(
 					width: baseWidth,
 					height: baseItem?.height ?? 1,
 				};
+				if ( gridRoot ) {
+					setResizeMinHeight(
+						window.getComputedStyle( gridRoot ).height
+					);
+				}
 			}
 			const baseline = resizeBaselineRef.current;
 			const newWidth = clampSpan(
@@ -723,6 +735,7 @@ export const DashboardGrid = forwardRef< HTMLDivElement, DashboardGridProps >(
 							...style,
 							gridTemplateColumns: `repeat(${ effectiveColumns }, minmax(0, 1fr))`,
 							gridAutoRows: rowHeight,
+							minHeight: resizeMinHeight ?? style?.minHeight,
 						} }
 					>
 						{ gridOverlay }
