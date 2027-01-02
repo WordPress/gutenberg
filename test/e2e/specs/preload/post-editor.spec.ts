@@ -1,14 +1,11 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const {
-	recordRequests,
-	waitForRequestsToSettle,
-} = require( './record-requests' );
-const {
-	setCollaboration,
-} = require( '../editor/collaboration/fixtures/collaboration-utils' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
+import { recordRequests, waitForRequestsToSettle } from './record-requests';
+import { setCollaboration } from '../editor/collaboration/fixtures/collaboration-utils';
 
 test.describe( 'Preload', () => {
-	let postId;
+	let postId: number;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		// Panel open state is persisted, and open panels fetch.
@@ -134,7 +131,13 @@ test.describe( 'Preload the post summary', () => {
 	} );
 } );
 
-async function openPostSummary( { editor, page } ) {
+async function openPostSummary( {
+	editor,
+	page,
+}: {
+	editor: Editor;
+	page: Page;
+} ) {
 	await editor.openDocumentSettingsSidebar();
 
 	await expect( page.locator( '.editor-post-summary' ) ).toBeVisible();

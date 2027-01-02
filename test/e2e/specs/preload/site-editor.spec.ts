@@ -1,11 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const {
-	recordRequests,
-	waitForRequestsToSettle,
-} = require( './record-requests' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { recordRequests, waitForRequestsToSettle } from './record-requests';
 
 test.describe( 'Preload', () => {
-	let pageId;
+	let pageId: number;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );

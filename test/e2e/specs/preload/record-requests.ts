@@ -1,3 +1,5 @@
+import type { Page, Request } from '@playwright/test';
+
 /**
  * Subscribes to all `fetch` requests made from `page` and returns
  * normalised `${ method } ${ path }${ query }` strings.
@@ -7,14 +9,14 @@
  * permalinks). The `_locale` query arg is removed because it's added
  * uniformly to every `apiFetch` call and carries no signal.
  *
- * @param {import('@playwright/test').Page} page
- * @return {{ requests: string[], stop: () => void }} Live array of captured
- *         request strings, and a function to detach the listener.
+ * @param page
+ * @return Live array of captured request strings, and a function to detach the
+ *         listener.
  */
-function recordRequests( page ) {
-	const requests = [];
+function recordRequests( page: Page ) {
+	const requests: string[] = [];
 
-	function onRequest( request ) {
+	function onRequest( request: Request ) {
 		if ( request.resourceType() !== 'fetch' ) {
 			return;
 		}
@@ -58,14 +60,14 @@ function recordRequests( page ) {
  * stays under the multi-second collaboration polling interval, so it lands in
  * the gap after startup without waiting for (or being reset by) a poll.
  *
- * @param {string[]} requests          Live array from `recordRequests`.
- * @param {Object}   [options]
- * @param {number}   [options.quietMs] Required idle window, in milliseconds.
- * @param {number}   [options.maxMs]   Overall cap, in milliseconds.
- * @return {Promise<void>} Resolves when the requests have settled.
+ * @param requests        Live array from `recordRequests`.
+ * @param options
+ * @param options.quietMs Required idle window, in milliseconds.
+ * @param options.maxMs   Overall cap, in milliseconds.
+ * @return Resolves when the requests have settled.
  */
 async function waitForRequestsToSettle(
-	requests,
+	requests: string[],
 	{ quietMs = 1000, maxMs = 15000 } = {}
 ) {
 	const deadline = Date.now() + maxMs;
@@ -84,4 +86,4 @@ async function waitForRequestsToSettle(
 	}
 }
 
-module.exports = { recordRequests, waitForRequestsToSettle };
+export { recordRequests, waitForRequestsToSettle };

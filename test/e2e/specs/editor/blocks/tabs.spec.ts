@@ -1,13 +1,15 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
 /**
  * Builds a tabs block from tab labels and their panel contents.
  *
- * @param {string[]} labels Tab labels, in order.
- * @param {string[]} panels Paragraph content for each tab panel, in order.
- * @return {Object} The core/tabs block definition.
+ * @param labels Tab labels, in order.
+ * @param panels Paragraph content for each tab panel, in order.
+ * @return The core/tabs block definition.
  */
-function createTabs( labels, panels ) {
+function createTabs( labels: string[], panels: string[] ) {
 	return {
 		name: 'core/tabs',
 		innerBlocks: [
@@ -37,7 +39,10 @@ function createTabs( labels, panels ) {
 test.describe( 'Tabs', () => {
 	test.describe( 'Editor functionality', () => {
 		// Makes a tab the default tab with its Tab Panel's "Default tab" setting.
-		async function makeDefaultTab( { editor, page }, label ) {
+		async function makeDefaultTab(
+			{ editor, page }: { editor: Editor; page: Page },
+			label: string
+		) {
 			const tab = editor.canvas.getByRole( 'tab', { name: label } );
 			await tab.click();
 			await expect( tab ).toHaveAttribute( 'aria-selected', 'true' );
@@ -68,10 +73,10 @@ test.describe( 'Tabs', () => {
 
 		// The default tab is the first Tab Panel saved with `isDefault`, or
 		// the first tab when there is none.
-		async function getDefaultTabIndex( editor ) {
+		async function getDefaultTabIndex( editor: Editor ) {
 			const [ tabs ] = await editor.getBlocks();
 			const index = tabs.innerBlocks
-				.find( ( block ) => block.name === 'core/tab-panels' )
+				.find( ( block ) => block.name === 'core/tab-panels' )!
 				.innerBlocks.findIndex(
 					( tabPanel ) => tabPanel.attributes.isDefault
 				);
