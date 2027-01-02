@@ -2674,16 +2674,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/blocks/accordion.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/audio.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/blocks/avatar.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2699,11 +2689,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/blocks/code.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/blocks/columns.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2715,11 +2700,6 @@
 		}
 	},
 	"test/e2e/specs/editor/blocks/cover.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/details.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2740,11 +2720,6 @@
 		}
 	},
 	"test/e2e/specs/editor/blocks/heading.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/html.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2829,32 +2804,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/blocks/post-title.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/preformatted.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/pullquote.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/blocks/query.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/quote.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/rss.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2869,17 +2819,7 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/blocks/shortcode.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/blocks/site-title.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/social-links.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2900,16 +2840,6 @@
 		}
 	},
 	"test/e2e/specs/editor/blocks/tabs.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/verse-code-preformatted.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/video.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
