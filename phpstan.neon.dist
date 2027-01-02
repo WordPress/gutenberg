@@ -165,6 +165,12 @@ parameters:
 	level: 5
 	reportUnmatchedIgnoredErrors: true
 
+	phpstanWP:
+		# Return values from action callbacks are discarded by do_action(), but returning one is harmless and lets
+		# callers and tests know whether the callback did anything. Core has many such callbacks, like _wp_cron() and
+		# wp_set_up_cross_origin_isolation().
+		checkActionReturnType: false
+
 	# Errors that are intentionally ignored, as opposed to the baseline, which records errors still to be fixed.
 	#
 	# Each entry names the file its error occurs in with `path`, unless it is a rule for every file, which is marked
@@ -175,14 +181,6 @@ parameters:
 	# of them.
 	ignoreErrors:
 		# Level 0:
-		# Return values from action callbacks are discarded by do_action(), but returning one is harmless and lets
-		# callers and tests know whether the callback did anything. Core has many such callbacks, like _wp_cron() and
-		# wp_set_up_cross_origin_isolation().
-		-
-			message: '#^Action callback returns .+ but should not return anything\.$#'
-			identifier: return.void
-			reportUnmatched: false
-
 		# wp_get_color_classes_and_styles() is new in WordPress Core: https://github.com/WordPress/wordpress-develop/pull/14094
 		# Remove this entry once the WordPress stubs are generated from a Core revision that includes it.
 		-
