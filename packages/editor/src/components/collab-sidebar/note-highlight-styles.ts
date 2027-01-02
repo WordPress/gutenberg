@@ -8,11 +8,13 @@ import { getAvatarBorderColor } from './utils/display';
 import { getTextAttributeKey } from './utils/rich-text';
 import { getBlockLevelClientIds } from './utils/note-anchor';
 import { getNoteMarkerSelector } from './utils/dom';
+import { getSuggestionNote } from '../suggestion-mode/suggestion-store';
 import type { BlockAttributes, NoteId } from './utils/types';
 
 interface HighlightThread {
 	id?: NoteId | null;
 	author?: number;
+	meta?: Record< string, unknown >;
 }
 
 interface BlockHighlightThread extends HighlightThread {
@@ -85,7 +87,8 @@ export function buildHighlightCss(
  * bordered overlay in its author's color.
  *
  * Block-level is per block, see `getBlockLevelClientIds`. When a block has
- * several, the first one supplies the color.
+ * several, the first one supplies the color. Suggestions are skipped: their
+ * own markers already show what they change.
  *
  * @param threads            Unresolved note threads (each with `id`, `author` and `blockClientIds`).
  * @param getBlockAttributes Block-editor selector.
@@ -100,7 +103,7 @@ export function buildBlockHighlightCss(
 	const rules: string[] = [];
 	const highlightedBlocks = new Set< string >();
 	const anchors = ( threads ?? [] ).flatMap( ( thread ) =>
-		thread?.id
+		thread?.id && ! getSuggestionNote( thread )?.isSuggestion
 			? getBlockLevelClientIds(
 					thread.id,
 					thread.blockClientIds,

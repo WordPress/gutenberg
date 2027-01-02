@@ -9,6 +9,7 @@ import type { User } from '@wordpress/core-data';
 import PostAuthorCheck from './check';
 import PostAuthorControl from './index';
 import PostPanelRow from '../post-panel-row';
+import { useLockedPostSettingProps } from '../suggestion-mode/use-locked-post-field';
 import { BASE_QUERY } from './constants';
 import { store as editorStore } from '../../store';
 
@@ -27,6 +28,7 @@ function PostAuthorToggle( {
 				Pick< User< 'view' >, 'name' > | undefined,
 		};
 	}, [] );
+	const lockedProps = useLockedPostSettingProps();
 	const authorName =
 		decodeEntities( postAuthor?.name ?? '' ) || __( '(no author)' );
 	return (
@@ -39,6 +41,7 @@ function PostAuthorToggle( {
 				sprintf( __( 'Change author: %s' ), authorName )
 			}
 			onClick={ onClick }
+			{ ...lockedProps }
 		>
 			{ authorName }
 		</WCButton>

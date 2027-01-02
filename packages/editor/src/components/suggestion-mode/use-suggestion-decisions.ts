@@ -1,0 +1,1030 @@
+/**
+ * Apply and reject: the reviewer's half of Suggestion mode. Each decision
+ * records a provisional status through the suggestion store, then reads the
+ * live block, computes the change with the pure operations and dispatches it
+ * past the interceptor. A failed status write leaves the editor untouched.
+ * The decision becomes final when the post is saved. Notices and the
+ * grouped-replacement fan-out live here too.
+ */
+import { useCallback, useMemo } from '@wordpress/element';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
+import { store as blockEditorStore } from '@wordpress/block-editor';
+import { store as noticesStore } from '@wordpress/notices';
+import { speak } from '@wordpress/a11y';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { useSuggestionSession } from './suggestion-session';
+import { findInlineMarker } from './anchor-index';
+import {
+	getAttributeApplyRefusal,
+	STRUCTURAL_MARKER_TYPES,
+} from './apply-refusal';
+import {
+	markerForNote,
+	nestedMarkerFor,
+	proposedAttributes,
+	withoutMarkerEntry,
+	withoutOutdatedProposals,
+	withoutProposedAttributes,
+} from './marker';
+import { getNoteIdsFromMetadata } from '../collab-sidebar/utils/metadata';
+import {
+	formatDeltaFromOriginal,
+	rebaseFormatDelta,
+	sanitizeFormatDelta,
+	rebaseFormatOriginal,
+	resolveInlineSuggestion,
+} from '../inline-suggestions';
+import type {
+	InlineSuggestionType,
+	ResolutionEffect,
+} from '../inline-suggestions';
+import {
+	applyOperations,
+	findBlockByNoteId,
+	findGroupId,
+	findInlineOp,
+	findStructuralOp,
+	operationsAsProposed,
+	planStructuralApply,
+	planStructuralReject,
+} from './operations';
+import type { BlockPlan, PlanStep, SuggestionPayload } from './operations';
+import { withDecisionInFlight } from './decision-state';
+import { snapshotDecidedPayload } from './decision-snapshot';
+import { readFormatOp, reviseFormatNote } from './format-revisions';
+import { useSuggestionStore } from './suggestion-store';
+import { PENDING, isFinalStatus, isPendingStatus } from './suggestion-status';
+import type { SuggestionDecision } from './suggestion-status';
+
+/**
+ * The inline suggestion type a payload's op names, defaulting to a deletion
+ * as the decision paths always have.
+ *
+ * @param inlineOp The payload's inline op.
+ * @return Inline suggestion type.
+ */
+function inlineTypeOf( inlineOp: any ): InlineSuggestionType {
+	return [ 'add', 'replace', 'format' ].includes( inlineOp?.suggestionType )
+		? inlineOp.suggestionType
+		: 'del';
+}
+
+/**
+ * The attribute update that drops a block's attribute proposal: the whole
+ * marker for a pending-attributes marker, only `after` on a structural one.
+ *
+ * @param currentAttributes Block's current attributes.
+ * @return Partial attributes for `updateBlockAttributes`, or null when the
+ * block proposes nothing.
+ */
+function clearProposedAttributes(
+	currentAttributes: Record< string, any > | null | undefined
+) {
+	const metadata = withoutProposedAttributes( currentAttributes?.metadata );
+	return metadata ? { metadata } : null;
+}
+
+/**
+ * Apply/reject callbacks for the current editor.
+ *
+ * @return The decision callbacks.
+ */
+export function useSuggestionDecisions() {
+	const store = useSuggestionStore();
+	const { createNotice } = useDispatch( noticesStore );
+	const {
+		updateBlockAttributes,
+		removeBlock,
+		insertBlock,
+		moveBlockToPosition,
+		__unstableMarkLastChangeAsPersistent: markLastChangeAsPersistent,
+	} = useDispatch( blockEditorStore );
+	const {
+		getBlockAttributes: selectBlockAttributes,
+		getClientIdsWithDescendants: selectClientIdsWithDescendants,
+	} = useSelect( blockEditorStore );
+	const { requestInterceptorBypass } = useSuggestionSession();
+	const registry = useRegistry();
+
+	/**
+	 * Dispatch a planned set of block-tree effects.
+	 *
+	 * @param plan The plan.
+	 */
+	const runPlan = useCallback(
+		( plan: BlockPlan ) => {
+			const run = ( step: PlanStep ) => {
+				switch ( step.step ) {
+					case 'bypass':
+						requestInterceptorBypass( step.clientId );
+						break;
+					case 'updateBlockAttributes':
+						updateBlockAttributes( step.clientId, step.attributes );
+						break;
+					case 'removeBlock':
+						removeBlock( step.clientId, step.selectPrevious );
+						break;
+					case 'insertBlock':
+						insertBlock(
+							step.block,
+							step.index,
+							step.rootClientId,
+							step.updateSelection
+						);
+						break;
+					case 'moveBlockToPosition':
+						moveBlockToPosition(
+							step.clientId,
+							step.fromRootClientId,
+							step.toRootClientId,
+							step.index
+						);
+						break;
+				}
+			};
+			plan.steps.forEach( run );
+			if ( plan.batched.length > 0 ) {
+				registry.batch( () => plan.batched.forEach( run ) );
+			}
+		},
+		[
+			requestInterceptorBypass,
+			updateBlockAttributes,
+			removeBlock,
+			insertBlock,
+			moveBlockToPosition,
+			registry,
+		]
+	);
+
+	/**
+	 * The block a note targets: the one the caller resolved, or the one whose
+	 * `metadata.noteId` links to the note.
+	 *
+	 * @param clientId  Block client id, if the caller resolved one.
+	 * @param commentId Comment id.
+	 * @return The target client id, or undefined.
+	 */
+	const resolveTarget = useCallback(
+		( clientId: string | undefined, commentId: number | string ) =>
+			clientId ||
+			findBlockByNoteId(
+				selectClientIdsWithDescendants?.() ?? [],
+				selectBlockAttributes,
+				commentId
+			),
+		[ selectClientIdsWithDescendants, selectBlockAttributes ]
+	);
+
+	/**
+	 * Where an inline suggestion's marker is. The marker is found by its id
+	 * wherever it sits: a merge or a transform leaves it in a block that
+	 * `metadata.noteId` does not link, or under another attribute name. The
+	 * linked block and the payload's attribute are tried first, and are the
+	 * answer when the content holds no marker for the note.
+	 *
+	 * @param clientId  Block client id, if the caller resolved one.
+	 * @param commentId Comment id.
+	 * @param attribute Attribute the payload names.
+	 * @return The block and attribute to decide on, and whether the marker is
+	 * there, or undefined.
+	 */
+	const resolveInlineTarget = useCallback(
+		(
+			clientId: string | undefined,
+			commentId: number | string,
+			attribute: string
+		) => {
+			const linked = resolveTarget( clientId, commentId );
+			const marked = findInlineMarker(
+				{
+					getClientIdsWithDescendants: selectClientIdsWithDescendants,
+					getBlockAttributes: selectBlockAttributes,
+				},
+				commentId,
+				{ clientId: linked, attribute }
+			);
+			if ( marked ) {
+				return { ...marked, isMarked: true };
+			}
+			return linked
+				? { clientId: linked, attribute, isMarked: false }
+				: undefined;
+		},
+		[ resolveTarget, selectClientIdsWithDescendants, selectBlockAttributes ]
+	);
+
+	/**
+	 * Where to make an inline decision's change once its status is saved. The
+	 * marker can move or go while that request is out.
+	 *
+	 * @param target           Where the decision found the suggestion.
+	 * @param target.clientId  Block client id.
+	 * @param target.attribute Attribute name.
+	 * @param target.isMarked  Whether the marker was there.
+	 * @param commentId        Comment id.
+	 * @return The block and attribute, or null when the marker is gone.
+	 */
+	const relocateInlineTarget = useCallback(
+		(
+			target: { clientId: string; attribute: string; isMarked: boolean },
+			commentId: number | string
+		) => {
+			const now = resolveInlineTarget(
+				target.clientId,
+				commentId,
+				target.attribute
+			);
+			return target.isMarked && ! now?.isMarked ? null : ( now ?? null );
+		},
+		[ resolveInlineTarget ]
+	);
+
+	/**
+	 * Record a decision, then make its change to the content.
+	 *
+	 * The provisional status is written first, for every kind of suggestion:
+	 * a failed write then changes nothing, and the content can never lose a
+	 * suggestion's anchor before the server knows a decision was made, so a
+	 * save racing the decision cannot read it as someone else's removal
+	 * (`outdated`). If the content change itself fails, the note goes back to
+	 * pending, since the post still carries the suggestion.
+	 *
+	 * @param commentId      Comment id.
+	 * @param decision       The decision.
+	 * @param change         The content change. May return false when there
+	 *                       is nothing it can change.
+	 * @param failureMessage Notice shown when the decision does not land.
+	 * @return Whether the decision landed.
+	 */
+	const decide = useCallback(
+		async (
+			commentId: number | string,
+			decision: SuggestionDecision,
+			change: () => boolean | void,
+			failureMessage: string
+		) => {
+			const fail = ( error: any ) => {
+				createNotice( 'error', error?.message || failureMessage, {
+					type: 'snackbar',
+					isDismissible: true,
+				} );
+				return false;
+			};
+			try {
+				// The server keeps the payload of a note with a final
+				// status as it is, so deciding one again records nothing.
+				const note = store.getSuggestion( commentId );
+				await store.setProvisionalDecision(
+					commentId,
+					decision,
+					isFinalStatus( note?.status ?? PENDING )
+						? null
+						: snapshotDecidedPayload(
+								registry.select( blockEditorStore ),
+								commentId,
+								note?.payload ?? null
+							)
+				);
+			} catch ( error: any ) {
+				return fail( error );
+			}
+			let changed: boolean | void;
+			let changeError: any;
+			try {
+				changed = change();
+			} catch ( error: any ) {
+				changed = false;
+				changeError = error;
+			}
+			if ( changed === false ) {
+				await store.reopenNote( commentId ).catch( () => {} );
+				return fail( changeError );
+			}
+			return true;
+		},
+		[ store, createNotice, registry ]
+	);
+
+	/*
+	 * A formatting change's recorded original as the note has it now. An
+	 * accepted deletion inside the change rebases it on the note, and the
+	 * payload a caller holds may predate that write.
+	 */
+	const liveBeforeHTML = useCallback(
+		( commentId: number | string, inlineOp: any ) => {
+			const live = readFormatOp( registry, store, commentId );
+			return typeof live?.beforeHTML === 'string'
+				? live.beforeHTML
+				: inlineOp.beforeHTML;
+		},
+		[ store, registry ]
+	);
+
+	/*
+	 * The delta of each formatting change in a value, as its note has it now:
+	 * the op's `delta`, or for a note written before deltas, one derived from
+	 * its recorded original.
+	 */
+	const formatDeltasFor = useCallback(
+		( value: any ) => ( formatId: string ) => {
+			const op = readFormatOp( registry, store, formatId );
+			if ( Array.isArray( op?.delta ) ) {
+				return sanitizeFormatDelta( op.delta );
+			}
+			return typeof op?.beforeHTML === 'string'
+				? formatDeltaFromOriginal( value, formatId, op.beforeHTML )
+				: null;
+		},
+		[ store, registry ]
+	);
+
+	/**
+	 * Follow up a landed inline decision on the suggestions it touched.
+	 *
+	 * - Suggestions it emptied (the deletions and formatting changes inside
+	 *   a rejected addition) are announced. Their notes are left to the save
+	 *   pass, which marks another author's note outdated, and to the note
+	 *   collector, which trashes the reviewer's own.
+	 * - A formatting change that lost characters (a deletion inside it was
+	 *   accepted) gets its recorded original and proposed run rebased, or
+	 *   rejecting it later would put the deleted words back.
+	 * - A formatting change whose original no longer matched its run kept
+	 *   its proposed formatting; say so.
+	 *
+	 * @param effect    The decision's effect.
+	 * @param decidedId Comment id of the suggestion decided.
+	 */
+	const reportResolution = useCallback(
+		( effect: ResolutionEffect, decidedId: number | string ) => {
+			let emptied = 0;
+			for ( const change of effect.affected.values() ) {
+				if ( change === 'emptied' ) {
+					emptied++;
+				}
+			}
+			if ( emptied ) {
+				speak(
+					sprintf(
+						/* translators: %d: number of suggestions. */
+						_n(
+							'%d suggestion on this text is now outdated.',
+							'%d suggestions on this text are now outdated.',
+							emptied
+						),
+						emptied
+					)
+				);
+			}
+			if ( effect.restored === false ) {
+				createNotice(
+					'warning',
+					__( 'The original formatting could not be restored.' ),
+					{ type: 'snackbar', isDismissible: true }
+				);
+			}
+			for ( const [ formatId, offsets ] of effect.formatRemovals ) {
+				reviseFormatNote(
+					registry,
+					store,
+					formatId,
+					decidedId,
+					( op ) => ( {
+						...( typeof op.beforeHTML === 'string' && {
+							beforeHTML: rebaseFormatOriginal(
+								op.beforeHTML,
+								offsets
+							),
+						} ),
+						...( typeof op.afterHTML === 'string' && {
+							afterHTML: rebaseFormatOriginal(
+								op.afterHTML,
+								offsets
+							),
+						} ),
+						...( Array.isArray( op.delta ) && {
+							delta: rebaseFormatDelta( op.delta, offsets ),
+						} ),
+					} )
+				);
+			}
+			for ( const [ formatId, revision ] of effect.formatRevisions ) {
+				reviseFormatNote(
+					registry,
+					store,
+					formatId,
+					decidedId,
+					() => revision
+				);
+			}
+		},
+		[ createNotice, registry, store ]
+	);
+
+	/**
+	 * Apply a suggestion: record the provisional decision on the note, then
+	 * land the proposal on the live block. The post save makes it final.
+	 *
+	 * @param args           Apply arguments.
+	 * @param args.commentId Comment id holding the suggestion
+	 *                       (`_wp_suggestion` meta).
+	 * @param args.clientId  Block client id of the apply target. May be
+	 *                       undefined if the acting user opened the post
+	 *                       fresh and the metadata linkage was never
+	 *                       persisted — the apply path then scans the live
+	 *                       tree by `metadata.noteId`.
+	 * @param args.payload   Parsed payload (from `parseSuggestionPayload`).
+	 * @return Whether the decision landed.
+	 */
+	const applyOneSuggestion = useCallback(
+		async ( {
+			commentId,
+			clientId,
+			payload,
+		}: {
+			commentId: number | string;
+			clientId?: string;
+			payload: SuggestionPayload | null;
+		} ) => {
+			if ( ! payload || ! Array.isArray( payload.operations ) ) {
+				createNotice( 'error', __( 'Invalid suggestion payload.' ), {
+					type: 'snackbar',
+					isDismissible: true,
+				} );
+				return false;
+			}
+			const inlineOp = findInlineOp( payload.operations );
+			const inlineTarget = inlineOp
+				? resolveInlineTarget( clientId, commentId, inlineOp.attribute )
+				: undefined;
+			const targetClientId =
+				inlineTarget?.clientId ?? resolveTarget( clientId, commentId );
+
+			if ( ! targetClientId ) {
+				createNotice(
+					'error',
+					__(
+						'Could not find the block this suggestion applies to.'
+					),
+					{ type: 'snackbar', isDismissible: true }
+				);
+				return false;
+			}
+
+			/*
+			 * The reviewer accepts what the block shows. The note can hold
+			 * the same value with its entities encoded, and then the value
+			 * shown is the one checked and applied.
+			 */
+			const accepted = {
+				...payload,
+				operations: operationsAsProposed(
+					proposedAttributes(
+						markerForNote(
+							selectBlockAttributes( targetClientId ),
+							commentId
+						)
+					),
+					payload.operations,
+					registry
+						.select( blockEditorStore )
+						.getBlockName( targetClientId )
+				),
+			};
+
+			/*
+			 * The attribute values a payload proposes are another author's,
+			 * and the reviewer's save writes them. They are checked before
+			 * anything is decided, and again as they land.
+			 */
+			const findRefusal = () =>
+				getAttributeApplyRefusal( {
+					blockName: registry
+						.select( blockEditorStore )
+						.getBlockName( targetClientId ),
+					attributes: selectBlockAttributes( targetClientId ),
+					commentId,
+					payload: accepted,
+				} );
+			const refusal = findRefusal();
+			if ( refusal ) {
+				createNotice( 'error', refusal, {
+					type: 'snackbar',
+					isDismissible: true,
+				} );
+				return false;
+			}
+			const assertApplicable = () => {
+				const late = findRefusal();
+				if ( late ) {
+					throw new Error( late );
+				}
+			};
+
+			const failureMessage = __( 'Failed to save suggestion status.' );
+
+			// Inline suggestions live as a suggestion marker in a
+			// single rich-text attribute. Apply resolves the marker by comment
+			// id and rewrites that one attribute: a deletion drops the marked
+			// text with its marker; an addition unwraps the marker so the
+			// proposed text becomes permanent. The write bypasses the
+			// Suggestion mode interceptor so it lands on the live block
+			// instead of being reverted into the overlay.
+			if ( inlineOp && inlineTarget ) {
+				/*
+				 * Accepting a deletion removes its characters, which can
+				 * shrink or empty other suggestions nested with it; the
+				 * effect says which, for `reportResolution` once the decision
+				 * has landed.
+				 */
+				let effect: ResolutionEffect | undefined;
+				const landed = await decide(
+					commentId,
+					'applied',
+					() => {
+						const target = relocateInlineTarget(
+							inlineTarget,
+							commentId
+						);
+						if ( ! target ) {
+							throw new Error(
+								__(
+									'The suggested text is no longer in the post.'
+								)
+							);
+						}
+						const value = selectBlockAttributes(
+							target.clientId
+						)?.[ target.attribute ];
+						effect = resolveInlineSuggestion( value, {
+							id: commentId,
+							suggestionType: inlineTypeOf( inlineOp ),
+							decision: 'accept',
+							formatDeltas: formatDeltasFor( value ),
+						} );
+						// The same block can hold a pending attribute proposal
+						// in its marker; this write touches only the marked
+						// attribute, so that proposal stays where it is (F-14).
+						requestInterceptorBypass( target.clientId );
+						updateBlockAttributes( target.clientId, {
+							[ target.attribute ]: effect.value,
+						} );
+					},
+					failureMessage
+				);
+				if ( landed && effect ) {
+					reportResolution( effect, commentId );
+				}
+				return landed;
+			}
+
+			// Structural ops (block-remove, block-insert-after, block-move)
+			// mutate the tree rather than a single block's attributes, so they
+			// run a planned set of block-editor actions.
+			const structuralOp = findStructuralOp( accepted.operations );
+			/*
+			 * A suggestion nested on another author's (a second proposal, or
+			 * a removal of their suggested block) is decided on its own: an
+			 * accepted removal removes the block, an accepted proposal lands
+			 * and leaves the block's other suggestions pending.
+			 */
+			const nested = nestedMarkerFor(
+				selectBlockAttributes( targetClientId ),
+				commentId
+			);
+			if ( nested && structuralOp?.type !== 'block-remove' ) {
+				return decide(
+					commentId,
+					'applied',
+					() => {
+						assertApplicable();
+						const currentAttributes =
+							selectBlockAttributes( targetClientId );
+						const applied = applyOperations(
+							currentAttributes,
+							accepted.operations
+						);
+						requestInterceptorBypass( targetClientId );
+						updateBlockAttributes( targetClientId, {
+							...applied,
+							metadata: withoutOutdatedProposals(
+								withoutMarkerEntry(
+									applied.metadata,
+									commentId
+								),
+								applied
+							),
+						} );
+					},
+					failureMessage
+				);
+			}
+			if ( structuralOp ) {
+				return decide(
+					commentId,
+					'applied',
+					() => {
+						assertApplicable();
+						const plan = planStructuralApply(
+							structuralOp,
+							accepted.operations,
+							targetClientId,
+							registry.select( blockEditorStore )
+						);
+						if ( plan ) {
+							runPlan( plan );
+						}
+					},
+					failureMessage
+				);
+			}
+
+			return decide(
+				commentId,
+				'applied',
+				() => {
+					assertApplicable();
+					const currentAttributes =
+						selectBlockAttributes( targetClientId );
+					// One update lands the proposed values and drops the
+					// proposal, with any other author's proposal it left
+					// with nothing to change.
+					const applied = applyOperations(
+						currentAttributes,
+						accepted.operations
+					);
+					const metadata = withoutOutdatedProposals(
+						clearProposedAttributes( applied )?.metadata ??
+							applied.metadata,
+						applied
+					);
+					// Bypass the Suggestion mode interceptor for this dispatch
+					// so the applied attributes land on the live block instead
+					// of being diverted into a proposal. Outside Suggestion
+					// mode the interceptor isn't running and this is a no-op.
+					requestInterceptorBypass( targetClientId );
+					updateBlockAttributes( targetClientId, {
+						...applied,
+						...( metadata ? { metadata } : {} ),
+					} );
+				},
+				failureMessage
+			);
+		},
+		[
+			decide,
+			updateBlockAttributes,
+			selectBlockAttributes,
+			resolveTarget,
+			resolveInlineTarget,
+			relocateInlineTarget,
+			runPlan,
+			createNotice,
+			requestInterceptorBypass,
+			registry,
+			reportResolution,
+			formatDeltasFor,
+		]
+	);
+
+	/**
+	 * Reject a suggestion: record the provisional decision on the note, then
+	 * take the proposal out of the content. For structural suggestions (e.g.
+	 * `block-remove`) that clears the `metadata.suggestion` marker on the live
+	 * block so the dimmed/struck visual treatment goes away. The post save
+	 * makes it final.
+	 *
+	 * @param args           Reject arguments.
+	 * @param args.commentId Comment id of the rejected suggestion.
+	 * @param args.clientId  Target block clientId, if known. Without one the
+	 *                       live tree is scanned by `metadata.noteId`.
+	 * @param args.payload   Parsed suggestion payload — inspected to detect
+	 *                       a structural op so the marker can be cleared on
+	 *                       the live block.
+	 * @return Whether the decision landed.
+	 */
+	const rejectOneSuggestion = useCallback(
+		async ( {
+			commentId,
+			clientId,
+			payload,
+		}: {
+			commentId: number | string;
+			clientId?: string;
+			payload?: SuggestionPayload | null;
+		} ) => {
+			const failureMessage = __( 'Failed to reject suggestion.' );
+
+			// Inline suggestions: reject restores the block's pre-suggestion
+			// content for the marked attribute — a deletion keeps the text and
+			// drops the marker, an addition removes the proposed text with its
+			// marker. Resolve the target the way apply does (the metadata link
+			// may be absent on a fresh load) and bypass the interceptor so the
+			// change lands on the live block.
+			const inlineOp = findInlineOp( payload?.operations );
+			const located = inlineOp
+				? resolveInlineTarget( clientId, commentId, inlineOp.attribute )
+				: undefined;
+			if ( inlineOp && located ) {
+				/*
+				 * Rejecting an addition removes its text, and with it every
+				 * suggestion nested in it. Rejecting a formatting change
+				 * restores the original captured at suggest time
+				 * (`beforeHTML`), character by character.
+				 */
+				let effect: ResolutionEffect | undefined;
+				const landed = await decide(
+					commentId,
+					'rejected',
+					() => {
+						const target = relocateInlineTarget(
+							located,
+							commentId
+						);
+						// Nothing is left to take out.
+						if ( ! target ) {
+							return;
+						}
+						const value = selectBlockAttributes(
+							target.clientId
+						)?.[ target.attribute ];
+						effect = resolveInlineSuggestion( value, {
+							id: commentId,
+							suggestionType: inlineTypeOf( inlineOp ),
+							decision: 'reject',
+							beforeHTML: liveBeforeHTML( commentId, inlineOp ),
+							formatDeltas: formatDeltasFor( value ),
+						} );
+						// As on the apply path: a co-resident attribute
+						// proposal lives in the marker and survives this.
+						requestInterceptorBypass( target.clientId );
+						updateBlockAttributes( target.clientId, {
+							[ target.attribute ]: effect.value,
+						} );
+					},
+					failureMessage
+				);
+				if ( landed && effect ) {
+					reportResolution( effect, commentId );
+				}
+				return landed;
+			}
+
+			// A structural op undoes its live-block change (see
+			// `planStructuralReject`); an attribute-set payload made no
+			// live-block change, so only the proposal on the marker is
+			// dropped.
+			const structuralOp = findStructuralOp( payload?.operations );
+			const targetClientId = resolveTarget( clientId, commentId );
+			return decide(
+				commentId,
+				'rejected',
+				() => {
+					if ( ! targetClientId ) {
+						// Rejecting is the only way to close the note.
+						return;
+					}
+					/*
+					 * A peer's decision can sync while the status is written
+					 * and leave only other suggestions on the block. Those
+					 * stay as they are, and the note is still rejected:
+					 * nothing else can close it.
+					 */
+					const attributes = selectBlockAttributes( targetClientId );
+					const marker = markerForNote( attributes, commentId );
+					if (
+						! marker ||
+						( structuralOp &&
+							marker.type !==
+								STRUCTURAL_MARKER_TYPES[ structuralOp.type ] )
+					) {
+						return;
+					}
+					/*
+					 * A suggestion nested on another author's made no change
+					 * of its own to the block: rejecting it drops it and
+					 * leaves the block's other suggestions as they are.
+					 */
+					const remaining = nestedMarkerFor( attributes, commentId )
+						? withoutMarkerEntry( attributes?.metadata, commentId )
+						: null;
+					if ( remaining ) {
+						requestInterceptorBypass( targetClientId );
+						updateBlockAttributes( targetClientId, {
+							metadata: remaining,
+						} );
+					} else if ( structuralOp ) {
+						runPlan(
+							planStructuralReject(
+								structuralOp,
+								targetClientId,
+								registry.select( blockEditorStore )
+							)
+						);
+					} else {
+						/*
+						 * An attribute-only suggestion lives entirely in the
+						 * marker's proposal: the live block never took the
+						 * proposed value, so there is nothing to roll back,
+						 * but the proposal must go or it keeps rendering the
+						 * rejected value.
+						 */
+						const clear = clearProposedAttributes( attributes );
+						if ( clear ) {
+							requestInterceptorBypass( targetClientId );
+							updateBlockAttributes( targetClientId, clear );
+						}
+					}
+				},
+				failureMessage
+			);
+		},
+		[
+			decide,
+			selectBlockAttributes,
+			resolveInlineTarget,
+			relocateInlineTarget,
+			resolveTarget,
+			runPlan,
+			updateBlockAttributes,
+			requestInterceptorBypass,
+			registry,
+			reportResolution,
+			liveBeforeHTML,
+			formatDeltasFor,
+		]
+	);
+
+	/**
+	 * Collect the OTHER pending suggestions that belong to the same
+	 * replacement group as the one being resolved.
+	 *
+	 * A `replaceBlocks` — the block switcher's transform, "Group", a paste
+	 * over a selection — is captured as a removal plus an insertion, and the
+	 * interceptor stamps both halves with a shared `metadata.suggestion
+	 * .groupId`. A deletion across blocks is grouped the same way: the
+	 * rewritten first block and the removed ones. They are one logical change: accepting the insertion alone
+	 * leaves the original block behind as a duplicate, and rejecting it alone
+	 * leaves a hole where the original used to be. The group is resolved from
+	 * the live tree rather than from the payload so it survives a reload,
+	 * where every clientId in a stored payload is stale but the marker on each
+	 * block still carries the group id and its own `metadata.noteId`.
+	 *
+	 * @param args           Arguments.
+	 * @param args.commentId Comment being resolved.
+	 * @param args.payload   Its parsed payload.
+	 * @return Partner suggestions, or an empty array when this one is not
+	 * grouped.
+	 */
+	const findGroupPartners = useCallback(
+		( {
+			commentId,
+			payload,
+		}: {
+			commentId: number | string;
+			payload?: SuggestionPayload | null;
+		} ) => {
+			const groupId = findGroupId( payload?.operations );
+			if ( ! groupId ) {
+				return [];
+			}
+			const partners: Array< {
+				commentId: number | string;
+				clientId: string;
+				payload: SuggestionPayload | null;
+			} > = [];
+			const seen = new Set( [ String( commentId ) ] );
+			const liveIds = selectClientIdsWithDescendants?.() ?? [];
+			for ( const id of liveIds ) {
+				const metadata = selectBlockAttributes( id )?.metadata;
+				const marker = metadata?.suggestion as
+					{ groupId?: string } | undefined;
+				if ( marker?.groupId !== groupId ) {
+					continue;
+				}
+				for ( const noteId of getNoteIdsFromMetadata( metadata ) ) {
+					if ( seen.has( String( noteId ) ) ) {
+						continue;
+					}
+					seen.add( String( noteId ) );
+					const partner = store.getSuggestion( noteId );
+					// Decided already, saved or not, or outdated.
+					if ( ! isPendingStatus( partner?.status ?? PENDING ) ) {
+						continue;
+					}
+					const partnerPayload = partner?.payload ?? null;
+					if (
+						findGroupId( partnerPayload?.operations ) !== groupId
+					) {
+						continue;
+					}
+					partners.push( {
+						commentId: noteId,
+						clientId: id,
+						payload: partnerPayload,
+					} );
+				}
+			}
+			return partners;
+		},
+		[ selectClientIdsWithDescendants, selectBlockAttributes, store ]
+	);
+
+	/*
+	 * Public apply / reject. Partners are resolved BEFORE the decision runs:
+	 * applying a removal takes its block out of the tree, and the scan reads
+	 * the group off the live blocks. The group is one change and one gesture,
+	 * so a half that fails to save stops the group: the remaining halves stay
+	 * pending, with their blocks intact, for the user to decide again.
+	 *
+	 * The gesture reports once, after every half has settled. Each partner
+	 * waits on its own status save before touching the tree, so a snackbar
+	 * raised by the first half announced the change while the other half
+	 * still showed its pending treatment (accepting a transform's removal
+	 * left the new block marked as an insertion for a round-trip).
+	 */
+	const decideGroup = useCallback(
+		async (
+			decideOne: ( args: {
+				commentId: number | string;
+				clientId?: string;
+				payload: SuggestionPayload | null;
+			} ) => Promise< boolean >,
+			args: {
+				commentId: number | string;
+				clientId?: string;
+				payload?: SuggestionPayload | null;
+			},
+			message: string
+		) => {
+			// Typing stays one undo level until the next change to the field, so
+			// close it here or undo would take the suggestion back with the decision.
+			markLastChangeAsPersistent();
+			const partners = findGroupPartners( args );
+			let resolved = await decideOne( {
+				...args,
+				payload: args.payload ?? null,
+			} );
+			for ( const partner of partners ) {
+				if ( ! resolved ) {
+					break;
+				}
+				resolved = await decideOne( partner );
+			}
+			// A half that failed has raised its own error.
+			if ( resolved ) {
+				createNotice( 'success', message, {
+					type: 'snackbar',
+					isDismissible: true,
+				} );
+			}
+		},
+		[ findGroupPartners, createNotice, markLastChangeAsPersistent ]
+	);
+
+	const applySuggestion = useCallback(
+		( args: {
+			commentId: number | string;
+			clientId?: string;
+			payload: SuggestionPayload | null;
+		} ) =>
+			decideGroup(
+				applyOneSuggestion,
+				args,
+				__( 'Suggestion accepted.' )
+			),
+		[ decideGroup, applyOneSuggestion ]
+	);
+
+	const rejectSuggestion = useCallback(
+		( args: {
+			commentId: number | string;
+			clientId?: string;
+			payload?: SuggestionPayload | null;
+		} ) =>
+			decideGroup(
+				rejectOneSuggestion,
+				args,
+				__( 'Suggestion rejected.' )
+			),
+		[ decideGroup, rejectOneSuggestion ]
+	);
+
+	// Decisions are wrapped so the note garbage collector can distinguish a
+	// marker deliberately cleared by apply/reject from one withdrawn by the
+	// user (undo, deleting the marked text). Wrapped here — not per-callback —
+	// so every consumer of the provider gets the guard.
+	const applySuggestionGuarded = useMemo(
+		() => withDecisionInFlight( registry, applySuggestion ),
+		[ registry, applySuggestion ]
+	);
+	const rejectSuggestionGuarded = useMemo(
+		() => withDecisionInFlight( registry, rejectSuggestion ),
+		[ registry, rejectSuggestion ]
+	);
+
+	return {
+		applySuggestion: applySuggestionGuarded,
+		rejectSuggestion: rejectSuggestionGuarded,
+	};
+}

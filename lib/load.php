@@ -65,6 +65,14 @@ function gutenberg_get_experiment_default( $name ) {
 		case 'gutenberg-react-19':
 			return ! gutenberg_has_react_19_incompatible_extension();
 
+		/*
+		 * On by default on this combined testing branch only, so testers get
+		 * the feature without visiting the Experiments screen first. On the
+		 * reviewable stack (#80427 and up) it is off by default.
+		 */
+		case 'gutenberg-suggestion-mode':
+			return true;
+
 		default:
 			return false;
 	}
@@ -107,6 +115,22 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	require __DIR__ . '/experimental/collaboration/class-gutenberg-rest-autosaves-controller.php';
 	require __DIR__ . '/experimental/collaboration/rest-api.php';
 	require __DIR__ . '/experimental/collaboration/collaboration.php';
+
+	// Suggestion mode is always loaded and gates itself on the
+	// `gutenberg-suggestion-mode` experiment: without it REST refuses
+	// suggestion writes and the save pass does not run. The render filters
+	// are not gated, so a proposal already in a post's content stays hidden
+	// from visitors whatever the experiment says.
+	require __DIR__ . '/experimental/suggestion-mode/block-suggestions.php';
+	// Extends the 7.2 comment controller, so it loads after it.
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-rest-suggestion-comment-controller.php';
+	require __DIR__ . '/experimental/suggestion-mode/suggestion-status.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-marker-processor.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-block-scanner.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-content.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-outcome.php';
+	require __DIR__ . '/experimental/suggestion-mode/class-gutenberg-suggestion-reconciler.php';
+	require __DIR__ . '/experimental/suggestion-mode/suggestion-reconciliation.php';
 
 	// Plugin specific code.
 	require_once __DIR__ . '/class-wp-rest-global-styles-controller-gutenberg.php';
