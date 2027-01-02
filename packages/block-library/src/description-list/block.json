@@ -47,6 +47,7 @@
 				"padding": false
 			}
 		},
+		"shadow": true,
 		"__experimentalOnMerge": true,
 		"interactivity": {
 			"clientNavigation": true

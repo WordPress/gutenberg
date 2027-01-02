@@ -314,7 +314,7 @@ Add a description to a term.
 -	**Experimental:** true
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
 -	**Parent:** core/description-list
--	**Supports:** anchor, color (background, gradients, link, text), html, interactivity (clientNavigation), spacing (margin, padding), splitting, typography (fontSize, lineHeight), ~~visibility~~
+-	**Supports:** anchor, color (background, gradients, link, text), html, interactivity (clientNavigation), shadow, spacing (margin, padding), splitting, typography (fontSize, lineHeight), ~~visibility~~
 -	**Attributes:** content, placeholder
 
 ## Description List
@@ -325,7 +325,7 @@ Create a list of terms and descriptions.
 -	**Experimental:** true
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
 -	**Allowed Blocks:** core/description-term, core/description-detail
--	**Supports:** anchor, color (background, gradients, link, text), contentRole, interactivity (clientNavigation), listView, spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
+-	**Supports:** anchor, color (background, gradients, link, text), contentRole, interactivity (clientNavigation), listView, shadow, spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
 
 ## Description Term
 
@@ -335,7 +335,7 @@ Add a term to a description list.
 -	**Experimental:** true
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
 -	**Parent:** core/description-list
--	**Supports:** anchor, color (background, gradients, link, text), html, interactivity (clientNavigation), spacing (margin, padding), splitting, typography (fontSize, lineHeight), ~~visibility~~
+-	**Supports:** anchor, color (background, gradients, link, text), html, interactivity (clientNavigation), shadow, spacing (margin, padding), splitting, typography (fontSize, lineHeight), ~~visibility~~
 -	**Attributes:** content, placeholder
 
 ## Details
