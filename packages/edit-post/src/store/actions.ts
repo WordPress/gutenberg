@@ -348,14 +348,20 @@ export const requestMetaBoxUpdates =
 
 		try {
 			// Save the metaboxes.
-			await apiFetch( {
+			const response = await apiFetch( {
 				url: window._wpMetaBoxUrl,
 				method: 'POST',
 				body: formData,
 				parse: false,
 			} );
+			// Read the response to free its connection for later saves.
+			response.arrayBuffer().catch( () => {} );
 			dispatch.metaBoxUpdatesSuccess();
-		} catch {
+		} catch ( error ) {
+			// With `parse: false`, a failed save throws the unread response.
+			if ( error instanceof window.Response ) {
+				error.arrayBuffer().catch( () => {} );
+			}
 			dispatch.metaBoxUpdatesFailure();
 		}
 	};
