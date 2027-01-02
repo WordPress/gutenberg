@@ -37,14 +37,20 @@ export function getHrefAndDestination(
 	// option is set we need to map from the WP Core values.
 	switch ( imageDestination ? imageDestination : galleryDestination ) {
 		case LINK_DESTINATION_MEDIA_WP_CORE:
-		case LINK_DESTINATION_MEDIA:
+		case LINK_DESTINATION_MEDIA: {
+			// External images have no attachment record. Only link to web
+			// URLs so a temporary upload preview never becomes a link.
+			const { id, url } = attributes ?? {};
+			const externalUrl =
+				! id && url && /^https?:\/\//i.test( url ) ? url : undefined;
 			return {
-				href: image?.source_url || image?.url,
+				href: image?.source_url || image?.url || externalUrl,
 				linkDestination: IMAGE_LINK_DESTINATION_MEDIA,
 				lightbox: lightboxSetting?.enabled
 					? { ...attributes?.lightbox, enabled: false }
 					: undefined,
 			};
+		}
 		case LINK_DESTINATION_ATTACHMENT_WP_CORE:
 		case LINK_DESTINATION_ATTACHMENT:
 			return {

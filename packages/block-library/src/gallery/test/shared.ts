@@ -37,6 +37,39 @@ describe( 'isGalleryFlexLayout', () => {
 } );
 
 describe( 'getImageAttributes', () => {
+	it( 'links an external image added to a gallery with media links', () => {
+		const url = 'https://example.com/image.jpg';
+
+		expect(
+			getImageAttributes( GALLERY, { url, caption: '' } )
+		).toMatchObject( {
+			href: url,
+			linkDestination: 'media',
+			linkTarget: '_blank',
+		} );
+	} );
+
+	it( 'waits for the attachment before applying the gallery settings', () => {
+		expect(
+			getImageAttributes( GALLERY, {
+				id: 1,
+				url: 'https://example.com/image-150x150.jpg',
+				caption: '',
+			} )
+		).toBeUndefined();
+	} );
+
+	it( 'leaves an external image with a custom link alone', () => {
+		expect(
+			getImageAttributes( GALLERY, {
+				url: 'https://example.com/image.jpg',
+				href: 'https://example.com/page',
+				linkDestination: 'custom',
+				caption: '',
+			} )
+		).toBeUndefined();
+	} );
+
 	it( 'applies the gallery settings to an added image', () => {
 		expect(
 			getImageAttributes( GALLERY, { id: 1, caption: '' }, MEDIA )

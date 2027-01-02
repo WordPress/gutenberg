@@ -84,7 +84,7 @@ export function getAspectRatioAttributes( aspectRatio?: string ) {
  * @param gallery    The gallery attributes, with the resolved `linkTo`.
  * @param attributes The image block attributes.
  * @param media      The image attachment.
- * @return The attributes to set on the image block.
+ * @return The attributes to apply, or undefined if there is nothing to update.
  */
 export function getImageAttributes(
 	gallery: GalleryAttributes,
@@ -100,21 +100,32 @@ export function getImageAttributes(
 					gallery as { rel?: string }
 				);
 
+	const link = getHrefAndDestination(
+		media,
+		gallery.linkTo,
+		attributes.linkDestination,
+		attributes
+	);
+
+	// External images never resolve to an attachment. Only add the missing
+	// media link, leaving the image's own URL, caption and alt text intact.
+	if ( ! media ) {
+		return link.href && ! attributes.href
+			? { ...link, ...linkTargetAttributes }
+			: undefined;
+	}
+
 	return {
 		...pickRelevantMediaFiles( media, gallery.sizeSlug ),
-		...getHrefAndDestination(
-			media,
-			gallery.linkTo,
-			attributes.linkDestination
-		),
+		...link,
 		...linkTargetAttributes,
 		className: attributes.className || undefined,
 		sizeSlug: gallery.sizeSlug,
 		caption:
 			attributes.caption!.length > 0
 				? attributes.caption
-				: media!.caption?.raw,
-		alt: attributes.alt || media!.alt_text,
+				: media.caption?.raw,
+		alt: attributes.alt || media.alt_text,
 		...getAspectRatioAttributes( gallery.aspectRatio ),
 	};
 }

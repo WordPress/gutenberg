@@ -10,39 +10,24 @@ type ImageAttributes = Block[ 'attributes' ];
  * Applies the gallery settings to images added to the gallery.
  *
  * An image block uploads its own file and sets its own size and link, so the
- * gallery settings can only be applied once the attachment loads.
+ * gallery waits for the attachment to load. External images only need a URL.
  *
  * @param images               The gallery's image blocks.
  * @param mediaById            The loaded attachments, by id.
- * @param buildImageAttributes Returns the attributes to set on an image block.
+ * @param buildImageAttributes Returns the attributes to set, if ready.
  */
 export default function useApplyGallerySettings(
 	images: Block[],
 	mediaById: ReadonlyMap< unknown, unknown >,
-	buildImageAttributes: ( attributes: ImageAttributes ) => ImageAttributes
+	buildImageAttributes: (
+		attributes: ImageAttributes
+	) => ImageAttributes | undefined
 ) {
 	const { __unstableMarkNextChangeAsNotPersistent, updateBlockAttributes } =
 		useDispatch( blockEditorStore );
 	const handledImagesRef = useRef( new Set< string >() );
 
-	const applyGallerySettings = useEvent( ( blocks: Block[] ) => {
-		const changedAttributes = Object.fromEntries(
-			blocks.map( ( block ) => [
-				block.clientId,
-				{
-					...buildImageAttributes( block.attributes ),
-					id: block.attributes.id,
-					align: undefined,
-				},
-			] )
-		);
-		__unstableMarkNextChangeAsNotPersistent();
-		updateBlockAttributes(
-			blocks.map( ( block ) => block.clientId ),
-			changedAttributes,
-			{ uniqueByBlock: true }
-		);
-	} );
+	const getAttributes = useEvent( buildImageAttributes );
 
 	useEffect( () => {
 		const handledImages = handledImagesRef.current;
@@ -55,7 +40,7 @@ export default function useApplyGallerySettings(
 			}
 		} );
 
-		const newImages: Block[] = [];
+		const changedAttributes: Record< string, ImageAttributes > = {};
 		images.forEach( ( block ) => {
 			if ( handledImages.has( block.clientId ) ) {
 				return;
@@ -64,14 +49,29 @@ export default function useApplyGallerySettings(
 				handledImages.add( block.clientId );
 				return;
 			}
-			if ( ! mediaById.has( block.attributes.id ) ) {
+			const attributes = getAttributes( block.attributes );
+			if ( ! attributes ) {
 				return;
 			}
 			handledImages.add( block.clientId );
-			newImages.push( block );
+			changedAttributes[ block.clientId ] = {
+				...attributes,
+				id: block.attributes.id,
+				align: undefined,
+			};
 		} );
-		if ( newImages.length > 0 ) {
-			applyGallerySettings( newImages );
+		const ids = Object.keys( changedAttributes );
+		if ( ids.length > 0 ) {
+			__unstableMarkNextChangeAsNotPersistent();
+			updateBlockAttributes( ids, changedAttributes, {
+				uniqueByBlock: true,
+			} );
 		}
-	}, [ images, mediaById, applyGallerySettings ] );
+	}, [
+		images,
+		mediaById,
+		getAttributes,
+		__unstableMarkNextChangeAsNotPersistent,
+		updateBlockAttributes,
+	] );
 }
