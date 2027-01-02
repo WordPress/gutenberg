@@ -111,6 +111,10 @@ parameters:
 	# https://phpstan.org/config-reference#reportmaybesinmethodsignatures
 	reportMaybesInMethodSignatures: true
 
+	# Report reading an offset of a general array, such as `array<string, int>`, that may not be one of its keys.
+	# https://phpstan.org/config-reference#reportpossiblynonexistentgeneralarrayoffset
+	reportPossiblyNonexistentGeneralArrayOffset: true
+
 	exceptions:
 		# `implicitThrows: false` is intentionally not set, as in WordPress core. It treats a function or method without a
 		# `@throws` tag as throwing nothing, but a hook or callback can throw any exception, and most code does not document
