@@ -7,12 +7,6 @@ parameters:
 			path: ../../packages/core-actions/src/index.php
 
 		-
-			message: '#^Parameter \#1 \$capability of function current_user_can expects string, mixed given\.$#'
-			identifier: argument.type
-			count: 1
-			path: ../../packages/core-actions/src/index.php
-
-		-
 			message: '#^Parameter \#2 \.\.\.\$args of function array_merge expects array, mixed given\.$#'
 			identifier: argument.type
 			count: 1

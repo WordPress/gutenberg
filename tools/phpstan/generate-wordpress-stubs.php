@@ -533,16 +533,16 @@ function main( array $args ): void {
 	// to try a generator change, or a fork of wordpress-develop.
 
 	// The GitHub repository and commit of the generator, which is cached by its commit, so this needs
-	// to be a commit hash rather than a branch. This is the head of
+	// to be a commit hash rather than a branch. It needs to include
 	// https://github.com/php-stubs/wordpress-stubs/pull/498, without which the function map adds a
 	// second `@phpstan-return` to the docblocks for which core trunk now has its own.
 	$stubs_repo   = setting( 'WORDPRESS_STUBS_REPO', 'php-stubs/wordpress-stubs' );
-	$stubs_commit = setting( 'WORDPRESS_STUBS_COMMIT', '7c32aeca37ad7defa54758674ff62a70a521c8b5' );
+	$stubs_commit = setting( 'WORDPRESS_STUBS_COMMIT', '7abed94e7b07f13aa0ddeb4d4eda33ea0a611137' );
 
 	// The generator's dependencies that determine its output, pinned to exact versions, as Gutenberg
 	// pins its own development tools in composer.json, so that a new release does not change the
 	// stubs without a commit. The generator's other dependencies are its own development tools.
-	$packages = setting( 'WORDPRESS_STUBS_GENERATOR_PACKAGES', 'php-stubs/generator:0.9.0 nikic/php-parser:5.9.0 phpdocumentor/reflection-docblock:6.0.3 phpdocumentor/type-resolver:2.1.0 phpstan/phpdoc-parser:2.4.0' );
+	$packages = setting( 'WORDPRESS_STUBS_GENERATOR_PACKAGES', 'php-stubs/generator:0.9.0 nikic/php-parser:5.10.0 phpdocumentor/reflection-docblock:6.0.3 phpdocumentor/type-resolver:2.1.1 phpstan/phpdoc-parser:2.6.1' );
 
 	// The GitHub repository that commits and pull requests are fetched from.
 	$develop_repo = setting( 'WORDPRESS_DEVELOP_REPO', 'WordPress/wordpress-develop' );
@@ -765,10 +765,15 @@ function main( array $args ): void {
 	// standard error is shown too, which PHP warnings go to as well. Writing the stubs to standard
 	// output instead would avoid the file, but the generator prints them through Symfony Console,
 	// which strips what looks like formatting tags, such as the `</>` in the HTML API's docblocks.
+	// The generator also logs recommendations for maintaining its function map, which are of no use here, so
+	// the error log is written to a file. PHP warnings are still shown, since display_errors sends them to
+	// standard error.
 	$generator_command = array(
 		PHP_BINARY,
 		'-d',
 		'display_errors=stderr',
+		'-d',
+		'error_log=' . $work_dir . '/generator-log.txt',
 		$generator_dir . '/vendor/bin/generate-stubs',
 		// Symfony Console would otherwise style the report in some terminals, such as Git Bash on
 		// Windows, even when writing it to a file.
