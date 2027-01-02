@@ -675,9 +675,11 @@ Several types of strings can be passed into the `core`, `plugins`, `themes`, and
 | Absolute path     | `/<path>\|<letter>:\<path>`                  | `"/a/directory"`, `"C:\\a\\directory"`                                                                                             |
 | GitHub repository | `<owner>/<repo>[/<path>][#<ref>]`                     | `"WordPress/WordPress"`, `"WordPress/gutenberg#trunk"`, `WordPress/themes/my-theme#my-branch`; if no branch is provided wp-env will fall back to the repo's default branch |
 | SSH repository    | `ssh://user@host/<owner>/<repo>.git[#<ref>]` | `"ssh://git@github.com/WordPress/WordPress.git"`                                                                                   |
-| ZIP File          | `http[s]://<host>/<path>.zip`                | `"https://wordpress.org/wordpress-5.4-beta2.zip"`                                                                                  |
+| ZIP File          | `http[s]://<host>/<path>`                    | `"https://wordpress.org/wordpress-5.4-beta2.zip"`, `"https://example.com/download?id=1"`                                           |
 
 Remote sources will be downloaded into a temporary directory located in `~/.wp-env`.
+
+When the path of a ZIP file's URL doesn't end in `.zip`, the plugin or theme folder is named after the end of the path and a hash of the URL, such as `download-1a2b3c4d`. To choose the folder name, use `mappings` instead, for example `"wp-content/plugins/my-plugin": "https://example.com/download?id=1"`. Mapped plugins are not activated automatically.
 
 Additionally, the key `env` is available to override any of the above options on the development environment. For example, take the following `.wp-env.json` file:
 

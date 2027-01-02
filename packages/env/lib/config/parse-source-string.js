@@ -2,6 +2,7 @@
 const path = require( 'path' );
 const os = require( 'os' );
 const { ValidationError } = require( './validate-config' );
+const md5 = require( '../md5' );
 
 /**
  * A WordPress installation, plugin or theme to be loaded into the environment.
@@ -65,6 +66,24 @@ function parseSourceString( sourceString, { cacheDirectoryPath } ) {
 		const basename = encodeURIComponent(
 			rawBasename.replace( /\.(\d+\.)*\d+$/, '' )
 		);
+
+		return {
+			type: 'zip',
+			url: sourceString,
+			path: path.resolve( cacheDirectoryPath, basename ),
+			basename,
+		};
+	}
+
+	// Other HTTP URLs, such as `https://example.com/download?id=1`. Their path
+	// may not identify the download, so a hash of the URL keeps names unique.
+	if ( /^https?:\/\//.test( sourceString ) && URL.canParse( sourceString ) ) {
+		const { hostname, pathname } = new URL( sourceString );
+		const name = ( path.posix.basename( pathname ) || hostname ).replace(
+			/[^\w.-]+/g,
+			'-'
+		);
+		const basename = `${ name }-${ md5( sourceString ).slice( 0, 8 ) }`;
 
 		return {
 			type: 'zip',
