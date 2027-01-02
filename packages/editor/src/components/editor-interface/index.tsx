@@ -34,6 +34,8 @@ import TextEditor from '../text-editor';
 import VisualEditor from '../visual-editor';
 import StylesCanvas from '../styles-canvas';
 import ViewportStatus from '../viewport-status';
+import DroppedFilesModal, { useDroppedFiles } from '../dropped-files-modal';
+import useUnhandledFileDrop from '../dropped-files-modal/use-unhandled-file-drop';
 import useExclusiveSidebarsOnMobile from './use-exclusive-sidebars-on-mobile';
 
 const { blockToolbarShowPlaceholderKey } = unlock( blockEditorPrivateApis );
@@ -184,6 +186,9 @@ export default function EditorInterface( {
 		showStylebook || stylesPath?.startsWith( '/revisions' );
 	const shouldShowBlockEditor = ! shouldShowStylesCanvas;
 
+	const { files, onFilesDrop, clearFiles } = useDroppedFiles();
+	const fileDropRef = useUnhandledFileDrop( onFilesDrop, !! isPreviewMode );
+
 	// Local state for save panel.
 	// Note 'truthy' callback implies an open panel.
 	const [ entitiesSavedStatesCallback, setEntitiesSavedStatesCallback ] =
@@ -224,6 +229,7 @@ export default function EditorInterface( {
 
 	return (
 		<InterfaceSkeleton
+			ref={ fileDropRef }
 			isDistractionFree={ isDistractionFree }
 			className={ clsx( 'editor-editor-interface', className, {
 				'is-entity-save-view-open': !! entitiesSavedStatesCallback,
@@ -258,6 +264,15 @@ export default function EditorInterface( {
 			content={
 				<>
 					{ ! isDistractionFree && ! isPreviewMode && <Notices /> }
+					{ files.length > 0 && (
+						<DroppedFilesModal
+							files={ files }
+							canInsertBlocks={
+								shouldShowBlockEditor && mode === 'visual'
+							}
+							onClose={ clearFiles }
+						/>
+					) }
 					{ shouldShowStylesCanvas && <StylesCanvas /> }
 					{ shouldShowBlockEditor && (
 						<>
