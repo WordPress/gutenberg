@@ -379,14 +379,17 @@ function block_core_social_link_services( $service = '', $field = '' ) {
  * @return string Inline CSS styles for link's icon and background colors.
  */
 function block_core_social_link_get_color_styles( $context ) {
-	$styles = array();
+	$styles           = array();
+	$background_color = $context['iconBackgroundColorValue'] ?? '';
 
-	if ( array_key_exists( 'iconColorValue', $context ) ) {
+	if ( ! empty( $context['iconColorValue'] ) && is_string( $context['iconColorValue'] ) ) {
 		$styles[] = 'color:' . $context['iconColorValue'] . ';';
 	}
 
-	if ( array_key_exists( 'iconBackgroundColorValue', $context ) ) {
-		$styles[] = 'background-color:' . $context['iconBackgroundColorValue'] . ';';
+	// Only allow color value characters, never additional CSS declarations.
+	if ( is_string( $background_color ) && preg_match( '/^[\w\s#.,%()\/+-]+$/D', $background_color ) ) {
+		$styles[] = 'background-color:' . $background_color . ';';
+		$styles[] = '--wp--social-links--icon-background-color:' . $background_color . ';';
 	}
 
 	return implode( '', $styles );

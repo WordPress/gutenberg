@@ -195,6 +195,11 @@ const SocialLinkEdit = ( {
 		iconBackgroundColor,
 		iconBackgroundColorValue,
 	} = context;
+	const iconStyle = {
+		color: iconColorValue,
+		backgroundColor: iconBackgroundColorValue,
+		'--wp--social-links--icon-background-color': iconBackgroundColorValue,
+	};
 	const [ showURLPopover, setPopover ] = useState( false );
 	const {
 		customValidity: linkValidity,
@@ -369,10 +374,7 @@ const SocialLinkEdit = ( {
 			<li
 				role="presentation"
 				className={ wrapperClasses }
-				style={ {
-					color: iconColorValue,
-					backgroundColor: iconBackgroundColorValue,
-				} }
+				style={ iconStyle }
 			>
 				{ /*
 				 * Disable reason: The `button` ARIA role is redundant but
