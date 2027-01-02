@@ -507,6 +507,51 @@ test.describe( 'Client-side media processing', () => {
 		await expect( publishButton ).toBeEnabled( { timeout: 60_000 } );
 	} );
 
+	test( 'keeps every text track uploaded at once to a video', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/video',
+			attributes: { src: 'https://example.com/video.mp4' },
+		} );
+		await editor.clickBlockToolbarButton( 'Text tracks' );
+
+		const fileChooserPromise = page.waitForEvent( 'filechooser' );
+		await page
+			.getByRole( 'menuitem', { name: 'Upload', exact: true } )
+			.click();
+		const fileChooser = await fileChooserPromise;
+		const labels = [ 'english', 'french', 'spanish' ];
+		await fileChooser.setFiles(
+			labels.map( ( label ) => ( {
+				name: `${ label }.vtt`,
+				mimeType: 'text/vtt',
+				buffer: Buffer.from(
+					`WEBVTT\n\n00:00.000 --> 00:01.000\n${ label }\n`
+				),
+			} ) )
+		);
+		await mediaProcessingUtils.waitForUploadQueueEmpty();
+
+		for ( const label of labels ) {
+			await expect(
+				page.getByRole( 'button', { name: `Edit ${ label }` } )
+			).toBeVisible();
+		}
+
+		// The tracks keep the order the files were selected in.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/video',
+				attributes: {
+					tracks: labels.map( ( label ) => ( { label } ) ),
+				},
+			},
+		] );
+	} );
+
 	test( 'rejects an unsupported file type', async ( { page, editor } ) => {
 		await editor.insertBlock( { name: 'core/image' } );
 

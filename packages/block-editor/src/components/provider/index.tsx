@@ -162,6 +162,39 @@ function shouldEnableHeicCanvasProcessing(): boolean {
 }
 
 /**
+ * Builds the queue's change callbacks for an upload.
+ *
+ * The queue's `onBatchChange` reports every file of the upload so far, in
+ * file order, as `uploadMedia()` in `@wordpress/media-utils` does. An older
+ * queue without `onBatchChange` calls only `onChange`, one file at a time.
+ *
+ * @param onFileChange Function called each time a file or a temporary representation of the file is available.
+ */
+function getUploadChangeCallbacks(
+	onFileChange: MediaUploadOptions[ 'onFileChange' ]
+) {
+	let receivedBatchChange = false;
+	return {
+		onChange: ( attachments: Array< Record< string, unknown > > ) => {
+			if ( ! receivedBatchChange ) {
+				onFileChange?.( attachments );
+			}
+		},
+		onBatchChange: (
+			attachments: Array< Record< string, unknown > | null >
+		) => {
+			receivedBatchChange = true;
+			onFileChange?.(
+				attachments.filter(
+					( attachment ): attachment is Record< string, unknown > =>
+						attachment !== null
+				)
+			);
+		},
+	};
+}
+
+/**
  * Upload a media file when the file upload button is activated
  * or when adding a file to the editor via drag & drop.
  *
@@ -197,7 +230,7 @@ function mediaUpload(
 
 	void registry.dispatch( uploadStore ).addItems( {
 		files: Array.from( filesList ),
-		onChange: onFileChange,
+		...getUploadChangeCallbacks( onFileChange ),
 		onSuccess: ( attachments ) => {
 			// The private success callback takes the attachments.
 			(
@@ -284,7 +317,7 @@ async function heicMediaUpload(
 	if ( heicFiles.length > 0 ) {
 		void registry.dispatch( uploadStore ).addItems( {
 			files: heicFiles,
-			onChange: onFileChange,
+			...getUploadChangeCallbacks( onFileChange ),
 			onSuccess: ( attachments ) => {
 				// The private success callback takes the attachments.
 				(
