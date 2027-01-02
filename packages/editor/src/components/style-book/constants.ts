@@ -261,6 +261,15 @@ export const STYLE_BOOK_IFRAME_STYLES = `
 		border: 1px solid color-mix( in srgb, currentColor 10%, transparent );
 	}
 
+	/* The swatch color is the content of this control, so preserve it in forced
+	colors mode. Also keep the edge visible when the colors match the background. */
+	@media (forced-colors: active) {
+		.editor-style-book__duotone-example > div:not(:first-child) {
+			forced-color-adjust: none;
+			box-shadow: inset 0 0 0 1px CanvasText;
+		}
+	}
+
 	.editor-style-book__color-example {
 		border: 1px solid color-mix( in srgb, currentColor 10%, transparent );
 	}
