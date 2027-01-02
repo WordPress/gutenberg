@@ -22,6 +22,10 @@ includes:
 	# add to them, but its version is pinned in composer.json. https://phpstan.org/blog/what-is-bleeding-edge
 	- vendor/phpstan/phpstan/conf/bleedingEdge.neon
 
+	# The rules of phpstan-strict-rules, which `strictRules` below selects from. Unlike phpstan.neon.dist, this can include
+	# the file, since every parameter that it makes stricter is enabled here anyway.
+	- vendor/phpstan/phpstan-strict-rules/rules.neon
+
 parameters:
 	# The level is set explicitly rather than as `max`, so that a PHPStan update that adds a level does not raise it.
 	# https://phpstan.org/user-guide/rule-levels
@@ -161,6 +165,32 @@ parameters:
 		# with bleedingEdge. It matters only to a local configuration analyzing phpunit/.
 		# https://github.com/phpstan/phpstan-phpunit
 		reportMissingDataProviderReturnType: true
+
+	# The rules from phpstan-strict-rules, each enabled on its own. https://github.com/phpstan/phpstan-strict-rules
+	strictRules:
+		allRules: false
+
+		# Already registered by phpstan.neon.dist. Enabling them here as well would report each error twice.
+		closureUsesThis: false
+		disallowedBacktick: false
+		disallowedImplicitArrayCreation: false
+		disallowedLooseComparison: false
+		disallowedShortTernary: false
+		dynamicCallOnStaticMethod: false
+		illegalConstructorMethodCall: false
+		matchingInheritedMethodNames: false
+		numericOperandsInArithmeticOperators: false
+		strictFunctionCalls: false
+		switchConditionsMatchingType: false
+
+		# Not enabled, since using `empty()`, and values other than booleans in conditions, is common in Gutenberg and
+		# allowed by the WordPress Coding Standards. The conditions of loops are covered separately.
+		#booleansInConditions: true
+		#disallowedEmpty: true
+
+		# Not enabled, as in WordPress core, where reading properties and calling methods by a name in a variable is done
+		# on purpose.
+		#noVariableVariables: true
 
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
