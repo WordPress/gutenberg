@@ -1,9 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
-/** @typedef {import('@playwright/test').Page} Page */
-/** @typedef {import('@wordpress/e2e-test-utils-playwright').Editor} Editor */
-
-test.use( {
+const test = base.extend< { groupingUtils: GroupingUtils } >( {
 	groupingUtils: async ( { page, editor }, use ) => {
 		await use( new GroupingUtils( { page, editor } ) );
 	},
@@ -454,12 +453,10 @@ test.describe( 'Block Grouping', () => {
 } );
 
 class GroupingUtils {
-	/** @type {import('@playwright/test').Page} */
-	#page;
-	/** @type {Editor} */
-	#editor;
+	#page: Page;
+	#editor: Editor;
 
-	constructor( { page, editor } ) {
+	constructor( { page, editor }: { page: Page; editor: Editor } ) {
 		this.#page = page;
 		this.#editor = editor;
 	}

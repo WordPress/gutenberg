@@ -1,14 +1,7 @@
-const {
-	test: base,
-	expect,
-} = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
-/**
- * @typedef {import('@playwright/test').Page} Page
- */
-
-/** @type {ReturnType<typeof base.extend<{changeDetectionUtils: ChangeDetectionUtils}>>} */
-const test = base.extend( {
+const test = base.extend< { changeDetectionUtils: ChangeDetectionUtils } >( {
 	changeDetectionUtils: async ( { page }, use ) => {
 		await use( new ChangeDetectionUtils( { page } ) );
 	},
@@ -529,17 +522,15 @@ test.describe( 'Change detection', () => {
 } );
 
 class ChangeDetectionUtils {
-	/** @type {Page} */
-	#page;
-	/** @type {(() => void) | null} */
-	#continueInterceptedSave = null;
+	#page: Page;
+	#continueInterceptedSave: ( () => void ) | null = null;
 
-	constructor( { page } ) {
+	constructor( { page }: { page: Page } ) {
 		this.#page = page;
 	}
 
 	/**
-	 * @return {Promise<boolean>} Whether the post is dirty.
+	 * @return Whether the post is dirty.
 	 */
 	getIsDirty = async () => {
 		return await test.step(
@@ -562,7 +553,7 @@ class ChangeDetectionUtils {
 	interceptSave = async () => {
 		let hadInterceptedSave = false;
 
-		const deferred = new Promise( ( res ) => {
+		const deferred = new Promise< void >( ( res ) => {
 			this.#continueInterceptedSave = res;
 		} );
 

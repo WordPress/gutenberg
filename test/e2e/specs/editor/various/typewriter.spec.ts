@@ -1,11 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-
-/** @typedef {import('@playwright/test').Page} Page */
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // Allow the scroll position to be 1px off.
 const BUFFER = 1;
 
-test.use( {
+const test = base.extend< { typewriterUtils: TypewriterUtils } >( {
 	typewriterUtils: async ( { page }, use ) => {
 		await use( new TypewriterUtils( { page } ) );
 	},
@@ -37,7 +36,8 @@ test.describe( 'Typewriter', () => {
 		while (
 			await page.evaluate( () => {
 				const { activeElement } =
-					document.activeElement?.contentDocument ?? document;
+					( document.activeElement as HTMLIFrameElement | null )
+						?.contentDocument ?? document;
 				return (
 					window.wp.dom.getScrollContainer( activeElement )
 						.scrollTop === 0
@@ -60,11 +60,12 @@ test.describe( 'Typewriter', () => {
 		while (
 			await page.evaluate( () => {
 				const { activeElement } =
-					document.activeElement?.contentDocument ?? document;
+					( document.activeElement as HTMLIFrameElement | null )
+						?.contentDocument ?? document;
 				return (
-					activeElement.clientHeight <=
+					activeElement!.clientHeight <=
 					parseInt(
-						window.getComputedStyle( activeElement ).lineHeight,
+						window.getComputedStyle( activeElement! ).lineHeight,
 						10
 					)
 				);
@@ -112,7 +113,8 @@ test.describe( 'Typewriter', () => {
 		while (
 			await page.evaluate( () => {
 				const { activeElement } =
-					document.activeElement?.contentDocument ?? document;
+					( document.activeElement as HTMLIFrameElement | null )
+						?.contentDocument ?? document;
 				const scrollContainer =
 					window.wp.dom.getScrollContainer( activeElement );
 				return (
@@ -126,7 +128,8 @@ test.describe( 'Typewriter', () => {
 
 		const scrollPosition = await page.evaluate( () => {
 			const { activeElement } =
-				document.activeElement?.contentDocument ?? document;
+				( document.activeElement as HTMLIFrameElement | null )
+					?.contentDocument ?? document;
 			return window.wp.dom.getScrollContainer( activeElement ).scrollTop;
 		} );
 
@@ -137,7 +140,8 @@ test.describe( 'Typewriter', () => {
 		// a small amount to trigger the typewriter mode.
 		await page.evaluate( () => {
 			const { activeElement } =
-				document.activeElement?.contentDocument ?? document;
+				( document.activeElement as HTMLIFrameElement | null )
+					?.contentDocument ?? document;
 			window.wp.dom.getScrollContainer( activeElement ).scrollTop += 2;
 		} );
 		// Wait for the caret rectangle to be recalculated.
@@ -151,7 +155,8 @@ test.describe( 'Typewriter', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.waitForFunction( () => {
 			const { activeElement } =
-				document.activeElement?.contentDocument ?? document;
+				( document.activeElement as HTMLIFrameElement | null )
+					?.contentDocument ?? document;
 			// Wait for the Typewriter to scroll down past the initial position.
 			return (
 				window.wp.dom.getScrollContainer( activeElement ).scrollTop > 2
@@ -192,7 +197,8 @@ test.describe( 'Typewriter', () => {
 		while (
 			await page.evaluate( () => {
 				const { activeElement } =
-					document.activeElement?.contentDocument ?? document;
+					( document.activeElement as HTMLIFrameElement | null )
+						?.contentDocument ?? document;
 				return ! window.wp.dom.getScrollContainer( activeElement );
 			} )
 		) {
@@ -206,7 +212,8 @@ test.describe( 'Typewriter', () => {
 		while (
 			( await page.evaluate( () => {
 				const { activeElement } =
-					document.activeElement?.contentDocument ?? document;
+					( document.activeElement as HTMLIFrameElement | null )
+						?.contentDocument ?? document;
 				return (
 					window.wp.dom.getScrollContainer( activeElement )
 						.scrollTop === 0
@@ -222,10 +229,11 @@ test.describe( 'Typewriter', () => {
 		// then scroll up, so the caret is partially hidden.
 		await page.evaluate( () => {
 			const { activeElement } =
-				document.activeElement?.contentDocument ?? document;
-			activeElement.scrollIntoView( false );
+				( document.activeElement as HTMLIFrameElement | null )
+					?.contentDocument ?? document;
+			activeElement!.scrollIntoView( false );
 			window.wp.dom.getScrollContainer( activeElement ).scrollTop -=
-				activeElement.offsetHeight + 10;
+				( activeElement as HTMLElement ).offsetHeight + 10;
 		} );
 
 		const bottomPosition = await typewriterUtils.getCaretPosition();
@@ -254,10 +262,11 @@ test.describe( 'Typewriter', () => {
 		// then scroll down, so the caret is partially hidden.
 		await page.evaluate( () => {
 			const { activeElement } =
-				document.activeElement?.contentDocument ?? document;
-			activeElement.scrollIntoView();
+				( document.activeElement as HTMLIFrameElement | null )
+					?.contentDocument ?? document;
+			activeElement!.scrollIntoView();
 			window.wp.dom.getScrollContainer( activeElement ).scrollTop +=
-				activeElement.offsetHeight + 10;
+				( activeElement as HTMLElement ).offsetHeight + 10;
 		} );
 
 		const topPosition = await typewriterUtils.getCaretPosition();
@@ -279,22 +288,22 @@ test.describe( 'Typewriter', () => {
 } );
 
 class TypewriterUtils {
-	/** @type {Page} */
-	#page;
+	#page: Page;
 
-	constructor( { page } ) {
+	constructor( { page }: { page: Page } ) {
 		this.#page = page;
 	}
 
 	async getCaretPosition() {
 		return await this.#page.evaluate( () => {
 			return window.wp.dom.computeCaretRect(
-				document.activeElement?.contentWindow ?? window
+				( document.activeElement as HTMLIFrameElement | null )
+					?.contentWindow ?? window
 			).y;
 		} );
 	}
 
-	async getDiff( caretPosition ) {
+	async getDiff( caretPosition: number ) {
 		return Math.abs( ( await this.getCaretPosition() ) - caretPosition );
 	}
 }

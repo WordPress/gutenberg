@@ -1,11 +1,9 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const { openPostSummary } = require( './post-summary/utils' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import { openPostSummary } from './post-summary/utils';
 
-/** @typedef {import('@playwright/test').Page} Page */
-/** @typedef {import('@wordpress/e2e-test-utils-playwright').Admin} Admin */
-/** @typedef {import('@wordpress/e2e-test-utils-playwright').RequestUtils} RequestUtils */
-
-test.use( {
+const test = base.extend< { switchToDraftUtils: SwitchToDraftUtils } >( {
 	switchToDraftUtils: async ( { page, admin, requestUtils }, use ) => {
 		await use( new SwitchToDraftUtils( { page, admin, requestUtils } ) );
 	},
@@ -27,8 +25,8 @@ test.afterAll( async ( { requestUtils } ) => {
 
 test.describe( 'Clicking "Switch to draft" on a published/scheduled post/page', () => {
 	[ 'schedule', 'publish' ].forEach( ( postStatus ) => {
-		[ 'large', 'small' ].forEach( ( viewport ) => {
-			[ 'post', 'page' ].forEach( ( postType ) => {
+		( [ 'large', 'small' ] as const ).forEach( ( viewport ) => {
+			( [ 'post', 'page' ] as const ).forEach( ( postType ) => {
 				test( `should switch a ${ postStatus }-ed ${ postType } to draft in a ${ viewport } viewport`, async ( {
 					page,
 					switchToDraftUtils,
@@ -80,14 +78,19 @@ test.describe( 'Clicking "Switch to draft" on a published/scheduled post/page', 
 } );
 
 class SwitchToDraftUtils {
-	/** @type {Page} */
-	#page;
-	/** @type {Admin} */
-	#admin;
-	/** @type {RequestUtils} */
-	#requestUtils;
+	#page: Page;
+	#admin: Admin;
+	#requestUtils: RequestUtils;
 
-	constructor( { page, admin, requestUtils } ) {
+	constructor( {
+		page,
+		admin,
+		requestUtils,
+	}: {
+		page: Page;
+		admin: Admin;
+		requestUtils: RequestUtils;
+	} ) {
 		this.#page = page;
 		this.#admin = admin;
 		this.#requestUtils = requestUtils;
@@ -96,12 +99,21 @@ class SwitchToDraftUtils {
 	/**
 	 * Create a test post.
 	 *
-	 * @param {'post' | 'page'}   postType    The post type.
-	 * @param {'large' | 'small'} viewport    The viewport.
-	 * @param {boolean}           isScheduled Whether the post is scheduled.
+	 * @param postType    The post type.
+	 * @param viewport    The viewport.
+	 * @param isScheduled Whether the post is scheduled.
 	 */
-	createTestPost = async ( postType, viewport, isScheduled = false ) => {
-		const payload = {
+	createTestPost = async (
+		postType: 'post' | 'page',
+		viewport: 'large' | 'small',
+		isScheduled = false
+	) => {
+		const payload: {
+			title: string;
+			status: 'publish';
+			content: string;
+			date_gmt?: string;
+		} = {
 			title: `Switch scheduled ${ postType } to draft`,
 			status: 'publish',
 			content: `<!-- wp:paragraph -->

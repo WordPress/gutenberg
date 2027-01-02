@@ -1,7 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-
-/** @typedef {import('@playwright/test').Page} Page */
-/** @typedef {import('@wordpress/e2e-test-utils-playwright').Editor} Editor */
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
 const EMBED_URLS = [
 	'/oembed/1.0/proxy',
@@ -76,7 +75,7 @@ const MOCK_BAD_WORDPRESS_RESPONSE = {
 	html: false,
 };
 
-test.use( {
+const test = base.extend< { embedUtils: EmbedUtils } >( {
 	embedUtils: async ( { page, editor }, use ) => {
 		await use( new EmbedUtils( { page, editor } ) );
 	},
@@ -406,33 +405,28 @@ test.describe( 'Embedding content', () => {
 } );
 
 class EmbedUtils {
-	/** @type {Page} */
-	#page;
-	/** @type {Editor} */
-	#editor;
+	#page: Page;
+	#editor: Editor;
 
-	constructor( { page, editor } ) {
+	constructor( { page, editor }: { page: Page; editor: Editor } ) {
 		this.#page = page;
 		this.#editor = editor;
 	}
 
-	/**
-	 * @param {URL} url
-	 */
-	isRESTRoute( url ) {
+	isRESTRoute( url: URL ) {
 		return EMBED_URLS.some( ( route ) => {
 			return url.href.includes( route );
 		} );
 	}
 
-	async interceptRequests( responses ) {
+	async interceptRequests( responses: Record< string, unknown > ) {
 		await this.#page.route(
 			( url ) => this.isRESTRoute( url ),
 			async ( route, request ) => {
 				const embedUrl = new URL( request.url() ).searchParams.get(
 					'url'
 				);
-				const response = responses[ embedUrl ];
+				const response = responses[ embedUrl! ];
 
 				if ( response ) {
 					await route.fulfill( {
@@ -445,7 +439,7 @@ class EmbedUtils {
 		);
 	}
 
-	async insertEmbed( url ) {
+	async insertEmbed( url: string ) {
 		await test.step( `Inserting embed ${ url }`, async () => {
 			await this.#editor.insertBlock( { name: 'core/embed' } );
 			await this.#editor.canvas

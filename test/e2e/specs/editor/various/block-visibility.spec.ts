@@ -1,6 +1,7 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< { BlockVisibilityUtils: BlockVisibilityUtils } >( {
 	BlockVisibilityUtils: async ( { page }, use ) => {
 		await use( new BlockVisibilityUtils( { page } ) );
 	},
@@ -237,10 +238,10 @@ test.describe( 'Block Visibility', () => {
 } );
 
 class BlockVisibilityUtils {
-	constructor( { page, admin, requestUtils } ) {
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
-		this.admin = admin;
-		this.requestUtils = requestUtils;
 	}
 	async openBlockVisibilityManager() {
 		await this.page

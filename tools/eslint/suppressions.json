@@ -2914,11 +2914,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/allowed-blocks.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/autocomplete-and-mentions.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2939,11 +2934,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/block-grouping.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/block-notes-floating.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2955,16 +2945,6 @@
 		}
 	},
 	"test/e2e/specs/editor/various/block-notes.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/block-visibility.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/change-detection.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3004,22 +2984,12 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/embedding.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/gif-to-video.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
 	"test/e2e/specs/editor/various/inserting-blocks.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/keyboard-navigable-blocks.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3079,32 +3049,12 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/editor/various/shortcut-focus-toolbar.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/switch-to-draft.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/various/taxonomies.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
 	"test/e2e/specs/editor/various/toolbar-roving-tabindex.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/typewriter.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/various/undo.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}

@@ -1,6 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { PageUtils } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< { toolbarUtils: ToolbarUtils } >( {
 	toolbarUtils: async ( { page, pageUtils }, use ) => {
 		await use( new ToolbarUtils( { page, pageUtils } ) );
 	},
@@ -193,7 +195,14 @@ test.describe( 'Focus toolbar shortcut (alt + F10)', () => {
 } );
 
 class ToolbarUtils {
-	constructor( { page, pageUtils } ) {
+	page: Page;
+	pageUtils: PageUtils;
+	documentToolbarButton: Locator;
+	documentToolbarTooltip: Locator;
+	blockToolbarParagraphButton: Locator;
+	blockToolbarShowDocumentButton: Locator;
+
+	constructor( { page, pageUtils }: { page: Page; pageUtils: PageUtils } ) {
 		this.page = page;
 		this.pageUtils = pageUtils;
 

@@ -1,6 +1,8 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
 
-test.use( {
+const test = base.extend< { allowedBlocksUtil: AllowedBlocksUtil } >( {
 	allowedBlocksUtil: async ( { page, editor }, use ) => {
 		await use( new AllowedBlocksUtil( { page, editor } ) );
 	},
@@ -99,7 +101,10 @@ test.describe( 'Allowed Blocks UI', () => {
 } );
 
 class AllowedBlocksUtil {
-	constructor( { page, editor } ) {
+	page: Page;
+	editor: Editor;
+
+	constructor( { page, editor }: { page: Page; editor: Editor } ) {
 		this.editor = editor;
 		this.page = page;
 	}
