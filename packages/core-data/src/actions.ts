@@ -81,6 +81,23 @@ export function receiveCurrentUser(
 /**
  * Returns an action object used in adding new entities.
  *
+ * @example
+ * ```js
+ * import { dispatch } from '@wordpress/data';
+ * import { store as coreStore } from '@wordpress/core-data';
+ *
+ * dispatch( coreStore ).addEntities( [
+ * 	{
+ * 		name: 'book',
+ * 		kind: 'postType',
+ * 		baseURL: '/wp/v2/books',
+ * 		plural: 'books',
+ * 		label: 'Books',
+ * 		supportsPagination: true,
+ * 	},
+ * ] );
+ * ```
+ *
  * @param entities Entities received.
  *
  * @return Action object.
