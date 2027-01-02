@@ -79,6 +79,12 @@ parameters:
 			path: ../../packages/core-actions/src/index.php
 
 		-
+			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
+			identifier: arrayFilter.strict
+			count: 1
+			path: ../../packages/core-fields/src/index.php
+
+		-
 			message: '#^Function wp_register_core_field_collections\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1

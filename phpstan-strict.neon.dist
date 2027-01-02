@@ -201,6 +201,10 @@ parameters:
 		# Report a constructor that does not call the constructor of its parent class.
 		requireParentConstructorCall: true
 
+		# Report calling `array_filter()` without a callback, or with one that does not return a boolean, since what it
+		# removes then depends on a loose comparison.
+		strictArrayFilter: true
+
 		# Report casting a value to the type it already has.
 		uselessCast: true
 
