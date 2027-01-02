@@ -1,9 +1,13 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
-const {
-	setCollaboration,
-} = require( '../collaboration/fixtures/collaboration-utils' );
+import type { Page } from '@playwright/test';
+import { test as base, expect } from '@wordpress/e2e-test-utils-playwright';
+import { setCollaboration } from '../collaboration/fixtures/collaboration-utils';
 
-test.use( {
+interface Fixtures {
+	previewUtils: PreviewUtils;
+	enableCollaboration: () => Promise< void >;
+}
+
+const test = base.extend< Fixtures >( {
 	previewUtils: async ( { page }, use ) => {
 		await use( new PreviewUtils( { page } ) );
 	},
@@ -31,7 +35,7 @@ test.describe( 'Preview', () => {
 		const canvas = page.locator( 'iframe[name="editor-canvas"]' );
 		await expect
 			.poll( async () =>
-				Math.round( ( await canvas.boundingBox() ).width )
+				Math.round( ( await canvas.boundingBox() )!.width )
 			)
 			.toBe( 781 );
 
@@ -44,14 +48,14 @@ test.describe( 'Preview', () => {
 		).toBeVisible();
 		await expect( footer ).not.toContainText( /Tablet \(781 × \d+\)/ );
 		await expect
-			.poll( async () => ( await canvas.boundingBox() ).width )
+			.poll( async () => ( await canvas.boundingBox() )!.width )
 			.toBeLessThan( 780 );
 
 		await page.setViewportSize( { width: 1600, height: 900 } );
 		await expect( footer ).toContainText( /Tablet \(781 × \d+\)/ );
 		await expect
 			.poll( async () =>
-				Math.round( ( await canvas.boundingBox() ).width )
+				Math.round( ( await canvas.boundingBox() )!.width )
 			)
 			.toBe( 781 );
 	} );
@@ -105,7 +109,7 @@ test.describe( 'Preview', () => {
 			.locator( 'role=textbox[name="Add title"i]' )
 			.type( 'Hello World' );
 
-		const previewPage = await editor.openPreviewPage( editorPage );
+		const previewPage = await editor.openPreviewPage();
 		const previewTitle = previewPage.locator( 'role=heading[level=1]' );
 
 		await expect( previewTitle ).toHaveText( 'Hello World' );
@@ -113,9 +117,9 @@ test.describe( 'Preview', () => {
 		// When autosave completes for a new post, the URL of the editor should
 		// update to include the ID. Use this to assert on preview URL.
 		await expect( editorPage ).toHaveURL( /[\?&]post=(\d+)/ );
-		const [ , postId ] = editorPage.url().match( /[\?&]post=(\d+)/ );
+		const [ , postId ] = editorPage.url().match( /[\?&]post=(\d+)/ )!;
 
-		const expectedPreviewURL = new URL( requestUtils.baseURL );
+		const expectedPreviewURL = new URL( requestUtils.baseURL! );
 		expectedPreviewURL.search = `?p=${ postId }&preview=true`;
 		await expect( previewPage ).toHaveURL( expectedPreviewURL.href );
 
@@ -195,7 +199,7 @@ test.describe( 'Preview', () => {
 		);
 
 		// Open the preview page.
-		const previewPage = await editor.openPreviewPage( editorPage );
+		const previewPage = await editor.openPreviewPage();
 
 		// Title in preview should match input.
 		const previewTitle = previewPage.locator( 'role=heading[level=1]' );
@@ -258,7 +262,7 @@ test.describe( 'Preview', () => {
 		await editor.canvas
 			.locator( 'role=textbox[name="Add title"i]' )
 			.fill( 'Sample Page 2' );
-		const previewPage = await editor.openPreviewPage( editorPage );
+		const previewPage = await editor.openPreviewPage();
 		const previewTitle = previewPage.locator( 'role=heading[level=1]' );
 		await expect( previewTitle ).toHaveText( 'Sample Page 2' );
 
@@ -290,7 +294,7 @@ test.describe( 'Preview', () => {
 		await editor.openDocumentSettingsSidebar();
 
 		// Open the preview page.
-		const previewPage = await editor.openPreviewPage( editorPage );
+		const previewPage = await editor.openPreviewPage();
 
 		// Title in preview should match input.
 		const previewTitle = previewPage.locator( 'role=heading[level=1]' );
@@ -457,11 +461,13 @@ test.describe( 'Preview with private custom post type', () => {
 } );
 
 class PreviewUtils {
-	constructor( { page } ) {
+	page: Page;
+
+	constructor( { page }: { page: Page } ) {
 		this.page = page;
 	}
 
-	async waitForPreviewNavigation( previewPage ) {
+	async waitForPreviewNavigation( previewPage: Page ) {
 		const previewToggle = this.page.locator(
 			'role=button[name="View"i][expanded=false]'
 		);
@@ -477,7 +483,7 @@ class PreviewUtils {
 		return previewPage.waitForNavigation();
 	}
 
-	async toggleCustomFieldsOption( shouldBeChecked ) {
+	async toggleCustomFieldsOption( shouldBeChecked: boolean ) {
 		// Open preferences dialog.
 
 		await this.page
@@ -511,7 +517,7 @@ class PreviewUtils {
 		const isSaveVisible = await saveButton.isVisible();
 
 		if ( isSaveVisible ) {
-			saveButton.click();
+			void saveButton.click();
 			// eslint-disable-next-line playwright/no-wait-for-navigation
 			await this.page.waitForNavigation();
 			return;

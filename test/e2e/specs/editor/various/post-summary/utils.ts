@@ -1,11 +1,30 @@
-const { expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Admin, Editor } from '@wordpress/e2e-test-utils-playwright';
+
+interface EditorContext {
+	name: string;
+	open: (
+		fixtures: { admin: Admin },
+		entity: { postId: number; postType: string }
+	) => Promise< void >;
+	save: ( fixtures: { editor: Editor; page: Page } ) => Promise< void >;
+}
+
+interface PublishDate {
+	year: number;
+	month: number;
+	day: number;
+	hours: number;
+	minutes: number;
+}
 
 /*
  * The DataForm summary is rendered by the same `editor` package component in
  * every editor, so specs parametrize over the contexts, which differ only in
  * how an entity is opened and saved.
  */
-const EDITOR_CONTEXTS = [
+export const EDITOR_CONTEXTS: EditorContext[] = [
 	{
 		name: 'post editor',
 		open: async ( { admin }, { postId } ) => {
@@ -43,14 +62,22 @@ const EDITOR_CONTEXTS = [
 /**
  * Opens the settings sidebar on the summary panel and returns its locator.
  *
- * @param {Object}                          config
- * @param {Object}                          config.editor Editor fixture.
- * @param {import('@playwright/test').Page} config.page   Playwright page.
- * @param {string}                          [config.tab]  Settings sidebar tab holding the summary,
- *                                                        when it is not the initially selected one.
- * @return {Promise<import('@playwright/test').Locator>} The `.editor-post-summary` locator.
+ * @param config
+ * @param config.editor Editor fixture.
+ * @param config.page   Playwright page.
+ * @param config.tab    Settings sidebar tab holding the summary,
+ *                      when it is not the initially selected one.
+ * @return The `.editor-post-summary` locator.
  */
-async function openPostSummary( { editor, page, tab } ) {
+export async function openPostSummary( {
+	editor,
+	page,
+	tab,
+}: {
+	editor: Editor;
+	page: Page;
+	tab?: string;
+} ) {
 	await editor.openDocumentSettingsSidebar();
 
 	if ( tab ) {
@@ -71,17 +98,20 @@ async function openPostSummary( { editor, page, tab } ) {
  *
  * The test site uses a 12-hour time format, so the picker has an AM/PM toggle.
  *
- * @param {import('@playwright/test').Page} page         Playwright page.
- * @param {Object}                          date
- * @param {number}                          date.year    Full year.
- * @param {number}                          date.month   Month, from 1 to 12.
- * @param {number}                          date.day     Day of the month.
- * @param {number}                          date.hours   Hours, from 0 to 23.
- * @param {number}                          date.minutes Minutes.
+ * @param page         Playwright page.
+ * @param date
+ * @param date.year    Full year.
+ * @param date.month   Month, from 1 to 12.
+ * @param date.day     Day of the month.
+ * @param date.hours   Hours, from 0 to 23.
+ * @param date.minutes Minutes.
  */
-async function setPublishDate( page, { year, month, day, hours, minutes } ) {
+export async function setPublishDate(
+	page: Page,
+	{ year, month, day, hours, minutes }: PublishDate
+) {
 	// The number fields change on Enter, so each one is committed in turn.
-	const fillNumber = async ( name, value ) => {
+	const fillNumber = async ( name: string, value: number ) => {
 		const input = page.getByRole( 'spinbutton', { name } );
 		await input.fill( String( value ) );
 		await input.press( 'Enter' );
@@ -100,5 +130,3 @@ async function setPublishDate( page, { year, month, day, hours, minutes } ) {
 	await fillNumber( 'Minutes', minutes );
 	await page.getByRole( 'radio', { name: hours < 12 ? 'AM' : 'PM' } ).click();
 }
-
-module.exports = { EDITOR_CONTEXTS, openPostSummary, setPublishDate };

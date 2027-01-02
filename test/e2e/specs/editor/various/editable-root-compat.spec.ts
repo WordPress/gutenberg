@@ -1,4 +1,28 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		__extKeys: string[];
+		__extInput: Record< string, unknown >[];
+		__extPath: string[];
+		__extInputData: ( string | null )[];
+		__extCount: number;
+	}
+}
+
+interface BlockListBlockProps {
+	block: { name: string };
+	wrapperProps?: Record< string, unknown >;
+}
+
+// What a handler receives: a React event, or the editor's copy of one.
+interface BeforeInputEvent {
+	data: string | null;
+	isTrusted: boolean;
+	nativeEvent: InputEvent;
+	persist?: () => void;
+	isDefaultPrevented: () => boolean;
+}
 
 test.describe( 'Editable root block event handler compatibility', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -17,12 +41,12 @@ test.describe( 'Editable root block event handler compatibility', () => {
 			window.wp.hooks.addFilter(
 				'editor.BlockListBlock',
 				'test/compat-events',
-				( BlockListBlock ) => ( props ) =>
+				( BlockListBlock: unknown ) => ( props: BlockListBlockProps ) =>
 					createElement( BlockListBlock, {
 						...props,
 						wrapperProps: {
 							...props.wrapperProps,
-							onKeyDown: ( event ) =>
+							onKeyDown: ( event: KeyboardEvent ) =>
 								window.__extKeys.push( event.key ),
 						},
 					} )
@@ -58,12 +82,12 @@ test.describe( 'Editable root block event handler compatibility', () => {
 			window.wp.hooks.addFilter(
 				'editor.BlockListBlock',
 				'test/compat-events-prevent',
-				( BlockListBlock ) => ( props ) =>
+				( BlockListBlock: unknown ) => ( props: BlockListBlockProps ) =>
 					createElement( BlockListBlock, {
 						...props,
 						wrapperProps: {
 							...props.wrapperProps,
-							onKeyDown: ( event ) => {
+							onKeyDown: ( event: KeyboardEvent ) => {
 								if ( event.key === 'b' ) {
 									event.preventDefault();
 								}
@@ -102,12 +126,12 @@ test.describe( 'Editable root block event handler compatibility', () => {
 			window.wp.hooks.addFilter(
 				'editor.BlockListBlock',
 				'test/compat-events-synthetic',
-				( BlockListBlock ) => ( props ) =>
+				( BlockListBlock: unknown ) => ( props: BlockListBlockProps ) =>
 					createElement( BlockListBlock, {
 						...props,
 						wrapperProps: {
 							...props.wrapperProps,
-							onBeforeInput: ( event ) => {
+							onBeforeInput: ( event: BeforeInputEvent ) => {
 								window.__extInput.push( {
 									data: event.data,
 									isSynthetic:
@@ -168,12 +192,12 @@ test.describe( 'Editable root block event handler compatibility', () => {
 			window.wp.hooks.addFilter(
 				'editor.BlockListBlock',
 				'test/compat-events-nested',
-				( BlockListBlock ) => ( props ) =>
+				( BlockListBlock: unknown ) => ( props: BlockListBlockProps ) =>
 					createElement( BlockListBlock, {
 						...props,
 						wrapperProps: {
 							...props.wrapperProps,
-							onKeyDown: ( event ) => {
+							onKeyDown: ( event: KeyboardEvent ) => {
 								window.__extPath.push( props.block.name );
 								if ( props.block.name === 'core/list-item' ) {
 									event.stopPropagation();
@@ -221,12 +245,12 @@ test.describe( 'Editable root block event handler compatibility', () => {
 			window.wp.hooks.addFilter(
 				'editor.BlockListBlock',
 				'test/compat-events-input',
-				( BlockListBlock ) => ( props ) =>
+				( BlockListBlock: unknown ) => ( props: BlockListBlockProps ) =>
 					createElement( BlockListBlock, {
 						...props,
 						wrapperProps: {
 							...props.wrapperProps,
-							onInput: ( event ) =>
+							onInput: ( event: InputEvent ) =>
 								window.__extInputData.push( event.data ),
 						},
 					} )
@@ -265,7 +289,7 @@ test.describe( 'Editable root block event handler compatibility', () => {
 			window.wp.hooks.addFilter(
 				'editor.BlockListBlock',
 				'test/compat-events-count',
-				( BlockListBlock ) => ( props ) =>
+				( BlockListBlock: unknown ) => ( props: BlockListBlockProps ) =>
 					createElement( BlockListBlock, {
 						...props,
 						wrapperProps: {

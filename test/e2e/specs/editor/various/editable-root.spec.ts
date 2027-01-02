@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'editableRoot host mode', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -241,7 +241,7 @@ test.describe( 'Click into a block edited on its own element (@firefox, @webkit)
 			name: 'Image caption text',
 			exact: true,
 		} );
-		const { width, height } = await caption.boundingBox();
+		const { width, height } = ( await caption.boundingBox() )!;
 		await caption.click( { position: { x: width - 1, y: height / 2 } } );
 		await expect.poll( getSelectedBlockClientId ).toBe( image.clientId );
 		await page.keyboard.type( 'X' );
@@ -277,9 +277,9 @@ test.describe( 'Click into a block edited on its own element (@firefox, @webkit)
 		await expect.poll( getSelectedBlockClientId ).toBe( heading.clientId );
 
 		// A native drag of the image, dropped where it was.
-		const box = await editor.canvas
+		const box = ( await editor.canvas
 			.getByRole( 'document', { name: 'Block: Image', exact: true } )
-			.boundingBox();
+			.boundingBox() )!;
 		const x = box.x + box.width / 2;
 		const y = box.y + box.height / 2;
 		await page.mouse.move( x, y );
@@ -372,15 +372,19 @@ test.describe( 'Selecting a block without a caret (@firefox, @webkit)', () => {
 			);
 		const getCaretBlockClientId = () =>
 			editor.canvas.locator( ':root' ).evaluate( ( root ) => {
-				const { anchorNode } = root.ownerDocument.getSelection();
+				const { anchorNode } = root.ownerDocument.getSelection()!;
 				if ( ! anchorNode ) {
 					return null;
 				}
-				const element =
+				const element = (
 					anchorNode.nodeType === anchorNode.TEXT_NODE
 						? anchorNode.parentElement
-						: anchorNode;
-				return element.closest( '[data-block]' )?.dataset.block ?? null;
+						: anchorNode
+				) as Element;
+				return (
+					element.closest< HTMLElement >( '[data-block]' )?.dataset
+						.block ?? null
+				);
 			} );
 
 		await editor.canvas.getByText( 'Second', { exact: true } ).click();

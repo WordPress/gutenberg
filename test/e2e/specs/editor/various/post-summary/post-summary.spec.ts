@@ -1,9 +1,7 @@
-const {
-	test,
-	expect,
-	Editor,
-} = require( '@wordpress/e2e-test-utils-playwright' );
-const { EDITOR_CONTEXTS, openPostSummary } = require( './utils' );
+import type { Locator, Page } from '@playwright/test';
+import { test, expect, Editor } from '@wordpress/e2e-test-utils-playwright';
+import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
+import { EDITOR_CONTEXTS, openPostSummary } from './utils';
 
 test.describe( 'Post Summary', () => {
 	test.describe( 'wp_block summary', () => {
@@ -35,7 +33,7 @@ test.describe( 'Post Summary', () => {
 				const pattern =
 					await createPatternWithSummaryData( requestUtils );
 				await open(
-					{ admin, page },
+					{ admin },
 					{ postType: 'wp_block', postId: pattern.id }
 				);
 
@@ -139,7 +137,9 @@ test.describe( 'Post Summary', () => {
 			).toBeVisible();
 		} );
 
-		async function createPatternWithSummaryData( requestUtils ) {
+		async function createPatternWithSummaryData(
+			requestUtils: RequestUtils
+		) {
 			const pattern = await requestUtils.createBlock( {
 				title: 'DataForm pattern summary',
 				status: 'publish',
@@ -170,6 +170,11 @@ test.describe( 'Post Summary', () => {
 			page,
 			title,
 			isSynced = true,
+		}: {
+			admin: Admin;
+			page: Page;
+			title: string;
+			isSynced?: boolean;
 		} ) {
 			await admin.createNewPost( { postType: 'wp_block' } );
 
@@ -192,7 +197,13 @@ test.describe( 'Post Summary', () => {
 			await expect( modal ).toBeHidden();
 		}
 
-		function getPatternSummaryFields( { page, summary } ) {
+		function getPatternSummaryFields( {
+			page,
+			summary,
+		}: {
+			page: Page;
+			summary: Locator;
+		} ) {
 			return {
 				title: summary.locator( '.editor-post-card-panel__title-name' ),
 				description: getDescriptionField( { page, summary } ),
@@ -201,7 +212,13 @@ test.describe( 'Post Summary', () => {
 			};
 		}
 
-		function getDescriptionField( { page, summary } ) {
+		function getDescriptionField( {
+			page,
+			summary,
+		}: {
+			page: Page;
+			summary: Locator;
+		} ) {
 			const editButton = summary.getByRole( 'button', {
 				name: 'Edit Description',
 			} );
@@ -216,7 +233,7 @@ test.describe( 'Post Summary', () => {
 			};
 		}
 
-		function getRevisionsField( { summary } ) {
+		function getRevisionsField( { summary }: { summary: Locator } ) {
 			return {
 				row: summary
 					.getByText( 'Revisions', { exact: true } )
@@ -224,7 +241,7 @@ test.describe( 'Post Summary', () => {
 			};
 		}
 
-		function getSyncStatusField( { summary } ) {
+		function getSyncStatusField( { summary }: { summary: Locator } ) {
 			return {
 				row: summary
 					.getByText( 'Sync status', { exact: true } )
@@ -342,7 +359,7 @@ test.describe( 'Post Summary', () => {
 	} );
 
 	test.describe( 'post author', () => {
-		let secondAuthor;
+		let secondAuthor: { id: number };
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			secondAuthor = await requestUtils.createUser( {
@@ -393,7 +410,7 @@ test.describe( 'Post Summary', () => {
 	} );
 
 	test.describe( 'without publish capability', () => {
-		let postId;
+		let postId: number;
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			const contributor = await requestUtils.createUser( {
@@ -690,7 +707,7 @@ test.describe( 'Post Summary', () => {
 	} );
 
 	test.describe( 'wp_template summary', () => {
-		let blogPage;
+		let blogPage: { id: number };
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			await requestUtils.activateTheme( 'emptytheme' );

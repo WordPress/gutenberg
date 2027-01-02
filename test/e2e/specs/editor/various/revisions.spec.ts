@@ -1,12 +1,14 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		__becameEditable: boolean;
+	}
+}
 
 function defer() {
-	let resolve;
-	const deferred = new Promise( ( res ) => {
-		resolve = res;
-	} );
-	deferred.resolve = resolve;
-	return deferred;
+	const { promise, resolve } = Promise.withResolvers< void >();
+	return Object.assign( promise, { resolve } );
 }
 
 test.describe( 'Post revisions', () => {
@@ -111,10 +113,11 @@ test.describe( 'Post revisions', () => {
 				const revisions = await window.wp.apiFetch( {
 					path: `/wp/v2/posts/${ postId }/revisions?context=edit`,
 				} );
-				return revisions.some( ( revision ) =>
-					revision.content.raw.includes(
-						'Original content - Updated content - Autosaved'
-					)
+				return revisions.some(
+					( revision: { content: { raw: string } } ) =>
+						revision.content.raw.includes(
+							'Original content - Updated content - Autosaved'
+						)
 				);
 			} );
 		await expect.poll( hasAutosavedRevision ).toBe( true );
@@ -321,7 +324,7 @@ test.describe( 'Post revisions', () => {
 		// Verify the heading's clientId is preserved (prevents flashing).
 		await expect( headingBlock ).toHaveAttribute(
 			'data-block',
-			clientIdBefore
+			clientIdBefore!
 		);
 	} );
 
@@ -337,7 +340,7 @@ test.describe( 'Post revisions', () => {
 			window.wp.blocks.registerBlockType( 'test/selectors-in-revisions', {
 				apiVersion: 3,
 				title: 'Test Selectors in Revisions',
-				edit: function Edit( { clientId } ) {
+				edit: function Edit( { clientId }: { clientId: string } ) {
 					const [ parentName, setParentName ] =
 						window.wp.element.useState( 'none' );
 					window.wp.element.useEffect( () => {
@@ -482,14 +485,16 @@ test.describe( 'Post revisions', () => {
 		// Record whether the canvas root ever becomes an editing host. It
 		// does so asynchronously after a block is selected, so checking the
 		// attribute once could pass before it changes.
-		await editor.canvas.locator( 'body' ).evaluate( ( body ) => {
-			window.__becameEditable = false;
-			new window.MutationObserver( () => {
-				if ( body.contentEditable === 'true' ) {
-					window.__becameEditable = true;
-				}
-			} ).observe( body, { attributeFilter: [ 'contenteditable' ] } );
-		} );
+		await editor.canvas
+			.locator( 'body' )
+			.evaluate( ( body: HTMLElement ) => {
+				window.__becameEditable = false;
+				new window.MutationObserver( () => {
+					if ( body.contentEditable === 'true' ) {
+						window.__becameEditable = true;
+					}
+				} ).observe( body, { attributeFilter: [ 'contenteditable' ] } );
+			} );
 
 		// Selecting a paragraph must not move focus to the canvas root, so
 		// Tab can continue to the next block and then leave the canvas.
@@ -700,7 +705,7 @@ test.describe( 'Post revisions slider pagination', () => {
 			.filter( { hasText: /^\d+$/ } );
 		await expect( revisionsButton ).toBeVisible();
 		const totalRevisions = parseInt(
-			await revisionsButton.textContent(),
+			( await revisionsButton.textContent() )!,
 			10
 		);
 		const olderPageSize = totalRevisions - 100;
@@ -742,11 +747,15 @@ test.describe( 'Post revisions slider pagination', () => {
 		await expect( canvas ).toBeVisible();
 		await expect( async () => {
 			const added = parseInt(
-				await canvas.locator( '.revision-diff-added' ).textContent(),
+				( await canvas
+					.locator( '.revision-diff-added' )
+					.textContent() )!,
 				10
 			);
 			const removed = parseInt(
-				await canvas.locator( '.revision-diff-removed' ).textContent(),
+				( await canvas
+					.locator( '.revision-diff-removed' )
+					.textContent() )!,
 				10
 			);
 			expect( added - removed ).toBe( 1 );
