@@ -187,8 +187,14 @@ export default class TokenList {
 			return false;
 		}
 
-		this.remove( token );
-		this.add( newToken );
+		// Replace the first instance of either token with the new token and
+		// drop later duplicates, as the value setter does. Assigning the
+		// mapped tokens keeps the replaced token in its original position.
+		this.value = this._valueAsArray
+			.map( ( value ) =>
+				value === token || value === newToken ? newToken : value
+			)
+			.join( ' ' );
 
 		return true;
 	}
