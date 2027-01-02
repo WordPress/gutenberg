@@ -9,6 +9,10 @@
 -   `RequestUtils`: `createPage()` accepts `comment_status` ([#89250](https://github.com/WordPress/gutenberg/pull/89250)).
 -   `RequestUtils`: `createBlock()` accepts `author` ([#89251](https://github.com/WordPress/gutenberg/pull/89251)).
 
+### Bug Fixes
+
+-   `PageUtils.emulateNetworkConditions()`: Detach the CDP session when network emulation rejects ([#89286](https://github.com/WordPress/gutenberg/pull/89286)).
+
 ## 3.5.0 (2026-12-16)
 
 ### Enhancements
