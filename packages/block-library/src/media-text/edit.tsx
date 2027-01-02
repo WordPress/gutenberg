@@ -30,6 +30,10 @@ import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { getFilename } from '@wordpress/url';
 import type { BlockEditProps } from '@wordpress/blocks';
+import {
+	getMediaAspectRatioProps,
+	getMediaAspectRatioSupport,
+} from './aspect-ratio';
 import MediaContainer from './media-container';
 import {
 	ALLOWED_MEDIA_TYPES,
@@ -51,7 +55,9 @@ import type {
 	MediaTextResolutionToolProps,
 } from './types';
 
-const { ResolutionTool } = unlock( blockEditorPrivateApis );
+const { ResolutionTool, cleanEmptyObject, useResolvedStyle } = unlock(
+	blockEditorPrivateApis
+);
 
 // this limits the resize to a safe zone to avoid making broken layouts
 const applyWidthConstraints = ( width: number ): number =>
@@ -194,11 +200,13 @@ function MediaTextResolutionTool( {
 
 function MediaTextEdit( {
 	attributes,
+	name,
 	isSelected,
 	setAttributes,
 	context: { postId, postType },
 }: MediaTextEditProps ) {
 	const {
+		className,
 		focalPoint,
 		href,
 		imageFill,
@@ -214,10 +222,32 @@ function MediaTextEdit( {
 		mediaWidth,
 		mediaSizeSlug,
 		rel,
+		style: blockStyle,
 		verticalAlignment,
 		allowedBlocks,
 		useFeaturedImage,
 	} = attributes;
+
+	const dimensionsProps = getMediaAspectRatioProps( attributes );
+	// The aspect ratio and "Crop image to fill" are mutually exclusive. Enabling
+	// fill clears the aspect ratio, and an aspect ratio set afterwards turns fill
+	// off, so whichever was set last applies.
+	const hasAspectRatio = !! dimensionsProps.className;
+	const isImageFill = !! imageFill && ! hasAspectRatio;
+	const aspectRatioSupport = getMediaAspectRatioSupport( attributes );
+	// Global Styles can set a ratio for the block type or for a style variation
+	// applied to the block. Only then is the media cropped without a ratio on
+	// the block, so only then does the focal point picker apply. The picker is
+	// in the inspector, so the cascade is only resolved for the selected block.
+	const { value: inheritedStyle } = useResolvedStyle(
+		isSelected && aspectRatioSupport.canInherit ? name : null,
+		className
+	);
+	const inheritedAspectRatio = inheritedStyle?.dimensions?.aspectRatio;
+	const hasInheritedAspectRatio =
+		!! inheritedAspectRatio &&
+		`${ inheritedAspectRatio }`.trim().toLowerCase() !== 'auto';
+	const isMediaCropped = hasAspectRatio || hasInheritedAspectRatio;
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
@@ -320,7 +350,7 @@ function MediaTextEdit( {
 		'is-selected': isSelected,
 		'is-stacked-on-mobile': isStackedOnMobile,
 		[ `is-vertically-aligned-${ verticalAlignment }` ]: verticalAlignment,
-		'is-image-fill-element': imageFill,
+		'is-image-fill-element': isImageFill,
 	} );
 	const widthString = `${ temporaryMediaWidth || mediaWidth }%`;
 	const gridTemplateColumns =
@@ -468,21 +498,37 @@ function MediaTextEdit( {
 				<ToolsPanelItem
 					label={ __( 'Crop image to fill' ) }
 					isShownByDefault
-					hasValue={ () => !! imageFill }
+					hasValue={ () => isImageFill }
 					onDeselect={ () => setAttributes( { imageFill: false } ) }
 				>
 					<ToggleControl
 						label={ __( 'Crop image to fill' ) }
-						checked={ !! imageFill }
-						onChange={ () =>
+						checked={ isImageFill }
+						onChange={ () => {
+							const newImageFill = ! isImageFill;
+							// Enabling fill clears an aspect ratio, as the two
+							// settings are mutually exclusive. "Original" is kept,
+							// so turning fill off again doesn't bring in a ratio
+							// from Global Styles.
+							const newStyle =
+								newImageFill && hasAspectRatio
+									? cleanEmptyObject( {
+											...blockStyle,
+											dimensions: {
+												...blockStyle?.dimensions,
+												aspectRatio: undefined,
+											},
+										} )
+									: blockStyle;
 							setAttributes( {
-								imageFill: ! imageFill,
-							} )
-						}
+								imageFill: newImageFill,
+								style: newStyle,
+							} );
+						} }
 					/>
 				</ToolsPanelItem>
 			) }
-			{ imageFill &&
+			{ ( isImageFill || isMediaCropped ) &&
 				( mediaUrl || featuredImageURL ) &&
 				mediaType === 'image' && (
 					<ToolsPanelItem
@@ -616,7 +662,10 @@ function MediaTextEdit( {
 			<div { ...blockProps }>
 				{ mediaPosition === 'right' && <div { ...innerBlocksProps } /> }
 				<MediaContainer
-					className="wp-block-media-text__media"
+					className={ clsx(
+						'wp-block-media-text__media',
+						aspectRatioSupport.className
+					) }
 					onSelectMedia={ onSelectMedia }
 					onWidthChange={ onWidthChange }
 					commitWidthChange={ commitWidthChange }
@@ -624,8 +673,10 @@ function MediaTextEdit( {
 					enableResize={ blockEditingMode === 'default' }
 					toggleUseFeaturedImage={ toggleUseFeaturedImage }
 					{ ...{
+						dimensionsProps,
 						focalPoint,
-						imageFill,
+						imageFill: isImageFill,
+						isAspectRatioAware: aspectRatioSupport.isAware,
 						isSelected,
 						isStackedOnMobile,
 						mediaAlt,

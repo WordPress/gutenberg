@@ -3045,6 +3045,15 @@ class WP_Theme_JSON_Gutenberg {
 					'name'  => 'min-height',
 					'value' => 'unset',
 				);
+
+				/*
+				 * `auto` would discard the ratio the browser takes from an image's
+				 * `width` and `height`, which lazy loaded images rely on for their
+				 * size. `revert-layer` drops any other ratio but keeps that one.
+				 */
+				if ( is_string( $value ) && 'auto' === strtolower( trim( $value ) ) ) {
+					$value = 'revert-layer';
+				}
 			}
 
 			$declarations[] = array(

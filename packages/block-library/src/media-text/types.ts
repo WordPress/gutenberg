@@ -1,5 +1,5 @@
 import type { BlockEditProps } from '@wordpress/blocks';
-import type { RefObject } from 'react';
+import type { CSSProperties, RefObject } from 'react';
 
 export interface FocalPoint {
 	x: number;
@@ -38,6 +38,11 @@ export interface MediaTextAttributes extends Record< string, unknown > {
 			background?: string;
 			gradient?: string;
 			text?: string;
+		};
+		dimensions?: {
+			aspectRatio?: string | number;
+			minHeight?: string;
+			minWidth?: string;
 		};
 		[ key: string ]: unknown;
 	};
@@ -82,9 +87,14 @@ export interface MediaTextResolutionToolProps {
 
 export interface MediaContainerProps {
 	className?: string;
+	dimensionsProps: {
+		className?: string;
+		style: CSSProperties;
+	};
 	commitWidthChange: ( width: number ) => void;
 	focalPoint?: FocalPoint;
 	imageFill?: boolean;
+	isAspectRatioAware?: boolean;
 	isSelected: boolean;
 	isStackedOnMobile: boolean;
 	mediaAlt: string;

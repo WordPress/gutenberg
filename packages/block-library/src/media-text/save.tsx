@@ -2,6 +2,10 @@ import clsx from 'clsx';
 import { useInnerBlocksProps, useBlockProps } from '@wordpress/block-editor';
 import type { BlockSaveProps } from '@wordpress/blocks';
 import { imageFillStyles } from './image-fill';
+import {
+	getMediaAspectRatioProps,
+	getMediaAspectRatioSupport,
+} from './aspect-ratio';
 import { DEFAULT_MEDIA_SIZE_SLUG } from './constants';
 import type { MediaTextAttributes } from './types';
 
@@ -30,21 +34,39 @@ export default function save( {
 	const mediaSizeSlug = attributes.mediaSizeSlug || DEFAULT_MEDIA_SIZE_SLUG;
 	const newRel = ! rel ? undefined : rel;
 
-	const imageClasses = clsx( {
-		[ `wp-image-${ mediaId }` ]: mediaId && mediaType === 'image',
-		[ `size-${ mediaSizeSlug }` ]: mediaId && mediaType === 'image',
-	} );
+	const dimensionsProps = getMediaAspectRatioProps( attributes );
 
-	const positionStyles = imageFill
+	// An aspect ratio turns "Crop image to fill" off, as the two are mutually
+	// exclusive.
+	const isImageFill = !! imageFill && ! dimensionsProps.className;
+
+	const imageClasses = clsx(
+		{
+			[ `wp-image-${ mediaId }` ]: mediaId && mediaType === 'image',
+			[ `size-${ mediaSizeSlug }` ]: mediaId && mediaType === 'image',
+		},
+		! isImageFill && dimensionsProps.className
+	);
+
+	let mediaStyles = isImageFill
 		? imageFillStyles( mediaUrl, focalPoint )
-		: {};
+		: dimensionsProps.style;
+	// The media is cropped whenever it is aspect ratio aware, as the ratio can
+	// also come from Global Styles, so the focal point applies then too.
+	const aspectRatioSupport = getMediaAspectRatioSupport( attributes );
+	if ( ! isImageFill && aspectRatioSupport.isAware && focalPoint ) {
+		mediaStyles = {
+			...dimensionsProps.style,
+			...imageFillStyles( mediaUrl, focalPoint ),
+		};
+	}
 
 	let image = mediaUrl ? (
 		<img
 			src={ mediaUrl }
 			alt={ mediaAlt }
 			className={ ( imageClasses || null ) as string | undefined }
-			style={ positionStyles }
+			style={ mediaStyles }
 		/>
 	) : null;
 
@@ -63,13 +85,20 @@ export default function save( {
 
 	const mediaTypeRenders = {
 		image: () => image,
-		video: () => <video controls src={ mediaUrl } />,
+		video: () => (
+			<video
+				controls
+				src={ mediaUrl }
+				className={ dimensionsProps.className }
+				style={ dimensionsProps.style }
+			/>
+		),
 	};
 	const className = clsx( {
 		'has-media-on-the-right': 'right' === mediaPosition,
 		'is-stacked-on-mobile': isStackedOnMobile,
 		[ `is-vertically-aligned-${ verticalAlignment }` ]: verticalAlignment,
-		'is-image-fill-element': imageFill,
+		'is-image-fill-element': isImageFill,
 	} );
 
 	let gridTemplateColumns: string | undefined;
@@ -83,6 +112,14 @@ export default function save( {
 		gridTemplateColumns,
 	};
 
+	// Blocks saved before the aspect ratio support are migrated to "Original",
+	// so their markup is left alone and their media keeps the default
+	// `object-fit` until they are given a ratio.
+	const mediaClasses = clsx(
+		'wp-block-media-text__media',
+		aspectRatioSupport.className
+	);
+
 	if ( 'right' === mediaPosition ) {
 		return (
 			<div { ...useBlockProps.save( { className, style } ) }>
@@ -91,7 +128,7 @@ export default function save( {
 						className: 'wp-block-media-text__content',
 					} ) }
 				/>
-				<figure className="wp-block-media-text__media">
+				<figure className={ mediaClasses }>
 					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 			</div>
@@ -99,7 +136,7 @@ export default function save( {
 	}
 	return (
 		<div { ...useBlockProps.save( { className, style } ) }>
-			<figure className="wp-block-media-text__media">
+			<figure className={ mediaClasses }>
 				{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 			</figure>
 			<div

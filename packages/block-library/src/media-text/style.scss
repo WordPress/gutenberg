@@ -77,16 +77,37 @@
 	/*rtl:end:ignore*/
 }
 
-.wp-block-media-text__media a {
-	display: block;
-}
+.wp-block-media-text__media {
+	a {
+		display: block;
+	}
 
-.wp-block-media-text__media img,
-.wp-block-media-text__media video {
-	height: auto;
-	max-width: unset;
-	width: 100%;
-	vertical-align: middle;
+	img,
+	video {
+		height: auto;
+		max-width: unset;
+		width: 100%;
+		vertical-align: middle;
+	}
+
+	// Paired with the aspect ratio so media is cropped rather than stretched,
+	// whether the ratio comes from the block or from Global Styles.
+	&.is-aspect-ratio-aware :where(img, video) {
+		object-fit: cover;
+	}
+
+	// "Original" on a block with a ratio for one viewport only. The class above
+	// also lets in a ratio from Global Styles, which this keeps off. `revert-layer`
+	// is used as `auto` would discard the ratio the browser takes from the image's
+	// `width` and `height`. The low specificity lets the viewport's ratio win.
+	:where(&.has-original-aspect-ratio) :where(img, video) {
+		aspect-ratio: revert-layer !important;
+	}
+
+	// Show the whole video in full screen, as browsers do by default.
+	&.is-aspect-ratio-aware video:fullscreen {
+		object-fit: contain;
+	}
 }
 
 /* `is-image-fill` is deprecated and the styles are kept for backwards compatibility. */

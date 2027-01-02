@@ -357,6 +357,17 @@ function getStateFallbackDimensionStyles(
 		};
 	}
 
+	// `auto` would discard the ratio the browser takes from an image's `width`
+	// and `height`, which lazy loaded images rely on for their size.
+	// `revert-layer` drops any other ratio but keeps that one.
+	if ( dimensions.aspectRatio ) {
+		return {
+			dimensions: {
+				aspectRatio: 'revert-layer',
+			},
+		};
+	}
+
 	return undefined;
 }
 

@@ -14,6 +14,11 @@
 			"focalPoint": {
 				"x": "0.56",
 				"y": "0.57"
+			},
+			"style": {
+				"dimensions": {
+					"aspectRatio": "auto"
+				}
 			}
 		},
 		"innerBlocks": [
