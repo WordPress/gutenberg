@@ -156,6 +156,12 @@ parameters:
 			# overrides. https://phpstan.org/config-reference#exceptions.check.throwtypecovariance
 			throwTypeCovariance: true
 
+	phpunit:
+		# Report a PHPUnit data provider that does not document its return type, which phpstan-phpunit otherwise exempts
+		# with bleedingEdge. It matters only to a local configuration analyzing phpunit/.
+		# https://github.com/phpstan/phpstan-phpunit
+		reportMissingDataProviderReturnType: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
