@@ -1,12 +1,20 @@
+import {
+	privateApis as domPrivateApis,
+	type DOMPrivateApis,
+} from '@wordpress/dom';
 import { __, sprintf } from '@wordpress/i18n';
+import { unlock } from './lock-unlock';
+
+const { isSafari } = unlock< DOMPrivateApis >( domPrivateApis );
 
 /**
  * Browser families that matter for HEIC decoding.
  *
  * `chromium` covers Chrome, Edge, Brave and Opera, which all share the same
- * platform codec plumbing.
+ * platform codec plumbing. `webkit` covers Safari and the other browsers built
+ * on WebKit, which all decode HEIC through the operating system.
  */
-type BrowserFamily = 'firefox' | 'safari' | 'chromium' | null;
+type BrowserFamily = 'firefox' | 'webkit' | 'chromium' | null;
 
 /**
  * Operating systems that matter for HEIC decoding.
@@ -63,7 +71,7 @@ function detectBrowserFamily(): BrowserFamily {
 	}
 
 	if ( /Safari/i.test( userAgent ) ) {
-		return 'safari';
+		return 'webkit';
 	}
 
 	return null;
@@ -147,8 +155,9 @@ function getBrowserName(): string | null {
 	switch ( detectBrowserFamily() ) {
 		case 'firefox':
 			return 'Firefox';
-		case 'safari':
-			return 'Safari';
+		case 'webkit':
+			// Other browsers built on WebKit are not worth naming one by one.
+			return isSafari() ? 'Safari' : null;
 		default:
 			return null;
 	}
@@ -178,7 +187,7 @@ export function getHeicConversionAdvice(): string {
 			);
 		}
 
-		if ( family !== 'safari' ) {
+		if ( family !== 'webkit' ) {
 			return __(
 				'Safari or Chrome usually can, or you can upload a JPEG instead.'
 			);

@@ -3,12 +3,14 @@ import {
 	getViewportVectorTransform,
 	isStyleTransformAxisAligned,
 } from './transforms';
+import { isSafari } from './is-safari';
 import { lock } from './lock-unlock';
 
 const lockedApis = {
 	getBorderBoxPointTransform,
 	getViewportVectorTransform,
 	isStyleTransformAxisAligned,
+	isSafari,
 };
 
 export type DOMPrivateApis = typeof lockedApis;

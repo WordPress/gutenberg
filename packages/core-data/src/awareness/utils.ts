@@ -1,4 +1,11 @@
+import {
+	privateApis as domPrivateApis,
+	type DOMPrivateApis,
+} from '@wordpress/dom';
+import { unlock } from '../lock-unlock';
 import type { CollaboratorInfo } from './types';
+
+const { isSafari } = unlock< DOMPrivateApis >( domPrivateApis );
 
 /**
  * Get the browser name from the user agent.
@@ -17,10 +24,7 @@ function getBrowserName(): string {
 		! userAgent.includes( 'Edg' )
 	) {
 		browserName = 'Chrome';
-	} else if (
-		userAgent.includes( 'Safari' ) &&
-		! userAgent.includes( 'Chrome' )
-	) {
+	} else if ( isSafari() ) {
 		browserName = 'Safari';
 	} else if (
 		userAgent.includes( 'MSIE' ) ||
