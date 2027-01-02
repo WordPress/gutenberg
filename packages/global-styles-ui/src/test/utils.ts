@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
 import {
 	getNewIndexFromPresets,
 	getValidPseudoStates,
+	setBlockSetting,
 	withUserCustomPresets,
 } from '../utils';
 
@@ -224,5 +226,77 @@ describe( 'withUserCustomPresets', () => {
 		};
 
 		expect( withUserCustomPresets( variation, user ) ).toBe( variation );
+	} );
+} );
+
+describe( 'setBlockSetting', () => {
+	// Test configs use settings that the types don't list, such as `lightbox`.
+	const asConfig = ( config: unknown ) => config as GlobalStylesConfig;
+	const getBlockSettings = ( config: GlobalStylesConfig, name: string ) =>
+		config.settings?.blocks?.[ name ] as
+			Record< string, unknown > | undefined;
+
+	const siteSettings = {
+		color: { palette: { theme: [ { slug: 'accent', color: '#3355ff' } ] } },
+		typography: {
+			fontSizes: { custom: [ { slug: 'huge', size: '4rem' } ] },
+		},
+	};
+
+	it( 'writes only the given setting group for the block', () => {
+		const result = setBlockSetting(
+			asConfig( { settings: siteSettings } ),
+			'core/image',
+			'lightbox',
+			{ enabled: true }
+		);
+		expect( getBlockSettings( result, 'core/image' ) ).toEqual( {
+			lightbox: { enabled: true },
+		} );
+		expect( result.settings?.color ).toEqual( siteSettings.color );
+	} );
+
+	it( "merges with the block's own value, not the site's", () => {
+		const result = setBlockSetting(
+			asConfig( {
+				settings: {
+					...siteSettings,
+					blocks: {
+						'core/paragraph': {
+							typography: { dropCap: false },
+							color: { text: false },
+						},
+					},
+				},
+			} ),
+			'core/paragraph',
+			'typography',
+			{ textIndent: 'subsequent' }
+		);
+		expect( getBlockSettings( result, 'core/paragraph' ) ).toEqual( {
+			typography: { dropCap: false, textIndent: 'subsequent' },
+			color: { text: false },
+		} );
+	} );
+
+	it( 'removes the setting group when the value is undefined', () => {
+		const result = setBlockSetting(
+			asConfig( {
+				settings: {
+					blocks: {
+						'core/image': {
+							lightbox: { enabled: true },
+							color: { text: false },
+						},
+					},
+				},
+			} ),
+			'core/image',
+			'lightbox',
+			undefined
+		);
+		const blockSettings = getBlockSettings( result, 'core/image' );
+		expect( blockSettings?.lightbox ).toBeUndefined();
+		expect( blockSettings?.color ).toEqual( { text: false } );
 	} );
 } );
