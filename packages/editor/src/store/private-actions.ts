@@ -15,7 +15,11 @@ import {
 	VIEWPORT_STATE_BY_DEVICE_TYPE,
 } from '../utils/device-type';
 import { unlock } from '../lock-unlock';
-import { BROWSER_BACKUP_NOTICE_ID, STORE_NAME } from './constants';
+import {
+	BROWSER_BACKUP_NOTICE_ID,
+	STORE_NAME,
+	UNPUBLISHED_POST_STATUSES,
+} from './constants';
 import type {
 	EditorThunkArgs,
 	PostRecord,
@@ -874,11 +878,6 @@ function createRestoreWhileSavingNotice(
 		}
 	);
 }
-
-/**
- * Statuses where saving the post does not change what visitors can see.
- */
-const UNPUBLISHED_POST_STATUSES = [ 'auto-draft', 'draft', 'pending' ];
 
 /**
  * Returns whether the given post fields differ from the edits a restore would
