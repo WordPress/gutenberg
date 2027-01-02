@@ -122,6 +122,10 @@ parameters:
 			# https://phpstan.org/config-reference#exceptions.check.missingcheckedexceptioninthrows
 			missingCheckedExceptionInThrows: true
 
+			# Report a type in `@throws` that is never thrown also when the tag is inherited or inferred, rather than
+			# only when it is written. https://phpstan.org/config-reference#exceptions.check.toowideimplicitthrowtype
+			tooWideImplicitThrowType: true
+
 	# Errors that are intentionally ignored, in addition to those of phpstan.neon.dist, which are reported only above its
 	# rule level. The baseline records errors still to be fixed instead.
 	ignoreErrors:
