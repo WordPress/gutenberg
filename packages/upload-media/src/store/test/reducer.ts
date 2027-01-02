@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import reducer from '../reducer';
+import { ErrorCode, UploadError } from '../../upload-error';
 import {
 	ItemStatus,
 	OperationType,
@@ -140,6 +141,37 @@ describe( 'reducer', () => {
 				type: Type.Cancel,
 				id: '1-thumb',
 				error: new Error(),
+			} );
+
+			expect( state.failureCount ).toBe( 0 );
+		} );
+
+		it( 'does not count a failed edit, which the caller hands to the server', () => {
+			const initialState: State = {
+				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
+				blobUrls: {},
+				settings: {
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
+				},
+				queue: [
+					{
+						id: '1',
+						status: ItemStatus.Processing,
+					} as QueueItem,
+				],
+			};
+			const state = reducer( initialState, {
+				type: Type.Cancel,
+				id: '1',
+				error: new UploadError( {
+					code: ErrorCode.IMAGE_EDIT_ERROR,
+					message: 'The image could not be edited.',
+					file: new File( [], 'photo.jpg' ),
+				} ),
 			} );
 
 			expect( state.failureCount ).toBe( 0 );

@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { createRegistry } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
+import type { ImageEditModifier } from '@wordpress/vips/worker';
 type WPDataRegistry = ReturnType< typeof createRegistry >;
 import type {
 	AdditionalData,
@@ -29,6 +30,10 @@ import type {
 	revokeBlobUrls,
 } from './private-actions';
 import { maybeRecycleVipsWorker, vipsCancelOperations } from './utils';
+import {
+	isImageProcessingOperation,
+	isVipsOperation,
+} from './utils/operation-types';
 import { cancelGifToVideoOperations } from './utils/video-conversion';
 import { debug } from './utils/debug-logger';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
@@ -134,6 +139,77 @@ export function addItems( {
 				additionalData,
 			} );
 		}
+	};
+}
+
+interface AddEditedImageArgs {
+	file: File;
+	modifiers: ImageEditModifier[];
+	sourceAttachmentId?: number;
+	onChange?: OnChangeHandler;
+	onSuccess?: OnSuccessHandler;
+	onError?: OnErrorHandler;
+	additionalData?: AdditionalData;
+}
+
+/**
+ * Applies edits to an image and uploads the result as a new attachment.
+ *
+ * This is the client-side counterpart of the REST `media/<id>/edit`
+ * endpoint. The edits are applied with vips, then the edited file goes
+ * through the regular upload pipeline, so sub-sizes are generated
+ * client-side and anything the server-side image editors would drop
+ * (such as an UltraHDR gain map) survives.
+ *
+ * When the edit step itself fails, `onError` receives an `UploadError`
+ * with the `IMAGE_EDIT_ERROR` code before anything reaches the server, so
+ * a caller can fall back to the `/edit` endpoint.
+ *
+ * @param $0
+ * @param $0.file                 The attachment's original (full-size) file.
+ * @param $0.modifiers            Edits to apply, in order.
+ * @param [$0.sourceAttachmentId] ID of the attachment being edited.
+ * @param [$0.onChange]           Function called each time a file or a temporary representation of the file is available.
+ * @param [$0.onSuccess]          Function called after the file is uploaded.
+ * @param [$0.onError]            Function called when an error happens.
+ * @param [$0.additionalData]     Additional data to include in the request.
+ */
+export function addEditedImage( {
+	file,
+	modifiers,
+	sourceAttachmentId,
+	onChange,
+	onSuccess,
+	onError,
+	additionalData,
+}: AddEditedImageArgs ) {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		try {
+			validateMimeType( file, [ 'image' ] );
+			validateMimeTypeForUser(
+				file,
+				select.getSettings().allowedMimeTypes
+			);
+			// The upload limit is checked against the edited file instead.
+			validateFileSize( file );
+		} catch ( error: unknown ) {
+			onError?.( error as Error );
+			return;
+		}
+
+		dispatch.addItem( {
+			file,
+			onChange,
+			onSuccess,
+			onError,
+			additionalData,
+			sourceAttachmentId,
+			// Edit first, so the pipeline is prepared for the edited file.
+			operations: [
+				[ OperationType.EditImage, { modifiers } ],
+				OperationType.Prepare,
+			],
+		} );
 	};
 }
 
@@ -243,10 +319,7 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 
 		// A concurrency slot just freed up. Kick any items that were
 		// waiting in the queue, mirroring finishOperation's behavior.
-		if (
-			currentOperation === OperationType.ResizeCrop ||
-			currentOperation === OperationType.Rotate
-		) {
+		if ( isImageProcessingOperation( currentOperation ) ) {
 			for ( const pending of select.getPendingImageProcessing() ) {
 				dispatch.processItem( pending.id );
 			}
@@ -265,11 +338,7 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 		// Failed vips ops also leak WASM memory, so count them toward the
 		// recycle budget. Without this, a long burst of failures (e.g. a
 		// gallery of unsupported AVIFs) could grow memory unbounded.
-		if (
-			currentOperation === OperationType.ResizeCrop ||
-			currentOperation === OperationType.Rotate ||
-			currentOperation === OperationType.TranscodeImage
-		) {
+		if ( isVipsOperation( currentOperation ) ) {
 			maybeRecycleVipsWorker( select.getActiveImageProcessingCount() );
 		}
 

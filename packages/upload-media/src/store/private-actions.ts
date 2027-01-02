@@ -27,8 +27,14 @@ import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
 import { getIncompleteUploadMessage } from '../error-messages';
+import { validateFileSize } from '../validate-file-size';
 import { debug, measure } from './utils/debug-logger';
 import {
+	isImageProcessingOperation,
+	isVipsOperation,
+} from './utils/operation-types';
+import {
+	vipsEditImage,
 	vipsResizeImage,
 	vipsRotateImage,
 	vipsConvertImageFormat,
@@ -105,6 +111,7 @@ type ActionCreators = {
 	sideloadItem: typeof sideloadItem;
 	resizeCropItem: typeof resizeCropItem;
 	rotateItem: typeof rotateItem;
+	editImageItem: typeof editImageItem;
 	transcodeImageItem: typeof transcodeImageItem;
 	transcodeGifItem: typeof transcodeGifItem;
 	generateThumbnails: typeof generateThumbnails;
@@ -349,15 +356,12 @@ export function processItem( id: QueueItemId ) {
 		}
 
 		/*
-		 * If the next operation is image processing (resize/crop/rotate),
+		 * If the next operation is image processing (resize/crop/rotate/edit),
 		 * check the image processing concurrency limit.
 		 * If at capacity, the item remains queued and will be processed
 		 * when another image processing operation completes.
 		 */
-		if (
-			operation === OperationType.ResizeCrop ||
-			operation === OperationType.Rotate
-		) {
+		if ( isImageProcessingOperation( operation ) ) {
 			const settings = select.getSettings();
 			const activeCount = select.getActiveImageProcessingCount();
 			if ( activeCount >= settings.maxConcurrentImageProcessing ) {
@@ -483,6 +487,13 @@ export function processItem( id: QueueItemId ) {
 				dispatch.rotateItem(
 					item.id,
 					operationArgs as OperationArgs[ OperationType.Rotate ]
+				);
+				break;
+
+			case OperationType.EditImage:
+				dispatch.editImageItem(
+					item.id,
+					operationArgs as OperationArgs[ OperationType.EditImage ]
 				);
 				break;
 
@@ -650,10 +661,7 @@ export function finishOperation(
 		 * waiting in the queue due to the image processing concurrency limit.
 		 * Trigger processing for them.
 		 */
-		if (
-			previousOperation === OperationType.ResizeCrop ||
-			previousOperation === OperationType.Rotate
-		) {
+		if ( isImageProcessingOperation( previousOperation ) ) {
 			const pendingItems = select.getPendingImageProcessing();
 			for ( const pendingItem of pendingItems ) {
 				dispatch.processItem( pendingItem.id );
@@ -674,11 +682,7 @@ export function finishOperation(
 		// Track vips operations across success and failure paths so a
 		// burst of failures can't bypass the recycle budget; the cancel
 		// path calls the same helper.
-		if (
-			previousOperation === OperationType.ResizeCrop ||
-			previousOperation === OperationType.Rotate ||
-			previousOperation === OperationType.TranscodeImage
-		) {
+		if ( isVipsOperation( previousOperation ) ) {
 			maybeRecycleVipsWorker( select.getActiveImageProcessingCount() );
 		}
 	};
@@ -1341,6 +1345,133 @@ export function rotateItem( id: QueueItemId, args?: RotateItemArgs ) {
 					message: __(
 						'The web server cannot generate responsive image sizes for this image. Convert it to JPEG or PNG before uploading.'
 					),
+					file: item.file,
+					cause: error instanceof Error ? error : undefined,
+				} )
+			);
+		}
+	};
+}
+
+type EditImageItemArgs = OperationArgs[ OperationType.EditImage ];
+
+/**
+ * Applies user edits to an image item.
+ *
+ * This is the client-side counterpart of the REST `media/<id>/edit`
+ * endpoint: the edited file then goes through the regular upload pipeline
+ * as a new attachment, so sub-sizes are generated client-side as well.
+ *
+ * @param id     Item ID.
+ * @param [args] Edit arguments.
+ */
+export function editImageItem( id: QueueItemId, args?: EditImageItemArgs ) {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const item = select.getItem( id );
+		if ( ! item ) {
+			return;
+		}
+
+		if ( ! args?.modifiers?.length ) {
+			dispatch.finishOperation( id, {
+				file: item.file,
+			} );
+			return;
+		}
+
+		// Gate images past the wasm-vips memory cap out of the browser before
+		// any decode is attempted, as `prepareItem` does for uploads. Nothing
+		// has reached the server yet, so the edit error lets the caller hand
+		// the edit to the REST `/edit` endpoint instead.
+		const dimensions = await getImageDimensions( item.file );
+		if ( dimensions && exceedsClientProcessingMemory( dimensions ) ) {
+			dispatch.cancelItem(
+				id,
+				new UploadError( {
+					code: ErrorCode.IMAGE_EDIT_ERROR,
+					message: __(
+						'The image is too large to edit in the browser.'
+					),
+					file: item.file,
+				} )
+			);
+			return;
+		}
+
+		const startTime = performance.now();
+
+		try {
+			const file = await vipsEditImage(
+				item.id,
+				item.file,
+				args.modifiers,
+				{
+					quality: select.getSettings().imageQuality,
+					signal: item.abortController?.signal,
+				}
+			);
+
+			measure( {
+				measureName: `Edit ${ item.file.name }`,
+				startTime,
+				tooltipText: item.file.name,
+				properties: [
+					[ 'Item ID', item.id ],
+					[ 'File name', item.file.name ],
+				],
+			} );
+
+			// The upload limit applies to the edited file, not the original.
+			// One over the limit is left to the `/edit` endpoint, which edits
+			// on the server.
+			try {
+				validateFileSize(
+					file,
+					select.getSettings().maxUploadFileSize
+				);
+			} catch ( sizeError ) {
+				dispatch.cancelItem(
+					id,
+					new UploadError( {
+						code: ErrorCode.IMAGE_EDIT_ERROR,
+						message: __(
+							'The edited image exceeds the maximum upload size for this site.'
+						),
+						file: item.file,
+						cause:
+							sizeError instanceof Error ? sizeError : undefined,
+					} )
+				);
+				return;
+			}
+
+			// The item was cancelled while the edit ran.
+			if ( ! select.getItem( id ) ) {
+				return;
+			}
+
+			const blobUrl = createBlobURL( file );
+			dispatch< CacheBlobUrlAction >( {
+				type: Type.CacheBlobUrl,
+				id,
+				blobUrl,
+			} );
+
+			dispatch.finishOperation( id, {
+				file,
+				// Sub-sizes and the sideloaded original are generated from
+				// the source file, which from here on is the edited image.
+				sourceFile: file,
+				attachment: {
+					url: blobUrl,
+				},
+			} );
+		} catch ( error ) {
+			dispatch.cancelItem(
+				id,
+				new UploadError( {
+					code: ErrorCode.IMAGE_EDIT_ERROR,
+					message: __( 'The image could not be edited.' ),
 					file: item.file,
 					cause: error instanceof Error ? error : undefined,
 				} )
