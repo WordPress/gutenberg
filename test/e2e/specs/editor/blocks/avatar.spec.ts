@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Avatar', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -68,7 +68,7 @@ test.describe( 'Avatar', () => {
 
 		await expect( updatedAvatarImage ).not.toHaveAttribute(
 			'src',
-			originalSrc
+			originalSrc!
 		);
 	} );
 } );

@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Table', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -296,9 +296,9 @@ test.describe( 'Table', () => {
 		await page.keyboard.type( '\n\n\n\n' );
 
 		// Get the bounding client rect for the second cell.
-		const { x: secondCellX, y: secondCellY } = await editor.canvas
+		const { x: secondCellX, y: secondCellY } = ( await editor.canvas
 			.locator( 'role=textbox[name="Body cell text"] >> nth=1' )
-			.boundingBox();
+			.boundingBox() )!;
 
 		// Click in the top left corner of the second cell and type some text.
 		await page.mouse.click( secondCellX, secondCellY );

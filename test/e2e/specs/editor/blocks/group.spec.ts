@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Group', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -165,9 +165,9 @@ test.describe( 'Group', () => {
 			await editor.selectBlocks( source );
 			await editor.showBlockToolbar();
 
-			const sourceBounds = await source.boundingBox();
+			const sourceBounds = ( await source.boundingBox() )!;
 			await expect( canvas ).toBeVisible();
-			const bounds = await canvas.boundingBox();
+			const bounds = ( await canvas.boundingBox() )!;
 			// Aim at the centre of the last column in the second row.
 			const x = bounds.x + ( 5 * bounds.width ) / 6;
 			const y = bounds.y + ( 3 * bounds.height ) / 4;

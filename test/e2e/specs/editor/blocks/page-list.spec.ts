@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Page List block', () => {
 	test.afterEach( async ( { requestUtils } ) => {
@@ -42,7 +43,7 @@ test.describe( 'Page List block', () => {
 		expect( linkCount ).toBeGreaterThan( 0 );
 
 		// Find the link that contains our test page title
-		let link = null;
+		let link: Locator | null = null;
 		for ( let i = 0; i < linkCount; i++ ) {
 			const currentLink = links.nth( i );
 			const text = await currentLink.textContent();
@@ -56,10 +57,10 @@ test.describe( 'Page List block', () => {
 		}
 
 		expect( link ).not.toBeNull();
-		await expect( link ).toBeVisible();
+		await expect( link! ).toBeVisible();
 
 		// Verify text content shows decoded text (not raw HTML or entity codes)
-		const textContent = await link.textContent();
+		const textContent = await link!.textContent();
 		expect( textContent ).toContain( 'Bold' );
 		expect( textContent ).toContain( 'qwerty' );
 		// Verify HTML tags are not shown as raw markup
@@ -71,13 +72,13 @@ test.describe( 'Page List block', () => {
 		expect( textContent ).not.toContain( '&mdash;' );
 
 		// Verify HTML is rendered (check for strong tag)
-		const strongElement = link.locator( 'css=strong' );
+		const strongElement = link!.locator( 'css=strong' );
 		await expect( strongElement ).toBeVisible();
 		await expect( strongElement ).toContainText( 'Bold' );
 		await expect( strongElement ).toContainText( 'qwerty' );
 
 		// Verify innerHTML contains the strong tag (not escaped)
-		const innerHTML = await link.innerHTML();
+		const innerHTML = await link!.innerHTML();
 		expect( innerHTML ).toContain( '<strong>' );
 		expect( innerHTML ).toContain( '</strong>' );
 		// Ensure it's not showing raw HTML as text

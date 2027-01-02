@@ -1,4 +1,4 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'missing block', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -20,7 +20,14 @@ test.describe( 'missing block', () => {
 		);
 
 		// Give the browser time to show the alert.
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise(
+					window.requestIdleCallback as (
+						callback: IdleRequestCallback
+					) => void
+				)
+		);
 
 		expect( hasAlert ).toBe( false );
 	} );
@@ -40,7 +47,14 @@ test.describe( 'missing block', () => {
 		);
 
 		// Give the browser time to show the alert.
-		await page.evaluate( () => new Promise( window.requestIdleCallback ) );
+		await page.evaluate(
+			() =>
+				new Promise(
+					window.requestIdleCallback as (
+						callback: IdleRequestCallback
+					) => void
+				)
+		);
 
 		expect( hasAlert ).toBe( false );
 	} );

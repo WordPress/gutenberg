@@ -1,15 +1,26 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
-async function getDirtyEntityRecords( page ) {
+async function getDirtyEntityRecords( page: Page ) {
 	return page.evaluate( () =>
 		window.wp.data
 			.select( 'core' )
 			.__experimentalGetDirtyEntityRecords()
-			.map( ( { kind, name, key } ) => ( { kind, name, key } ) )
+			.map(
+				( {
+					kind,
+					name,
+					key,
+				}: {
+					kind: string;
+					name: string;
+					key: string | number;
+				} ) => ( { kind, name, key } )
+			)
 	);
 }
 
-async function enableShowTemplate( page ) {
+async function enableShowTemplate( page: Page ) {
 	await page
 		.getByRole( 'region', { name: 'Editor top bar' } )
 		.getByRole( 'button', { name: 'View', exact: true } )

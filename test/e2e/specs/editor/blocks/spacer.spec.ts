@@ -1,4 +1,10 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+declare global {
+	interface Window {
+		__originalSettings: unknown;
+	}
+}
 
 test.describe( 'Spacer', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -37,7 +43,7 @@ test.describe( 'Spacer', () => {
 			// Use class name selector until we have `data-testid` for the resize handles.
 			'role=document[name="Block: Spacer"i] >> css=.components-resizable-box__handle'
 		);
-		const elementPoint = await resizableHandle.boundingBox();
+		const elementPoint = ( await resizableHandle.boundingBox() )!;
 		await page.mouse.move( elementPoint.x, elementPoint.y );
 		await page.mouse.down();
 		await page.mouse.move( elementPoint.x + 0, elementPoint.y + 50 );

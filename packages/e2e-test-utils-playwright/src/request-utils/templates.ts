@@ -12,6 +12,7 @@ interface CreateTemplatePayload {
 	title?: string;
 	content?: string;
 	description?: string;
+	area?: string;
 }
 
 const PATH_MAPPING = {

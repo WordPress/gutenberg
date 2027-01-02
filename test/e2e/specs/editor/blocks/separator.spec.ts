@@ -1,4 +1,5 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 test.describe( 'Separator', () => {
 	test.beforeEach( async ( { admin } ) => {
@@ -74,22 +75,22 @@ test.describe( 'Separator', () => {
 		const [ stack, row ] = await editor.canvas
 			.locator( '[data-type="core/group"]' )
 			.all();
-		const stackBox = await stack.boundingBox();
-		const rowBox = await row.boundingBox();
-		const separatorBox = ( group ) =>
+		const stackBox = ( await stack.boundingBox() )!;
+		const rowBox = ( await row.boundingBox() )!;
+		const separatorBox = ( group: Locator ) =>
 			group.locator( '[data-type="core/separator"]' ).boundingBox();
-		const paragraphBox = await row
+		const paragraphBox = ( await row
 			.locator( '[data-type="core/paragraph"]' )
-			.boundingBox();
+			.boundingBox() )!;
 
 		// An empty separator used to collapse to a width of zero. In a Stack,
 		// it is as wide as the Stack.
-		expect( ( await separatorBox( stack ) ).width ).toBeCloseTo(
+		expect( ( await separatorBox( stack ) )?.width ).toBeCloseTo(
 			stackBox.width,
 			0
 		);
 		// In a Row, it takes the free space next to the paragraph.
-		expect( ( await separatorBox( row ) ).width ).toBeGreaterThan( 0 );
+		expect( ( await separatorBox( row ) )?.width ).toBeGreaterThan( 0 );
 		expect( paragraphBox.x + paragraphBox.width ).toBeCloseTo(
 			rowBox.x + rowBox.width,
 			0
