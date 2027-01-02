@@ -2940,6 +2940,66 @@ test.describe( 'List (@firefox)', () => {
 		] );
 	} );
 
+	const lock = { remove: true };
+	const list = ( innerBlocks, attributes = {} ) => ( {
+		name: 'core/list',
+		attributes,
+		innerBlocks,
+	} );
+	const listItem = ( content, attributes = {} ) => ( {
+		name: 'core/list-item',
+		attributes: { content, ...attributes },
+	} );
+
+	for ( const [ description, getBlocks ] of [
+		[
+			'a following locked paragraph',
+			( first ) => [
+				list( [ listItem( first ) ] ),
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'Second', lock },
+				},
+			],
+		],
+		[
+			'a following locked list',
+			( first ) => [
+				list( [ listItem( first ) ] ),
+				list( [ listItem( 'Second' ) ], { lock } ),
+			],
+		],
+		[
+			'a following list with a locked item',
+			( first ) => [
+				list( [ listItem( first ) ] ),
+				list( [ listItem( 'Second', { lock } ) ] ),
+			],
+		],
+	] ) {
+		test( `should not merge ${ description } with Delete`, async ( {
+			editor,
+			page,
+			pageUtils,
+		} ) => {
+			for ( const block of getBlocks( 'First' ) ) {
+				await editor.insertBlock( block );
+			}
+
+			// Move from the start of the second text to the end of the first.
+			await editor.canvas.getByText( 'Second', { exact: true } ).click();
+			await pageUtils.pressKeys( 'primary+ArrowLeft' );
+			await page.keyboard.press( 'ArrowLeft' );
+			await page.keyboard.press( 'Delete' );
+			// Typing proves that the caret is still in the first item.
+			await page.keyboard.type( '‸' );
+
+			await expect
+				.poll( editor.getBlocks )
+				.toMatchObject( getBlocks( 'First‸' ) );
+		} );
+	}
+
 	test( 'should remove an anchored list when deleting its last item', async ( {
 		editor,
 		page,

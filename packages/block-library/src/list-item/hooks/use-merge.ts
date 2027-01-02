@@ -19,6 +19,7 @@ export default function useMerge(
 			getBlockRootClientId,
 			getBlockName,
 			getBlock,
+			canRemoveBlock,
 		} = select;
 		const { mergeBlocks, moveBlocksToPosition, removeBlock, insertBlocks } =
 			registry.dispatch( blockEditorStore );
@@ -108,7 +109,9 @@ export default function useMerge(
 				const outerListId = getBlockRootClientId( listItemId )!;
 				const followingBlockId = getNextBlockClientId( outerListId );
 
-				if ( followingBlockId ) {
+				// Merging removes the following block, so leave it alone when
+				// it is locked against removal.
+				if ( followingBlockId && canRemoveBlock( followingBlockId ) ) {
 					if ( getBlockName( followingBlockId ) === 'core/list' ) {
 						registry.batch( () => {
 							moveBlocksToPosition(
@@ -116,7 +119,11 @@ export default function useMerge(
 								followingBlockId,
 								outerListId
 							);
-							removeBlock( followingBlockId, false );
+							// The move is refused as a whole if one of the
+							// items is locked. Keep the list in that case.
+							if ( ! getBlockOrder( followingBlockId ).length ) {
+								removeBlock( followingBlockId, false );
+							}
 						} );
 					} else {
 						const transformed = switchToBlockType(
