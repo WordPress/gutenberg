@@ -12,6 +12,7 @@
 -   `RequestUtils`: `createPost()` accepts `password`, and `createBlock()` accepts `excerpt` ([#89273](https://github.com/WordPress/gutenberg/pull/89273)).
 -   `Editor.getBlocks()`: The returned blocks have an optional `clientId` ([#89273](https://github.com/WordPress/gutenberg/pull/89273)).
 -   `RequestUtils`: `createPage()` accepts `parent`, and `createTemplate()` accepts `area` ([#89276](https://github.com/WordPress/gutenberg/pull/89276)).
+-   `Editor.setPreferences()`: Accept the `core/edit-widgets` scope ([#89280](https://github.com/WordPress/gutenberg/pull/89280)).
 
 ## 3.5.0 (2026-12-16)
 

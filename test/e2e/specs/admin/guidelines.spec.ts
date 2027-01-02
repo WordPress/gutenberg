@@ -1,4 +1,6 @@
-const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Admin, RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 
 const SETTINGS_PAGE_PATH = 'options-general.php';
 const GUIDELINES_PAGE_QUERY = 'page=guidelines-wp-admin';
@@ -8,12 +10,13 @@ const KNOWLEDGE_REST_BASE = '/wp/v2/knowledge';
 // Uses REST for speed — this is test scaffolding, not the behavior under
 // verification. Guideline rows are the `wp_knowledge` posts whose slug begins
 // with `guideline-` (scopes and per-block rows alike).
-async function deleteAllGuidelines( requestUtils ) {
+async function deleteAllGuidelines( requestUtils: RequestUtils ) {
 	const rows = await requestUtils.rest( {
 		path: KNOWLEDGE_REST_BASE,
 		params: {
 			per_page: 100,
 			context: 'edit',
+			// @ts-expect-error Playwright sends an array as a comma-separated list, but leaves arrays out of the type.
 			status: [ 'publish', 'draft', 'private' ],
 		},
 	} );
@@ -35,7 +38,7 @@ async function deleteAllGuidelines( requestUtils ) {
 // Locate the list item wrapping a section's Collapsible Card. Scoping
 // subsequent queries to this locator isolates one section (its trigger,
 // form, and Save button) from the others.
-function getSectionCard( page, title ) {
+function getSectionCard( page: Page, title: string ) {
 	return page.getByRole( 'listitem' ).filter( {
 		has: page.getByRole( 'button', { name: title, exact: true } ),
 	} );
@@ -44,7 +47,7 @@ function getSectionCard( page, title ) {
 // Wait for the Guidelines React app to mount and finish its first data load.
 // The native wp-admin wrapper is hidden by the boot layout, and the app boots
 // asynchronously after visitAdminPage() has resolved.
-async function waitForGuidelinesApp( page ) {
+async function waitForGuidelinesApp( page: Page ) {
 	await expect(
 		page
 			.locator( '#guidelines-wp-admin-app' )
@@ -56,14 +59,18 @@ async function waitForGuidelinesApp( page ) {
 	} );
 }
 
-async function visitGuidelinesPage( page, admin ) {
+async function visitGuidelinesPage( page: Page, admin: Admin ) {
 	await admin.visitAdminPage( SETTINGS_PAGE_PATH, GUIDELINES_PAGE_QUERY );
 	await waitForGuidelinesApp( page );
 }
 
 // Expand a section accordion and fill its textarea, then click Save and
 // wait for the success snackbar.
-async function saveSectionGuidelines( page, title, text ) {
+async function saveSectionGuidelines(
+	page: Page,
+	title: string,
+	text: string
+) {
 	const card = getSectionCard( page, title );
 
 	const trigger = card.getByRole( 'button', { name: title, exact: true } );
@@ -97,13 +104,16 @@ const SEED_BLOCKS = [
 
 // Block guideline rows use the slug `guideline-block-<name>`, with `/` encoded
 // as `_` (see blockSlug in the route's data layer).
-function blockGuidelineSlug( blockName ) {
+function blockGuidelineSlug( blockName: string ) {
 	return `guideline-block-${ blockName.replace( '/', '_' ) }`;
 }
 
 // Seed published block guideline rows via REST (test scaffolding). Each content
 // block that owns a row shows up as one row in the Blocks list.
-async function seedBlockGuidelines( requestUtils, blockNames ) {
+async function seedBlockGuidelines(
+	requestUtils: RequestUtils,
+	blockNames: string[]
+) {
 	for ( const name of blockNames ) {
 		await requestUtils.rest( {
 			path: KNOWLEDGE_REST_BASE,
@@ -119,7 +129,7 @@ async function seedBlockGuidelines( requestUtils, blockNames ) {
 }
 
 // Expand the Blocks section and wait for its list to render `count` rows.
-async function openBlocksSection( page, count ) {
+async function openBlocksSection( page: Page, count: number ) {
 	const blocksCard = getSectionCard( page, 'Blocks' );
 	await blocksCard
 		.getByRole( 'button', { name: 'Blocks', exact: true } )
@@ -129,14 +139,14 @@ async function openBlocksSection( page, count ) {
 }
 
 // The block labels currently rendered in the list, in visual order.
-function blockRowLabels( blocksCard ) {
+function blockRowLabels( blocksCard: Locator ) {
 	return blocksCard
 		.locator( '.dataviews-view-list__title-field' )
 		.allInnerTexts();
 }
 
 // The focusable list item of the row whose label matches.
-function blockRowItem( blocksCard, label ) {
+function blockRowItem( blocksCard: Locator, label: string ) {
 	return blocksCard
 		.getByRole( 'row' )
 		.filter( { hasText: label } )
@@ -144,7 +154,11 @@ function blockRowItem( blocksCard, label ) {
 }
 
 // Remove a block guideline through the row's actions menu, then confirm.
-async function removeBlockRow( page, blocksCard, label ) {
+async function removeBlockRow(
+	page: Page,
+	blocksCard: Locator,
+	label: string
+) {
 	await blocksCard
 		.getByRole( 'row' )
 		.filter( { hasText: label } )
@@ -352,6 +366,7 @@ test.describe( 'Guidelines', () => {
 			path: KNOWLEDGE_REST_BASE,
 			params: {
 				slug: 'guideline-copy',
+				// @ts-expect-error Playwright sends an array as a comma-separated list, but leaves arrays out of the type.
 				status: [ 'publish', 'private', 'draft' ],
 				context: 'edit',
 				per_page: 100,

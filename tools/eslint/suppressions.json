@@ -2654,21 +2654,6 @@
 			"count": 1
 		}
 	},
-	"test/e2e/specs/admin/guidelines.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/comments.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/cover.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/specs/editor/blocks/gallery.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2680,11 +2665,6 @@
 		}
 	},
 	"test/e2e/specs/editor/blocks/links.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/editor/blocks/list.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2775,11 +2755,6 @@
 		}
 	},
 	"test/e2e/specs/widgets/customizing-widgets.spec.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"test/e2e/specs/widgets/editing-widgets.spec.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
